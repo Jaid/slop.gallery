@@ -38,14 +38,15 @@ const measureText = (sizer: Element): Size => {
 const shrinkDelay = (size: number, leavingSize: number | undefined) => (leavingSize !== undefined && size < leavingSize ? leaveDuration : 0)
 /** Pixels of the box’s rounded corners. */
 const radius = 8
-/** How far the slope’s handles reach along the edges it joins, as shares of its width: at its top along the tab’s, at its foot along the panel’s. The longer one stays flat longer at its end; half each makes an even S. */
+/** How far the slope’s handles reach along the edges it joins, as shares of its width: at its top along the tab’s, at its foot along the panel’s. The longer one stays flat longer at its end; half each would make an even S. */
 export type SlopeHandles = {
   bottom: number
   top: number
 }
 
-const evenSlope: SlopeHandles = {
-  top: 0.5,
+/** flat a little longer where it leaves the tab than where it lands on the panel (Jaid’s pick in the simulation, 28.11.2026) */
+const defaultSlope: SlopeHandles = {
+  top: 0.6,
   bottom: 0.5,
 }
 
@@ -80,7 +81,7 @@ type Props = {
   narration: Pick<NarrationState, 'instanceId' | 'source' | 'status' | 'statusEndsAt' | 'timing'> & {text: string}
   /** where playback stands, read every frame; the app narrator’s progress of `narration` by default, a scrubbable source in previews */
   progress?: () => AudioProgress | undefined
-  /** how the tab’s slope runs into the panel, for previews tuning it; an even S by default */
+  /** how the tab’s slope runs into the panel, for previews tuning it */
   slope?: SlopeHandles
 }
 
@@ -88,7 +89,7 @@ type Props = {
  * The narration’s text, one sentence (or a run of short ones) at a time, on a dark panel with the narrator’s tag in a tab on its top left and the narrator’s bust standing on its top right, a recording’s spectrum in nine bands coming out of the panel in front of its chest. Spoken words turn yellow letter by letter, at the letters’ own times where the timing has them and spread over their word’s duration otherwise.
  * Reads the playback position every frame and paints the words directly, so React only renders when the sentence changes.
  */
-export default function NarrationSubtitles({narration: {instanceId, source, status, statusEndsAt, text, timing}, progress: readProgress, slope: slopeHandles = evenSlope}: Props) {
+export default function NarrationSubtitles({narration: {instanceId, source, status, statusEndsAt, text, timing}, progress: readProgress, slope: slopeHandles = defaultSlope}: Props) {
   const words = narrationWords(text)
   const groups = subtitleGroups(text, words)
   const ended = status === 'after'
