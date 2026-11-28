@@ -7,7 +7,6 @@ import FusionGenerator from '../../src/lib/ai/FusionGenerator.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 
-const bitmap = globalThis.createImageBitmap
 /** a chat completion answering with the PNG `data` as its image, as OpenRouter answers image models */
 const chatImage = (data: Uint8Array) => Response.json({
   id: 'test',
@@ -45,14 +44,8 @@ const chatText = (request: ChatRequest) => request.messages[0].content.filter(pa
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
 afterEach(() => {
   fetchSpy?.mockRestore()
-  globalThis.createImageBitmap = bitmap
 })
 test('the real text adapter consumes streamed structured output', async () => {
-  globalThis.createImageBitmap = async () => ({
-    width: 64,
-    height: 64,
-    close() {},
-  })
   const flavor = {
     title: 'A remarkable misunderstanding',
     creator: 'The test curator',
@@ -75,7 +68,7 @@ test('the real text adapter consumes streamed structured output', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(`${chunk(JSON.stringify(flavor)) + chunk('', 'stop')}data: [DONE]\n\n`, {headers: {'content-type': 'text/event-stream'}}))
   const partials: Array<unknown> = []
   const flavorGenerator = new FlavorGenerator({key: 'test-key'}, 'test-model')
-  const result = await flavorGenerator.generate(new Blob(['pixels'], {type: 'image/webp'}), partial => partials.push(partial))
+  const result = await flavorGenerator.generate(Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`), partial => partials.push(partial))
   expect(result).toEqual(flavor)
   expect(partials.length).toBeGreaterThan(0)
   expect(fetchSpy.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/chat/completions')

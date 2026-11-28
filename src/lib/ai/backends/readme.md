@@ -7,7 +7,7 @@ Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.
 | `OpenRouterBackend` | default, `?openrouter_host` for another origin serving OpenRouter’s API, like a proxy | `?text_model` (with `?text_model_effort`), `?image_model`, `?audio_model` and `?stt_model`, each with the `?ai_tier` routing variant except the last | the player’s, only ever sent to OpenRouter itself |
 | `ServiceBackend` | `?service_endpoint` | the service’s own | the service’s own |
 
-`?service_endpoint` takes the service’s base URL, a bare host meaning HTTPS, like `?service_endpoint=slop.nas.lan`, and every OpenRouter setting goes unused with it. The narrator’s voice and character (`?narrator_voice`, `?narrator_character`, otherwise the environment seed’s picks) go to either backend.
+`?service_endpoint` takes the service’s base URL, a bare host meaning HTTPS, like `?service_endpoint=slop.nas.lan`, and every OpenRouter setting goes unused with it. The narrator’s voice and character (`?narrator_voice`, `?narrator_character`, otherwise the environment seed’s picks) go to either backend. So do images of at most 2048 px on their longest edge (`maximumModelImageEdge` in `../modelImage.ts`): larger ones, like imported photos of up to 4096 px, are scaled down to a WebP first. Whether one fits is read off its header, so a merge’s PNG, JPEG or WebP that does goes as it is, without being decoded.
 
 ## Slop Gallery service
 
@@ -19,7 +19,7 @@ Every request is a `POST` of a multipart form, without credentials or headers of
 
 | Field | |
 | - | - |
-| `image` | the work’s image as a WebP of at most 768 px on its longest edge |
+| `image` | the work’s image as a WebP of at most 2048 px on its longest edge |
 
 Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`, a title of 2–6 words, a witty description of 1–3 short sentences, who or what made the work and the year it was made in as a guess. The page takes every field that is a non-blank string (clipped to 300, 5000 and 200 characters) or, for `year`, an integer, and leaves out the rest.
 
@@ -27,7 +27,7 @@ Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`,
 
 | Field | |
 | - | - |
-| `image` | 1–4 files, PNG, JPEG or WebP, the images the ingredients contributed in their order, the hung portrait’s first |
+| `image` | 1–4 files, PNG, JPEG or WebP of at most 2048 px on their longest edge, the images the ingredients contributed in their order, the hung portrait’s first |
 | `instruction` | 0 or more, the instructions the ingredients contributed, like an orb’s prompt, verbatim and in their order |
 | `aspect` | width divided by height of the hung portrait, which the result should come close to |
 

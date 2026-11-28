@@ -9,13 +9,11 @@ import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/ga
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
-const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1A, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4C])
-const bitmap = globalThis.createImageBitmap
+const webp = await Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`).bytes()
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
 afterEach(() => {
   fetchSpy?.mockRestore()
   fetchSpy = undefined
-  globalThis.createImageBitmap = bitmap
 })
 const backend = (endpoint = 'https://slop.test/') => new ServiceBackend(readAiSettings(`?service_endpoint=${encodeURIComponent(endpoint)}`), endpoint)
 const signal = () => AbortSignal.timeout(5000)
@@ -29,11 +27,6 @@ const sent = (index = 0) => {
   }
 }
 test('a caption posts the work’s image to the service and takes its JSON, as told', async () => {
-  globalThis.createImageBitmap = async () => ({
-    width: 64,
-    height: 64,
-    close() {},
-  })
   const caption = {
     title: 'A remarkable misunderstanding',
     creator: 'The test curator',
@@ -50,11 +43,6 @@ test('a caption posts the work’s image to the service and takes its JSON, as t
   expect(await sentImage.bytes()).toEqual(webp)
 })
 test('a caption that is no object fails', async () => {
-  globalThis.createImageBitmap = async () => ({
-    width: 64,
-    height: 64,
-    close() {},
-  })
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(['Untitled']))
   await expect(backend().caption(new Blob([webp], {type: 'image/webp'}), {signal: signal()})).rejects.toThrow('without an object')
 })
