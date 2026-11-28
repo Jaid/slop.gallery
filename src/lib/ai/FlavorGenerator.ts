@@ -1,9 +1,9 @@
 import type {OpenRouterAccess} from './openRouterAccess.ts'
 import type {OpenRouterProviderOptions} from '@openrouter/ai-sdk-provider'
-import type {FilePart} from 'ai'
 
 import {jsonSchema, Output, streamText} from 'ai'
 
+import captionImage from './captionImage.ts'
 import SdkGenerator from './SdkGenerator.ts'
 
 type GeneratedFlavor = {
@@ -11,42 +11,6 @@ type GeneratedFlavor = {
   description: string
   title: string
   year: number
-}
-const makeAttachment = async (image: Blob): Promise<FilePart> => {
-  const maxSize = 768
-  const bitmap = await createImageBitmap(image)
-  try {
-    const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height))
-    const needsScaling = scale < 1
-    const needsReencoding = image.type !== 'image/webp'
-    if (!needsScaling && !needsReencoding) {
-      return {
-        type: 'file',
-        data: await image.arrayBuffer(),
-        mediaType: image.type,
-      }
-    }
-    const width = Math.max(1, Math.round(bitmap.width * scale))
-    const height = Math.max(1, Math.round(bitmap.height * scale))
-    const canvas = new OffscreenCanvas(width, height)
-    const context = canvas.getContext('2d')
-    if (!context) {
-      throw new Error('Could not create 2D canvas context for flavor image')
-    }
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(bitmap, 0, 0, width, height)
-    const encoded = await canvas.convertToBlob({
-      type: 'image/webp',
-      quality: 0.9,
-    })
-    return {
-      type: 'file',
-      data: await encoded.arrayBuffer(),
-      mediaType: 'image/webp',
-    }
-  } finally {
-    bitmap.close()
-  }
 }
 export default class extends SdkGenerator {
   readonly model: Parameters<typeof streamText>[0]['model']
@@ -80,7 +44,7 @@ export default class extends SdkGenerator {
     this.model = this.provider.chat(model, {reasoning: {effort}})
   }
   async generate(image: Blob, onPartial?: (flavor: Partial<GeneratedFlavor>) => void, signal?: AbortSignal) {
-    const attachment = await makeAttachment(image)
+    const attachment = await captionImage(image)
     const result = streamText({
       model: this.model,
       abortSignal: signal ?? AbortSignal.timeout(90_000),
@@ -89,7 +53,13 @@ export default class extends SdkGenerator {
       prompt: [
         {
           role: 'user',
-          content: [attachment],
+          content: [
+            {
+              type: 'file',
+              data: await attachment.arrayBuffer(),
+              mediaType: attachment.type,
+            },
+          ],
         },
       ],
     })

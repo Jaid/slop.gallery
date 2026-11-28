@@ -35,6 +35,8 @@ const defaults = {
   openrouter_host: openRouterOrigin,
   /** the API key this page starts with instead of the one the player saved, which only goes to OpenRouter itself, never to an `openrouter_host` of another origin */
   openrouter_key: undefined as string | undefined,
+  /** the base URL of a Slop Gallery service that writes the captions, merges the fusions and speaks the narrations in OpenRouter’s place with models and keys of its own, which leaves every OpenRouter setting unused (see `backends/readme.md`); a bare host like `slop.nas.lan` means HTTPS */
+  service_endpoint: undefined as string | undefined,
 }
 const normalizeBoolean = (fallback: boolean) => (value: unknown) => {
   try {
@@ -78,14 +80,31 @@ const normalizeHost = (value: unknown) => {
   const url = URL.parse(/^[a-z][\d+\-.a-z]*:\/\//iu.test(host) ? host : `https://${host}`)
   return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url.origin : openRouterOrigin
 }
-/** a non-blank key as given, and `undefined` for a flag or anything else, which leaves the saved key */
-const normalizeKey = (value: unknown): string | undefined => {
+/** a non-blank string, trimmed, and `undefined` for a flag or anything else, so a bare `?openrouter_key` leaves the saved key */
+const normalizeGiven = (value: unknown): string | undefined => {
   try {
     parseBoolean(value)
     return undefined
   } catch {
     return typeof value === 'string' && value.trim() ? value.trim() : undefined
   }
+}
+/** an HTTP(S) URL or a bare host, which means HTTPS, without its query and fragment and with its path ending in a slash, so endpoints resolve beneath it, and `undefined` for a flag or anything else */
+const normalizeBase = (value: unknown) => {
+  const base = normalizeGiven(value)
+  if (base === undefined) {
+    return
+  }
+  const url = URL.parse(/^[a-z][\d+\-.a-z]*:\/\//iu.test(base) ? base : `https://${base}`)
+  if (!url || url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return
+  }
+  url.search = ''
+  url.hash = ''
+  if (!url.pathname.endsWith('/')) {
+    url.pathname += '/'
+  }
+  return url.href
 }
 const aiSettingsSchema = optis({
   defaults,
@@ -102,7 +121,8 @@ const aiSettingsSchema = optis({
     eager_audio: normalizeBoolean(defaults.eager_audio),
     request_minimum_time: normalizeSeconds(defaults.request_minimum_time),
     openrouter_host: normalizeHost,
-    openrouter_key: normalizeKey,
+    openrouter_key: normalizeGiven,
+    service_endpoint: normalizeBase,
   },
 })
 
@@ -123,12 +143,12 @@ export function readAiSettings(input: URL | string = typeof location === 'undefi
 /** whether the page allows AI at all; `false` for `?ai=false`, which nothing on the page can switch back on, unlike the in-menu toggle */
 export const aiAvailable = readAiSettings().ai
 
-/** Applies a settings change; once the page is opened with `?ai=false`, nothing can switch AI back on. */
+/** Applies a settings change; once the page is opened with `?ai=false`, nothing can switch AI back on. A change that changes nothing keeps the settings as they are, so nothing depending on them starts over, like the AI backend and the fusions it is making. */
 export function patchAiSettings(current: AiSettings, patch: Partial<AiSettings>, available: boolean): AiSettings {
   const next = {
     ...current,
     ...patch,
   }
   next.ai = available && next.ai
-  return next
+  return Object.keys(next).every(key => Object.is(next[key as keyof AiSettings], current[key as keyof AiSettings])) ? current : next
 }

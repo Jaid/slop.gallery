@@ -1,4 +1,4 @@
-import type {OpenRouterAccess} from '../ai/openRouterAccess.ts'
+import type {AiBackend} from '../ai/backends/index.ts'
 import type {AiSettings} from '../ai/settings.ts'
 import type {Portrait} from '../gallery/types.ts'
 import type {AudioHandle, Narrator} from 'use-narrator/core'
@@ -7,17 +7,11 @@ import {noop} from 'es-toolkit'
 import {SpeechCache} from 'use-narrator/core'
 
 import withMinimumTime from '../ai/minimumTime.ts'
-import NarrationAligner from '../ai/NarrationAligner.ts'
-import NarrationGenerator from '../ai/NarrationGenerator.ts'
-import {hasAccess} from '../ai/openRouterAccess.ts'
-import {tieredModel} from '../ai/settings.ts'
 import {notify} from '../gallery/actions.ts'
 import {isTellable} from '../gallery/portraitFlavor.ts'
 import {useGallery} from '../gallery/store.ts'
-import {environmentSeed} from '../gameSeed.ts'
 import {intro} from './intro.ts'
 import {narrator} from './narration.ts'
-import {narratorCharacter, narratorVoice} from './narratorCharacter.ts'
 import transcriptFor from './transcript.ts'
 
 type Story = Pick<Portrait, 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source'>>
@@ -67,30 +61,25 @@ export default class PortraitNarration {
   private requests = new Map<string, Request>
   private unsubscribe: () => void
 
-  constructor(private readonly settings: AiSettings, private readonly access: OpenRouterAccess, private readonly target: Narrator = narrator) {
-    const generator = new NarrationGenerator(access, tieredModel(settings.audio_model, settings.ai_tier), settings.narrator_voice ?? narratorVoice(environmentSeed))
-    const character = settings.narrator_character ?? narratorCharacter(environmentSeed)
-    const aligner = settings.stt_model === false ? undefined : new NarrationAligner(access, settings.stt_model)
+  constructor(private readonly settings: AiSettings, private readonly backend: AiBackend, private readonly target: Narrator = narrator) {
     this.cache = new SpeechCache(async (speech, signal) => {
       const speaking = AbortSignal.any([signal, AbortSignal.timeout(90_000)])
-      // Only the speech is held back, the alignment after it isn’t.
-      const audio = await withMinimumTime(generator.generate(speech.text, {
-        signal: speaking,
-        character,
-      }), settings.request_minimum_time, speaking)
-      if (!aligner) {
-        return audio
+      // Only the speech is held back, not an alignment after it; a timing that comes along with the speech is held back with it.
+      const spoken = await withMinimumTime(backend.speak(speech.text, {signal: speaking}), settings.request_minimum_time, speaking)
+      if (spoken.timing) {
+        return spoken
       }
       // Subtitles follow the words when this works and fall back to an estimate when it doesn’t, so it never holds the narration back for long.
       try {
-        return {
-          audio,
-          timing: await aligner.align(audio, speech.text, {signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])}),
-        }
+        const timing = await backend.align(spoken.audio, speech.text, {signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])})
+        return timing ? {
+          ...spoken,
+          timing,
+        } : spoken
       } catch (error) {
         signal.throwIfAborted()
         console.warn('The narration could not be aligned for subtitles.', error)
-        return audio
+        return spoken
       }
     })
     this.unsubscribe = useGallery.subscribe(() => {
@@ -142,7 +131,7 @@ export default class PortraitNarration {
         text,
         title: ready.title,
         rate: 0.91,
-        synthesize: this.settings.ai && hasAccess(this.access) ? this.cache.synthesize : 'browser' as const,
+        synthesize: this.settings.ai && this.backend.connected ? this.cache.synthesize : 'browser' as const,
       }
     }, {
       id,
@@ -164,7 +153,7 @@ export default class PortraitNarration {
   /** Waiting jobs observe label completion directly. This hook is only for optional eager generation. */
   ready(id: string) {
     const story = storyFor(id)
-    if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !hasAccess(this.access) || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
+    if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !this.backend.connected || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
       return
     }
     void this.cache.synthesize({

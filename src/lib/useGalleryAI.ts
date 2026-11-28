@@ -2,8 +2,9 @@ import type {AiSettings} from './ai/settings.ts'
 import type {Portrait, ThrownItem} from './gallery.ts'
 import type {FusionImpact} from './gallery/fusion/Fusion.ts'
 
-import {useEffect, useState} from 'react'
+import {useEffect, useMemo, useState} from 'react'
 
+import {createAiBackend} from './ai/backends/index.ts'
 import GalleryDirector from './ai/GalleryDirector.ts'
 import {aiAvailable, patchAiSettings, readAiSettings} from './ai/settings.ts'
 import {attachNarration} from './audio/narration.ts'
@@ -15,15 +16,13 @@ export default function useGalleryAI() {
   const [params, setParamsState] = useState<AiSettings>(() => readAiSettings())
   const setParams = (patch: Partial<AiSettings>) => setParamsState(current => patchAiSettings(current, patch, aiAvailable))
   const key = useGallery(s => s.apiKey)
+  // A change that changes nothing keeps the settings, so the backend and the director with its fusions in progress only start over on a real one.
+  const backend = useMemo(() => createAiBackend(params, key), [params, key])
   useEffect(() => {
     useGallery.setState({ai: params.ai})
   }, [params.ai])
   useEffect(() => {
-    // Another host than OpenRouter gets no key and adds its own.
-    const director = new GalleryDirector(params, {
-      origin: params.openrouter_host,
-      key,
-    })
+    const director = new GalleryDirector(params, backend)
     const imported = (event: Event) => void director.flavor((event as CustomEvent<Portrait>).detail).catch(() => notify('The label could not be prepared.'))
     const narrate = (event: Event) => {
       director.narrator.enqueue((event as CustomEvent<string>).detail)
@@ -55,10 +54,12 @@ export default function useGalleryAI() {
       galleryEvents.removeEventListener('item-fusion', fuseItem)
       director.dispose()
     }
-  }, [key, params.openrouter_host, params.ai, params.ai_tier, params.text_model, params.text_model_effort, params.image_model, params.audio_model, params.stt_model, params.narrator_voice, params.narrator_character, params.eager_audio, params.request_minimum_time])
+  }, [backend, params])
   return {
     /** whether the page allows AI at all; `false` for `?ai=false`, which also hides every AI option */
     available: aiAvailable,
+    /** where the AI comes from, as the settings and the player’s key make it */
+    backend,
     params,
     setParams,
   }

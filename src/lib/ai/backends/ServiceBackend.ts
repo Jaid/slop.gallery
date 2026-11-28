@@ -1,0 +1,135 @@
+import type FusionRecipe from '../../gallery/fusion/FusionRecipe.ts'
+import type {AiSettings} from '../settings.ts'
+import type {Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions} from './base/AiBackend.ts'
+import type {NarrationTiming, RecognizedWord} from 'use-narrator/core'
+
+import {timingFromCharacters, timingFromWords} from 'use-narrator/core'
+
+import captionImage from '../captionImage.ts'
+import {modelImageType} from '../modelImage.ts'
+import {AiBackend} from './base/AiBackend.ts'
+
+/** the most bytes a narration’s audio may have */
+const maximumAudioSize = 25_000_000
+const isSpan = (value: unknown) => value === null || Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
+const isWord = (value: unknown): value is RecognizedWord => {
+  const word = value as Partial<RecognizedWord> | null
+  return typeof word?.word === 'string' && Number.isFinite(word.start) && Number.isFinite(word.end)
+}
+
+/** The timing of `text` from what the service told of it: one span per character of the text, or its words as spoken, which are mapped onto the text; nothing for anything else, which leaves the subtitles to an estimate. */
+export function serviceTiming(text: string, told: unknown): NarrationTiming | undefined {
+  if (!told || typeof told !== 'object') {
+    return
+  }
+  const {characters, words} = told as Record<string, unknown>
+  if (Array.isArray(characters) && characters.length === text.length && characters.every(isSpan)) {
+    return timingFromCharacters(text, characters as Array<[number, number] | null>)
+  }
+  if (Array.isArray(words) && words.length && words.every(isWord)) {
+    return timingFromWords(text, words)
+  }
+}
+
+/**
+ * A Slop Gallery service (`?service_endpoint`): an HTTP API made for the gallery, which picks its models and keeps its keys itself, so it gets neither from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
+ * Its speech comes timed, so it needs no alignment of its own.
+ */
+export class ServiceBackend extends AiBackend {
+  readonly captionModel = undefined
+  readonly connected = true
+  readonly host: string
+  readonly id = 'service'
+  readonly title = 'AI service'
+
+  /** `endpoint` is the service’s base URL, which ends in a slash */
+  constructor(settings: AiSettings, readonly endpoint: string) {
+    super(settings)
+    const url = new URL(endpoint)
+    this.host = url.host
+  }
+
+  /** Nothing, since the service times its speech itself. */
+  align(): Promise<undefined> {
+    return Promise.resolve(undefined)
+  }
+
+  async caption(image: Blob, {signal}: CaptionOptions) {
+    const form = new FormData
+    const attachment = await captionImage(image)
+    form.append('image', attachment, `image.${attachment.type.split('/')[1]}`)
+    const response = await this.post('caption', form, signal)
+    const caption = await response.json() as unknown
+    if (!caption || typeof caption !== 'object' || Array.isArray(caption)) {
+      throw new TypeError('The AI service answered the caption without an object.')
+    }
+    return caption as Partial<Caption>
+  }
+
+  async merge(recipe: FusionRecipe, {aspect, signal}: MergeOptions) {
+    const form = new FormData
+    const images = await recipe.modelImages()
+    for (const [index, image] of images.entries()) {
+      const type = modelImageType(image)!
+      form.append('image', new Blob([new Uint8Array(image)], {type}), `ingredient-${index + 1}.${type.split('/')[1]}`)
+    }
+    for (const instruction of recipe.instructions) {
+      form.append('instruction', instruction)
+    }
+    form.append('aspect', String(aspect))
+    const response = await this.post('merge', form, signal)
+    const image = await response.blob()
+    if (!image.size || !image.type.startsWith('image/')) {
+      throw new TypeError('The AI service answered the merge without an image.')
+    }
+    return image
+  }
+
+  async speak(text: string, {signal}: SpeechOptions): Promise<Speech> {
+    const form = new FormData
+    form.append('text', text)
+    form.append('voice', this.voice)
+    form.append('character', this.character)
+    const response = await this.post('speak', form, signal)
+    let audio: unknown
+    let timing: unknown
+    if (/^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')) {
+      const answer = await response.formData()
+      audio = answer.get('audio')
+      const told = answer.get('timing')
+      try {
+        timing = told === null ? undefined : JSON.parse(typeof told === 'string' ? told : await told.text())
+      } catch (error) {
+        // The speech still plays, only without its words’ times.
+        console.warn('The AI service answered the speech with a timing that is no JSON.', error)
+      }
+    } else {
+      audio = await response.blob()
+    }
+    if (!(audio instanceof Blob) || !audio.type.startsWith('audio/')) {
+      throw new TypeError('The AI service answered the speech without audio.')
+    }
+    if (!audio.size || audio.size > maximumAudioSize) {
+      throw new RangeError('The AI service answered the speech with invalid audio.')
+    }
+    return {
+      audio,
+      timing: serviceTiming(text, timing),
+    }
+  }
+
+  /** Posts `body` to the service’s `endpoint` and gives back its answer, which has to be a success. */
+  private async post(endpoint: string, body: FormData, signal: AbortSignal) {
+    const url = new URL(`api/${endpoint}`, this.endpoint)
+    const response = await fetch(url.href, {
+      method: 'POST',
+      body,
+      signal,
+    })
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`The AI service answered ${endpoint} with ${[response.status, response.statusText].filter(Boolean).join(' ')}: ${error.slice(0, 2000)}`)
+    }
+    return response
+  }
+}

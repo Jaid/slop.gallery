@@ -7,11 +7,11 @@ import {useEffect, useRef} from 'react'
 import usePauseMenu from 'use-pause-menu'
 import {useShallow} from 'zustand/react/shallow'
 
+import AiConnection from '#component/AiConnection'
 import Icon from '#component/Icon'
 import MenuNarration from '#component/MenuNarration'
 import MenuOptions from '#component/MenuOptions'
 import Minimap from '#component/Minimap'
-import OpenRouterConnection from '#component/OpenRouterConnection'
 import PortraitCollection from '#component/PortraitCollection'
 import PortraitSpectation from '#component/PortraitSpectation'
 import icon from '#root/assets/icon.svg'
@@ -72,7 +72,7 @@ export default function Menu(settings: ReturnType<typeof useGalleryAI>) {
             <Branch if={stage === 'return'}><button className={css.newGame} disabled={!s.ready} type='button' onClick={rerollSeed}>Reroll seed</button></Branch>
             <Branch not={stage === 'unfocus'}>
               <MenuOptions />
-              <Branch if={settings.available}><OpenRouterConnection {...settings} /></Branch>
+              <Branch if={settings.available}><AiConnection {...settings} /></Branch>
               <MenuNarration />
             </Branch>
           </div>

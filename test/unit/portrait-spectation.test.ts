@@ -9,6 +9,7 @@ import Menu from '#component/Menu'
 import Minimap from '#component/Minimap'
 import PortraitSpectation from '#component/PortraitSpectation'
 
+import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import portraitRoom from '../../src/lib/gallery/portraitRoom.ts'
@@ -52,6 +53,7 @@ const renderMenu = (stage: 'pause' | 'unfocus' = 'pause') => {
   try {
     return renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params: readAiSettings(),
       setParams: () => {},
     }))

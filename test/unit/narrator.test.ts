@@ -5,6 +5,7 @@ import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 import {narrationState, Narrator} from 'use-narrator/core'
 
 import {FakePlayback, flush} from '../../packages/use-narrator/packages/use-audio-queue/test/helpers.ts'
+import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import PortraitNarration from '../../src/lib/audio/PortraitNarration.ts'
@@ -64,13 +65,14 @@ afterEach(() => {
   })
 })
 const create = (overrides: Partial<AiSettings> = {}, key = '') => {
-  producer = new PortraitNarration({
+  const created: AiSettings = {
     ...settings,
     ai: false,
     // Alignment has its own test, so the rest count speech requests alone.
     stt_model: false,
     ...overrides,
-  }, {key}, narrator)
+  }
+  producer = new PortraitNarration(created, createAiBackend(created, key), narrator)
   return producer
 }
 test('pending portraits keep request order rather than replacing each other', async () => {
@@ -354,6 +356,36 @@ test('?request_minimum_time holds back the speech, but not its alignment after i
   expect(requested.map(([name]) => name)).toEqual(['speech', 'transcriptions'])
   expect(requested[1][1]).toBeGreaterThanOrEqual(95)
   expect(recordings).toHaveLength(1)
+})
+test('a Slop Gallery service’s speech plays with the timing it came with, without any alignment', async () => {
+  const answer = new FormData
+  answer.append('audio', new Blob(['RIFF'], {type: 'audio/wav'}), 'speech.wav')
+  answer.append('timing', JSON.stringify({words: [{
+    word: 'his',
+    start: 0.1,
+    end: 0.3,
+  }, {
+    word: 'unbothered',
+    start: 0.4,
+    end: 1,
+  }]}))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(answer))
+  create({
+    ai: true,
+    stt_model: 'x-ai/grok-stt-2.0',
+    service_endpoint: 'https://slop.test/',
+  })
+  producer.enqueue('goose')
+  await flush()
+  expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://slop.test/api/speak'])
+  expect((fetchSpy.mock.calls[0][1]!.body as FormData).get('text')).toStartWith('His Unbothered Majesty.')
+  const state = narrationState(narrator.getSnapshot())!
+  expect(state.source).toBe('audio')
+  expect(state.timing?.words[1]).toMatchObject({
+    start: 0.4,
+    end: 1,
+  })
+  expect(recordings[0]).toBeInstanceOf(Blob)
 })
 test('a failed alignment still plays the generated audio, just without a timing', async () => {
   const warn = spyOn(console, 'warn').mockImplementation(() => {})

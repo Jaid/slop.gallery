@@ -11,6 +11,7 @@ import Menu from '#component/Menu'
 import MenuOptions from '#component/MenuOptions'
 import Minimap from '#component/Minimap'
 
+import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {parseSeed} from '../../src/lib/environmentSeed.ts'
 import {cameraPose, setApiKey, toggleSound} from '../../src/lib/gallery/actions.ts'
@@ -61,6 +62,7 @@ describe('minimal menu', () => {
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params,
       setParams: () => {},
     }))
@@ -75,7 +77,7 @@ describe('minimal menu', () => {
     expect(html).toContain('Auto graphics')
     expect(html).not.toContain('GPU family')
     expect(html).toContain('OpenRouter')
-    expect(html).toContain('aria-labelledby="openrouter-title"')
+    expect(html).toContain('aria-labelledby="ai-connection-title"')
     expect(html).not.toContain('<summary>OpenRouter')
   })
   test('only the OpenRouter key and switched audio reach storage from the store', () => {
@@ -126,6 +128,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params,
       setParams: () => {},
     }))
@@ -140,7 +143,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
       expect(html.match(/data-testid="minimap"/gu)).toHaveLength(1)
       expect(html.match(/<svg\b[^>]*aria-label="(?:Lower|Upper) gallery minimap"/gu)).toHaveLength(1)
       expect(html.indexOf('data-testid="minimap"')).toBeLessThan(html.indexOf('id="menu-title"'))
-      expect(html.indexOf('data-testid="portrait-collection"')).toBeGreaterThan(html.indexOf('id="openrouter-title"'))
+      expect(html.indexOf('data-testid="portrait-collection"')).toBeGreaterThan(html.indexOf('id="ai-connection-title"'))
       expect(html.match(/<(?:button|div)\b[^>]*data-portrait=/gu)).toHaveLength(useGallery.getInitialState().portraits.length)
     }
     expect(html.includes('OpenRouter')).toBe(stage !== 'unfocus')
@@ -255,6 +258,7 @@ test.each(['lobby', 'oculus'] as const)('pause heading identifies the %s room an
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params,
       setParams: () => {},
     }))
@@ -284,6 +288,7 @@ test.each(['first', 'return'] as const)('the %s menu stage leaves the intro in v
   try {
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params: readAiSettings(),
       setParams: () => {},
     }))
@@ -324,6 +329,7 @@ test('the pause menu’s map follows the player where a room climbs to the floor
       cameraPose.position = [...position]
       const html = renderToStaticMarkup(createElement(Menu, {
         available: true,
+        backend: createAiBackend(readAiSettings(), ''),
         params: readAiSettings(),
         setParams: () => {},
       }))
@@ -346,6 +352,7 @@ test('the pause menu after the intro keeps the OpenRouter section', () => {
   try {
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
+      backend: createAiBackend(readAiSettings(), ''),
       params: readAiSettings(),
       setParams: () => {},
     }))

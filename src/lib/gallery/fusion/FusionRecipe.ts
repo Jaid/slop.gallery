@@ -168,11 +168,9 @@ export default class FusionRecipe {
     return this.imageCount <= 1 && !this.instructions.length
   }
 
-  /** The image model’s prompt: every contributed image in the order of its ingredient, re-encoded where image models reject its format, and the text, which is the fusion instruction where there are several images, followed by the contributed instructions. */
+  /** The image model’s prompt: the {@link modelImages}, and the text, which is the fusion instruction where there are several images, followed by the contributed instructions. */
   async content(): Promise<ImagePrompt> {
-    const sources = await this.images()
-    // Image models reject formats like JXL, which the default works come in.
-    const images = await Promise.all(sources.map(async source => modelImage(await loadBlob(source))))
+    const images = await this.modelImages()
     return {
       images,
       text: this.text(images.length),
@@ -195,6 +193,13 @@ export default class FusionRecipe {
       throw new Error('Nothing in this fusion can be made without AI.')
     }
     return result
+  }
+
+  /** Every contributed image in the order of its ingredient, once all of them are made, re-encoded where image models reject its format. */
+  async modelImages() {
+    const sources = await this.images()
+    // Image models reject formats like JXL, which the default works come in.
+    return Promise.all(sources.map(async source => modelImage(await loadBlob(source))))
   }
 
   /** the text of the image model’s prompt for `images` images */

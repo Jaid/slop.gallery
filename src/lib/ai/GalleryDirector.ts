@@ -3,7 +3,7 @@ import type {FusionImpact, FusionSpec} from '../gallery/fusion/Fusion.ts'
 import type {FusionMaking, FusionResultInfo, FusionResults} from '../gallery/fusion/resultSharing.ts'
 import type {SizedImage} from '../gallery/ImageImporter.ts'
 import type {Portrait, ThrownItem} from '../gallery/types.ts'
-import type {OpenRouterAccess} from './openRouterAccess.ts'
+import type {AiBackend} from './backends/index.ts'
 import type {AiSettings} from './settings.ts'
 import type {Span} from 'victoria-browser-client'
 
@@ -26,8 +26,6 @@ import FusionTrace from '../telemetry/FusionTrace.ts'
 import {telemetry} from '../telemetry/index.ts'
 import withMinimumTime from './minimumTime.ts'
 import {modelImageType, toWebp} from './modelImage.ts'
-import {hasAccess} from './openRouterAccess.ts'
-import {tieredModel} from './settings.ts'
 
 /** how many remains fusions have left in the world so far, which numbers their prop ids */
 let remainsCount = 0
@@ -48,13 +46,13 @@ export default class GalleryDirector {
   private fusions = new Set<Fusion>
   /** the spans of the fusions in progress, with telemetry */
   private traces = new Map<Fusion, FusionTrace>
-  constructor(private settings: AiSettings, private access: OpenRouterAccess) {
-    this.narrator = new PortraitNarration(settings, access)
+  constructor(private settings: AiSettings, private backend: AiBackend) {
+    this.narrator = new PortraitNarration(settings, backend)
   }
 
-  /** whether AI is on and can reach OpenRouter */
+  /** whether AI is on and its backend can be reached */
   private get usingAi() {
-    return this.settings.ai && hasAccess(this.access)
+    return this.settings.ai && this.backend.connected
   }
 
   dispose() {
@@ -121,7 +119,11 @@ export default class GalleryDirector {
         const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(90_000)])
         return withMinimumTime(this.generateFlavor(await loadBlob(source), update, signal), this.settings.request_minimum_time, signal)
       }
-      update(await (telemetry ? telemetry.wrap('gallery.ai.flavor', generate, {attributes: {model: tieredModel(this.settings.text_model, this.settings.ai_tier)}}) : generate()))
+      const {captionModel} = this.backend
+      update(await (telemetry ? telemetry.wrap('gallery.ai.flavor', generate, {attributes: {
+        backend: this.backend.id,
+        ...captionModel ? {model: captionModel} : {},
+      }}) : generate()))
     } catch {
       if (current()) {
         notify('The curator is unavailable. Your artwork is safe.')
@@ -277,24 +279,21 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the image model for the shape `aspect` (width divided by height) of the hung portrait, or locally without AI. */
+  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, or locally without AI. */
   protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number): Promise<SizedImage> {
     if (!this.usingAi) {
       return recipe.local()
     }
-    const {default: FusionGenerator} = await import('./FusionGenerator.ts')
-    const fusionGenerator = new FusionGenerator(this.access, this.settings.image_model, this.settings.ai_tier)
-    const result = await fusionGenerator.generate(await recipe.content(), {
+    return encodeGeneratedImage(await this.backend.merge(recipe, {
       aspect,
       signal,
-    })
-    return encodeGeneratedImage(result)
+    }))
   }
   protected async generateFlavor(image: Blob, onPartial: (partial: Partial<Portrait>) => void, signal: AbortSignal): Promise<Partial<Portrait>> {
-    const {default: FlavorGenerator} = await import('./FlavorGenerator.ts')
-    const effort = ['high', 'low', 'medium', 'minimal', 'none'].includes(this.settings.text_model_effort) ? this.settings.text_model_effort : 'low'
-    const flavorGenerator = new FlavorGenerator(this.access, tieredModel(this.settings.text_model, this.settings.ai_tier), effort as 'low')
-    return flavorGenerator.generate(image, onPartial, signal)
+    return this.backend.caption(image, {
+      onPartial,
+      signal,
+    })
   }
 
   /** Opens the portal that shows a fusion, which `endFusion` ends. */
@@ -527,6 +526,7 @@ export default class GalleryDirector {
         }] : [],
         attributes: {
           mode: this.usingAi ? 'ai' : 'local',
+          ...this.usingAi ? {backend: this.backend.id} : {},
           aspect: spec.work.width / spec.work.height,
           room: useGallery.getState().room,
         },

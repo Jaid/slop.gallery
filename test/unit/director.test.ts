@@ -11,6 +11,7 @@ import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import GalleryDirector from '../../src/lib/ai/GalleryDirector.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {arrivalFrame, newPortrait} from '../../src/lib/gallery/actions.ts'
@@ -145,7 +146,7 @@ class TestDirector extends GalleryDirector {
   override webhook: FusionResults = false
   override webhookEndpoint: string | undefined = 'https://hooks.test/fusion'
   constructor(settings: AiSettings, key: string, private timing = instant) {
-    super(settings, {key})
+    super(settings, createAiBackend(settings, key))
   }
   protected override generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number) {
     this.recipe = recipe
