@@ -6,8 +6,8 @@ $padding: 0.8em
 $tab-height: 1.33em
 // Jaid’s 4 em from the simulation, down from the 5.5 em of the sketch (28.11.2026)
 $bust-height: 4em
-// how far the tab’s end runs out over the panel, down its slope (Jaid’s sketch, 28.11.2026)
-$slope: 5em
+// how far the tab’s end runs out over the panel, down its slope (Jaid’s pick in the simulation, 28.11.2026, down from the 5 em of his sketch)
+$slope: 1.5em
 $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
 
 // all the room the box may take, centered by the auto margins between both sides of the screen
@@ -84,12 +84,11 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
   height: $tab-height
   padding-inline-start: $padding
 
-// Empty: the room the outline’s slope takes, which starts a padding after the tag, where the tab used to end.
+// Empty: the room the outline’s slope takes, which starts right after the tag.
 .slope
   flex: none
   align-self: stretch
   width: $slope
-  margin-inline-start: $padding
 
 // Every shown sentence shares one cell in the current one’s size, which moves on to the next one’s size, but only once the leaving sentence is gone where it shrinks (the delays come inline). Each sentence keeps the width it was measured at, so none rewraps while the cell changes, and a larger one sticks out of it evenly to both sides and upward; `auto` tracks would grow to the larger one instead and push everything off center. A sentence’s lines are left-aligned.
 // A growing cell clips the larger sentence coming in, which shows up at the box’s edges and never under the tab: the clip reaches out to the box’s edges on the sides and at the bottom, but above only as far as the lifted current word needs, short of the tab. (`overflow-clip-margin` would only work with both axes clipped.)

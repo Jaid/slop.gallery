@@ -38,8 +38,16 @@ const measureText = (sizer: Element): Size => {
 const shrinkDelay = (size: number, leavingSize: number | undefined) => (leavingSize !== undefined && size < leavingSize ? leaveDuration : 0)
 /** Pixels of the box’s rounded corners. */
 const radius = 8
-/** How far the slope’s handles reach along the edges it joins, as a share of its width: half makes an even S, flat where it leaves the tab’s top and where it lands on the panel’s. */
-const slopeTension = 0.5
+/** How far the slope’s handles reach along the edges it joins, as shares of its width: at its top along the tab’s, at its foot along the panel’s. The longer one stays flat longer at its end; half each makes an even S. */
+export type SlopeHandles = {
+  bottom: number
+  top: number
+}
+
+const evenSlope: SlopeHandles = {
+  top: 0.5,
+  bottom: 0.5,
+}
 
 type Tab = Size & {
   /** the width of the slope at the tab’s end, down which its top runs into the panel’s */
@@ -62,24 +70,25 @@ const measureLinesMinimum = (lines: HTMLElement, tab: Tab, speaker: HTMLElement)
   return Math.ceil(tab.width + overhang - Number.parseFloat(marginLeft) - Number.parseFloat(marginRight))
 }
 /** the box’s outline, the tab standing on the panel’s top left and running down its slope into the panel’s top edge: the tab in pixels, the panel’s edges in percent, so they follow the box while it resizes */
-const outline = (tab: Tab) => {
+const outline = (tab: Tab, handles: SlopeHandles) => {
   const corner = `${radius}px`
   const start = tab.width - tab.slope
-  const handle = tab.slope * slopeTension
-  return `shape(from 0 ${corner}, arc to ${corner} 0 of ${corner} cw, hline to ${start}px, curve to ${tab.width}px ${tab.height}px with ${start + handle}px 0 / ${tab.width - handle}px ${tab.height}px, hline to calc(100% - ${corner}), arc to 100% ${tab.height + radius}px of ${corner} cw, vline to calc(100% - ${corner}), arc to calc(100% - ${corner}) 100% of ${corner} cw, hline to ${corner}, arc to 0 calc(100% - ${corner}) of ${corner} cw, close)`
+  return `shape(from 0 ${corner}, arc to ${corner} 0 of ${corner} cw, hline to ${start}px, curve to ${tab.width}px ${tab.height}px with ${start + tab.slope * handles.top}px 0 / ${tab.width - tab.slope * handles.bottom}px ${tab.height}px, hline to calc(100% - ${corner}), arc to 100% ${tab.height + radius}px of ${corner} cw, vline to calc(100% - ${corner}), arc to calc(100% - ${corner}) 100% of ${corner} cw, hline to ${corner}, arc to 0 calc(100% - ${corner}) of ${corner} cw, close)`
 }
 
 type Props = {
   narration: Pick<NarrationState, 'instanceId' | 'source' | 'status' | 'statusEndsAt' | 'timing'> & {text: string}
   /** where playback stands, read every frame; the app narrator’s progress of `narration` by default, a scrubbable source in previews */
   progress?: () => AudioProgress | undefined
+  /** how the tab’s slope runs into the panel, for previews tuning it; an even S by default */
+  slope?: SlopeHandles
 }
 
 /**
  * The narration’s text, one sentence (or a run of short ones) at a time, on a dark panel with the narrator’s tag in a tab on its top left and the narrator’s bust standing on its top right, a recording’s spectrum in nine bands coming out of the panel in front of its chest. Spoken words turn yellow letter by letter, at the letters’ own times where the timing has them and spread over their word’s duration otherwise.
  * Reads the playback position every frame and paints the words directly, so React only renders when the sentence changes.
  */
-export default function NarrationSubtitles({narration: {instanceId, source, status, statusEndsAt, text, timing}, progress: readProgress}: Props) {
+export default function NarrationSubtitles({narration: {instanceId, source, status, statusEndsAt, text, timing}, progress: readProgress, slope: slopeHandles = evenSlope}: Props) {
   const words = narrationWords(text)
   const groups = subtitleGroups(text, words)
   const ended = status === 'after'
@@ -222,7 +231,7 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
         <NarratorBust className={css.bust} />
         <Branch if={source === 'audio'}><NarrationBars className={css.bars} bands={fineNarrationBands} instanceId={instanceId} status={status} statusEndsAt={statusEndsAt} /></Branch>
       </div>
-      <div className={css.box} style={tabSize && {clipPath: outline(tabSize)}}>
+      <div className={css.box} style={tabSize && {clipPath: outline(tabSize, slopeHandles)}}>
         <div className={css.tab} ref={tab}>
           <NarratorTag />
           {/* the room the outline’s slope takes, which comes from its width */}
