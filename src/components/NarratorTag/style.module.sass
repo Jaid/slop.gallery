@@ -1,21 +1,7 @@
-// a line of the text in height, which the avatar reaches beyond
+// as tall as its line
 .container
   display: flex
-  align-items: center
-  gap: 0.5em
-  height: 1.25em
-  .avatar
-    width: 2em
-    height: 2em
-  .bars
-    width: auto
-    height: 0.6em
-    gap: 0.1em
-    i
-      width: 0.15em
-      border-radius: 0.075em
 
-// takes the line’s free space, which pushes the spectrum to its far end
+// Shifted down by `translate`, which moves nothing else, so the name sits low in the subtitles’ tab, close to their lines (Jaid’s 8 px at 24 px text, 28.11.2026).
 .name
-  flex: 1
-  text-align: start
+  translate: 0 0.33em

@@ -126,8 +126,8 @@ test('subtitles render the current group’s words letter by letter, with or wit
   expect(plain).toContain('data-word="1"')
   expect(plain).toContain('data-letter="3">t</span>')
   expect(plain).not.toContain('data-fill')
-  // Later sentences are only there as hidden sizing copies, without words to paint.
-  expect(plain).toContain('ruler')
+  // Later sentences are only there as hidden copies to measure, without words to paint.
+  expect(plain.replaceAll(/<[^>]*>/gu, '')).toContain('ruler')
   expect(plain).not.toContain('data-word="2"')
   expect(plain).not.toContain('data-letter="10"')
   expect(plain.match(/data-group="sizer"/g)).toHaveLength(2)
@@ -138,7 +138,7 @@ test('subtitles render the current group’s words letter by letter, with or wit
   }}))
   expect(lettered).toBe(plain)
 })
-test('subtitles are headed by the narrator’s tag, spectrum included only for recordings', () => {
+test('subtitles are headed by the narrator’s tag, spectrum included only for recordings, and the narrator’s bust', () => {
   const narration = {
     instanceId: 'a',
     source: 'audio' as const,
@@ -150,13 +150,16 @@ test('subtitles are headed by the narrator’s tag, spectrum included only for r
   expect(tag).toBeGreaterThan(-1)
   expect(tag).toBeLessThan(html.indexOf('data-word="0"'))
   expect(html).toContain(`>${narratorName}</span>`)
-  expect(html).toContain('data-testid="narrator-avatar"')
+  expect(html).toContain('data-testid="narrator-bust"')
+  expect(html).not.toContain('data-testid="narrator-avatar"')
   expect(html).toContain('data-testid="audio-bars"')
+  // the nine fine bands, where the stack shows five
+  expect(html.match(/<i[ >]/gu)).toHaveLength(9)
   expect(html).not.toContain('aria-label="Audio guide"')
   const spoken = renderToStaticMarkup(createElement(NarrationSubtitles, {narration: {
     ...narration,
     source: 'browser',
   }}))
-  expect(spoken).toContain('data-testid="narrator-avatar"')
+  expect(spoken).toContain('data-testid="narrator-bust"')
   expect(spoken).not.toContain('data-testid="audio-bars"')
 })
