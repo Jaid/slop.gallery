@@ -50,4 +50,4 @@ A bare `audio/*` answer, or one whose timing can’t be read, plays all the same
 
 ### Test service
 
-`slop.nas.lan` (NAS `~/docker/slop_service`) is one. It captions by Gemini 4 Neon and merges by GPT Image 2.6 Sunburst, falling back to the same models on OpenRouter with a key of its own, and speaks by Gemini 3.8 Flash TTS and times the speech by Grok STT 2.0 on OpenRouter.
+`slop.nas.lan` (NAS `~/docker/slop_service`) is one. It captions by Gemini 4 Neon and merges by GPT Image 2.6 Sunburst, falling back to the same models on OpenRouter with a key of its own, and speaks by Gemini 3.8 Flash TTS on OpenRouter. It times the speech by ElevenLabs’ forced alignment, answering `characters` of the text as written along with its `words`, and by Grok STT 2.0 on OpenRouter, answering `words` as heard, where the alignment fails or strays from the speech.
