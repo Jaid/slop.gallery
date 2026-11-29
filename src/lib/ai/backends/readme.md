@@ -50,4 +50,4 @@ A bare `audio/*` answer, or one whose timing can’t be read, plays all the same
 
 ### Test service
 
-`slop.nas.lan` (NAS `~/docker/slop_service`) is one, which hands each request on to OpenRouter with a key of its own, captioning by Gemini 4 Neon, merging by Nano Banana 2.1, speaking by Gemini 3.8 Flash TTS and timing the speech by Grok STT 2.0, like the gallery’s OpenRouter defaults.
+`slop.nas.lan` (NAS `~/docker/slop_service`) is one. It captions by Gemini 4 Neon and merges by GPT Image 2.6 Sunburst, falling back to the same models on OpenRouter with a key of its own, and speaks by Gemini 3.8 Flash TTS and times the speech by Grok STT 2.0 on OpenRouter.
