@@ -4,7 +4,7 @@ import {join, relative} from 'node:path'
 
 import {knots} from 'knot-materials'
 
-import {hashedFileName, immutableExtensions} from '../../src/lib/vite/immutableHeadersPlugin.ts'
+import {cacheControl, edgeCacheControl, hashedFileName, immutableExtensions} from '../../src/lib/vite/immutableHeadersPlugin.ts'
 import {outputListFile} from '../../src/lib/vite/outputListPlugin.ts'
 import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -45,8 +45,8 @@ if (unexpected) {
 }
 const headers = await Bun.file(join(directory, '_headers')).text()
 for (const extension of immutableExtensions(files)) {
-  if (!headers.includes(`/*.${extension}\n  Cache-Control: public, max-age=31536000, immutable`)) {
-    fail(`The headers do not let browsers keep the .${extension} files for good.`)
+  if (!headers.includes(`/*.${extension}\n  Cache-Control: ${cacheControl}\n  Cloudflare-CDN-Cache-Control: ${edgeCacheControl}\n`)) {
+    fail(`The headers do not let browsers keep the .${extension} files for good and the edge for a minute.`)
   }
 }
 const chunkNamed = (name: string) => chunks.find(chunk => chunk.name === name) ?? fail(`The build is missing the ${name} chunk.`)

@@ -40,25 +40,77 @@ export function takeStaleChunkReload(): StaleChunkReload | undefined {
   } catch {}
 }
 
-// Every file of a build is named by its content hash, and a deploy only serves its own. A page still running the previous build finds the chunks it loads on demand gone, like a room or a Knot material, so it reloads into the current build.
+/**
+ * Whether the chunk at `path` arrives as itself when fetched anew past the browser’s cache, which replaces whatever the browser kept of it, rather than as the page its server answers for a file it doesn’t know.
+ * The browser keeps such a page as long as it would have kept the chunk, which is for good, so a chunk a deploy didn’t serve yet while it spread would otherwise fail on every reload.
+ */
+export async function refetchChunk(path: string) {
+  try {
+    const response = await fetch(path, {
+      cache: 'reload',
+      signal: AbortSignal.timeout(10_000),
+    })
+    await response.arrayBuffer()
+    return response.ok && !response.headers.get('content-type')?.startsWith('text/html')
+  } catch {
+    return false
+  }
+}
+
+/** how long to wait before each fetch of a chunk that failed again after a reload, in ms, about two minutes in all, as long as a deploy may take to spread */
+const refetchDelays = [1000, 2000, 4000, 8000, 15_000, 30_000, 60_000]
+/** whether the page already fetches a chunk anew until it arrives, which reloads it then */
+let refetching = false
+const wait = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds))
+/** Leaves the report of a reload for the chunk at `chunk` to the next page, see {@link takeStaleChunkReload}, and reloads. */
+const reloadFor = (chunk?: string) => {
+  const now = Date.now()
+  const report: StaleChunkReload = {
+    at: now,
+    ...chunk ? {chunk} : {},
+    ...staleChunkReloads.sessionId ? {sessionId: staleChunkReloads.sessionId} : {},
+  }
+  try {
+    sessionStorage.setItem(reloadKey, String(now))
+    sessionStorage.setItem(reportKey, JSON.stringify(report))
+  } catch {}
+  location.reload()
+}
+/** Fetches the chunk at `chunk` anew until it arrives, after each of {@link refetchDelays}, and reloads once it did; after the last, a later failure may try again. */
+const refetchUntilServed = async (chunk: string) => {
+  refetching = true
+  try {
+    for (const delay of refetchDelays) {
+      await wait(delay)
+      if (await refetchChunk(chunk)) {
+        reloadFor(chunk)
+        return
+      }
+    }
+  } finally {
+    refetching = false
+  }
+}
+/** Fetches what the browser kept of the chunk at `chunk` anew, if known, and reloads, whatever arrived. */
+const refetchAndReload = async (chunk?: string) => {
+  if (chunk) {
+    await refetchChunk(chunk)
+  }
+  reloadFor(chunk)
+}
+// Every file of a build is named by its content hash, and a deploy only serves its own. A page still running the previous build finds the chunks it loads on demand gone, like a room or a Knot material, so it reloads into the current build. What the browser kept of the chunk is fetched anew first, in case the chunk is the current build’s and was only answered wrongly while the deploy spread.
 if (import.meta.env.PROD) {
   globalThis.addEventListener('vite:preloadError', event => {
-    const now = Date.now()
-    if (now - readLastReload() < cooldown) {
-      return
-    }
     // Vite hands the failed import’s error over as the event’s payload.
     const chunk = chunkPath((event as Event & {payload?: unknown}).payload)
-    const report: StaleChunkReload = {
-      at: now,
-      ...chunk ? {chunk} : {},
-      ...staleChunkReloads.sessionId ? {sessionId: staleChunkReloads.sessionId} : {},
+    if (Date.now() - readLastReload() < cooldown) {
+      // The reload brought the current build, which still can’t load the chunk, so it is answered wrongly, like by a deploy that is still spreading. It is fetched anew until it arrives, then the page reloads.
+      if (chunk && !refetching) {
+        refetchUntilServed(chunk).catch(() => {})
+      }
+      return
     }
-    try {
-      sessionStorage.setItem(reloadKey, String(now))
-      sessionStorage.setItem(reportKey, JSON.stringify(report))
-    } catch {}
     event.preventDefault()
-    location.reload()
+    refetchAndReload(chunk).catch(() => location.reload())
   })
 }
