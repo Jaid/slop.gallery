@@ -95,10 +95,10 @@ test('pending portraits keep request order rather than replacing each other', as
     title: 'Goose ready',
   })
   await flush()
-  expect(spoken[0]).toStartWith('Goose ready.')
+  expect(spoken[0]).toStartWith('Goose ready\n\n')
   players[0].end()
   await flush()
-  expect(spoken[1]).toStartWith('Orange ready.')
+  expect(spoken[1]).toStartWith('Orange ready\n\n')
 })
 test('stopping a waiting portrait prevents later label readiness from starting it', async () => {
   create()
@@ -173,7 +173,7 @@ test('a manual label edit releases pending narration without waiting for the old
     pending: false,
   } : p)))
   await flush()
-  expect(spoken).toEqual(['My label. My story.'])
+  expect(spoken).toEqual(['My label\n\nMy story.'])
   producer.ready('goose')
   await flush()
   expect(spoken).toHaveLength(1)
@@ -378,7 +378,7 @@ test('a Slop Gallery service’s speech plays with the timing it came with, with
   producer.enqueue('goose')
   await flush()
   expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://slop.test/api/speak'])
-  expect((fetchSpy.mock.calls[0][1]!.body as FormData).get('text')).toStartWith('His Unbothered Majesty.')
+  expect((fetchSpy.mock.calls[0][1]!.body as FormData).get('text')).toStartWith('His Unbothered Majesty\n\n')
   const state = narrationState(narrator.getSnapshot())!
   expect(state.source).toBe('audio')
   expect(state.timing?.words[1]).toMatchObject({

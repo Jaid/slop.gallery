@@ -8,16 +8,20 @@ import NarrationSubtitles from '#component/NarrationSubtitles'
 import {narratorName} from '#component/NarratorTag'
 
 import {letterStarts, subtitleGroupAt, subtitleGroups, subtitleWordState} from '../../src/lib/audio/subtitles.ts'
+import transcriptFor from '../../src/lib/audio/transcript.ts'
 
 const groupTexts = (text: string) => subtitleGroups(text, narrationWords(text)).map(group => text.slice(group.from, group.to))
-test('subtitles show one sentence at a time, and runs of short sentences together', () => {
-  expect(groupTexts('An Uninvited Tea Guest. The tea is cold. The guest is shellfish. Nobody is having the afternoon they had imagined.')).toEqual([
-    'An Uninvited Tea Guest. The tea is cold.',
-    'The guest is shellfish.',
+test('subtitles show one sentence at a time, and runs of short sentences together, but a title set apart by a line break alone', () => {
+  expect(groupTexts(transcriptFor({
+    title: 'An Uninvited Tea Guest',
+    description: 'The tea is cold. The guest is shellfish. Nobody is having the afternoon they had imagined.',
+  }))).toEqual([
+    'An Uninvited Tea Guest',
+    'The tea is cold. The guest is shellfish.',
     'Nobody is having the afternoon they had imagined.',
   ])
-  expect(groupTexts('His Unbothered Majesty. A ruler of impeccable breeding and absolutely no qualifications.')).toEqual([
-    'His Unbothered Majesty.',
+  expect(groupTexts('His Unbothered Majesty\n\nA ruler of impeccable breeding and absolutely no qualifications.')).toEqual([
+    'His Unbothered Majesty',
     'A ruler of impeccable breeding and absolutely no qualifications.',
   ])
   const groups = subtitleGroups('One. Two.', narrationWords('One. Two.'))
@@ -28,8 +32,23 @@ test('subtitles show one sentence at a time, and runs of short sentences togethe
     to: 9,
   }])
 })
+test('a work’s title is read without a full stop it never had, keeping one it has, and its description as a sentence', () => {
+  expect(transcriptFor({
+    title: ' Elegy Beyond Journey’s End ',
+    description: 'A mage gazes upward',
+  })).toBe('Elegy Beyond Journey’s End\n\nA mage gazes upward.')
+  expect(transcriptFor({
+    title: 'Much Neon. Very Cosmic.',
+    description: 'A gala!',
+  })).toBe('Much Neon. Very Cosmic.\n\nA gala!')
+  expect(transcriptFor({
+    title: 'Who Ate the Cheese?',
+    description: 'Nobody knows.',
+  })).toBe('Who Ate the Cheese?\n\nNobody knows.')
+  expect(transcriptFor({description: 'Untitled, unbothered'})).toBe('Untitled, unbothered.')
+})
 test('before speech the first group shows, after it the last one', () => {
-  const text = 'His Unbothered Majesty. A ruler of impeccable breeding and absolutely no qualifications.'
+  const text = 'His Unbothered Majesty\n\nA ruler of impeccable breeding and absolutely no qualifications.'
   const groups = subtitleGroups(text, narrationWords(text))
   expect(subtitleGroupAt(groups, -1)).toBe(0)
   expect(subtitleGroupAt(groups, 2)).toBe(0)

@@ -14,13 +14,15 @@ type Range = {
 /** How long a word stays current after its end, so the highlight doesn’t flicker between words spoken in one breath. */
 const wordHold = 0.12
 /**
- * Splits a narration into what the subtitles show at once: one sentence at a time, or several short sentences in a row while they fit `maximumLength` characters together.
+ * Splits a narration into what the subtitles show at once: one sentence at a time, or several short sentences in a row while they fit `maximumLength` characters together, but never across a line break, which sets a work’s title apart from its description without a full stop.
  * `words` are the text’s words, see `narrationWords`.
  */
 export function subtitleGroups(text: string, words: ReadonlyArray<Range>, maximumLength = 56): Array<SubtitleGroup> {
   const groups: Array<SubtitleGroup> = []
   const segmenter = new Intl.Segmenter('en', {granularity: 'sentence'})
   let first = 0
+  // whether a line break lies between the last group and the next sentence, which a line break ends on its own
+  let parted = false
   for (const sentence of segmenter.segment(text)) {
     const end = sentence.index + sentence.segment.length
     let last = first
@@ -28,6 +30,7 @@ export function subtitleGroups(text: string, words: ReadonlyArray<Range>, maximu
       last++
     }
     if (last === first) {
+      parted ||= sentence.segment.includes('\n')
       continue
     }
     const group = {
@@ -37,12 +40,13 @@ export function subtitleGroups(text: string, words: ReadonlyArray<Range>, maximu
       to: words[last - 1].to,
     }
     const previous = groups.at(-1)
-    if (previous && group.to - previous.from <= maximumLength) {
+    if (previous && !parted && group.to - previous.from <= maximumLength) {
       previous.last = group.last
       previous.to = group.to
     } else {
       groups.push(group)
     }
+    parted = sentence.segment.includes('\n')
     first = last
   }
   return groups
