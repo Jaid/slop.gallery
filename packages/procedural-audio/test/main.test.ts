@@ -2,7 +2,7 @@ import type {Voice} from '../src/main.ts'
 
 import {afterEach, beforeEach, expect, mock, test} from 'bun:test'
 
-import playVoices, {absorptionCutoff, atContextTime, hearingPath, hearingShare, listenerPosition, loopLength, noise, openCutoff, osc, scaleVoices, shiftVoices, swayCurve, whiteNoise} from '../src/main.ts'
+import playVoices, {absorptionCutoff, atContextTime, hearingPath, hearingShare, listenerPosition, loopLength, noise, openCutoff, osc, scaleVoices, shiftVoices, swayCurve, swaySampleRate, whiteNoise} from '../src/main.ts'
 import audioFixture from './audioFixture.ts'
 
 let fixture: ReturnType<typeof audioFixture>
@@ -255,7 +255,8 @@ test('every context shares one buffer of white noise, and sway curves loop witho
   const other = audioFixture()
   expect(whiteNoise(other.context)).not.toBe(shared)
   const curve = swayCurve(fixture.context, 2).getChannelData(0)
-  expect(curve).toHaveLength(8000 * loopLength)
+  // Curves keep a rate of their own, far below the context’s.
+  expect(curve).toHaveLength(swaySampleRate * loopLength)
   expect(Math.min(...curve)).toBeGreaterThanOrEqual(0)
   expect(Math.max(...curve)).toBeLessThanOrEqual(1)
   // Smooth all the way, also from its last sample back to its first.
@@ -263,6 +264,7 @@ test('every context shares one buffer of white noise, and sway curves loop witho
   for (let i = 1; i < curve.length; i++) {
     steepest = Math.max(steepest, Math.abs(curve[i] - curve[i - 1]))
   }
-  expect(steepest).toBeLessThan(0.001)
+  // An eased step between targets 1500 samples apart rises by at most π/2 ÷ 1500 per sample, a seam would jump by up to 1.
+  expect(steepest).toBeLessThan(0.002)
   expect(swayCurve(fixture.context, 2)).not.toEqual(swayCurve(fixture.context, 2))
 })

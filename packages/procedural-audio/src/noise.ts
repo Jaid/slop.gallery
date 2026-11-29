@@ -20,11 +20,15 @@ export function whiteNoise(context: BaseAudioContext) {
   return buffer
 }
 
+/** samples per second of a sway curve, the lowest rate Chromium lets an `AudioBuffer` have: a few targets per second need no more, and its source interpolates them up to the context’s rate, so building one costs a sixteenth of a curve at 48 kHz */
+export const swaySampleRate = 3000
+
 /** Smooth random values in 0–1 that loop seamlessly, `rate` new targets per second, to modulate a level or a filter with. */
 export function swayCurve(context: BaseAudioContext, rate: number) {
   const points = Math.max(2, Math.round(rate * loopLength))
   const targets = Array.from({length: points}, Math.random)
-  const buffer = context.createBuffer(1, context.sampleRate * loopLength, context.sampleRate)
+  const sampleRate = Math.min(swaySampleRate, context.sampleRate)
+  const buffer = context.createBuffer(1, sampleRate * loopLength, sampleRate)
   const data = buffer.getChannelData(0)
   const step = data.length / points
   for (let i = 0; i < data.length; i++) {

@@ -78,4 +78,4 @@ Move `context.listener` along with the camera, and positioned sounds are heard f
 
 - `atContextTime(context, time, callback)` calls back once the context’s own clock reaches a time and returns how to cancel it. Unlike a timer on the wall clock, it is on time for a context that renders slower or faster than real time, like an offline one, and waits with a suspended one. Use it for whatever has to happen once sound has rung out, like disconnecting nodes.
 - `whiteNoise(context)` is a buffer of a few seconds of white noise shared by everything in a context, to loop or to start somewhere at random.
-- `swayCurve(context, rate)` is a buffer of smooth random values from 0 to 1 that loops without a seam, with `rate` new targets per second, to modulate a level or a filter with.
+- `swayCurve(context, rate)` is a buffer of smooth random values from 0 to 1 that loops without a seam, with `rate` new targets per second, to modulate a level or a filter with. It holds `swaySampleRate` (3000) samples per second, the least Chromium allows, which its source interpolates up to the context’s rate, so building one takes a sixteenth of the work at 48 kHz.
