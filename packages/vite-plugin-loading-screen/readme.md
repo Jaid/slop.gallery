@@ -32,6 +32,8 @@ Keep the app entry in `index.html`, so the same page also works without the plug
 
 The plugin inspects the output HTML after Vite resolves module URLs. By default it defers every script already in the page, including inline scripts. Deferred scripts become inert templates during the transform. Once the splash is installed, the loader restores each script in place with its original attributes and text. The app can then dismiss the splash when it is ready.
 
+A deferred script that fails to load would leave the screen up for good, like one a deploy that is still spreading doesn’t serve yet. Its server may then answer with a page standing in for unknown files, which the browser keeps as long as it would have kept the script. So the loader fetches the page’s own scripts and styles anew with `cache: 'reload'`, which replaces whatever the browser kept, until each of them arrives as itself rather than as HTML, then reloads the page. After two minutes it reloads anyway, in case the page itself was outdated, and it never reloads sooner than a minute after its last such reload, which it notes in the session storage as `loading-screen-recovery`.
+
 To keep selected scripts in the HTML, pass a `deferScript` predicate. For example, `deferScript: ({type}) => type !== 'application/ld+json'` keeps structured data readable without JavaScript while deferring the app. A `src` seen by the predicate in a production build is the emitted URL, which may be hashed.
 
 ## Wallpaper
