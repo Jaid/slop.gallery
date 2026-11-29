@@ -32,7 +32,7 @@ export function serviceTiming(text: string, told: unknown): NarrationTiming | un
 }
 
 /**
- * A Slop Gallery service (`?service_endpoint`): an HTTP API made for the gallery, which picks its models and keeps its keys itself, so it gets neither from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
+ * A Slop Gallery service (`?ai_host`): an HTTP API made for the gallery, which picks its models and keeps its keys itself, so it gets neither from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
  * Its speech comes timed, so it needs no alignment of its own.
  */
 export class ServiceBackend extends AiBackend {
@@ -42,10 +42,10 @@ export class ServiceBackend extends AiBackend {
   readonly id = 'service'
   readonly title = 'AI service'
 
-  /** `endpoint` is the service’s base URL, which ends in a slash */
-  constructor(settings: AiSettings, readonly endpoint: string) {
+  /** `base` is the service’s base URL, which ends in a slash */
+  constructor(settings: AiSettings, readonly base: string) {
     super(settings)
-    const url = new URL(endpoint)
+    const url = new URL(base)
     this.host = url.host
   }
 
@@ -77,7 +77,7 @@ export class ServiceBackend extends AiBackend {
       form.append('instruction', instruction)
     }
     form.append('aspect', String(aspect))
-    const response = await this.post('merge', form, signal)
+    const response = await this.post('paint', form, signal)
     const image = await response.blob()
     if (!image.size || !image.type.startsWith('image/')) {
       throw new TypeError('The AI service answered the merge without an image.')
@@ -90,7 +90,7 @@ export class ServiceBackend extends AiBackend {
     form.append('text', text)
     form.append('voice', this.voice)
     form.append('character', this.character)
-    const response = await this.post('speak', form, signal)
+    const response = await this.post('voice', form, signal)
     let audio: unknown
     let timing: unknown
     if (/^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')) {
@@ -118,9 +118,9 @@ export class ServiceBackend extends AiBackend {
     }
   }
 
-  /** Posts `body` to the service’s `endpoint` and gives back its answer, which has to be a success. */
-  private async post(endpoint: string, body: FormData, signal: AbortSignal) {
-    const url = new URL(`api/${endpoint}`, this.endpoint)
+  /** Posts `body` to the service’s `endpoint`, like `paint` beneath its base URL, and gives back its answer, which has to be a success. */
+  private async post(endpoint: 'caption' | 'paint' | 'voice', body: FormData, signal: AbortSignal) {
+    const url = new URL(endpoint, this.base)
     const response = await fetch(url.href, {
       method: 'POST',
       body,

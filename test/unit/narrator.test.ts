@@ -1,3 +1,4 @@
+import type {AiEngine} from '../../src/lib/ai/backends/index.ts'
 import type {AiSettings} from '../../src/lib/ai/settings.ts'
 
 import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
@@ -64,7 +65,7 @@ afterEach(() => {
     narration: null,
   })
 })
-const create = (overrides: Partial<AiSettings> = {}, key = '') => {
+const create = (overrides: Partial<AiSettings> = {}, key = '', engine: AiEngine = 'openrouter') => {
   const created: AiSettings = {
     ...settings,
     ai: false,
@@ -72,7 +73,7 @@ const create = (overrides: Partial<AiSettings> = {}, key = '') => {
     stt_model: false,
     ...overrides,
   }
-  producer = new PortraitNarration(created, createAiBackend(created, key), narrator)
+  producer = new PortraitNarration(created, createAiBackend(created, key, engine), narrator)
   return producer
 }
 test('pending portraits keep request order rather than replacing each other', async () => {
@@ -373,11 +374,11 @@ test('a Slop Gallery service’s speech plays with the timing it came with, with
   create({
     ai: true,
     stt_model: 'x-ai/grok-stt-2.0',
-    service_endpoint: 'https://slop.test/',
-  })
+    ai_host: 'https://slop.test/',
+  }, '', 'service')
   producer.enqueue('goose')
   await flush()
-  expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://slop.test/api/speak'])
+  expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://slop.test/voice'])
   expect((fetchSpy.mock.calls[0][1]!.body as FormData).get('text')).toStartWith('His Unbothered Majesty\n\n')
   const state = narrationState(narrator.getSnapshot())!
   expect(state.source).toBe('audio')

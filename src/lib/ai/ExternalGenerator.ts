@@ -1,16 +1,19 @@
 import type {OpenRouterAccess} from './openRouterAccess.ts'
 
-import {isProxied, openRouterOrigin} from './openRouterAccess.ts'
+import {isProxied, openRouterBase} from './openRouterAccess.ts'
 
 /** Talks to OpenRouter’s API over plain HTTP, with the key only for OpenRouter itself; see SdkGenerator for the AI SDK. */
 export default abstract class {
-  /** the base of the API, `/api/v1/` on the access’s origin */
+  /** the base of the API, `api/v1/` beneath the access’s base URL */
   protected readonly api: URL
 
   protected readonly headers: Record<string, string>
 
   /** the key requests authenticate with, none for a host other than OpenRouter, which adds its own */
   protected readonly key: string | undefined
+
+  /** `api/` beneath the access’s base URL, which every request has to stay in, like `v1/` and `beta/` */
+  private readonly root: URL
 
   constructor(access: OpenRouterAccess) {
     const headers = {
@@ -26,13 +29,14 @@ export default abstract class {
         'X-OpenRouter-Cache-TTL': '86400',
       })
     }
-    this.api = new URL('/api/v1/', access.origin ?? openRouterOrigin)
+    this.root = new URL('api/', openRouterBase(access))
+    this.api = new URL('v1/', this.root)
     this.key = isProxied(access) ? undefined : access.key
   }
   /** Raw endpoints share the SDK’s app attribution, including offline generation scripts. */
   request(path: string, init: RequestInit = {}) {
     const url = new URL(path, this.api)
-    if (url.origin !== this.api.origin || !url.pathname.startsWith('/api/')) {
+    if (url.origin !== this.root.origin || !url.pathname.startsWith(this.root.pathname)) {
       throw new Error('ExternalGenerator only accepts OpenRouter API endpoints.')
     }
     const headers = new Headers(init.headers)

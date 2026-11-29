@@ -5,7 +5,7 @@ import type {CaptionOptions, MergeOptions, SpeechOptions} from './base/AiBackend
 
 import NarrationAligner from '../NarrationAligner.ts'
 import NarrationGenerator from '../NarrationGenerator.ts'
-import {hasAccess, isProxied, openRouterOrigin} from '../openRouterAccess.ts'
+import {hasAccess, isProxied, openRouterBase} from '../openRouterAccess.ts'
 import {tieredModel} from '../settings.ts'
 import {AiBackend} from './base/AiBackend.ts'
 
@@ -14,7 +14,7 @@ const efforts = ['high', 'low', 'medium', 'minimal', 'none'] as const
 type Effort = typeof efforts[number]
 
 /**
- * OpenRouter’s API, or another origin serving it, like a proxy (`?openrouter_host`), with the models the page’s settings name: `?text_model` captions, `?image_model` merges, `?audio_model` speaks and `?stt_model` times the speech for subtitles.
+ * OpenRouter’s API, or another server of it, like a proxy (`?ai_host`), with the models the page’s settings name: `?text_model` captions, `?image_model` merges, `?audio_model` speaks and `?stt_model` times the speech for subtitles.
  * Captions and merges go through the AI SDK, which only loads with the first of them; speech gets by with plain HTTP.
  */
 export class OpenRouterBackend extends AiBackend {
@@ -43,8 +43,7 @@ export class OpenRouterBackend extends AiBackend {
     if (this.keyed) {
       return 'OpenRouter'
     }
-    const origin = new URL(this.access.origin ?? openRouterOrigin)
-    return origin.host
+    return openRouterBase(this.access).host
   }
 
   /** whether the player’s key goes along, which only OpenRouter itself ever gets; another host adds its own */

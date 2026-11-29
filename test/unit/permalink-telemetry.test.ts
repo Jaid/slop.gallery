@@ -33,7 +33,7 @@ test('an OpenRouter key never leaves the page, neither given directly nor packed
     ai: '',
   })
   // A flag is no secret.
-  expect(redactSearch('?openrouter_key=false&openrouter_host=openrouter.nas.lan')).toBe('openrouter_key=false&openrouter_host=openrouter.nas.lan')
+  expect(redactSearch('?openrouter_key=false&ai_host=openrouter.nas.lan')).toBe('openrouter_key=false&ai_host=openrouter.nas.lan')
   expect(readSearch('?openrouter_key=false')).toEqual({openrouter_key: 'false'})
   const packed = `?audio&data=${pack({
     openrouter_key: 'sk-or-v1-secret',

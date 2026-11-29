@@ -91,7 +91,7 @@ test('another origin serves every endpoint and never gets the key, nor can reque
   class Generator extends ExternalGenerator {}
   const generator = new Generator({
     key: 'test-key',
-    origin: 'https://openrouter.nas.lan',
+    base: 'https://openrouter.nas.lan/',
   })
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
   await generator.request('audio/speech', {
@@ -104,10 +104,26 @@ test('another origin serves every endpoint and never gets the key, nor can reque
   expect(() => generator.request('https://openrouter.ai/api/v1/audio/speech')).toThrow()
   expect(fetchSpy).toHaveBeenCalledTimes(1)
 })
+test('a host with a path serves the API beneath it, and requests can’t leave it', async () => {
+  class Generator extends ExternalGenerator {}
+  const generator = new Generator({
+    key: '',
+    base: 'https://example.test/openrouter/',
+  })
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
+  await generator.request('../beta/batches', {
+    method: 'POST',
+    body: '{}',
+  })
+  expect(fetchSpy.mock.calls[0][0]).toBe('https://example.test/openrouter/api/beta/batches')
+  expect(() => generator.request('../../steal')).toThrow()
+  expect(() => generator.request('/api/v1/audio/speech')).toThrow()
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
+})
 test('raw and SDK requests to another host go out without any Authorization header, even with a key, as it adds its own', async () => {
   const access = {
     key: 'test-key',
-    origin: 'https://openrouter.nas.lan',
+    base: 'https://openrouter.nas.lan/',
   }
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Int16Array(100), {headers: {'content-type': 'audio/pcm'}}))
   const narrationGenerator = new NarrationGenerator(access, 'google/gemini-3.8-flash-tts', 'Algenib')

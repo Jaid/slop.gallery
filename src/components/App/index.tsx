@@ -53,12 +53,13 @@ export default function App() {
   const loading = useLoadingScreen(state => state.shown)
   // lib.dom types navigator.gpu as always present, but browsers without WebGPU leave it undefined.
   const gpu = (navigator.gpu as GPU | undefined) !== undefined && globalThis.isSecureContext
-  // index.html covers the page with a spinner over the wallpaper while the scene loads. It fades out to the menu over the ready scene, or to the error that keeps it from rendering.
+  // index.html covers the page with a spinner over the wallpaper while the scene loads, and while the session still asks what serves ?ai_host, which is almost always told by then. It fades out to the menu over the ready scene, or to the error that keeps it from rendering.
+  const identified = settings.backend !== undefined
   useEffect(() => {
-    if (s.ready || renderFailed || !gpu) {
+    if (s.ready && identified || renderFailed || !gpu) {
       hideLoadingScreen()
     }
-  }, [gpu, renderFailed, s.ready])
+  }, [gpu, identified, renderFailed, s.ready])
   if (!gpu) {
     return <RenderError><h2>WebGPU is unavailable.</h2><p>{currentWorldInfo.title} requires native WebGPU. Open it in current Chrome or Edge with hardware acceleration enabled, using HTTPS or localhost.</p></RenderError>
   }

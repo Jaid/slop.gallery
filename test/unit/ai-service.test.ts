@@ -2,6 +2,7 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import identifyEngine from '../../src/lib/ai/backends/identifyEngine.ts'
 import {ServiceBackend, serviceTiming} from '../../src/lib/ai/backends/ServiceBackend.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
@@ -15,7 +16,7 @@ afterEach(() => {
   fetchSpy?.mockRestore()
   fetchSpy = undefined
 })
-const backend = (endpoint = 'https://slop.test/') => new ServiceBackend(readAiSettings(`?service_endpoint=${encodeURIComponent(endpoint)}`), endpoint)
+const backend = (base = 'https://slop.test/') => new ServiceBackend(readAiSettings(`?ai_host=${encodeURIComponent(base)}`), base)
 const signal = () => AbortSignal.timeout(5000)
 /** the URL and the form of the request the service got */
 const sent = (index = 0) => {
@@ -37,7 +38,7 @@ test('a caption posts the work’s image to the service and takes its JSON, as t
   const image = new Blob([webp], {type: 'image/webp'})
   expect(await backend('https://example.test/slop/').caption(image, {signal: signal()})).toEqual(caption)
   const {url, form} = sent()
-  expect(url).toBe('https://example.test/slop/api/caption')
+  expect(url).toBe('https://example.test/slop/caption')
   const sentImage = form.get('image') as File
   expect(sentImage.type).toBe('image/webp')
   expect(await sentImage.bytes()).toEqual(webp)
@@ -81,7 +82,7 @@ test('a merge posts every contributed image in the order of its ingredient, the 
   expect(result.type).toBe('image/png')
   expect(await result.bytes()).toEqual(png)
   const {url, form} = sent()
-  expect(url).toBe('https://slop.test/api/merge')
+  expect(url).toBe('https://slop.test/paint')
   const images = form.getAll('image') as Array<File>
   expect(images.map(image => [image.name, image.type])).toEqual([['ingredient-1.png', 'image/png'], ['ingredient-2.webp', 'image/webp']])
   expect(await images[0].bytes()).toEqual(png)
@@ -112,7 +113,7 @@ test('a merge answered without an image fails, and so does a failure, which tell
   await expect(backend().merge(recipe, {
     aspect: 1,
     signal: signal(),
-  })).rejects.toThrow('The AI service answered merge with 503 Service Unavailable: The image model is busy.')
+  })).rejects.toThrow('The AI service answered paint with 503 Service Unavailable: The image model is busy.')
 })
 /** the service’s answer to speech: a form of the audio and, if given, the timing as JSON */
 const spoken = (timing?: string) => {
@@ -138,7 +139,7 @@ test('speech posts the text with the narrator’s voice and character and takes 
   ]})))
   const speech = await backend().speak('Hello, world!', {signal: signal()})
   const {url, form} = sent()
-  expect(url).toBe('https://slop.test/api/speak')
+  expect(url).toBe('https://slop.test/voice')
   expect(Object.fromEntries(form)).toEqual({
     text: 'Hello, world!',
     voice: narratorVoice(environmentSeed),
@@ -164,8 +165,8 @@ test('speech posts the text with the narrator’s voice and character and takes 
 })
 test('speech sends the page’s own narrator voice and character', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(spoken())
-  const settings = readAiSettings('?service_endpoint=slop.test&narrator_voice=Puck&narrator_character=calm')
-  const service = new ServiceBackend(settings, settings.service_endpoint!)
+  const settings = readAiSettings('?ai_host=slop.test&narrator_voice=Puck&narrator_character=calm')
+  const service = new ServiceBackend(settings, settings.ai_host!)
   await service.speak('Hello.', {signal: signal()})
   expect(sent().form.get('voice')).toBe('Puck')
   expect(sent().form.get('character')).toBe('calm')
@@ -235,4 +236,29 @@ test('the service is reachable without a key, and no request needs an alignment'
   expect(service.connected).toBe(true)
   expect(service.host).toBe('slop.test')
   expect(await service.align()).toBeUndefined()
+})
+test('a host is a Slop Gallery service where its base URL answers JSON naming the engine, and a server of OpenRouter’s API for anything else', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({engine: 'slop-gallery-service'}))
+  expect(await identifyEngine('https://example.test/slop/')).toBe('service')
+  const [url, init] = fetchSpy.mock.calls[0]
+  expect(url).toBe('https://example.test/slop/')
+  // a simple request in CORS terms: a GET whose only header is safelisted
+  expect(init?.method ?? 'GET').toBe('GET')
+  const headers = new Headers(init?.headers)
+  expect(headers.keys().toArray()).toEqual(['accept'])
+  expect(headers.get('accept')).toBe('application/json')
+  const answers = [
+    Response.json({engine: 'slop-gallery-service'}, {status: 404}),
+    Response.json({engine: 'other'}),
+    Response.json(null),
+    new Response('Only OpenRouter’s API under /api/ goes through here.', {status: 404}),
+    new Response('<!doctype html><title>OpenRouter</title>', {headers: {'content-type': 'text/html'}}),
+  ]
+  for (const answer of answers) {
+    fetchSpy.mockResolvedValueOnce(answer)
+    expect(await identifyEngine('https://openrouter.test/')).toBe('openrouter')
+  }
+  // like a root without CORS, or a host that can’t be reached
+  fetchSpy.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  expect(await identifyEngine('https://openrouter.test/')).toBe('openrouter')
 })

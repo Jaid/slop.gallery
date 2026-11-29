@@ -1,21 +1,29 @@
 # AI backends
 
-Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings and the player’s key; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
+Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings, the player’s key and what serves `?ai_host`; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
 
 | Backend | Picked by | Models | Key |
 | - | - | - | - |
-| `OpenRouterBackend` | default, `?openrouter_host` for another origin serving OpenRouter’s API, like a proxy | `?text_model` (with `?text_model_effort`), `?image_model`, `?audio_model` and `?stt_model`, each with the `?ai_tier` routing variant except the last | the player’s, only ever sent to OpenRouter itself |
-| `ServiceBackend` | `?service_endpoint` | the service’s own | the service’s own |
+| `OpenRouterBackend` | default, or `?ai_host` where it is a server of OpenRouter’s API, like a proxy | `?text_model` (with `?text_model_effort`), `?image_model`, `?audio_model` and `?stt_model`, each with the `?ai_tier` routing variant except the last | the player’s, only ever sent to OpenRouter itself |
+| `ServiceBackend` | `?ai_host` where it is a Slop Gallery service | the service’s own | the service’s own |
 
-`?service_endpoint` takes the service’s base URL, a bare host meaning HTTPS, like `?service_endpoint=slop.nas.lan`, and every OpenRouter setting goes unused with it. The narrator’s voice and character (`?narrator_voice`, `?narrator_character`, otherwise the environment seed’s picks) go to either backend. So do images of at most 2048 px on their longest edge (`maximumModelImageEdge` in `../modelImage.ts`): larger ones, like imported photos of up to 4096 px, are scaled down to a WebP first. Whether one fits is read off its header, so a merge’s PNG, JPEG or WebP that does goes as it is, without being decoded.
+`?ai_host` takes the base URL of either, a bare host meaning HTTPS, like `?ai_host=slop.nas.lan` or `?ai_host=openrouter.nas.lan`. A server of OpenRouter’s API serves it beneath `api/` (`https://example.com/openrouter/` → `https://example.com/openrouter/api/v1/chat/completions`) and never gets the player’s key, which only goes to OpenRouter itself, so it has to add its own. With a Slop Gallery service, every OpenRouter setting goes unused. The narrator’s voice and character (`?narrator_voice`, `?narrator_character`, otherwise the environment seed’s picks) go to either backend. So do images of at most 2048 px on their longest edge (`maximumModelImageEdge` in `../modelImage.ts`): larger ones, like imported photos of up to 4096 px, are scaled down to a WebP first. Whether one fits is read off its header, so a merge’s PNG, JPEG or WebP that does goes as it is, without being decoded.
+
+## Identification
+
+Which of the two serves `?ai_host`, the session asks as it starts (`identifyEngine` in `identifyEngine.ts`, asked by `useGalleryAI` once per host): a `GET` of the base URL with `Accept: application/json` as its only header, which keeps it a simple request in CORS terms. A Slop Gallery service answers JSON naming its engine, `{"engine": "slop-gallery-service", …}`; anything else makes the host a server of OpenRouter’s API, whether it answers otherwise, fails, can’t be read for CORS, like OpenRouter itself, or takes longer than 5 s. Without `?ai_host`, or with `?ai=false`, nothing is asked. The loading screen stays until the answer is there, so nothing asks for AI before the backend is known, and the AI section of the menu shows nothing meanwhile. Telemetry logs the answer as `gallery.ai.identified`.
 
 ## Slop Gallery service
 
-An HTTP API made for the gallery: it picks the models, writes the prompts and keeps the keys, so the page only sends what there is to work with. The endpoints lie beneath the base URL (`https://slop.nas.lan/` → `https://slop.nas.lan/api/merge`, `https://example.com/slop/` → `https://example.com/slop/api/merge`).
+An HTTP API made for the gallery: it picks the models, writes the prompts and keeps the keys, so the page only sends what there is to work with. The endpoints lie beneath the base URL (`https://slop.nas.lan/` → `https://slop.nas.lan/paint`, `https://example.com/slop/` → `https://example.com/slop/paint`), which itself answers the [identification](#identification).
 
-Every request is a `POST` of a multipart form, without credentials or headers of its own. That keeps it a simple request in CORS terms, so a service only needs `Access-Control-Allow-Origin` on its answers; a page on a public origin calling a service on a private address also needs the browser’s permission for the local network. Any status other than 2xx fails the request, and the first 2000 characters of its body end up in the error. The page gives up on a caption after 90 s, on a merge after 180 s and on speech after 90 s, aborting the request.
+Every other request is a `POST` of a multipart form, without credentials or headers of its own. That keeps it a simple request in CORS terms, so a service only needs `Access-Control-Allow-Origin` on its answers; a page on a public origin calling a service on a private address also needs the browser’s permission for the local network. Any status other than 2xx fails the request, and the first 2000 characters of its body end up in the error. The page gives up on a caption after 90 s, on a merge after 180 s and on speech after 90 s, aborting the request.
 
-### `POST api/caption`
+### `GET` (the base URL)
+
+Answers JSON with `"engine": "slop-gallery-service"` to a request accepting `application/json`, whatever else it tells, like the models it asks. A browser opening it may get something else, like a page telling what the service does.
+
+### `POST caption`
 
 | Field | |
 | - | - |
@@ -23,7 +31,7 @@ Every request is a `POST` of a multipart form, without credentials or headers of
 
 Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`, a title of 2–6 words, a witty description of 1–3 short sentences, who or what made the work and the year it was made in as a guess. The page takes every field that is a non-blank string (clipped to 300, 5000 and 200 characters) or, for `year`, an integer, and leaves out the rest.
 
-### `POST api/merge`
+### `POST paint`
 
 | Field | |
 | - | - |
@@ -33,7 +41,7 @@ Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`,
 
 There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame.
 
-### `POST api/speak`
+### `POST voice`
 
 | Field | |
 | - | - |

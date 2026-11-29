@@ -1,3 +1,5 @@
+import type {AiEngine} from '../../src/lib/ai/backends/index.ts'
+
 import {expect, test} from 'bun:test'
 
 import {renderToStaticMarkup} from 'react-dom/server'
@@ -75,16 +77,6 @@ test('?ai_tier appends OpenRouter’s routing variant, and nothing without a val
   expect(tieredModel('google/gemini-4-argon', 'flex')).toBe('google/gemini-4-argon:floor')
   expect(tieredModel('google/gemini-3.8-flash-tts', 'priority')).toBe('google/gemini-3.8-flash-tts:nitro')
 })
-test('?openrouter_host names the origin serving OpenRouter’s API, a bare host meaning HTTPS', () => {
-  expect(readAiSettings('').openrouter_host).toBe('https://openrouter.ai')
-  expect(readAiSettings('?openrouter_host=openrouter.nas.lan').openrouter_host).toBe('https://openrouter.nas.lan')
-  expect(readAiSettings('?openrouter_host=%20openrouter.nas.lan/%20').openrouter_host).toBe('https://openrouter.nas.lan')
-  expect(readAiSettings('?openrouter_host=localhost:3310').openrouter_host).toBe('https://localhost:3310')
-  expect(readAiSettings(`?openrouter_host=${encodeURIComponent('http://10.0.0.22:3310/api/v1')}`).openrouter_host).toBe('http://10.0.0.22:3310')
-  for (const value of ['', '%20', 'ftp://example.com', 'exa%20mple.com']) {
-    expect(readAiSettings(`?openrouter_host=${value}`).openrouter_host).toBe('https://openrouter.ai')
-  }
-})
 test('?openrouter_key gives a key, and a flag or anything else none', () => {
   expect(readAiSettings('').openrouter_key).toBeUndefined()
   expect(readAiSettings('?openrouter_key=sk-or-v1-test').openrouter_key).toBe('sk-or-v1-test')
@@ -94,28 +86,28 @@ test('?openrouter_key gives a key, and a flag or anything else none', () => {
 })
 test('a key from ?openrouter_key never shows in the query overrides that telemetry records', () => {
   expect(readQueryOverrides('http://localhost/?openrouter_key=sk-or-v1-test')).toEqual({openrouter_key: 'redacted'})
-  expect(readQueryOverrides('http://localhost/?openrouter_host=openrouter.nas.lan')).toEqual({openrouter_host: 'https://openrouter.nas.lan'})
+  expect(readQueryOverrides('http://localhost/?ai_host=openrouter.nas.lan')).toEqual({ai_host: 'https://openrouter.nas.lan/'})
 })
-test('?service_endpoint names the base URL of a Slop Gallery service, a bare host meaning HTTPS, and nothing for a flag or anything else', () => {
-  expect(readAiSettings('').service_endpoint).toBeUndefined()
-  expect(readAiSettings('?service_endpoint=slop.nas.lan').service_endpoint).toBe('https://slop.nas.lan/')
-  expect(readAiSettings('?service_endpoint=%20localhost:3311%20').service_endpoint).toBe('https://localhost:3311/')
-  expect(readAiSettings(`?service_endpoint=${encodeURIComponent('http://10.0.0.22:3311')}`).service_endpoint).toBe('http://10.0.0.22:3311/')
+test('?ai_host names the base URL of the server the AI comes from, a bare host meaning HTTPS, and nothing for a flag or anything else', () => {
+  expect(readAiSettings('').ai_host).toBeUndefined()
+  expect(readAiSettings('?ai_host=slop.nas.lan').ai_host).toBe('https://slop.nas.lan/')
+  expect(readAiSettings('?ai_host=%20localhost:3311%20').ai_host).toBe('https://localhost:3311/')
+  expect(readAiSettings(`?ai_host=${encodeURIComponent('http://10.0.0.22:3311')}`).ai_host).toBe('http://10.0.0.22:3311/')
   // A path stays, so endpoints resolve beneath it, but no query or fragment.
-  expect(readAiSettings(`?service_endpoint=${encodeURIComponent('https://example.com/slop?token=1#top')}`).service_endpoint).toBe('https://example.com/slop/')
-  expect(readAiSettings(`?service_endpoint=${encodeURIComponent('https://example.com/slop/')}`).service_endpoint).toBe('https://example.com/slop/')
+  expect(readAiSettings(`?ai_host=${encodeURIComponent('https://example.com/slop?token=1#top')}`).ai_host).toBe('https://example.com/slop/')
+  expect(readAiSettings(`?ai_host=${encodeURIComponent('https://example.com/slop/')}`).ai_host).toBe('https://example.com/slop/')
   for (const value of ['', '%20', 'true', 'false', '0', 'ftp://example.com', 'exa%20mple.com']) {
-    expect(readAiSettings(`?service_endpoint=${value}`).service_endpoint).toBeUndefined()
+    expect(readAiSettings(`?ai_host=${value}`).ai_host).toBeUndefined()
   }
-  expect(readQueryOverrides('http://localhost/?service_endpoint=slop.nas.lan')).toEqual({service_endpoint: 'https://slop.nas.lan/'})
+  expect(readQueryOverrides('http://localhost/?ai_host=slop.nas.lan')).toEqual({ai_host: 'https://slop.nas.lan/'})
 })
-test('a Slop Gallery service takes over from OpenRouter, wherever that is', () => {
-  expect(createAiBackend(readAiSettings('?service_endpoint=slop.nas.lan&openrouter_host=openrouter.nas.lan'), 'sk-or-v1-test')).toMatchObject({
+test('?ai_host is a Slop Gallery service or a server of OpenRouter’s API as its identification tells, and OpenRouter itself without one', () => {
+  expect(createAiBackend(readAiSettings('?ai_host=slop.nas.lan'), 'sk-or-v1-test', 'service')).toMatchObject({
     id: 'service',
     host: 'slop.nas.lan',
     connected: true,
   })
-  expect(createAiBackend(readAiSettings('?openrouter_host=openrouter.nas.lan'), '')).toMatchObject({
+  expect(createAiBackend(readAiSettings('?ai_host=openrouter.nas.lan'), 'sk-or-v1-test')).toMatchObject({
     id: 'openrouter',
     host: 'openrouter.nas.lan',
     connected: true,
@@ -127,6 +119,8 @@ test('a Slop Gallery service takes over from OpenRouter, wherever that is', () =
     connected: false,
     keyed: true,
   })
+  // A service needs a host to be at.
+  expect(createAiBackend(readAiSettings(''), '', 'service')).toMatchObject({id: 'openrouter'})
 })
 test('?ai=false disables AI, while a missing parameter keeps it on', () => {
   expect(readAiSettings('?ai=false').ai).toBe(false)
@@ -159,11 +153,11 @@ test('a settings change that changes nothing keeps the settings, so nothing depe
   expect(patchAiSettings(params, {eager_audio: false}, true)).not.toBe(params)
 })
 /** what `useGalleryAI` gives the menu for the page `query` and the player’s `key` */
-const settingsFor = (query: string, key = '') => {
+const settingsFor = (query: string, key = '', engine: AiEngine = 'openrouter') => {
   const params = readAiSettings(query)
   return {
     available: params.ai,
-    backend: createAiBackend(params, key),
+    backend: createAiBackend(params, key, engine),
     params,
     setParams: () => {},
   }
@@ -194,7 +188,7 @@ test('the menu hides every AI option for ?ai=false', () => {
 // the switch for AI in the section’s header, on
 const switchedOn = /<header\b[^>]*>.*?<label\b[^>]*>Enabled<input type="checkbox" checked=""\/><\/label><\/header>/u
 test('another host than OpenRouter locks the key input and connects alone', () => {
-  const html = renderToStaticMarkup(<AiConnection {...settingsFor('?openrouter_host=openrouter.nas.lan')} />)
+  const html = renderToStaticMarkup(<AiConnection {...settingsFor('?ai_host=openrouter.nas.lan')} />)
   expect(html).toMatch(/<input[^>]*\bid="settings-key"[^>]*\bdisabled=""/u)
   expect(html).toContain('placeholder="Added by openrouter.nas.lan"')
   expect(html).toMatch(switchedOn)
@@ -209,9 +203,8 @@ test('another host than OpenRouter locks the key input and connects alone', () =
   expect(keyed).toContain('Disconnect')
 })
 test('a Slop Gallery service connects alone and asks for no key at all', () => {
-  const html = renderToStaticMarkup(<AiConnection {...settingsFor('?service_endpoint=slop.nas.lan&openrouter_host=openrouter.nas.lan', 'sk-or-v1-test')} />)
+  const html = renderToStaticMarkup(<AiConnection {...settingsFor('?ai_host=slop.nas.lan', 'sk-or-v1-test', 'service')} />)
   expect(html).toContain('AI service')
-  expect(html).not.toContain('openrouter.nas.lan')
   expect(html).not.toContain('OpenRouter')
   expect(html).not.toContain('API key')
   expect(html).not.toContain('type="password"')
@@ -219,4 +212,7 @@ test('a Slop Gallery service connects alone and asks for no key at all', () => {
   // nothing but its title and the switch for AI
   expect(html).toMatch(switchedOn)
   expect(html).not.toContain('<p')
+})
+test('the section shows nothing while the session still asks what serves ?ai_host', () => {
+  expect(renderToStaticMarkup(<AiConnection {...settingsFor('?ai_host=slop.nas.lan')} backend={undefined} />)).toBe('')
 })

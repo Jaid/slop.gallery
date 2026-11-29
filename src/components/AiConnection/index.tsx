@@ -8,10 +8,13 @@ import {notify, setApiKey, useGallery} from '#src/lib/gallery.ts'
 
 import css from './style.module.sass'
 
-/** The menu’s section about where the AI comes from, OpenRouter or a Slop Gallery service, headed by the switch for AI, with the player’s OpenRouter key below for OpenRouter. */
+/** The menu’s section about where the AI comes from, OpenRouter or a Slop Gallery service, headed by the switch for AI, with the player’s OpenRouter key below for OpenRouter; nothing while the session still asks what serves `?ai_host`. */
 export default function AiConnection({backend, params, setParams}: ReturnType<typeof useGalleryAI>) {
   const apiKey = useGallery(s => s.apiKey)
   const [key, setKey] = useState(apiKey)
+  if (!backend) {
+    return null
+  }
   const {connected, host} = backend
   const openRouter = backend instanceof OpenRouterBackend ? backend : undefined
   // Another host than OpenRouter, like a proxy, never gets the key and adds its own.
