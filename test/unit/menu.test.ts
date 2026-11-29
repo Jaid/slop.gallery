@@ -135,7 +135,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
     expect(html).toContain(`data-stage="${stage}"`)
     expect(html).toContain(primaryActionLabel(stage))
     expect(html.includes('data-testid="minimap"')).toBe(stage === 'pause')
-    expect(html.includes('Reroll seed')).toBe(stage === 'return' || stage === 'reset')
+    expect(html.includes('Reroll seed')).toBe(stage !== 'first' && stage !== 'unfocus')
     expect(html.includes('Your position')).toBe(stage === 'pause')
     expect(html.includes('data-testid="portrait-collection"')).toBe(stage === 'pause')
     if (stage === 'pause') {
@@ -145,6 +145,8 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
       expect(html.indexOf('data-testid="minimap"')).toBeLessThan(html.indexOf('id="menu-title"'))
       expect(html.indexOf('data-testid="portrait-collection"')).toBeGreaterThan(html.indexOf('id="ai-connection-title"'))
       expect(html.match(/<(?:button|div)\b[^>]*data-portrait=/gu)).toHaveLength(useGallery.getInitialState().portraits.length)
+      // Resume, then Reroll seed beside it, as Continue has it.
+      expect(html).toMatch(/id="enter-gallery"[^>]*>Resume<svg[^>]*>.*?<\/svg><\/button><button\b[^>]*>Reroll seed<\/button>/u)
     }
     expect(html.includes('OpenRouter')).toBe(stage !== 'unfocus')
     expect(html.includes('Mute audio')).toBe(stage !== 'unfocus')

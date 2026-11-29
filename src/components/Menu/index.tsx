@@ -69,7 +69,8 @@ export default function Menu(settings: ReturnType<typeof useGalleryAI>) {
             <h1 id='menu-title' tabIndex={-1} ref={heading}><Branch if={paused} then={room.title} else={world.title} /></h1>
             <Branch not={stage === 'unfocus'}><p className={css.tagline}>{tagline}</p></Branch>
             <button id='enter-gallery' className={css.enter} disabled={!s.ready} type='button' onClick={stage === 'reset' ? rerollSeed : enterGallery}>{enterButtonLabel(s.ready, stage)}<Icon name='arrow' size={18} /></button>
-            <Branch if={stage === 'return'}><button className={css.newGame} disabled={!s.ready} type='button' onClick={rerollSeed}>Reroll seed</button></Branch>
+            {/* Beside Continue, and beside Resume in the Escape key’s pause menu, which `?paused` opens the page under in place of the menu with Continue. */}
+            <Branch if={stage === 'return' || paused}><button className={css.newGame} disabled={!s.ready} type='button' onClick={rerollSeed}>Reroll seed</button></Branch>
             <Branch not={stage === 'unfocus'}>
               <MenuOptions />
               <Branch if={settings.available}><AiConnection {...settings} /></Branch>
