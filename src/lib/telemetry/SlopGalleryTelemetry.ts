@@ -32,6 +32,8 @@ export default class SlopGalleryTelemetry extends VictoriaClient {
       // Native metrics compact repeated series into arrays; admit enough observations per batch to benefit.
       maxBatchBytes: 256_000,
       maxBatchItems: 4096,
+      // The browser flavor admits records up to 12 kB, which rejects a frame hitch carrying a fusion frame’s 48 passes; keepalive only applies up to 16 kB anyway.
+      maxItemBytes: 64_000,
       // Per-frame ego samples exceed the default 2048 items between deliveries at high refresh rates.
       outbox: new MemoryOutbox({maxItems: 32_768}),
       ...clientOptions,
