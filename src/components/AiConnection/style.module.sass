@@ -8,20 +8,33 @@
   text-align: left
   font-size: 0.85rem
   h2
-    display: flex
-    align-items: center
-    justify-content: space-between
-    gap: 0.75rem
     margin: 0
     font-size: 0.9rem
-    span
-      color: colors.$muted
-      font-size: 0.75rem
   p
     @include ui.copy
   label
     display: block
     margin-bottom: 0.5rem
+
+// the title, and the switch for AI or why there is none on the right
+.header
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 0.75rem
+
+.status
+  color: colors.$muted
+  font-size: 0.75rem
+
+.container .toggle
+  display: inline-flex
+  align-items: center
+  gap: 0.5rem
+  margin: 0
+  color: colors.$muted
+  font-size: 0.75rem
+  cursor: pointer
 
 .note
   color: colors.$muted
@@ -38,6 +51,3 @@
 
 .textButton
   @include ui.textButton
-
-.container .toggleRow
-  @include ui.toggleRow
