@@ -28,6 +28,20 @@ Another intended use is quickly testing new objects and materials on a large var
 
 Live customization is done by optionally picking a seed for the room’s base preset and then refining the scene with WebMCP tool calls
 
+### Studio floor finishes
+
+Open `?room=studio&development`, press **G** and choose **Studio → Finishes → Floor**. Alongside the room finishes, the Studio has five of its own:
+
+| `studio.floor` | Finish |
+| --- | --- |
+| `encaustic` | Four pressed cement tiles meet in a teal and ochre rosette. |
+| `versailles` | Diagonal oak battens cross walnut pockets inside pegged, mitered parquet panels. |
+| `ammonite` | Honed blue lias flags expose chambered ammonites and tiny crinoid stems. |
+| `copperplate` | Raised copper treads wear bright while verdigris gathers in the recesses. |
+| `sisal` | An indigo, flax and madder twill with a bound edge. The fiber has no mirror. |
+
+These also roll with the Studio seed. Seed zero keeps the Cell’s varnished wood.
+
 ### customized room
 
 The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits

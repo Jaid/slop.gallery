@@ -8,6 +8,10 @@ import {PerspectiveCamera, Texture} from 'three/webgpu'
 import {lodgeFloorOil, lodgeFloorPlanks} from '../../src/lib/gallery/lodge.ts'
 import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
+import AmmoniteFloorMaterial from '../../src/lib/materials/floors/AmmoniteFloorMaterial.ts'
+import CopperplateFloorMaterial from '../../src/lib/materials/floors/CopperplateFloorMaterial.ts'
+import EncausticFloorMaterial from '../../src/lib/materials/floors/EncausticFloorMaterial.ts'
+import ParquetFloorMaterial from '../../src/lib/materials/floors/ParquetFloorMaterial.ts'
 import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '../../src/lib/materials/PlankFloorMaterial.ts'
@@ -37,6 +41,10 @@ const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = 
     field: venetianTerrazzo,
     reflections,
   })],
+  ['ammonite', reflections => new AmmoniteFloorMaterial([0, 0], reflections)],
+  ['copperplate', reflections => new CopperplateFloorMaterial([0, 0], reflections)],
+  ['encaustic', reflections => new EncausticFloorMaterial([0, 0], reflections)],
+  ['parquet', reflections => new ParquetFloorMaterial([0, 0], reflections)],
   ['end-grain', reflections => new EndGrainMaterial(reflections)],
 ]
 for (const [kind, create] of floors) {

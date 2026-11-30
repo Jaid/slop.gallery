@@ -7,7 +7,7 @@ import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** the finish’s name, including its room if it comes from one */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -234,7 +234,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The Studio’s floor pool: room finishes by room ID, followed by finishes unique to the Studio. The Cell stays first for the default environment. Each loads only when selected.
  */
 export const studioFloors = {
   cell: {
@@ -341,6 +341,41 @@ export const studioFloors = {
         craterRadius: noCrater,
         style: moonfallSlate(moonfallTheme),
       }))
+    },
+  },
+  encaustic: {
+    title: 'Encaustic rosettes',
+    async load() {
+      const {default: EncausticFloorMaterial} = await import('#src/lib/materials/floors/EncausticFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new EncausticFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  versailles: {
+    title: 'Versailles parquet',
+    async load() {
+      const {default: ParquetFloorMaterial} = await import('#src/lib/materials/floors/ParquetFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new ParquetFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  ammonite: {
+    title: 'Ammonite limestone',
+    async load() {
+      const {default: AmmoniteFloorMaterial} = await import('#src/lib/materials/floors/AmmoniteFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new AmmoniteFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  copperplate: {
+    title: 'Verdigris treadplate',
+    async load() {
+      const {default: CopperplateFloorMaterial} = await import('#src/lib/materials/floors/CopperplateFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new CopperplateFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  sisal: {
+    title: 'Indigo sisal twill',
+    async load() {
+      const {default: SisalFloorMaterial} = await import('#src/lib/materials/floors/SisalFloorMaterial.ts')
+      return ({center, size}: StudioFloorOptions) => floor(new SisalFloorMaterial(center, size))
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
