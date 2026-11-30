@@ -16,11 +16,11 @@ import {clamp} from 'math'
 import {av1Crf, av1Preset} from 'media-encoding'
 
 import {portraitFrame} from '#src/frames/index.ts'
-import {inspectionFov} from '#src/lib/camera/OrbitInspection.ts'
 import {coerceEnvironmentSeed} from '#src/lib/environmentSeed.ts'
 import {hangDefaultWorks} from '#src/lib/gallery/defaultPortraits.ts'
 import {portalIn, satelliteSize} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {fusionTiming} from '#src/lib/gallery/fusion/timing.ts'
+import {portraitFov} from '#src/lib/gallery/portraitOrbit.ts'
 import {aimThrow, flightPoint} from '#src/lib/physics/aimThrow.ts'
 import {throwSpeed} from '#src/lib/physics/throwMotion.ts'
 import {orbRadius, orbs} from '#src/orbs/index.ts'
@@ -257,7 +257,7 @@ export function resultClosing(landing: Landing, {aspect, ceiling, world}: {
   const flat = Math.hypot(normal[0], normal[2])
   const below = normal[1] > 1e-3 ? (ceiling - roomMargin - center[1]) / normal[1] : Number.POSITIVE_INFINITY
   const before = flat > 0.2 ? (world.wallDistance(center, [normal[0] / flat, 0, normal[2] / flat]) - roomMargin) / flat : Number.POSITIVE_INFINITY
-  const viewing = frame.viewingDistance(landing.width, landing.height, aspect, inspectionFov)
+  const viewing = frame.viewingDistance(landing.width, landing.height, aspect, portraitFov)
   const distance = Math.min(viewing, below, before)
   return {
     kind: 'result',
@@ -271,7 +271,7 @@ export function resultClosing(landing: Landing, {aspect, ceiling, world}: {
     fov: resultFov,
     aligned: {
       distance,
-      fov: distance < viewing ? 2 * Math.atan(frame.viewedFill(landing.width, landing.height, aspect, distance) / distance) * 180 / Math.PI : inspectionFov,
+      fov: distance < viewing ? 2 * Math.atan(frame.viewedFill(landing.width, landing.height, aspect, distance) / distance) * 180 / Math.PI : portraitFov,
     },
   }
 }

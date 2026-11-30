@@ -7,12 +7,11 @@ import {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach} from '..
 import {classicFrame, frames, portraitFrame} from '../../src/frames/index.ts'
 import {choiceFrames, pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import {frameIds, readFrame} from '../../src/frames/lib/frameParameter.ts'
-import {inspectionFov} from '../../src/lib/camera/OrbitInspection.ts'
 import {arrivalFrame} from '../../src/lib/gallery/actions.ts'
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {hangDefaultWorks} from '../../src/lib/gallery/defaultPortraits.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
-import portraitOrbit, {portraitRocking} from '../../src/lib/gallery/portraitOrbit.ts'
+import portraitOrbit, {portraitFov, portraitRocking} from '../../src/lib/gallery/portraitOrbit.ts'
 import {portraitRatios, slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
 import {hangingOffset} from '../../src/lib/placement/wallGeometry.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
@@ -122,7 +121,8 @@ describe('frames', () => {
       frame: 'crate',
     } as unknown as Portrait
     const {center, orbit} = portraitOrbit(portrait, false, 1)
-    expect(orbit.distance).toBeCloseTo(frames.crate.viewingDistance(1.2, 0.8, 1, inspectionFov), 9)
+    expect(orbit.fov).toBe(portraitFov)
+    expect(orbit.distance).toBeCloseTo(frames.crate.viewingDistance(1.2, 0.8, 1, portraitFov), 9)
     expect(center[2]).toBeCloseTo(frames.crate.imageDepth, 9)
     // with its name plate, from further back, both rocking alike
     const label = portraitOrbit(portrait, true, 1).orbit

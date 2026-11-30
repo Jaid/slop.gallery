@@ -12,6 +12,7 @@ import {partyClosing, partyViews, resultClosing} from '../../scripts/renderFusio
 import {classicFrame} from '../../src/frames/index.ts'
 import {portalIn} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
+import {portraitFov} from '../../src/lib/gallery/portraitOrbit.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {offsetPosition} from '../../src/party_effects/lib/partySite.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
@@ -178,7 +179,7 @@ describe('--emphasis result', () => {
     expect(project(last, corner(1, 1))[1]).toBeCloseTo(project(last, corner(-1, 1))[1], 6)
     expect(project(last, corner(1, 1))[1]).toBeCloseTo(edge * opening.height / opening.width, 6)
     expect(project(last, corner(1, -1))[1]).toBeCloseTo(-edge * opening.height / opening.width, 6)
-    expect(last.fov).toBe(50)
+    expect(last.fov).toBe(portraitFov)
   })
   test('follows the result down and cranes up over it without a jolt', () => {
     let previous = resultShot(closing, timeline.emergence, timeline)
