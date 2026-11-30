@@ -63,7 +63,7 @@ const noCrater = 1e4
 const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The finishes of the Studio’s walls, by the room they come from or by their own name: the Cell’s first, which the default environment keeps. New finishes may be tried here without placing them in the Gallery.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -229,6 +229,41 @@ export const studioWalls = {
         const boards = new LodgeWoodMaterial
         return wall(boards, boards)
       }
+    },
+  },
+  zellige: {
+    title: 'Sea-green zellige',
+    async load() {
+      const {default: ZelligeWallMaterial} = await import('#src/lib/materials/studioWalls/ZelligeWallMaterial.ts')
+      return () => wall(new ZelligeWallMaterial)
+    },
+  },
+  grasscloth: {
+    title: 'Woven grasscloth',
+    async load() {
+      const {default: GrassclothWallMaterial} = await import('#src/lib/materials/studioWalls/GrassclothWallMaterial.ts')
+      return () => wall(new GrassclothWallMaterial)
+    },
+  },
+  'fluted-walnut': {
+    title: 'Fluted walnut',
+    async load() {
+      const {default: FlutedWalnutWallMaterial} = await import('#src/lib/materials/studioWalls/FlutedWalnutWallMaterial.ts')
+      return () => wall(new FlutedWalnutWallMaterial)
+    },
+  },
+  'rammed-earth': {
+    title: 'Rammed earth',
+    async load() {
+      const {default: RammedEarthWallMaterial} = await import('#src/lib/materials/studioWalls/RammedEarthWallMaterial.ts')
+      return () => wall(new RammedEarthWallMaterial)
+    },
+  },
+  'patinated-copper': {
+    title: 'Patinated copper',
+    async load() {
+      const {default: PatinatedCopperWallMaterial} = await import('#src/lib/materials/studioWalls/PatinatedCopperWallMaterial.ts')
+      return () => wall(new PatinatedCopperWallMaterial)
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>

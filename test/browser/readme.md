@@ -165,3 +165,19 @@ BROWSER=/path/to/chromium bun run test:live:mood-vignette
 This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
+For the Studio’s five standalone wall finishes:
+
+```sh
+bun test/browser/run.ts studioWallMaterials.ts --standalone
+```
+
+This detached WebGPU fixture renders each finish without UVs on four wall orientations and a ceiling, front-on and obliquely, at room and close-up scales and with negative world coordinates. It reads HDR pixels back and rejects invalid channels, holes, black surfaces and missing tonal variation, as well as uncaptured GPU validation errors. It complements the Studio’s finish and selector unit tests; it does not replace viewing the finishes in the room under different lights.
+
+The production Studio can also exercise live selection and replacement on all four walls and the ceiling in both graphics modes:
+
+```sh
+LIVE_TEST=true BROWSER=/path/to/chromium bun test test/studio-wall-materials.live.test.ts
+```
+
+Build first with `bun run build`; `LIVE_TARGET` can select another build directory.
