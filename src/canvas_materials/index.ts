@@ -4,18 +4,23 @@ import type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'
 import AzulejoCanvasMaterial from './azulejo/AzulejoCanvasMaterial.ts'
 import BarytaCanvasMaterial from './baryta/BarytaCanvasMaterial.ts'
 import CraquelureCanvasMaterial from './craquelure/CraquelureCanvasMaterial.ts'
+import CyanotypeCanvasMaterial from './cyanotype/CyanotypeCanvasMaterial.ts'
 import DiamondDustCanvasMaterial from './diamond-dust/DiamondDustCanvasMaterial.ts'
 import GuillocheCanvasMaterial from './guilloche/GuillocheCanvasMaterial.ts'
 import ImpastoCanvasMaterial from './impasto/ImpastoCanvasMaterial.ts'
 import IntaglioRareCanvasMaterial from './intaglio-rare/IntaglioRareCanvasMaterial.ts'
 import IsogiltCanvasMaterial from './isogilt/IsogiltCanvasMaterial.ts'
+import LenticularCanvasMaterial from './lenticular/LenticularCanvasMaterial.ts'
 import LinenCanvasMaterial from './linen/LinenCanvasMaterial.ts'
+import MarquetryCanvasMaterial from './marquetry/MarquetryCanvasMaterial.ts'
 import MoireCanvasMaterial from './moire/MoireCanvasMaterial.ts'
 import NacreCanvasMaterial from './nacre/NacreCanvasMaterial.ts'
+import NeedlepointCanvasMaterial from './needlepoint/NeedlepointCanvasMaterial.ts'
 import PrismSweepCanvasMaterial from './prism-sweep/PrismSweepCanvasMaterial.ts'
 import RagCanvasMaterial from './rag/RagCanvasMaterial.ts'
 import SilverplateCanvasMaterial from './silverplate/SilverplateCanvasMaterial.ts'
 import TrichromeCanvasMaterial from './trichrome/TrichromeCanvasMaterial.ts'
+import VerdigrisCanvasMaterial from './verdigris/VerdigrisCanvasMaterial.ts'
 import WaxCanvasMaterial from './wax/WaxCanvasMaterial.ts'
 
 /** every canvas material there is by its id */
@@ -36,6 +41,11 @@ export const canvasMaterials = {
   azulejo: new AzulejoCanvasMaterial,
   guilloche: new GuillocheCanvasMaterial,
   'diamond-dust': new DiamondDustCanvasMaterial,
+  cyanotype: new CyanotypeCanvasMaterial,
+  needlepoint: new NeedlepointCanvasMaterial,
+  marquetry: new MarquetryCanvasMaterial,
+  lenticular: new LenticularCanvasMaterial,
+  verdigris: new VerdigrisCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'
