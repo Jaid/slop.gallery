@@ -1,6 +1,6 @@
 # Canvas materials
 
-A canvas material (`base/CanvasMaterial.ts`) is a kind of surface a work’s image is painted or printed on: `linen` (loom linen), `impasto` (knife impasto), `nacre` (abalone ground), `rag` (cold-press rag), `wax` (beeswax veil), `baryta` (satin baryta), `moire` (watered silk), `silverplate` (silver looking glass), `trichrome` (trichrome register), `isogilt` (contour foil stamping), `prism-sweep` (RGB exposure foil), `intaglio-rare` (three-plate engraving), `craquelure` (aged oil varnish), `azulejo` (tin-glazed tiles), `guilloche` (enamel on engine-turned silver) and `diamond-dust` (crushed glass on silkscreen). Every canvas material lives in a folder of its own, `src/canvas_materials/<id>`, with whatever only it needs, like the impasto’s `knifeRelief.ts`, and `index.ts` holds one of each by its id. `lib/canvasMaterialIds.ts` lists the ids, so the types and the WebMCP tools know them without loading any shader.
+A canvas material (`base/CanvasMaterial.ts`) is a kind of surface a work’s image is painted or printed on: `linen` (loom linen), `impasto` (knife impasto), `nacre` (abalone ground), `rag` (cold-press rag), `wax` (beeswax veil), `baryta` (satin baryta), `moire` (watered silk), `silverplate` (silver looking glass), `trichrome` (trichrome register), `isogilt` (contour foil stamping), `prism-sweep` (RGB exposure foil), `intaglio-rare` (three-plate engraving), `craquelure` (aged oil varnish), `azulejo` (tin-glazed tiles), `guilloche` (enamel on engine-turned silver), `diamond-dust` (crushed glass on silkscreen) and the five finishes below. Every canvas material lives in a folder of its own, `src/canvas_materials/<id>`, with whatever only it needs, like the impasto’s `knifeRelief.ts`, and `index.ts` holds one of each by its id. `lib/canvasMaterialIds.ts` lists the ids and short labels, so the types and the WebMCP tools know them without loading any shader.
 
 A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `diamond-dust` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
 
@@ -14,4 +14,18 @@ Every material lists its `influences` (`lib/influence.ts`): what in a work’s s
 
 The materials came out of the [Canvas materials editor on Hive](https://canvas-materials.hive.lan) (`private/agent/surface-proofs`), with a slider for the strength and each of their knobs. Their fields hold the values Jaid picked there, like the linen’s scale of 0.5 at 10% strength. While a work is carried it shows flat and faint, like any other.
 
-To add a canvas material, give it a folder with its class `<Id>CanvasMaterial.ts`, add its id to `canvasMaterialIds` and the material to `index.ts`.
+## Five more finishes
+
+| ID | Surface |
+| --- | --- |
+| `cyanotype` | The picture becomes a deep Prussian blue contact print. Uneven brush marks change the ink density, and the lightest areas wash back to ivory cotton paper. |
+| `marquetry` | The image stains a herringbone of 37 mm wood strips. The grain turns at each joint, and the beveled seams catch the light under rubbed oil. |
+| `phosphor` | A still CRT image made of glowing RGB stripes behind smoked glass. The stripes, grille gaps and scan lines filter separately so the color resolves to the picture at a distance. |
+| `lithophane` | Darker parts of the picture are thicker and pass less warm backing light. The carved relief also takes light from the room. The backing glow is simulated with emission, not a second render pass. |
+| `verdigris` | Bright copper becomes mottled teal and then deep mineral green as the image darkens. Exposed metal reflects the room; the oxidized areas are matte and pitted. |
+
+Preview any of them with `?room=studio&seed=0&canvas_material=cyanotype`. Substitute an ID from the table. To put the same finish on new work instead, use `?new_canvas_material=cyanotype` or pass `canvas_material` to `add_portrait`.
+
+## Adding a finish
+
+Give it a folder with its class `<Id>CanvasMaterial.ts`, add its short label to `canvasMaterialLabels` and register the material in `index.ts` under the same ID. Run `bun test test/unit/canvas-materials.test.ts` to check the registry and shader conventions. After building, `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/canvas-materials.live.test.ts` prepares the five finishes through WebMCP and checks that each renders a distinct image in the Studio.
