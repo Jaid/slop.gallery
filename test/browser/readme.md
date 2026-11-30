@@ -18,6 +18,14 @@ bun test/browser/run.ts knotLabels.ts
 
 This fixture uploads a 7200 × 8160 canvas atlas and checks the accent and background pixels of its first, row-boundary and final populated tiles. It does not interact with the live gallery.
 
+For the accordion print, cyanotype, maple, needlepoint and copper portrait finishes:
+
+```sh
+bun test/browser/run.ts canvasMaterials.ts --standalone
+```
+
+This detached fixture checks artwork contrast and finite, opaque pixels at two physical print sizes from three directions. The accordion print must also switch from warm key ink to the source green as the camera passes the folds.
+
 For the reviewed Mage materials' black-sector regressions:
 
 ```sh
