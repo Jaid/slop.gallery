@@ -1,15 +1,20 @@
 import type {SatelliteOrbit, SatellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
+import type PortalCore from '../../src/lib/gallery/fusion/PortalCore.ts'
 
-import {describe, expect, test} from 'bun:test'
+import {describe, expect, spyOn, test} from 'bun:test'
 
-import {Quaternion, Vector3} from 'three/webgpu'
+import {Quaternion, Texture, Vector3} from 'three/webgpu'
 
+import PortalShow from '../../src/components/FusionPortal/PortalShow.ts'
+import * as avatars from '../../src/lib/gallery/fusion/avatarTransitions.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, orbitSpeed, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {environmentSeed} from '../../src/lib/gameSeed.ts'
+import * as artwork from '../../src/lib/useArtworkTexture.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
 
@@ -452,6 +457,62 @@ describe('fusion', () => {
     afterglow: 0.03,
     fizzle: 0.04,
   }
+  test('the same seed can show all four avatar motifs in different fusions, including repeat fusions of the same ingredients', () => {
+    const rolls = Array.from({length: 32}, (_, i) => avatars.pickAvatarTransition(0, i + 1))
+    expect(new Set(rolls)).toEqual(new Set(['stir', 'eclipse', 'louvers', 'starfield']))
+    expect(rolls.toReversed()).toEqual(rolls.map((_, i) => avatars.pickAvatarTransition(0, rolls.length - i)))
+  })
+  test('the portal uses one roll from the first intro beat through later avatars and fizzle, but not for the result', async () => {
+    using roll = spyOn(avatars, 'pickAvatarTransition').mockReturnValueOnce('eclipse').mockReturnValueOnce('starfield')
+    const texture = new Texture({
+      width: 16,
+      height: 8,
+    } as HTMLCanvasElement)
+    using hold = spyOn(artwork, 'holdArtworkTexture').mockReturnValue({
+      texture: Promise.resolve(texture),
+      release() {},
+    })
+    for (const kind of ['failure', 'success'] as const) {
+      const fusion = new Fusion(spec(), {frame})
+      const show = new PortalShow(fusion)
+      const core = show.root.getObjectByName('fusion-portal') as PortalCore
+      const motif = kind === 'failure' ? 'eclipse' : 'starfield'
+      const expectShown = async (elapsed: number, expected: avatars.AvatarTransition) => {
+        show.update(elapsed)
+        await Promise.resolve() // let a newly requested image decode
+        show.update(elapsed)
+        expect(core.uniforms.clarity.value).toBeGreaterThan(0)
+        expect(avatars.avatarTransitions[core.uniforms.transition.value]).toBe(expected)
+      }
+      try {
+        expect(roll).toHaveBeenCalledWith(environmentSeed, fusion.id)
+        const [start, next] = emberRhythm(2).beats
+        await expectShown((start + next) / 2, motif)
+        const first = firstTurn()
+        const {image} = fusion.timing
+        await expectShown(first + image * 0.9, motif)
+        fusion.addImage('late.jxl')
+        const at = first + image * 1.5
+        show.update(at)
+        expect(core.uniforms.clarity.value).toBe(0) // never leak the previous avatar while waiting for the new texture
+        await expectShown(at, motif)
+        expect(hold).toHaveBeenCalledWith('late.jxl')
+        fusion.outcome = {
+          at,
+          kind,
+        }
+        if (kind === 'success') {
+          fusion.result = 'result.jxl'
+        }
+        await expectShown(at + 0.1, kind === 'success' ? 'stir' : motif)
+      } finally {
+        show.dispose()
+        fusion.abort()
+      }
+    }
+    expect(roll).toHaveBeenCalledTimes(2)
+    texture.dispose()
+  })
   test('a result waits for the minimum, holds its image ready and lets go of it once the portal closes', async () => {
     let released = 0
     let closed = 0
