@@ -2,11 +2,14 @@ import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
 import type {Portrait, Vec3} from '../types.ts'
+import type {AvatarTransition} from './avatarTransitions.ts'
 import type {IngredientLatch} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
+import {environmentSeed} from '../../gameSeed.ts'
 import worldClock from '../../worldClock.ts'
+import {rollAvatarTransition} from './avatarTransitions.ts'
 import {fusionTiming, nextTurn} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
@@ -72,6 +75,8 @@ let opened = 0
  * Its own clock is the world’s (`worldClock`), which the renderer follows too, like both follow the virtual clock of the film script: it stands still while the world is frozen, so the fusion goes on right where it stood, while the image model keeps working.
  */
 export default class Fusion {
+  /** The transition every ingredient avatar uses, from the first ember until the portal closes. */
+  readonly avatarTransition: AvatarTransition
   /** seconds into the fusion that the player broke it off, by jumping into its portal */
   canceledAt?: number
   /** whether the portal has closed and the fusion is over */
@@ -102,6 +107,7 @@ export default class Fusion {
   private readonly over = Promise.withResolvers<void>()
 
   constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTiming}: FusionOptions) {
+    this.avatarTransition = rollAvatarTransition(environmentSeed, this.id)
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
