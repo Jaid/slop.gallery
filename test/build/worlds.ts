@@ -193,4 +193,20 @@ for (const {id, needed} of sandboxRooms) {
     fail(`The Sandbox with the ${id} loads the ${other.id} with it.`)
   }
 }
+// A Studio-only floor should download with its selection, not with the page, Gallery or Sandbox entry scenes.
+const floorSource = 'src/rooms/studio/floors/'
+const floorGlob = new Bun.Glob('*Material.ts')
+const floorModules = [...floorGlob.scanSync(join(root, floorSource))].filter(file => file !== 'StudioFloorMaterial.ts')
+const floors = floorModules.map(file => chunkOf(floorSource + file))
+const floorChunks = new Set(floors.map(chunk => chunk.fileName))
+const galleryRooms = roomChunks.values().flatMap(held => held.values().flatMap(closure))
+const beforeFloorSelection = new Set([...gallery, ...galleryRooms, ...sandboxRooms.flatMap(({needed}) => [...needed])])
+for (const floor of floors) {
+  if (!floor.isDynamicEntry || beforeFloorSelection.has(floor.fileName)) {
+    fail(`${floor.facadeModule} loads before the Studio selects it.`)
+  }
+  if (closure(floor.fileName).values().some(file => file !== floor.fileName && floorChunks.has(file))) {
+    fail(`${floor.facadeModule} loads another Studio floor.`)
+  }
+}
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)

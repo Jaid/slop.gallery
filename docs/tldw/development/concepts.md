@@ -69,3 +69,17 @@ await snap({
   }}})
 ])
 ```
+
+### Studio-only floors
+
+Open `?room=studio&development`, press **G** and choose a floor under **Studio → Finishes**. Scripts can use `set_world_tuning` with the same ID, for example `{values: {studio: {floor: 'cobalt-scallop'}}}`.
+
+| ID | Finish |
+| --- | --- |
+| `chevron-oak` | Smoked oak chevron, with mitered joints, alternating grain and satin oil. |
+| `cobalt-scallop` | Interlocking stoneware scales with cobalt and teal glaze. |
+| `verde-sectile` | Ivory limestone octagons with honey calcite fillets and green brecciated marble inserts. |
+| `burnished-clay` | Seamless terracotta with soft trowel marks and flecks of quartz and grog. |
+| `tread-steel` | Blackened steel panels with pressed treads and recessed socket fasteners. |
+
+All five participate in the Studio’s seeded floor selection. Seed 0 still starts with Cell varnished wood. None is installed in the Gallery.

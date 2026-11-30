@@ -234,7 +234,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The finishes of the Studio’s floor: those borrowed from other rooms by room id, and the Studio’s own by material id. The Cell’s comes first, which the default environment keeps. Each resolves to what makes it for a floor plan.
  */
 export const studioFloors = {
   cell: {
@@ -341,6 +341,41 @@ export const studioFloors = {
         craterRadius: noCrater,
         style: moonfallSlate(moonfallTheme),
       }))
+    },
+  },
+  'chevron-oak': {
+    title: 'Smoked oak chevron',
+    async load() {
+      const {default: ChevronOakMaterial} = await import('./floors/ChevronOakMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new ChevronOakMaterial(options))
+    },
+  },
+  'cobalt-scallop': {
+    title: 'Cobalt scallop tile',
+    async load() {
+      const {default: CobaltScallopMaterial} = await import('./floors/CobaltScallopMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new CobaltScallopMaterial(options))
+    },
+  },
+  'verde-sectile': {
+    title: 'Verde opus sectile',
+    async load() {
+      const {default: VerdeSectileMaterial} = await import('./floors/VerdeSectileMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new VerdeSectileMaterial(options))
+    },
+  },
+  'burnished-clay': {
+    title: 'Burnished clay',
+    async load() {
+      const {default: BurnishedClayMaterial} = await import('./floors/BurnishedClayMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new BurnishedClayMaterial(options))
+    },
+  },
+  'tread-steel': {
+    title: 'Blackened tread steel',
+    async load() {
+      const {default: TreadSteelMaterial} = await import('./floors/TreadSteelMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new TreadSteelMaterial(options))
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>

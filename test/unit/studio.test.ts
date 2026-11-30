@@ -478,7 +478,7 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
-test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only where reflections are on, but for the mirrorless concrete and slate', async () => {
+test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only for reflective finishes and when reflections are on', async () => {
   const walls = studio.walls.filter(wall => wall.room === room.id)
   for (const [id, wallFinish] of Object.entries(studioWalls)) {
     expect(wallFinish.title, id).toBeTruthy()
@@ -493,6 +493,7 @@ test('every finish of the Studio loads and makes the materials of each of its wa
     }
     finish.dispose()
   }
+  const matte = new Set(['oculus', 'moonfall', 'burnished-clay', 'tread-steel'])
   for (const [id, floorFinish] of Object.entries(studioFloors)) {
     expect(floorFinish.title, id).toBeTruthy()
     // The Cell’s wood draws its texture on a canvas, which Bun has none of.
@@ -508,13 +509,46 @@ test('every finish of the Studio loads and makes the materials of each of its wa
         size: room.size,
       })
       expect(finish.material.isMaterial).toBe(true)
-      if (!reflections || id === 'oculus' || id === 'moonfall') {
+      if (!reflections || matte.has(id)) {
         expect(finish.material.reflectionTarget ?? null, id).toBeNull()
       } else {
         expect(finish.material.reflectionTarget, id).toBeTruthy()
       }
       finish.dispose()
     }
+  }
+})
+test('the Studio-only floors can be selected live and each selection owns its material', async () => {
+  const tuning = new WorldTuning([new StudioTuningModule(studioDesign(0, ''))])
+  const materialIds = ['chevron-oak', 'cobalt-scallop', 'verde-sectile', 'burnished-clay', 'tread-steel'] as const
+  for (const id of materialIds) {
+    expect(tuning.set({studio: {floor: id}})).toMatchObject([{
+      module: 'studio',
+      key: 'floor',
+      to: id,
+    }])
+    const make = await studioFloors[id].load()
+    const options = {
+      anisotropy: 4,
+      center: room.center,
+      reflections: true,
+      size: room.size,
+    }
+    const a = make(options)
+    const b = make(options)
+    expect(a.material.name).toBe(id)
+    expect(a.material).not.toBe(b.material)
+    const disposed: Array<string> = []
+    a.material.addEventListener('dispose', () => {
+      disposed.push('a')
+    })
+    b.material.addEventListener('dispose', () => {
+      disposed.push('b')
+    })
+    a.dispose()
+    expect(disposed).toEqual(['a'])
+    b.dispose()
+    expect(disposed).toEqual(['a', 'b'])
   }
 })
 test('the Studio’s design holds every value its seed rolls, its primary lamp placed from the north-western corner in meters, its secondary one in shares of the room, and gives back the seed’s plan and look', () => {
