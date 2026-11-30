@@ -165,3 +165,11 @@ BROWSER=/path/to/chromium bun run test:live:mood-vignette
 This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
+For the Studio’s five additional floor finishes:
+
+```sh
+bun test/browser/run.ts studioFloors.ts --standalone
+```
+
+This detached WebGPU fixture compiles and reads back all five shaders, with and without reflections. It checks finite, nonblack, nonuniform pixels and compares an uninterrupted floor against two separate meshes across negative and positive world coordinates. It also samples all three orientations of the cotto’s grout joints and checks the herringbone block orientations on 225 unit squares around the origin.

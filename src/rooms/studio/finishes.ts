@@ -7,7 +7,7 @@ import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** the finish in a few words, and its room if it has one */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -234,7 +234,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The Studio’s floor finishes: those of the game’s rooms by room id, followed by finishes not yet used in the Gallery. The Cell’s is first, which the default environment keeps. Each resolves to what makes it for a floor plan.
  */
 export const studioFloors = {
   cell: {
@@ -341,6 +341,41 @@ export const studioFloors = {
         craterRadius: noCrater,
         style: moonfallSlate(moonfallTheme),
       }))
+    },
+  },
+  herringbone: {
+    title: 'Herringbone walnut parquet',
+    async load() {
+      const {default: HerringboneFloorMaterial} = await import('#src/lib/materials/floors/HerringboneFloorMaterial.ts')
+      return ({reflections}: StudioFloorOptions) => floor(new HerringboneFloorMaterial(reflections))
+    },
+  },
+  cotto: {
+    title: 'Hexagonal cotto',
+    async load() {
+      const {default: CottoFloorMaterial} = await import('#src/lib/materials/floors/CottoFloorMaterial.ts')
+      return ({reflections}: StudioFloorOptions) => floor(new CottoFloorMaterial(reflections))
+    },
+  },
+  encaustic: {
+    title: 'Encaustic star cement',
+    async load() {
+      const {default: EncausticFloorMaterial} = await import('#src/lib/materials/floors/EncausticFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new EncausticFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  zellige: {
+    title: 'Sea-green zellige',
+    async load() {
+      const {default: ZelligeFloorMaterial} = await import('#src/lib/materials/floors/ZelligeFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new ZelligeFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  cork: {
+    title: 'Waxed cork',
+    async load() {
+      const {default: CorkFloorMaterial} = await import('#src/lib/materials/floors/CorkFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new CorkFloorMaterial(northWest(options), options.reflections))
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>

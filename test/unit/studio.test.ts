@@ -517,6 +517,30 @@ test('every finish of the Studio loads and makes the materials of each of its wa
     }
   }
 })
+test('the Studio exposes the five new floors by name without changing the default floor', async () => {
+  const titles = {
+    herringbone: 'Herringbone walnut parquet',
+    cotto: 'Hexagonal cotto',
+    encaustic: 'Encaustic star cement',
+    zellige: 'Sea-green zellige',
+    cork: 'Waxed cork',
+  } as const
+  const tuning = new StudioTuningModule
+  expect(studioFloorId(0)).toBe('cell')
+  for (const [id, title] of Object.entries(titles)) {
+    expect(studioFloors[id as keyof typeof studioFloors].title).toBe(title)
+    expect(tuning.validate('floor', id)).toBe(id)
+    const make = await studioFloors[id as keyof typeof studioFloors].load()
+    const finish = make({
+      anisotropy: 4,
+      center: [13, -9],
+      reflections: true,
+      size: [6, 12],
+    })
+    expect(finish.material.name).toBe(title)
+    finish.dispose()
+  }
+})
 test('the Studio’s design holds every value its seed rolls, its primary lamp placed from the north-western corner in meters, its secondary one in shares of the room, and gives back the seed’s plan and look', () => {
   expect(studioDesign(0, '')).toMatchObject({
     width: 8,

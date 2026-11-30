@@ -8,6 +8,11 @@ import {PerspectiveCamera, Texture} from 'three/webgpu'
 import {lodgeFloorOil, lodgeFloorPlanks} from '../../src/lib/gallery/lodge.ts'
 import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
+import CorkFloorMaterial from '../../src/lib/materials/floors/CorkFloorMaterial.ts'
+import CottoFloorMaterial from '../../src/lib/materials/floors/CottoFloorMaterial.ts'
+import EncausticFloorMaterial from '../../src/lib/materials/floors/EncausticFloorMaterial.ts'
+import HerringboneFloorMaterial from '../../src/lib/materials/floors/HerringboneFloorMaterial.ts'
+import ZelligeFloorMaterial from '../../src/lib/materials/floors/ZelligeFloorMaterial.ts'
 import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '../../src/lib/materials/PlankFloorMaterial.ts'
@@ -38,6 +43,11 @@ const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = 
     reflections,
   })],
   ['end-grain', reflections => new EndGrainMaterial(reflections)],
+  ['herringbone walnut', reflections => new HerringboneFloorMaterial(reflections)],
+  ['cotto', reflections => new CottoFloorMaterial(reflections)],
+  ['encaustic cement', reflections => new EncausticFloorMaterial([0, 0], reflections)],
+  ['zellige', reflections => new ZelligeFloorMaterial([0, 0], reflections)],
+  ['cork', reflections => new CorkFloorMaterial([0, 0], reflections)],
 ]
 for (const [kind, create] of floors) {
   test(`${kind} floors shade themselves and mirror the room in heavy only, through the one filtered, nonrecursive reflection all floors share until the last lets go of it`, () => {
@@ -56,6 +66,7 @@ for (const [kind, create] of floors) {
         expect(material.map).toBeNull()
         expect(material.colorNode).not.toBeNull()
         expect(material.roughnessNode).not.toBeNull()
+        expect(material.normalNode).not.toBeNull()
         expect(material.metalness).toBe(0)
       }
       const target = heavy.reflection!.reflector.getRenderTarget(new PerspectiveCamera)
