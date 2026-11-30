@@ -1,0 +1,195 @@
+import type {ReactNode} from 'react'
+import type {Object3D} from 'three/webgpu'
+
+import {Group, Mesh} from 'three/webgpu'
+
+import {startLoading} from '#src/lib/loadingItems.ts'
+import {telemetry} from '#src/lib/telemetry/index.ts'
+
+/** what the loading items of preparations start with, which no preparation waits for */
+export const preparationItem = 'preparation:'
+/** frames in a row in which what a preparation draws stays the same while nothing but preparations is loading, after which it is done; React swaps in the material of a decoded image or shows rasterized lettering a frame or two after what it waited for came in, which leaves room for that */
+export const quietFrames = 10
+/** milliseconds a preparation waits at most for the page to stop loading, after which it is done whatever is left, so one that never settles doesn’t keep drawing */
+export const patience = 120_000
+
+/** Draws every mesh of `object` regardless of the frustum, since none of them covers a pixel the frustum could hold. */
+const uncull = (object: Object3D) => object.traverse(child => {
+  child.frustumCulled = false
+})
+
+/**
+ * Something the scene shows later, prepared ahead, like a fusion’s portal: drawn in every pass of the frame scene at a scale of 0, so it covers no pixel, which builds its node graphs and compiles its pipelines in the background, until it is done.
+ * Its parts start drawing one at a time, a part a frame among all preparations, see {@link reveal}, as building the node graphs of a part takes a long frame of its own. Those it makes through React are its root’s children; those it makes itself, like spares, it puts into its root when their turn comes.
+ * It is done once all of them draw and nothing changed for {@link quietFrames} frames while nothing but preparations was loading, the pipelines it asked for included. It then hides and stays, as three keeps a pipeline only while something uses it: whatever needs one of them later finds it compiled.
+ * Things it makes for one later user, like the visuals of the next portal, it keeps as spares, which that user takes over with everything they built for every pass already, also before their turn to draw came.
+ */
+export default abstract class Preparation {
+  /** whether it is done, after which it no longer draws */
+  done = false
+  /** frames drawn since it mounted */
+  frames = 0
+  readonly id: string
+  /** what it prepares, which every preparation of the same shares, like `frame-louis` */
+  readonly key: string
+  /** when it was queued, by `performance.now()` */
+  readonly queuedAt = performance.now()
+  /** what it draws, at a scale of 0, where the camera was as it mounted */
+  readonly root = new Group
+  /** what it drew in the last frame, see {@link survey} */
+  #drawn = ''
+  #loaded?: () => void
+  #mounted = false
+  /** frames in a row that nothing changed in */
+  #quiet = 0
+  /** the children of its root it hid until their turn */
+  readonly #seen = new Set<Object3D>
+  /** for each spare it made, whether it still waits for its user */
+  readonly #spares: Array<() => boolean> = []
+  /** the parts waiting for their turn to draw, in order */
+  #waiting: Array<{
+    object: Object3D
+    /** whether it is a child of its root that it hid, rather than something it made itself */
+    rendered: boolean
+  }> = []
+
+  constructor(key: string, id: string) {
+    this.key = key
+    this.id = id
+    this.root.name = `preparation-${id}`
+    this.root.scale.setScalar(0)
+  }
+
+  /** the item `get_loading_items` lists until it is done */
+  get loadingItem() {
+    return `${preparationItem}${this.id}`
+  }
+
+  /** the objects it makes itself rather than through React, spares among them, which it holds until someone takes them over */
+  protected get objects(): ReadonlyArray<Object3D> {
+    return []
+  }
+
+  /** whether a later user took over a spare it made for them, after which preparing the same again makes new ones */
+  get spent() {
+    return this.#spares.some(waiting => !waiting())
+  }
+
+  /** Takes in a frame before it draws, while `othersLoading` tells whether anything but preparations is loading, and finishes once all of its parts draw and nothing changed for {@link quietFrames} frames in a row, or it waited past its {@link patience}; returns whether it finished now. */
+  advance(othersLoading: boolean, now = performance.now()) {
+    if (this.done || !this.#mounted) {
+      return false
+    }
+    this.frames++
+    // Whatever React mounted since waits for its turn too.
+    for (const child of this.root.children) {
+      if (this.#seen.has(child) || this.objects.includes(child)) {
+        continue
+      }
+      this.#seen.add(child)
+      child.visible = false
+      this.#waiting.push({
+        object: child,
+        rendered: true,
+      })
+    }
+    const drawn = this.survey()
+    if (othersLoading || this.#waiting.length || drawn !== this.#drawn) {
+      this.#drawn = drawn
+      this.#quiet = 0
+    } else {
+      this.#quiet++
+    }
+    const late = now - this.queuedAt > patience
+    if (this.#quiet < quietFrames && !late) {
+      return false
+    }
+    this.finish(now, late)
+    return true
+  }
+
+  /** Ends its load and hides what it drew, which it keeps, so the pipelines stay compiled for whatever needs them later. */
+  finish(now = performance.now(), late = false) {
+    if (this.done) {
+      return
+    }
+    this.done = true
+    this.root.visible = false
+    this.#waiting = []
+    this.#loaded?.()
+    if (late) {
+      console.warn(`The preparation ${this.id} gave up waiting for the page to stop loading after ${patience / 1000} s.`)
+    }
+    telemetry?.event('preparation.done', {
+      'preparation.id': this.id,
+      'preparation.frames': this.frames,
+      'preparation.late': late,
+      'preparation.ms': Math.round(now - this.queuedAt),
+    })
+  }
+
+  /** Remembers a spare it made, which `waiting` tells still waits for its user, so preparing the same again makes new ones once a user took it over. */
+  protected keepSpare(waiting: () => boolean) {
+    this.#spares.push(waiting)
+  }
+
+  /** Queues the objects it makes itself for their turn, all but those taken over already, and starts taking in frames. */
+  mount() {
+    if (this.#mounted) {
+      return
+    }
+    this.#mounted = true
+    for (const object of this.objects) {
+      if (!object.parent) {
+        this.#waiting.push({
+          object,
+          rendered: false,
+        })
+      }
+    }
+  }
+
+  /** Lists it as loading until it is done. */
+  queue() {
+    this.#loaded ??= startLoading(this.loadingItem)
+  }
+
+  /** what it draws through React, inside its root, whatever that builds like the world’s own */
+  abstract render(): ReactNode
+
+  /** Lets the next part waiting for its turn draw from this frame on, skipping spares taken over meanwhile; returns whether one did. */
+  reveal() {
+    while (!this.done) {
+      const next = this.#waiting.shift()
+      if (!next) {
+        return false
+      }
+      const {object, rendered} = next
+      if (rendered) {
+        object.visible = true
+      } else if (object.parent) {
+        continue
+      } else {
+        this.root.add(object)
+      }
+      uncull(object)
+      return true
+    }
+    return false
+  }
+
+  /** Draws every mesh it shows regardless of the frustum and tells what shows now: each mesh with its materials, which changes as React swaps in the material for a decoded image or shows lettering once it is rasterized. */
+  private survey() {
+    const parts: Array<string> = []
+    this.root.traverseVisible(object => {
+      if (!(object instanceof Mesh)) {
+        return
+      }
+      object.frustumCulled = false
+      const {material: drawnWith} = object as Mesh
+      const materials = Array.isArray(drawnWith) ? drawnWith : [drawnWith]
+      parts.push(`${object.id}:${materials.map(material => material.id).join('+')}`)
+    })
+    return parts.join(',')
+  }
+}

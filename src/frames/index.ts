@@ -36,7 +36,7 @@ import InfestedFrame from './infested/InfestedFrame.ts'
 import KumikoFrame from './kumiko/KumikoFrame.ts'
 import LanternFrame from './lantern/LanternFrame.ts'
 import LeatherFrame from './leather/LeatherFrame.ts'
-import {readFrame} from './lib/frameParameter.ts'
+import {frameIds, readFrame} from './lib/frameParameter.ts'
 import LouisFrame from './louis/LouisFrame.ts'
 import MaelstromFrame from './maelstrom/MaelstromFrame.ts'
 import MarbledFrame from './marbled/MarbledFrame.ts'
@@ -140,6 +140,15 @@ const forcedFrameId = readFrame()
 /** The frame a work wears: `?frame` wins over its own id, with Classic as the default. */
 export function portraitFrame(id?: PortraitFrameId): PortraitFrame {
   return frames[forcedFrameId || id || 'classic']
+}
+
+/** The id of one of the {@link frames}. */
+export function frameIdOf(frame: PortraitFrame): PortraitFrameId {
+  const id = frameIds.find(candidate => frames[candidate] === frame)
+  if (!id) {
+    throw new Error(`The frame “${frame.title}” is none of the frames.`)
+  }
+  return id
 }
 
 export type {PortraitFrameId} from './lib/frameParameter.ts'

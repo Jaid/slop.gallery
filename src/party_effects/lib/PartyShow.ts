@@ -17,10 +17,11 @@ export default class PartyShow {
   readonly site: PartySite
   private sounded = false
 
-  constructor(effect: PartyEffect, site: PartySite) {
+  /** A show of `effect` at `site` on `sprites`, which no other show may draw with, new ones by default. */
+  constructor(effect: PartyEffect, site: PartySite, sprites = effect.createSprites()) {
     this.effect = effect
     this.site = site
-    this.root = effect.createSprites()
+    this.root = sprites
     const {center, floor, normal, tangent} = site
     const {uniforms} = this.root
     this.root.position.fromArray(center)

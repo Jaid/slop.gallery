@@ -4,6 +4,7 @@ import type {PortalPalette} from './PortalCore.ts'
 import hsl from 'okhsl'
 import {Color, Group} from 'three/webgpu'
 
+import Spares from '../preparation/Spares.ts'
 import GatheringMotes from './GatheringMotes.ts'
 import PrismRipple from './impact/PrismRipple.ts'
 import OrbitTrail from './OrbitTrail.ts'
@@ -25,6 +26,9 @@ export const emberPalette = {
   rim: hsl.integer(59, 100, 78),
 }
 
+/** visuals made ahead for portals yet to open, see {@link PortalVisuals.prepare} */
+const spares = new Spares<PortalVisuals>
+
 /** The palette of a portal tinted in `color`, like an orb’s glow: a darker heart, a brighter swirl and a rim close to white; the portal’s own without one. */
 export function paletteOf(color?: number): PortalPalette {
   if (color === undefined) {
@@ -45,8 +49,23 @@ export function paletteOf(color?: number): PortalPalette {
 /**
  * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the motes and a tether for each of the two things orbiting it, or the intro and the climax, the warp and a trail of silk for each. All but the tethers and the trails stand at the portal’s middle; those lay themselves out in the world.
  * At radius 0 and without energy, nothing shows, but every part still draws, which lets their pipelines compile behind the loading screen.
+ * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
  */
 export default class PortalVisuals {
+  /** Whether {@link prepare} made the visuals and no portal took them yet. */
+  static isSpare(visuals: PortalVisuals) {
+    return spares.has(visuals)
+  }
+  /** Visuals for a portal yet to open, kept for the next {@link take}, which takes them over: drawn ahead by whoever prepares them, they build nothing as the portal opens. */
+  static prepare() {
+    const visuals = new PortalVisuals
+    spares.put(visuals)
+    return visuals
+  }
+  /** Visuals for a portal opening now, those {@link prepare} made if any are left, otherwise new ones. */
+  static take() {
+    return spares.take() ?? new PortalVisuals
+  }
   readonly core = new PortalCore
   readonly motes = new GatheringMotes
   /** the ripple the strike that opened it sends out from where it struck the work */

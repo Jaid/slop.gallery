@@ -74,6 +74,10 @@ export default class RealityWarp extends Mesh<PlaneGeometry, MeshBasicNodeMateri
     material.opacityNode = smoothstep(1, 0.9, rho)
     this.onBeforeRender = () => {
       const {front, pull, ripple, twist} = this.uniforms
+      // At no reach it bends nothing, like a warp drawn ahead of its portal to compile, and leaves the view to any other warp.
+      if (reach.value <= 0) {
+        return
+      }
       screenWarp.front.value = front.value
       screenWarp.pull.value = pull.value
       screenWarp.ripple.value = ripple.value

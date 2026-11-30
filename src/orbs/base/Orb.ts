@@ -7,6 +7,7 @@ import type OrbGlassMaterial from './OrbGlassMaterial.ts'
 import type {OrbGlassOptions} from './OrbGlassMaterial.ts'
 
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
+import Spares from '#src/lib/gallery/preparation/Spares.ts'
 import {pickEffect} from '#src/party_effects/lib/effectChoice.ts'
 
 /**
@@ -26,6 +27,8 @@ export default abstract class Orb {
   /** the orb a success that used this one up leaves of it, which flips out of the portal after the result, if any */
   readonly remains?: Orb
   abstract readonly title: string
+  /** glass made ahead for balls of the orb yet to come, see {@link prepareGlass} */
+  readonly #spareGlass = new Spares<OrbGlassMaterial>
 
   get propId() {
     return `prop-orb-${this.id}`
@@ -33,6 +36,11 @@ export default abstract class Orb {
 
   /** the glass with whatever the orb holds inside, for a ball of the given radius */
   abstract createMaterial(options: OrbGlassOptions): OrbGlassMaterial
+
+  /** The glass for a new ball of the orb: one {@link prepareGlass} made for a ball of its radius, which a preparation drew, so its node graphs are built for every pass already, or else a new one. */
+  glass(options: OrbGlassOptions) {
+    return this.#spareGlass.take(spare => spare.radius === options.radius) ?? this.createMaterial(options)
+  }
 
   /** the orb as an ingredient of a fusion in the environment of `seed`: it contributes its frame, its canvas material and its effect, if it has them, and is latched on with a ping of its glass */
   ingredient(seed: number): ItemIngredient {
@@ -62,8 +70,20 @@ export default abstract class Orb {
     }
   }
 
+  /** Whether {@link prepareGlass} made the glass and no ball took it yet. */
+  isSpareGlass(glass: OrbGlassMaterial) {
+    return this.#spareGlass.has(glass)
+  }
+
   /** The party effect the orb brings in the game of `seed`, if any. */
   partyEffect(seed: number): PartyEffectId | undefined {
     return this.effect && pickEffect(seed, this.effect)
+  }
+
+  /** Glass for a ball of the orb yet to come, kept for the next {@link glass} of its radius, which takes it over; drawn ahead by whoever prepares it, it builds nothing as the ball comes. */
+  prepareGlass(options: OrbGlassOptions) {
+    const glass = this.createMaterial(options)
+    this.#spareGlass.put(glass)
+    return glass
   }
 }

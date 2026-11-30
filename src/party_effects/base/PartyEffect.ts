@@ -2,6 +2,8 @@ import type EffectSprites from '../lib/EffectSprites.ts'
 import type {PartyOffset, PartySite} from '../lib/partySite.ts'
 import type {AudioOutput} from 'procedural-audio'
 
+import Spares from '#src/lib/gallery/preparation/Spares.ts'
+
 import PartyShow from '../lib/PartyShow.ts'
 
 /**
@@ -15,6 +17,8 @@ export default abstract class PartyEffect {
   /** also the name of its folder */
   abstract readonly id: string
   abstract readonly title: string
+  /** sprites made ahead for shows yet to come, see {@link prepareSprites} */
+  readonly #spares = new Spares<EffectSprites>
 
   /** The sprites one show of it draws, still hidden. */
   abstract createSprites(): EffectSprites
@@ -22,11 +26,23 @@ export default abstract class PartyEffect {
   /** Where it reaches from `since` seconds after it burst out to the end of its show, at a site whose floor lies `floor` meters below its center (negative), as points from that center, none once it is over: a camera that sees them all sees all of it that is still to come, like the closing shot of a film that keeps it in view. */
   abstract extent(floor: number, since?: number): Array<PartyOffset>
 
+  /** Whether {@link prepareSprites} made the sprites and no show took them yet. */
+  isSpare(sprites: EffectSprites) {
+    return this.#spares.has(sprites)
+  }
+
+  /** Sprites for a show of it yet to come, still hidden, kept for the next {@link stage}, which takes them over: sprites have a material of their own, so new ones build their node graphs as they first draw, while these, drawn ahead by whoever prepares them, build nothing as the show starts. */
+  prepareSprites() {
+    const sprites = this.createSprites()
+    this.#spares.put(sprites)
+    return sprites
+  }
+
   /** Plays the sound of it bursting out at `site`, from now on. */
   abstract sound(audio: AudioOutput, site: PartySite): void
 
-  /** A show of it at `site`, which draws nothing until it is told that it burst out. */
+  /** A show of it at `site`, which draws nothing until it is told that it burst out, on the sprites {@link prepareSprites} made, if any are left. */
   stage(site: PartySite) {
-    return new PartyShow(this, site)
+    return new PartyShow(this, site, this.#spares.take())
   }
 }

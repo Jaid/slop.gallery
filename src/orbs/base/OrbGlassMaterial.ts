@@ -83,6 +83,8 @@ function project(point: Node<'vec3'>) {
  */
 export default abstract class OrbGlassMaterial extends MeshPhysicalNodeMaterial implements TransmittingEmission {
   readonly emissionIsTransmission = true
+  /** the radius of the ball it is made for, in meters */
+  readonly radius: number
 
   constructor({radius}: OrbGlassOptions, {fillIor = 1.33, name, tint = hsl.integer(0, 0, 100)}: {
     /** refractive index of the fill, which decides how strongly the orb bends the room behind it */
@@ -102,6 +104,7 @@ export default abstract class OrbGlassMaterial extends MeshPhysicalNodeMaterial 
       opacity: 1,
     })
     this.name = name
+    this.radius = radius
     const fillTint = new Color(tint)
     const fresnel = Fn(() => {
       const cosine = normalView.dot(positionViewDirection).abs().clamp()

@@ -19,6 +19,7 @@ import Player from '#component/Player'
 import Portraits from '#component/Portraits'
 import PortraitSlotEditor from '#component/PortraitSlotEditor'
 import PortraitSlots from '#component/PortraitSlots'
+import Preparations from '#component/Preparations'
 import Skybox from '#component/Skybox'
 import SpawnedOrbs from '#component/SpawnedOrbs'
 import StickySurfaces from '#component/StickySurfaces'
@@ -57,6 +58,7 @@ export default function Scene() {
     <FusionRemains />
     <SpawnedOrbs />
     <PartyEffects />
+    <Preparations />
     {/* Hidden with O, the markers keep working: editors still aim, drag and switch what they mark. */}
     <WorldOverlay visible={!uiHidden} />
     <ColliderOutlines />

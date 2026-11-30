@@ -2,6 +2,7 @@ import type {PortraitAdditionInput} from '../../src/lib/webmcp/addPortrait.ts'
 import type {MoodCastInput} from '../../src/lib/webmcp/castMood.ts'
 import type {SeedInput} from '../../src/lib/webmcp/changeSeed.ts'
 import type {GeofenceQuery} from '../../src/lib/webmcp/getGeofences.ts'
+import type {FrameLoadInput, OrbLoadInput} from '../../src/lib/webmcp/loadPreparations.ts'
 import type {SloperatorSightingInput, SloperatorSpawnInput} from '../../src/lib/webmcp/sloperator.ts'
 import type {OrbSpawnInput} from '../../src/lib/webmcp/spawnOrb.ts'
 import type {PartyEffectSpawnInput} from '../../src/lib/webmcp/spawnPartyEffect.ts'
@@ -145,6 +146,29 @@ const bridge: WebmcpBridge = {
     rotation: 0,
   }],
   getTelemetry: () => null,
+  loadFrame: ({frame}: FrameLoadInput) => ({
+    preparation: `frame-${frame}-1`,
+    queued: true,
+    done: false,
+    frame: frame as 'louis',
+  }),
+  loadFusion: () => ({
+    preparation: 'fusion-1',
+    queued: true,
+    done: false,
+  }),
+  loadOrb: ({orb}: OrbLoadInput) => Promise.resolve({
+    preparation: `orb-${orb}-1`,
+    queued: true,
+    done: false,
+    orb,
+    frame: 'glacier',
+    canvasMaterial: 'diamond-dust',
+    effect: 'blizzard',
+    photo: true,
+    remains: 'transparent',
+    mood: 'frost',
+  }),
   getWorldTuning: () => ({
     development: true,
     open: false,
@@ -820,6 +844,51 @@ test('spawn_party_effect takes an effect, a point and an optional rotation, floo
     effect: 'blood',
     position: [0, 0, 0],
   })).rejects.toThrow()
+})
+test('load_fusion, load_orb and load_frame take an empty input, an orb and a frame and prepare through the bridge', async () => {
+  const calls: Array<[string, unknown]> = []
+  const tools = createWebmcpTools({
+    ...bridge,
+    loadFrame(input) {
+      calls.push(['frame', input])
+      return bridge.loadFrame(input)
+    },
+    loadFusion() {
+      calls.push(['fusion', undefined])
+      return bridge.loadFusion()
+    },
+    loadOrb(input) {
+      calls.push(['orb', input])
+      return bridge.loadOrb(input)
+    },
+  })
+  const controller = new AbortController
+  const run = (name: string, input: unknown) => Promise.try(() => tools.find(tool => tool.name === name)!.execute(input as Record<string, unknown>, {signal: controller.signal}))
+  for (const name of ['load_fusion', 'load_orb', 'load_frame']) {
+    expect(tools.find(tool => tool.name === name)!.annotations?.readOnlyHint, name).toBe(false)
+  }
+  expect(await run('load_fusion', {})).toEqual(bridge.loadFusion())
+  expect(await run('load_orb', {orb: 'frost'})).toEqual(await bridge.loadOrb({orb: 'frost'}))
+  expect(await run('load_frame', {frame: 'louis'})).toEqual(bridge.loadFrame({frame: 'louis'}))
+  expect(calls).toEqual([['fusion', undefined], ['orb', {orb: 'frost'}], ['frame', {frame: 'louis'}]])
+  for (const input of [null, [], {orb: 'frost'}]) {
+    await expect(run('load_fusion', input)).rejects.toThrow(TypeError)
+  }
+  for (const input of [null, [], {}, {orb: ''}, {orb: 3}, {
+    orb: 'frost',
+    frame: 'louis',
+  }]) {
+    await expect(run('load_orb', input)).rejects.toThrow(TypeError)
+  }
+  for (const input of [null, [], {}, {frame: ''}, {frame: ['louis']}, {
+    frame: 'louis',
+    size: 15_000,
+  }]) {
+    await expect(run('load_frame', input)).rejects.toThrow(TypeError)
+  }
+  expect(calls).toHaveLength(3)
+  controller.abort()
+  await expect(run('load_fusion', {})).rejects.toThrow()
 })
 test('cast_mood takes the id of a mood or null and casts through the bridge', async () => {
   const tool = toolNamed('cast_mood')

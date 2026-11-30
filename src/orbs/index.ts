@@ -8,6 +8,8 @@ import {transparentOrb} from './transparent/TransparentOrb.ts'
 
 /** the radius of every orb’s ball, in meters */
 export const orbRadius = 0.14
+/** the sphere every orb’s ball is: its radius and how many segments it has round its equator and from pole to pole */
+export const orbGeometry: [radius: number, around: number, along: number] = [orbRadius, 96, 64]
 /** the mass of every orb, in kg: a hollow ball of glass a little over 3 mm thick, which everything that strikes, pushes or is struck by an orb, like the Knottingham panes, goes by, and which throws are tuned around (`referenceMass` of `throwMotion.ts`) */
 export const orbMass = 2
 

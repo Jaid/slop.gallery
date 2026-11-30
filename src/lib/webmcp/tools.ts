@@ -12,6 +12,7 @@ import type {MoodCast, MoodCastInput} from './castMood.ts'
 import type {SeedInput} from './changeSeed.ts'
 import type {PortraitDump} from './dumpPortraits.ts'
 import type {GeofenceQuery} from './getGeofences.ts'
+import type {FrameLoad, FrameLoadInput, OrbLoad, OrbLoadInput, PreparationLoad} from './loadPreparations.ts'
 import type {SloperatorDump, SloperatorSightingDump, SloperatorSightingInput, SloperatorSpawnInput} from './sloperator.ts'
 import type {OrbSpawn, OrbSpawnInput} from './spawnOrb.ts'
 import type {PartyEffectSpawn, PartyEffectSpawnInput} from './spawnPartyEffect.ts'
@@ -91,6 +92,9 @@ export type WebmcpBridge = {
     sessionId: string
   } | null
   getWorldTuning: () => WorldTuningDump
+  loadFrame: (input: FrameLoadInput) => FrameLoad
+  loadFusion: () => PreparationLoad
+  loadOrb: (input: OrbLoadInput) => Promise<OrbLoad>
   rerollSeed: () => SeedChange
   setSeed: (input: SeedInput) => SeedChange
   setWireframe: (flood: Partial<WireframeFlood>) => WireframeFlood
@@ -110,6 +114,10 @@ const colorPattern = /^#(?:[\da-f]{3}){1,2}$/iu
 const throwKeys = ['prop', 'portrait', 'target', 'velocity', 'from', 'speed']
 const spawnKeys = new Set(['orb', 'position', 'id'])
 const partyKeys = new Set(['effect', 'position', 'rotation', 'floor', 'delay'])
+/** how the preparation tools draw and finish what they prepare, which they all share */
+const preparing = 'It queues the preparation and returns right away, without waiting for anything to load: what it prepares draws invisibly, at a scale of 0 where the camera is, in every pass of the frame, the view, its reflection and the shadow maps of the lamps in reach, a part more every frame among all preparations, each building its node graphs in a long frame as it first draws, while their pipelines compile in the background. get_loading_items lists preparation:<id> until it is done, once all of it draws and nothing of it changed for 10 frames while nothing else was loading. Done, it stops drawing and stays for the page’s life, which keeps its pipelines compiled for whatever needs them.'
+/** what the preparation tools return besides */
+const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])
 const workIdPattern = /^[\w-]{1,100}$/u
 const sightingKeys = new Set(['sight', 'instant'])
@@ -205,7 +213,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'get_loading_items',
       title: 'List loading items',
-      description: 'List the IDs of everything still loading that would leave something out of the next frame, one per line, or an empty string once nothing is left. IDs start with their kind: artwork: (decoding), pipeline: (compiling in the background), warmup (the loading screen’s pipeline warmup), stream: (objects waiting to stream in), shadow-map: (shadow maps missing streamed objects), room: (gallery rooms downloading or waiting to mount), knot-material:, billboard-texture:, model-sign-texture:, knot-sign-texture (the Knots’ nameplates) and element-text: (lines of text laid out as HTML, like the portraits’ placards). Captures poll this until it is empty before rendering a frame. A new pose can bring new items. Read-only.',
+      description: 'List the IDs of everything still loading that would leave something out of the next frame, one per line, or an empty string once nothing is left. IDs start with their kind: artwork: (decoding), pipeline: (compiling in the background), warmup (the loading screen’s pipeline warmup), stream: (objects waiting to stream in), shadow-map: (shadow maps missing streamed objects), room: (gallery rooms downloading or waiting to mount), knot-material:, billboard-texture:, model-sign-texture:, knot-sign-texture (the Knots’ nameplates), element-text: (lines of text laid out as HTML, like the portraits’ placards) and preparation: (what load_fusion, load_orb and load_frame prepare, by its id). Captures poll this until it is empty before rendering a frame. A new pose can bring new items. Read-only.',
       read: () => bridge.getLoadingItems().join('\n'),
     },
     {
@@ -689,6 +697,88 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
           floor: floor as number | undefined,
           delay,
         })
+      },
+    },
+    {
+      name: 'load_fusion',
+      title: 'Prepare a fusion',
+      description: `Prepare what every fusion shows, whatever went into it, so the next one compiles none of its shaders as it opens and as its result flips out: the portal with all its parts, its disc, glow, sparks, motes, tethers, silk trails, warp and the ripple of the strike that opens it, which the next portal to open takes over with their node graphs built, sparing it the long frame of building them, and the work the result flips out as, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. ${preparing} What depends on what went in, the frame the result wears, the canvas material its image is on and the party effects bursting out of the portal, load_orb prepares for an orb and load_frame for a frame. Calling it again finds the same preparation as long as no portal took its parts over, and prepares new ones for the next portal once one did. Returns ${preparationAnswer}. Does not move the player, change focus or simulate input.`,
+      inputSchema: {
+        type: 'object',
+        properties: {},
+        additionalProperties: false,
+      },
+      annotations: {
+        readOnlyHint: false,
+      },
+      execute: (input: unknown, {signal}) => {
+        signal.throwIfAborted()
+        if (!isRecord(input) || Object.keys(input).length) {
+          throw new TypeError('This tool takes an empty input object.')
+        }
+        return bridge.loadFusion()
+      },
+    },
+    {
+      name: 'load_orb',
+      title: 'Prepare an orb',
+      description: `Prepare everything an orb brings to the world in this page’s game ahead of its fusion, so none of its shaders compiles as it is held, thrown into a work and fused, and what would build its node graphs anew comes built: the glass of its ball and of the orb a success leaves of it, like the Transparent Orb a themed one leaves, which the next ball of each kind takes over with its node graphs built; the party effect it lets burst out of the portal, the one this game rolls of several, whose sprites the next show of the effect takes over; the frame its result wears, hung and carried, with what every work shows besides, its image flat while it decodes and once it has and its placard; the canvas material the result’s image is on, the page’s ?new_canvas_material before the orb’s own; and the photograph the portal shows of it, decoded and kept. Its mood needs nothing: the render pipeline builds every mood’s screen and gradient map in up front, and its tints of the lights are colors. The portal itself is load_fusion’s. ${preparing} Calling it again finds the same preparation as long as neither a ball nor a show took its glass or sprites over, and prepares new ones once one did. Fails for an unknown kind, whose error lists the kinds. Returns ${preparationAnswer}, the orb, and as far as it has them the frame (unless the room the result arrives in frames it), canvasMaterial, effect, remains and mood, and whether the portal shows a photograph of it (photo). Does not move the player, change focus or simulate input.`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          orb: {
+            type: 'string',
+            description: 'the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
+            minLength: 1,
+          },
+        },
+        required: ['orb'],
+        additionalProperties: false,
+      },
+      annotations: {
+        readOnlyHint: false,
+      },
+      execute: (input: unknown, {signal}) => {
+        signal.throwIfAborted()
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'orb') {
+          throw new TypeError('This tool takes an object with orb.')
+        }
+        const {orb} = input
+        if (typeof orb !== 'string' || !orb) {
+          throw new TypeError('orb must be the id of a kind of orb.')
+        }
+        return bridge.loadOrb({orb})
+      },
+    },
+    {
+      name: 'load_frame',
+      title: 'Prepare a frame',
+      description: `Prepare a frame ahead of the first work wearing it, like an import or the result of a fusion arriving in it, so the work shows whole from its first frame instead of without its frame while that compiles: the frame’s materials round a work hung and as the faint ghost the player carries, each with the work’s image in it, and what every work shows besides, its image flat while it decodes and once it has and its placard. With ?frame, which puts one frame on every work, it prepares that one, which it returns. dump_portrait_slots names the frame of each slot, and of each room for the works arriving in it. ${preparing} Calling it again for the same frame finds the same preparation. Fails for an unknown frame, whose error lists the frames. Returns ${preparationAnswer} and the frame. Does not move the player, change focus or simulate input.`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          frame: {
+            type: 'string',
+            description: 'the id of the frame, like classic, louis or glacier',
+            minLength: 1,
+          },
+        },
+        required: ['frame'],
+        additionalProperties: false,
+      },
+      annotations: {
+        readOnlyHint: false,
+      },
+      execute: (input: unknown, {signal}) => {
+        signal.throwIfAborted()
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'frame') {
+          throw new TypeError('This tool takes an object with frame.')
+        }
+        const {frame} = input
+        if (typeof frame !== 'string' || !frame) {
+          throw new TypeError('frame must be the id of a frame.')
+        }
+        return bridge.loadFrame({frame})
       },
     },
     {

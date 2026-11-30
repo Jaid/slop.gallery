@@ -92,7 +92,7 @@ export default class PortalShow {
     strength: number
   }
   private turn = -1
-  private readonly visuals = new PortalVisuals
+  private readonly visuals = PortalVisuals.take()
 
   constructor(fusion: Fusion) {
     this.fusion = fusion
