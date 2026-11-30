@@ -59,9 +59,9 @@ export type StudioLook = {
   }
 }
 
-/** the frames a seed rolls one of for all of the Studio’s works, the Cell’s first */
+/** the frames a seed rolls one of for all of the Studio’s works, the Louis XIV shell first */
 export const studioFrames = ['louis', 'classic', 'gilding', 'barbizon', 'deco', 'kumiko', 'whistler', 'oak', 'float', 'sevres'] as const satisfies ReadonlyArray<PortraitFrameId>
-/** The Studio’s look in the default environment: the Cell’s lamp, moonlight and frame, the lamp dimmed, falling off with the square of the distance within 20 m and hung 4 m over the middle of the floor, a faint, cool slate-blue one by the west wall, a faint hemisphere fill alone, a faint moon high in the west-southwest, its shadow four times as soft as the graphics mode’s, in nearly clear air, and every floor’s mirror at half its own strength, read at full resolution and blurred 10 px wide. */
+/** The Studio’s look in the default environment: the Cell’s lamp and moonlight and the Louis XIV shell, the lamp dimmed, falling off with the square of the distance within 20 m and hung 4 m over the middle of the floor, a faint, cool slate-blue one by the west wall, a faint hemisphere fill alone, a faint moon high in the west-southwest, its shadow four times as soft as the graphics mode’s, in nearly clear air, and every floor’s mirror at half its own strength, read at full resolution and blurred 10 px wide. */
 export const defaultStudioLook: StudioLook = {
   frame: studioFrames[0],
   fill: {

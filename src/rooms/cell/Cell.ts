@@ -87,7 +87,7 @@ export default class Cell extends Room {
     super({
       title: 'Cell',
       mood: 'cell',
-      frame: ['louis'],
+      frame: ['velvet'],
       map: cellMap(layout),
       slots,
       lamps,

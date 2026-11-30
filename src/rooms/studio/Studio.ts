@@ -63,7 +63,7 @@ const studioLamp = ({blur, decay, position, range, strength, tint}: StudioLamp):
   }
 }
 
-/** The Sandbox’s room for snapping and filming things, which loads in a moment: a floor between four walls in finishes of the game’s rooms under a thin plaster ceiling, nothing else, lit by the Cell’s chandelier lamp without the chandelier, a secondary lamp on some seeds and the moon, or a warm sun, falling in shafts through openings cut in the ceiling, its size, light and openings all as its {@link StudioDesign} has them, which the seed rolls and the world tuning changes, 8 × 8 m under a ceiling 8 m up by default, every work framed alike, in the Cell’s frame by default. */
+/** The Sandbox’s room for snapping and filming things, which loads in a moment: a floor between four walls in finishes of the game’s rooms under a thin plaster ceiling, nothing else, lit by the Cell’s chandelier lamp without the chandelier, a secondary lamp on some seeds and the moon, or a warm sun, falling in shafts through openings cut in the ceiling, its size, light and openings all as its {@link StudioDesign} has them, which the seed rolls and the world tuning changes, 8 × 8 m under a ceiling 8 m up by default, every work framed alike, in the Louis XIV shell by default. */
 export default class Studio extends Room {
   override readonly air: Box3
   /** where the floor and the faces of the north and west walls meet, relative to the room’s origin, which the Sandbox puts at the world’s origin */
