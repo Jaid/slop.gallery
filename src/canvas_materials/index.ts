@@ -4,16 +4,21 @@ import type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'
 import AzulejoCanvasMaterial from './azulejo/AzulejoCanvasMaterial.ts'
 import BarytaCanvasMaterial from './baryta/BarytaCanvasMaterial.ts'
 import CraquelureCanvasMaterial from './craquelure/CraquelureCanvasMaterial.ts'
+import CrossStitchCanvasMaterial from './cross-stitch/CrossStitchCanvasMaterial.ts'
+import CyanotypeCanvasMaterial from './cyanotype/CyanotypeCanvasMaterial.ts'
 import DiamondDustCanvasMaterial from './diamond-dust/DiamondDustCanvasMaterial.ts'
 import GuillocheCanvasMaterial from './guilloche/GuillocheCanvasMaterial.ts'
 import ImpastoCanvasMaterial from './impasto/ImpastoCanvasMaterial.ts'
 import IntaglioRareCanvasMaterial from './intaglio-rare/IntaglioRareCanvasMaterial.ts'
 import IsogiltCanvasMaterial from './isogilt/IsogiltCanvasMaterial.ts'
 import LinenCanvasMaterial from './linen/LinenCanvasMaterial.ts'
+import MarquetryCanvasMaterial from './marquetry/MarquetryCanvasMaterial.ts'
 import MoireCanvasMaterial from './moire/MoireCanvasMaterial.ts'
 import NacreCanvasMaterial from './nacre/NacreCanvasMaterial.ts'
 import PrismSweepCanvasMaterial from './prism-sweep/PrismSweepCanvasMaterial.ts'
 import RagCanvasMaterial from './rag/RagCanvasMaterial.ts'
+import RepousseCanvasMaterial from './repousse/RepousseCanvasMaterial.ts'
+import ScalataCanvasMaterial from './scalata/ScalataCanvasMaterial.ts'
 import SilverplateCanvasMaterial from './silverplate/SilverplateCanvasMaterial.ts'
 import TrichromeCanvasMaterial from './trichrome/TrichromeCanvasMaterial.ts'
 import WaxCanvasMaterial from './wax/WaxCanvasMaterial.ts'
@@ -36,6 +41,11 @@ export const canvasMaterials = {
   azulejo: new AzulejoCanvasMaterial,
   guilloche: new GuillocheCanvasMaterial,
   'diamond-dust': new DiamondDustCanvasMaterial,
+  cyanotype: new CyanotypeCanvasMaterial,
+  'cross-stitch': new CrossStitchCanvasMaterial,
+  repousse: new RepousseCanvasMaterial,
+  marquetry: new MarquetryCanvasMaterial,
+  scalata: new ScalataCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'

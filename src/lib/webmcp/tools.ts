@@ -122,7 +122,7 @@ const preparing = 'It queues the preparation and returns right away, without wai
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 /** every canvas material with what it is, for the tools taking one */
-const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen)'
+const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver), diamond-dust (crushed glass on silkscreen), cyanotype (Prussian blue contact print), cross-stitch (crossed wool stitches), repousse (hammered copper relief), marquetry (dyed straw inlay) or scalata (two-way pleated print)'
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])

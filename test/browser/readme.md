@@ -18,6 +18,14 @@ bun test/browser/run.ts knotLabels.ts
 
 This fixture uploads a 7200 × 8160 canvas atlas and checks the accent and background pixels of its first, row-boundary and final populated tiles. It does not interact with the live gallery.
 
+For the brushed cyanotype, wool cross-stitch, repoussé copper, straw marquetry and tabula scalata portrait finishes:
+
+```sh
+bun test/browser/run.ts canvasMaterials.ts --standalone
+```
+
+This detached fixture renders a dark, blue and light test strip through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast, relief on solid ink and that unresolved stitches settle down rather than alias. It also checks the cyanotype’s uncoated paper margin and the scalata’s switch from red chalk to blue.
+
 For the reviewed Mage materials' black-sector regressions:
 
 ```sh
