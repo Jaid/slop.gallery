@@ -341,3 +341,5 @@ await renderFusion({
   emphasis: 'result' // ends looking straight at the result where it lands, which a quick low-resolution probe render finds first
 })
 ```
+
+Each fusion picks one transition for all its ingredient avatars. To film a particular one, use `--seed`: on a fresh page the first fusion uses the paint swirl with `0`, silver louvers with `1`, the glass iris with `2` and undertow with `6`. Later fusions in the same session roll again.
