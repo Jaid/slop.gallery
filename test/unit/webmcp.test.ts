@@ -2,7 +2,7 @@ import type {PortraitAdditionInput} from '../../src/lib/webmcp/addPortrait.ts'
 import type {MoodCastInput} from '../../src/lib/webmcp/castMood.ts'
 import type {SeedInput} from '../../src/lib/webmcp/changeSeed.ts'
 import type {GeofenceQuery} from '../../src/lib/webmcp/getGeofences.ts'
-import type {CanvasMaterialLoadInput, FrameLoadInput, OrbLoadInput} from '../../src/lib/webmcp/loadPreparations.ts'
+import type {LoadInput} from '../../src/lib/webmcp/loadPreparations.ts'
 import type {SloperatorSightingInput, SloperatorSpawnInput} from '../../src/lib/webmcp/sloperator.ts'
 import type {OrbSpawnInput} from '../../src/lib/webmcp/spawnOrb.ts'
 import type {PartyEffectSpawnInput} from '../../src/lib/webmcp/spawnPartyEffect.ts'
@@ -147,13 +147,13 @@ const bridge: WebmcpBridge = {
     rotation: 0,
   }],
   getTelemetry: () => null,
-  loadFrame: ({frame}: FrameLoadInput) => ({
+  loadFrame: ({id: frame}: LoadInput) => ({
     preparation: `frame-${frame}-1`,
     queued: true,
     done: false,
     frame: frame as 'louis',
   }),
-  loadCanvasMaterial: ({canvasMaterial}: CanvasMaterialLoadInput) => ({
+  loadCanvasMaterial: ({id: canvasMaterial}: LoadInput) => ({
     preparation: `canvas-material-${canvasMaterial}-1`,
     queued: true,
     done: false,
@@ -168,7 +168,7 @@ const bridge: WebmcpBridge = {
     ms: Math.min(timeout * 1000, 40),
     waitedFor: ['artwork:x'],
   }),
-  loadOrb: ({orb}: OrbLoadInput) => Promise.resolve({
+  loadOrb: ({id: orb}: LoadInput) => Promise.resolve({
     preparation: `orb-${orb}-1`,
     queued: true,
     done: false,
@@ -856,7 +856,7 @@ test('spawn_party_effect takes an effect, a point and an optional rotation, floo
     position: [0, 0, 0],
   })).rejects.toThrow()
 })
-test('load_fusion, load_orb, load_frame and load_canvas_material take an empty input, an orb, a frame and a canvas material and prepare through the bridge', async () => {
+test('load_fusion, load_orb, load_frame and load_canvas_material take an empty input or the id of an orb, a frame or a canvas material and prepare through the bridge', async () => {
   const calls: Array<[string, unknown]> = []
   const tools = createWebmcpTools({
     ...bridge,
@@ -883,27 +883,27 @@ test('load_fusion, load_orb, load_frame and load_canvas_material take an empty i
     expect(tools.find(tool => tool.name === name)!.annotations?.readOnlyHint, name).toBe(false)
   }
   expect(await run('load_fusion', {})).toEqual(bridge.loadFusion())
-  expect(await run('load_orb', {orb: 'frost'})).toEqual(await bridge.loadOrb({orb: 'frost'}))
-  expect(await run('load_frame', {frame: 'louis'})).toEqual(bridge.loadFrame({frame: 'louis'}))
-  expect(await run('load_canvas_material', {canvas_material: 'linen'})).toEqual(bridge.loadCanvasMaterial({canvasMaterial: 'linen'}))
-  expect(calls).toEqual([['fusion', undefined], ['orb', {orb: 'frost'}], ['frame', {frame: 'louis'}], ['canvas material', {canvasMaterial: 'linen'}]])
-  for (const input of [null, [], {orb: 'frost'}]) {
+  expect(await run('load_orb', {id: 'frost'})).toEqual(await bridge.loadOrb({id: 'frost'}))
+  expect(await run('load_frame', {id: 'louis'})).toEqual(bridge.loadFrame({id: 'louis'}))
+  expect(await run('load_canvas_material', {id: 'linen'})).toEqual(bridge.loadCanvasMaterial({id: 'linen'}))
+  expect(calls).toEqual([['fusion', undefined], ['orb', {id: 'frost'}], ['frame', {id: 'louis'}], ['canvas material', {id: 'linen'}]])
+  for (const input of [null, [], {id: 'frost'}]) {
     await expect(run('load_fusion', input)).rejects.toThrow(TypeError)
   }
-  for (const input of [null, [], {}, {orb: ''}, {orb: 3}, {
-    orb: 'frost',
+  for (const input of [null, [], {}, {orb: 'frost'}, {id: ''}, {id: 3}, {
+    id: 'frost',
     frame: 'louis',
   }]) {
     await expect(run('load_orb', input)).rejects.toThrow(TypeError)
   }
-  for (const input of [null, [], {}, {frame: ''}, {frame: ['louis']}, {
-    frame: 'louis',
+  for (const input of [null, [], {}, {frame: 'louis'}, {id: ''}, {id: ['louis']}, {
+    id: 'louis',
     size: 15_000,
   }]) {
     await expect(run('load_frame', input)).rejects.toThrow(TypeError)
   }
-  for (const input of [null, [], {}, {canvas_material: 'velvet'}, {canvasMaterial: 'linen'}, {
-    canvas_material: 'linen',
+  for (const input of [null, [], {}, {canvas_material: 'linen'}, {id: 'velvet'}, {
+    id: 'linen',
     size: 15_000,
   }]) {
     await expect(run('load_canvas_material', input)).rejects.toThrow(TypeError)

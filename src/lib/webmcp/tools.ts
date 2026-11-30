@@ -12,7 +12,7 @@ import type {MoodCast, MoodCastInput} from './castMood.ts'
 import type {SeedInput} from './changeSeed.ts'
 import type {PortraitDump} from './dumpPortraits.ts'
 import type {GeofenceQuery} from './getGeofences.ts'
-import type {CanvasMaterialLoad, CanvasMaterialLoadInput, FrameLoad, FrameLoadInput, OrbLoad, OrbLoadInput, PreparationLoad} from './loadPreparations.ts'
+import type {CanvasMaterialLoad, FrameLoad, LoadInput, OrbLoad, PreparationLoad} from './loadPreparations.ts'
 import type {SloperatorDump, SloperatorSightingDump, SloperatorSightingInput, SloperatorSpawnInput} from './sloperator.ts'
 import type {OrbSpawn, OrbSpawnInput} from './spawnOrb.ts'
 import type {PartyEffectSpawn, PartyEffectSpawnInput} from './spawnPartyEffect.ts'
@@ -93,10 +93,10 @@ export type WebmcpBridge = {
     sessionId: string
   } | null
   getWorldTuning: () => WorldTuningDump
-  loadCanvasMaterial: (input: CanvasMaterialLoadInput) => CanvasMaterialLoad
-  loadFrame: (input: FrameLoadInput) => FrameLoad
+  loadCanvasMaterial: (input: LoadInput) => CanvasMaterialLoad
+  loadFrame: (input: LoadInput) => FrameLoad
   loadFusion: () => PreparationLoad
-  loadOrb: (input: OrbLoadInput) => Promise<OrbLoad>
+  loadOrb: (input: LoadInput) => Promise<OrbLoad>
   rerollSeed: () => SeedChange
   setSeed: (input: SeedInput) => SeedChange
   setWireframe: (flood: Partial<WireframeFlood>) => WireframeFlood
@@ -733,13 +733,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       inputSchema: {
         type: 'object',
         properties: {
-          orb: {
+          id: {
             type: 'string',
-            description: 'the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
+            description: 'the id of the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
             minLength: 1,
           },
         },
-        required: ['orb'],
+        required: ['id'],
         additionalProperties: false,
       },
       annotations: {
@@ -747,14 +747,14 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       },
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
-        if (!isRecord(input) || Object.keys(input).join(',') !== 'orb') {
-          throw new TypeError('This tool takes an object with orb.')
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'id') {
+          throw new TypeError('This tool takes an object with id.')
         }
-        const {orb} = input
-        if (typeof orb !== 'string' || !orb) {
-          throw new TypeError('orb must be the id of a kind of orb.')
+        const {id} = input
+        if (typeof id !== 'string' || !id) {
+          throw new TypeError('id must be the id of a kind of orb.')
         }
-        return bridge.loadOrb({orb})
+        return bridge.loadOrb({id})
       },
     },
     {
@@ -764,13 +764,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       inputSchema: {
         type: 'object',
         properties: {
-          frame: {
+          id: {
             type: 'string',
             description: 'the id of the frame, like classic, louis or glacier',
             minLength: 1,
           },
         },
-        required: ['frame'],
+        required: ['id'],
         additionalProperties: false,
       },
       annotations: {
@@ -778,14 +778,14 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       },
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
-        if (!isRecord(input) || Object.keys(input).join(',') !== 'frame') {
-          throw new TypeError('This tool takes an object with frame.')
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'id') {
+          throw new TypeError('This tool takes an object with id.')
         }
-        const {frame} = input
-        if (typeof frame !== 'string' || !frame) {
-          throw new TypeError('frame must be the id of a frame.')
+        const {id} = input
+        if (typeof id !== 'string' || !id) {
+          throw new TypeError('id must be the id of a frame.')
         }
-        return bridge.loadFrame({frame})
+        return bridge.loadFrame({id})
       },
     },
     {
@@ -795,13 +795,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       inputSchema: {
         type: 'object',
         properties: {
-          canvas_material: {
+          id: {
             type: 'string',
             enum: [...canvasMaterialIds],
             description: `the id of the canvas material: ${canvasMaterialNames}`,
           },
         },
-        required: ['canvas_material'],
+        required: ['id'],
         additionalProperties: false,
       },
       annotations: {
@@ -809,14 +809,14 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       },
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
-        if (!isRecord(input) || Object.keys(input).join(',') !== 'canvas_material') {
-          throw new TypeError('This tool takes an object with canvas_material.')
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'id') {
+          throw new TypeError('This tool takes an object with id.')
         }
-        const {canvas_material: canvasMaterial} = input
-        if (!isCanvasMaterialId(canvasMaterial)) {
-          throw new TypeError(`canvas_material must be one of ${canvasMaterialIds.join(', ')}.`)
+        const {id} = input
+        if (!isCanvasMaterialId(id)) {
+          throw new TypeError(`id must be one of the canvas materials ${canvasMaterialIds.join(', ')}.`)
         }
-        return bridge.loadCanvasMaterial({canvasMaterial})
+        return bridge.loadCanvasMaterial({id})
       },
     },
     {

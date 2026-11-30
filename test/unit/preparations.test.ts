@@ -189,35 +189,35 @@ test('a portal opening takes over the visuals a fusion’s preparation drew, aft
   }
 })
 test('load_frame prepares a frame once and fails for an unknown one, listing the frames', () => {
-  expect(loadFrame({frame: 'louis'})).toEqual({
+  expect(loadFrame({id: 'louis'})).toEqual({
     preparation: 'frame-louis-1',
     queued: true,
     done: false,
     frame: 'louis',
   })
-  expect(loadFrame({frame: 'louis'}).queued).toBe(false)
-  expect(() => loadFrame({frame: 'cardboard'})).toThrow(/There is no frame “cardboard”\. Frames: classic, .*louis/u)
+  expect(loadFrame({id: 'louis'}).queued).toBe(false)
+  expect(() => loadFrame({id: 'cardboard'})).toThrow(/There is no frame “cardboard”\. Frames: classic, .*louis/u)
   const [preparation] = usePreparations.getState().preparations as unknown as [FramePreparation]
   expect(preparation.key).toBe('frame-louis')
   expect(preparation.frame).toBe(frames.louis)
 })
 test('load_canvas_material prepares a canvas material once and fails for an unknown one, listing the canvas materials', () => {
-  expect(loadCanvasMaterial({canvasMaterial: 'linen'})).toEqual({
+  expect(loadCanvasMaterial({id: 'linen'})).toEqual({
     preparation: 'canvas-material-linen-1',
     queued: true,
     done: false,
     canvasMaterial: 'linen',
   })
-  expect(loadCanvasMaterial({canvasMaterial: 'linen'}).queued).toBe(false)
-  expect(loadCanvasMaterial({canvasMaterial: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
-  expect(() => loadCanvasMaterial({canvasMaterial: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  expect(loadCanvasMaterial({id: 'linen'}).queued).toBe(false)
+  expect(loadCanvasMaterial({id: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
+  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
   const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
   expect(preparation.key).toBe('canvas-material-linen')
   expect(preparation.canvasMaterial).toBe('linen')
   expect(isLoading(preparation)).toBe(true)
 })
 test('load_orb prepares the glass of an orb and of its remains, its effect, frame, canvas material and photograph, which later balls and shows take over', async () => {
-  expect(await loadOrb({orb: 'frost'})).toEqual({
+  expect(await loadOrb({id: 'frost'})).toEqual({
     preparation: 'orb-frost-1',
     queued: true,
     done: false,
@@ -230,9 +230,9 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     remains: 'transparent',
     mood: 'frost',
   })
-  const again = await loadOrb({orb: 'frost'})
+  const again = await loadOrb({id: 'frost'})
   expect(again.queued).toBe(false)
-  await expect(loadOrb({orb: 'plasma'})).rejects.toThrow(/There is no orb “plasma”\. Orbs: frost, .*transparent/u)
+  await expect(loadOrb({id: 'plasma'})).rejects.toThrow(/There is no orb “plasma”\. Orbs: frost, .*transparent/u)
   const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
   const {effect, glass: [frost, remains]} = preparation
   expect(frost.orb).toBe(frostOrb)
@@ -254,7 +254,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   })
   expect(show.root).toBe(effect!.spare)
   expect(show.root.position.toArray()).toEqual([0, 1.8, 0])
-  const next = await loadOrb({orb: 'frost'})
+  const next = await loadOrb({id: 'frost'})
   expect(next.preparation).toBe('orb-frost-2')
   other.dispose()
   show.dispose()

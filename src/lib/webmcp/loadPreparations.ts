@@ -21,24 +21,17 @@ export type PreparationLoad = {
   /** whether this call queued it, rather than finding one of the same still of use from an earlier call */
   queued: boolean
 }
-export type CanvasMaterialLoadInput = {
-  /** the id of the canvas material, like `linen` */
-  canvasMaterial: string
+/** what to prepare, for the tools preparing one thing of a kind */
+export type LoadInput = {
+  /** its id, like the orb `frost`, the frame `louis` or the canvas material `linen` */
+  id: string
 }
 export type CanvasMaterialLoad = PreparationLoad & {
   canvasMaterial: CanvasMaterialId
 }
-export type FrameLoadInput = {
-  /** the id of the frame, like `louis` */
-  frame: string
-}
 export type FrameLoad = PreparationLoad & {
   /** the frame it prepares, which `?frame` puts in the place of every other */
   frame: PortraitFrameId
-}
-export type OrbLoadInput = {
-  /** the id of the kind of orb, like `frost` */
-  orb: string
 }
 export type OrbLoad = PreparationLoad & {
   /** the canvas material its result is on, if any */
@@ -67,8 +60,8 @@ export function loadFusion(): PreparationLoad {
   return answer(prepare('fusion', (key, id) => new FusionPreparation(key, id)))
 }
 
-/** Prepares the frame `frame` ahead of the first work wearing it, or the one `?frame` puts on every work; see the `load_frame` tool. */
-export function loadFrame({frame: id}: FrameLoadInput): FrameLoad {
+/** Prepares the frame `id` ahead of the first work wearing it, or the one `?frame` puts on every work; see the `load_frame` tool. */
+export function loadFrame({id}: LoadInput): FrameLoad {
   if (!frameIds.includes(id as PortraitFrameId)) {
     throw new Error(`There is no frame “${id}”. Frames: ${frameIds.join(', ')}.`)
   }
@@ -80,8 +73,8 @@ export function loadFrame({frame: id}: FrameLoadInput): FrameLoad {
   }
 }
 
-/** Prepares the canvas material `canvasMaterial` ahead of the first work on it; see the `load_canvas_material` tool. */
-export function loadCanvasMaterial({canvasMaterial}: CanvasMaterialLoadInput): CanvasMaterialLoad {
+/** Prepares the canvas material `id` ahead of the first work on it; see the `load_canvas_material` tool. */
+export function loadCanvasMaterial({id: canvasMaterial}: LoadInput): CanvasMaterialLoad {
   if (!isCanvasMaterialId(canvasMaterial)) {
     throw new Error(`There is no canvas material “${canvasMaterial}”. Canvas materials: ${canvasMaterialIds.join(', ')}.`)
   }
@@ -91,8 +84,8 @@ export function loadCanvasMaterial({canvasMaterial}: CanvasMaterialLoadInput): C
   }
 }
 
-/** Prepares everything the orb of the kind `orb` brings to the world in this page’s game; see the `load_orb` tool. */
-export async function loadOrb({orb: id}: OrbLoadInput): Promise<OrbLoad> {
+/** Prepares everything the orb of the kind `id` brings to the world in this page’s game; see the `load_orb` tool. */
+export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
   const [{orbs}, {default: OrbPreparation}] = await Promise.all([import('#src/orbs/index.ts'), import('#src/lib/gallery/preparation/OrbPreparation.tsx')])
   const orb = orbs.find(candidate => candidate.id === id)
   if (!orb) {
