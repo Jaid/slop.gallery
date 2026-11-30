@@ -30,7 +30,15 @@ Live customization is done by optionally picking a seed for the room’s base pr
 
 ### customized room
 
-The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits
+The `set_world_tuning` WebMCP tool can override the current Studio room’s traits. In `?room=studio&development&world_tuning`, pause and use **Studio → Finishes → Walls** or pass a finish ID as `values.studio.walls`. Alongside finishes borrowed from other rooms, the pool includes five of the Studio’s own:
+
+| Wall ID | Finish |
+| --- | --- |
+| `celadon` | Overlapping fish-scale tiles with pooled, finely crazed green glaze. |
+| `marquetry` | Eight leaves of bookmatched walnut with a maple string around each panel. |
+| `rammed-earth` | Tamped ochre and red clay with pale sand lenses and exposed gravel. |
+| `pressed-copper` | Pressed rosettes with rubbed copper leaves and verdigris in the recesses. |
+| `sashiko` | Broken rings of cream and saffron thread stitched into indigo cloth. |
 
 Example for capturing a custom portrait in a custom Studio:
 

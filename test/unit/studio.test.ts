@@ -478,6 +478,24 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
+test.each(['celadon', 'marquetry', 'rammed-earth', 'pressed-copper', 'sashiko'] as const)('the Studio can replace its %s wall finish without reusing a released material', async id => {
+  const tuning = new StudioTuningModule(studioDesign(0, ''))
+  expect(tuning.validate('walls', id)).toBe(id)
+  const make = await studioWalls[id].load()
+  const first = make()
+  const second = make()
+  const face = studio.walls[0]
+  const released: Array<string> = []
+  for (const [label, finish] of [['first', first], ['second', second]] as const) {
+    const surface = finish.surface(face)
+    expect(finish.ceiling).toBe(surface)
+    surface.addEventListener('dispose', () => released.push(label))
+  }
+  first.dispose()
+  expect(released).toEqual(['first'])
+  second.dispose()
+  expect(released).toEqual(['first', 'second'])
+})
 test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only where reflections are on, but for the mirrorless concrete and slate', async () => {
   const walls = studio.walls.filter(wall => wall.room === room.id)
   for (const [id, wallFinish] of Object.entries(studioWalls)) {

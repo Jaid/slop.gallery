@@ -7,7 +7,7 @@ import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** what it is and, for a borrowed finish, the room it comes from */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -63,7 +63,7 @@ const noCrater = 1e4
 const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The finishes of the Studio’s walls, by room id for a borrowed finish or by name for a finish of the Studio’s own: the Cell’s first, which the default environment keeps.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -229,6 +229,41 @@ export const studioWalls = {
         const boards = new LodgeWoodMaterial
         return wall(boards, boards)
       }
+    },
+  },
+  celadon: {
+    title: 'Celadon fish scales',
+    async load() {
+      const {default: CeladonMaterial} = await import('#src/lib/materials/walls/CeladonMaterial.ts')
+      return () => wall(new CeladonMaterial)
+    },
+  },
+  marquetry: {
+    title: 'Starburst marquetry',
+    async load() {
+      const [{default: MarquetryMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/walls/MarquetryMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
+      return () => wall(new MarquetryMaterial, new JoineryWoodMaterial({grain: 'x'}))
+    },
+  },
+  'rammed-earth': {
+    title: 'Rammed earth',
+    async load() {
+      const {default: RammedEarthMaterial} = await import('#src/lib/materials/walls/RammedEarthMaterial.ts')
+      return () => wall(new RammedEarthMaterial)
+    },
+  },
+  'pressed-copper': {
+    title: 'Pressed copper rosettes',
+    async load() {
+      const {default: PressedCopperMaterial} = await import('#src/lib/materials/walls/PressedCopperMaterial.ts')
+      return () => wall(new PressedCopperMaterial)
+    },
+  },
+  sashiko: {
+    title: 'Indigo sashiko',
+    async load() {
+      const {default: SashikoMaterial} = await import('#src/lib/materials/walls/SashikoMaterial.ts')
+      return () => wall(new SashikoMaterial)
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
