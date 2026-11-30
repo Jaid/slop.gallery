@@ -131,12 +131,13 @@ describe('frames', () => {
     expect(label.rocking).toBe(portraitRocking)
   })
   test('?frame forces one of them or nothing', () => {
-    const id = frameIds.at(-1)!
-    expect(readFrame(`https://example.com/?frame=${id}`)).toBe(id)
+    for (const id of frameIds) {
+      expect(readFrame(`https://example.com/?frame=${id}`)).toBe(id)
+      expect(portraitFrame(id)).toBe(frames[id])
+    }
     expect(readFrame('https://example.com/?frame=gilded-potato')).toBe('')
     expect(readFrame('https://example.com/')).toBe('')
     expect(portraitFrame()).toBe(classicFrame)
-    expect(portraitFrame(id)).toBe(frames[id])
   })
 })
 const seeds = Array.from({length: 64}, (_, index) => index * 7919 + 1)
@@ -146,6 +147,44 @@ const rooms = new Map([...slopGallery.rooms, ...sandbox.rooms, ...knottingham.ro
 const roomChoices = rooms.values().flatMap(room => (room.frame ? [room.frame] : [])).toArray()
 /** the frame choices of the orbs that bring one */
 const orbChoices = orbs.flatMap(orb => (orb.frame ? [orb.frame] : []))
+describe('new gilt designs', () => {
+  for (const [id, roomId, original] of [
+    ['harvest', 'lobby', 'barbizon'],
+    ['kingfisher', 'vesper', 'louis'],
+    ['prism', 'salon', 'whistler'],
+  ] as const) {
+    test(`${id} appears in the ${roomId} without changing its default`, () => {
+      const room = slopGallery.room(roomId)
+      expect(room.frame(0, 'work-0')).toBe(original)
+      expect(seeds.some(seed => room.frame(seed, 'work-0') === id)).toBe(true)
+    })
+    test(`${id} fits its declared bounds in one material group`, () => {
+      const frame = frames[id]
+      for (const [width, height] of [[0.6, 1.2], [1.6, 0.9], [7, 6]]) {
+        for (const budget of budgets) {
+          const geometry = frame.createGeometry(width, height, budget)
+          try {
+            const vertexCount = geometry.getAttribute('position').count
+            expect(vertexCount / 3).toBeLessThanOrEqual(budget)
+            expect(geometry.groups).toEqual([{
+              start: 0,
+              count: vertexCount,
+              materialIndex: 0,
+            }])
+            const box = geometry.boundingBox!
+            const expected = [width / 2 + frame.reach, height / 2 + frame.reach, frame.front]
+            for (const [axis, bound] of expected.entries()) {
+              expect(box.max.getComponent(axis)).toBeCloseTo(bound, 6)
+              expect(box.min.getComponent(axis)).toBeCloseTo(axis === 2 ? frameBack : -bound, 6)
+            }
+          } finally {
+            geometry.dispose()
+          }
+        }
+      }
+    })
+  }
+})
 describe('frame choices', () => {
   test('a single frame is always picked, and of several, every seed picks one, which one depending on the seed', () => {
     expect(pickFrame(5, 'tramp')).toBe('tramp')

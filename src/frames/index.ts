@@ -30,9 +30,11 @@ import FrostFrame from './frost/FrostFrame.ts'
 import GildingFrame from './gilding/GildingFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
 import GloryFrame from './glory/GloryFrame.ts'
+import HarvestFrame from './harvest/HarvestFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
 import ImpressionistFrame from './impressionist/ImpressionistFrame.ts'
 import InfestedFrame from './infested/InfestedFrame.ts'
+import KingfisherFrame from './kingfisher/KingfisherFrame.ts'
 import KumikoFrame from './kumiko/KumikoFrame.ts'
 import LanternFrame from './lantern/LanternFrame.ts'
 import LeatherFrame from './leather/LeatherFrame.ts'
@@ -50,6 +52,7 @@ import OrbitFrame from './orbit/OrbitFrame.ts'
 import OssuaryFrame from './ossuary/OssuaryFrame.ts'
 import PaletteFrame from './palette/PaletteFrame.ts'
 import PerspectiveFrame from './perspective/PerspectiveFrame.ts'
+import PrismFrame from './prism/PrismFrame.ts'
 import RegolithFrame from './regolith/RegolithFrame.ts'
 import RiftFrame from './rift/RiftFrame.ts'
 import RippleFrame from './ripple/RippleFrame.ts'
@@ -99,9 +102,11 @@ export const frames = {
   gilding: new GildingFrame,
   glacier: new GlacierFrame,
   glory: new GloryFrame,
+  harvest: new HarvestFrame,
   impasto: new ImpastoFrame,
   impressionist: new ImpressionistFrame,
   infested: new InfestedFrame,
+  kingfisher: new KingfisherFrame,
   kumiko: new KumikoFrame,
   lantern: new LanternFrame,
   leather: new LeatherFrame,
@@ -118,6 +123,7 @@ export const frames = {
   ossuary: new OssuaryFrame,
   palette: new PaletteFrame,
   perspective: new PerspectiveFrame,
+  prism: new PrismFrame,
   regolith: new RegolithFrame,
   rift: new RiftFrame,
   ripple: new RippleFrame,

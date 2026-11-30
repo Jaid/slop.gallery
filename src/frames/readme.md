@@ -13,3 +13,13 @@ Carvings that only some pieces of a frame carry go through `carvingByPiece`, a s
 Louis XIV shell uses the same 1058-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
+
+## Three gold finishes
+
+| Frame | Design | In the Gallery |
+| --- | --- | --- |
+| `harvest` | Warm gold leaf, pearl beading and sculpted wheat sheaves tied over the miters. | Lobby |
+| `kingfisher` | Gold rails around a sunken turquoise and cobalt cloisonné band with octagonal rosette plaques. | Vesper |
+| `prism` | Champagne gold cut into alternating diagonal facets, capped at the corners. | Salon |
+
+These are additional choices when rolling a nonzero environment seed. To compare them on the same painting, open `?room=studio&frame=harvest`, `?room=studio&frame=kingfisher` or `?room=studio&frame=prism`.
