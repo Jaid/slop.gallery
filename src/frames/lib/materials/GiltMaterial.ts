@@ -43,6 +43,11 @@ type Float = Node<'float'>
 /** water gilding’s deep yellow gold, a touch cooler than the shared gold of the fittings */
 const waterGold = [0.9, 0.55, 0.2] as const
 
+/** Only mirror smooth metal on screen; matte leaf still reflects its studio. */
+export function burnishedReflectionOutputs() {
+  return new MaterialOutputsNode({metalrough: vec2(roughnessProperty.lessThanEqual(0.25).select(metalnessProperty, 0), roughnessProperty)})
+}
+
 /**
  * Water gilding kept whole: gold leaf burnished bright on the ridges and left matte on the flats, darkened by dust and old size in the hollows.
  *
@@ -79,7 +84,7 @@ export default class GiltMaterial extends MeshPhysicalNodeMaterial {
     const grain = speckle.mul(0.00002).sub(crackle.mul(0.00003))
     this.normalNode = heightNormal(carved.add(grain))
     if (burnishedReflections) {
-      this.mrtNode = new MaterialOutputsNode({metalrough: vec2(roughnessProperty.lessThanEqual(0.25).select(metalnessProperty, 0), roughnessProperty)})
+      this.mrtNode = burnishedReflectionOutputs()
     }
   }
 }

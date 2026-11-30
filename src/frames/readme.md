@@ -13,3 +13,11 @@ Carvings that only some pieces of a frame carry go through `carvingByPiece`, a s
 Louis XIV shell uses the same 1058-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
+
+Three ways to work gold, available in seeded room selections or directly in the Studio:
+
+| Preview | Room | Detail to look for |
+| --- | --- | --- |
+| `?room=studio&portraits=1&frame=ginkgo` | Salon | The pleated leaves curl clear of their bottle-green channel. Their veins fork twice on the way to the rim. |
+| `?room=studio&portraits=1&frame=lancet` | Antechamber | You can see the wall through the two lights and the quatrefoil in each gable of the retable. |
+| `?room=studio&portraits=1&frame=ravenna` | Banquet | Look along the gold-glass rail: individual chips catch the light and turn in rings to form stars at the miters. |
