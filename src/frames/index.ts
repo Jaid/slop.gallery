@@ -4,6 +4,7 @@ import type {PortraitFrameId} from './lib/frameParameter.ts'
 import AbyssFrame from './abyss/AbyssFrame.ts'
 import AcrylicFrame from './acrylic/AcrylicFrame.ts'
 import AdamFrame from './adam/AdamFrame.ts'
+import ArabesqueFrame from './arabesque/ArabesqueFrame.ts'
 import AuricularFrame from './auricular/AuricularFrame.ts'
 import BarbizonFrame from './barbizon/BarbizonFrame.ts'
 import BleedingFrame from './bleeding/BleedingFrame.ts'
@@ -28,6 +29,7 @@ import FloatFrame from './float/FloatFrame.ts'
 import FlorentineFrame from './florentine/FlorentineFrame.ts'
 import FrostFrame from './frost/FrostFrame.ts'
 import GildingFrame from './gilding/GildingFrame.ts'
+import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
 import GloryFrame from './glory/GloryFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
@@ -59,6 +61,7 @@ import SevresFrame from './sevres/SevresFrame.ts'
 import SgraffitoFrame from './sgraffito/SgraffitoFrame.ts'
 import SlabsFrame from './slabs/SlabsFrame.ts'
 import StrapworkFrame from './strapwork/StrapworkFrame.ts'
+import TraceryFrame from './tracery/TraceryFrame.ts'
 import TrampFrame from './tramp/TrampFrame.ts'
 import TravertineFrame from './travertine/TravertineFrame.ts'
 import TwigFrame from './twig/TwigFrame.ts'
@@ -74,6 +77,7 @@ export const frames = {
   abyss: new AbyssFrame,
   acrylic: new AcrylicFrame,
   adam: new AdamFrame,
+  arabesque: new ArabesqueFrame,
   auricular: new AuricularFrame,
   barbizon: new BarbizonFrame,
   bleeding: new BleedingFrame,
@@ -97,6 +101,7 @@ export const frames = {
   florentine: new FlorentineFrame,
   frost: new FrostFrame,
   gilding: new GildingFrame,
+  ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,
   glory: new GloryFrame,
   impasto: new ImpastoFrame,
@@ -127,6 +132,7 @@ export const frames = {
   sgraffito: new SgraffitoFrame,
   slabs: new SlabsFrame,
   strapwork: new StrapworkFrame,
+  tracery: new TraceryFrame,
   tramp: new TrampFrame,
   travertine: new TravertineFrame,
   twig: new TwigFrame,
