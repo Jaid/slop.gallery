@@ -15,7 +15,7 @@ import {orbGeometry, orbRadius} from '#src/orbs/index.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 
 import Preparation from './base/Preparation.ts'
-import {FrameParts, preparedImage, preparedWork, WorkParts} from './lib/WorkParts.tsx'
+import {CanvasParts, FrameParts, preparedWork, WorkParts} from './lib/WorkParts.tsx'
 
 /** the glass of one kind of orb as a preparation draws it: one it keeps and one the next ball of the kind takes over */
 type Glass = {
@@ -91,12 +91,7 @@ export default class OrbPreparation extends Preparation {
     const {width, height} = preparedWork
     return <>
       {glass.flatMap(({keeper, spare}) => [keeper, spare]).map(material => <mesh key={material.id} castShadow material={material}><sphereGeometry args={orbGeometry} /></mesh>)}
-      <Branch if={canvasMaterial}>
-        <mesh castShadow>
-          <planeGeometry args={[width, height]} />
-          <DynamicImageMaterial canvasMaterial={canvasMaterial} size={preparedWork} source={preparedImage} toneMapped={false} />
-        </mesh>
-      </Branch>
+      <Branch if={canvasMaterial}><CanvasParts canvasMaterial={canvasMaterial!} /></Branch>
       {/* Decoded and held in the artworks’ cache for as long as the preparation stays, which the portal finds it in. */}
       <Branch if={photo}>
         <mesh>

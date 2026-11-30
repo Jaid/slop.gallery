@@ -2,12 +2,13 @@ import type {PortraitAdditionInput} from '../../src/lib/webmcp/addPortrait.ts'
 import type {MoodCastInput} from '../../src/lib/webmcp/castMood.ts'
 import type {SeedInput} from '../../src/lib/webmcp/changeSeed.ts'
 import type {GeofenceQuery} from '../../src/lib/webmcp/getGeofences.ts'
-import type {FrameLoadInput, OrbLoadInput} from '../../src/lib/webmcp/loadPreparations.ts'
+import type {CanvasMaterialLoadInput, FrameLoadInput, OrbLoadInput} from '../../src/lib/webmcp/loadPreparations.ts'
 import type {SloperatorSightingInput, SloperatorSpawnInput} from '../../src/lib/webmcp/sloperator.ts'
 import type {OrbSpawnInput} from '../../src/lib/webmcp/spawnOrb.ts'
 import type {PartyEffectSpawnInput} from '../../src/lib/webmcp/spawnPartyEffect.ts'
 import type {PropThrowInput} from '../../src/lib/webmcp/throwProp.ts'
 import type {WebmcpBridge} from '../../src/lib/webmcp/tools.ts'
+import type {LoadingWaitInput} from '../../src/lib/webmcp/waitForLoading.ts'
 import type {WorldTuningInput} from '../../src/lib/webmcp/worldTuning.ts'
 
 import {expect, test} from 'bun:test'
@@ -152,10 +153,20 @@ const bridge: WebmcpBridge = {
     done: false,
     frame: frame as 'louis',
   }),
+  loadCanvasMaterial: ({canvasMaterial}: CanvasMaterialLoadInput) => ({
+    preparation: `canvas-material-${canvasMaterial}-1`,
+    queued: true,
+    done: false,
+    canvasMaterial: canvasMaterial as 'linen',
+  }),
   loadFusion: () => ({
     preparation: 'fusion-1',
     queued: true,
     done: false,
+  }),
+  waitForLoading: ({timeout}: LoadingWaitInput) => Promise.resolve({
+    ms: Math.min(timeout * 1000, 40),
+    waitedFor: ['artwork:x'],
   }),
   loadOrb: ({orb}: OrbLoadInput) => Promise.resolve({
     preparation: `orb-${orb}-1`,
@@ -845,10 +856,14 @@ test('spawn_party_effect takes an effect, a point and an optional rotation, floo
     position: [0, 0, 0],
   })).rejects.toThrow()
 })
-test('load_fusion, load_orb and load_frame take an empty input, an orb and a frame and prepare through the bridge', async () => {
+test('load_fusion, load_orb, load_frame and load_canvas_material take an empty input, an orb, a frame and a canvas material and prepare through the bridge', async () => {
   const calls: Array<[string, unknown]> = []
   const tools = createWebmcpTools({
     ...bridge,
+    loadCanvasMaterial(input) {
+      calls.push(['canvas material', input])
+      return bridge.loadCanvasMaterial(input)
+    },
     loadFrame(input) {
       calls.push(['frame', input])
       return bridge.loadFrame(input)
@@ -864,13 +879,14 @@ test('load_fusion, load_orb and load_frame take an empty input, an orb and a fra
   })
   const controller = new AbortController
   const run = (name: string, input: unknown) => Promise.try(() => tools.find(tool => tool.name === name)!.execute(input as Record<string, unknown>, {signal: controller.signal}))
-  for (const name of ['load_fusion', 'load_orb', 'load_frame']) {
+  for (const name of ['load_fusion', 'load_orb', 'load_frame', 'load_canvas_material']) {
     expect(tools.find(tool => tool.name === name)!.annotations?.readOnlyHint, name).toBe(false)
   }
   expect(await run('load_fusion', {})).toEqual(bridge.loadFusion())
   expect(await run('load_orb', {orb: 'frost'})).toEqual(await bridge.loadOrb({orb: 'frost'}))
   expect(await run('load_frame', {frame: 'louis'})).toEqual(bridge.loadFrame({frame: 'louis'}))
-  expect(calls).toEqual([['fusion', undefined], ['orb', {orb: 'frost'}], ['frame', {frame: 'louis'}]])
+  expect(await run('load_canvas_material', {canvas_material: 'linen'})).toEqual(bridge.loadCanvasMaterial({canvasMaterial: 'linen'}))
+  expect(calls).toEqual([['fusion', undefined], ['orb', {orb: 'frost'}], ['frame', {frame: 'louis'}], ['canvas material', {canvasMaterial: 'linen'}]])
   for (const input of [null, [], {orb: 'frost'}]) {
     await expect(run('load_fusion', input)).rejects.toThrow(TypeError)
   }
@@ -886,9 +902,40 @@ test('load_fusion, load_orb and load_frame take an empty input, an orb and a fra
   }]) {
     await expect(run('load_frame', input)).rejects.toThrow(TypeError)
   }
-  expect(calls).toHaveLength(3)
+  for (const input of [null, [], {}, {canvas_material: 'velvet'}, {canvasMaterial: 'linen'}, {
+    canvas_material: 'linen',
+    size: 15_000,
+  }]) {
+    await expect(run('load_canvas_material', input)).rejects.toThrow(TypeError)
+  }
+  expect(calls).toHaveLength(4)
   controller.abort()
   await expect(run('load_fusion', {})).rejects.toThrow()
+})
+test('wait_for_loading takes an optional timeout in seconds, 120 by default, and waits through the bridge with the call’s signal', async () => {
+  const calls: Array<[LoadingWaitInput, AbortSignal]> = []
+  const tool = createWebmcpTools({
+    ...bridge,
+    waitForLoading(input, signal) {
+      calls.push([input, signal])
+      return bridge.waitForLoading(input, signal)
+    },
+  }).find(candidate => candidate.name === 'wait_for_loading')!
+  const controller = new AbortController
+  const execute = (input: unknown) => Promise.try(() => tool.execute(input as Record<string, unknown>, {signal: controller.signal}))
+  expect(tool.annotations?.readOnlyHint).toBe(true)
+  expect(await execute({})).toEqual({
+    ms: 40,
+    waitedFor: ['artwork:x'],
+  })
+  expect(await execute({timeout: 0})).toHaveProperty('ms', 0)
+  expect(calls).toEqual([[{timeout: 120}, controller.signal], [{timeout: 0}, controller.signal]])
+  for (const input of [null, [], {timeout: -1}, {timeout: '5'}, {timeout: Number.POSITIVE_INFINITY}, {wait: 5}]) {
+    await expect(execute(input)).rejects.toThrow(TypeError)
+  }
+  expect(calls).toHaveLength(2)
+  controller.abort()
+  await expect(execute({})).rejects.toThrow()
 })
 test('cast_mood takes the id of a mood or null and casts through the bridge', async () => {
   const tool = toolNamed('cast_mood')

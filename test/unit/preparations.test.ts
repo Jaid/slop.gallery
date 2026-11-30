@@ -1,3 +1,4 @@
+import type CanvasMaterialPreparation from '../../src/lib/gallery/preparation/CanvasMaterialPreparation.tsx'
 import type FramePreparation from '../../src/lib/gallery/preparation/FramePreparation.tsx'
 import type OrbPreparation from '../../src/lib/gallery/preparation/OrbPreparation.tsx'
 
@@ -13,7 +14,7 @@ import {preparationItem, prepare, usePreparations} from '../../src/lib/gallery/p
 import Spares from '../../src/lib/gallery/preparation/Spares.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
-import {loadFrame, loadFusion, loadOrb} from '../../src/lib/webmcp/loadPreparations.ts'
+import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb} from '../../src/lib/webmcp/loadPreparations.ts'
 import {frostOrb, orbRadius, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 
@@ -199,6 +200,21 @@ test('load_frame prepares a frame once and fails for an unknown one, listing the
   const [preparation] = usePreparations.getState().preparations as unknown as [FramePreparation]
   expect(preparation.key).toBe('frame-louis')
   expect(preparation.frame).toBe(frames.louis)
+})
+test('load_canvas_material prepares a canvas material once and fails for an unknown one, listing the canvas materials', () => {
+  expect(loadCanvasMaterial({canvasMaterial: 'linen'})).toEqual({
+    preparation: 'canvas-material-linen-1',
+    queued: true,
+    done: false,
+    canvasMaterial: 'linen',
+  })
+  expect(loadCanvasMaterial({canvasMaterial: 'linen'}).queued).toBe(false)
+  expect(loadCanvasMaterial({canvasMaterial: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
+  expect(() => loadCanvasMaterial({canvasMaterial: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
+  expect(preparation.key).toBe('canvas-material-linen')
+  expect(preparation.canvasMaterial).toBe('linen')
+  expect(isLoading(preparation)).toBe(true)
 })
 test('load_orb prepares the glass of an orb and of its remains, its effect, frame, canvas material and photograph, which later balls and shows take over', async () => {
   expect(await loadOrb({orb: 'frost'})).toEqual({

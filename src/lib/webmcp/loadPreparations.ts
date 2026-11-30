@@ -4,8 +4,10 @@ import type {Prepared} from '#src/lib/gallery/preparation/index.ts'
 import type {MoodId} from '#src/moods/index.ts'
 import type {PartyEffectId} from '#src/party_effects/index.ts'
 
+import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frameIdOf, portraitFrame} from '#src/frames/index.ts'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
+import CanvasMaterialPreparation from '#src/lib/gallery/preparation/CanvasMaterialPreparation.tsx'
 import FramePreparation from '#src/lib/gallery/preparation/FramePreparation.tsx'
 import FusionPreparation from '#src/lib/gallery/preparation/FusionPreparation.tsx'
 import {prepare} from '#src/lib/gallery/preparation/index.ts'
@@ -18,6 +20,13 @@ export type PreparationLoad = {
   preparation: string
   /** whether this call queued it, rather than finding one of the same still of use from an earlier call */
   queued: boolean
+}
+export type CanvasMaterialLoadInput = {
+  /** the id of the canvas material, like `linen` */
+  canvasMaterial: string
+}
+export type CanvasMaterialLoad = PreparationLoad & {
+  canvasMaterial: CanvasMaterialId
 }
 export type FrameLoadInput = {
   /** the id of the frame, like `louis` */
@@ -68,6 +77,17 @@ export function loadFrame({frame: id}: FrameLoadInput): FrameLoad {
   return {
     ...answer(prepare(`frame-${worn}`, (key, preparation) => new FramePreparation(key, preparation, frame))),
     frame: worn,
+  }
+}
+
+/** Prepares the canvas material `canvasMaterial` ahead of the first work on it; see the `load_canvas_material` tool. */
+export function loadCanvasMaterial({canvasMaterial}: CanvasMaterialLoadInput): CanvasMaterialLoad {
+  if (!isCanvasMaterialId(canvasMaterial)) {
+    throw new Error(`There is no canvas material “${canvasMaterial}”. Canvas materials: ${canvasMaterialIds.join(', ')}.`)
+  }
+  return {
+    ...answer(prepare(`canvas-material-${canvasMaterial}`, (key, id) => new CanvasMaterialPreparation(key, id, canvasMaterial))),
+    canvasMaterial,
   }
 }
 

@@ -12,11 +12,12 @@ import type {MoodCast, MoodCastInput} from './castMood.ts'
 import type {SeedInput} from './changeSeed.ts'
 import type {PortraitDump} from './dumpPortraits.ts'
 import type {GeofenceQuery} from './getGeofences.ts'
-import type {FrameLoad, FrameLoadInput, OrbLoad, OrbLoadInput, PreparationLoad} from './loadPreparations.ts'
+import type {CanvasMaterialLoad, CanvasMaterialLoadInput, FrameLoad, FrameLoadInput, OrbLoad, OrbLoadInput, PreparationLoad} from './loadPreparations.ts'
 import type {SloperatorDump, SloperatorSightingDump, SloperatorSightingInput, SloperatorSpawnInput} from './sloperator.ts'
 import type {OrbSpawn, OrbSpawnInput} from './spawnOrb.ts'
 import type {PartyEffectSpawn, PartyEffectSpawnInput} from './spawnPartyEffect.ts'
 import type {PropThrow, PropThrowInput} from './throwProp.ts'
+import type {LoadingWait, LoadingWaitInput} from './waitForLoading.ts'
 import type {WorldTuningChange, WorldTuningDump, WorldTuningInput} from './worldTuning.ts'
 import type {WireframeFlood} from 'capture-session'
 import type {WarmupEnd} from 'capture-session/script'
@@ -92,6 +93,7 @@ export type WebmcpBridge = {
     sessionId: string
   } | null
   getWorldTuning: () => WorldTuningDump
+  loadCanvasMaterial: (input: CanvasMaterialLoadInput) => CanvasMaterialLoad
   loadFrame: (input: FrameLoadInput) => FrameLoad
   loadFusion: () => PreparationLoad
   loadOrb: (input: OrbLoadInput) => Promise<OrbLoad>
@@ -106,6 +108,7 @@ export type WebmcpBridge = {
   spawnSloperator: (input: SloperatorSpawnInput) => Promise<Array<SloperatorDump>>
   throwProp: (input: PropThrowInput) => PropThrow
   triggerSloperatorSighting: (input: SloperatorSightingInput) => Array<SloperatorSightingDump>
+  waitForLoading: (input: LoadingWaitInput, signal: AbortSignal) => Promise<LoadingWait>
 }
 
 const frameFormats: Array<FrameFormat> = ['webp', 'png']
@@ -115,9 +118,13 @@ const throwKeys = ['prop', 'portrait', 'target', 'velocity', 'from', 'speed']
 const spawnKeys = new Set(['orb', 'position', 'id'])
 const partyKeys = new Set(['effect', 'position', 'rotation', 'floor', 'delay'])
 /** how the preparation tools draw and finish what they prepare, which they all share */
-const preparing = 'It queues the preparation and returns right away, without waiting for anything to load: what it prepares draws invisibly, at a scale of 0 where the camera is, in every pass of the frame, the view, its reflection and the shadow maps of the lamps in reach, a part more every frame among all preparations, each building its node graphs in a long frame as it first draws, while their pipelines compile in the background. get_loading_items lists preparation:<id> until it is done, once all of it draws and nothing of it changed for 10 frames while nothing else was loading. Done, it stops drawing and stays for the page’s life, which keeps its pipelines compiled for whatever needs them.'
+const preparing = 'It queues the preparation and returns right away, without waiting for anything to load, which wait_for_loading waits for: what it prepares draws invisibly, at a scale of 0 where the camera is, in every pass of the frame, the view, its reflection and the shadow maps of the lamps in reach, a part more every frame among all preparations, each building its node graphs in a long frame as it first draws, while their pipelines compile in the background. get_loading_items lists preparation:<id> until it is done, once all of it draws and nothing of it changed for 10 frames while nothing else was loading. Done, it stops drawing and stays for the page’s life, which keeps its pipelines compiled for whatever needs them.'
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
+/** every canvas material with what it is, for the tools taking one */
+const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen)'
+/** how long wait_for_loading waits by default, in seconds */
+const loadingTimeout = 120
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])
 const workIdPattern = /^[\w-]{1,100}$/u
 const sightingKeys = new Set(['sight', 'instant'])
@@ -213,7 +220,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'get_loading_items',
       title: 'List loading items',
-      description: 'List the IDs of everything still loading that would leave something out of the next frame, one per line, or an empty string once nothing is left. IDs start with their kind: artwork: (decoding), pipeline: (compiling in the background), warmup (the loading screen’s pipeline warmup), stream: (objects waiting to stream in), shadow-map: (shadow maps missing streamed objects), room: (gallery rooms downloading or waiting to mount), knot-material:, billboard-texture:, model-sign-texture:, knot-sign-texture (the Knots’ nameplates), element-text: (lines of text laid out as HTML, like the portraits’ placards) and preparation: (what load_fusion, load_orb and load_frame prepare, by its id). Captures poll this until it is empty before rendering a frame. A new pose can bring new items. Read-only.',
+      description: 'List the IDs of everything still loading that would leave something out of the next frame, one per line, or an empty string once nothing is left. IDs start with their kind: artwork: (decoding), pipeline: (compiling in the background), warmup (the loading screen’s pipeline warmup), stream: (objects waiting to stream in), shadow-map: (shadow maps missing streamed objects), room: (gallery rooms downloading or waiting to mount), knot-material:, billboard-texture:, model-sign-texture:, knot-sign-texture (the Knots’ nameplates), element-text: (lines of text laid out as HTML, like the portraits’ placards), canvas-material: (a work’s image on its canvas material until the first frame drew it), knife-strokes: (the impasto’s strokes being laid for an image) and preparation: (what load_fusion, load_orb, load_frame and load_canvas_material prepare, by its id). Captures poll this until it is empty before rendering a frame; wait_for_loading waits for that in one call. A new pose can bring new items. Read-only.',
       read: () => bridge.getLoadingItems().join('\n'),
     },
     {
@@ -702,7 +709,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'load_fusion',
       title: 'Prepare a fusion',
-      description: `Prepare what every fusion shows, whatever went into it, so the next one compiles none of its shaders as it opens and as its result flips out: the portal with all its parts, its disc, glow, sparks, motes, tethers, silk trails, warp and the ripple of the strike that opens it, which the next portal to open takes over with their node graphs built, sparing it the long frame of building them, and the work the result flips out as, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. ${preparing} What depends on what went in, the frame the result wears, the canvas material its image is on and the party effects bursting out of the portal, load_orb prepares for an orb and load_frame for a frame. Calling it again finds the same preparation as long as no portal took its parts over, and prepares new ones for the next portal once one did. Returns ${preparationAnswer}. Does not move the player, change focus or simulate input.`,
+      description: `Prepare what every fusion shows, whatever went into it, so the next one compiles none of its shaders as it opens and as its result flips out: the portal with all its parts, its disc, glow, sparks, motes, tethers, silk trails, warp and the ripple of the strike that opens it, which the next portal to open takes over with their node graphs built, sparing it the long frame of building them, and the work the result flips out as, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. ${preparing} What depends on what went in, the frame the result wears, the canvas material its image is on and the party effects bursting out of the portal, load_orb prepares for an orb, load_frame for a frame and load_canvas_material for a canvas material. Calling it again finds the same preparation as long as no portal took its parts over, and prepares new ones for the next portal once one did. Returns ${preparationAnswer}. Does not move the player, change focus or simulate input.`,
       inputSchema: {
         type: 'object',
         properties: {},
@@ -779,6 +786,68 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
           throw new TypeError('frame must be the id of a frame.')
         }
         return bridge.loadFrame({frame})
+      },
+    },
+    {
+      name: 'load_canvas_material',
+      title: 'Prepare a canvas material',
+      description: `Prepare a canvas material ahead of the first work on it, like an import or the result of a fusion arriving on it, so the work shows on it from its first frame instead of flat while its pipeline compiles: the image on the canvas material as a hung work shows it, whose pipeline works of every size and images of every resolution share, for the impasto with the workers that lay its strokes for every image started, and what every work shows besides, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. Every image still has a material of its own, which builds its node graphs in the first frame showing it. ?canvas_material puts one on every native work and ?new_canvas_material on every import and fusion result, and dump_portraits tells the canvas material of each work. ${preparing} Calling it again for the same canvas material finds the same preparation. Returns ${preparationAnswer} and the canvasMaterial. Does not move the player, change focus or simulate input.`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          canvas_material: {
+            type: 'string',
+            enum: [...canvasMaterialIds],
+            description: `the id of the canvas material: ${canvasMaterialNames}`,
+          },
+        },
+        required: ['canvas_material'],
+        additionalProperties: false,
+      },
+      annotations: {
+        readOnlyHint: false,
+      },
+      execute: (input: unknown, {signal}) => {
+        signal.throwIfAborted()
+        if (!isRecord(input) || Object.keys(input).join(',') !== 'canvas_material') {
+          throw new TypeError('This tool takes an object with canvas_material.')
+        }
+        const {canvas_material: canvasMaterial} = input
+        if (!isCanvasMaterialId(canvasMaterial)) {
+          throw new TypeError(`canvas_material must be one of ${canvasMaterialIds.join(', ')}.`)
+        }
+        return bridge.loadCanvasMaterial({canvasMaterial})
+      },
+    },
+    {
+      name: 'wait_for_loading',
+      title: 'Wait for loading',
+      description: 'Wait until nothing is loading that would leave something out of the next frame, the items get_loading_items lists, like images decoding, pipelines compiling, rooms streaming in and what load_fusion, load_orb, load_frame and load_canvas_material prepare, and resolve as soon as none is left, right away if none is now. It looks every 10 ms. Fails after timeout seconds, telling what is still loading then, and when the call is aborted. A new pose can bring new items, and some only start in a frame after what they follow ended, like the pipeline of a work’s canvas material once its image decoded, which get_loading_items lists then. Returns how many milliseconds it waited (ms) and what was loading as it was called (waitedFor), empty if nothing was. Read-only: does not move the player, change focus or simulate input.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          timeout: {
+            type: 'number',
+            description: `seconds to wait at most. Default: ${loadingTimeout}`,
+            minimum: 0,
+          },
+        },
+        additionalProperties: false,
+      },
+      annotations: {
+        readOnlyHint: true,
+        untrustedContentHint: true,
+      },
+      execute: (input: unknown, {signal}) => {
+        signal.throwIfAborted()
+        if (!isRecord(input) || Object.keys(input).some(key => key !== 'timeout')) {
+          throw new TypeError('This tool takes an object with an optional timeout.')
+        }
+        const {timeout = loadingTimeout} = input
+        if (!(typeof timeout === 'number' && Number.isFinite(timeout) && timeout >= 0)) {
+          throw new TypeError('timeout must be a finite number of seconds of at least 0.')
+        }
+        return bridge.waitForLoading({timeout}, signal)
       },
     },
     {
@@ -1081,7 +1150,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
           canvas_material: {
             type: 'string',
             enum: [...canvasMaterialIds],
-            description: 'id of the canvas material its image is on, the surface it is painted or printed on: linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen). Overridden by ?new_canvas_material. Default: none (flat image)',
+            description: `id of the canvas material its image is on, the surface it is painted or printed on: ${canvasMaterialNames}. Overridden by ?new_canvas_material. Default: none (flat image)`,
           },
           size: {
             type: 'number',
