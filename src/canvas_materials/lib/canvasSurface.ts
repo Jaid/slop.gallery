@@ -1,6 +1,7 @@
 import type {Node, Texture} from 'three/webgpu'
 
-import {cameraPosition, float, luminance, modelWorldMatrixInverse, positionLocal, texture, vec2, vec4} from 'three/tsl'
+import {cameraPosition, float, luminance, modelWorldMatrixInverse, positionLocal, texture, uniform, vec4} from 'three/tsl'
+import {Vector2} from 'three/webgpu'
 
 /** what every canvas material paints its surface from */
 export type CanvasSurface = {
@@ -17,7 +18,7 @@ export type CanvasSurface = {
   position: Node<'vec2'>
   /** how large the whole image is on the work */
   size: ImageSize
-  /** UV distance per meter along each axis of the image plane, including a turntable’s crop */
+  /** UV distance per meter along each axis of the image plane, including a turntable’s crop, a uniform, so works of every size share their pipeline */
   uvPerMeter: Node<'vec2'>
   /** the direction toward the camera in the image plane’s own space, which faces +z */
   view: Node<'vec3'>
@@ -51,7 +52,7 @@ export function canvasSurface(map: Texture, size: ImageSize, scale: number): Can
     luminance: luminance(image),
     position: meters.div(scale).toVar('canvasPosition'),
     size,
-    uvPerMeter: vec2(1 / size.width, 1 / size.height),
+    uvPerMeter: uniform(new Vector2(1 / size.width, 1 / size.height)),
     view: modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.sub(positionLocal).normalize(),
     footprint,
     fine: extent => footprint.smoothstep(...fineRange(extent, scale)).oneMinus(),

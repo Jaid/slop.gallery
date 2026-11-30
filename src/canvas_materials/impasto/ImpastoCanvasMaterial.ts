@@ -2,7 +2,8 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import {float, luminance, mix, texture, vec2} from 'three/tsl'
+import {float, luminance, mix, texture, uniform} from 'three/tsl'
+import {Vector2} from 'three/webgpu'
 
 import {slopeNormal, textureSlope} from '#src/lib/materials/filters.ts'
 
@@ -43,10 +44,10 @@ export default class ImpastoCanvasMaterial extends CanvasMaterial {
     const {relief} = knifeRelief(map, size, this.strokeSize)
     material.addEventListener('dispose', () => relief.dispose())
     const load = texture(relief).r
-    // The paint stands 13 mm at its thickest and 2 mm more where the picture is light, sloped by the relief’s texels and the picture’s pixels.
+    // The paint stands 13 mm at its thickest and 2 mm more where the picture is light, sloped by the relief’s texels and the picture’s pixels, whose sizes are uniforms, so works and images of every size share their pipeline.
     const art = map.image as HTMLCanvasElement
-    const paintSlope = textureSlope(at => texture(relief, at).r, vec2(1 / relief.image.width, 1 / relief.image.height))
-    const toneSlope = textureSlope(at => luminance(texture(map, at).rgb), vec2(1 / art.width, 1 / art.height))
+    const paintSlope = textureSlope(at => texture(relief, at).r, uniform(new Vector2(1 / relief.image.width, 1 / relief.image.height)))
+    const toneSlope = textureSlope(at => luminance(texture(map, at).rgb), uniform(new Vector2(1 / art.width, 1 / art.height)))
     material.colorNode = image.mul(load.mul(0.18).sub(0.1).mul(this.depth).add(1))
     material.normalNode = slopeNormal(paintSlope.mul(0.013).add(toneSlope.mul(0.002)).mul(uvPerMeter).mul(this.depth))
     material.roughnessNode = mix(float(0.71), float(0.19), load.mul(this.gloss))

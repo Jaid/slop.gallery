@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/index.ts'
+import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
@@ -65,6 +66,33 @@ const influenceSignals = {
   distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bthis\.ink\(/,
   time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
 }
+/** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
+const constants = (material: MeshPhysicalNodeMaterial) => {
+  const found: Array<string> = []
+  const seen = new Set<Node>
+  const visit = (node: Node) => {
+    if (seen.has(node)) {
+      return
+    }
+    seen.add(node)
+    const literal = node as Node & {
+      isConstNode?: true
+      value?: unknown
+    }
+    if (literal.isConstNode) {
+      found.push(JSON.stringify(literal.value))
+    }
+    for (const child of node.getChildren()) {
+      visit(child)
+    }
+  }
+  for (const value of Object.values(material)) {
+    if ((value as Node | null)?.isNode) {
+      visit(value as Node)
+    }
+  }
+  return found
+}
 const previousDocument = globalThis.document
 // The relief shrinks the image on a 2D canvas.
 beforeAll(() => {
@@ -119,6 +147,25 @@ describe('canvas materials', () => {
       expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
       expect(material.outputNode).not.toBeNull()
       expect(kind.createMaterial(map, size)).not.toBe(material)
+    }
+  })
+  test('each shades works and images of every size with the same constants, so they share one pipeline', () => {
+    const other = new Texture(Object.assign(new EventTarget, {
+      width: 40,
+      height: 50,
+    }) as unknown as HTMLCanvasElement)
+    for (const [id, kind] of entries) {
+      const one = kind.createMaterial(artwork(), size)
+      const two = kind.createMaterial(other, {
+        width: 0.8,
+        height: 1,
+      })
+      try {
+        expect([id, constants(two)]).toEqual([id, constants(one)])
+      } finally {
+        one.dispose()
+        two.dispose()
+      }
     }
   })
   test('the impasto’s strokes go along with its material', () => {
