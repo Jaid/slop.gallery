@@ -28,6 +28,7 @@ import FloatFrame from './float/FloatFrame.ts'
 import FlorentineFrame from './florentine/FlorentineFrame.ts'
 import FrostFrame from './frost/FrostFrame.ts'
 import GildingFrame from './gilding/GildingFrame.ts'
+import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
 import GloryFrame from './glory/GloryFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
@@ -50,7 +51,9 @@ import OrbitFrame from './orbit/OrbitFrame.ts'
 import OssuaryFrame from './ossuary/OssuaryFrame.ts'
 import PaletteFrame from './palette/PaletteFrame.ts'
 import PerspectiveFrame from './perspective/PerspectiveFrame.ts'
+import RavennaFrame from './ravenna/RavennaFrame.ts'
 import RegolithFrame from './regolith/RegolithFrame.ts'
+import ReliquaryFrame from './reliquary/ReliquaryFrame.ts'
 import RiftFrame from './rift/RiftFrame.ts'
 import RippleFrame from './ripple/RippleFrame.ts'
 import RocailleFrame from './rocaille/RocailleFrame.ts'
@@ -97,6 +100,7 @@ export const frames = {
   florentine: new FlorentineFrame,
   frost: new FrostFrame,
   gilding: new GildingFrame,
+  ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,
   glory: new GloryFrame,
   impasto: new ImpastoFrame,
@@ -118,7 +122,9 @@ export const frames = {
   ossuary: new OssuaryFrame,
   palette: new PaletteFrame,
   perspective: new PerspectiveFrame,
+  ravenna: new RavennaFrame,
   regolith: new RegolithFrame,
+  reliquary: new ReliquaryFrame,
   rift: new RiftFrame,
   ripple: new RippleFrame,
   rocaille: new RocailleFrame,

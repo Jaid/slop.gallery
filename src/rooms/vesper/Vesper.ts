@@ -36,7 +36,7 @@ export default class Vesper extends Room {
     super({
       title: 'The Vesper',
       mood: 'vesper',
-      frame: ['louis', 'sgraffito', 'burl'],
+      frame: ['louis', 'sgraffito', 'burl', 'reliquary'],
       cameras,
       spawns,
       skybox: 'sky',
