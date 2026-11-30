@@ -69,3 +69,17 @@ await snap({
   }}})
 ])
 ```
+
+### Studio wall swatches
+
+Open `?room=studio&development`, press **G** and pick **Studio → Finishes → Walls** to try a swatch without changing the floor or lighting. The same IDs work as `studio.walls` in `set_world_tuning`:
+
+| Wall ID | Finish |
+| --- | --- |
+| `zellige` | Teal glazed stars and celadon crosses with honey-colored lozenge insets. |
+| `rammed-earth` | Tamped clay in ocher and rust lifts, with thin sand lenses and pockets of gravel. |
+| `marquetry` | A tumbling-block inlay of maple, pear and walnut; each veneer catches the light along its grain. |
+| `pressed-tin` | Satin metal sheets stamped with eight-petal rosettes in chamfered frames. |
+| `cyanotype` | Fern contact prints and faint second exposures on Prussian blue rag paper. |
+
+These finishes also roll with the Studio seed. Seed 0 keeps the Cell’s damask.
