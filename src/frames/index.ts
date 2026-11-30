@@ -15,6 +15,7 @@ import CasingFrame from './casing/CasingFrame.ts'
 import CharredFrame from './charred/CharredFrame.ts'
 import CheckerFrame from './checker/CheckerFrame.ts'
 import ClassicFrame from './classic/ClassicFrame.ts'
+import CloisonneFrame from './cloisonne/CloisonneFrame.ts'
 import CofferFrame from './coffer/CofferFrame.ts'
 import CoffinFrame from './coffin/CoffinFrame.ts'
 import ContainmentFrame from './containment/ContainmentFrame.ts'
@@ -28,11 +29,13 @@ import FloatFrame from './float/FloatFrame.ts'
 import FlorentineFrame from './florentine/FlorentineFrame.ts'
 import FrostFrame from './frost/FrostFrame.ts'
 import GildingFrame from './gilding/GildingFrame.ts'
+import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
 import GloryFrame from './glory/GloryFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
 import ImpressionistFrame from './impressionist/ImpressionistFrame.ts'
 import InfestedFrame from './infested/InfestedFrame.ts'
+import KiteFrame from './kite/KiteFrame.ts'
 import KumikoFrame from './kumiko/KumikoFrame.ts'
 import LanternFrame from './lantern/LanternFrame.ts'
 import LeatherFrame from './leather/LeatherFrame.ts'
@@ -84,6 +87,7 @@ export const frames = {
   casing: new CasingFrame,
   charred: new CharredFrame,
   checker: new CheckerFrame,
+  cloisonne: new CloisonneFrame,
   coffer: new CofferFrame,
   coffin: new CoffinFrame,
   containment: new ContainmentFrame,
@@ -97,11 +101,13 @@ export const frames = {
   florentine: new FlorentineFrame,
   frost: new FrostFrame,
   gilding: new GildingFrame,
+  ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,
   glory: new GloryFrame,
   impasto: new ImpastoFrame,
   impressionist: new ImpressionistFrame,
   infested: new InfestedFrame,
+  kite: new KiteFrame,
   kumiko: new KumikoFrame,
   lantern: new LanternFrame,
   leather: new LeatherFrame,

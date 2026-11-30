@@ -32,7 +32,7 @@ export default class Banquet extends Room {
     super({
       title: 'The Banquet',
       mood: 'banquet',
-      frame: ['adam', 'checker'],
+      frame: ['adam', 'checker', 'kite'],
       cameras,
       spawns,
       lamps,

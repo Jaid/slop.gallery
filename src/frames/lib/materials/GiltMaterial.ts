@@ -1,7 +1,7 @@
 import type {FrameSurface} from './frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
-import {clamp, float, max, metalness as metalnessProperty, mix, mx_noise_float, mx_worley_noise_float, roughness as roughnessProperty, vec2, vec3} from 'three/tsl'
+import {clamp, color, float, max, metalness as metalnessProperty, mix, mx_noise_float, mx_worley_noise_float, roughness as roughnessProperty, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
@@ -19,12 +19,16 @@ export type GiltRelief = {
 export type GiltOptions = {
   /** whether only burnished leaf, at a roughness of 0.25 or less, traces screen-space reflections where the graphics have them, at a fraction of their cost; rougher leaf keeps its studio reflection and its metallic lighting */
   burnishedReflections?: boolean
+  /** the leaf’s reflectance as packed sRGB; defaults to warm yellow water gold */
+  color?: number
   /** whether tiny pits break up the leaf’s roughness and normal */
   crackle?: boolean
   /** how strongly the hollows mirror the studio, relative to the default */
   environmentIntensity?: number
   /** how much dirt has settled in the hollows, 0 to 1 */
   grime?: number
+  /** the metallic fraction of the finish, allowing lightly oxidized leaf to take a little diffuse light */
+  metalness?: number
   /** paint over the gilding, like a monogram, where its mask is 1 */
   overlay?: (surface: FrameSurface) => {
     color: Node<'vec3'>
@@ -49,12 +53,12 @@ const waterGold = [0.9, 0.55, 0.2] as const
  * It reads the frame’s attributes, so it only suits frame geometry. A {@link GiltRelief} carves ornament into it as shading alone, its hollows taking the grime like the moulding’s own.
  */
 export default class GiltMaterial extends MeshPhysicalNodeMaterial {
-  constructor({burnishedReflections = false, crackle: withCrackle = true, environmentIntensity = 1, overlay, roughness = {
+  constructor({burnishedReflections = false, crackle: withCrackle = true, color: leafColor, environmentIntensity = 1, metalness = 1, overlay, roughness = {
     burnished: 0.12,
     matte: 0.3,
   }, relief, grime = 0.5}: GiltOptions = {}) {
     super({
-      metalness: 1,
+      metalness,
       envMap: frameStudio,
       envMapIntensity: environmentIntensity,
     })
@@ -68,12 +72,15 @@ export default class GiltMaterial extends MeshPhysicalNodeMaterial {
     const hollow = cavity.smoothstep(0.1, 0.8).toVar('giltHollow')
     const speckle = mx_noise_float(p.mul(310)).mul(0.5).add(0.5).mul(visibleDetail(footprint, 0.004))
     const toning = mx_noise_float(p.mul(4.3).add(surface.piece.mul(3))).mul(0.5).add(0.5)
-    const gold = vec3(...waterGold).mul(toning.mul(0.08).add(0.94))
+    const leaf = leafColor === undefined ? vec3(...waterGold) : color(leafColor)
+    const gold = leaf.mul(toning.mul(0.08).add(0.94))
     const dirty = mix(gold, gold.mul(vec3(0.42, 0.34, 0.24)), hollow.mul(grime))
     const painted = overlay?.(surface)
     const paintMask = painted?.mask ?? float(0)
     this.colorNode = mix(dirty, painted?.color ?? vec3(0), paintMask)
-    this.metalnessNode = float(1).sub(paintMask)
+    if (painted) {
+      this.metalnessNode = paintMask.oneMinus().mul(metalness)
+    }
     const crackle = withCrackle ? mx_worley_noise_float(p.mul(160)).smoothstep(0, 0.08).oneMinus().mul(visibleDetail(footprint, 0.006)) : float(0)
     this.roughnessNode = mix(mix(float(roughness.matte), float(roughness.burnished), ridge).add(hollow.mul(grime * 0.25)).add(crackle.mul(0.08)), float(0.55), paintMask)
     const grain = speckle.mul(0.00002).sub(crackle.mul(0.00003))

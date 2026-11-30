@@ -48,7 +48,7 @@ export default class Antechamber extends Room {
     super({
       title: 'The Antechamber',
       mood: 'antechamber',
-      frame: ['kumiko'],
+      frame: ['kumiko', 'cloisonne'],
       cameras,
       // A lamp under the lantern of either hall: moonlight in the lunar hall down to Moonfall, sunlight in the solar hall up toward the floor above.
       lamps: Object.fromEntries((['west', 'east'] as const).map(side => [side, {
