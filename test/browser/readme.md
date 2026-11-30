@@ -96,6 +96,14 @@ bun test/browser/run.ts reencodeImage.ts --standalone
 
 This standalone fixture re-encodes a PNG of noise with a transparent stripe as a PNG and as a WebP of quality 1 and requires both to keep every pixel, as the export relies on Chromium encoding WebP of quality 1 without loss. It reports both sizes and needs no GPU, clipboard or page state.
 
+## Studio floor finishes
+
+```sh
+bun run build && LIVE_TEST=true bun test ./test/studio-floors.live.test.ts
+```
+
+Looks straight down at the Studio floor in albedo view and selects each Studio-exclusive finish twice through world tuning. Each must draw a nonuniform pattern, distinct from the others and pixel-identical when selected again. The comparison is within one run; it needs no reference image. Set `LIVE_TARGET` to test another build.
+
 ## Antechamber keyboard traversal
 
 ```sh

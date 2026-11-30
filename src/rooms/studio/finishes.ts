@@ -7,7 +7,7 @@ import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** what it is and, for a borrowed finish, the room it comes from */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -234,7 +234,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The Studio’s floor finishes: those borrowed from rooms by room id, then the Studio’s own. The Cell stays first for the default environment. Each loads only when picked.
  */
 export const studioFloors = {
   cell: {
@@ -341,6 +341,41 @@ export const studioFloors = {
         craterRadius: noCrater,
         style: moonfallSlate(moonfallTheme),
       }))
+    },
+  },
+  windrose: {
+    title: 'Windrose cement tile',
+    async load() {
+      const {default: WindroseFloorMaterial} = await import('#src/lib/materials/floors/WindroseFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new WindroseFloorMaterial(northWest(options)))
+    },
+  },
+  tatami: {
+    title: 'Indigo-bound tatami',
+    async load() {
+      const {default: TatamiFloorMaterial} = await import('#src/lib/materials/floors/TatamiFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new TatamiFloorMaterial(northWest(options)))
+    },
+  },
+  treadplate: {
+    title: 'Blued steel tread plate',
+    async load() {
+      const {default: TreadPlateFloorMaterial} = await import('#src/lib/materials/floors/TreadPlateFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new TreadPlateFloorMaterial(northWest(options), options.reflections))
+    },
+  },
+  onyx: {
+    title: 'Bookmatched green onyx',
+    async load() {
+      const {default: OnyxFloorMaterial} = await import('#src/lib/materials/floors/OnyxFloorMaterial.ts')
+      return ({center, reflections}: StudioFloorOptions) => floor(new OnyxFloorMaterial(center, reflections))
+    },
+  },
+  'fan-setts': {
+    title: 'Fan-laid porphyry',
+    async load() {
+      const {default: FanSettFloorMaterial} = await import('#src/lib/materials/floors/FanSettFloorMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new FanSettFloorMaterial(northWest(options)))
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
