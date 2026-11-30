@@ -102,6 +102,7 @@ export default class PortalShow {
     this.embers.core.set(emberPalette.core)
     this.embers.swirl.set(emberPalette.swirl)
     this.embers.rim.set(emberPalette.rim)
+    this.visuals.core.uniforms.avatarTransition.value = fusion.avatarTransition
     this.visuals.place(fusion.frame.center)
     this.light.position.fromArray(fusion.frame.center)
     this.light.name = 'fusion-light'
@@ -446,7 +447,8 @@ export default class PortalShow {
       core.image.value = texture
       core.uniforms.aspect.value = texture.image.width / Math.max(1, texture.image.height)
     }
-    const {clarity, surfacing} = core.uniforms
+    const {clarity, ingredient, surfacing} = core.uniforms
+    ingredient.value = 'index' in image
     const turn = 'result' in image ? 'result' : image.turn
     if (turn !== this.shown) {
       // A new image can only surface.
