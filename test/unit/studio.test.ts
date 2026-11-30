@@ -33,6 +33,7 @@ import StudioSandbox from '../../src/worlds/sandbox/StudioSandbox.ts'
 const studio = new StudioSandbox(0)
 const within = (value: number, [min, max]: readonly [number, number]) => value >= min && value <= max
 const room = studio.room('studio')
+const claddings = ['celadon', 'rammed-earth', 'patinated-copper', 'woven-rush', 'mulberry-paper'] as const
 const channels = (kelvin: number) => Bun.color(kelvinTint(kelvin), '[rgb]')!
 /** the values to a billionth, past which rounding errors of adding up meters lie */
 const rounded = (values: ReadonlyArray<number>) => values.map(value => Math.round(value * 1e9) / 1e9)
@@ -733,8 +734,8 @@ test('the world tuning’s Studio switches the openings off for a plain ceiling,
   expect(geometry.getIndex()!.count).toBeGreaterThan(0)
   geometry.dispose()
 })
-test('the Studio’s ceiling is surfaced like the walls but for the finishes laid out along each wall, which keep the plaster', async () => {
-  const plastered = new Set(['salon', 'banquet'])
+test('the Studio’s ceiling is surfaced like the walls but for the fresco, boiserie and wall-only claddings, which keep the plaster', async () => {
+  const plastered = new Set(['salon', 'banquet', ...claddings])
   for (const [id, finish] of Object.entries(studioWalls)) {
     const made = (await finish.load())({
       center: room.center,
@@ -747,6 +748,36 @@ test('the Studio’s ceiling is surfaced like the walls but for the finishes lai
       expect(made.ceiling, id).toBe(made.surface(studio.walls[0]))
     }
     made.dispose()
+  }
+})
+test('the five Studio claddings are selectable live and each releases its shared wall material once', async () => {
+  const tuning = new WorldTuning([new StudioTuningModule(studioDesign(0, ''))])
+  const options = tuning.describe()[0].controls.find(control => control.key === 'walls')
+  expect(options?.kind).toBe('select')
+  for (const id of claddings) {
+    expect(options?.options).toContainEqual({
+      value: id,
+      label: studioWalls[id].title,
+    })
+    const changes = tuning.set({studio: {walls: id}}, 'webmcp')
+    expect(changes).toMatchObject([{
+      module: 'studio',
+      key: 'walls',
+      to: id,
+    }])
+    const finish = (await studioWalls[id].load())()
+    const first = finish.surface(studio.walls[0])
+    let disposed = 0
+    first.addEventListener('dispose', () => disposed++)
+    try {
+      for (const wall of studio.walls) {
+        expect(finish.surface(wall)).toBe(first)
+        expect(finish.trim(wall)).toBeUndefined()
+      }
+    } finally {
+      finish.dispose()
+    }
+    expect(disposed).toBe(1)
   }
 })
 test('the world tuning tells and takes the Studio’s colors as their OkHSL hue, saturation and lightness, any left out at 0°, 100% and 50%, which the panel’s Copy button copies too', () => {

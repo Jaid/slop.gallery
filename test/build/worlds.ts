@@ -193,4 +193,19 @@ for (const {id, needed} of sandboxRooms) {
     fail(`The Sandbox with the ${id} loads the ${other.id} with it.`)
   }
 }
+// The Studio’s own wall materials (unlike finishes borrowed from Gallery rooms) ship only with the chosen finish.
+const studioCladdingPath = 'src/rooms/studio/walls/'
+const galleryWorld = new Set([...gallery, ...roomChunks.values().flatMap(held => held.values().flatMap(closure)), ...fillModules.flatMap(module => [...closure(chunkHolding(module).fileName)])])
+for (const chunk of chunks) {
+  const claddingModules = chunk.modules.filter(module => module.startsWith(studioCladdingPath))
+  if (claddingModules.length === 0) {
+    continue
+  }
+  if (galleryWorld.has(chunk.fileName) || sandboxRooms.some(room => room.needed.has(chunk.fileName))) {
+    fail(`${chunk.name} loads without choosing a Studio cladding.`)
+  }
+  if (claddingModules.some(module => module.endsWith('WallMaterial.ts') && (chunk.facadeModule !== module || !chunk.isDynamicEntry))) {
+    fail(`${chunk.name} bundles a Studio cladding that should have its own on-demand entry.`)
+  }
+}
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)

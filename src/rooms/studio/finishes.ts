@@ -50,12 +50,14 @@ const releasing = <Finish extends object>(finish: Finish, ...made: ReadonlyArray
     }
   },
 })
-/** Walls all surfaced alike, over one baseboard, under a ceiling surfaced like them. */
-const wall = (surface: Material, trim?: Material): StudioWallFinish => releasing({
-  ceiling: surface,
+/** Walls all surfaced alike, over one baseboard. Wall-only finishes leave the ceiling plastered. */
+const wall = (surface: Material, trim?: Material, coverCeiling = true): StudioWallFinish => releasing({
+  ceiling: coverCeiling ? surface : undefined,
   surface: () => surface,
   trim: () => trim,
 }, surface, trim)
+/** A cladding applied only to the wall faces, leaving the Studio’s plain trim and plaster ceiling. */
+const cladding = (surface: Material) => wall(surface, undefined, false)
 const floor = (material: StudioFloorFinish['material']): StudioFloorFinish => releasing({material}, material)
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
@@ -63,7 +65,7 @@ const noCrater = 1e4
 const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The Studio’s wall finishes, by the room they come from or by name for a finish of its own. The Cell comes first, which the default environment keeps.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -229,6 +231,41 @@ export const studioWalls = {
         const boards = new LodgeWoodMaterial
         return wall(boards, boards)
       }
+    },
+  },
+  celadon: {
+    title: 'Celadon finger tile',
+    async load() {
+      const {default: CeladonWallMaterial} = await import('./walls/CeladonWallMaterial.ts')
+      return () => cladding(new CeladonWallMaterial)
+    },
+  },
+  'rammed-earth': {
+    title: 'Rammed earth',
+    async load() {
+      const {default: RammedEarthWallMaterial} = await import('./walls/RammedEarthWallMaterial.ts')
+      return () => cladding(new RammedEarthWallMaterial)
+    },
+  },
+  'patinated-copper': {
+    title: 'Patinated copper',
+    async load() {
+      const {default: PatinatedCopperWallMaterial} = await import('./walls/PatinatedCopperWallMaterial.ts')
+      return () => cladding(new PatinatedCopperWallMaterial)
+    },
+  },
+  'woven-rush': {
+    title: 'Woven rush',
+    async load() {
+      const {default: WovenRushWallMaterial} = await import('./walls/WovenRushWallMaterial.ts')
+      return () => cladding(new WovenRushWallMaterial)
+    },
+  },
+  'mulberry-paper': {
+    title: 'Mulberry paper',
+    async load() {
+      const {default: MulberryPaperWallMaterial} = await import('./walls/MulberryPaperWallMaterial.ts')
+      return () => cladding(new MulberryPaperWallMaterial)
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>

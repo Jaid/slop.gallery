@@ -69,3 +69,17 @@ await snap({
   }}})
 ])
 ```
+
+### Studio wall finishes
+
+The Studio has five wall finishes of its own. They’re in the nonzero seed pool. To choose one live, open `?room=studio&development`, pause and press **G** for World tuning, then choose **Studio → Finishes → Walls**. Seed 0 still starts with Cell damask. These finishes leave the ceiling and trim alone and are not used by the Gallery.
+
+| `studio.walls` | Finish |
+| --- | --- |
+| `celadon` | Salt-green finger tile with pooled glaze and fine crazing |
+| `rammed-earth` | Tamped ochre and red clay with compacted seams and angular grit |
+| `patinated-copper` | Folded copper sheets with matte verdigris and warm exposed metal |
+| `woven-rush` | Five-strand basket weave with flattened reeds and tucked crossings |
+| `mulberry-paper` | Dyed plum paper with lapped sheets and curved kozo fibers |
+
+For repeatable comparisons, open `?room=studio&seed=0&development` and call `set_world_tuning` with `{values: {studio: {walls: 'celadon'}}}`. Change just the ID to compare finishes under the same lighting.
