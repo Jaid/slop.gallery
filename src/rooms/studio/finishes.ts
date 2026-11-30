@@ -7,7 +7,7 @@ import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** what the finish is called in the Studio’s controls */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -234,7 +234,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The finishes of the Studio’s floor: the Gallery and Cell floors by room, followed by designs exclusive to the Studio. The default environment keeps the Cell’s, first in the list. Each resolves to what makes it for a floor plan.
  */
 export const studioFloors = {
   cell: {
@@ -341,6 +341,41 @@ export const studioFloors = {
         craterRadius: noCrater,
         style: moonfallSlate(moonfallTheme),
       }))
+    },
+  },
+  'chevron-oak': {
+    title: 'Smoked oak chevron',
+    async load() {
+      const {default: ChevronOakMaterial} = await import('./floors/ChevronOakMaterial.ts')
+      return ({center, reflections}: StudioFloorOptions) => floor(new ChevronOakMaterial(center, reflections))
+    },
+  },
+  'celadon-zellige': {
+    title: 'Celadon zellige',
+    async load() {
+      const {default: CeladonZelligeMaterial} = await import('./floors/CeladonZelligeMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new CeladonZelligeMaterial(northWest(options), options.reflections))
+    },
+  },
+  'cosmati-mosaic': {
+    title: 'Cosmati mosaic',
+    async load() {
+      const {default: CosmatiMosaicMaterial} = await import('./floors/CosmatiMosaicMaterial.ts')
+      return ({center, reflections}: StudioFloorOptions) => floor(new CosmatiMosaicMaterial(center, reflections))
+    },
+  },
+  'sisal-basketweave': {
+    title: 'Sisal basketweave',
+    async load() {
+      const {default: SisalBasketweaveMaterial} = await import('./floors/SisalBasketweaveMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new SisalBasketweaveMaterial(northWest(options)))
+    },
+  },
+  'steel-tread-plate': {
+    title: 'Blued steel tread plate',
+    async load() {
+      const {default: SteelTreadPlateMaterial} = await import('./floors/SteelTreadPlateMaterial.ts')
+      return (options: StudioFloorOptions) => floor(new SteelTreadPlateMaterial(northWest(options)))
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>

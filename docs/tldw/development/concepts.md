@@ -28,6 +28,20 @@ Another intended use is quickly testing new objects and materials on a large var
 
 Live customization is done by optionally picking a seed for the room’s base preset and then refining the scene with WebMCP tool calls
 
+### Studio-exclusive floors
+
+Open `?room=studio&development&world_tuning` and choose **Studio → Finishes → Floor**. The same IDs work in `set_world_tuning`, for example `{"values":{"studio":{"floor":"celadon-zellige"}}}`. Other Studio seeds can roll these floors; seed 0 still starts with the Cell’s varnished wood.
+
+| Floor ID | Finish |
+| --- | --- |
+| `chevron-oak` | Smoked oak with mitered boards, fine pores and occasional pin knots |
+| `celadon-zellige` | Green and teal glazed earthenware with chipped edges, pooled glaze and fine crazing |
+| `cosmati-mosaic` | Porphyry disks, stone compass roses and cut tesserae |
+| `sisal-basketweave` | Matte plant-fiber flooring with paired, twisted yarns |
+| `steel-tread-plate` | Staggered blued steel panels with raised grip bars and flush screws |
+
+The oak, zellige and Cosmati finishes support the Studio’s **Mirror** control in Heavy and Cinematic graphics. Sisal and blued steel take light without a room reflection. These five floors are not used in the Gallery.
+
 ### customized room
 
 The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits

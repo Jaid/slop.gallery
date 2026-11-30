@@ -193,4 +193,22 @@ for (const {id, needed} of sandboxRooms) {
     fail(`The Sandbox with the ${id} loads the ${other.id} with it.`)
   }
 }
+// Studio-exclusive floor shaders load only from the finishes registry, never with an unselected finish or another world.
+const studioFloorPrefix = 'src/rooms/studio/floors/'
+const studioFloorEntries = new Set(chunks.filter(chunk => chunk.facadeModule?.startsWith(studioFloorPrefix)).map(chunk => chunk.fileName))
+const studioFinishes = chunkHolding('src/rooms/studio/finishes.ts')
+if (studioFloorEntries.size === 0 || !studioFloorEntries.isSubsetOf(new Set(studioFinishes.dynamicImports))) {
+  fail('Studio-exclusive floors are missing independent loads from the Studio’s finishes.')
+}
+const studioFloorChunks = new Set(chunks.filter(chunk => chunk.modules.some(module => module.startsWith(studioFloorPrefix))).map(chunk => chunk.fileName))
+if (!studioFloorChunks.isDisjointFrom(initial)) {
+  fail('A Studio-exclusive floor loads with the page.')
+}
+for (const {fileName, imports, dynamicImports} of chunks) {
+  const staticLeak = imports.some(name => studioFloorEntries.has(name) || !studioFloorChunks.has(fileName) && studioFloorChunks.has(name))
+  const dynamicLeak = fileName !== studioFinishes.fileName && dynamicImports.some(name => studioFloorChunks.has(name))
+  if (staticLeak || dynamicLeak) {
+    fail(`${fileName} loads a Studio-exclusive floor outside the Studio’s finish selection.`)
+  }
+}
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)

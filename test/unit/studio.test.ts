@@ -478,7 +478,8 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
-test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only where reflections are on, but for the mirrorless concrete and slate', async () => {
+test('Studio finishes load their materials, create mirrors only for reflective floors when enabled and dispose of the floor material on release', async () => {
+  const matteFloors = new Set(['oculus', 'moonfall', 'sisal-basketweave', 'steel-tread-plate'])
   const walls = studio.walls.filter(wall => wall.room === room.id)
   for (const [id, wallFinish] of Object.entries(studioWalls)) {
     expect(wallFinish.title, id).toBeTruthy()
@@ -508,12 +509,15 @@ test('every finish of the Studio loads and makes the materials of each of its wa
         size: room.size,
       })
       expect(finish.material.isMaterial).toBe(true)
-      if (!reflections || id === 'oculus' || id === 'moonfall') {
+      if (!reflections || matteFloors.has(id)) {
         expect(finish.material.reflectionTarget ?? null, id).toBeNull()
       } else {
         expect(finish.material.reflectionTarget, id).toBeTruthy()
       }
+      let disposals = 0
+      finish.material.addEventListener('dispose', () => disposals++)
       finish.dispose()
+      expect(disposals, id).toBe(1)
     }
   }
 })
