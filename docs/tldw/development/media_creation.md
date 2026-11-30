@@ -338,6 +338,7 @@ await renderFusion({
   width: 1080,
   height: 1080,
   scale: 2, // renders at 2160×2160 and downsamples each frame, for smoother edges
-  emphasis: 'result' // ends looking straight at the result where it lands, which a quick low-resolution probe render finds first
+  emphasis: 'result', // ends looking straight at the result where it lands, which a quick low-resolution probe render finds first
+  fusion_transition: 'prism' // fixes the portal’s image motif instead of rolling one: vortex, prism, ripple or scan
 })
 ```

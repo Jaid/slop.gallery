@@ -23,6 +23,7 @@ import {readPortraitCount} from './gallery/defaultPortraits.ts'
 import {readShowFence} from './gallery/fenceDisplay.ts'
 import {readFlying} from './gallery/flyMode.ts'
 import {readDownload, readWebhook, readWebhookEndpoint} from './gallery/fusion/resultSharing.ts'
+import {readFusionTransition} from './gallery/fusion/transition.ts'
 import {readWeather} from './gallery/lighting.ts'
 import {readMoonfallHue} from './gallery/moonfall/hueParameter.ts'
 import {readPortraitSlotEditing, readShowPortraitSlots} from './gallery/portraitSlotStore.ts'
@@ -83,6 +84,7 @@ const readers: Record<string, Reader> = {
   fov: readFov,
   frame: readFrame,
   frozen_time: readFrozenTime,
+  fusion_transition: readFusionTransition,
   graphics: readGraphicsOverride,
   intro_narration: readIntroNarration,
   // A list, which compares by its ids, joined as the query gives them.
