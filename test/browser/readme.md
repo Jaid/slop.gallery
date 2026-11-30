@@ -146,6 +146,16 @@ BROWSER=/path/to/chromium bun run test:live:graphics-quality
 
 In the paused Cell, the menu selection survives closing and reopening the menu, but the shadow-casting moon does not appear until the page reloads in Heavy. The test also changes an explicit `?graphics` override, checks the resulting scene and verifies that the URL keeps its other parameters and fragment without overwriting the saved preset.
 
+## Studio wall finishes
+
+```sh
+BROWSER=/path/to/chromium bun run test:live:studio-walls
+```
+
+Switches all five Studio-only finishes with `set_world_tuning` on a seed-zero Studio in Fast and Heavy. It checks the four mounted wall meshes, captures each finish close up on WebGPU and verifies that the wall changes without reloading the page.
+
+To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/studio-walls.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
 ## Intro → frozen pause
 
 ```sh

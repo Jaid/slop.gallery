@@ -28,6 +28,20 @@ Another intended use is quickly testing new objects and materials on a large var
 
 Live customization is done by optionally picking a seed for the room’s base preset and then refining the scene with WebMCP tool calls
 
+### Studio wall finishes
+
+Open `?room=studio&seed=0&development`, press **G** to show World tuning, then pause and choose **Studio → Finishes → Walls**. The five Studio-only finishes use the existing live wall selector and can also roll on nonzero seeds. Seed zero still starts with Cell damask.
+
+| `studio.walls` | Finish |
+|---|---|
+| `ash-glaze` | Staggered oatmeal ceramic with rounded edges, amber glaze runs and hairline crazing |
+| `fluted-oak` | Smoked quarter-sawn oak with scooped flutes and pale ray flecks |
+| `rammed-clay` | Matte rosy earth with tamped strata and fine mineral grit |
+| `indigo-resist` | Indigo linen with an asanoha (hemp leaf) resist print |
+| `verdigris-copper` | Lapped copper sheets with peened rivets and green runoff stains |
+
+Each has a matching baseboard and leaves the ceiling plastered. For a scripted capture, pass `{values: {studio: {walls: 'ash-glaze'}}}` to `set_world_tuning`.
+
 ### customized room
 
 The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits

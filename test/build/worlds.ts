@@ -193,4 +193,18 @@ for (const {id, needed} of sandboxRooms) {
     fail(`The Sandbox with the ${id} loads the ${other.id} with it.`)
   }
 }
+// A Studio original ships in its own lazy chunk. Neither the Gallery nor the Studio’s initial scene needs any of their shader code.
+const studioCatalog = chunkHolding('src/rooms/studio/finishes.ts')
+const studioMaterials = chunks.filter(chunk => chunk.modules.some(module => module.startsWith('src/rooms/studio/materials/')))
+const early = new Set([...gallery, ...sandboxRooms.flatMap(room => [...room.needed]), ...roomChunks.values().flatMap(held => held.values().flatMap(closure))])
+for (const chunk of studioMaterials) {
+  if (early.has(chunk.fileName)) {
+    fail(`${chunk.name} loads without a Studio wall finish selecting it.`)
+  }
+  for (const module of chunk.modules) {
+    if (/^src\/rooms\/studio\/materials\/.*WallMaterial\.ts$/u.test(module) && (chunk.facadeModule !== module || !chunk.isDynamicEntry || !studioCatalog.dynamicImports.includes(chunk.fileName))) {
+      fail(`${module} does not have its own lazy chunk in the Studio finish catalog.`)
+    }
+  }
+}
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)

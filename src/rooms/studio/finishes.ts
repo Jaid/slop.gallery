@@ -2,12 +2,14 @@ import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {FloorSize} from '../base/Room.ts'
 import type {Material, Object3D} from 'three/webgpu'
 
+import {MeshStandardNodeMaterial} from 'three/webgpu'
+
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** the name shown in the Studio’s tuning panel */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -50,12 +52,17 @@ const releasing = <Finish extends object>(finish: Finish, ...made: ReadonlyArray
     }
   },
 })
-/** Walls all surfaced alike, over one baseboard, under a ceiling surfaced like them. */
-const wall = (surface: Material, trim?: Material): StudioWallFinish => releasing({
-  ceiling: surface,
+/** Walls all surfaced alike, over one baseboard, under a matching or plain plaster ceiling. */
+const wall = (surface: Material, trim?: Material, ceiling: Material | null = surface): StudioWallFinish => releasing({
+  ceiling: ceiling ?? undefined,
   surface: () => surface,
   trim: () => trim,
-}, surface, trim)
+}, surface, trim, ceiling ?? undefined)
+/** Upright wall finishes with a coordinating matte baseboard, leaving the ceiling plastered. */
+const clad = (surface: Material, trimColor: number) => wall(surface, new MeshStandardNodeMaterial({
+  color: trimColor,
+  roughness: 0.76,
+}), null)
 const floor = (material: StudioFloorFinish['material']): StudioFloorFinish => releasing({material}, material)
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
@@ -63,7 +70,7 @@ const noCrater = 1e4
 const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The finishes of the Studio’s walls, by room id for finishes borrowed from another room and by name for Studio originals. The Cell’s is first, which the default environment keeps.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -229,6 +236,41 @@ export const studioWalls = {
         const boards = new LodgeWoodMaterial
         return wall(boards, boards)
       }
+    },
+  },
+  'ash-glaze': {
+    title: 'Ash-glazed ceramic',
+    async load() {
+      const {default: AshGlazeWallMaterial} = await import('./materials/AshGlazeWallMaterial.ts')
+      return () => clad(new AshGlazeWallMaterial, 0x8D_7B_66)
+    },
+  },
+  'fluted-oak': {
+    title: 'Fluted oak',
+    async load() {
+      const {default: FlutedOakWallMaterial} = await import('./materials/FlutedOakWallMaterial.ts')
+      return () => clad(new FlutedOakWallMaterial, 0x56_40_33)
+    },
+  },
+  'rammed-clay': {
+    title: 'Rammed clay',
+    async load() {
+      const {default: RammedClayWallMaterial} = await import('./materials/RammedClayWallMaterial.ts')
+      return () => clad(new RammedClayWallMaterial, 0x94_78_63)
+    },
+  },
+  'indigo-resist': {
+    title: 'Indigo resist-dyed linen',
+    async load() {
+      const {default: IndigoResistWallMaterial} = await import('./materials/IndigoResistWallMaterial.ts')
+      return () => clad(new IndigoResistWallMaterial, 0x34_37_42)
+    },
+  },
+  'verdigris-copper': {
+    title: 'Verdigris copper',
+    async load() {
+      const {default: VerdigrisCopperWallMaterial} = await import('./materials/VerdigrisCopperWallMaterial.ts')
+      return () => clad(new VerdigrisCopperWallMaterial, 0x3E_53_50)
     },
   },
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>

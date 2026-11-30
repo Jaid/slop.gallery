@@ -733,8 +733,9 @@ test('the world tuning’s Studio switches the openings off for a plain ceiling,
   expect(geometry.getIndex()!.count).toBeGreaterThan(0)
   geometry.dispose()
 })
-test('the Studio’s ceiling is surfaced like the walls but for the finishes laid out along each wall, which keep the plaster', async () => {
-  const plastered = new Set(['salon', 'banquet'])
+const studioCladding = ['ash-glaze', 'fluted-oak', 'rammed-clay', 'indigo-resist', 'verdigris-copper'] as const
+test('wall-only finishes leave the Studio’s ceiling plastered; other finishes surface it like the walls', async () => {
+  const plastered = new Set<string>(['salon', 'banquet', ...studioCladding])
   for (const [id, finish] of Object.entries(studioWalls)) {
     const made = (await finish.load())({
       center: room.center,
@@ -747,6 +748,46 @@ test('the Studio’s ceiling is surfaced like the walls but for the finishes lai
       expect(made.ceiling, id).toBe(made.surface(studio.walls[0]))
     }
     made.dispose()
+  }
+})
+test('Studio claddings are live tuning options and each owns one surface and one baseboard material for the room', async () => {
+  const tuning = new WorldTuning([new StudioTuningModule(studioDesign(0, ''))])
+  const control = tuning.describe()[0].controls.find(({key}) => key === 'walls')!
+  expect(control).toMatchObject({
+    value: 'cell',
+    rebuilds: true,
+  })
+  expect(control.reloads).toBeUndefined()
+  const {walls} = studio
+  for (const id of studioCladding) {
+    expect(control.options).toContainEqual({
+      value: id,
+      label: studioWalls[id].title,
+    })
+    expect(tuning.set({studio: {walls: id}})).toMatchObject([{
+      module: 'studio',
+      key: 'walls',
+      to: id,
+    }])
+    const make = await studioWalls[id].load()
+    const finish = make()
+    const surface = finish.surface(walls[0])
+    const trim = finish.trim(walls[0])!
+    expect(surface.name).toBe(id)
+    expect(trim).not.toBe(surface)
+    for (const wall of walls) {
+      expect(finish.surface(wall)).toBe(surface)
+      expect(finish.trim(wall)).toBe(trim)
+    }
+    const next = make()
+    expect(next.surface(walls[0])).not.toBe(surface)
+    expect(next.trim(walls[0])).not.toBe(trim)
+    const disposed: Array<string> = []
+    surface.addEventListener('dispose', () => disposed.push('surface'))
+    trim.addEventListener('dispose', () => disposed.push('trim'))
+    finish.dispose()
+    expect(disposed.toSorted()).toEqual(['surface', 'trim'])
+    next.dispose()
   }
 })
 test('the world tuning tells and takes the Studio’s colors as their OkHSL hue, saturation and lightness, any left out at 0°, 100% and 50%, which the panel’s Copy button copies too', () => {
