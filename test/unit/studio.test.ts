@@ -543,7 +543,7 @@ test('the Studio’s design holds every value its seed rolls, its primary lamp p
     floor: 'cell',
     mirrorBlur: 10,
     mirrorLoss: 0,
-    frame: 'louis',
+    frame: 'classic',
   })
   for (const seed of [0, 1, 5, 12, 43, 70]) {
     const design = studioDesign(seed, '')
