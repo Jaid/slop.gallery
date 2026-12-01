@@ -1,7 +1,6 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
 import type FloorHollow from '#src/lib/gallery/passages/FloorHollow.ts'
 import type Passage from '#src/lib/gallery/passages/Passage.ts'
-import type {PassageCutout} from '#src/lib/gallery/passages/Passage.ts'
 import type PassageTransition from '#src/lib/gallery/passages/PassageTransition.ts'
 import type {PendantMount} from '#src/lib/gallery/pendants/CeilingProbe.ts'
 import type {Material} from 'three/webgpu'
@@ -17,16 +16,26 @@ import PendantLamps from '#component/PendantLamps'
 import TimberFrame from '#component/TimberFrame'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
+import {floorThickness} from '#src/lib/gallery/floors.ts'
 import TimberGeometry from '#src/lib/gallery/passages/TimberGeometry.ts'
 import VaultGeometry from '#src/lib/gallery/passages/VaultGeometry.ts'
 import {passageLantern, passageLanternGlow} from '#src/lib/gallery/pendants/passageLantern.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 const {curveDetail} = graphicsProfile
-/** how thick the slabs under a passage’s floor and over its ceiling are */
-const slabDepth = 0.24
+/** The load-bearing slabs of a level passage, independently of its finish and of any decorative ceiling below the crown. */
+export function PassageSlabColliders({passage, floors = passage.floors}: {
+  floors?: ReadonlyArray<FloorPolygon>
+  passage: Passage
+}) {
+  const crown = passage.floorY + passage.height
+  return <>
+    {floors.flatMap(floor => slabHulls(floor, passage.floorY - floorThickness, passage.floorY)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
+    {passage.floors.flatMap(floor => slabHulls(floor, crown, crown + floorThickness)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
+  </>
+}
 const unlit: ReadonlyArray<PendantMount> = []
-export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, ribCutouts, hollow, transition}: {
+export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, hollow, transition}: {
   /** a hollow its paving has sunk into */
   hollow?: FloorHollow
   material: Material
@@ -37,12 +46,11 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   paving?: ReadonlyArray<FloorPolygon>
   /** what the paving is laid with instead of the passage’s material */
   pavingMaterial?: Material
-  ribCutouts?: ReadonlyArray<PassageCutout>
   timber?: Material
   /** a stone passage’s timber end, rendered separately; the paving and vault ribs stop where it begins */
   transition?: PassageTransition
 }) {
-  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, ribCutouts) : new VaultGeometry(passage, transition?.length)), [passage, ribCutouts, timber, transition]))
+  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage) : new VaultGeometry(passage, transition?.length)), [passage, timber, transition]))
   // Collision and lantern placement use the base geometry even when the visible vault is finer.
   const vault = useDisposable(useMemo(() => (!timber && curveDetail > 1 ? new VaultGeometry(passage, transition?.length, curveDetail) : undefined), [passage, timber, transition])) ?? geometry
   const floors = hollow ? passage.floors.flatMap(floor => hollow.cut(floor)) : passage.floors
@@ -54,10 +62,9 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   const crown = passage.floorY + passage.height
   return <group name={passage.name}>
     <RigidBody colliders={false} type='fixed'>
-      {floors.flatMap(floor => slabHulls(floor, passage.floorY - slabDepth, passage.floorY)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
-      {passage.floors.flatMap(floor => slabHulls(floor, crown, crown + slabDepth)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
-      {ceilings.map((ceiling, i) => <FloorSlab key={i} bottom={crown} depth={slabDepth} material={material} polygon={ceiling} />)}
-      {paving.map((floor, i) => <FloorSlab key={i} bottom={passage.floorY - slabDepth} depth={slabDepth} material={pavingMaterial} polygon={floor} />)}
+      <PassageSlabColliders floors={floors} passage={passage} />
+      {ceilings.map((ceiling, i) => <FloorSlab key={i} bottom={crown} depth={floorThickness} material={material} polygon={ceiling} />)}
+      {paving.map((floor, i) => <FloorSlab key={i} bottom={passage.floorY - floorThickness} depth={floorThickness} material={pavingMaterial} polygon={floor} />)}
       <Branch if={hollow}><SunkenPaving hollow={hollow!} material={material} /></Branch>
       <Branch not={timber}>{collision.map((args, i) => <TrimeshCollider key={i} args={args} />)}</Branch>
       <Branch if={timber}><TimberFrame geometry={geometry} lining={material} material={timber!} /></Branch>

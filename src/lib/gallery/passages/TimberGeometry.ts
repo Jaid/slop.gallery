@@ -13,22 +13,6 @@ export type {TimberSpan} from './timberLayout.ts'
 
 /** thickness of the boards closing the void behind the knees where a lining ends inside a passage */
 const spandrelDepth = 0.04
-export function timberProfile(radius: number, height: number, inset: number) {
-  const r = radius - inset
-  const h = height - inset
-  return [
-    new Vector2(-r, -0.25),
-    new Vector2(-r, h - 1.45),
-    new Vector2(-r * 0.78, h - 0.72),
-    new Vector2(-r * 0.36, h - 0.18),
-    new Vector2(-r * 0.2, h),
-    new Vector2(r * 0.2, h),
-    new Vector2(r * 0.36, h - 0.18),
-    new Vector2(r * 0.78, h - 0.72),
-    new Vector2(r, h - 1.45),
-    new Vector2(r, -0.25),
-  ]
-}
 /** Extrudes the band between two matching polylines, with wood grain following each segment. */
 export function timberRing(inside: Array<Vector2>, outside: Array<Vector2>, depth: number, distance: number, transform: Matrix4) {
   const parts: Array<BufferGeometry> = []
@@ -72,6 +56,22 @@ export function timberSpandrels(outside: ReadonlyArray<Vector2>, depth: number, 
     return geometry.translate(0, 0, distance).applyMatrix4(transform)
   })
 }
+function timberProfile(radius: number, height: number, inset: number) {
+  const r = radius - inset
+  const h = height - inset
+  return [
+    new Vector2(-r, -0.25),
+    new Vector2(-r, h - 1.45),
+    new Vector2(-r * 0.78, h - 0.72),
+    new Vector2(-r * 0.36, h - 0.18),
+    new Vector2(-r * 0.2, h),
+    new Vector2(r * 0.2, h),
+    new Vector2(r * 0.36, h - 0.18),
+    new Vector2(r * 0.78, h - 0.72),
+    new Vector2(r, h - 1.45),
+    new Vector2(r, -0.25),
+  ]
+}
 /** Cut both the lining and projecting ribs, sharing the resulting surface with collision. */
 function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutout>) {
   if (!cutouts.length || !geometry.hasAttribute('position')) {
@@ -112,8 +112,8 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
 
 /** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. */
 export default class TimberGeometry {
-  static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts, ribCutouts)
+  static passage(passage: Passage) {
+    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts)
   }
   /**
    * The lining over a stair flight, as high over its grade as its headroom: from its top, where it tucks into a room’s wall, to its bottom, or with `open` from one open elbow of a passage to another, its corners boarded up at both ends.
@@ -135,8 +135,8 @@ export default class TimberGeometry {
 
   readonly shell: BufferGeometry
 
-  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = [], ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    if ([...cutouts, ...ribCutouts].some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
+  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = []) {
+    if (cutouts.some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
       throw new RangeError('Timber cutouts need finite centers and positive dimensions.')
     }
     const sections = spans.map(({start, end, width, height, entryProjection = 0, from = 0, to = Math.hypot(end[0] - start[0], end[2] - start[2]), spandrels = false}) => {
@@ -194,7 +194,7 @@ export default class TimberGeometry {
     }
     this.shell = cutTimber(shells.length ? mergeParts(shells) : new BufferGeometry, cutouts)
     try {
-      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, [...cutouts, ...ribCutouts])
+      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, cutouts)
     } catch (error) {
       this.shell.dispose()
       throw error

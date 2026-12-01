@@ -82,6 +82,10 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
       room: 'moonfall',
     },
     {
+      mode: 'room',
+      room: 'corridor',
+    },
+    {
       mode: 'neighbors',
       room: 'lodge',
     },

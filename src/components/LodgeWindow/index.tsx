@@ -26,10 +26,17 @@ export function LodgeTunnelWindow({glass, material}: {
 }) {
   const geometry = useDisposable(useMemo(() => new LodgeWindowGeometry, []))
   const brass = useBrass()
-  const collision = useMemo(() => [geometry.lining, geometry.glass, geometry.frame].map(colliderGeometry), [geometry])
+  const enamel = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial({
+    color: '#385a55',
+    roughness: 0.43,
+    metalness: 0.26,
+    envMapIntensity: 0.46,
+  })), []))
+  const collision = useMemo(() => [geometry.lining, geometry.casing, geometry.glass, geometry.frame].map(colliderGeometry), [geometry])
   return <RigidBody colliders={false} name='lodge-tunnel-window' type='fixed'>
     {collision.map((args, i) => <MeshSurfaceCollider key={i} args={args} />)}
     <mesh castShadow geometry={geometry.lining} material={material} name='lodge-window-reveal' receiveShadow />
+    <mesh castShadow geometry={geometry.casing} material={enamel} name='corridor-window-casing' receiveShadow />
     <mesh geometry={geometry.glass} material={glass} name='lodge-window-tunnel-glass' />
     <mesh castShadow geometry={geometry.frame} material={brass} name='lodge-window-glazing-stop' receiveShadow />
   </RigidBody>

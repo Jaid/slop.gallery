@@ -4,6 +4,8 @@ import type lobbyFences from '#src/rooms/lobby/fences.ts'
 import type moonfallFences from '#src/rooms/moonfall/fences.ts'
 import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 
+import {corridorBays} from '#src/lib/gallery/corridorHall.ts'
+
 /** the gallery’s horizontal mirror planes: the ground floor, the Lodge’s planks and Moonfall’s ceiling */
 export type ReflectionGroup = 'ground' | 'lodge' | 'moonfall'
 /** the ids of other rooms’ objects by the room they belong to: per room, the id or ids within it */
@@ -111,10 +113,11 @@ const activations = {
         'chandelier_middle',
         'chandelier_south',
       ],
-      // From the landing’s boards and through the vestibule’s arch: the lantern at the top of the flight, and down it the one at its foot.
+      // From the vestibule’s arch: the pendant at the top of the flight and light from the last bay below it.
       corridor: [
         'lantern_landing',
-        'lantern_south',
+        'lantern_turn_south',
+        corridorBays.at(-1)!.id,
       ],
     },
   },
@@ -208,11 +211,8 @@ const activations = {
     rooms: ['bastion', 'corridor', 'oculus'],
     reflectionGroup: 'lodge',
     visibleLamps: {
-      corridor: [
-        'lantern_north',
-        'lantern_middle',
-        'lantern_south',
-      ],
+      // The Lodge looks onto the window bay and the north end of the hall.
+      corridor: ['lantern_turn_north', ...corridorBays.slice(0, 2).map(bay => bay.id)],
       bastion: 'lantern_north',
     },
   },

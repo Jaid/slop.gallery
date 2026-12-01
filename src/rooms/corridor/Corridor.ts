@@ -1,10 +1,11 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
+import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {GroundSurface, RoomSpawn} from '../base/Room.ts'
 
 import {Geofence} from 'geofency'
 
-import corridor, {corridorBayPaving, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs} from '#src/lib/gallery/corridor.ts'
-import {floorChunks} from '#src/lib/gallery/floorPolygons.ts'
+import corridor, {corridorBayPaving, corridorHallFloor, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs} from '#src/lib/gallery/corridor.ts'
+import {floorChunks, insidePolygon} from '#src/lib/gallery/floorPolygons.ts'
 
 import Room from '../base/Room.ts'
 import chunkBoxes from '../lib/chunkBoxes.ts'
@@ -30,7 +31,7 @@ const head = chunkBoxes(floorChunks([corridorStairs.headOutline()], corridorLand
 /** Laid out around the middle of its long hall, at the height of its floor. */
 export default class Corridor extends Room {
   override readonly air = [...bay, ...hall, ...flight, ...head]
-  override readonly description = 'Timber, turns and the long way back to Sienna.'
+  override readonly description = 'Opal light over the Meridian, a tiled passage between the Lodge and Sienna.'
   // One span covers the long hall and both elbows. Keep the tighter footprints beside the Lodge and at the flight to Sienna.
   override readonly fence = new Geofence([footprint(hall), ...[...bay, ...flight, ...head].map(box => footprint([box]))])
   override readonly height = corridor.height
@@ -63,8 +64,8 @@ export default class Corridor extends Room {
     })
   }
 
-  /** The boards sound hollow. */
-  override groundSurface(): GroundSurface {
-    return 'hollow'
+  /** Terrazzo under the straight run; boards on the elbows and staircase. */
+  override groundSurface([x, , z]: Vec3): GroundSurface {
+    return insidePolygon(corridorHallFloor, x + origin[0], z + origin[2]) ? 'stone' : 'hollow'
   }
 }

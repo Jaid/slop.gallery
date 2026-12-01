@@ -4,9 +4,9 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {bastionApproach, bastionTransition} from '../../src/lib/gallery/bastion.ts'
-import {corridorEndZ, corridorPassage, lodgeThresholdSaddle} from '../../src/lib/gallery/corridor.ts'
+import {corridorEndZ, corridorPassage, corridorTurnTimberSpans, lodgeThresholdSaddle} from '../../src/lib/gallery/corridor.ts'
 import {polygonArea, polygonBounds} from '../../src/lib/gallery/floorPolygons.ts'
-import lodge, {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import lodge from '../../src/lib/gallery/lodge.ts'
 import Passage from '../../src/lib/gallery/passages/Passage.ts'
 import PassageTransition, {transitionFrameDepth} from '../../src/lib/gallery/passages/PassageTransition.ts'
 import SaddleGeometry from '../../src/lib/gallery/passages/SaddleGeometry.ts'
@@ -140,7 +140,7 @@ describe('the Bastion’s timber transition into the Lodge', () => {
     expect(width).toBe(corridorPassage.width)
     expect(Math.abs(corridorEndZ - z)).toBeLessThan(depth / 2 - 0.05)
     const saddle = SaddleGeometry.across(lodgeThresholdSaddle, corridorPassage.floorY)
-    const corridorTimber = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+    const corridorTimber = new TimberGeometry(corridorTurnTimberSpans)
     try {
       expect(floorAt(x, z, new Mesh(saddle, material))).toBeCloseTo(corridorPassage.floorY + 0.03, 5)
       const doorwayRibs = new Mesh(corridorTimber.ribs, material)

@@ -1,14 +1,18 @@
 import type {BufferGeometry} from 'three/webgpu'
 
-import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
+import {BoxGeometry, ExtrudeGeometry, Path, Shape, Vector2} from 'three/webgpu'
 
-import {mergeParts} from '../geometry.ts'
-import {corridorPassage} from './corridor.ts'
-import lodge, {lodgeWindow} from './lodge.ts'
-import {timberProfile} from './passages/TimberGeometry.ts'
+import {clippedRectangle, mergeParts} from '../geometry.ts'
+import {corridorHall} from './corridorHall.ts'
+import {lodgeWindow} from './lodge.ts'
 
-/** A wood-lined through-wall recess with its only pane at the tunnel end. */
+function box(width: number, height: number, depth: number, x: number, y: number, z: number) {
+  const geometry = new BoxGeometry(width, height, depth)
+  return geometry.translate(x, y, z)
+}
+/** A wood-lined recess with its only pane at the Corridor end, where a brass collar meets the faience. */
 export default class LodgeWindowGeometry {
+  readonly casing: BufferGeometry
   readonly frame: BufferGeometry
   readonly glass: BoxGeometry
   readonly lining: BufferGeometry
@@ -17,62 +21,44 @@ export default class LodgeWindowGeometry {
     const {roomX, tunnelX, z, bottom, top, width, lining, glassThickness} = lodgeWindow
     const height = top - bottom
     const y = (bottom + top) / 2
-    // Follow the existing plank backing, including its sloped roof: no projecting box.
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0)
-      .filter(point => point.x > 0)
-      .map(point => point.set(point.x + lodge.approachX, point.y + lodge.floorY))
-      .toSorted((a, b) => a.y - b.y)
-    const edgeX = (level: number) => {
-      const upper = profile.findIndex(point => point.y >= level)
-      if (upper <= 0) {
-        return (upper === -1 ? profile.at(-1)! : profile[0]).x
-      }
-      const a = profile[upper - 1]
-      const b = profile[upper]
-      return a.x + (b.x - a.x) * (level - a.y) / (b.y - a.y)
+    const faceX = corridorHall.x + corridorHall.clearHalfWidth
+    // Four flush panels meet the flat wall face without clipping the opening or the coffer above it.
+    const frame = (from: number, to: number, border: number) => {
+      const x = (from + to) / 2
+      return [
+        ...[-1, 1].map(side => box(to - from, border, width + border * 2, x, y + side * (height + border) / 2, z)),
+        ...[-1, 1].map(side => box(to - from, height, border, x, y, z + side * (width + border) / 2)),
+      ]
     }
-    const panel = (from: number, to: number, startZ: number, depth: number) => {
-      const shape = new Shape
-      shape.moveTo(roomX, from)
-      shape.lineTo(roomX, to)
-      shape.lineTo(edgeX(to), to)
-      for (const point of profile.toReversed()) {
-        if (point.y > from && point.y < to) {
-          shape.lineTo(point.x, point.y)
-        }
-      }
-      shape.lineTo(edgeX(from), from)
-      shape.closePath()
-      const liningPanel = new ExtrudeGeometry(shape, {
+    const mouth = (outer: ReadonlyArray<Vector2>, inner: ReadonlyArray<Vector2>, back: number, depth: number) => {
+      const shape = new Shape([...outer])
+      shape.holes.push(new Path([...inner]))
+      const collar = new ExtrudeGeometry(shape, {
         depth,
         bevelEnabled: false,
       })
-      return liningPanel.translate(0, 0, startZ)
+      return collar.rotateY(-Math.PI / 2).translate(back, y, z)
     }
-    this.lining = mergeParts([
-      panel(bottom - lining, bottom, z - width / 2 - lining, width + lining * 2),
-      panel(top, top + lining, z - width / 2 - lining, width + lining * 2),
-      panel(bottom, top, z - width / 2 - lining, lining),
-      panel(bottom, top, z + width / 2, lining),
-    ])
-    const pane = new BoxGeometry(glassThickness, height, width)
-    this.glass = pane.translate(tunnelX + glassThickness / 2, y, z)
-    // A narrow brass stop makes the recessed pane legible without a second room-side sheet.
+    const splice = faceX + 0.38
+    this.lining = mergeParts(frame(splice, roomX, lining))
+    // The enamel folds back into the recess before giving way to the Lodge’s wood.
+    const surround = mouth(clippedRectangle(width + 0.308, height + 0.308, 0.088), [new Vector2(-width / 2, -height / 2), new Vector2(width / 2, -height / 2), new Vector2(width / 2, height / 2), new Vector2(-width / 2, height / 2)], faceX, 0.04)
+    this.casing = mergeParts([surround, ...frame(faceX, splice, lining)])
+    this.glass = box(glassThickness, height, width, tunnelX + glassThickness / 2, y, z)
+    // The pane remains in its old plane. The narrow stop lies behind it; the outer collar holds the reveal to the new wall finish.
     const stop = 0.035
     this.frame = mergeParts([
-      ...[bottom + stop / 2, top - stop / 2].map(level => {
-        const horizontalStop = new BoxGeometry(0.025, stop, width)
-        return horizontalStop.translate(tunnelX + glassThickness + 0.0125, level, z)
-      }),
-      ...[-1, 1].map(side => {
-        const verticalStop = new BoxGeometry(0.025, height - stop * 2, stop)
-        return verticalStop.translate(tunnelX + glassThickness + 0.0125, y, z + side * (width - stop) / 2)
-      }),
+      ...[-1, 1].flatMap(side => [
+        box(0.026, stop, width, tunnelX + glassThickness + 0.013, y + side * (height - stop) / 2, z),
+        box(0.026, height - 2 * stop, stop, tunnelX + glassThickness + 0.013, y, z + side * (width - stop) / 2),
+      ]),
+      mouth(clippedRectangle(width + 0.26, height + 0.26, 0.073), clippedRectangle(width + 0.224, height + 0.224, 0.063), faceX - 0.038, 0.016),
     ])
   }
 
   dispose() {
     this.lining.dispose()
+    this.casing.dispose()
     this.glass.dispose()
     this.frame.dispose()
   }

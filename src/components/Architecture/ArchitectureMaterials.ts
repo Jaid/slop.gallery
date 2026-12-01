@@ -2,12 +2,14 @@ import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
 import {antechamberLanding} from '#src/lib/gallery/antechamber.ts'
+import {corridorHallWallIds} from '#src/lib/gallery/corridor.ts'
 import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
 import ClawdsWallpaperMaterial from '#src/lib/materials/ClawdsWallpaperMaterial.ts'
+import CorridorWallMaterial from '#src/lib/materials/corridor/CorridorWallMaterial.ts'
 import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
@@ -50,7 +52,12 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('clawds', () => new ClawdsWallpaperMaterial({floorY: antechamberLanding.floorY}))
   }
 
-  /** the board lining of the corridor and its stairs, which see nothing but their own lanterns */
+  /** Faience and plaster along the straight hall; other walls still belong to the timber stairs and turns. */
+  get corridorWall(): NodeMaterial {
+    return this.once('corridorWall', () => new CorridorWallMaterial)
+  }
+
+  /** The board lining of the Corridor’s timber turns and stairs. */
   get corridorWood(): NodeMaterial {
     return this.once('corridorWood', () => lightIndoors(new LodgeWoodMaterial))
   }
@@ -138,6 +145,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** What the wall’s face is surfaced with, or undefined for the plain plaster of the shared wall surfaces. */
   surface(wall: Wall): Material | undefined {
     switch (wall.room) {
+      case 'corridor': {
+        return corridorHallWallIds.includes(wall.id) ? this.corridorWall : this.corridorWood
+      }
       case 'lodge': {
         return this.lodge.logWall
       }
@@ -183,9 +193,6 @@ export default class ArchitectureMaterials extends MadeOnDemand {
       }
       case 'lodge': {
         return this.lodge.timber
-      }
-      case 'corridor': {
-        return this.corridorWood
       }
       case 'lobby': {
         return this.lobbyTrim

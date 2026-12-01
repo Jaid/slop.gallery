@@ -103,7 +103,7 @@ export default function GalleryLighting() {
       light.shadow.needsUpdate = true
     }
   }, [shadow])
-  // Lamps glow by the preset’s gain, and the optional ones not at all with only the essential lamps, or every one with none. Their shadows fall as dark as the world tuning says. The corridor’s lanterns already light a space of their own, without any of the daylight’s fill, and daylight is no lamp.
+  // Lamps glow by the preset’s gain, and the optional ones not at all with only the essential lamps, or every one with none. Their shadows fall as dark as the world tuning says. The Corridor has its own lamps, without any of the sun’s light, and daylight is no lamp.
   const {lamps, lampSet = 'all', lampShadows = 1} = preset
   useLayoutEffect(() => {
     const isLamp = (light: Light) => {

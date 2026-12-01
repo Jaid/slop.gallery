@@ -1,9 +1,18 @@
 import type {BufferGeometry} from 'three/webgpu'
 
+import {Vector2} from 'three/webgpu'
+
 export {mergeParts} from 'knot-materials/mergeParts.ts'
 
 /** a point in a plane */
 type Point = readonly [x: number, y: number]
+
+/** An octagonal profile cut from a centered rectangle, with `corner` along each adjoining edge. */
+export function clippedRectangle(width: number, height: number, corner: number) {
+  const w = width / 2
+  const h = height / 2
+  return [new Vector2(-w, -h + corner), new Vector2(-w + corner, -h), new Vector2(w - corner, -h), new Vector2(w, -h + corner), new Vector2(w, h - corner), new Vector2(w - corner, h), new Vector2(-w + corner, h), new Vector2(-w, h - corner)]
+}
 
 /** Model triangles, counted once per mesh – not multiplied by shadows or material sides. */
 export function triangleCount(geometry: BufferGeometry | null) {

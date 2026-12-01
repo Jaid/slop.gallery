@@ -10,14 +10,15 @@ import {defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensio
 import {bastionMouth, lodgeSpurWidth, lodgeSpurX} from '../../src/lib/gallery/bastion.ts'
 import {lodgeSpur} from '../../src/lib/gallery/bastionNetwork.ts'
 import miterCorners from '../../src/lib/gallery/cornerMiters.ts'
-import corridor, {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/corridor/CorridorHallGeometry.ts'
+import {corridorHall} from '../../src/lib/gallery/corridorHall.ts'
 import {insidePolygon, polygonArea} from '../../src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeEastWindow} from '../../src/lib/gallery/lodge.ts'
 import LodgeEastWindowGeometry from '../../src/lib/gallery/LodgeEastWindowGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
 import Passage from '../../src/lib/gallery/passages/Passage.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import VaultGeometry from '../../src/lib/gallery/passages/VaultGeometry.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
@@ -220,7 +221,7 @@ describe('passage elbows', () => {
       }
     })
   }
-  test('timber passages roof only their elbows with slabs, below which the linings stop', () => {
+  test('passage elbows fill the turns without sharing the vault’s volume', () => {
     // Round the Lodge’s bay, the corridor turns by a right angle and twice by 45°, then by 45° onto the diagonal flight; the landing turns by 45° off it into the vestibule.
     for (const [passage, turns] of [[corridorPassage, [Math.PI / 2, Math.PI / 4, Math.PI / 4, Math.PI / 4]], [corridorLanding, [Math.PI / 4]]] as const) {
       expect(passage.junctions).toHaveLength(turns.length)
@@ -233,14 +234,15 @@ describe('passage elbows', () => {
         expect(passage.spans[i + 1].from).toBeCloseTo(passage.width / 2 * Math.tan(turns[i] / 2), 9)
       }
     }
-    const geometry = TimberGeometry.passage(corridorPassage)
+    const geometry = new CorridorHallGeometry
     disposables.push(geometry)
-    // Along a span, the lining’s crown is the ceiling, in the plane a slab’s underside would occupy.
-    const mesh = new Mesh(geometry.shell, material)
-    const [x, z] = corridor.center
-    const upward = new Raycaster(new Vector3(x, corridorPassage.floorY + 1, z), new Vector3(0, 1, 0))
-    const hit = upward.intersectObject(mesh)[0]
-    expect(hit.point.y).toBeCloseTo(corridorPassage.floorY + corridorPassage.height, 5)
+    // The hall’s shell meets the elbows in plan, below their slabs and without sharing their horizontal faces.
+    geometry.vault.computeBoundingBox()
+    expect(geometry.vault.boundingBox!.min.z).toBeCloseTo(corridorHall.north, 5)
+    expect(geometry.vault.boundingBox!.max.z).toBeCloseTo(corridorHall.south, 5)
+    const mesh = new Mesh(geometry.vault, material)
+    const upward = new Raycaster(new Vector3(corridorHall.x, corridorHall.floorY + 1, corridorHall.meridian), new Vector3(0, 1, 0))
+    expect(upward.intersectObject(mesh)[0].point.y).toBeCloseTo(corridorHall.floorY + corridorHall.crown, 5)
     // Straight passages have no elbows.
     const straight = new Passage('straight', 'lodge', [[0, 0], [0, 6]], 0)
     expect(straight.junctions).toEqual([])
