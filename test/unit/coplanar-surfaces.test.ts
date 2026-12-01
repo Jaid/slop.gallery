@@ -10,16 +10,16 @@ import {defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensio
 import {bastionMouth, lodgeSpurWidth, lodgeSpurX} from '../../src/lib/gallery/bastion.ts'
 import {lodgeSpur} from '../../src/lib/gallery/bastionNetwork.ts'
 import miterCorners from '../../src/lib/gallery/cornerMiters.ts'
-import corridor, {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import corridor, {corridorArcade, corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
 import {insidePolygon, polygonArea} from '../../src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeEastWindow} from '../../src/lib/gallery/lodge.ts'
 import LodgeEastWindowGeometry from '../../src/lib/gallery/LodgeEastWindowGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
 import Passage from '../../src/lib/gallery/passages/Passage.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import VaultGeometry from '../../src/lib/gallery/passages/VaultGeometry.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
+import ArcadeGeometry from '../../src/rooms/corridor/arcade/ArcadeGeometry.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import walls from './fixtures/gallery.ts'
 
@@ -233,14 +233,14 @@ describe('passage elbows', () => {
         expect(passage.spans[i + 1].from).toBeCloseTo(passage.width / 2 * Math.tan(turns[i] / 2), 9)
       }
     }
-    const geometry = TimberGeometry.passage(corridorPassage)
+    const geometry = new ArcadeGeometry
     disposables.push(geometry)
-    // Along a span, the lining’s crown is the ceiling, in the plane a slab’s underside would occupy.
-    const mesh = new Mesh(geometry.shell, material)
+    // The cross vault closes the long span below the collision slab; only the elbows show a flat timber ceiling.
+    const mesh = new Mesh(geometry.parts.vault, material)
     const [x, z] = corridor.center
     const upward = new Raycaster(new Vector3(x, corridorPassage.floorY + 1, z), new Vector3(0, 1, 0))
     const hit = upward.intersectObject(mesh)[0]
-    expect(hit.point.y).toBeCloseTo(corridorPassage.floorY + corridorPassage.height, 5)
+    expect(hit.point.y).toBeCloseTo(corridorArcade.crown, 5)
     // Straight passages have no elbows.
     const straight = new Passage('straight', 'lodge', [[0, 0], [0, 6]], 0)
     expect(straight.junctions).toEqual([])

@@ -1,8 +1,8 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
 import type FloorHollow from '#src/lib/gallery/passages/FloorHollow.ts'
 import type Passage from '#src/lib/gallery/passages/Passage.ts'
-import type {PassageCutout} from '#src/lib/gallery/passages/Passage.ts'
 import type PassageTransition from '#src/lib/gallery/passages/PassageTransition.ts'
+import type {TimberSpan} from '#src/lib/gallery/passages/timberLayout.ts'
 import type {PendantMount} from '#src/lib/gallery/pendants/CeilingProbe.ts'
 import type {Material} from 'three/webgpu'
 
@@ -16,6 +16,7 @@ import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import PendantLamps from '#component/PendantLamps'
 import TimberFrame from '#component/TimberFrame'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
+import {passageSlabDepth} from '#src/lib/gallery/architectureDimensions.ts'
 import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import TimberGeometry from '#src/lib/gallery/passages/TimberGeometry.ts'
 import VaultGeometry from '#src/lib/gallery/passages/VaultGeometry.ts'
@@ -23,10 +24,8 @@ import {passageLantern, passageLanternGlow} from '#src/lib/gallery/pendants/pass
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 const {curveDetail} = graphicsProfile
-/** how thick the slabs under a passage’s floor and over its ceiling are */
-const slabDepth = 0.24
 const unlit: ReadonlyArray<PendantMount> = []
-export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, ribCutouts, hollow, transition}: {
+export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, timberSpans, hollow, transition}: {
   /** a hollow its paving has sunk into */
   hollow?: FloorHollow
   material: Material
@@ -37,12 +36,18 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   paving?: ReadonlyArray<FloorPolygon>
   /** what the paving is laid with instead of the passage’s material */
   pavingMaterial?: Material
-  ribCutouts?: ReadonlyArray<PassageCutout>
   timber?: Material
+  /** The timber-lined spans, when another structure covers the rest. */
+  timberSpans?: ReadonlyArray<TimberSpan>
   /** a stone passage’s timber end, rendered separately; the paving and vault ribs stop where it begins */
   transition?: PassageTransition
 }) {
-  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, ribCutouts) : new VaultGeometry(passage, transition?.length)), [passage, ribCutouts, timber, transition]))
+  const geometry = useDisposable(useMemo(() => {
+    if (!timber) {
+      return new VaultGeometry(passage, transition?.length)
+    }
+    return timberSpans ? new TimberGeometry(timberSpans) : TimberGeometry.passage(passage)
+  }, [passage, timberSpans, timber, transition]))
   // Collision and lantern placement use the base geometry even when the visible vault is finer.
   const vault = useDisposable(useMemo(() => (!timber && curveDetail > 1 ? new VaultGeometry(passage, transition?.length, curveDetail) : undefined), [passage, timber, transition])) ?? geometry
   const floors = hollow ? passage.floors.flatMap(floor => hollow.cut(floor)) : passage.floors
@@ -54,10 +59,10 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   const crown = passage.floorY + passage.height
   return <group name={passage.name}>
     <RigidBody colliders={false} type='fixed'>
-      {floors.flatMap(floor => slabHulls(floor, passage.floorY - slabDepth, passage.floorY)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
-      {passage.floors.flatMap(floor => slabHulls(floor, crown, crown + slabDepth)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
-      {ceilings.map((ceiling, i) => <FloorSlab key={i} bottom={crown} depth={slabDepth} material={material} polygon={ceiling} />)}
-      {paving.map((floor, i) => <FloorSlab key={i} bottom={passage.floorY - slabDepth} depth={slabDepth} material={pavingMaterial} polygon={floor} />)}
+      {floors.flatMap(floor => slabHulls(floor, passage.floorY - passageSlabDepth, passage.floorY)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
+      {passage.floors.flatMap(floor => slabHulls(floor, crown, crown + passageSlabDepth)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
+      {ceilings.map((ceiling, i) => <FloorSlab key={i} bottom={crown} depth={passageSlabDepth} material={material} polygon={ceiling} />)}
+      {paving.map((floor, i) => <FloorSlab key={i} bottom={passage.floorY - passageSlabDepth} depth={passageSlabDepth} material={pavingMaterial} polygon={floor} />)}
       <Branch if={hollow}><SunkenPaving hollow={hollow!} material={material} /></Branch>
       <Branch not={timber}>{collision.map((args, i) => <TrimeshCollider key={i} args={args} />)}</Branch>
       <Branch if={timber}><TimberFrame geometry={geometry} lining={material} material={timber!} /></Branch>
@@ -66,7 +71,7 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
         <Branch if={vault.ribs.hasAttribute('position')}><mesh castShadow geometry={vault.ribs} material={material} name='castle-vault-ribs' receiveShadow /></Branch>
       </Branch>
     </RigidBody>
-    <PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={mounts} name={`${passage.name}-pendants`} />
+    <Branch if={mounts.length > 0}><PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={mounts} name={`${passage.name}-pendants`} /></Branch>
   </group>
 }
 

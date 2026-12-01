@@ -10,6 +10,16 @@ export default {
     fov: 80,
     ratio: 16 / 9,
   },
+  // From beside the springer, across the stone roundel to the window seat and the warm stair hall beyond.
+  crossing: {
+    position: [1, 1.52, -3.8],
+    aim: {
+      yaw: 2.7227,
+      pitch: 0.0698,
+    },
+    fov: 67,
+    ratio: 16 / 9,
+  },
   stairs: {
     position: [-1.783, 1.474, 26.227],
     aim: {
@@ -25,7 +35,7 @@ export default {
       yaw: 0,
       pitch: 0,
     },
-    fov: 100,
+    fov: 68,
     ratio: 16 / 9,
   },
   window: {

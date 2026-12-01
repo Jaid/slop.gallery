@@ -17,7 +17,7 @@ export type TimberSpan = {
 export const timberEntranceProjection = 0.03
 /** How far the ribs stand proud of a lining’s plank backing, into the passage and down from its crown. */
 export const timberRibInset = 0.16
-/** At most this far between two ribs of a lining, leaving a bay of plank backing wide enough for a work between them while framing the Lodge’s window cleanly. */
+/** At most this far between two ribs of a lining, leaving a bay of plank backing wide enough for a work between them. */
 export const timberRibSpacing = 1.8
 
 /** The timber spans lining a passage, one per span of its path. */
@@ -28,7 +28,7 @@ export function passageTimberSpans(passage: Passage): Array<Required<TimberSpan>
     width: passage.width,
     height: passage.height,
     entryProjection: i === 0 ? timberEntranceProjection : 0,
-    // Keep the entire elbow open; the passage's timber ceiling closes these junctions.
+    // Keep the entire elbow open; the passage’s timber ceiling closes these junctions.
     from,
     to,
     spandrels: false,

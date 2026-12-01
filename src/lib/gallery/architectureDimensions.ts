@@ -7,6 +7,9 @@ export const defaultBaseboardHeight = 0.25
 /** Height of the projecting upper cap on the default baseboard. */
 export const baseboardCapHeight = 0.04
 
+/** thickness of a covered passage’s floor and roof slabs */
+export const passageSlabDepth = 0.24
+
 export const wallTop = 5.8
 export const wallFace = 0.105
 /** how far in front of its wall’s center line the iron of a barred opening stands: halfway through its plaster, where the opening is just as wide as on the wall’s face */

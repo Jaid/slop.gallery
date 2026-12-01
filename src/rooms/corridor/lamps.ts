@@ -4,11 +4,11 @@ import type {Lamp} from '../base/Room.ts'
 
 import hsl from 'okhsl'
 
-import corridor, {corridorHallLanterns, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorArcade, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
 
 /** The source in room coordinates, `below` meters under the lantern body. */
 const underLantern = ({light: [x, y, z]}: PendantMount, below = 0.3): Vec3 => [x - corridor.center[0], y - below - corridor.floorY, z - corridor.center[1]]
-const [north, middle, south] = corridorHallLanterns
+const [north, middle, south] = corridorArcade.mounts
 const lantern = {
   tint: hsl.integer(66, 99, 79.5),
 } as const

@@ -2,11 +2,11 @@ import type {PendantBody, PendantMount} from '../../src/lib/gallery/pendants/ind
 
 import {afterAll, describe, expect, test} from 'bun:test'
 
+import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, ExtrudeGeometry, Mesh, MeshBasicMaterial, Raycaster, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {bastionApproach, bastionCurve, bastionGateLantern, bastionMouth, bastionTransition} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
-import {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import {corridorArcade, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs, corridorTimberSpans} from '../../src/lib/gallery/corridor.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
@@ -16,11 +16,14 @@ import {CeilingProbe, LanternBody, PendantGeometry} from '../../src/lib/gallery/
 import {passageLightDrop, passagePendantMounts, routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {canopyEmbed, canopyHeight, canopyRadius} from '../../src/lib/gallery/pendants/PendantGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
+import ArcadeGeometry from '../../src/rooms/corridor/arcade/ArcadeGeometry.ts'
+import SeedLamp from '../../src/rooms/corridor/arcade/SeedLamp.ts'
 
 const mouth = new VaultGeometry(bastionMouth)
 const curve = new RouteVaultGeometry(bastionCurve)
 const approach = new VaultGeometry(bastionApproach, bastionTransition.length)
-const corridor = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+const arcade = new ArcadeGeometry
+const corridor = new TimberGeometry(corridorTimberSpans)
 const landing = TimberGeometry.passage(corridorLanding)
 const stairs = TimberGeometry.stairs(corridorStairs, true)
 const transition = new TransitionGeometry(bastionTransition)
@@ -43,8 +46,13 @@ const slabs = [
     return slab.rotateX(-Math.PI / 2).translate(0, passage.floorY + passage.height, 0)
   })),
 ]
-const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, corridor.shell, corridor.ribs, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
+const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, ...Object.values(arcade.parts), corridor.shell, corridor.ribs, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
   const mesh = new Mesh(geometry, material)
+  // Probe the merged arcades and vaults without visiting every triangle for every rim sample.
+  if (geometry.hasAttribute('position')) {
+    geometry.boundsTree = new MeshBVH(geometry, {indirect: true})
+    mesh.raycast = acceleratedRaycast
+  }
   mesh.updateMatrixWorld()
   return mesh
 })
@@ -74,10 +82,10 @@ const groups: Array<{
     }
   })(),
   {
-    label: 'timber corridor',
-    body: lantern,
-    lights: Array.from({length: 3}, () => corridorPassage.floorY + corridorPassage.height - passageLightDrop),
-    mounts: corridorHallLanterns,
+    label: 'ginkgo arcade',
+    body: new SeedLamp,
+    lights: corridorArcade.mounts.map(mount => corridorArcade.crown - corridorArcade.roseDrop - mount.drop),
+    mounts: corridorArcade.mounts,
   },
   (() => {
     // Its crown falls with the flight’s grade.
@@ -92,7 +100,7 @@ const groups: Array<{
   })(),
 ]
 afterAll(() => {
-  for (const geometry of [mouth, curve, approach, corridor, landing, stairs, transition, lodgeWindow, ...slabs]) {
+  for (const geometry of [mouth, curve, approach, arcade, corridor, landing, stairs, transition, lodgeWindow, ...slabs]) {
     geometry.dispose()
   }
   material.dispose()

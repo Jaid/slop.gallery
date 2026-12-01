@@ -4,10 +4,9 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {expect, test} from 'bun:test'
 
 import {bastionCurve, bastionGateLantern} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLandingLantern, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorArcade, corridorLandingLantern} from '../../src/lib/gallery/corridor.ts'
 import {lobbyChandeliers} from '../../src/lib/gallery/lobbyVault.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import {timberRibSpacing} from '../../src/lib/gallery/passages/timberLayout.ts'
 import {routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {visibleLamps} from '../../src/worlds/gallery/activations.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -59,7 +58,7 @@ test('the passages’ lamps hang under the lanterns the fixtures hang from their
   try {
     const [{light}] = routePendantMounts(bastionCurve, [vault.shell, vault.ribs], [bastionGateLantern])
     expectNear(lamp('bastion-lantern_north').position, [light[0], light[1] - 0.6, light[2]])
-    const [north, middle, south] = corridorHallLanterns
+    const [north, middle, south] = corridorArcade.mounts
     expectNear(lamp('corridor-lantern_north').position, below(north, 0.3))
     expectNear(lamp('corridor-lantern_middle').position, below(middle, 0.4))
     expectNear(lamp('corridor-lantern_south').position, below(south, 0.4))
@@ -68,12 +67,13 @@ test('the passages’ lamps hang under the lanterns the fixtures hang from their
     vault.dispose()
   }
 })
-test('the Corridor’s hall lanterns hang at both of its ends and in its middle', () => {
-  const hall = corridorPassage.spans[3]
-  const [north, middle, south] = corridorHallLanterns.map(({light}) => light[2] - hall.start[1])
-  expect(north).toBeLessThan(hall.from + timberRibSpacing)
-  expect(Math.abs(middle - hall.length / 2)).toBeLessThanOrEqual(timberRibSpacing / 2)
-  expect(south).toBeGreaterThan(hall.to - timberRibSpacing)
+test('the arcade is lit at its entrance bays and its wider crossing', () => {
+  const {bays, from, middle, mounts, to} = corridorArcade
+  const [north, crossing, south] = mounts.map(({light}) => light[2])
+  expect(north - from).toBeCloseTo(bays[0].halfLength)
+  expect(crossing).toBeCloseTo((from + to) / 2)
+  expect(bays[middle].halfLength).toBeGreaterThan(bays[0].halfLength)
+  expect(to - south).toBeCloseTo(bays.at(-1)!.halfLength)
 })
 test('the Lobby’s lamps hang under its chandeliers', () => {
   const lobby = slopGallery.room('lobby')
