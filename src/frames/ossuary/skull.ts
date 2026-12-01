@@ -38,20 +38,25 @@ export const anatomy = {
 } as const
 const crown = {
   /** half the width of the cranium seen from the front, down to the bite */
-  width: [[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.2], [0.72, 0.165]],
+  width: [[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.2], [0.72, 0.165]] satisfies Table,
   /** how far forward its middle comes: the forehead, the brow, the dip at the root of the nose, the nasal bones and the jutting upper teeth */
-  depth: [[0, 0], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.665, 0.43], [0.712, 0.42], [0.72, 0.4]],
-  /** the rows of the mesh, denser round the sockets and the teeth */
-  rows: [0, 0.025, 0.06, 0.12, 0.2, 0.28, 0.335, 0.375, 0.43, 0.49, 0.555, 0.62, 0.665, 0.712, 0.72],
-  /** its columns across, as shares of the half width */
-  columns: [-1, -0.84, -0.64, -0.46, -0.3, -0.14, 0, 0.14, 0.3, 0.46, 0.64, 0.84, 1],
-} satisfies Record<string, ReadonlyArray<number> | Table>
+  depth: [[0, 0], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.665, 0.43], [0.712, 0.42], [0.72, 0.4]] satisfies Table,
+  /** where its rows run evenly, from the crown to the edge of the upper teeth, and the row past them, which sinks into the bite */
+  span: [0, 0.712],
+  edge: 0.72,
+  /** how many rows run evenly and how many columns cross it, within the frame budget, `frameTriangleBudget` */
+  rows: 27,
+  columns: 25,
+}
 const jaw = {
-  width: [[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]],
-  depth: [[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]],
-  rows: [0.72, 0.728, 0.775, 0.85, 0.92, 1],
-  columns: [-1, -0.8, -0.55, -0.3, 0, 0.3, 0.55, 0.8, 1],
-} satisfies Record<string, ReadonlyArray<number> | Table>
+  width: [[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]] satisfies Table,
+  depth: [[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]] satisfies Table,
+  /** its rows run evenly from the edge of the lower teeth to the chin, behind the row at the bite, which sinks into it */
+  span: [0.728, 1],
+  edge: 0.72,
+  rows: 10,
+  columns: 17,
+}
 const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return t * t * (3 - 2 * t)
@@ -59,14 +64,29 @@ const smooth = (from: number, to: number, value: number) => {
 /** 1 at the middle of an ellipse of the radii the offsets are divided by, falling smoothly to 0 at its edge */
 const bump = (dx: number, dy: number) => smooth(1, 0, Math.hypot(dx, dy))
 const superellipse = (a: number, b: number, power: number) => (Math.abs(a) ** power + Math.abs(b) ** power) ** (1 / power)
+/** The table at `t`, a monotone cubic through its values, so the outline runs on smoothly through them without overshooting any. */
 const sample = (table: Table, t: number) => {
   const next = table.findIndex(([at]) => at >= t)
   if (next <= 0) {
     return next === 0 ? table[0][1] : table.at(-1)![1]
   }
+  const slope = (index: number) => (table[index + 1][1] - table[index][1]) / (table[index + 1][0] - table[index][0])
+  // Each point’s tangent a weighted harmonic mean of the slopes either side of it, flat where they turn, which keeps the curve monotone between the points.
+  const tangent = (index: number) => {
+    if (index === 0) {
+      return slope(0)
+    }
+    if (index === table.length - 1) {
+      return slope(index - 1)
+    }
+    const [before, after] = [slope(index - 1), slope(index)]
+    return before * after <= 0 ? 0 : 3 * (before + after) / ((before + 2 * after) / before + (2 * before + after) / after)
+  }
   const [t0, v0] = table[next - 1]
   const [t1, v1] = table[next]
-  return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+  const span = t1 - t0
+  const u = (t - t0) / span
+  return (2 * u ** 3 - 3 * u ** 2 + 1) * v0 + (u ** 3 - 2 * u ** 2 + u) * span * tangent(next - 1) + (-2 * u ** 3 + 3 * u ** 2) * v1 + (u ** 3 - u ** 2) * span * tangent(next)
 }
 /** how far inside a socket a point lies: below 1 within it */
 const orbitAt = (x: number, y: number) => {
@@ -98,20 +118,26 @@ const relief = (x: number, y: number, isJaw: boolean) => {
     - arch * smooth(-0.1, -0.17, y)
     - pits(x, y)
 }
-/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
-export function skull(height: number) {
+/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns, `detail` times as fine along each as within the frame budget: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
+export function skull(height: number, detail = 1) {
   return {
-    cranium: skullSheet(crown, height, false),
-    mandible: skullSheet(jaw, height, true),
+    cranium: skullSheet(crown, height, false, detail),
+    mandible: skullSheet(jaw, height, true, detail),
   }
 }
 
 /**
  * One piece of a skull as a sheet over its front, `height` meters from crown to chin: rows down it and columns across, round over the cheeks and the temples into its edge, which sinks below its foot. The rows narrow to the outline in `parts.width`; how far forward every point comes is the middle’s depth rounded off toward the edge, with the features of {@link relief} on it.
  */
-function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean) {
+function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean, detail: number) {
   const position: Array<number> = []
-  const {rows, columns} = parts
+  const [from, to] = parts.span
+  const even = Array.from({length: parts.rows * detail}, (_, row) => from + (to - from) * row / (parts.rows * detail - 1))
+  // The cranium’s rows run down to the bite, the jaw’s up from it.
+  const rows = isJaw ? [parts.edge, ...even] : [...even, parts.edge]
+  // Denser toward the sides, where the bone rounds over into its edge.
+  const count = parts.columns * detail
+  const columns = Array.from({length: count}, (_, column) => Math.sin((column / (count - 1) * 2 - 1) * Math.PI / 2))
   for (const [row, t] of rows.entries()) {
     const halfWidth = sample(parts.width, t)
     const depth = sample(parts.depth, t)
