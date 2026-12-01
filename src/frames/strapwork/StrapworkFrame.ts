@@ -31,8 +31,7 @@ function strapOutline() {
   return [[half, half], [-arm, half], [-arm, -half], [-half, -half], [-half, -arm], [half, -arm]] as const
 }
 const rivet = () => dome(0.006, 0.004, {
-  segments: 6,
-  rings: 2,
+  segments: 12,
 })
 
 /** The Bastion’s own ironmongery: a flat bar of blackened wrought iron round a square rod, its corners bound by riveted straps. */

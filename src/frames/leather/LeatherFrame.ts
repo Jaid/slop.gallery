@@ -38,8 +38,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(0.122, frameBack)
   .line(-0.005, frameBack)
 const stud = () => dome(0.0045, 0.0035, {
-  segments: 6,
-  rings: 2,
+  segments: 12,
 })
 
 /** The Sienna’s: a walnut frame round a panel of tooled and gilded Spanish leather, studded with brass nails along both its edges. */

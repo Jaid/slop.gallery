@@ -164,10 +164,11 @@ export default class CoffinFrame extends PortraitFrame {
       ...sweepProfile(profile, halfWidth, halfHeight),
       [brass, place(relief(bracketOutline(), bracket.depth, {bevel: bracket.bevel}), brackets)],
       [brass, place(dome(boss.radius, boss.height, {
-        segments: 10,
+        segments: 20,
         kind: 2,
       }), bosses)],
       [brass, place(dome(screw.radius, screw.height, {
+        segments: 12,
         rings: 2,
         kind: 1,
       }), screws)],

@@ -91,8 +91,8 @@ export default class FleshFrame extends PortraitFrame {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const eyeball = (radius: number, kind: number) => dome(radius, eyes.bulge * radius / eyes.radius, {
-      segments: 14,
-      rings: 4,
+      segments: 28,
+      rings: 7,
       kind,
     })
     return assembleFrame([

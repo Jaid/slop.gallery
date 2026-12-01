@@ -72,11 +72,11 @@ export default class SeanceFrame extends PortraitFrame {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (inscription.from + inscription.to) / 2
-    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 12, {kind: 1})
-    const sphere = turned(Array.from({length: 9}, (_, index) => {
-      const angle = -Math.PI / 2 + index / 8 * Math.PI
-      return [index === 0 || index === 8 ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
-    }), 14, {kind: 2})
+    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 32, {kind: 1})
+    const sphere = turned(Array.from({length: 17}, (_, index) => {
+      const angle = -Math.PI / 2 + index / 16 * Math.PI
+      return [index === 0 || index === 16 ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
+    }), 32, {kind: 2})
     const spots = corners(halfWidth, halfHeight, middle, inscription.z)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),

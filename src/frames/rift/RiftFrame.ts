@@ -72,7 +72,7 @@ const scatter = (index: number, salt: number) => {
   return value - Math.floor(value)
 }
 /** A drip, which leaves the fluid thick, thins to a neck and swells into a drop at its end; its own v runs along it. */
-const drip = () => turned([[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]], 7, {
+const drip = () => turned([[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]], 16, {
   kind: 1,
   ownUv: true,
 })
