@@ -52,7 +52,7 @@ function leafAndBerry(surface: FrameSurface, t: Float) {
 /** The Salon’s: a heavy Barbizon frame, a deep gilt cove rising to a torus of leaves and berries round a linen liner, C-scroll cartouches on its corners and medallions in its middles. */
 export default class BarbizonFrame extends PortraitFrame {
   override readonly description = 'The frame the Salon’s jury expected: a heavy Barbizon moulding in water gilding, a deep cove rising to a torus of laurel leaves and berries, twin C-scrolls cupping a raised acanthus crest over each corner and scrolled, fluted medallions in the middles, round a liner of unbleached linen and a beaded slip.'
-  override readonly front = profile.front + 0.017
+  override readonly front = profile.front
   override readonly imageDepth = imageDepth
   override readonly reach = profile.reach
   override readonly tint = hsl.integer(76, 64, 64)
@@ -77,7 +77,7 @@ export default class BarbizonFrame extends PortraitFrame {
         burnishedReflections: true,
         grime: 0.65,
         roughness: {
-          burnished: 0.22,
+          burnished: 0.24,
           matte: 0.34,
         },
         relief: {

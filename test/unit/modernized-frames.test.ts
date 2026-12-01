@@ -47,15 +47,15 @@ describe('modernized frames', () => {
       }
     }
   })
-  test('Barbizon’s corner and center carvings stand proud of the same torus in both presets', () => {
+  test('Barbizon’s corner and center carvings stand proud of the same cove in both presets', () => {
     for (const budget of budgets) {
       const geometry = frames.barbizon.createGeometry(1, 1, budget)
       try {
         const faceAt = probe(geometry)
-        const rail = 0.608
-        const torus = faceAt(0.25, rail)
-        expect(faceAt(rail, rail) - torus).toBeGreaterThan(0.009)
-        expect(faceAt(0, rail) - torus).toBeGreaterThan(0.009)
+        const rail = 0.574
+        const cove = faceAt(0.25, rail)
+        expect(faceAt(rail, rail) - cove).toBeGreaterThan(0.009)
+        expect(faceAt(0, rail) - cove).toBeGreaterThan(0.009)
       } finally {
         geometry.dispose()
       }
