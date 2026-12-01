@@ -112,8 +112,9 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
 
 /** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. */
 export default class TimberGeometry {
-  static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts, ribCutouts)
+  /** The lining of every span of the passage but those `unlined` by their index, which leave the room to something else, like the Corridor’s framed hall. */
+  static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = [], unlined: ReadonlyArray<number> = []) {
+    return new TimberGeometry(passageTimberSpans(passage).filter((_, span) => !unlined.includes(span)), passage.cutouts, ribCutouts)
   }
   /**
    * The lining over a stair flight, as high over its grade as its headroom: from its top, where it tucks into a room’s wall, to its bottom, or with `open` from one open elbow of a passage to another, its corners boarded up at both ends.

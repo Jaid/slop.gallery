@@ -2,12 +2,14 @@ import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
 import {antechamberLanding} from '#src/lib/gallery/antechamber.ts'
+import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
 import ClawdsWallpaperMaterial from '#src/lib/materials/ClawdsWallpaperMaterial.ts'
+import CorridorHallWallMaterial from '#src/lib/materials/CorridorHallWallMaterial.ts'
 import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
@@ -25,6 +27,8 @@ const vesper = slopGallery.room('vesper')
 const antechamber = slopGallery.room('antechamber')
 /** the walls already papered with the upstairs hall’s Clawds, by their world-wide ids */
 const clawdsWalls = new Set(upstairsHallWalls.map(id => antechamber.room.globalId(id)))
+/** the long walls of the Corridor’s hall, wainscoted and plastered between its frames */
+const corridorHallWalls = new Set<string>(corridorHallWallIds)
 // Five courses of 1.1 m reach the cornice; slabs are twice as long as they are high.
 const lobbyCladding = {
   course: 1.1,
@@ -48,6 +52,15 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** Clawds, the upstairs hall’s daisy stickers, its rows laid out from the floor of the landing they paper until that hall is built */
   get clawds(): NodeMaterial {
     return this.once('clawds', () => new ClawdsWallpaperMaterial({floorY: antechamberLanding.floorY}))
+  }
+
+  /** the walls of the Corridor’s long hall, its boards stained darker as a wainscot under lime plaster, which turn back into the plain board lining round its elbows */
+  get corridorHallWall(): NodeMaterial {
+    return this.once('corridorHallWall', () => lightIndoors(new CorridorHallWallMaterial({
+      dado: corridorHall.chairRail.middle,
+      floorY: corridorHall.floorY,
+      hall: [corridorHall.northZ, corridorHall.southZ],
+    })))
   }
 
   /** the board lining of the corridor and its stairs, which see nothing but their own lanterns */
@@ -140,6 +153,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     switch (wall.room) {
       case 'lodge': {
         return this.lodge.logWall
+      }
+      case 'corridor': {
+        return corridorHallWalls.has(wall.id) ? this.corridorHallWall : undefined
       }
       case 'forge': {
         return wall.curveRadius ? this.forge.roundWall : this.forge.wall
