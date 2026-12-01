@@ -1,17 +1,10 @@
-import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
-import type {Node} from 'three/webgpu'
-
 import hsl from 'okhsl'
-import {float, max, smoothstep} from 'three/tsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import {legible, repeatPhase} from '../lib/materials/carving.ts'
 import FrameWoodMaterial, {pine, walnut} from '../lib/materials/FrameWoodMaterial.ts'
-
-// The picture lies under the lowest layer, which reaches in over its edge.
-type Float = Node<'float'>
+import {fitRepeats} from '../lib/ornaments.ts'
 
 const imageDepth = -0.089
 const dark = 0
@@ -58,18 +51,30 @@ function stack() {
   return profile.line(layers[0].to, frameBack, {material: dark}).line(-0.005, frameBack)
 }
 const profile = stack()
-/** Chip carving along the edges of every layer: V notches cut side by side into its arrises, as a hobo’s pocketknife cut them. */
-function notches(surface: FrameSurface) {
-  let height: Float = float(0)
-  for (const layer of layers) {
-    for (const edge of [layer.from, layer.to]) {
-      const near = smoothstep(0.009, 0.001, surface.reach.sub(edge).abs())
-      const phase = repeatPhase(surface, 0.014, edge)
-      const vee = phase.sub(0.5).abs().mul(2)
-      height = max(height, near.mul(vee.oneMinus()))
-    }
+/** The exposed arrises of the four boards, not including the image’s sight edge. */
+const arrises = new Map<number, {
+  side: number
+  z: number
+}>([
+  ...layers.slice(1).map(layer => [layer.from, {
+    side: 1,
+    z: layer.z,
+  }] as const),
+  ...layers.map(layer => [layer.to, {
+    side: -1,
+    z: layer.z,
+  }] as const),
+])
+/** The two slopes of a hand-cut V, which is deeper on one side and not quite the same depth every time. */
+function chipStations(count: number, member: number) {
+  const points: Array<readonly [number, number]> = [[-1, 0]]
+  for (let index = 0; index < count; index++) {
+    const hand = index * 2.4 + member * 5.3
+    const valley = 0.43 + Math.sin(hand) * 0.12
+    const depth = 0.83 + Math.cos(hand * 1.7) * 0.17
+    points.push([-1 + (index + valley) * 2 / count, depth], [-1 + (index + 1) * 2 / count, 0])
   }
-  return legible(surface, height, 0.006).mul(-0.006)
+  return points
 }
 
 /** The Lodge’s: tramp art, a pyramid of cigar-box strips stacked in alternating woods, every edge chip-carved with notches. */
@@ -83,26 +88,36 @@ export default class TrampFrame extends PortraitFrame {
   override readonly title = 'Tramp art'
 
   override createGeometry(width: number, height: number) {
-    return assembleFrame([...sweepProfile(profile, width / 2, height / 2)])
+    // Keep the cuts sharp even in Cinematic. Balance their pitch across all four sides before cutting any.
+    const allowance = layers[2].from + layers[2].to
+    const trianglesPerNotch = 4 * (profile.points.length - 1)
+    const [across, vertical] = fitRepeats(width + allowance, height + allowance, 0.026, Math.floor((frameTriangleBudget - 2) / (2 * trianglesPerNotch)))
+    return assembleFrame([...sweepProfile(profile, width / 2, height / 2, {
+      stations: member => chipStations(member % 2 === 0 ? across : vertical, member),
+      cut: ({r, z}, depth) => {
+        // The lowest board’s outer chips run through to its back, so they also break the silhouette.
+        if (r === layers[0].to && z === frameBack) {
+          return [r - 0.004 * depth, z]
+        }
+        const edge = arrises.get(r)
+        return edge?.z === z ? [r + edge.side * 0.005 * depth, z - 0.0065 * depth] : [r, z]
+      },
+    })])
   }
 
   protected override createMaterials() {
     return [
       new FrameWoodMaterial({
         timber: walnut,
-        gloss: 0.2,
-        roughness: 0.55,
-        relief: notches,
+        roughness: 0.7,
       }),
       new FrameWoodMaterial({
         timber: {
           ...pine,
           knots: 0,
         },
-        gloss: 0.2,
-        roughness: 0.55,
+        roughness: 0.7,
         stain: hsl.integer(70, 55, 76),
-        relief: notches,
       }),
     ]
   }

@@ -1,61 +1,104 @@
-import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
+import type {PlanePoint} from '../lib/ornaments.ts'
 
 import hsl from 'okhsl'
-import {abs, float, max, min, select, smoothstep} from 'three/tsl'
+import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
-import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
+import {insetPolygon} from '#src/lib/geometry.ts'
+
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import {assembleFrame, middles, ornament, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import {band} from '../lib/materials/carving.ts'
-import {fittedPeriod} from '../lib/materials/frameAttributes.ts'
 import FrameWoodMaterial, {hinoki} from '../lib/materials/FrameWoodMaterial.ts'
+import {fitRepeats, triangles} from '../lib/ornaments.ts'
 
 const imageDepth = -0.058
-/** the band of lattice, set into a shallow recess */
+const wood = 0
+const ground = 1
+/** The slats sit below the rails, in front of a dark backing visible between them. */
 const lattice = {
-  from: 0.016,
-  to: 0.076,
-  z: -0.05,
+  from: 0.014,
+  to: 0.078,
+  face: -0.044,
+  bed: -0.053,
+  halfSlat: 0.0016,
 }
-/** a plain hinoki stile round the work, the latticed band a little lower, and a plain hinoki stile at its outside, all with crisp square arrises */
-const profile = FrameProfile.from([-0.005, imageDepth])
+const middle = (lattice.from + lattice.to) / 2
+const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(-0.005, -0.042)
-  .line(lattice.from - 0.002, -0.042)
-  .line(lattice.from - 0.002, lattice.z)
-  .line(lattice.to + 0.002, lattice.z)
-  .line(lattice.to + 0.002, -0.042)
+  .line(lattice.from, -0.042)
+  .line(lattice.from, lattice.bed)
+  .line(lattice.to, lattice.bed, {material: ground})
+  .line(lattice.to, -0.042, {material: wood})
   .line(0.092, -0.042)
   .line(0.092, frameBack)
   .line(-0.005, frameBack)
 /**
- * Asanoha, the hemp-leaf pattern of kumiko: a lattice of equilateral triangles, each split by slats from its middle to its corners, so six-pointed stars of slats meet at every node. How much slat covers the point, 0 in the gaps between them.
+ * A mitered panel of triangular kumiko. Three spokes from each triangle’s corners meet in the middle.
+ * Tessellate the wood *around* the holes rather than crossing individual solid sticks. The joins then share edges and don’t z-fight.
  */
-function asanoha(surface: FrameSurface) {
-  const {t} = band(surface, lattice.from, lattice.to)
-  const side = (lattice.to - lattice.from) / 2
-  const period = fittedPeriod(surface.openingHalf, side, (lattice.from + lattice.to) / 2)
-  // Skewed coordinates of a triangle lattice, two rows of triangles across the band.
-  const x = surface.along.div(period)
-  const y = t.mul(2).mul(Math.sqrt(3) / 2)
-  const u = x.sub(y.div(Math.sqrt(3)))
-  const v = y.mul(2 / Math.sqrt(3))
-  const fu = u.fract()
-  const fv = v.fract()
-  const lower = fu.add(fv).lessThan(1)
-  const a = select(lower, float(1).sub(fu).sub(fv), fu.add(fv).sub(1))
-  const b = select(lower, fu, float(1).sub(fv))
-  const c = select(lower, fv, float(1).sub(fu))
-  // Slats along the triangles’ edges, where a barycentric coordinate is 0, and from their middles to their corners, where two are equal.
-  const edges = min(min(a, b), c)
-  const spokes = min(min(abs(a.sub(b)), abs(b.sub(c))), abs(c.sub(a))).mul(0.5)
-  const slat = 0.035
-  return max(smoothstep(slat, slat * 0.6, edges), smoothstep(slat, slat * 0.6, spokes))
+function panel(halfLength: number, cells: number, eased: boolean) {
+  const positions: Array<number> = []
+  const coordinates: Array<number> = []
+  const at = (column: number, out: boolean): PlanePoint => {
+    const r = out ? lattice.to : lattice.from
+    return [(column / cells * 2 - 1) * (halfLength + r), r - middle]
+  }
+  const hole = (outer: readonly [PlanePoint, PlanePoint, PlanePoint]) => {
+    const rim = insetPolygon(outer, lattice.halfSlat)
+    const wall = eased ? insetPolygon(outer, lattice.halfSlat + 0.00055) : rim
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3
+      const [x, y] = outer[i]
+      const dx = outer[j][0] - x
+      const dy = outer[j][1] - y
+      const length = Math.hypot(dx, dy)
+      // Each slat takes its grain along its own edge, including the edges along its hole.
+      const vertex = ([px, py]: PlanePoint, z: number) => {
+        positions.push(px, py, z)
+        coordinates.push(((px - x) * dx + (py - y) * dy) / length + x, ((py - y) * dx - (px - x) * dy) / length + z)
+      }
+      const quad = (a: PlanePoint, b: PlanePoint, c: PlanePoint, d: PlanePoint, z0: number, z1: number) => {
+        vertex(a, z0)
+        vertex(b, z0)
+        vertex(c, z1)
+        vertex(a, z0)
+        vertex(c, z1)
+        vertex(d, z1)
+      }
+      quad(outer[i], outer[j], rim[j], rim[i], lattice.face, lattice.face)
+      const lip = lattice.face - (eased ? 0.00055 : 0)
+      if (eased) {
+        quad(rim[i], rim[j], wall[j], wall[i], lattice.face, lip)
+      }
+      quad(wall[i], wall[j], wall[j], wall[i], lip, lattice.bed - 0.0002)
+    }
+  }
+  const split = (a: PlanePoint, b: PlanePoint, c: PlanePoint) => {
+    const center = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3] as const
+    hole([a, b, center])
+    hole([b, c, center])
+    hole([c, a, center])
+  }
+  for (let cell = 0; cell < cells; cell++) {
+    split(at(cell, false), at(cell + 1, false), at(cell + 0.5, true))
+    if (cell > 0) {
+      split(at(cell - 0.5, true), at(cell, false), at(cell + 0.5, true))
+    }
+  }
+  // Half cells complete the strip at the miters; both members share the slat across the joint.
+  hole([at(0, true), at(0, false), at(0.5, true)])
+  hole([at(cells - 0.5, true), at(cells, false), at(cells, true)])
+  const geometry = new BufferGeometry
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute(coordinates, 2))
+  return ornament(geometry, {ownUv: true})
 }
-const inBand = (surface: FrameSurface) => band(surface, lattice.from, lattice.to).inside
-
-/** The Corridor’s: a hinoki frame set with a band of kumiko, slats fitted into the hemp-leaf pattern over a dark ground. */
+/** Two parents of three holes per repeat; the two end triangles have one hole each instead of three between them. */
+const trianglesPerHole = 12
+const holesPerRepeat = 6
+/** A hinoki frame set with a band of kumiko, slats fitted into the hemp-leaf pattern over a dark ground. */
 export default class KumikoFrame extends PortraitFrame {
-  override readonly description = 'A frame from a Japanese joiner for the long way round: plain stiles of pale hinoki with crisp square arrises, between them a recessed band of kumiko, thin slats fitted without nails into the asanoha hemp-leaf pattern of six-pointed stars, over a dark ground that shows through the gaps.'
+  override readonly description = 'A frame from a Japanese joiner for the long way round: plain stiles of pale hinoki with crisp square arrises, between them a recessed band of kumiko, thin slats fitted without nails into the asanoha hemp-leaf pattern, over a dark ground that shows through the gaps.'
   override readonly front = profile.front
   override readonly imageDepth = imageDepth
   override readonly impactSound = 'hardwood'
@@ -63,8 +106,22 @@ export default class KumikoFrame extends PortraitFrame {
   override readonly tint = hsl.integer(84, 41, 79.6)
   override readonly title = 'Kumiko asanoha'
 
-  override createGeometry(width: number, height: number) {
-    return assembleFrame([...sweepProfile(profile, width / 2, height / 2)])
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
+    const halfWidth = width / 2
+    const halfHeight = height / 2
+    const moulding = sweepProfile(profile, halfWidth, halfHeight)
+    const fixed = moulding.values().reduce((sum, part) => sum + triangles(part), 0)
+    // The half cells at each end leave one hole fewer per member. Choose the spacing once from the standard budget, easing only the arrises in Cinematic.
+    const pitch = (lattice.to - lattice.from) * 2 / Math.sqrt(3)
+    const limit = Math.floor((frameTriangleBudget - fixed + 4 * trianglesPerHole) / (2 * holesPerRepeat * trianglesPerHole))
+    const [across, vertical] = fitRepeats(width + 2 * middle, height + 2 * middle, pitch, limit)
+    const eased = frameDetail(budget) > 1
+    const [top, right, bottom, left] = middles(halfWidth, halfHeight, middle, 0)
+    return assembleFrame([
+      ...moulding,
+      [wood, place(panel(halfWidth, across, eased), [top, bottom])],
+      [wood, place(panel(halfHeight, vertical, eased), [right, left])],
+    ])
   }
 
   protected override createMaterials() {
@@ -73,9 +130,11 @@ export default class KumikoFrame extends PortraitFrame {
         timber: hinoki,
         roughness: 0.6,
         grime: 0.2,
-        // The slats stand 4 mm proud of the dark ground in the band, which shows between them in shadow.
-        relief: surface => asanoha(surface).mul(inBand(surface)).mul(0.004),
-        shade: surface => float(1).sub(asanoha(surface).oneMinus().mul(inBand(surface)).mul(0.88)),
+      }),
+      new FrameWoodMaterial({
+        timber: hinoki,
+        roughness: 0.88,
+        stain: hsl.integer(78, 20, 33),
       }),
     ]
   }
