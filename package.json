@@ -53,12 +53,12 @@
     "@react-three/rapier@2.2.0": "patches/@react-three%2Frapier@2.2.0.patch"
   },
   "dependencies": {
-    "ai": "7.0.184",
+    "ai": "7.0.186",
     "ambience-emitter": "workspace:*",
     "branch-component": "0.4.0",
     "canvas-textures": "workspace:*",
     "capture-session": "workspace:*",
-    "clipper2-ts": "2.0.1-19",
+    "clipper2-ts": "2.0.1-20",
     "clsx": "2.1.1",
     "compose-id": "0.2.0",
     "deltable": "workspace:*",
@@ -71,7 +71,7 @@
     "make-seed": "workspace:*",
     "math": "0.1.0",
     "media-encoding": "workspace:*",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "mount-root": "0.5.0",
     "okhsl": "0.2.0",
     "optis": "0.3.0",
