@@ -10,6 +10,8 @@ Every frame stays within 8192 triangles at every size in fast and heavy graphics
 
 Carvings that only some pieces of a frame carry go through `carvingByPiece`, a shader branch that works out only the carving of the piece a pixel lies on, where a `select` would work out every one of them everywhere.
 
+Barbizon spends its detail on the fluted fans, oval reserves and paired volutes rather than subdividing the straight members. Kumiko’s asanoha is open joinery: the base budget fits complete leaf repeats to each rail, and Cinematic eases the slat edges without changing the apertures. Ossuary samples a continuous relief from crown to chin and sets separate enamel teeth into both arches. Its bone and tooth UVs are measured from the same skull center so they turn together.
+
 Louis XIV shell uses the same 1058-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
