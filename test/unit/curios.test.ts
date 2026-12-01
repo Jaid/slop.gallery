@@ -8,13 +8,14 @@ import {describe, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Box3, Euler, Quaternion, Vector3} from 'three/webgpu'
 
-import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
+import {banquet, banquetSettings, banquetTable, plateWell} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeSideTable, forgeSideTableCenter, forgeSideTableTurn, forgeTable, forgeTableCenter, forgeTableTurn} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
 import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import {plankTableColliders} from '../../src/lib/gallery/plankTable.ts'
+import {plateCollision} from '../../src/rooms/banquet/food/plate.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {addArmor, bastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
@@ -236,17 +237,25 @@ function banquetWorld() {
   for (const {center: [x, y, z], size: [width, height, depth]} of plankTableColliders(banquetTable, 'banquet-table')) {
     world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(banquet.center[0] + x, y, banquet.center[1] + z))
   }
+  const {x, z, scale} = banquetSettings.pumpkin
+  const [positions, indices] = plateCollision()
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] *= scale[0]
+    positions[i + 2] *= scale[1]
+  }
+  world.createCollider(RAPIER.ColliderDesc.trimesh(positions, indices).setTranslation(banquet.center[0] + x, banquetTable.height, banquet.center[1] + z))
   return world
 }
 describe('where a game begins, each curio comes to rest where it lies', () => {
-  test('the pumpkin sits upright on the table', () => {
+  test('the pumpkin settles upright in the well of its plate, not on the planks beneath it', () => {
+    expect(pumpkin.position[0]).toBe(banquet.center[0] + banquetSettings.pumpkin.x)
+    expect(pumpkin.position[2]).toBe(banquet.center[1] + banquetSettings.pumpkin.z)
     const world = banquetWorld()
     try {
       const {asleep, moved, up, y} = settle(pumpkin, world)
       expect(asleep).toBe(true)
       expect(moved).toBeLessThan(0.03)
-      expect(y).toBeGreaterThan(banquetTable.height - 0.01)
-      expect(y).toBeLessThan(banquetTable.height + 0.01)
+      expect(Math.abs(y - (banquetTable.height + plateWell.height))).toBeLessThan(0.002)
       expect(up.y).toBeGreaterThan(0.97)
     } finally {
       world.free()
