@@ -1,9 +1,10 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
 import type {GroundSurface, RoomSpawn} from '../base/Room.ts'
+import type {Vec3} from 'math'
 
 import {Geofence} from 'geofency'
 
-import corridor, {corridorBayPaving, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorBayPaving, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs, soundingHall} from '#src/lib/gallery/corridor.ts'
 import {floorChunks} from '#src/lib/gallery/floorPolygons.ts'
 
 import Room from '../base/Room.ts'
@@ -30,15 +31,15 @@ const head = chunkBoxes(floorChunks([corridorStairs.headOutline()], corridorLand
 /** Laid out around the middle of its long hall, at the height of its floor. */
 export default class Corridor extends Room {
   override readonly air = [...bay, ...hall, ...flight, ...head]
-  override readonly description = 'Timber, turns and the long way back to Sienna.'
+  override readonly description = 'Follow the sounding line from sunlit kelp to the abyss.'
   // One span covers the long hall and both elbows. Keep the tighter footprints beside the Lodge and at the flight to Sienna.
   override readonly fence = new Geofence([footprint(hall), ...[...bay, ...flight, ...head].map(box => footprint([box]))])
   override readonly height = corridor.height
   override readonly id = 'corridor'
   override readonly size = corridor.size
   override readonly spawn = {
-    position: [0, 0.04, 0],
-    yaw: 0,
+    position: [0, 0.04, soundingHall.north - corridor.center[1] + 0.4],
+    yaw: Math.PI,
     pitch: 0,
   } satisfies RoomSpawn
 
@@ -63,8 +64,9 @@ export default class Corridor extends Room {
     })
   }
 
-  /** The boards sound hollow. */
-  override groundSurface(): GroundSurface {
-    return 'hollow'
+  /** Only the long straightaway is tiled; the turns and stair flight are still boarded. */
+  override groundSurface([x, , z]: Vec3): GroundSurface {
+    const worldZ = z + corridor.center[1]
+    return Math.abs(x) <= corridor.size[0] / 2 && worldZ >= soundingHall.north && worldZ <= soundingHall.south ? 'stone' : 'hollow'
   }
 }

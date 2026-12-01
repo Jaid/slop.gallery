@@ -4,10 +4,9 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {expect, test} from 'bun:test'
 
 import {bastionCurve, bastionGateLantern} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLandingLantern, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorHallLanterns, corridorLandingLantern, soundingHall} from '../../src/lib/gallery/corridor.ts'
 import {lobbyChandeliers} from '../../src/lib/gallery/lobbyVault.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import {timberRibSpacing} from '../../src/lib/gallery/passages/timberLayout.ts'
 import {routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {visibleLamps} from '../../src/worlds/gallery/activations.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -69,11 +68,11 @@ test('the passages’ lamps hang under the lanterns the fixtures hang from their
   }
 })
 test('the Corridor’s hall lanterns hang at both of its ends and in its middle', () => {
-  const hall = corridorPassage.spans[3]
-  const [north, middle, south] = corridorHallLanterns.map(({light}) => light[2] - hall.start[1])
-  expect(north).toBeLessThan(hall.from + timberRibSpacing)
-  expect(Math.abs(middle - hall.length / 2)).toBeLessThanOrEqual(timberRibSpacing / 2)
-  expect(south).toBeGreaterThan(hall.to - timberRibSpacing)
+  const {north: start, south: end, pierDepth} = soundingHall
+  const [north, middle, south] = corridorHallLanterns.map(({light}) => light[2])
+  expect(north).toBeCloseTo(start + pierDepth / 2)
+  expect(middle).toBeCloseTo((start + end) / 2)
+  expect(south).toBeCloseTo(end - pierDepth / 2)
 })
 test('the Lobby’s lamps hang under its chandeliers', () => {
   const lobby = slopGallery.room('lobby')

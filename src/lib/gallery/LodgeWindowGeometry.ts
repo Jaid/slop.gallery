@@ -1,11 +1,9 @@
 import type {BufferGeometry} from 'three/webgpu'
 
-import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
+import {BoxGeometry} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
-import {corridorPassage} from './corridor.ts'
-import lodge, {lodgeWindow} from './lodge.ts'
-import {timberProfile} from './passages/TimberGeometry.ts'
+import {lodgeWindow} from './lodge.ts'
 
 /** A wood-lined through-wall recess with its only pane at the tunnel end. */
 export default class LodgeWindowGeometry {
@@ -17,37 +15,10 @@ export default class LodgeWindowGeometry {
     const {roomX, tunnelX, z, bottom, top, width, lining, glassThickness} = lodgeWindow
     const height = top - bottom
     const y = (bottom + top) / 2
-    // Follow the existing plank backing, including its sloped roof: no projecting box.
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0)
-      .filter(point => point.x > 0)
-      .map(point => point.set(point.x + lodge.approachX, point.y + lodge.floorY))
-      .toSorted((a, b) => a.y - b.y)
-    const edgeX = (level: number) => {
-      const upper = profile.findIndex(point => point.y >= level)
-      if (upper <= 0) {
-        return (upper === -1 ? profile.at(-1)! : profile[0]).x
-      }
-      const a = profile[upper - 1]
-      const b = profile[upper]
-      return a.x + (b.x - a.x) * (level - a.y) / (b.y - a.y)
-    }
+    // The entire opening is below the tiled vault’s spring, so all four boards end flush with the same vertical face.
     const panel = (from: number, to: number, startZ: number, depth: number) => {
-      const shape = new Shape
-      shape.moveTo(roomX, from)
-      shape.lineTo(roomX, to)
-      shape.lineTo(edgeX(to), to)
-      for (const point of profile.toReversed()) {
-        if (point.y > from && point.y < to) {
-          shape.lineTo(point.x, point.y)
-        }
-      }
-      shape.lineTo(edgeX(from), from)
-      shape.closePath()
-      const liningPanel = new ExtrudeGeometry(shape, {
-        depth,
-        bevelEnabled: false,
-      })
-      return liningPanel.translate(0, 0, startZ)
+      const board = new BoxGeometry(roomX - tunnelX, to - from, depth)
+      return board.translate((roomX + tunnelX) / 2, (from + to) / 2, startZ + depth / 2)
     }
     this.lining = mergeParts([
       panel(bottom - lining, bottom, z - width / 2 - lining, width + lining * 2),

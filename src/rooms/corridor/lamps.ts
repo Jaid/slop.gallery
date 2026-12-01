@@ -31,7 +31,7 @@ export default {
   lantern_south: {
     ...lantern,
     position: underLantern(south, 0.4),
-    strength: 22.4,
+    strength: 17,
     range: 6,
   },
   lantern_landing: {

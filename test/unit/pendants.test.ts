@@ -6,7 +6,6 @@ import {DoubleSide, ExtrudeGeometry, Mesh, MeshBasicMaterial, Raycaster, Shape, 
 
 import {bastionApproach, bastionCurve, bastionGateLantern, bastionMouth, bastionTransition} from '../../src/lib/gallery/bastion.ts'
 import {corridorHallLanterns, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
-import {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
@@ -16,11 +15,12 @@ import {CeilingProbe, LanternBody, PendantGeometry} from '../../src/lib/gallery/
 import {passageLightDrop, passagePendantMounts, routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {canopyEmbed, canopyHeight, canopyRadius} from '../../src/lib/gallery/pendants/PendantGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
+import SoundingHallGeometry from '../../src/rooms/corridor/soundingHall/SoundingHallGeometry.ts'
 
 const mouth = new VaultGeometry(bastionMouth)
 const curve = new RouteVaultGeometry(bastionCurve)
 const approach = new VaultGeometry(bastionApproach, bastionTransition.length)
-const corridor = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+const corridor = new SoundingHallGeometry
 const landing = TimberGeometry.passage(corridorLanding)
 const stairs = TimberGeometry.stairs(corridorStairs, true)
 const transition = new TransitionGeometry(bastionTransition)
@@ -43,7 +43,7 @@ const slabs = [
     return slab.rotateX(-Math.PI / 2).translate(0, passage.floorY + passage.height, 0)
   })),
 ]
-const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, corridor.shell, corridor.ribs, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
+const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, ...corridor.parts, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
   const mesh = new Mesh(geometry, material)
   mesh.updateMatrixWorld()
   return mesh
@@ -74,7 +74,7 @@ const groups: Array<{
     }
   })(),
   {
-    label: 'timber corridor',
+    label: 'Sounding Line',
     body: lantern,
     lights: Array.from({length: 3}, () => corridorPassage.floorY + corridorPassage.height - passageLightDrop),
     mounts: corridorHallLanterns,

@@ -5,7 +5,7 @@ import type {Vec3} from './types.ts'
 import {cutFloorOpening} from './floorPolygons.ts'
 import lodge, {lodgeBay, lodgeWindowCutout} from './lodge.ts'
 import Passage from './passages/Passage.ts'
-import {passageRibs, timberRibInset, timberRibs} from './passages/timberLayout.ts'
+import {passageRibs, passageTimberSpans, timberRibInset, timberRibs} from './passages/timberLayout.ts'
 import {passageLightDrop} from './pendants/mounts.ts'
 import sienna, {siennaVestibule} from './sienna.ts'
 import StairFlight from './stairs/StairFlight.ts'
@@ -61,20 +61,28 @@ const corridor = {
 export const corridorPassage = new Passage('corridor', 'corridor', [[doorwayX, backZ], [doorwayX, runZ], [diagonal - runZ, runZ], [lodge.approachX, hallNorthZ], [lodge.approachX, hallSouthZ], flightFoot], lodge.floorY, lodge.timberWidth, corridor.height, [lodgeWindowCutout])
 /** the passage’s span down the long hall */
 const hallSpan = 3
-const hallRibs = passageRibs(corridorPassage, hallSpan)
-/** A lantern hanging from the hall’s rib `from` to `to` meters down it, under the middle of its crown and as far below the crown as passage lights hang. */
-const ribLantern = ([from, to]: Rib): PendantMount => {
-  const crown = corridor.floorY + corridor.height
-  const z = hallNorthZ + (from + to) / 2
-  return {
-    anchor: [lodge.approachX, crown - timberRibInset, z],
-    normal: [0, -1, 0],
-    drop: passageLightDrop - timberRibInset,
-    light: [lodge.approachX, crown - passageLightDrop, z],
-  }
-}
-/** The hall’s lanterns, from its ribs: the first one at its north end, the one nearest its middle and the last one, at the foot of the flight. */
-export const corridorHallLanterns = [hallRibs[0], ribNear(hallRibs, corridorPassage.spans[hallSpan].length / 2), hallRibs.at(-1)!].map(ribLantern)
+const span = corridorPassage.spans[hallSpan]
+/** The Sounding Line occupies precisely the straight stretch between the two open elbows. */
+export const soundingHall = {
+  north: hallNorthZ + span.from,
+  south: hallNorthZ + span.to,
+  bays: 6,
+  pierDepth: 0.3,
+  crownInset: 0.16,
+} as const
+const {north, south, pierDepth, crownInset, bays} = soundingHall
+/** The end arches stand just inside the lining, leaving the elbows clear. */
+export const soundingPitch = (south - north - pierDepth) / bays
+export const soundingArches = Array.from({length: bays + 1}, (_, i) => north + pierDepth / 2 + i * soundingPitch)
+/** Only the approach round the bay still has its timber lining. */
+export const corridorTimberSpans = passageTimberSpans(corridorPassage).slice(0, hallSpan)
+const crown = corridor.floorY + corridor.height
+export const corridorHallLanterns: Array<PendantMount> = [0, bays / 2, bays].map(i => ({
+  anchor: [lodge.approachX, crown - crownInset, soundingArches[i]],
+  normal: [0, -1, 0],
+  drop: passageLightDrop - crownInset,
+  light: [lodge.approachX, crown - passageLightDrop, soundingArches[i]],
+}))
 /**
  * The landing at the Sienna’s floor between the flight’s top and the arch of the Sienna’s vestibule: from the arch west, a short lined reveal, then an open elbow turning 45° north-west onto the diagonal, where the flight begins.
  */
@@ -94,8 +102,9 @@ export const lodgeThreshold = doorwayPassage(0, backZ - corridorEndZ)
 const hallStart = corridorPassage.floors.indexOf(corridorPassage.junctions[hallSpan - 1])
 export const corridorBayPaving = corridorPassage.floors.slice(0, hallStart).flatMap(floor => cutFloorOpening(floor, lodgeThreshold))
 export const corridorHallPaving = corridorPassage.floors.slice(hallStart)
-/** The Corridor’s board floor, without the Lodge’s threshold; collision still uses the full floors. */
-export const corridorPaving = [...corridorBayPaving, ...corridorHallPaving]
+/** Between the two elbow polygons lies the rectangular stretch of mosaic. All the other paving is wood. */
+export const soundingPaving = corridorHallPaving[1]
+export const corridorBoardPaving = [...corridorBayPaving, ...corridorHallPaving.filter(floor => floor !== soundingPaving)]
 /** The timber saddle where the Lodge’s planks meet the Corridor’s boards: across the doorway passage, under the rib over that joint and as deep as the rib. */
 export const lodgeThresholdSaddle = doorwayPassage(...jointRib)
 /**

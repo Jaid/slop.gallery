@@ -4,19 +4,19 @@ import reverberation from '#src/lib/audio/transformers/reverberation.ts'
 
 import RoomMood from '../base/RoomMood.ts'
 
-/** The Corridor’s own: a timber tunnel with a flutter of its own, where the dark between the lanterns deepens while their glow holds and the view widens, so the long way back looks longer still. */
+/** The Corridor’s own: a tiled passage with a flutter of its own, where the dark between the lanterns deepens while their glow holds and the view widens, so the long way back looks longer still. */
 export default class CorridorMood extends RoomMood {
   override readonly fov = 10
   // The dark between the lanterns deepens, while their glow holds.
   override readonly grade = {
-    shadow: hsl.integer(58, 37, 2),
-    midtone: hsl.integer(61, 35, 32),
+    shadow: hsl.integer(218, 32, 6),
+    midtone: hsl.integer(189, 24, 40),
     highlight: hsl.integer(67, 100, 95),
-    strength: 0.3,
+    strength: 0.18,
   }
   readonly id = 'corridor'
-  readonly title = 'Timber tunnel'
-  // A timber tunnel with a flutter of its own.
+  readonly title = 'The Sounding Line'
+  // A tiled passage with a flutter of its own.
   override readonly transformer = reverberation({
     decay: 1.1,
     predelay: 0.005,
