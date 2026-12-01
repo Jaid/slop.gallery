@@ -1,5 +1,6 @@
 import type {Wall} from '../placement/wallGeometry.ts'
 import type {FloorRectangle} from './floors.ts'
+import type {Vec3} from './types.ts'
 import type {KnotLightSlot} from 'knot-materials/KnotLights.ts'
 
 import {knotLightColor, knotLightHousingSize, knotLightHousingY} from 'knot-materials/KnotLightPanels.ts'
@@ -78,6 +79,48 @@ export const banquetTable = plankTable({
   leg: 0.09,
   pairs: 5,
 })
+
+/** The five serving plates, in table coordinates. Yaw turns the food toward the aisle. */
+export const banquetSettings = {
+  pancakes: {
+    x: -0.14,
+    z: -4.7,
+    yaw: -0.72,
+  },
+  fruit: {
+    x: 0.16,
+    z: -2.55,
+    yaw: -1.15,
+  },
+  bread: {
+    x: -0.16,
+    z: -0.3,
+    yaw: -1.05,
+  },
+  pumpkin: {
+    x: 0.12,
+    z: 1.9,
+    yaw: 0.4,
+  },
+  lobster: {
+    x: -0.15,
+    z: 4.35,
+    yaw: -0.66,
+  },
+} as const
+export type BanquetCourse = keyof typeof banquetSettings
+/** Radius of a charger and height of the flat eating surface above its foot. */
+export const banquetPlate = {
+  radius: 0.224,
+  wellHeight: 0.012,
+  wellRadius: 0.175,
+} as const
+
+/** A piece’s starting position in the world, from its offset on its plate with +z toward the diner. */
+export function onBanquetPlate(course: BanquetCourse, [dx, dy, dz]: Vec3 = [0, 0, 0]): Vec3 {
+  const {x, z, yaw} = banquetSettings[course]
+  return [banquet.center[0] + x + dx * Math.cos(yaw) + dz * Math.sin(yaw), banquetTable.height + banquetPlate.wellHeight + dy, banquet.center[1] + z + dz * Math.cos(yaw) - dx * Math.sin(yaw)]
+}
 
 /** Edge length of the Banquet’s checkered marble tiles, laid from the room’s north-west corner: 12 × 24 whole tiles fill the floor. */
 export const banquetFloorTile = 1
