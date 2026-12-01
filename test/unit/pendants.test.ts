@@ -5,8 +5,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 import {DoubleSide, ExtrudeGeometry, Mesh, MeshBasicMaterial, Raycaster, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {bastionApproach, bastionCurve, bastionGateLantern, bastionMouth, bastionTransition} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
-import {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import {corridorBendLantern, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs, corridorTimberSpans} from '../../src/lib/gallery/corridor.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
@@ -20,7 +19,7 @@ import {triangleCount} from '../../src/lib/geometry.ts'
 const mouth = new VaultGeometry(bastionMouth)
 const curve = new RouteVaultGeometry(bastionCurve)
 const approach = new VaultGeometry(bastionApproach, bastionTransition.length)
-const corridor = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+const corridor = new TimberGeometry(corridorTimberSpans)
 const landing = TimberGeometry.passage(corridorLanding)
 const stairs = TimberGeometry.stairs(corridorStairs, true)
 const transition = new TransitionGeometry(bastionTransition)
@@ -74,10 +73,10 @@ const groups: Array<{
     }
   })(),
   {
-    label: 'timber corridor',
+    label: 'corridor’s timber bend',
     body: lantern,
-    lights: Array.from({length: 3}, () => corridorPassage.floorY + corridorPassage.height - passageLightDrop),
-    mounts: corridorHallLanterns,
+    lights: [corridorPassage.floorY + corridorPassage.height - passageLightDrop],
+    mounts: [corridorBendLantern],
   },
   (() => {
     // Its crown falls with the flight’s grade.
@@ -104,7 +103,7 @@ const firstHit = (origin: Vector3, direction: Vector3, far = Infinity) => {
 describe('ceiling-hung pendants', () => {
   test('every light hangs its drop under its passage’s crown', () => {
     expect(groups[0].mounts).toHaveLength(1)
-    expect(groups[2].mounts).toHaveLength(3)
+    expect(groups[2].mounts).toHaveLength(1)
     expect(groups[3].mounts).toHaveLength(1)
     for (const {mounts, lights} of groups) {
       expect(mounts).toHaveLength(lights.length)

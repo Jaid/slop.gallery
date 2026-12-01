@@ -111,10 +111,10 @@ const activations = {
         'chandelier_middle',
         'chandelier_south',
       ],
-      // From the landing’s boards and through the vestibule’s arch: the lantern at the top of the flight, and down it the one at its foot.
+      // From the landing’s boards and through the vestibule’s arch: the lantern at the top of the flight, and down it the first light of the Meridian.
       corridor: [
         'lantern_landing',
-        'lantern_south',
+        'hall_south',
       ],
     },
   },
@@ -209,9 +209,9 @@ const activations = {
     reflectionGroup: 'lodge',
     visibleLamps: {
       corridor: [
-        'lantern_north',
-        'lantern_middle',
-        'lantern_south',
+        'lantern_bend',
+        'hall_north',
+        'hall_window',
       ],
       bastion: 'lantern_north',
     },

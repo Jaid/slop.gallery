@@ -4,40 +4,30 @@ import type {Lamp} from '../base/Room.ts'
 
 import hsl from 'okhsl'
 
-import corridor, {corridorHallLanterns, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorBendLantern, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
 
-/** The source in room coordinates, `below` meters under the lantern body. */
-const underLantern = ({light: [x, y, z]}: PendantMount, below = 0.3): Vec3 => [x - corridor.center[0], y - below - corridor.floorY, z - corridor.center[1]]
-const [north, middle, south] = corridorHallLanterns
-const lantern = {
-  tint: hsl.integer(66, 99, 79.5),
-} as const
+import {meridian, meridianBays} from './lib/meridian.ts'
 
-// The middle lantern reaches farthest down the long hall.
+const underLantern = ({light: [x, y, z]}: PendantMount): Vec3 => [x - corridor.center[0], y - 0.3 - corridor.floorY, z - corridor.center[1]]
+const tint = hsl.integer(66, 99, 79.5)
+
 export default {
-  lantern_north: {
-    ...lantern,
-    position: underLantern(north),
+  ...Object.fromEntries(meridianBays.map(({z, lamp}): [string, Lamp] => [lamp, {
+    position: [0, meridian.lampY, z - corridor.center[1]],
+    tint: 0xFF_E6_BC,
+    strength: lamp === 'hall_window' ? 16 : 20,
+    range: 7.2,
+  }])),
+  lantern_bend: {
+    position: underLantern(corridorBendLantern),
+    range: 7,
     strength: 14,
-    range: 8,
-  },
-  lantern_middle: {
-    ...lantern,
-    position: underLantern(middle, 0.4),
-    strength: 5.6,
-    range: 25,
-    decay: 1,
-  },
-  lantern_south: {
-    ...lantern,
-    position: underLantern(south, 0.4),
-    strength: 22.4,
-    range: 6,
+    tint,
   },
   lantern_landing: {
-    ...lantern,
     position: underLantern(corridorLandingLantern),
-    strength: 14,
     range: 8,
+    strength: 14,
+    tint,
   },
 } satisfies Record<string, Lamp>

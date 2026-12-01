@@ -6,12 +6,14 @@ import {Box3, Euler, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 
 
 import {createFountain, fountains} from '../../src/fountains/index.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
-import {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorLanding, corridorPassage, corridorTimberSpans} from '../../src/lib/gallery/corridor.ts'
 import {fountainBench, fountainBenches} from '../../src/lib/gallery/fountainBenches.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
-import lodge, {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import lodge from '../../src/lib/gallery/lodge.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import SlattedBenchGeometry from '../../src/lib/gallery/SlattedBenchGeometry.ts'
+import {meridianRibs} from '../../src/rooms/corridor/lib/meridian.ts'
+import MeridianGeometry from '../../src/rooms/corridor/lib/MeridianGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls from './fixtures/gallery.ts'
 
@@ -87,7 +89,7 @@ test('timber entrances have a single exposed face across the ribs, lining and st
       wallIds: ['sienna-vestibule_west', ...corridorLanding.walls.map(wall => wall.id)],
     },
     {
-      timber: TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts),
+      timber: new TimberGeometry(corridorTimberSpans),
       start: [corridorPassage.path[0][0], corridorPassage.floorY, corridorPassage.path[0][1]],
       width: corridorPassage.width,
       into: new Vector3(0, 0, 1),
@@ -145,11 +147,11 @@ test('timber entrances have a single exposed face across the ribs, lining and st
     }
   }
 })
-test('corridor timber ribs never share their visible face with a wall baseboard', () => {
+test('Meridian piers do not share exposed faces with the wall’s base', () => {
   // the long hall’s west wall
   const wall = walls.find(value => value.id === 'corridor-wall_8')!
   const architecture = createArchitectureGeometry(wall)
-  const timber = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+  const hall = new MeridianGeometry
   const material = new MeshBasicMaterial
   try {
     expect(wall.trimStyle).toBe('none')
@@ -158,8 +160,8 @@ test('corridor timber ribs never share their visible face with a wall baseboard'
     surface.position.set(...wall.center)
     surface.rotation.y = wall.rotation
     surface.updateMatrixWorld()
-    const meshes = [surface, new Mesh(timber.ribs, material), new Mesh(timber.shell, material)]
-    const ray = new Raycaster(new Vector3(lodge.approachX, lodge.floorY + 0.3, -20), new Vector3(-1, 0, 0))
+    const meshes = [surface, new Mesh(hall.ribs, material), new Mesh(hall.beads, material)]
+    const ray = new Raycaster(new Vector3(lodge.approachX, lodge.floorY + 0.127, meridianRibs[3] + 0.03), new Vector3(-1, 0, 0))
     const hits = ray.intersectObjects(meshes)
     expect(hits[0].point.x).toBeLessThan(lodge.approachX - corridorPassage.width / 2 + 0.3)
     expect(hits[1].distance - hits[0].distance).toBeGreaterThan(0.01)
@@ -168,6 +170,6 @@ test('corridor timber ribs never share their visible face with a wall baseboard'
   } finally {
     material.dispose()
     architecture.dispose()
-    timber.dispose()
+    hall.dispose()
   }
 })

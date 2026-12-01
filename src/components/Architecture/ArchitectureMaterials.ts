@@ -2,6 +2,7 @@ import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
 import {antechamberLanding} from '#src/lib/gallery/antechamber.ts'
+import {corridorHallWalls} from '#src/lib/gallery/corridor.ts'
 import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
@@ -19,6 +20,7 @@ import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
 import {upstairsHallWalls} from '#src/rooms/antechamber/walls.ts'
+import {meridianWallMaterial} from '#src/rooms/corridor/lib/meridianMaterials.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 const vesper = slopGallery.room('vesper')
@@ -140,6 +142,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     switch (wall.room) {
       case 'lodge': {
         return this.lodge.logWall
+      }
+      case 'corridor': {
+        return corridorHallWalls.has(wall.id) ? this.once('meridianWall', meridianWallMaterial) : this.corridorWood
       }
       case 'forge': {
         return wall.curveRadius ? this.forge.roundWall : this.forge.wall

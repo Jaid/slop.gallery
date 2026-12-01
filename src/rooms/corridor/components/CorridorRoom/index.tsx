@@ -6,11 +6,14 @@ import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import CorridorStairs from '#component/CorridorStairs'
 import CoveredPassage from '#component/CoveredPassage'
-import {corridorHallLanterns, corridorLanding, corridorLandingPaving, corridorPassage, corridorPaving} from '#src/lib/gallery/corridor.ts'
-import {lodgeWindowRibCutouts} from '#src/lib/gallery/lodge.ts'
+import {corridorBendLantern, corridorLanding, corridorLandingPaving, corridorPassage, corridorTimberPaving, corridorTimberSpans} from '#src/lib/gallery/corridor.ts'
 import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
+
+import Meridian from '../Meridian/index.tsx'
+
+const bendLights = [corridorBendLantern]
 
 export default function CorridorRoom({lining, wood}: {
   /** the corridor’s board lining, shared with its walls and already lit by {@link lightIndoors} */
@@ -22,8 +25,9 @@ export default function CorridorRoom({lining, wood}: {
   // The landing is laid with the Sienna’s boards, running on from its vestibule up to the stairs’ head tread.
   const landing = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(undefined, false)), []))
   return <group name='corridor-room'>
-    <CoveredPassage material={lining} mounts={corridorHallLanterns} passage={corridorPassage} paving={corridorPaving} ribCutouts={lodgeWindowRibCutouts} timber={timber} />
+    <CoveredPassage material={lining} mounts={bendLights} passage={corridorPassage} paving={corridorTimberPaving} timber={timber} timberSpans={corridorTimberSpans} />
     <CoveredPassage material={lining} passage={corridorLanding} paving={corridorLandingPaving} pavingMaterial={landing} timber={timber} />
+    <Meridian />
     <CorridorStairs lining={lining} timber={timber} />
   </group>
 }

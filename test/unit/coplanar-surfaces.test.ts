@@ -10,7 +10,7 @@ import {defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensio
 import {bastionMouth, lodgeSpurWidth, lodgeSpurX} from '../../src/lib/gallery/bastion.ts'
 import {lodgeSpur} from '../../src/lib/gallery/bastionNetwork.ts'
 import miterCorners from '../../src/lib/gallery/cornerMiters.ts'
-import corridor, {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorLanding, corridorPassage, corridorTimberSpans} from '../../src/lib/gallery/corridor.ts'
 import {insidePolygon, polygonArea} from '../../src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeEastWindow} from '../../src/lib/gallery/lodge.ts'
 import LodgeEastWindowGeometry from '../../src/lib/gallery/LodgeEastWindowGeometry.ts'
@@ -233,11 +233,12 @@ describe('passage elbows', () => {
         expect(passage.spans[i + 1].from).toBeCloseTo(passage.width / 2 * Math.tan(turns[i] / 2), 9)
       }
     }
-    const geometry = TimberGeometry.passage(corridorPassage)
+    const geometry = new TimberGeometry(corridorTimberSpans)
     disposables.push(geometry)
     // Along a span, the lining’s crown is the ceiling, in the plane a slab’s underside would occupy.
     const mesh = new Mesh(geometry.shell, material)
-    const [x, z] = corridor.center
+    const {start, end} = corridorPassage.spans[2]
+    const [x, z] = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]
     const upward = new Raycaster(new Vector3(x, corridorPassage.floorY + 1, z), new Vector3(0, 1, 0))
     const hit = upward.intersectObject(mesh)[0]
     expect(hit.point.y).toBeCloseTo(corridorPassage.floorY + corridorPassage.height, 5)

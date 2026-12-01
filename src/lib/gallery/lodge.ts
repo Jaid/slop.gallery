@@ -62,7 +62,7 @@ export function lodgeBayFloor(x: number, z: number) {
 
 export const lodgeWindow = {
   roomX: lodge.center[0] - lodge.size[0] / 2,
-  // The pane meets the vertical plank lining, never projecting into the passage.
+  // The pane sits just behind the Corridor’s finished wall, never projecting into the passage.
   tunnelX: lodge.approachX + lodge.timberWidth / 2 - 0.09,
   z: northZ + 6.5,
   width: 2.4,
@@ -89,14 +89,6 @@ export const lodgeWindowCutout: PassageCutout = {
   position: [(lodgeWindow.roomX + lodge.approachX) / 2, (lodgeWindow.bottom + lodgeWindow.top) / 2, lodgeWindow.z],
   size: [lodgeWindow.roomX - lodge.approachX + 0.04, lodgeWindow.top - lodgeWindow.bottom + lodgeWindow.lining * 2, lodgeWindow.width + lodgeWindow.lining * 2],
 }
-
-// Clear the post remnant below the sill without cutting the plank backing or wall.
-export const lodgeWindowRibCutouts: ReadonlyArray<PassageCutout> = [
-  {
-    position: [lodgeWindowCutout.position[0], (lodge.floorY - 0.3 + lodgeWindow.bottom) / 2, lodgeWindow.z],
-    size: [lodgeWindowCutout.size[0], lodgeWindow.bottom - lodge.floorY + 0.3, lodgeWindowCutout.size[2]],
-  },
-]
 
 export function lodgeWindowGlassDistance(origin: Vec3, direction: Vec3) {
   if (Math.abs(direction[0]) < 1e-9) {
