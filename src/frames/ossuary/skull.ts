@@ -120,34 +120,38 @@ export function skull(height: number, detail: number) {
   }, {ownUv: false})
 }
 
+const roundedSquare = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7
+
 /** The two dental arcs of a skull. Each tooth shoulders out of its socket, then thins to a worn cutting edge or a canine point. Its UVs belong to the *skull*, not the tooth, so all the crowns follow the jaw as it turns. */
 export function dentition(height: number, detail: number, corner: number) {
+  // The same rounded rectangular cross-section on every crown, wound the other way on the upward-growing lower row.
+  const sides = 8 * detail
+  const rings = 2 * detail
+  const ring = Array.from({length: sides}, (_, side) => {
+    const angle = side / sides * 2 * Math.PI
+    return [roundedSquare(Math.sin(angle)), roundedSquare(Math.cos(angle))] as const
+  })
   return [false, true].flatMap(lower => {
     const gum = lower ? -0.29 : -0.154
     const socket = section(0.5 - gum)
-    const sides = 8 * detail
-    const rings = 2 * detail
+    const pitch = lower ? 0.033 : 0.036
     // A different missing tooth in each jaw; independent of mesh resolution and image size.
     const gap = (corner * 3 + (lower ? 1 : 6)) % 8
     return Array.from({length: 8}, (_, i) => i).filter(i => i !== gap).map(i => {
       const lane = i - 3.5
-      const x = lane * (lower ? 0.033 : 0.036)
+      const x = lane * pitch
       const canine = Math.abs(lane) === 2.5
       const edge = (lower ? -0.24 : -0.215) + (canine ? (lower ? 0.003 : -0.012) : 0) + 0.0025 * Math.sin(i * 2.8 + corner)
       const at = (u: number, across: number, forward: number): [number, number, number] => {
         const swell = 0.7 + 0.3 * Math.sin(Math.PI * u) - (canine ? 0.42 : 0) * u ** 2
-        const px = x + across * swell * (lower ? 0.017 : 0.019) + Math.sign(lane) * 0.002 * u
+        // Leave daylight even between the two widest shoulders, including the slight lean toward the molars.
+        const px = x + across * swell * pitch * 0.48 + Math.sign(lane) * 0.001 * u
         // The tooth follows the dental arch back toward the molars. Its root is completely inside the bone.
         const z = socket.z(px / socket.halfWidth) - 0.024 + 0.025 * smooth(0, 0.55, u) + forward * (0.018 - 0.01 * u ** 2)
         const py = socket.y(px / socket.halfWidth) + u * (edge - gum)
         return [px * height, py * height, z * height]
       }
-      const rows = Array.from({length: rings + 1}, (_row, row) => Array.from({length: sides}, (_side, side) => {
-        const angle = (lower ? -1 : 1) * side / sides * 2 * Math.PI
-        // A rounded rectangular crown rather than pegs of circular section.
-        const square = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7
-        return {position: at((canine ? 0.85 : 0.95) * row / rings, square(Math.sin(angle)), square(Math.cos(angle)))}
-      }))
+      const rows = Array.from({length: rings + 1}, (_, row) => ring.map(([across, forward]) => ({position: at((canine ? 0.85 : 0.95) * row / rings, lower ? -across : across, forward)})))
       return ornament(latticeGeometry(rows, {end: {position: at(1, 0, 0.2)}}), {kind: 1})
     })
   })

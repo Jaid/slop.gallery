@@ -8,6 +8,7 @@ import {frameTriangleBudget} from '../../src/frames/base/PortraitFrame.ts'
 import {frames} from '../../src/frames/index.ts'
 import {lattice} from '../../src/frames/kumiko/asanoha.ts'
 import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeometry.ts'
+import {dentition, skull} from '../../src/frames/ossuary/skull.ts'
 
 const budgets = [frameTriangleBudget, frameTriangleBudget * 4]
 const width = 1.633
@@ -119,4 +120,28 @@ test('Ossuary has recessed sockets and two rows of separate teeth that turn with
     })
   })
   expect(gaps[1]).toEqual(gaps[0])
+})
+test('Ossuary’s jaw relief has no folded faces and every crown clears its neighbors', () => {
+  for (const detail of [1, 2]) {
+    const bone = skull(0.094, detail)
+    try {
+      const p = bone.getAttribute('position')
+      let leastArea = Infinity
+      for (let i = 0; i < p.count; i += 3) {
+        const projected = (p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) - (p.getY(i + 1) - p.getY(i)) * (p.getX(i + 2) - p.getX(i))
+        leastArea = Math.min(leastArea, projected)
+      }
+      expect(leastArea).toBeGreaterThan(0)
+    } finally {
+      bone.dispose()
+    }
+    for (let corner = 0; corner < 4; corner++) {
+      const boxes = dentition(0.094, detail, corner).map(tooth => {
+        tooth.computeBoundingBox()
+        tooth.dispose()
+        return tooth.boundingBox!
+      })
+      expect(boxes.some((box, i) => boxes.slice(i + 1).some(other => box.intersectsBox(other)))).toBe(false)
+    }
+  }
 })
