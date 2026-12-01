@@ -8,6 +8,8 @@ Rooms and fusion ingredients name their frames in `frame`. In the default enviro
 
 Every frame stays within 8192 triangles at every size in fast and heavy graphics and within 32 768 in cinematic graphics (`GraphicsProfile.frameTriangles`, which `createGeometry` takes), and reaches at most 15 cm out past its work, its back 9.5 cm behind the work’s middle, which the tests check for each. A frame lays its ornaments out by the fast and heavy budget in every mode, so cinematic graphics only cut them finer and never add or move one: the golden frames multiply their pieces by `frameDetail`, and those repeating ornaments along their members take the finest detail the triangles left allow.
 
+Use the extra triangles where they change the side view. Kumiko models the walls of its triangular openings so you can see down to the stained wood between the slats; its Cinematic mesh only bevels their edges. Barbizon’s scrolls curl above the cove with gilt visible through both eyes. Maw’s teeth and Ossuary’s skulls keep their front-projected UVs in meters: their vertex shaders use those coordinates to recover the pivot of each moving part, so changing the mesh must not remap them.
+
 Carvings that only some pieces of a frame carry go through `carvingByPiece`, a shader branch that works out only the carving of the piece a pixel lies on, where a `select` would work out every one of them everywhere.
 
 Louis XIV shell uses the same 1058-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.

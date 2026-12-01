@@ -1,6 +1,4 @@
-import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
-
-import {ornament} from '../lib/frameGeometry.ts'
+import {sheet} from '../lib/ornaments.ts'
 
 /** values by how far down the skull from its crown, 0, to its chin, 1, interpolated in between */
 type Table = ReadonlyArray<readonly [t: number, value: number]>
@@ -32,6 +30,8 @@ export const anatomy = {
     lower: [-0.23, -0.275],
     halfWidth: 0.15,
     width: 0.032,
+    /** the bite curves up toward the back teeth rather than cutting straight across the mandible */
+    rise: 0.036,
   },
   /** how deep below its foot the skull’s edge sinks, so it stays buried in what it rests on as the skull turns */
   rim: -0.16,
@@ -50,7 +50,7 @@ const jaw = {
   width: [[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]],
   depth: [[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]],
   rows: [0.72, 0.728, 0.775, 0.85, 0.92, 1],
-  columns: [-1, -0.8, -0.55, -0.3, 0, 0.3, 0.55, 0.8, 1],
+  columns: [-1, -0.84, -0.68, -0.54, -0.4, -0.26, -0.13, 0, 0.13, 0.26, 0.4, 0.54, 0.68, 0.84, 1],
 } satisfies Record<string, ReadonlyArray<number> | Table>
 const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
@@ -66,7 +66,19 @@ const sample = (table: Table, t: number) => {
   }
   const [t0, v0] = table[next - 1]
   const [t1, v1] = table[next]
-  return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+  // Shape-preserving Hermite interpolation. Keep the anatomical landmarks but lose the straight chords between them without overshooting a brow or a tooth.
+  const slope = (i: number) => (table[i + 1][1] - table[i][1]) / (table[i + 1][0] - table[i][0])
+  const tangent = (i: number) => {
+    if (i === 0 || i === table.length - 1) {
+      return slope(i === 0 ? 0 : i - 1)
+    }
+    const a = slope(i - 1)
+    const b = slope(i)
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b)
+  }
+  const step = t1 - t0
+  const u = (t - t0) / step
+  return v0 + (v1 - v0) * u ** 2 * (3 - 2 * u) + step * u * (1 - u) * ((1 - u) * tangent(next - 1) - u * tangent(next))
 }
 /** how far inside a socket a point lies: below 1 within it */
 const orbitAt = (x: number, y: number) => {
@@ -98,48 +110,43 @@ const relief = (x: number, y: number, isJaw: boolean) => {
     - arch * smooth(-0.1, -0.17, y)
     - pits(x, y)
 }
-/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
-export function skull(height: number) {
+/** A human skull in two reliefs, with the sockets and pear-shaped nasal aperture cut into the same places the ivory shader darkens. UVs are the unturned front projection in meters, so the watching animation keeps its pivot. */
+export function skull(height: number, detail: number) {
+  const make = (parts: typeof crown | typeof jaw, isJaw: boolean) => {
+    const columns = subdivide(parts.columns, 2 * detail)
+    const rows = subdivide(parts.rows, 2 * detail).map(t => ({
+      y: 0.5 - t,
+      bite: smooth(0.59, 0.665, t) * smooth(0.94, 0.775, t),
+      width: sample(parts.width, t),
+      depth: sample(parts.depth, t),
+      power: 2 + smooth(0.15, 0.35, t) * 0.8,
+      // Roll into the mounting bed over a fixed distance, not just at the last mesh row. The open bite between the two pieces stays the same width in either mesh.
+      cap: Math.sqrt(smooth(0, 0.035, Math.min(t, 1 - t))) * smooth(0, 0.009, Math.abs(t - 0.72)),
+    }))
+    return sheet(columns.length - 1, rows.length - 1, (column, row) => {
+      const share = columns[column]
+      const {y, width, depth, power, cap, bite} = rows[row]
+      const x = share * width
+      const section = (1 - Math.abs(share) ** power) ** (1 / power) * cap
+      const z = anatomy.rim + (depth + relief(x, y, isJaw) - anatomy.rim) * section
+      const rise = anatomy.teeth.rise * smooth(0, anatomy.teeth.halfWidth, Math.abs(x))
+      return [x * height, (y + rise * bite) * height, z * height]
+    }, {
+      kind: isJaw ? 1 : 0,
+      ownUv: false,
+      cavity: (column, row) => {
+        const {y, width} = rows[row]
+        return Math.min(1, pits(columns[column] * width, y) * 4)
+      },
+    })
+  }
   return {
-    cranium: skullSheet(crown, height, false),
-    mandible: skullSheet(jaw, height, true),
+    cranium: make(crown, false),
+    mandible: make(jaw, true),
   }
 }
 
-/**
- * One piece of a skull as a sheet over its front, `height` meters from crown to chin: rows down it and columns across, round over the cheeks and the temples into its edge, which sinks below its foot. The rows narrow to the outline in `parts.width`; how far forward every point comes is the middle’s depth rounded off toward the edge, with the features of {@link relief} on it.
- */
-function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean) {
-  const position: Array<number> = []
-  const {rows, columns} = parts
-  for (const [row, t] of rows.entries()) {
-    const halfWidth = sample(parts.width, t)
-    const depth = sample(parts.depth, t)
-    // Round over the crown, flatter across the face.
-    const power = 2 + smooth(0.15, 0.35, t) * 0.8
-    for (const [column, share] of columns.entries()) {
-      const x = share * halfWidth
-      const y = 0.5 - t
-      const edge = row === 0 || row === rows.length - 1 || column === 0 || column === columns.length - 1
-      const z = edge ? anatomy.rim : Math.max(anatomy.rim, depth * (1 - Math.abs(share) ** power) ** (1 / power) + relief(x, y, isJaw))
-      position.push(x * height, y * height, z * height)
-    }
-  }
-  const index: Array<number> = []
-  const at = (row: number, column: number) => row * columns.length + column
-  for (let row = 0; row < rows.length - 1; row++) {
-    for (let column = 0; column < columns.length - 1; column++) {
-      // Down, then right: counterclockwise as seen from the front.
-      index.push(at(row, column), at(row + 1, column), at(row + 1, column + 1), at(row, column), at(row + 1, column + 1), at(row, column + 1))
-    }
-  }
-  const geometry = new BufferGeometry
-  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
-  geometry.setIndex(index)
-  geometry.computeVertexNormals()
-  return ornament(geometry, {
-    kind: isJaw ? 1 : 0,
-    // The sockets and the nasal hole count as hollow, besides the faces turning away.
-    cavity: (normal, point) => Math.max(-1, Math.min(1, pits(point.x / height, point.y / height) * 4 + (0.35 - normal.z) * 0.5)),
-  })
+/** Sample the spaces between anatomical landmarks rather than spreading rows uniformly over the face. Both meshes hit every landmark. */
+function subdivide(points: ReadonlyArray<number>, steps: number) {
+  return points.flatMap((a, i) => (i === points.length - 1 ? a : Array.from({length: steps}, (_, j) => a + (points[i + 1] - a) * j / steps)))
 }

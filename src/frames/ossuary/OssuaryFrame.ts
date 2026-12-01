@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -107,11 +107,11 @@ export default class OssuaryFrame extends PortraitFrame {
   override readonly tint = hsl.integer(91, 35, 77)
   override readonly title = 'Watching skulls'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const spots = corners(halfWidth, halfHeight, head.reach, head.foot).map(upright)
-    const {cranium, mandible} = skull(head.height)
+    const {cranium, mandible} = skull(head.height, frameDetail(budget))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [skulls, place(cranium, spots)],
@@ -254,7 +254,8 @@ class SkullMaterial extends MeshPhysicalNodeMaterial {
     // The teeth: a crown of its own every few millimeters, wider toward the molars, some lost, the gums receded between their roots.
     const [upperGum, upperEdge] = teeth.upper
     const [lowerEdge, lowerGum] = teeth.lower
-    const row = select(isJaw, q.y.sub(lowerGum).div(lowerEdge - lowerGum), q.y.sub(upperGum).div(upperEdge - upperGum))
+    const biteY = q.y.sub(mirrored.x.smoothstep(0, teeth.halfWidth).mul(teeth.rise))
+    const row = select(isJaw, biteY.sub(lowerGum).div(lowerEdge - lowerGum), biteY.sub(upperGum).div(upperEdge - upperGum))
     const span = inside(mirrored.x.sub(teeth.halfWidth).mul(height)).mul(inside(row.sub(0.5).abs().sub(0.5).mul(0.04 * height)))
     const run = q.x.div(mirrored.x.smoothstep(0.05, 0.14).mul(0.012).add(teeth.width)).add(0.5)
     const lost = hash(run.floor().add(seed.mul(41)).add(select(isJaw, float(7), float(0)))).lessThan(0.12).select(float(1), float(0))
@@ -263,7 +264,7 @@ class SkullMaterial extends MeshPhysicalNodeMaterial {
     const crownShape = between.sub(float(0.46).sub(row.oneMinus().mul(0.08))).max(row.sub(0.88).mul(between.mul(4).add(0.5)))
     const toothGap = inside(crownShape.negate().mul(teeth.width * height)).max(lost)
     const inTooth = span.mul(toothGap.oneMinus())
-    const bite = select(isJaw, q.y.greaterThan(lowerEdge + 0.002), q.y.lessThan(upperEdge - 0.002)).select(float(1), float(0))
+    const bite = select(isJaw, biteY.greaterThan(lowerEdge + 0.002), biteY.lessThan(upperEdge - 0.002)).select(float(1), float(0))
     const holes = inOrbit.max(inNose).max(bite).max(span.mul(toothGap))
     // The sutures zigzag over the crown, and some craniums are cracked from the crown down toward a socket.
     const coronal = q.y.sub(float(0.31).sub(q.x.mul(q.x).mul(0.6))).add(q.x.mul(120).sin().mul(0.006))
