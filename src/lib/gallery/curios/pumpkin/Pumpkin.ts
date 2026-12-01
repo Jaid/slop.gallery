@@ -5,7 +5,7 @@ import type {LatticePoint} from '../lattice.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
 
-import {banquet, banquetTable} from '../../banquet.ts'
+import {onBanquetPlate} from '../../banquet.ts'
 import Curio, {CurioModel} from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
@@ -19,16 +19,13 @@ const creaseDepth = 0.06
 /** how deep the hollow round its stem sinks, and the one at its blossom end, and how wide either is, as the share of its full width where they have flattened out */
 const stemHollow = [0.042, 0.22] as const
 const blossomHollow = [0.024, 0.2] as const
-/** how many points round it, one of them on every crease, and how many rows from top to bottom */
-const around = ribs * 10
-const down = 44
 /** the stem: how tall it rises out of its hollow, how thick it is at its foot and its cut end, and how many ridges run up it */
 const stemHeight = 0.075
 const stemRadius = [0.016, 0.011] as const
 const stemRidges = 5
 
-/** where the pumpkin sits when a game begins: on the Banquet’s table, a little south of the room’s middle */
-export const pumpkinSpot: Vec3 = [banquet.center[0] + 0.12, banquetTable.height + 0.004, banquet.center[1] + 1.9]
+/** where the pumpkin sits when a game begins: on its plate, a little south of the room’s middle */
+export const pumpkinSpot = onBanquetPlate('pumpkin')
 
 /** How far out it reaches at the angle round its axis, as a share of its widest, with the creases between its ribs and its lopsided growth, at the polar angle `v`. */
 function reachAt(u: number, v: number) {
@@ -72,7 +69,10 @@ export default class Pumpkin extends Curio {
   }]
   readonly title = 'A pumpkin waiting for a face'
 
-  createModel() {
+  createModel(detail = 1) {
+    // Keep a vertex on every crease at either detail. The rind and stem together fit the serving’s triangle budget.
+    const around = ribs * 6 * detail
+    const down = 15 * detail
     const vs = Array.from({length: down}, (_, row) => 0.012 + (Math.PI - 0.024) * row / (down - 1))
     const us = Array.from({length: around}, (_, column) => Math.PI * 2 * column / around)
     const raw = vs.map(v => us.map(u => rind(u, v)))
@@ -86,8 +86,8 @@ export default class Pumpkin extends Curio {
     })
     // The stem springs from the bottom of the hollow, bending off to one side and twisting a little as it rises, with its ridges and a flared foot.
     const foot = top[1] - lowest - 0.008
-    const stemRows = 10
-    const stemAround = stemRidges * 6
+    const stemRows = 5 * detail
+    const stemAround = stemRidges * 4 * detail
     const stem = latticeGeometry(Array.from({length: stemRows}, (_ignoredRow, row) => {
       const t = 1 - row / (stemRows - 1)
       const thickness = stemRadius[0] + (stemRadius[1] - stemRadius[0]) * t + 0.012 * Math.exp(-t / 0.1)

@@ -6,9 +6,9 @@ import {expect, test} from 'bun:test'
 import {Euler, MeshBasicMaterial, Quaternion, Vector3} from 'three/webgpu'
 
 import Curio from '../../src/components/Curio/index.tsx'
-import {curios} from '../../src/lib/gallery/curios/index.ts'
+import {banquetFood, curios} from '../../src/lib/gallery/curios/index.ts'
 import Slop from '../../src/lib/gallery/curios/slop/Slop.ts'
-import {tunnelFloorHeight} from '../../src/lib/gallery/lowerGallery.ts'
+import {tunnelDiagonalPoint, tunnelFloorHeight} from '../../src/lib/gallery/lowerGallery.ts'
 import sights, {slopRandom} from '../../src/lib/gallery/sloperator/sights.ts'
 import ExhibitionRoom from '../../src/rooms/exhibition/components/ExhibitionRoom/index.tsx'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
@@ -53,6 +53,8 @@ test('every curio and the Slop he leaves standing in the Exhibition rest on its 
     onRamp(paintingSet, [-5.32, -4.8], 0.6),
     onRamp(paletteKnife, [-5.12, -2.62], 2.5),
     onRamp(bowler, [-7.04, -1.57], 0),
+    // The servings up the middle of the ramp, between the other props.
+    ...banquetFood.map((serving, i) => onRamp(serving, tunnelDiagonalPoint(3.86 + i * 1.83, 0.245), i * 0.7)),
   ]
   const material = new MeshBasicMaterial
   await using mounted = await mountPhysics(<>

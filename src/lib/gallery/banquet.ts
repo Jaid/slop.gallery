@@ -1,5 +1,6 @@
 import type {Wall} from '../placement/wallGeometry.ts'
 import type {FloorRectangle} from './floors.ts'
+import type {Vec3} from './types.ts'
 import type {KnotLightSlot} from 'knot-materials/KnotLights.ts'
 
 import {knotLightColor, knotLightHousingSize, knotLightHousingY} from 'knot-materials/KnotLightPanels.ts'
@@ -78,6 +79,39 @@ export const banquetTable = plankTable({
   leg: 0.09,
   pairs: 5,
 })
+
+/** The five pieces of china, from north to south. Centers are relative to the table; radii are along x and z, in meters. */
+export const banquetPlates = {
+  brie: {
+    center: [0.12, -4.32],
+    radii: [0.204, 0.18],
+  },
+  grapes: {
+    center: [-0.13, -2.35],
+    radii: [0.17, 0.195],
+  },
+  turkey: {
+    center: [-0.03, -0.22],
+    radii: [0.265, 0.32],
+  },
+  pumpkin: {
+    center: [0.12, 1.9],
+    radii: [0.218, 0.218],
+  },
+  pie: {
+    center: [-0.13, 4.12],
+    radii: [0.203, 0.203],
+  },
+} as const
+
+/** Height of the flat eating surface above the tabletop, inside the turned-up rim. */
+export const plateWellHeight = 0.013
+
+/** World-space spawn of a loose piece of food, just clear of its own plate. */
+export function onBanquetPlate(dish: keyof typeof banquetPlates, x = 0, z = 0): Vec3 {
+  const {center} = banquetPlates[dish]
+  return [banquet.center[0] + center[0] + x, banquetTable.height + plateWellHeight + 0.002, banquet.center[1] + center[1] + z]
+}
 
 /** Edge length of the Banquet’s checkered marble tiles, laid from the room’s north-west corner: 12 × 24 whole tiles fill the floor. */
 export const banquetFloorTile = 1
