@@ -88,7 +88,7 @@ jobs:
       group: pages-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-    # The default branch’s script, not the pull request’s, which may predate it.
+    # Use the default branch’s cleanup script; the pull request may predate it.
     - name: checkout
       uses: actions/checkout@v7.0.1
       with:

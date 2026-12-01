@@ -18,7 +18,6 @@ import {setInspectionFocus} from '#src/lib/rendering/playerView.ts'
 
 const inspectionDistanceSpeed = 0.45
 const inspectionFocusSpeed = 8
-/** how fast holding Space rocks a portrait’s view, as factors of its own pace, alone and with C or Shift held too: a loop every 12 s, 24 s with C and 6 s with Shift */
 const rockSpeeds = {
   fast: 2,
   normal: 1,

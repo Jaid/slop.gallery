@@ -1,16 +1,11 @@
-// pure white, up from a warm off-white (Jaid, 28.11.2026)
 $text: white
 $spoken: #ffd23f
 $padding: 0.8em
-// a little more than the tag’s line, which sits low in it, close to the lines (Jaid’s 32 px at 24 px text, 28.11.2026)
 $tab-height: 1.33em
-// Jaid’s 4 em from the simulation, down from the 5.5 em of the sketch (28.11.2026)
 $bust-height: 4em
-// how far the tab’s end runs out over the panel, down its slope (Jaid’s pick in the simulation, 28.11.2026, down from the 5 em of his sketch)
 $slope: 1.5em
 $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
 
-// all the room the box may take, centered by the auto margins between both sides of the screen
 .container
   position: absolute
   right: 0
@@ -30,12 +25,11 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
     .box, .speaker
       opacity: 0
 
-// the box and the speaker standing on it, who keeps to the box’s top right corner while it resizes
 .frame
   position: relative
   max-width: 100%
 
-// The bust with a recording’s spectrum in front of its chest, in one cell. Standing on the panel’s top edge, a little in from its right corner, it reaches a pixel down behind the panel, so no seam shows between the shoulders’ straight cut or the bars’ feet and the edge. It fades by itself, like the box.
+// The shoulders and bars overlap the panel by one pixel to avoid a seam.
 .speaker
   position: absolute
   right: 1em
@@ -49,7 +43,6 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
 .bust
   height: $bust-height
 
-// Centered on the chest, the bars come out of the panel’s edge: anchored at their feet and rounded only on top, unlike the stack’s, which grow from their middle (Jaid, 28.11.2026). Nine of them, narrower than the stack’s five, span about as much of the chest. Glass instead of the stack’s gold: translucent white over the chest behind, which they sharpen in contrast and blur, edged by a dark glow (Jaid’s tweak in the simulation, 28.11.2026).
 .speaker .bars
   align-self: end
   justify-self: center
@@ -64,18 +57,16 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
     box-shadow: 0 0 3px black
     transform-origin: bottom
 
-// as large as the tab, the bust and the current sentence need: a panel under the lines with the tab standing on its top left, filled and blurred as one shape, whose outline comes inline from the measured tab. It’s positioned to paint over the bust, which comes first. The box fades and clips itself, since a fading or clipping parent would end the backdrop its blur reads.
+// Fade and clip the box itself. Doing either on its parent would cut off the backdrop sampled by the blur.
 .box
   position: relative
   display: flex
   flex-direction: column
   max-width: 100%
-  // a little lighter than half, from Jaid’s tweak in the simulation (28.11.2026)
   background: rgb(0 0 0 / 40%)
   backdrop-filter: blur(8px)
   transition: opacity 450ms ease-in
 
-// as wide as the narrator’s tag and the slope after it, centering the tag in its height
 .tab
   display: flex
   align-items: center
@@ -84,14 +75,13 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
   height: $tab-height
   padding-inline-start: $padding
 
-// Empty: the room the outline’s slope takes, which starts right after the tag.
 .slope
   flex: none
   align-self: stretch
   width: $slope
 
-// Every shown sentence shares one cell in the current one’s size, which moves on to the next one’s size, but only once the leaving sentence is gone where it shrinks (the delays come inline). Each sentence keeps the width it was measured at, so none rewraps while the cell changes, and a larger one sticks out of it evenly to both sides and upward; `auto` tracks would grow to the larger one instead and push everything off center. A sentence’s lines are left-aligned.
-// A growing cell clips the larger sentence coming in, which shows up at the box’s edges and never under the tab: the clip reaches out to the box’s edges on the sides and at the bottom, but above only as far as the lifted current word needs, short of the tab. (`overflow-clip-margin` would only work with both axes clipped.)
+// Percentage tracks keep the outgoing sentence from enlarging the cell while it shrinks.
+// Leave room for the lifted word but clip the incoming sentence before it overlaps the tab.
 .lines
   display: grid
   grid-template: 100% / 100%
@@ -103,7 +93,6 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
   clip-path: inset(-0.4em (-$padding) (-$padding))
   transition: width $resize, height $resize
 
-// stacked at the bottom of the room, as wide as the box’s content may get
 .sizers
   position: absolute
   right: 0
@@ -121,21 +110,17 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
   grid-area: 1 / 1
   margin: 0
   &[data-group='current'] .word
-    // Each word’s delay comes inline, so the sentence rises word after word.
     animation: enter 520ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards
-  // Its duration comes inline, as the box waits for it before shrinking.
   &[data-group='leaving']
     animation: leave ease-in forwards
 
-// No color transition: a word turns spoken just when its letters have made it yellow, and fading its own color in from white would flash it white first.
+// Fading the newly spoken word from white would flash over its already yellow letters.
 .word
   position: relative
   display: inline-block
-  // Once spoken, a word stays lifted while the next ones are spoken, then drops back, accelerating like a fall.
   transition: translate 300ms cubic-bezier(0.5, 0, 0.75, 0) 300ms
   &[data-state='spoken']
     color: $spoken
-  // Lifted by `translate`, which moves only the painted word, so its neighbors and the line keep their places. The enter animation runs toward this lift as its implicit end.
   &[data-state='current']
     translate: 0 -0.15em
     transition: translate 160ms ease-out
@@ -143,7 +128,7 @@ $resize: 400ms cubic-bezier(0.2, 0.8, 0.3, 1)
 .letter
   transition: color 70ms linear
 
-// Only within the current word: spoken words are yellow as a whole, and upcoming ones stay white even with stale letter marks after a seek.
+// A seek can leave old letter marks on upcoming words.
 .word[data-state='current'] .letter[data-spoken]
   color: $spoken
 

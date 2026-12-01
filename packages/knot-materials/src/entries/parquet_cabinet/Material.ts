@@ -46,7 +46,7 @@ export default class extends KnotMaterial {
     this.roughnessNode = float(0.32).add(grain.mul(0.08)).add(veneer.oneMinus().mul(0.2))
     this.clearcoat = 0.3
     this.clearcoatRoughness = 0.22
-    // In r186 anisotropyNode is a tangent-space vector whose length is the strength.
+    // The vector’s direction follows the grain in tangent space; its length sets the strength.
     this.anisotropy = 0.45
     this.anisotropyNode = vec2(side, side.oneMinus()).normalize().mul(veneer).mul(resolved).mul(0.45)
     const height = veneer.mul(0.0008).add(grain.mul(0.00012).mul(veneer)).sub(pores.mul(0.00015)).mul(resolved)

@@ -1,5 +1,4 @@
 name: buildSize
-# Called by the build workflow with the production build it uploaded as the artifact build.
 on:
   workflow_call:
 jobs:
@@ -10,7 +9,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-    # The workflow’s own revision, a pull request’s merge commit, not its head, so the scripts are the ones this workflow calls, even for a pull request that branched off before them. What it measures is the head’s build all the same.
+    # Use reporting scripts from the workflow revision, even when the PR head predates them.
     - name: checkout
       uses: actions/checkout@v7.0.1
     - name: setupBun
@@ -24,7 +23,6 @@ jobs:
     - name: resolveBase
       id: resolveBase
       uses: ./.github/actions/resolveBase
-    # Measuring the base revision here would mean building it too, so the deltas compare with the sizes its own run uploaded.
     - name: fetchBaseBuildSize
       id: fetchBaseBuildSize
       if: steps.resolveBase.outputs.sha != ''
@@ -33,7 +31,6 @@ jobs:
         sha: ${{ steps.resolveBase.outputs.sha }}
         name: buildSize
         path: ${{ runner.temp }}/baseBuildSize
-    # The files and bytes of every kind of file in the build, to the log and the report.
     - name: measureBuildSize
       shell: bash
       run: |
@@ -44,14 +41,13 @@ jobs:
         mkdir --parents "$RUNNER_TEMP/buildSize"
         bun scripts/buildSize.ts > "$RUNNER_TEMP/buildSize/buildSize.json"
         bun scripts/buildSize.ts --format markdown "${compare[@]}" | tee "$RUNNER_TEMP/buildSize.md"
-    # For the runs of later revisions to compare with. Pull request runs measure pull requests, which nothing compares with.
+    # Only branch builds serve as baselines.
     - name: uploadBuildSize
       if: github.event_name != 'pull_request'
       uses: actions/upload-artifact@v7.0.2
       with:
         name: buildSize
         path: ${{ runner.temp }}/buildSize
-    # To the job summary, or for a pull request to its comment.
     - name: publishReport
       uses: ./.github/actions/publishReport
       with:

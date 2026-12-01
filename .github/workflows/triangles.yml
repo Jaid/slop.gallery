@@ -1,11 +1,10 @@
 name: triangles
-# Called by the build workflow with the production build it uploaded as the artifact build. The dev server’s first visit reoptimizes dependencies while rooms load, which silently leaves rooms out, so the analyses always take a production build.
+# Dev-server dependency optimization can reload the scene mid-analysis and silently omit rooms. Use the production artifact.
 on:
   workflow_call:
 jobs:
   triangles:
     runs-on: ubuntu-26.04
-    # The analyses’ graphics and seed, which the report’s title names.
     env:
       graphics: heavy
       seed: 1
@@ -14,7 +13,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-    # The workflow’s own revision, a pull request’s merge commit, not its head, so the scripts are the ones this workflow calls, even for a pull request that branched off before them. What it measures is the head’s build all the same.
+    # Use reporting scripts from the workflow revision, even when the PR head predates them.
     - name: checkout
       uses: actions/checkout@v7.0.1
     - name: setupBun
@@ -31,7 +30,6 @@ jobs:
     - name: resolveBase
       id: resolveBase
       uses: ./.github/actions/resolveBase
-    # Analyzing the base revision here would mean building it too, so the deltas compare with the analyses its own run uploaded.
     - name: fetchBaseAnalyses
       id: fetchBaseAnalyses
       if: steps.resolveBase.outputs.sha != ''
@@ -40,7 +38,6 @@ jobs:
         sha: ${{ steps.resolveBase.outputs.sha }}
         name: analyses
         path: ${{ runner.temp }}/baseAnalyses
-    # Every room’s triangles, meshes and lights, loaded in the runner’s Chrome on its software Vulkan, the gallery’s and the sandbox’s Cell in the same tables, to the log and the report.
     # The seed decides which default works hang in which slots at which size and which plants stand in the pots, so it is fixed to keep runs comparable.
     # Knottingham is left out, as some of its Knot shaders crash Chrome’s software GPU process.
     - name: analyzeWorlds
@@ -68,14 +65,13 @@ jobs:
           compare=("${bases[@]}")
         fi
         bun scripts/worldReport.ts "${compare[@]}" "${analyses[@]}" | tee "$RUNNER_TEMP/triangles.md"
-    # For the runs of later revisions to compare with. Pull request runs measure pull requests, which nothing compares with.
+    # Only branch builds serve as baselines.
     - name: uploadAnalyses
       if: github.event_name != 'pull_request'
       uses: actions/upload-artifact@v7.0.2
       with:
         name: analyses
         path: ${{ runner.temp }}/analyses
-    # To the job summary, or for a pull request to its comment.
     - name: publishReport
       uses: ./.github/actions/publishReport
       with:

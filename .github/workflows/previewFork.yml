@@ -5,19 +5,18 @@ on:
   workflow_run:
     workflows: [build]
     types: [completed]
-  # For build runs that finished before this workflow saw them, while their artifact build is kept.
+  # A manual run can deploy an earlier build while its artifact is still available.
   workflow_dispatch:
     inputs:
       run:
         description: the ID of the build workflow’s run for a pull request from MageCast’s fork
         required: true
-# A newer build of the same branch replaces the deployment of an older one still going.
 concurrency:
   group: previewFork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch || inputs.run }}
   cancel-in-progress: true
 jobs:
   deploy:
-    # A build run whose build job succeeded concludes as failed all the same if one of its reports fails, so the artifact decides instead.
+    # A failed report marks the whole run as failed even if its build artifact is ready.
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == 'MageCast/slop-gallery'
     runs-on: ubuntu-26.04
     permissions:
@@ -28,7 +27,7 @@ jobs:
       fork: MageCast/slop-gallery
       run: ${{ github.event.workflow_run.id || inputs.run }}
     steps:
-    # The pull request whose head is still the build’s commit, as an older build has nothing to show anymore. GitHub leaves the pull requests of a run from a fork out of its event.
+    # Fork events omit the pull request number. Deploy only if the measured commit is still the head of an open PR.
     - name: resolve
       id: resolve
       env:
@@ -58,7 +57,7 @@ jobs:
           echo "number=$number"
           echo "sha=$sha"
         } >> "$GITHUB_OUTPUT"
-    # Only dist, unpacked into a folder of its own, so Wrangler finds no package.json, configuration or Pages Functions of the fork next to it. Links could point anywhere on the runner, and a _worker.js would run on Cloudflare, so either rejects the build.
+    # Keep the fork’s Wrangler configuration and Pages Functions out of the deployment. Reject links and _worker.js rather than treating them as static assets.
     - name: unpackBuild
       if: steps.resolve.outputs.number != ''
       env:
@@ -66,7 +65,7 @@ jobs:
         artifact: ${{ steps.resolve.outputs.artifact }}
       run: |
         gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/build.zip"
-        # Without --quiet, which would stop reading early and fail the pipeline through zipinfo’s broken pipe.
+        # Read the whole listing: grep -q can close the pipe early and make zipinfo fail under pipefail.
         if zipinfo "$RUNNER_TEMP/build.zip" | grep '^l' > /dev/null; then
           echo "::error::The artifact build holds symbolic links."
           exit 1
@@ -76,7 +75,7 @@ jobs:
           echo "::error::The artifact build holds a _worker.js."
           exit 1
         fi
-    # The default branch’s script, which runs with the token, not the fork’s.
+    # Only the default branch supplies code that runs with the deployment token.
     - name: checkout
       if: steps.resolve.outputs.number != ''
       uses: actions/checkout@v7.0.1
@@ -88,7 +87,7 @@ jobs:
     - name: setupBun
       if: steps.resolve.outputs.number != ''
       uses: oven-sh/setup-bun@v2.2.0
-    # Labeled with the fork’s commit, as the folder is no Git repository Wrangler could read it from.
+    # The unpacked artifact has no Git metadata, so pass the fork’s commit explicitly.
     - name: deploy
       id: deploy
       if: steps.resolve.outputs.number != ''
