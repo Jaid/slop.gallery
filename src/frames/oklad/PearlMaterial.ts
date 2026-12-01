@@ -8,7 +8,7 @@ import frameStudio from '../lib/materials/frameStudio.ts'
  * A river pearl: nacre built up in thin layers, which mirror the room sharply off its polished skin over a soft glow, and whose layers split the light into an orient of rose and green shifting toward its edges, each pearl a little whiter, creamier or rosier than the next.
  */
 export default class PearlMaterial extends MeshPhysicalNodeMaterial {
-  constructor() {
+  constructor(glow = 0.07) {
     super({
       roughness: 0.2,
       clearcoat: 1,
@@ -28,6 +28,6 @@ export default class PearlMaterial extends MeshPhysicalNodeMaterial {
     this.iridescenceThicknessNode = tone.mul(200).add(layers.mul(80)).add(280)
     // The glow of the light the nacre scatters back from below its skin, strongest where the pearl faces the viewer.
     const facing = normalView.dot(positionViewDirection).clamp(0, 1)
-    this.emissiveNode = color(hsl.integer(80, 22, 78)).mul(facing.pow(2).mul(0.07))
+    this.emissiveNode = color(hsl.integer(80, 22, 78)).mul(facing.pow(2).mul(glow))
   }
 }

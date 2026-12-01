@@ -6,10 +6,11 @@ import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 
 import GrabbableProp from '#src/components/Scene/GrabbableProp.tsx'
+import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 /** A curio lying where it lies when a game begins, to pick up, carry and throw, its body the primitives its shapes say, which weigh as much as the curio together, its spin dying down as its damping says. */
 export default function Curio({curio}: {curio: CurioKind}) {
-  const model = useDisposable(useMemo(() => curio.createModel(), [curio]))
+  const model = useDisposable(useMemo(() => curio.createModel(graphicsProfile.curveDetail), [curio]))
   const collider = useMemo(() => curio.colliders.map((shape, index) => <Shape key={index} collider={shape} />), [curio])
   return <GrabbableProp id={curio.propId} angularDamping={curio.angularDamping} collider={collider} orbit={{radius: curio.reach}} position={curio.position} rotation={curio.rotation} title={curio.title} type={curio.type}>
     {model.parts.map(({geometry, material, name}) => <mesh key={name} castShadow geometry={geometry} material={material} name={name} receiveShadow />)}

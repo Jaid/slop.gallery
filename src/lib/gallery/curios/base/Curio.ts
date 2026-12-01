@@ -173,5 +173,5 @@ export default abstract class Curio {
   }
 
   /** Builds its meshes, in its own frame. */
-  abstract createModel(): CurioModel
+  abstract createModel(curveDetail?: number): CurioModel
 }

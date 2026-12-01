@@ -20,6 +20,8 @@ import lamps from '#src/rooms/banquet/lamps.ts'
 import walls, {lightSwitchSpots} from '#src/rooms/banquet/walls.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import BanquetService from '../BanquetService/index.tsx'
+
 const room = slopGallery.room('banquet')
 const [width, depth] = room.size
 /** the lamps under the panes, from north to south like the panes */
@@ -59,6 +61,7 @@ export default function BanquetRoom({glass, stone, wood}: Omit<Parameters<typeof
       <Box color={hsl.integer(93, 24, 88)} position={[0, room.height - 0.02, 0]} size={[width, 0.18, depth]} />
       <BanquetFloor glass={glass} room={room} stone={stone} wood={wood} />
       <PlankTable colors={tableWood} name='banquet-table' roughness={0.4} seed={2117} table={banquetTable} />
+      <BanquetService />
     </group>
     <BanquetLights />
   </>
