@@ -1,6 +1,7 @@
-import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
+import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 
 import {ornament} from '../lib/frameGeometry.ts'
+import {sheet} from '../lib/ornaments.ts'
 
 /** values by how far down the skull from its crown, 0, to its chin, 1, interpolated in between */
 type Table = ReadonlyArray<readonly [t: number, value: number]>
@@ -26,32 +27,16 @@ export const anatomy = {
     top: 0.018,
     depth: 0.17,
   },
-  /** the crowns of the upper and the lower teeth, from their gums to their edges, the dark gap of the bite between them, how far out to either side they reach and how wide a front tooth is */
-  teeth: {
-    upper: [-0.165, -0.21],
-    lower: [-0.23, -0.275],
-    halfWidth: 0.15,
-    width: 0.032,
-  },
   /** how deep below its foot the skull’s edge sinks, so it stays buried in what it rests on as the skull turns */
-  rim: -0.16,
+  rim: -0.24,
 } as const
-const crown = {
-  /** half the width of the cranium seen from the front, down to the bite */
-  width: [[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.2], [0.72, 0.165]],
-  /** how far forward its middle comes: the forehead, the brow, the dip at the root of the nose, the nasal bones and the jutting upper teeth */
-  depth: [[0, 0], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.665, 0.43], [0.712, 0.42], [0.72, 0.4]],
-  /** the rows of the mesh, denser round the sockets and the teeth */
-  rows: [0, 0.025, 0.06, 0.12, 0.2, 0.28, 0.335, 0.375, 0.43, 0.49, 0.555, 0.62, 0.665, 0.712, 0.72],
-  /** its columns across, as shares of the half width */
-  columns: [-1, -0.84, -0.64, -0.46, -0.3, -0.14, 0, 0.14, 0.3, 0.46, 0.64, 0.84, 1],
-} satisfies Record<string, ReadonlyArray<number> | Table>
-const jaw = {
-  width: [[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]],
-  depth: [[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]],
-  rows: [0.72, 0.728, 0.775, 0.85, 0.92, 1],
-  columns: [-1, -0.8, -0.55, -0.3, 0, 0.3, 0.55, 0.8, 1],
-} satisfies Record<string, ReadonlyArray<number> | Table>
+/** The bone’s half width and forward reach from crown to chin. The cheekbones flare out past the temples; the face recedes behind the bite before the chin juts out again. */
+const widths: Table = [[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.236], [0.72, 0.216], [0.775, 0.228], [0.85, 0.196], [0.92, 0.148], [0.966, 0.12], [1, 0.068]]
+const depths: Table = [[0, anatomy.rim], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.663, 0.411], [0.69, 0.24], [0.72, 0.175], [0.747, 0.22], [0.775, 0.386], [0.794, 0.4], [0.85, 0.378], [0.92, 0.39], [0.968, 0.32], [1, anatomy.rim]]
+/** Keep rows on the brow, both orbital rims, nasal sill and gum. Extra tessellation samples between them rather than shifting a landmark. */
+const latitudes = [0, 0.014, 0.028, 0.06, 0.12, 0.2, 0.28, 0.33, 0.36, 0.382, 0.408, 0.432, 0.456, 0.483, 0.506, 0.535, 0.56, 0.587, 0.62, 0.642, 0.663, 0.678, 0.695, 0.72, 0.747, 0.775, 0.794, 0.85, 0.92, 0.955, 0.983, 1] as const
+const halfSection = [0, 0.065, 0.14, 0.22, 0.31, 0.41, 0.52, 0.63, 0.75, 0.86, 0.965, 1]
+const meridians = [...halfSection.slice(1).toReversed().map(v => -v), ...halfSection]
 const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return t * t * (3 - 2 * t)
@@ -66,7 +51,17 @@ const sample = (table: Table, t: number) => {
   }
   const [t0, v0] = table[next - 1]
   const [t1, v1] = table[next]
-  return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+  // Hermite interpolation with a limited tangent: round the silhouette through its measured widths without overshooting a cheekbone or the chin.
+  const slope = (i: number) => (table[i + 1][1] - table[i][1]) / (table[i + 1][0] - table[i][0])
+  const tangent = (i: number) => {
+    if (i === 0 || i === table.length - 1) {
+      return slope(Math.min(i, table.length - 2))
+    }
+    const [a, b] = [slope(i - 1), slope(i)]
+    return a * b > 0 ? 2 * a * b / (a + b) : 0
+  }
+  const u = (t - t0) / (t1 - t0)
+  return v0 + (v1 - v0) * u ** 2 * (3 - 2 * u) + (t1 - t0) * u * (1 - u) * ((1 - u) * tangent(next - 1) - u * tangent(next))
 }
 /** how far inside a socket a point lies: below 1 within it */
 const orbitAt = (x: number, y: number) => {
@@ -83,63 +78,77 @@ const noseAt = (x: number, y: number) => {
 /** how deep the sockets and the nasal hole sink at the point */
 const pits = (x: number, y: number) => anatomy.orbit.depth * smooth(1.08, 0.55, orbitAt(x, y)) + anatomy.nose.depth * smooth(1.05, 0.6, noseAt(x, y))
 /** The bone’s surface round the sockets and the nose: the brow ridge, the cheekbones, the hollow temples, the dental arch curving back and, on the jaw, the chin. */
-const relief = (x: number, y: number, isJaw: boolean) => {
+const relief = (x: number, y: number) => {
   const side = Math.abs(x)
   const arch = 0.06 * Math.min(1, (x / 0.2) ** 2)
-  if (isJaw) {
-    return 0.025 * bump(x / 0.09, (y + 0.45) / 0.05) - 0.018 * bump(x / 0.1, (y + 0.335) / 0.035) - arch * smooth(-0.3, -0.24, y)
-  }
   return 0.03 * bump((side - 0.13) / 0.13, (y - 0.155) / 0.035)
     + 0.012 * bump(x / 0.05, (y - 0.135) / 0.045)
     + 0.014 * bump(x / 0.035, y / 0.05)
     + 0.05 * bump((side - 0.22) / 0.09, (y + 0.03) / 0.07)
     - 0.06 * bump((side - 0.29) / 0.07, (y - 0.08) / 0.13)
     - 0.045 * bump((side - 0.17) / 0.07, (y + 0.14) / 0.05)
-    - arch * smooth(-0.1, -0.17, y)
+    + 0.025 * bump(x / 0.09, (y + 0.45) / 0.05)
+    - 0.018 * bump(x / 0.1, (y + 0.335) / 0.035)
+    - arch * smooth(-0.3, -0.24, y) * smooth(-0.1, -0.17, y)
     - pits(x, y)
 }
-/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
-export function skull(height: number) {
+/** A transverse section, rounded all the way back into the buried rim. The cutback just inside the dental arc leaves a dark throat behind the individual enamel crowns. */
+function section(t: number) {
+  const halfWidth = sample(widths, t)
+  const depth = sample(depths, t)
+  const power = 2 + smooth(0.15, 0.35, t) * 0.8
+  // The cut between the two arches runs up either side of the face: the ramus of the jaw rises to meet the cheekbone, rather than a chin floating under a horizontal slit.
+  const hinge = smooth(0.3, 0.72, t) * smooth(0.96, 0.72, t)
+  const rise = (share: number) => hinge * smooth(0.125, 0.24, Math.abs(share) * halfWidth)
+  const y = (share: number) => 0.5 - t + 0.149 * rise(share)
   return {
-    cranium: skullSheet(crown, height, false),
-    mandible: skullSheet(jaw, height, true),
+    halfWidth,
+    y,
+    z: (share: number) => anatomy.rim + (depth + 0.115 * rise(share) - anatomy.rim) * (1 - Math.abs(share) ** power) ** (1 / power) + relief(share * halfWidth, y(share)) * (1 - share ** 8),
   }
 }
+const subdivide = (values: ReadonlyArray<number>, detail: number) => [values[0], ...values.slice(1).flatMap((b, i) => Array.from({length: detail}, (_, j) => values[i] + (b - values[i]) * (j + 1) / detail))]
 
-/**
- * One piece of a skull as a sheet over its front, `height` meters from crown to chin: rows down it and columns across, round over the cheeks and the temples into its edge, which sinks below its foot. The rows narrow to the outline in `parts.width`; how far forward every point comes is the middle’s depth rounded off toward the edge, with the features of {@link relief} on it.
- */
-function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean) {
-  const position: Array<number> = []
-  const {rows, columns} = parts
-  for (const [row, t] of rows.entries()) {
-    const halfWidth = sample(parts.width, t)
-    const depth = sample(parts.depth, t)
-    // Round over the crown, flatter across the face.
-    const power = 2 + smooth(0.15, 0.35, t) * 0.8
-    for (const [column, share] of columns.entries()) {
-      const x = share * halfWidth
-      const y = 0.5 - t
-      const edge = row === 0 || row === rows.length - 1 || column === 0 || column === columns.length - 1
-      const z = edge ? anatomy.rim : Math.max(anatomy.rim, depth * (1 - Math.abs(share) ** power) ** (1 / power) + relief(x, y, isJaw))
-      position.push(x * height, y * height, z * height)
-    }
-  }
-  const index: Array<number> = []
-  const at = (row: number, column: number) => row * columns.length + column
-  for (let row = 0; row < rows.length - 1; row++) {
-    for (let column = 0; column < columns.length - 1; column++) {
-      // Down, then right: counterclockwise as seen from the front.
-      index.push(at(row, column), at(row + 1, column), at(row + 1, column + 1), at(row, column), at(row + 1, column + 1), at(row, column + 1))
-    }
-  }
-  const geometry = new BufferGeometry
-  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
-  geometry.setIndex(index)
-  geometry.computeVertexNormals()
-  return ornament(geometry, {
-    kind: isJaw ? 1 : 0,
-    // The sockets and the nasal hole count as hollow, besides the faces turning away.
-    cavity: (normal, point) => Math.max(-1, Math.min(1, pits(point.x / height, point.y / height) * 4 + (0.35 - normal.z) * 0.5)),
+/** A single relief from crown to chin so there is no seam where the jaw rises to meet the cheeks. UVs are meters from the skull’s middle: the shader turns the whole head about that pivot. */
+export function skull(height: number, detail: number) {
+  const rows = subdivide(latitudes, detail).map(section)
+  const columns = subdivide(meridians, detail)
+  return sheet(columns.length - 1, rows.length - 1, (column, row) => {
+    const {halfWidth, y, z} = rows[row]
+    const share = columns[column]
+    return [share * halfWidth * height, y(share) * height, z(share) * height]
+  }, {ownUv: false})
+}
+
+/** The two dental arcs of a skull. Each tooth shoulders out of its socket, then thins to a worn cutting edge or a canine point. Its UVs belong to the *skull*, not the tooth, so all the crowns follow the jaw as it turns. */
+export function dentition(height: number, detail: number, corner: number) {
+  return [false, true].flatMap(lower => {
+    const gum = lower ? -0.29 : -0.154
+    const socket = section(0.5 - gum)
+    const sides = 8 * detail
+    const rings = 2 * detail
+    // A different missing tooth in each jaw; independent of mesh resolution and image size.
+    const gap = (corner * 3 + (lower ? 1 : 6)) % 8
+    return Array.from({length: 8}, (_, i) => i).filter(i => i !== gap).map(i => {
+      const lane = i - 3.5
+      const x = lane * (lower ? 0.033 : 0.036)
+      const canine = Math.abs(lane) === 2.5
+      const edge = (lower ? -0.24 : -0.215) + (canine ? (lower ? 0.003 : -0.012) : 0) + 0.0025 * Math.sin(i * 2.8 + corner)
+      const at = (u: number, across: number, forward: number): [number, number, number] => {
+        const swell = 0.7 + 0.3 * Math.sin(Math.PI * u) - (canine ? 0.42 : 0) * u ** 2
+        const px = x + across * swell * (lower ? 0.017 : 0.019) + Math.sign(lane) * 0.002 * u
+        // The tooth follows the dental arch back toward the molars. Its root is completely inside the bone.
+        const z = socket.z(px / socket.halfWidth) - 0.024 + 0.025 * smooth(0, 0.55, u) + forward * (0.018 - 0.01 * u ** 2)
+        const py = socket.y(px / socket.halfWidth) + u * (edge - gum)
+        return [px * height, py * height, z * height]
+      }
+      const rows = Array.from({length: rings + 1}, (_row, row) => Array.from({length: sides}, (_side, side) => {
+        const angle = (lower ? -1 : 1) * side / sides * 2 * Math.PI
+        // A rounded rectangular crown rather than pegs of circular section.
+        const square = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7
+        return {position: at((canine ? 0.85 : 0.95) * row / rings, square(Math.sin(angle)), square(Math.cos(angle)))}
+      }))
+      return ornament(latticeGeometry(rows, {end: {position: at(1, 0, 0.2)}}), {kind: 1})
+    })
   })
 }
