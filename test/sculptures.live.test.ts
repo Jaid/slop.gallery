@@ -1,4 +1,4 @@
-import type {Mesh, Scene} from 'three/webgpu'
+import type {Material, Mesh, Scene} from 'three/webgpu'
 
 import {expect, test} from 'bun:test'
 
@@ -7,11 +7,14 @@ import {sculptures} from '../src/sculptures/index.ts'
 
 for (const id of Object.keys(sculptures)) {
   test.skipIf(Bun.env.LIVE_TEST !== 'true')(`the mounted ${id} sculpture shares its socket’s material`, async () => {
+    // Exercise both the seed-zero cut and a URL-selected one on actual mounted meshes.
+    const stone = id === 'block' ? undefined : 'malachite'
     const setup = await resolveGallerySetup({
       target: Bun.env.LIVE_TARGET ?? 'dist',
       room: 'salon',
       world_reach: 'room',
       sculpture: id,
+      stone,
       seed: '0',
       graphics: 'fast',
       width: '800',
@@ -45,9 +48,13 @@ for (const id of Object.keys(sculptures)) {
           matches.push(!!socket?.material && (object as Mesh).material === socket.material)
         }
       })
-      return matches
+      return {
+        matches,
+        name: (socket?.material as Material | undefined)?.name,
+      }
     })
-    expect(materials.length).toBeGreaterThan(0)
-    expect(materials.every(Boolean)).toBe(true)
+    expect(materials.name).toBe(stone ? 'Banded malachite' : 'Sawn carving stone')
+    expect(materials.matches.length).toBeGreaterThan(0)
+    expect(materials.matches.every(Boolean)).toBe(true)
   }, 120_000)
 }

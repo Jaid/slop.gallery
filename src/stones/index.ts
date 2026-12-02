@@ -3,7 +3,12 @@ import type {Material} from 'three/webgpu'
 
 import AlabasterStoneMaterial from './alabaster/AlabasterStoneMaterial.ts'
 import EstremozStoneMaterial from './estremoz/EstremozStoneMaterial.ts'
+import LapisStoneMaterial from './lapis/LapisStoneMaterial.ts'
 import LarvikiteStoneMaterial from './larvikite/LarvikiteStoneMaterial.ts'
+import MalachiteStoneMaterial from './malachite/MalachiteStoneMaterial.ts'
+import ObsidianStoneMaterial from './obsidian/ObsidianStoneMaterial.ts'
+import OrthoceratiteStoneMaterial from './orthoceratite/OrthoceratiteStoneMaterial.ts'
+import PaesinaStoneMaterial from './paesina/PaesinaStoneMaterial.ts'
 import PorphyryStoneMaterial from './porphyry/PorphyryStoneMaterial.ts'
 import SawnStoneMaterial from './sawn/SawnStoneMaterial.ts'
 import StatuarioStoneMaterial from './statuario/StatuarioStoneMaterial.ts'
@@ -20,6 +25,11 @@ export const stones = {
   verdantique: VerdantiqueStoneMaterial,
   alabaster: AlabasterStoneMaterial,
   estremoz: EstremozStoneMaterial,
+  lapis: LapisStoneMaterial,
+  malachite: MalachiteStoneMaterial,
+  obsidian: ObsidianStoneMaterial,
+  paesina: PaesinaStoneMaterial,
+  orthoceratite: OrthoceratiteStoneMaterial,
 } as const satisfies Record<StoneId, new () => Material>
 
 /** Builds the material of a stone, a new one for every call. */
