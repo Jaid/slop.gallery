@@ -4,37 +4,32 @@ import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import CanvasMaterial from '../base/CanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
-import paintMarquetry, {blockSide, ribbonWidth} from './paintMarquetry.ts'
+import paintMarquetry, {growthPitch, stripWidth} from './paintMarquetry.ts'
 
+/** Herringbone veneer dyed with the picture, finished with rubbed oil. */
 export default class MarquetryCanvasMaterial extends CanvasMaterial {
-  override readonly description = 'Straw marquetry: dyed ribbons of rye straw laid in three directions. Their satin highlights pick out tumbling blocks in the picture.'
-  /** how strongly the ribbons show the direction of their cut */
-  readonly luster = 0.9
-  override readonly strength = 0.8
-  override readonly title = 'Straw marquetry'
+  override readonly description = 'Marquetry: the picture is stained into herringbone veneer, with grain that turns at each joint and a rubbed-oil sheen.'
+  override readonly strength = 0.82
+  override readonly title = 'Herringbone marquetry'
 
   override get influences(): ReadonlyArray<Influence> {
     return [
       {
-        base: 'angle',
-        description: 'the half vector between the eye and the strongest lamp picks out the splints that flash gold across the grain',
-      },
-      {
         base: 'distance',
-        description: `the flutes of the ribbons fade at ${fades(ribbonWidth, this.scale)}; the three fields of sheen can still be seen until the blocks themselves shrink away`,
+        description: `grain fades at ${fades(growthPitch, this.scale)}; filtered seams disappear once the strips are unresolved`,
       },
       {
         base: 'light',
-        description: `rhombi with ${millimeters(blockSide * this.scale)} sides meet in threes; inside each the highlights stretch across parallel ribbons under satin shellac`,
+        description: `${millimeters(stripWidth * this.scale)} wide strips have softly beveled joints and an oiled satin finish`,
       },
       {
         base: 'texture',
-        description: 'each straw splint takes one dye color from the image, with a honey luster even in the dark dye and glue at the joins',
+        description: 'RGB stains the veneer, with a little of the untreated wood’s color and grain showing through',
       },
     ]
   }
 
   protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface) {
-    paintMarquetry(material, surface, this)
+    paintMarquetry(material, surface, this.scale)
   }
 }

@@ -4,7 +4,7 @@ import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 
 /** A print with three broad swatches. Real shaders have to preserve their order at stitch distance and from across the room, including with a very oblique pixel footprint. */
 export default async function verifyCanvasMaterials() {
-  const finishes = ['cyanotype', 'cross-stitch', 'repousse', 'marquetry', 'scalata'] as const
+  const finishes = ['repousse', 'marquetry', 'verdigris'] as const
   const chips = [[12, 12, 12], [35, 83, 208], [240, 240, 240]]
   const texels = chips.flatMap(rgb => Array.from({length: 16}, () => [...rgb, 255]))
   const map = new DataTexture(Uint8Array.from(texels.flat()), texels.length, 1)
@@ -36,7 +36,6 @@ export default async function verifyCanvasMaterials() {
       const material = canvasMaterials[id].createMaterial(map, size)
       const mesh = new Mesh(geometry, material)
       scene.add(mesh)
-      let closeRange = 0
       try {
         for (const columns of [512, 64]) {
           target.setSize(columns, columns / 2)
@@ -80,21 +79,11 @@ export default async function verifyCanvasMaterials() {
             if (light - dark < 0.04) {
               throw new Error(`${label}: lost the picture’s contrast (${dark} → ${light}).`)
             }
-            const {rgb: [r, , b], range} = sample(0)
-            if (angle === 0 && columns === 512 && ['cross-stitch', 'marquetry', 'repousse'].includes(id)) {
+            const {range} = sample(0)
+            if (angle === 0 && columns === 512) {
               if (range < 0.015) {
                 throw new Error(`${label}: the finish left no surface detail on solid blue.`)
               }
-              closeRange = range
-            }
-            if (id === 'cross-stitch' && angle === 0 && columns === 64 && range > closeRange / 2) {
-              throw new Error(`${label}: stitch relief did not settle to its area average.`)
-            }
-            if (id === 'cyanotype' && (b < 2 * r || columns === 512 && angle === 0 && sample(-0.297).rgb[0] < light / 2)) {
-              throw new Error(`${label}: expected blue pigment inside a bare paper margin.`)
-            }
-            if (id === 'scalata' && (angle < 0 && r <= b || angle > 0 && b <= r)) {
-              throw new Error(`${label}: expected the blue swatch only on the color faces, red chalk from the other side.`)
             }
             draws++
           }

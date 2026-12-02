@@ -29,7 +29,7 @@ import type VictoriaClient from 'victoria-browser-client'
 import {normalizeMeshPattern, wireframeFloodAnchors, wireframeFloodDirections, wireframeFloodModes, wireframeFloodShapes, wireframeLineStyles} from 'capture-session'
 import {maximumSeed} from 'make-seed'
 
-import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {canvasMaterialIds, canvasMaterialLabels, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {isSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
 import {isLayerId, layerIdSchema, layerSchema, readLayer} from '#src/lib/overlay/layer.ts'
@@ -122,7 +122,7 @@ const preparing = 'It queues the preparation and returns right away, without wai
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 /** every canvas material with what it is, for the tools taking one */
-const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver), diamond-dust (crushed glass on silkscreen), cyanotype (Prussian blue contact print), cross-stitch (crossed wool stitches), repousse (hammered copper relief), marquetry (dyed straw inlay) or scalata (two-way pleated print)'
+const canvasMaterialNames = canvasMaterialIds.map(id => `${id} (${canvasMaterialLabels[id]})`).join(', ')
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])

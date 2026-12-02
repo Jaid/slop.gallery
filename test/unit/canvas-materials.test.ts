@@ -9,6 +9,7 @@ import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import {canvasMaterialIds, isCanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import readCanvasMaterialParameters from '../../src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {influenceBases} from '../../src/canvas_materials/lib/influence.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
@@ -123,7 +124,18 @@ describe('canvas materials', () => {
     }
     expect(isCanvasMaterialId('moire')).toBe(true)
     expect(isCanvasMaterialId('velvet')).toBe(false)
+    expect(isCanvasMaterialId('constructor')).toBe(false)
+    expect(isCanvasMaterialId('__proto__')).toBe(false)
     expect(isCanvasMaterialId(undefined)).toBe(false)
+  })
+  test('the two URL overrides independently accept every registered finish', () => {
+    for (const [i, id] of canvasMaterialIds.entries()) {
+      const next = canvasMaterialIds[(i + 1) % canvasMaterialIds.length]
+      expect(readCanvasMaterialParameters(`http://localhost/?canvas_material=${id}&new_canvas_material=${next}`)).toEqual({
+        canvas_material: id,
+        new_canvas_material: next,
+      })
+    }
   })
   test('each lists what changes its look as its shader reads it, once each in the order of the bases, the light and the image always', async () => {
     for (const [id, material] of entries) {
