@@ -1,3 +1,4 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
 import type {Node, Texture} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -20,7 +21,9 @@ function ringFoam(radius: Float, churn: Float, reach: number) {
  *
  * Transparency rather than screen-space transmission keeps the carved stone below readable without the ghosting of a double-sided refraction buffer. Both graphics modes share the shading; the fast one only drops the environmental reflection a little.
  */
-export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMaterial {
+export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMaterial implements FocusTransparency {
+  readonly focusTransparency = true
+
   constructor(falling = false, heavy = true, {environment}: {environment?: Texture} = {}) {
     super({
       clearcoat: falling ? 0.3 : 0.85,

@@ -29,6 +29,7 @@ import {drawMoodScreens} from './moodScreens.ts'
 import {impactActive, screenImpact} from './screenImpact.ts'
 import {resetWarp, screenWarp, warpedScreenUV} from './screenWarp.ts'
 import tiltShift from './tiltShift.ts'
+import {attachTransparentFocus} from './transparentFocus.ts'
 import ZoomBlur from './ZoomBlur.ts'
 
 /** the most rows ambient occlusion, the screen-space indirect light and the planar reflection render at; at Cinematic’s 2× a 4320p snap would need 8640 rows of each and runs a 16 GB GPU out of memory, while 4320p at 1× already supersamples a 2160p image */
@@ -63,7 +64,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
   constructor(renderer: Renderer, scene: Object3D, camera: Camera, {focus, heavy = true, settings, volumetricLightReach = () => 1, zoom = () => 0}: GalleryRenderPipelineOptions) {
     super(renderer)
     const {antiAliasing, mirrorReflections} = settings
-    // Its fifth scene target needs a color attachment limit above WebGPU’s guaranteed one, which a few adapters lack.
+    // With indirect light and TRAA, the reflection attachment exceeds WebGPU’s guaranteed color byte budget.
     const screenSpaceReflections = settings.screenSpaceReflections && (!(renderer instanceof GalleryRenderer) || renderer.hasWideColorAttachments)
     const indirectLight = settings.screenSpaceIndirectLight || settings.voxelIndirectLight
     const own = <T extends {dispose: () => void}>(effect: T) => {
@@ -308,7 +309,8 @@ export default class GalleryRenderPipeline extends RenderPipeline {
     }
     // Native pixel color + native depth -> isolated background -> aperture gather -> composite. No temporal color or post-TRAA depth mask may enter this branch.
     let background: Node<'float'> = float(0)
-    if (focus && camera instanceof PerspectiveCamera) {
+    const outputs = scenePass.getMRT()
+    if (focus && outputs && camera instanceof PerspectiveCamera) {
       const amount = uniform(0).onRenderUpdate(focus.amount)
       const distance = uniform(1).onRenderUpdate(focus.distance)
       const proximity = uniform(0).onRenderUpdate(focus.proximity)
@@ -316,6 +318,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
       const bokeh = own(new KnotBokeh(current, scenePass.getViewZNode(), {
         amount,
         distance,
+        transparentCoverage: attachTransparentFocus(scenePass, outputs, distance),
         radius: proximity.pow3().mul(26).add(8).mul(blur),
         enabled: () => focus.amount() > 0,
       }))

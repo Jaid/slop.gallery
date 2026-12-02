@@ -1,3 +1,4 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -44,7 +45,9 @@ function ripples(distance: Float, amplitude: number, wavelength: number, speed: 
  * and which tears into strands and turns white with air as it falls (`waterFall`, 0 at the lip and 1 at the pool); scalloped lips
  * pour thicker ropes from their troughs (`waterLobe`).
  */
-export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMaterial {
+export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMaterial implements FocusTransparency {
+  readonly focusTransparency = true
+
   constructor(falling = false, heavy = true) {
     super({
       color: hsl.integer(0, 0, 100),

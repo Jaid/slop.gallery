@@ -1,3 +1,5 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
+
 import hsl from 'okhsl'
 import {attribute, color, float, length, mix, mx_noise_float, smoothstep, time, uniform, vec3} from 'three/tsl'
 import {DoubleSide, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3} from 'three/webgpu'
@@ -108,12 +110,12 @@ export default class LimestoneFountainMist extends InstancedMesh<PlaneGeometry, 
     geometry.setAttribute('mistOrigin', new InstancedBufferAttribute(origins, 4))
     geometry.setAttribute('mistMotion', new InstancedBufferAttribute(motions, 4))
     geometry.setAttribute('mistOpacity', new InstancedBufferAttribute(opacities, 1))
-    const material = new MeshBasicNodeMaterial({
+    const material = Object.assign(new MeshBasicNodeMaterial({
       color: hsl.integer(184, 100, 99),
       depthWrite: false,
       side: DoubleSide,
       transparent: true,
-    })
+    }), {focusTransparency: true} satisfies FocusTransparency)
     material.name = 'Limestone fountain mist'
     // The soft puffs leave the geometry buffers of what is behind them alone, or the ambient occlusion would darken every quad to a blot.
     material.mrtNode = new TransparentSpriteOutputsNode

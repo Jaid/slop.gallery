@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {Fn as fn, int, Loop as loop, max, mix, smoothstep, step, uniformArray, uv, vec2, vec3, vec4} from 'three/tsl'
+import {float, Fn as fn, int, Loop as loop, max, mix, smoothstep, step, uniformArray, uv, vec2, vec3, vec4} from 'three/tsl'
 import {Vector2} from 'three/webgpu'
 
 import ConditionalTexture from './ConditionalTexture.ts'
@@ -16,7 +16,12 @@ export type KnotBokehOptions = {
   distance: Node<'float'>
   enabled: () => boolean
   radius: Node<'float'>
+  /** Opacity of near, non-depth-writing surfaces at this scene pixel. */
+  transparentCoverage?: Node<'float'>
 }
+
+/** The lens eases into the background over the same depth interval for solid surfaces and transparent fragments. */
+export const backgroundAt = (viewDistance: Node<'float'>, focusDistance: Node<'float'>) => smoothstep(focusDistance.add(focusMargin), focusDistance.add(0.32), viewDistance)
 
 function halton(index: number, base: number) {
   let fraction = 1
@@ -48,10 +53,12 @@ class KnotBokeh {
   private readonly backgroundTexture: ConditionalTexture
   private readonly blurTexture: ConditionalTexture
 
-  constructor(source: Node<'vec4'>, viewZ: Node<'float'>, {amount, distance, enabled, radius}: KnotBokehOptions) {
+  constructor(source: Node<'vec4'>, viewZ: Node<'float'>, {amount, distance, enabled, radius, transparentCoverage = float(0)}: KnotBokehOptions) {
     const viewDistance = viewZ.negate()
-    const coverage = step(distance.add(focusMargin), viewDistance)
-    this.backgroundNode = smoothstep(distance.add(focusMargin), distance.add(0.32), viewDistance).mul(amount)
+    // Even a partially covered texel already contains water RGB: never feed it to the highlight gather.
+    const coverage = step(distance.add(focusMargin), viewDistance).mul(float(transparentCoverage.lessThanEqual(0)))
+    // The sharp source already contains the blended water. Favor it at the cores of drops without cutting a sharp window into the background at their soft edges.
+    this.backgroundNode = amount.greaterThan(0).select(backgroundAt(viewDistance, distance).mul(amount).mul(transparentCoverage.oneMinus().pow2()), 0)
     // This pass MUST be full resolution: reject foreground at native pixel centers BEFORE
     // any bilinear sampling, downsampling or temporal reconstruction can mix its color in.
     this.backgroundTexture = new ConditionalTexture(vec4(source.rgb.mul(coverage), coverage), enabled, 1)
