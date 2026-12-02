@@ -37,8 +37,8 @@ const lookAt = (from: Vec3, to: Vec3) => {
 }
 const teleport = (page: Page, eye: Vec3, target: Vec3) => page.evaluate((position, rotation) => globalThis.slopGallery!.teleport!(position, rotation), eye, lookAt(eye, target))
 const eyeAt = (position: Vec3): Vec3 => [position[0], slopGallery.floorHeight(position) + defaultEgoOptions.eyeHeight, position[2]]
-/** where to stand `distance` meters in front of a wall at its coordinate `u`, looking at height `y` on it */
-const facingWall = (wallId: string, u: number, y: number, distance = 2.4) => {
+/** where to stand `distance` meters in front of a wall at its coordinate `u`, looking at height `y` on it; near enough to stay on the balcony as well as the ground floor */
+const facingWall = (wallId: string, u: number, y: number, distance = 1.6) => {
   const wall = slopGallery.walls.find(candidate => candidate.id === wallId)!
   return {
     eye: eyeAt(wallPosition(wall, u, y, distance)),

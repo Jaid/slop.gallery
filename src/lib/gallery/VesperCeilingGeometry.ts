@@ -308,7 +308,7 @@ function wallFaces([width, depth]: Size): Size {
 
 /**
  * Merged meshes of the Vesper’s coved ceiling and its twin lanterns for a room of the size, relative to its middle at floor level, by material: the plaster shell, the gilding, the patinated bridge, the bronze glazing bars and the glass.
- * The shell is a closed solid resting on the walls, inside their faces, and flat on top at the height of the curb. It keeps out of the coffers of the Lobby’s vault, which reach into the wall the two rooms share. `curveDetail` multiplies the segments of the gilt beads.
+ * The shell is a closed solid resting on the walls, inside their faces, and flat on top at the height of the curb. `curveDetail` multiplies the segments of the gilt beads.
  */
 export default class VesperCeilingGeometry {
   readonly bars: BufferGeometry

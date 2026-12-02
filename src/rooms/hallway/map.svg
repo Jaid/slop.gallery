@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12.3 0 13.8 17.1" fill="#ddd">
+  <!-- Upstairs, on the ground-floor plan: east up the flight, then north above the lunar hall. -->
+  <path d="M -.9 0 H .9 V .15 H 1.22 V 16.75 H -12 V 16.409 H -12.2 V 14.609 H -12 V 14.3 H -1.22 V .15 H -.9 Z"/>
+  <path stroke="#aaa" stroke-width=".14" d="M -11.8 14.3 v2.45 m.84 0 v-2.45 m.84 0 v2.45 m.84 0 v-2.45 m.84 0 v2.45 m.84 0 v-2.45 m.84 0 v2.45 m.84 0 v-2.45"/>
+</svg>

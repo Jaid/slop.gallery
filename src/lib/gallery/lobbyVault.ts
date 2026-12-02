@@ -8,14 +8,12 @@ const halfSpan = lobby.width / 2 - wallFace
 /** Inner face of the end walls, measured from the room center. */
 const halfLength = (lobby.southZ - lobby.northZ) / 2 - wallFace
 const springY = wallTop
-const cofferDepth = 0.2
+const glassRadius = halfSpan + 0.2
 const shell = 0.35
 /**
- * The Lobby’s coffered barrel vault, in meters relative to the room center at floor level.
+ * The Lobby’s glazed barrel vault, in meters relative to the room center at floor level.
  *
- * A semicircular vault springs from the wall faces right on top of the walls’ cornice. Transverse ribs span it every 4 m.
- * Between them, the flanks are coffered with a gilt rosette in every field, and a glazed band runs along the crown, showing the
- * sky and letting the sun in. A lunette closes each end; the north one is pierced by a clear wheel-rose window.
+ * The upper story’s straight picture walls carry flat shoulders to the curbs of the barrel. Transverse ribs span the glazed crown every 4 m. A lunette closes each end; the north one is pierced by a clear wheel-rose window.
  *
  * Angles around the vault’s axis (z) are measured from +x: 0 is the east springing, π/2 the crown, π the west springing.
  */
@@ -23,13 +21,13 @@ const lobbyVault = {
   halfSpan,
   halfLength,
   springY,
-  /** radius of the coffer frames’ inner face, flush with the walls below */
+  /** radius to the base of the glazing ribs */
   radius: halfSpan,
   crownY: springY + halfSpan,
   bay: 4,
   rib: {
     width: 0.56,
-    /** how far a rib hangs below the coffer frames */
+    /** how far a rib hangs below its base radius */
     depth: 0.3,
     /** gilt fillets run along both edges of a rib’s soffit: their width, how far they stand proud and their inset from the edge */
     bead: 0.05,
@@ -38,23 +36,15 @@ const lobbyVault = {
   },
   /** the spine rib along the crown, of the ribs’ profile but wider */
   spine: 1.1,
-  coffer: {
-    depth: cofferDepth,
-    /** width of the frames between coffers */
-    frame: 0.2,
-    /** gilt molding lining each field inside its step: width and inset from the step */
-    molding: 0.05,
-    moldingInset: 0.12,
-    rosette: 0.55,
-  },
-  /** shell thickness behind the coffers and the glass */
+  glassRadius,
+  /** shell thickness behind the glass */
   shell,
   /** outer radius of the vault, which the attic walls and lunettes reach */
-  outerRadius: halfSpan + cofferDepth + shell,
+  outerRadius: glassRadius + shell,
   /** the south lunette stays inside the wall it shares with the taller Antechamber, short of that room’s face */
   southLunetteThickness: wallFace * 2 - 0.01,
   glazing: {
-    /** the glazed span reaches this angle on either side of the crown, leaving one row of coffers low on each flank */
+    /** the glazed span reaches this angle on either side of the crown */
     halfAngle: 60 * degrees,
     /** a longitudinal rib on either side of the spine, at this angle from the crown */
     purlin: 32 * degrees,
@@ -112,7 +102,7 @@ export function vaultRibs(): Array<VaultRib> {
   ]
 }
 
-/** The clear stretches between neighboring ribs, as [north, south] z, where the coffers and the glazing sit. */
+/** The clear stretches between neighboring ribs, as [north, south] z, where the glazing sits. */
 export function vaultBays(): Array<readonly [number, number]> {
   const ribs = vaultRibs()
   const half = lobbyVault.rib.width / 2
@@ -122,33 +112,15 @@ export function vaultBays(): Array<readonly [number, number]> {
 /** Angle where the glazed band meets the east flank; the west one mirrors it at π minus this. */
 export const glazingStart = Math.PI / 2 - lobbyVault.glazing.halfAngle
 
-/**
- * The fields of the square coffers in the row along each flank, between the springing and the lowest longitudinal rib. They
- * follow their own spacing rather than the bays of the glazing above. Angles are on the east flank; the west one mirrors them.
- */
-export function vaultCoffers() {
-  const {coffer, radius, rib} = lobbyVault
-  const top = glazingStart - rib.width / 2 / radius
-  const frame = coffer.frame / radius
-  const angles = [frame, top - frame] as const
-  const side = (angles[1] - angles[0]) * radius
-  const count = Math.round((halfLength * 2 - coffer.frame) / (side + coffer.frame))
-  const length = (halfLength * 2 - coffer.frame * (count + 1)) / count
-  return {
-    /** the frames below and above the row */
-    top,
-    angles,
-    z: Array.from({length: count}, (_, i) => {
-      const north = -halfLength + coffer.frame + i * (length + coffer.frame)
-      return [north, north + length] as const
-    }),
-  }
-}
+/** The horizontal soffit from the picture wall to the curb of the glazed crown. */
+export const shoulderY = springY + halfSpan * Math.sin(glazingStart)
+export const shoulderInnerX = halfSpan * Math.cos(glazingStart) - 0.04
+export const shoulderThickness = 0.18
 
-/** Height of a point on the vault’s inner face, or the springing height beyond it. */
+/** Height of a point on the vault’s inner face, or the shoulder height beyond the glazing. */
 export function vaultHeight(x: number) {
   const {radius} = lobbyVault
-  return springY + Math.sqrt(Math.max(0, radius * radius - x * x))
+  return Math.max(shoulderY, springY + Math.sqrt(Math.max(0, radius * radius - x * x)))
 }
 
 /**

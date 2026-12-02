@@ -2,9 +2,11 @@ import {expect, test} from 'bun:test'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import {antechamberLanding, stairHalls} from '../src/lib/gallery/antechamber.ts'
+import {hallwayX, upperFloorY} from '../src/lib/gallery/hallway.ts'
+import lobby from '../src/lib/gallery/lobby.ts'
 import staircase, {stairFloorHeight} from '../src/lib/gallery/staircase.ts'
 
-test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the solar hall up to the landing, back down, through the dome into the lunar hall and down into Moonfall', async () => {
+test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the solar hall up through the Hallway to the far end of the Lobby balcony, back down, through the dome into the lunar hall and down into Moonfall', async () => {
   const setup = await resolveGallerySetup({
     target: Bun.env.LIVE_TARGET ?? 'dist',
     room: 'antechamber',
@@ -45,6 +47,14 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the
   expect(await page.evaluate(() => globalThis.slopGallery!.player!.position.y)).toBeCloseTo(0.02, 2)
   const landing = await walk('s', antechamberLanding.center[1])
   expect(landing.y).toBeCloseTo(antechamberLanding.floorY + 0.02, 2)
+  const hall = await walk('d', hallwayX - 0.2)
+  expect(hall.y).toBeCloseTo(upperFloorY + 0.02, 2)
+  expect(await page.evaluate(() => globalThis.slopGallery!.snapshot!().room)).toBe('hallway')
+  const balcony = await walk('w', lobby.northZ + 0.9)
+  expect(balcony.y).toBeCloseTo(upperFloorY + 0.02, 2)
+  expect(await page.evaluate(() => globalThis.slopGallery!.snapshot!().room)).toBe('lobby')
+  await walk('s', antechamberLanding.center[1] - 0.15)
+  await walk('a', x + 0.15)
   const solar = await walk('w', z + 0.15)
   expect(solar.y).toBeCloseTo(0.02, 2)
   const lunar = await walk('d', stairHalls.east.center[0])
@@ -54,4 +64,4 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the
   expect(feet.y).toBeGreaterThanOrEqual(stairFloorHeight(feet.x, feet.z)! - 0.005)
   expect(feet.y).toBeLessThanOrEqual(stairFloorHeight(feet.x - 0.3, feet.z)! + 0.025)
   expect(await page.evaluate(() => globalThis.slopGallery!.snapshot!().room)).toBe('moonfall')
-}, 180_000)
+}, 300_000)

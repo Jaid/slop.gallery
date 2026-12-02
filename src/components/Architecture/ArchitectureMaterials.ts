@@ -1,9 +1,12 @@
 import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
+import hsl from 'okhsl'
+
 import {antechamberLanding} from '#src/lib/gallery/antechamber.ts'
 import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
+import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
@@ -18,6 +21,7 @@ import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
+import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import {upstairsHallWalls} from '#src/rooms/antechamber/walls.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -45,7 +49,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('castleStone', () => lightIndoors(new CastleStoneMaterial))
   }
 
-  /** Clawds, the upstairs hall’s daisy stickers, its rows laid out from the floor of the landing they paper until that hall is built */
+  /** Clawds, the upstairs hall’s daisy stickers, its rows laid out from the half landing */
   get clawds(): NodeMaterial {
     return this.once('clawds', () => new ClawdsWallpaperMaterial({floorY: antechamberLanding.floorY}))
   }
@@ -148,10 +152,18 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.vesperWall
       }
       case 'lobby': {
-        return this.lobbyWall
+        // A quiet celadon ground for the small works, set off by the travertine cornice and baseboard.
+        return wall.id.startsWith('lobby-balcony_') ? this.once('pictureWall', () => new ArchitecturalPlasterMaterial({
+          baseColor: hsl.integer(154, 23, 72),
+          roughness: 0.87,
+          heavy: isHeavy,
+        })) : this.lobbyWall
       }
       case 'sienna': {
         return this.damask
+      }
+      case 'hallway': {
+        return this.clawds
       }
       case 'antechamber': {
         return clawdsWalls.has(wall.id) ? this.clawds : this.marmorino
@@ -191,6 +203,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.lobbyTrim
       }
       case 'sienna': {
+        return this.joinery.x
+      }
+      case 'hallway': {
         return this.joinery.x
       }
       case 'antechamber': {

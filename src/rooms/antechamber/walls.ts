@@ -5,6 +5,7 @@ import type {PlanSide} from '../lib/walls.ts'
 
 import {antechamberArch, antechamberLanding, antechamberSize, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {defaultBaseboardHeight} from '#src/lib/gallery/architectureDimensions.ts'
+import {hallwayDoor} from '#src/lib/gallery/hallway.ts'
 import lobby from '#src/lib/gallery/lobby.ts'
 import staircase from '#src/lib/gallery/staircase.ts'
 
@@ -57,9 +58,7 @@ const flightWall = (side: number): Wall => {
   }
 }
 
-/**
- * The walls of the landing the flight up ends at, which the upstairs hall will lead on from: papered with that hall’s Clawds (`ClawdsWallpaperMaterial`) already, so its finish is chosen before it is built. The hall itself takes it over once it exists.
- */
+/** The landing previews the Hallway’s Clawds wallpaper. */
 export const upstairsHallWalls = ['landing_west', 'landing_east', 'landing_south'] as const
 
 export default {
@@ -87,9 +86,15 @@ export default {
     ...doorway,
     width: staircase.width,
   }}}),
-  // Up the flight to the landing, whose south wall stays blank until a floor above is there to go on to; its walls are papered with the Clawds of the upstairs hall to come, see `upstairsHallWalls`.
+  // Turn east on the landing for the second flight.
   ...localWalls('antechamber', [0, 0, antechamberZ], [-1, 1].map(flightWall)),
   landing_west: landing('west'),
-  landing_east: landing('east'),
+  landing_east: {
+    ...landing('east'),
+    holes: {hallway: {
+      u: 0,
+      ...hallwayDoor,
+    }},
+  },
   landing_south: landing('south'),
 } satisfies Record<string, RoomWall>

@@ -9,6 +9,7 @@ import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {Shape} from 'three/webgpu'
 
+import SolarStairFlight, {brassFinish, stairCeiling, stairStone} from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {antechamberLanding, antechamberLandingSlab, antechamberStairBlocks, antechamberStairs, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
@@ -21,21 +22,12 @@ const brass = hsl.integer(82, 54, 63)
 const enamel = hsl.integer(225, 46, 28)
 /** the moon’s figures, in the hue of the lunar hall’s lamp */
 const lunarSilver = hsl.integer(246, 21, 83)
-const stairStone = hsl.integer(84, 22, 70)
-const stairCeiling = hsl.integer(88, 32, 85)
-const brassFinish = {
-  color: brass,
-  metalness: 0.62,
-  roughness: 0.38,
-}
 /** how the figures in the middle of the dials mirror the hall in heavy mode: sharp and from every angle alike, a fifth of their own finish still showing through */
 const figureMirror: PlanarReflection = {
   strength: 0.8,
   grazingStrength: 0,
   loss: 0,
 }
-const flight = antechamberStairs
-const roof = flight.beam(flight.headroom, 0.18, flight.width)
 const graduations = Array.from({length: 32}, (_, i) => i * Math.PI / 16)
 // Both circles pass through the horns. Unlike a pair of overlapping disks, the cut surface between them really is the blue stone of the field.
 const crescent = new Shape
@@ -54,13 +46,6 @@ const landingCeiling: typeof landingFloor = {
   position: [landingX, antechamberLanding.floorY + antechamberLanding.height, landingZ],
   size: [landingWidth, antechamberLandingSlab.ceiling, landingDepth],
 }
-/** The point `t` of the way along the flight from its head to its foot, `across` meters right of its center line and `height` meters over its grade, the way {@link StairFlight.beam} lays out its beams. */
-function onFlight(t: number, across: number, height: number): Vec3 {
-  const [hx, hz] = flight.heading
-  return [flight.start[0] + hx * t * flight.length - hz * across, flight.start[1] + (flight.end[1] - flight.start[1]) * t + height, flight.start[2] + hz * t * flight.length + hx * across]
-}
-/** the size of a box `along` meters long along the flight and `across` meters across it */
-const alongFlight = (along: number, height: number, across: number): Vec3 => (flight.axis === 2 ? [across, height, along] : [along, height, across])
 /** All coordinates here are in the gallery’s frame, including the raking roof and its collider. */
 export default function StairHalls({stone}: {stone: Texture}) {
   return <StaticBatch name='antechamber-stair-halls'>
@@ -76,27 +61,11 @@ export default function StairHalls({stone}: {stone: Texture}) {
       <Dial lunar={id === 'east'} />
     </group>)}
     <RigidBody colliders={false} type='fixed'>
-      {antechamberStairBlocks.map(({axis = 0, direction, position, size, top, tread}, i) => <group key={i}>
-        <CuboidCollider args={[size[0] / 2, size[1] / 2, size[2] / 2]} position={position} />
-        <Box color={stairStone} map={stone} name='antechamber-stair-block' position={position} size={size} />
-        {/* A brass strip along the nosing of every tread, the edge toward the foot of the flight. */}
-        <Branch if={tread}><Box {...brassFinish} position={axis === 0 ? [position[0] + direction * (size[0] / 2 - 0.042), top, position[2]] : [position[0], top, position[2] + direction * (size[2] / 2 - 0.042)]} size={alongFlight(0.02, 0.004, flight.width - 0.34)} /></Branch>
-      </group>)}
-      <CuboidCollider args={[roof.size[0] / 2, roof.size[1] / 2, roof.size[2] / 2]} position={roof.position} rotation={roof.rotation} />
-      <Box {...roof} color={stairCeiling} />
+      <SolarStairFlight blocks={antechamberStairBlocks} flight={antechamberStairs} stone={stone} />
       <CuboidCollider args={[landingFloor.size[0] / 2, landingFloor.size[1] / 2, landingFloor.size[2] / 2]} position={landingFloor.position} />
       <Box {...landingFloor} color={stairStone} map={stone} name='antechamber-landing' />
       <CuboidCollider args={[landingCeiling.size[0] / 2, landingCeiling.size[1] / 2, landingCeiling.size[2] / 2]} position={landingCeiling.position} />
       <Box {...landingCeiling} color={stairCeiling} name='antechamber-landing-ceiling' />
-      {[-1, 1].map(side => {
-        const rail = flight.beam(0.98, 0.075, 0.09, side * (flight.width / 2 - 0.19))
-        return <group key={side}>
-          <CuboidCollider args={[rail.size[0] / 2, rail.size[1] / 2, rail.size[2] / 2]} position={rail.position} rotation={rail.rotation} />
-          <Box {...rail} {...brassFinish} />
-          {/* Brackets from the rail back to its wall. */}
-          {[0.08, 0.36, 0.64, 0.92].map(t => <Box key={t} {...brassFinish} position={onFlight(t, side * (flight.width / 2 - 0.125), 0.95)} size={alongFlight(0.06, 0.07, 0.13)} />)}
-        </group>
-      })}
     </RigidBody>
   </StaticBatch>
 }

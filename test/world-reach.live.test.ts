@@ -67,6 +67,10 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
     {mode: 'neighbors'},
     {
       mode: 'room',
+      room: 'hallway',
+    },
+    {
+      mode: 'room',
       room: 'forge',
     },
     {

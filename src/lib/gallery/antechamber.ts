@@ -44,7 +44,7 @@ const [riseX, hallZ] = stairHalls.west.center
 const riseFootZ = hallZ + hallSide / 2
 const riseHeadZ = riseFootZ + riseCount * antechamberTread
 /**
- * The flight climbing south out of the solar hall, through the doorway in the middle of its south wall, to a landing halfway up to a floor above that doesn’t exist yet.
+ * The flight climbing south out of the solar hall, through the doorway in the middle of its south wall, to a landing halfway up to the Hallway.
  * Built, like every flight, down from its head to its foot.
  */
 export const antechamberStairs = new StairFlight('up', [riseX, riseCount * antechamberRiser, riseHeadZ], [riseX, 0, riseFootZ], antechamberArch.width, riseCount, 0, 0, 'antechamber')
@@ -62,7 +62,7 @@ export const antechamberStairBlocks: ReadonlyArray<StairBlock> = antechamberStai
 })
 /** how far the walls along the flight reach under its grade: down to the underside of the ground floor’s slab at its foot, and from there on still under every tread, each a riser lower than the grade at its back */
 export const antechamberStairWallDepth = floorThickness
-/** the square landing at the head of the flight, as wide as the flight, where it will turn on toward the floor above some day, into the upstairs hall; until then, its far wall is blank, and its walls wear that hall’s Clawds wallpaper already */
+/** the square landing at the head of the flight, as wide as the flight, where the stairs turn east and climb to the Hallway */
 export const antechamberLanding = {
   center: [riseX, riseHeadZ + antechamberStairs.width / 2],
   size: [antechamberStairs.width, antechamberStairs.width],

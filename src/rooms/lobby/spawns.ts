@@ -1,6 +1,13 @@
 import type {RoomSpawn} from '../base/Room.ts'
 
+import {hallwayX, upperFloorY} from '#src/lib/gallery/hallway.ts'
+
 export default {
+  balcony: {
+    position: [hallwayX, upperFloorY + 0.04, 18.5],
+    yaw: 0.28,
+    pitch: -0.07,
+  },
   // Just inside the north entrance, looking south past the glass floor, 18° toward the east.
   '': {
     position: [-3, 0.04, -18.3],

@@ -28,10 +28,14 @@ export default class Antechamber extends Room {
     floorBox([antechamberStairs.width, riseEndZ - riseFootZ], 0, antechamberLanding.floorY + antechamberLanding.height, [antechamberStairs.end[0], (riseFootZ + riseEndZ) / 2 - antechamberZ]),
   ]
   override readonly description = 'A pause between the peculiar and the profound.'
-  // Everything over its floor plans from the slab up, the dome included.
+  // From the slab up, bounding the lantern halls at their ceilings so the floor above belongs to the Hallway.
   override readonly fence = new Geofence(this.air.map(box => ({
     ...footprint([box]),
-    floor: groundFenceY,
+    // The Hallway crosses above the lunar hall.
+    ...box.max.y === stairHallHeight ? {
+      y: groundFenceY,
+      y2: stairHallHeight + 0.2,
+    } : {floor: groundFenceY},
   })))
   // Taller than the other upper rooms, a meter short of a cube.
   override readonly height = 7

@@ -21,6 +21,14 @@ export const openings: ReadonlyArray<Opening> = [
     holes: [['lobby-south', 'antechamber']],
   },
   {
+    rooms: ['antechamber', 'hallway'],
+    holes: [['antechamber-landing_east', 'hallway']],
+  },
+  {
+    rooms: ['lobby', 'hallway'],
+    holes: [['lobby-balcony_south', 'hallway'], ['hallway-north', 'balcony']],
+  },
+  {
     rooms: ['vesper', 'sienna'],
     holes: [['vesper-south', 'sienna']],
   },
