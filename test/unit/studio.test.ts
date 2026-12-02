@@ -741,7 +741,7 @@ test('the world tuning’s Studio switches the openings off for a plain ceiling,
   geometry.dispose()
 })
 test('the Studio’s ceiling is surfaced like the walls but for the finishes laid out along each wall, which keep the plaster', async () => {
-  const plastered = new Set(['salon', 'banquet'])
+  const plastered = new Set(['salon', 'banquet', 'woven-rush', 'fluted-oak', 'indigo-resist'])
   for (const [id, finish] of Object.entries(studioWalls)) {
     const made = (await finish.load())({
       center: room.center,

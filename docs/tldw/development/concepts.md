@@ -98,10 +98,16 @@ Open `?room=studio&development`, press **G** and pick **Studio → Finishes → 
 
 | Wall ID | Finish |
 | --- | --- |
-| `zellige` | Teal glazed stars and celadon crosses with honey-colored lozenge insets. |
-| `rammed-earth` | Tamped clay in ocher and rust lifts, with thin sand lenses and pockets of gravel. |
-| `marquetry` | A tumbling-block inlay of maple, pear and walnut; each veneer catches the light along its grain. |
-| `pressed-tin` | Satin metal sheets stamped with eight-petal rosettes in chamfered frames. |
-| `cyanotype` | Fern contact prints and faint second exposures on Prussian blue rag paper. |
+| `zellige` | Lagoon zellige |
+| `block-marquetry` | Tumbling-block marquetry |
+| `pressed-tin` | Rosette pressed tin |
+| `cyanotype` | Herbarium cyanotype |
+| `celadon` | Celadon fish scales |
+| `starburst-marquetry` | Starburst marquetry |
+| `pressed-copper` | Pressed copper rosettes |
+| `sashiko` | Indigo sashiko |
+| `fluted-oak` | Fluted oak |
+| `indigo-resist` | Indigo resist-dyed linen |
+| `woven-rush` | Woven rush |
 
 These finishes also roll with the Studio seed. Seed 0 keeps the Cell’s damask.

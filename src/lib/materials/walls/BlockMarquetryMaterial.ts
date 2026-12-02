@@ -28,7 +28,7 @@ function lozenge(p: Node<'vec2'>) {
 }
 
 /** Flush tumbling-block marquetry: three species of veneer, with a separate flitch and grain direction on each apparent face. */
-export default class MarquetryMaterial extends MeshPhysicalNodeMaterial {
+export default class BlockMarquetryMaterial extends MeshPhysicalNodeMaterial {
   constructor() {
     super({
       name: 'Tumbling-block marquetry',
