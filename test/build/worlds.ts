@@ -11,8 +11,7 @@ import slopGallery from '../../src/worlds/gallery/index.ts'
 import {defaultWorld, worldIds, worlds} from '../../src/worlds/index.ts'
 import worldModules from '../../src/worlds/modules.ts'
 
-// Verifies the production build in dist (bun run build first): one page for every world, with each world, each room of the gallery and each of the Sandbox’s two, every Knot material, the Knots’ announcements and the AI SDK in chunks of their own that only load on demand, no Branch runtime left and the game’s chunks and assets named by their content.
-// Files are named by their content hash, so the chunks and assets are looked up in the output list the build writes next to it.
+// All worlds share index.html. Use the build’s output list to trace their lazy imports through content-hashed filenames.
 const directory = 'dist'
 const root = join(import.meta.dir, '..', '..')
 const everyFileGlob = new Bun.Glob('**/*')
@@ -37,7 +36,6 @@ const lost = [...listed].find(file => !files.includes(file))
 if (lost) {
   fail(`${lost} is in the output list but not in the build, like when another file’s hash differs from its hash only in case.`)
 }
-// The page, social card, crawler policy and headers keep their names.
 const named = files.filter(file => !hashedFileName.test(file))
 const unexpected = named.find(file => !['_headers', 'index.html', 'preview.jpg', 'robots.txt'].includes(file))
 if (unexpected) {
@@ -101,7 +99,7 @@ for (const name of ['knot-catalog', 'knot-shaders']) {
     fail(`The ${name} chunk loads with the page instead of on demand.`)
   }
 }
-// The AI SDK only loads with the first flavor or fusion; narration speaks to OpenRouter over plain HTTP.
+// The OpenRouter SDK belongs to on-demand AI operations, not the shared page.
 const aiSdk = /\/node_modules\/(?:@openrouter\/ai-sdk-provider|ai)\//u
 if (!chunks.some(chunk => chunk.modules.some(module => aiSdk.test(module)))) {
   fail('No chunk holds the AI SDK.')

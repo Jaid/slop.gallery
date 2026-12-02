@@ -15,7 +15,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-    # A pull request’s head, not its merge commit, so the report tells what it changed since it branched off.
+    # Measure the PR head, not its synthetic merge commit.
     - name: checkout
       uses: actions/checkout@v7.0.1
       with:
@@ -27,8 +27,7 @@ jobs:
     - name: resolveBase
       id: resolveBase
       uses: ./.github/actions/resolveBase
-    # The raw and effective bytes of the root package’s and the workspace packages’ source, scripts and tests, to the log and the report.
-    # The base revision is measured by this revision’s script too, so the deltas only tell changes of the code, never of how it is measured.
+    # Use the same measuring script on both revisions so changes to the metric cannot skew the delta.
     - name: measureCodeSize
       id: measureCodeSize
       shell: bash
@@ -46,7 +45,6 @@ jobs:
           fi
         fi
         bun scripts/codeSize.ts --format markdown "${compare[@]}" | tee "$RUNNER_TEMP/codeSize.md"
-    # To the job summary, or for a pull request to its comment.
     - name: publishReport
       uses: ./.github/actions/publishReport
       with:

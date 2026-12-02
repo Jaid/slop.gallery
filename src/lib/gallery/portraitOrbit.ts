@@ -7,10 +7,10 @@ import {portraitFrame} from '#src/frames/index.ts'
 
 import {portraitLabelLayout} from './portraitLabel.ts'
 
-/** the field of view V views a portrait at, in degrees, narrower than the inspection’s own */
+/** vertical field of view in degrees for portrait inspection */
 export const portraitFov = 40
 
-/** how the view of a portrait rocks while the player holds Space, so its canvas and frame catch the light from one angle after another: 40° either way and 10° up and down, a loop every 12 s at speed 1 */
+/** At normal speed the camera sways every 12 s and nods every 8 s, tracing the full figure every 24 s. */
 export const portraitRocking: OrbitRocking = {
   nod: degreesToRadians(10),
   pace: Math.PI / 12,
