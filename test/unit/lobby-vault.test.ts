@@ -1,19 +1,21 @@
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
-import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
+import {BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {wallTop} from '../../src/lib/gallery/architecture.ts'
 import ArcSlabGeometry from '../../src/lib/gallery/ArcSlabGeometry.ts'
 import {getLightingTuning, lightingPresets} from '../../src/lib/gallery/lighting.ts'
+import lobbyBalcony from '../../src/lib/gallery/lobbyBalcony.ts'
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierBottom} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
-import lobbyVault, {glazingStart, lobbyChandeliers, vaultBays, vaultCoffers, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
+import lobbyVault, {glazingStart, lobbyChandeliers, vaultAttic, vaultBays, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision, roseCenterY} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
 import {middaySun, sunClearance, sunDirectionFromAngles, sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import proceduralSky from '../../src/lib/materials/ProceduralSky.ts'
+import {placementIssue} from '../../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
-import walls, {insideGallery, roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
+import walls, {galleryPlacement, insideGallery, roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
 import {expectClosedAndOutward} from './fixtures/geometry.ts'
 
 const room = rooms.find(candidate => candidate.id === 'lobby')!
@@ -54,24 +56,60 @@ describe('the Lobby’s barrel vault', () => {
     }
     expect(vaultBays()).toHaveLength(ribs.length - 1)
   })
-  test('square coffers line the flanks below the glazing, spaced on their own', () => {
-    const {angles, top, z} = vaultCoffers()
-    const {coffer, halfLength, radius} = lobbyVault
-    expect(top).toBeLessThan(glazingStart)
-    expect(angles[0]).toBeCloseTo(coffer.frame / radius, 12)
-    expect(angles[1]).toBeCloseTo(top - coffer.frame / radius, 12)
-    const side = (angles[1] - angles[0]) * radius
-    for (const [north, south] of z) {
-      expect(Math.abs(south - north - side)).toBeLessThan(0.3)
-    }
-    expect(z[0][0]).toBeCloseTo(-halfLength + coffer.frame, 9)
-    expect(z.at(-1)![1]).toBeCloseTo(halfLength - coffer.frame, 9)
-    expect(z).not.toHaveLength(vaultBays().length)
+  test('below the glazing, flat attic walls rise in the planes of the walls under them, up to a level soffit that meets the curb rib, and take small works', () => {
+    const {radius, rib, springY} = lobbyVault
     expect(glazingStart).toBeGreaterThan(Math.PI / 8)
     expect(glazingStart).toBeLessThan(Math.PI / 2)
+    // The soffit reaches in to the lower edge of the curb’s soffit, so the rib’s face carries straight on from it.
+    expect(Math.hypot(vaultAttic.soffitX, vaultAttic.soffitY - springY)).toBeCloseTo(radius - rib.depth, 9)
+    expect(Math.atan2(vaultAttic.soffitY - springY, vaultAttic.soffitX)).toBeCloseTo(glazingStart - rib.width / 2 / radius, 9)
+    expect(vaultAttic.soffitY).toBeGreaterThan(lobbyBalcony.floorY + 3)
+    const attics = walls.filter(wall => wall.id.startsWith('lobby-attic_'))
+    expect(attics.map(wall => wall.id).toSorted()).toEqual(['lobby-attic_east', 'lobby-attic_west'])
+    for (const wall of attics) {
+      // flat, vertical, along the whole room in the plane of the wall below, its cornice tucked under the soffit
+      expect(wall.curveRadius).toBeUndefined()
+      expect(wall.slope).toBeUndefined()
+      expect(Math.abs(wall.center[0])).toBe(halfWidth)
+      expect(wall.width).toBe(room.size[1])
+      expect(wall.center[1] + wall.height + 0.3).toBeCloseTo(vaultAttic.soffitY, 9)
+      expect(wall.center[1]).toBe(wall.id === 'lobby-attic_west' ? lobbyBalcony.floorY : lobbyVault.springY)
+    }
+    // A small work hangs in the middle of every bay on both, with its placard, every one a valid spot with all the others hung.
+    const slots = slopGallery.portraitSlots().filter(slot => slot.wallId.startsWith('lobby-attic_'))
+    expect(slots).toHaveLength(vaultBays().length * 2)
+    const occupied = slopGallery.portraitSlots().map(slot => ({
+      id: slot.id,
+      title: '',
+      creator: '',
+      description: '',
+      source: '',
+      position: slot.position,
+      rotation: slot.rotation,
+      width: slot.width,
+      height: slot.height,
+      hung: true,
+      wallId: slot.wallId,
+    }))
+    for (const slot of slots) {
+      expect(slot.width * slot.height * 10_000).toBeCloseTo(7500, -2)
+      expect(slot.priority).toBeLessThan(0)
+      const wall = galleryPlacement.wall(slot.wallId)!
+      expect(placementIssue(wall, slot.position, slot.width, slot.height, occupied, {ignoreId: slot.id})).toBe('')
+      expect(slopGallery.portraitArea(slot.wallId, 'lobby')).toBe(7500)
+    }
+    // No gilt ornament stands out of the attics any more: all of it lies on the ribs, from their soffits inward.
+    for (let i = 0; i < geometry.gold.getAttribute('position').count; i++) {
+      const position = geometry.gold.getAttribute('position')
+      const x = position.getX(i)
+      const y = position.getY(i)
+      if (Math.abs(position.getZ(i)) < lobbyVault.halfLength - 0.1) {
+        expect(Math.hypot(x, y - springY)).toBeLessThanOrEqual(radius - rib.depth + 0.011)
+      }
+    }
   })
   test('stays within the Lobby’s footprint and above its walls', () => {
-    for (const part of [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
+    for (const part of [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
       const box = part.boundingBox!
       expect(box.min.x).toBeGreaterThanOrEqual(-halfWidth - lobbyVault.shell - 0.25)
       expect(box.max.x).toBeLessThanOrEqual(halfWidth + lobbyVault.shell + 0.25)
@@ -79,22 +117,22 @@ describe('the Lobby’s barrel vault', () => {
       expect(box.min.z).toBeGreaterThanOrEqual(-halfDepth - 0.35)
       expect(box.max.z).toBeLessThanOrEqual(halfDepth + 0.35)
       expect(box.min.y).toBeGreaterThanOrEqual(lobbyVault.springY - 1e-6)
-      expect(box.max.y).toBeLessThanOrEqual(lobbyVault.crownY + lobbyVault.coffer.depth + lobbyVault.shell + 1e-6)
+      expect(box.max.y).toBeLessThanOrEqual(lobbyVault.crownY + lobbyVault.recess + lobbyVault.shell + 1e-6)
     }
   })
   test('glass of the crown band spans every bay between the ribs', () => {
     const box = geometry.glass.boundingBox!
-    expect(box.min.y).toBeCloseTo(lobbyVault.springY + (lobbyVault.radius + lobbyVault.coffer.depth) * Math.sin(glazingStart), 2)
-    expect(box.max.x).toBeCloseTo((lobbyVault.radius + lobbyVault.coffer.depth) * Math.cos(glazingStart), 2)
+    expect(box.min.y).toBeCloseTo(lobbyVault.springY + (lobbyVault.radius + lobbyVault.recess) * Math.sin(glazingStart), 2)
+    expect(box.max.x).toBeCloseTo((lobbyVault.radius + lobbyVault.recess) * Math.cos(glazingStart), 2)
     expect(roseCenterY + lobbyVault.rose.radius).toBeLessThan(vaultHeight(lobbyVault.rose.radius))
     expect(roseCenterY - lobbyVault.rose.radius).toBeGreaterThan(lobbyVault.springY)
   })
   test('keeps a reasonable triangle budget', () => {
-    const total = [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
+    const total = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
     expect(total).toBeLessThan(150_000)
   })
   test('lets the sun in through the glazed crown and nowhere else', () => {
-    const meshes = [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
+    const meshes = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
     const glass = new Mesh(geometry.glass, material)
     for (const mesh of [...meshes, glass]) {
       mesh.geometry.boundsTree = new MeshBVH(mesh.geometry)
@@ -107,9 +145,9 @@ describe('the Lobby’s barrel vault', () => {
     for (let x = -7; x <= 7; x += 1) {
       for (let z = -18; z <= 18; z += 1) {
         const origin = new Vector3(x, 0.1, z)
-        // Rays that leave through the walls below the springing are the walls’ business.
-        const springing = origin.clone().addScaledVector(direction, (lobbyVault.springY - origin.y) / direction.y)
-        if (Math.abs(springing.x) > lobbyVault.radius || Math.abs(springing.z) > lobbyVault.halfLength) {
+        // Rays that leave through the walls and the attics over them, below their soffits, are the walls’ business.
+        const soffit = origin.clone().addScaledVector(direction, (vaultAttic.soffitY - origin.y) / direction.y)
+        if (Math.abs(soffit.x) > lobbyVault.radius || Math.abs(soffit.z) > lobbyVault.halfLength) {
           continue
         }
         const raycaster = new Raycaster(origin, direction)
@@ -158,13 +196,38 @@ describe('the Lobby’s barrel vault', () => {
       z: [0, 1],
     })).toThrow(RangeError)
   })
-  test('a smooth collision shell lines the vault', () => {
+  test('a smooth collision shell lines the vault above the attics, closed by their soffits and both lunettes, the south one open where the doorway onto the balcony passes through', () => {
     const [vertices, indices] = lobbyVaultCollision()
     expect(indices.length % 3).toBe(0)
     expect(indices.length).toBeGreaterThan(0)
     for (let i = 0; i < vertices.length; i += 3) {
-      expect(Math.hypot(vertices[i], vertices[i + 1] - lobbyVault.springY)).toBeGreaterThanOrEqual(lobbyVault.radius - 1e-4)
+      // nothing of it hangs into the room below the soffits
+      expect(vertices[i + 1]).toBeGreaterThanOrEqual(lobbyVault.springY - 1e-4)
+      if (vertices[i + 1] < vaultAttic.soffitY - 1e-4) {
+        expect(Math.abs(Math.abs(vertices[i + 2]) - lobbyVault.halfLength)).toBeLessThan(lobbyVault.rose.lunetteThickness + 1e-4)
+      }
     }
+    const shell = new BufferGeometry
+    shell.setAttribute('position', new BufferAttribute(vertices, 3))
+    shell.setIndex(new BufferAttribute(indices, 1))
+    const mesh = new Mesh(shell, material)
+    const hit = (origin: Vector3, direction: Vector3) => {
+      const raycaster = new Raycaster(origin, direction)
+      return raycaster.intersectObject(mesh, false).at(0)
+    }
+    // thrown up anywhere over the floor, a thing meets the vault or a soffit
+    for (const x of [-7.5, -5, 0, 5, 7.5]) {
+      expect(hit(new Vector3(x, 6, 0), new Vector3(0, 1, 0))).toBeDefined()
+    }
+    // and thrown at either lunette, it meets it, but passes through the doorway onto the balcony
+    // over the rose window in the north one
+    expect(hit(new Vector3(0, 12.5, 0), new Vector3(0, 0, -1))).toBeDefined()
+    expect(hit(new Vector3(0, 12.5, 0), new Vector3(0, 0, 1))).toBeDefined()
+    const doorway = new Vector3(lobbyBalcony.door.x, lobbyBalcony.floorY + 1.2, room.center[1] - lobbyVault.halfLength + 2)
+    doorway.z -= room.center[1]
+    expect(hit(doorway, new Vector3(0, 0, 1))).toBeUndefined()
+    expect(hit(new Vector3(lobbyBalcony.door.x, lobbyBalcony.floorY + 1.2 + lobbyBalcony.door.height, doorway.z), new Vector3(0, 0, 1))).toBeDefined()
+    shell.dispose()
   })
 })
 describe('the Lobby’s chandeliers', () => {
@@ -231,7 +294,7 @@ describe('the sun and the sky', () => {
   })
   test('the end walls stop below the lunettes, which carry their cladding on up to the vault', () => {
     for (const wall of walls) {
-      if (wall.room === 'lobby') {
+      if (wall.room === 'lobby' && !wall.id.startsWith('lobby-attic_')) {
         expect(wall.height + 0.3).toBeCloseTo(lobbyVault.springY, 9)
       }
     }
