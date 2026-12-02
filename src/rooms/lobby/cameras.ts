@@ -1,5 +1,7 @@
 import type {RoomCamera} from '../base/Room.ts'
 
+import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+
 export default {
   overview: {
     position: [-3.798, 4.067, -19.342],
@@ -17,6 +19,15 @@ export default {
       pitch: 0.05,
     },
     fov: 75,
+    ratio: 16 / 9,
+  },
+  balcony_overview: {
+    position: [-5.9, lobbyBalcony.floorY + 1.75, -18.3],
+    aim: {
+      yaw: -2.72,
+      pitch: -0.07,
+    },
+    fov: 72,
     ratio: 16 / 9,
   },
   chandeliers: {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14.45 -8.455 15.85 16.91" fill="#fff">
+  <!-- From the landing at the left, up the eastbound flight, then north past the dome to the Lobby. -->
+  <path d="M -14.15 8.155 V 5.955 H -14.26 V 5.655 H -11.84 V 5.955 H -11.65 V 8.155 Z"/>
+  <path fill="#ddd" d="M -11.65 5.955 H -4.541 V 8.155 H -11.65 Z"/>
+  <path d="M -4.541 5.955 H -1.1 V -8.155 H -1.2 V -8.455 H 1.2 V -8.155 H 1.1 V 8.155 H -4.541 Z"/>
+</svg>

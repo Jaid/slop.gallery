@@ -3,6 +3,8 @@ import type {RoomWall} from '../base/Room.ts'
 import mainEntrance from '#src/lib/gallery/entrance.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
 import lobby from '#src/lib/gallery/lobby.ts'
+import {balconyPiers, lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import lobbyVault, {lobbyShoulder} from '#src/lib/gallery/lobbyVault.ts'
 import {forgeWindow, lobbyWindowHole, salonWindow} from '#src/lib/gallery/lobbyWindows.ts'
 
 const height = 5.5
@@ -25,6 +27,24 @@ const extensionZ = (lobby.northZ + lobby.previousNorthZ) / 2
 const extensionWidth = lobby.previousNorthZ - lobby.northZ
 const extensionEast = wall(lobby.width / 2, extensionZ, -Math.PI / 2, extensionWidth)
 const extensionWest = wall(-lobby.width / 2, extensionZ, Math.PI / 2, extensionWidth)
+const upperHeight = lobbyShoulder.innerY - lobbyVault.springY - 0.3
+const upperSide = (side: -1 | 1): RoomWall => ({
+  center: [side * lobby.width / 2, lobbyVault.springY, 0],
+  rotation: -side * Math.PI / 2,
+  width: lobby.southZ - lobby.northZ,
+  height: upperHeight,
+  trimStyle: 'none',
+  portraitArea: lobbyBalcony.portraitArea,
+  // The actual hanging faces are flat stone/plaster, not the vault or the trim between bays.
+  reservations: balconyPiers.map(z => ({
+    u: side * z,
+    width: lobbyBalcony.pierWidth,
+    height: upperHeight,
+    profile: 'rectangle',
+  })),
+})
+const {entrance, floorY} = lobbyBalcony
+const doorBottom = floorY - lobbyVault.springY
 
 export default {
   north: {
@@ -58,4 +78,21 @@ export default {
       profile: 'rectangle',
     },
   }),
+  upper_west: upperSide(-1),
+  upper_east: upperSide(1),
+  upper_south: {
+    ...wall(0, lobby.southZ, Math.PI, lobby.width),
+    center: [0, lobbyVault.springY, lobby.southZ - originZ],
+    height: upperHeight,
+    cornice: false,
+    // Above the floor but cut right to its top, leaving no sill at the join between decks.
+    holes: {hallway: {
+      u: -entrance.x,
+      width: entrance.width,
+      bottom: doorBottom,
+      height: doorBottom + entrance.height,
+      rise: entrance.rise,
+      profile: 'arch',
+    }},
+  },
 } satisfies Record<string, RoomWall>

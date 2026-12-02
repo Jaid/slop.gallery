@@ -84,6 +84,8 @@ export type Wall = {
   id: string
   /** How far the trim’s ends at the wall’s −x and +x ends slant back along the wall per meter they stand out of its plane, to meet another wall’s in an inside corner: 1 at a right angle and less at a wider one, 0 for a square end. */
   miters?: readonly [number, number]
+  /** The frame area in cm² of an imported work aimed here, overriding the room’s usual size. */
+  portraitArea?: number
   /** Solid architectural features which must remain free of hanging artwork. */
   reservations?: Array<WallReservation>
   /** the id of the room the wall belongs to */

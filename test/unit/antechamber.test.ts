@@ -6,9 +6,10 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
 import {Box3, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {antechamberArch, antechamberLanding, antechamberLandingSlab, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberArch, antechamberLanding, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, solarStairRoofThickness, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {floorThickness} from '../../src/lib/gallery/floors.ts'
+import {hallwaySlabs} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
 import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
@@ -85,7 +86,7 @@ describe('the Antechamber’s halls', () => {
     }
     const [landingX, landingZ] = antechamberLanding.center
     expect(floorHeight([landingX, antechamberLanding.floorY + 1.6, landingZ])).toBeCloseTo(antechamberLanding.floorY, 9)
-    expect(roomAt([landingX, antechamberLanding.floorY + 1.6, landingZ])).toBe('antechamber')
+    expect(roomAt([landingX, antechamberLanding.floorY + 1.6, landingZ])).toBe('hallway')
     expect(insideGallery([landingX, antechamberLanding.floorY + 1.6, landingZ + antechamberLanding.size[1]])).toBe(false)
     // beside the flight, south of the solar hall, and south of the dome between the halls, there is nothing
     expect(insideGallery([solarHall.center[0] + 2.5, 1.6, solarHall.center[1] + 4])).toBe(false)
@@ -194,7 +195,8 @@ describe('the Antechamber’s halls', () => {
   })
   test('the lamps of the halls stay on wherever their light shows: from the Lobby and from the Vesper and the Banquet across it, and up the stairs from Moonfall', () => {
     for (const lamp of ['antechamber-west', 'antechamber-east']) {
-      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', 'lobby', 'moonfall', 'vesper'])
+      const throughHallway = lamp === 'antechamber-west' ? ['hallway'] as const : []
+      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', ...throughHallway, 'lobby', 'moonfall', 'vesper'])
     }
   })
 })
@@ -248,7 +250,7 @@ describe('the flight up out of the solar hall', () => {
             z: 0,
           })
           world.timestep = 1 / fps
-          const geometries = walls.filter(wall => wall.id.startsWith('antechamber-stairs_') || wall.id.startsWith('antechamber-landing_') || wall.id === 'antechamber-west_south').map(wall => ({
+          const geometries = walls.filter(wall => wall.id.startsWith('antechamber-stairs_') || wall.id.startsWith('hallway-landing_') || wall.id === 'antechamber-west_south').map(wall => ({
             wall,
             geometry: createArchitectureGeometry(wall),
           }))
@@ -275,8 +277,8 @@ describe('the flight up out of the solar hall', () => {
             box(roof.position, roof.size, roof.rotation)
             const [landingX, landingZ] = antechamberLanding.center
             const [landingWidth, landingDepth] = antechamberLanding.size
-            box([landingX, antechamberLanding.floorY - antechamberLandingSlab.floor / 2, landingZ], [landingWidth, antechamberLandingSlab.floor, landingDepth])
-            box([landingX, antechamberLanding.floorY + antechamberLanding.height, landingZ], [landingWidth, antechamberLandingSlab.ceiling, landingDepth])
+            box([landingX, antechamberLanding.floorY - hallwaySlabs.landing / 2, landingZ], [landingWidth, hallwaySlabs.landing, landingDepth])
+            box([landingX, antechamberLanding.floorY + antechamberLanding.height, landingZ], [landingWidth, solarStairRoofThickness, landingDepth])
             box([solarHall.center[0], -floorThickness / 2, solarHall.center[1]], [solarHall.size[0], floorThickness, solarHall.size[1]])
             const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [landingX + offset, landingZ]]
             if (!ascending) {

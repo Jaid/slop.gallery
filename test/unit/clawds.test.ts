@@ -3,7 +3,6 @@ import {describe, expect, test} from 'bun:test'
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import ClawdsWallpaperMaterial, {flowerSticker, flowerStickerReach} from '../../src/lib/materials/ClawdsWallpaperMaterial.ts'
 import MarmorinoMaterial from '../../src/lib/materials/MarmorinoMaterial.ts'
-import {upstairsHallWalls} from '../../src/rooms/antechamber/walls.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 
 const {awake, dozing, heart, stroke} = flowerSticker
@@ -56,19 +55,17 @@ describe('Clawds', () => {
     }
   })
 })
-describe('the upstairs hall’s Clawds', () => {
-  test('papers the landing at the head of the Antechamber’s flight up and nothing else of the room', () => {
-    const antechamber = slopGallery.room('antechamber')
-    const landing = new Set<string>(upstairsHallWalls.map(id => antechamber.room.globalId(id)))
-    const walls = slopGallery.walls.filter(wall => wall.room === 'antechamber')
-    expect(walls.filter(wall => landing.has(wall.id))).toHaveLength(upstairsHallWalls.length)
-    const materials = new ArchitectureMaterials
-    try {
-      for (const wall of walls) {
-        expect(materials.surface(wall)).toBeInstanceOf(landing.has(wall.id) ? ClawdsWallpaperMaterial : MarmorinoMaterial)
+test('Clawds papers the Hallway and its stair landing, but none of the Antechamber’s own walls', () => {
+  const hallway = slopGallery.room('hallway')
+  expect(hallway.room.walls.has('landing_south')).toBe(true)
+  const materials = new ArchitectureMaterials
+  try {
+    for (const wall of slopGallery.walls) {
+      if (wall.room === 'antechamber' || wall.room === 'hallway') {
+        expect(materials.surface(wall)).toBeInstanceOf(wall.room === 'hallway' ? ClawdsWallpaperMaterial : MarmorinoMaterial)
       }
-    } finally {
-      materials.dispose()
     }
-  })
+  } finally {
+    materials.dispose()
+  }
 })

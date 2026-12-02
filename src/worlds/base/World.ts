@@ -261,10 +261,10 @@ export default abstract class World<Kind extends Room = Room> {
     return []
   }
 
-  /** The frame area in cm² of a work imported onto the wall with the id `wallId`, that of the room owning the wall, or, dropped instead, that of the player’s room `room`; {@link defaultPortraitArea} for a room the world doesn’t know. */
+  /** The frame area in cm² of an imported work: the wall’s size if it sets one, otherwise the wall owner’s or (when dropped) the player’s room’s usual size. */
   portraitArea(wallId: string | undefined, room: string) {
-    const owner = wallId === undefined ? room : this.wall(wallId)?.room ?? room
-    return this.roomById(owner)?.portraitArea ?? defaultPortraitArea
+    const wall = wallId === undefined ? undefined : this.wall(wallId)
+    return wall?.portraitArea ?? this.roomById(wall?.room ?? room)?.portraitArea ?? defaultPortraitArea
   }
 
   /** Whether the work belongs to the part of the world this page mounts, see {@link reach}: any work but one hanging on a wall of a room out of reach. A loose work always does, as it can only have got loose in reach. */

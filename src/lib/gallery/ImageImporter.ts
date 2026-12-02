@@ -53,7 +53,7 @@ export function importPreviewSide(wallId: string | undefined, room: string) {
   return Math.sqrt(world.portraitArea(wallId, room) / 10_000)
 }
 
-/** Where the square an image dragged in previews as would hang, aimed along `direction` from `origin` while the player is in the room with the id `room`: at the portrait area of the room owning the wall it is aimed at, which the ray hits whatever the size. */
+/** Where the square an image dragged in previews as would hang, aimed along `direction` from `origin` while the player is in the room with the id `room`: at the portrait area of the wall it is aimed at, which the ray hits whatever the size. */
 export function importPreviewPlacement(origin: Vec3, direction: Vec3, room: string, portraits: ReadonlyArray<Portrait>) {
   const aim = (side: number) => world.placement.findPlacement(origin, direction, side, side, portraits, {placard: importPlacard()})
   const droppedSide = importPreviewSide(undefined, room)
@@ -287,7 +287,7 @@ export default class ImageImporter {
           if (target) {
             const aim = ({width, height}: typeof size) => world.placement.findPlacement(target.origin, target.direction, width, height, s.portraits, {placard: importPlacard()})
             place = aim(size)
-            // Aimed at a wall, it takes the portrait area of the room owning the wall, which the ray hits whatever the size.
+            // Aimed at a wall, it takes that wall’s portrait area, which may differ from the room’s.
             const hungArea = place && world.portraitArea(place.wallId, room)
             if (hungArea && hungArea !== world.portraitArea(undefined, room)) {
               size = imageSize(cropWidth, cropHeight, hungArea)

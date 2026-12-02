@@ -1,9 +1,12 @@
 import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
-import {antechamberLanding} from '#src/lib/gallery/antechamber.ts'
+import hsl from 'okhsl'
+
+import {hallway} from '#src/lib/gallery/hallway.ts'
 import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
+import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
@@ -18,13 +21,10 @@ import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
-import {upstairsHallWalls} from '#src/rooms/antechamber/walls.ts'
+import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 const vesper = slopGallery.room('vesper')
-const antechamber = slopGallery.room('antechamber')
-/** the walls already papered with the upstairs hall’s Clawds, by their world-wide ids */
-const clawdsWalls = new Set(upstairsHallWalls.map(id => antechamber.room.globalId(id)))
 // Five courses of 1.1 m reach the cornice; slabs are twice as long as they are high.
 const lobbyCladding = {
   course: 1.1,
@@ -35,6 +35,15 @@ const lobbyCladding = {
  * The materials of the gallery’s walls and of the rooms that share them, which need nothing but themselves: each is made the first time a wall or a room asks for it, so the rooms out of the world’s reach never make theirs. Released together.
  */
 export default class ArchitectureMaterials extends MadeOnDemand {
+  /** A soft mineral finish behind the small works on the Lobby’s upper floor. */
+  get balconyWall(): NodeMaterial {
+    return this.once('balconyWall', () => new ArchitecturalPlasterMaterial({
+      baseColor: hsl.integer(139, 20, 75),
+      heavy: isHeavy,
+      roughness: 0.87,
+    }))
+  }
+
   /** the Banquet’s gilt boiserie, laid out around each wall’s doorways, for its walls’ surfaces and trim */
   get banquet() {
     return this.once('banquet', () => new BanquetMaterials)
@@ -45,9 +54,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('castleStone', () => lightIndoors(new CastleStoneMaterial))
   }
 
-  /** Clawds, the upstairs hall’s daisy stickers, its rows laid out from the floor of the landing they paper until that hall is built */
+  /** The Hallway’s daisy stickers, with the rows laid out from its upper floor. */
   get clawds(): NodeMaterial {
-    return this.once('clawds', () => new ClawdsWallpaperMaterial({floorY: antechamberLanding.floorY}))
+    return this.once('clawds', () => new ClawdsWallpaperMaterial({floorY: hallway.origin[1]}))
   }
 
   /** the board lining of the corridor and its stairs, which see nothing but their own lanterns */
@@ -131,6 +140,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
 
   /** What lines the wall’s openings instead of its face’s material, or undefined where its face’s material lines them too. */
   reveal(wall: Wall): Material | undefined {
+    if (wall.room === 'hallway' && wall.holes?.length) {
+      return this.joinery.x
+    }
     // The Forge’s openings are lined with the enameled iron of their casings, as its vestibule’s arch is beyond them.
     return wall.room === 'forge' ? this.forge.frame : undefined
   }
@@ -148,13 +160,16 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.vesperWall
       }
       case 'lobby': {
-        return this.lobbyWall
+        return wall.id === 'lobby-upper_east' || wall.id === 'lobby-upper_west' ? this.balconyWall : this.lobbyWall
       }
       case 'sienna': {
         return this.damask
       }
       case 'antechamber': {
-        return clawdsWalls.has(wall.id) ? this.clawds : this.marmorino
+        return this.marmorino
+      }
+      case 'hallway': {
+        return this.clawds
       }
       case 'salon': {
         return this.salon.surface(wall)
@@ -193,9 +208,8 @@ export default class ArchitectureMaterials extends MadeOnDemand {
       case 'sienna': {
         return this.joinery.x
       }
-      case 'antechamber': {
-        // Clawds stands on the Cell’s walnut baseboard, as in the Studio.
-        return clawdsWalls.has(wall.id) ? this.joinery.x : undefined
+      case 'hallway': {
+        return this.joinery.x
       }
       case 'banquet': {
         return this.banquet.trim(wall)

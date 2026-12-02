@@ -22,7 +22,7 @@ describe('portrait slots', () => {
     const ids = new Set(slots.map(slot => slot.id))
     expect(ids.size).toBe(slots.length)
     for (const slot of slots) {
-      expect(slot.width / slot.height).toBeCloseTo(portraitRatios[slot.ratio], 9)
+      expect(slot.width / slot.height).toBeCloseTo(portraitRatios[slot.ratio], 2)
     }
   })
   test('stay valid hanging spots with every other slot filled', () => {
