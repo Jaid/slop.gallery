@@ -6,6 +6,7 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import {Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
+import {canvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frames} from '../../src/frames/index.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
@@ -210,7 +211,7 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   })
   expect(loadCanvasMaterial({id: 'linen'}).queued).toBe(false)
   expect(loadCanvasMaterial({id: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
-  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(`There is no canvas material “velvet”. Canvas materials: ${canvasMaterialIds.join(', ')}.`)
   const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
   expect(preparation.key).toBe('canvas-material-linen')
   expect(preparation.canvasMaterial).toBe('linen')

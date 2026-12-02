@@ -1,6 +1,30 @@
 # Canvas materials
 
-A canvas material (`base/CanvasMaterial.ts`) is a kind of surface a work’s image is painted or printed on: `linen` (loom linen), `impasto` (knife impasto), `nacre` (abalone ground), `rag` (cold-press rag), `wax` (beeswax veil), `baryta` (satin baryta), `moire` (watered silk), `silverplate` (silver looking glass), `trichrome` (trichrome register), `isogilt` (contour foil stamping), `prism-sweep` (RGB exposure foil), `intaglio-rare` (three-plate engraving), `craquelure` (aged oil varnish), `azulejo` (tin-glazed tiles), `guilloche` (enamel on engine-turned silver) and `diamond-dust` (crushed glass on silkscreen). Every canvas material lives in a folder of its own, `src/canvas_materials/<id>`, with whatever only it needs, like the impasto’s `knifeRelief.ts`, and `index.ts` holds one of each by its id. `lib/canvasMaterialIds.ts` lists the ids, so the types and the WebMCP tools know them without loading any shader.
+A canvas material (`base/CanvasMaterial.ts`) is the surface a work’s image is painted, printed or assembled on. Each lives in `src/canvas_materials/<id>` with whatever only it needs. `index.ts` holds one of each; `lib/canvasMaterialIds.ts` lists their IDs so types and WebMCP tools can use them without loading a shader.
+
+| ID | Surface |
+| --- | --- |
+| `linen` | Loom linen |
+| `impasto` | Knife impasto |
+| `nacre` | Abalone ground |
+| `rag` | Cold-press rag |
+| `wax` | Beeswax veil |
+| `baryta` | Satin baryta |
+| `moire` | Watered silk |
+| `silverplate` | Silver looking glass |
+| `trichrome` | Trichrome register |
+| `isogilt` | Contour foil stamping |
+| `prism-sweep` | RGB exposure foil |
+| `intaglio-rare` | Three-plate engraving |
+| `craquelure` | Aged oil varnish |
+| `azulejo` | Tin-glazed tiles |
+| `guilloche` | Enamel on engine-turned silver |
+| `diamond-dust` | Crushed glass on silkscreen |
+| `repousse` | Repoussé copper. The light parts are beaten up from the sheet; blue-green patina lies in the hammer marks and chased outlines. |
+| `marquetry` | Herringbone veneer dyed with the picture and finished with rubbed oil. |
+| `verdigris` | Mottled turquoise salts collect in etched copper, leaving burnished highlights. |
+
+Try `?room=studio&seed=0&canvas_material=repousse` and walk around the work to see the light on the copper relief.
 
 A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `diamond-dust` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
 
@@ -12,8 +36,8 @@ The two holographic finishes (`base/FoilCanvasMaterial.ts`) respond to the viewe
 
 Every material lists its `influences` (`lib/influence.ts`): what in a work’s surroundings changes how it looks, each an `Influence` of a `base` – `angle` where its own shading reads the view, `distance` where it fades or filters features by the pixel footprint, `time`, `light` and `texture`, what it reads of the image – and a `description` of how, with lengths worked out from the material’s fields. Every one answers the light and paints the image; none reads the clock. The unit test fails when a shader starts or stops reading the view, the pixel footprint or the clock without its influences saying so.
 
-The materials came out of the [Canvas materials editor on Hive](https://canvas-materials.hive.lan) (`private/agent/surface-proofs`), with a slider for the strength and each of their knobs. Their fields hold the values Jaid picked there, like the linen’s scale of 0.5 at 10% strength. While a work is carried it shows flat and faint, like any other.
+The original finishes came out of the [Canvas materials editor on Hive](https://canvas-materials.hive.lan) (`private/agent/surface-proofs`), with a slider for the strength and each of their knobs. Their fields hold the values Jaid picked there, like the linen’s scale of 0.5 at 10% strength. The repoussé, marquetry and verdigris each expose a `paint<Name>` function with uniform-friendly knobs too. While a work is carried it shows flat and faint, like any other.
 
 A material’s fields are its style, one value for every work on it. Those it lists as `shaderParameters` each work may set for itself, within a range, like the azulejo’s tile size, its `scale`: its shader reads them as uniforms rather than constants, so works with differing values share one pipeline, and the field holds the value of every work that sets none. `paint` takes each field as `fields.of(name)` has it, a work’s uniform for a shader parameter and the field itself otherwise. `lib/shaderParameters.ts` lists the shader parameters apart from the classes, so the WebMCP tools know them without loading a shader, and each class holds its own from there. A work keeps its values in `canvasParameters`: `add_portrait` takes them as `canvas_parameters`, `dump_portraits` tells them, and a fusion’s result keeps them along with the canvas material of the portrait it takes it from, but leaves them behind on any other canvas material, like an orb’s or one `?new_canvas_material` forces.
 
-To add a canvas material, give it a folder with its class `<Id>CanvasMaterial.ts`, add its id to `canvasMaterialIds` and the material to `index.ts`.
+To add a canvas material, give it a folder with its class `<Id>CanvasMaterial.ts`, add its ID and label to `canvasMaterialLabels` and the material to `index.ts`, then describe the stock in the table above.

@@ -18,6 +18,14 @@ bun test/browser/run.ts knotLabels.ts
 
 This fixture uploads a 7200 × 8160 canvas atlas and checks the accent and background pixels of its first, row-boundary and final populated tiles. It does not interact with the live gallery.
 
+For the repoussé copper, herringbone marquetry and verdigris copper portrait finishes:
+
+```sh
+bun test/browser/run.ts canvasMaterials.ts --standalone
+```
+
+This detached fixture renders a dark, blue and light test strip through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink.
+
 For the reviewed Mage materials' black-sector regressions:
 
 ```sh
