@@ -81,6 +81,20 @@ for (const graphics of ['fast', 'heavy']) {
       }
       previous.set(canvasMaterial, rgb)
     }
+    if (graphics === 'fast') {
+      // In albedo inspection, the crystal exposes the same original print, not its black specular-only base.
+      const albedo = new URL(base)
+      albedo.searchParams.set('albedo', 'true')
+      await page.goto(albedo.href, {waitUntil: 'domcontentloaded'})
+      await waitForGallery(page)
+      const flat = await capture()
+      expect(flat.some(channel => channel > 8)).toBe(true)
+      albedo.searchParams.set('canvas_material', 'clear-crystal')
+      await page.goto(albedo.href, {waitUntil: 'domcontentloaded'})
+      await waitForGallery(page)
+      const crystal = await capture()
+      expect(crystal).toEqual(flat)
+    }
     expect(errors).toEqual([])
   }, 180_000)
 }

@@ -1,3 +1,4 @@
+import type {AlbedoOverride} from '#src/lib/rendering/AlbedoRenderPipeline.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -38,7 +39,7 @@ export default class ClearCrystalCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, {fine, map, position, uvPerMeter, view}: CanvasSurface) {
+  protected override paint(material: MeshPhysicalNodeMaterial, {fine, image, map, position, uvPerMeter, view}: CanvasSurface) {
     const at = uv()
     const edges = at.min(at.oneMinus()).div(uvPerMeter)
     // Only the original glass edge is beveled; a turntable crop can cut through it.
@@ -54,6 +55,8 @@ export default class ClearCrystalCanvasMaterial extends CanvasMaterial {
     // The print under the glass stays unlit; the black dielectric adds reflection, not another diffuse image.
     material.emissiveNode = texture(map, at.sub(slide).sub(prism).clamp()).rgb.mul(fresnel.mul(-0.58).add(1)).add(vec3(0.24, 0.29, 0.32).mul(rim).mul(cosine.mul(-0.37).add(0.53)))
     material.color.set(0)
+    // Albedo inspection shows the original print, without making the artwork see-through to sightline queries.
+    Object.assign(material, {albedoColorNode: image} satisfies AlbedoOverride)
     material.normalNode = heightNormal(mx_noise_float(position.mul(vec2(9, 15))).mul(0.00125).sub(rim.mul(width).mul(0.39)))
     material.ior = ior
     material.roughnessNode = rim.mul(0.12).add(0.085)

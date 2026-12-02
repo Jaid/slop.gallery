@@ -183,4 +183,4 @@ bun run build
 LIVE_TEST=true BROWSER=/path/to/chromium bun test test/orb-canvas-materials.live.test.ts
 ```
 
-This opens the same Studio portrait flat and with each orb’s finish in Fast and Heavy WebGPU. It checks that every selected material is applied, produces a lit image distinct from the flat image and the other finishes, and reports no GPU errors. `LIVE_TARGET` selects another build directory.
+This opens the same Studio portrait flat and with each orb’s finish in Fast and Heavy WebGPU. It checks that every selected material is applied, produces a lit image distinct from the flat image and the other finishes, and reports no GPU errors. It also checks that the crystal finish shows the original image with `?albedo`. `LIVE_TARGET` selects another build directory.

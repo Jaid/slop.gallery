@@ -34,7 +34,7 @@ Heavy graphics resolve with TRAA and fast graphics without antialiasing, unless 
 
 ## Albedo
 
-`?albedo` replaces the whole pipeline with `AlbedoRenderPipeline`: one 4× multisampled scene pass whose context swaps every material’s result for its diffuse color, so each surface shows its base color, maps, vertex colors and opacity as if evenly lit from all sides at full strength. Lights, shadows (their maps don’t render at all), the environment, emission, fog, tone mapping, exposure and every postprocessing effect leave no trace; only the conversion to the output color space remains. Glass that refracts its backdrop itself (cast floor, vault and crown glass) is opaque and brings the view through it in as emission; it declares `emissionIsTransmission`, so it keeps that view, which then shows the albedo behind it. `?show_wireframe` takes precedence over it.
+`?albedo` replaces the whole pipeline with `AlbedoRenderPipeline`: one 4× multisampled scene pass whose context swaps every material’s result for its diffuse color, so each surface shows its base color, maps, vertex colors and opacity as if evenly lit from all sides at full strength. Lights, shadows (their maps don’t render at all), the environment, emission, fog, tone mapping, exposure and every postprocessing effect leave no trace; only the conversion to the output color space remains. Glass that refracts its backdrop itself (cast floor, vault and crown glass) is opaque and brings the view through it in as emission; it declares `emissionIsTransmission`, so it keeps that view, which then shows the albedo behind it. A clear crystal print instead supplies its original image as `albedoColorNode`: the polish is gone, but the opaque print remains. `?show_wireframe` takes precedence over it.
 
 ## Bloom
 

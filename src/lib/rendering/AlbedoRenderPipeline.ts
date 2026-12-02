@@ -6,7 +6,16 @@ import {NoToneMapping, RenderPipeline} from 'three/webgpu'
 /** A material whose emission is the view through it rather than light of its own, like glass that refracts its backdrop itself. {@link AlbedoRenderPipeline} keeps that view and drops every other emission. */
 export type TransmittingEmission = {readonly emissionIsTransmission: true}
 
-const transmitsEmission = (material: Material) => (material as Material & Partial<TransmittingEmission>).emissionIsTransmission === true
+/** An opaque material whose diffuse input is not the color an unlit inspection should show. */
+export type AlbedoOverride = {readonly albedoColorNode: Node<'vec3'>}
+
+function albedoOf({albedoColorNode, emissionIsTransmission}: Material & Partial<AlbedoOverride & TransmittingEmission>): Node<'vec4'> {
+  if (albedoColorNode) {
+    return vec4(albedoColorNode, diffuseColor.a)
+  }
+  // Opaque architectural glass brings what is behind it in as a backdrop sample.
+  return emissionIsTransmission ? vec4(diffuseColor.rgb.add(emissive), diffuseColor.a) : diffuseColor
+}
 
 /**
  * Every surface in its own color, as if evenly lit from all sides at full strength: each material outputs its diffuse color (base color, map, vertex and instance colors and opacity) instead of what its lighting shades it to, so lights, shadows, the environment, emission and fog leave no trace.
@@ -21,8 +30,7 @@ export default class AlbedoRenderPipeline extends RenderPipeline {
     this.scenePass.contextNode = context({
       getOutput: (_lit: unknown, builder: NodeBuilder) => {
         const {material} = builder
-        // Glass of this kind is opaque and brings what is behind it in through its emission, which here samples the albedo behind it.
-        let albedo: Node<'vec4'> = transmitsEmission(material) ? vec4(diffuseColor.rgb.add(emissive), diffuseColor.a) : diffuseColor
+        let albedo = albedoOf(material)
         if (material.premultipliedAlpha) {
           albedo = premultiplyAlpha(albedo)
         }
