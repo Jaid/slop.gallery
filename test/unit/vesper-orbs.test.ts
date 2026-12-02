@@ -32,20 +32,24 @@ test('the Vesper stands five orbs on column pedestals evenly round a circle in i
     }
   }
 })
-test('each pedestal exhibits one distinct orb, in catalog order by default and shuffled by seed otherwise', () => {
-  expect(vesperOrbs(0)).toEqual(randomOrbs)
+test('each pedestal exhibits one distinct orb, the catalog’s first in its order by default, and drawn and shuffled by seed otherwise', () => {
+  expect(vesperOrbs(0)).toEqual(randomOrbs.slice(0, vesperOrbPedestals.length))
   expect(vesperOrbs(7)).toEqual(vesperOrbs(7))
   const eligible = new Set(promptOrbs.filter(orb => orb !== horrorOrb).map(orb => orb.propId))
-  expect(eligible.size).toBe(vesperOrbPedestals.length)
+  expect(new Set(randomOrbs.map(orb => orb.propId))).toEqual(eligible)
+  expect(eligible.size).toBeGreaterThanOrEqual(vesperOrbPedestals.length)
   const seenAt = vesperOrbPedestals.map(() => new Set<string>)
   for (let seed = 1; seed <= 200; seed++) {
-    const exhibits = vesperOrbs(seed)
+    const exhibits = vesperOrbs(seed).map(orb => orb.propId)
     expect(exhibits).toHaveLength(vesperOrbPedestals.length)
-    expect(new Set(exhibits.map(orb => orb.propId))).toEqual(eligible)
-    for (const [index, orb] of exhibits.entries()) {
-      seenAt[index].add(orb.propId)
+    const distinct = new Set(exhibits)
+    expect(distinct.size).toBe(exhibits.length)
+    expect(exhibits.every(id => eligible.has(id))).toBe(true)
+    for (const [index, id] of exhibits.entries()) {
+      seenAt[index].add(id)
     }
   }
+  // Across seeds, every eligible orb stands on every pedestal.
   for (const atPedestal of seenAt) {
     expect(atPedestal).toEqual(eligible)
   }
