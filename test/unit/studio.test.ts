@@ -29,6 +29,7 @@ import {rollOnStep} from '../../src/rooms/studio/steps.ts'
 import {moonlight} from '../../src/worlds/sandbox/moon.ts'
 import {readRoomSize} from '../../src/worlds/sandbox/roomSize.ts'
 import StudioSandbox from '../../src/worlds/sandbox/StudioSandbox.ts'
+import {floorStudyIds} from '../fixtures/studioFloorStudies.ts'
 
 const studio = new StudioSandbox(0)
 const within = (value: number, [min, max]: readonly [number, number]) => value >= min && value <= max
@@ -478,7 +479,10 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
-test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only where reflections are on, but for the mirrorless concrete and slate', async () => {
+test('the Studio registers every selected floor alongside its nine borrowed finishes', () => {
+  expect(new Set(Object.keys(studioFloors))).toEqual(new Set(['cell', 'arena', 'lobby', 'sienna', 'salon', 'oculus', 'banquet', 'lodge', 'moonfall', ...floorStudyIds]))
+})
+test('every finish of the Studio loads and makes the materials of each of its walls, a polished floor’s mirror only where reflections are on', async () => {
   const walls = studio.walls.filter(wall => wall.room === room.id)
   for (const [id, wallFinish] of Object.entries(studioWalls)) {
     expect(wallFinish.title, id).toBeTruthy()
@@ -508,12 +512,15 @@ test('every finish of the Studio loads and makes the materials of each of its wa
         size: room.size,
       })
       expect(finish.material.isMaterial).toBe(true)
-      if (!reflections || id === 'oculus' || id === 'moonfall') {
+      if (!reflections || ['fan-setts', 'moonfall', 'oculus', 'sisal-basketweave'].includes(id)) {
         expect(finish.material.reflectionTarget ?? null, id).toBeNull()
       } else {
         expect(finish.material.reflectionTarget, id).toBeTruthy()
       }
+      let disposals = 0
+      finish.material.addEventListener('dispose', () => disposals++)
       finish.dispose()
+      expect(disposals, id).toBe(1)
     }
   }
 })

@@ -1,5 +1,4 @@
 name: checkBuild
-# Called by the build workflow with the production build it uploaded as the artifact build, which it verifies instead of building one of its own.
 on:
   workflow_call:
 jobs:

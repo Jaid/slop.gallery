@@ -1,6 +1,6 @@
 import wallpaper from '#root/assets/wallpaper.jxl' with {distance: '5', format: 'jxl', maximumLong: '3840'}
 
-/** the ids of every world, which also name their telemetry service */
+/** Telemetry records this ID as the `world` resource attribute under the shared `slop.gallery` service. */
 export const worldIds = ['gallery', 'knottingham', 'sandbox'] as const
 export type WorldId = typeof worldIds[number]
 /** the world’s menu and storage settings */

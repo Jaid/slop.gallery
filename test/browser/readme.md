@@ -104,6 +104,16 @@ bun test/browser/run.ts reencodeImage.ts --standalone
 
 This standalone fixture re-encodes a PNG of noise with a transparent stripe as a PNG and as a WebP of quality 1 and requires both to keep every pixel, as the export relies on Chromium encoding WebP of quality 1 without loss. It reports both sizes and needs no GPU, clipboard or page state.
 
+## Studio floor finishes
+
+```sh
+bun run build && LIVE_TEST=true bun test ./test/studio-floors.live.test.ts
+```
+
+Also checks live switching in the lit Fast and Heavy Studio without reloading. The albedo test looks straight down at the Studio floor in albedo view and selects each Studio-exclusive finish twice through world tuning. Each must draw a nonuniform pattern, distinct from the others and pixel-identical when selected again. The comparison is within one run; it needs no reference image. Set `LIVE_TARGET` to test another build.
+
+`bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
+
 ## Antechamber keyboard traversal
 
 ```sh

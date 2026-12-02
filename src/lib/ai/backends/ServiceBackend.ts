@@ -3,6 +3,7 @@ import type {AiSettings} from '../settings.ts'
 import type {Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions} from './base/AiBackend.ts'
 import type {NarrationTiming, RecognizedWord} from 'use-narrator/core'
 
+import {EventSourceParserStream} from 'eventsource-parser/stream'
 import {timingFromCharacters, timingFromWords} from 'use-narrator/core'
 
 import captionImage from '../captionImage.ts'
@@ -11,6 +12,19 @@ import {AiBackend} from './base/AiBackend.ts'
 
 /** the most bytes a narration’s audio may have */
 const maximumAudioSize = 25_000_000
+/** the fields of a caption, each an event of the service’s answer */
+const captionFields = ['title', 'description', 'creator', 'year'] as const
+const isCaptionField = (event: string | undefined): event is typeof captionFields[number] => captionFields.includes(event as typeof captionFields[number])
+/** The message of an `error` event’s JSON `{"message": …}`, or its data as it is. */
+const errorMessage = (data: string) => {
+  try {
+    const {message} = JSON.parse(data) as {message?: unknown}
+    if (typeof message === 'string') {
+      return message
+    }
+  } catch {}
+  return data
+}
 const isSpan = (value: unknown) => value === null || Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
 const isWord = (value: unknown): value is RecognizedWord => {
   const word = value as Partial<RecognizedWord> | null
@@ -54,14 +68,35 @@ export class ServiceBackend extends AiBackend {
     return Promise.resolve(undefined)
   }
 
-  async caption(image: Blob, {signal}: CaptionOptions) {
+  /** Writes the caption from the service’s events, one per field as soon as its model wrote it, telling `onPartial` what it tells so far after each. */
+  async caption(image: Blob, {onPartial, signal}: CaptionOptions) {
     const form = new FormData
     const attachment = await captionImage(image)
     form.append('image', attachment, `image.${attachment.type.split('/')[1]}`)
     const response = await this.post('caption', form, signal)
-    const caption = await response.json() as unknown
-    if (!caption || typeof caption !== 'object' || Array.isArray(caption)) {
-      throw new TypeError('The AI service answered the caption without an object.')
+    if (!/^text\/event-stream(?:;|$)/iu.test(response.headers.get('content-type') ?? '')) {
+      throw new TypeError('The AI service answered the caption without events.')
+    }
+    const caption: Record<string, unknown> = {}
+    const body: ReadableStream<BufferSource> = response.body ?? new ReadableStream
+    const events = body.pipeThrough(new TextDecoderStream).pipeThrough(new EventSourceParserStream)
+    for await (const {data, event} of events) {
+      if (event === 'error') {
+        throw new Error(`The AI service failed the caption midway: ${errorMessage(data)}`)
+      }
+      // Events of other names, like ones a later service may add, are none of the caption’s.
+      if (!isCaptionField(event)) {
+        continue
+      }
+      try {
+        caption[event] = JSON.parse(data) as unknown
+      } catch {
+        throw new TypeError(`The AI service answered the caption’s ${event} with no JSON.`)
+      }
+      onPartial?.({...caption})
+    }
+    if (!Object.keys(caption).length) {
+      throw new TypeError('The AI service answered the caption without any of its fields.')
     }
     return caption as Partial<Caption>
   }
