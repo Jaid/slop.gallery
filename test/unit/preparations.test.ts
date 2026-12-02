@@ -210,7 +210,7 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   })
   expect(loadCanvasMaterial({id: 'linen'}).queued).toBe(false)
   expect(loadCanvasMaterial({id: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
-  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*brushwork\./u)
   const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
   expect(preparation.key).toBe('canvas-material-linen')
   expect(preparation.canvasMaterial).toBe('linen')
@@ -224,7 +224,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     orb: 'frost',
     // The Frost Orb’s result wears one of two frames, whichever this game rolled.
     frame: pickFrame(environmentSeed, frostOrb.frame),
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'rime',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',

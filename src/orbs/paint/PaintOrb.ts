@@ -38,7 +38,8 @@ export default class PaintOrb extends PromptOrb {
     ['ethereal', 'dreamlike'],
     ['serene', 'contemplative'],
   ]
-  override readonly canvasMaterial = 'rag'
+  /** Its result is repainted in strokes of a bristle brush along its own contours. */
+  override readonly canvasMaterial = 'brushwork'
   readonly change = 'restyle it while keeping the original subject intact. The output should be a beautiful high-quality artistic painting that is'
   readonly color = impastoPaints.cobaltTeal
   override readonly conjunction = 'and'

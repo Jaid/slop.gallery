@@ -27,7 +27,8 @@ export default class SpookOrb extends PromptOrb {
     ['occult', 'séance-like'],
     'possessed',
   ]
-  override readonly canvasMaterial = 'moire'
+  /** Its result becomes a spirit photograph, its image turning into a ghostly negative at a slant under rising ectoplasm. */
+  override readonly canvasMaterial = 'ectoplasm'
   readonly change = 'add something supernatural that makes it'
   readonly color = hsl.integer(156, 89, 75)
   override readonly effect = 'ghosts'
