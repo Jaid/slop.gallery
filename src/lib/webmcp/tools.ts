@@ -1,3 +1,4 @@
+import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import type {FrameDownload, FrameFormat} from '#src/lib/downloadFrame.ts'
 import type {FenceDisplay} from '#src/lib/gallery/fenceDisplay.ts'
 import type {PortraitSlot} from '#src/lib/gallery/types.ts'
@@ -123,7 +124,30 @@ const preparing = 'It queues the preparation and returns right away, without wai
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 /** every canvas material with what it is, for the tools taking one */
-const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen)'
+const canvasMaterialNames = Object.entries({
+  linen: 'loom linen',
+  impasto: 'knife impasto',
+  nacre: 'abalone ground',
+  rag: 'cold-press rag',
+  wax: 'beeswax veil',
+  baryta: 'satin baryta',
+  moire: 'watered silk',
+  silverplate: 'silver looking glass',
+  trichrome: 'trichrome register',
+  isogilt: 'contour foil stamping',
+  'prism-sweep': 'RGB exposure foil',
+  'intaglio-rare': 'three-plate engraving',
+  craquelure: 'aged oil varnish',
+  azulejo: 'tin-glazed tiles',
+  guilloche: 'enamel on engine-turned silver',
+  'diamond-dust': 'crushed glass on silkscreen',
+  rimeglass: 'feather ice on glass',
+  'lantern-cut': 'jack-o’-lantern carving',
+  bloodshot: 'veined emulsion',
+  'knife-ribbon': 'folded ribbons of oil paint',
+  filbert: 'broken brush color',
+  'spirit-plate': 'silvered double exposure',
+} satisfies Record<CanvasMaterialId, string>).map(([id, finish]) => `${id} (${finish})`).join(', ')
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])

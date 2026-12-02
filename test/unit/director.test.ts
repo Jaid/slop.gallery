@@ -21,7 +21,7 @@ import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
-import {transparentOrb} from '../../src/orbs/index.ts'
+import {frostOrb, transparentOrb} from '../../src/orbs/index.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
 const defaults: AiSettings = readAiSettings()
@@ -734,14 +734,19 @@ test('the result wears the frame a thrown ingredient contributed wherever it arr
 })
 test('the result is on the canvas material a thrown item contributed, decided as the portal opens, unless ?new_canvas_material says otherwise, and keeps the hung work’s own without one, native or imported', async () => {
   const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
-  const frosty = finishing(testOrb, 'diamond-dust')
+  const frosty: ThrownItem = {
+    id: frostOrb.propId,
+    title: frostOrb.title,
+    consumable: true,
+    ingredient: () => frostOrb.ingredient(environmentSeed),
+  }
   const cases: Array<[string, ThrownItem, Partial<Portrait>, CanvasMaterialId | undefined]> = [
-    ['', frosty, {}, 'diamond-dust'],
+    ['', frosty, {}, 'rimeglass'],
     ['new_canvas_material=wax', frosty, {}, 'wax'],
     ['', frosty, {
       imported: true,
       canvasMaterial: 'linen',
-    }, 'diamond-dust'],
+    }, 'rimeglass'],
     ['', testOrb, {
       imported: true,
       canvasMaterial: 'linen',

@@ -5,9 +5,10 @@ import {describe, expect, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import {orbCanvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
-import {promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
+import {frostOrb, promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -219,11 +220,18 @@ describe('fusion recipe', () => {
     expect(parameters(portrait(), tiled)).toEqual({scale: 2})
     // The first portrait’s azulejo comes with the canvas material’s own tiles.
     expect(parameters(portrait('azulejo'), tiled)).toBeUndefined()
-    const frosted = new FusionRecipe([tiled, item('orb', {
-      kind: 'canvasMaterial',
-      canvasMaterial: 'diamond-dust',
-    })])
-    expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
+    const frosted = new FusionRecipe([tiled, itemIngredient(frostOrb.title, frostOrb.ingredient(7))])
+    expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['rimeglass', undefined])
+  })
+  test('each themed orb owns one of the orb finishes, and the empty orb preserves the portrait’s finish', () => {
+    const finishes = promptOrbs.map(orb => orb.canvasMaterial)
+    const unique = new Set(finishes)
+    expect(unique.size).toBe(promptOrbs.length)
+    expect(finishes.toSorted()).toEqual([...orbCanvasMaterialIds].toSorted())
+    const empty = itemIngredient(transparentOrb.title, transparentOrb.ingredient(7))
+    for (const finish of finishes) {
+      expect(material(portrait(finish), empty)).toBe(finish)
+    }
   })
   for (const orb of promptOrbs) {
     test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {
