@@ -4,6 +4,8 @@ import type lobbyFences from '#src/rooms/lobby/fences.ts'
 import type moonfallFences from '#src/rooms/moonfall/fences.ts'
 import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 
+import {corridorHallLampIds} from '#src/lib/gallery/corridorHall.ts'
+
 /** the gallery’s horizontal mirror planes: the ground floor, the Lodge’s planks and Moonfall’s ceiling */
 export type ReflectionGroup = 'ground' | 'lodge' | 'moonfall'
 /** the ids of other rooms’ objects by the room they belong to: per room, the id or ids within it */
@@ -208,11 +210,8 @@ const activations = {
     rooms: ['bastion', 'corridor', 'oculus'],
     reflectionGroup: 'lodge',
     visibleLamps: {
-      corridor: [
-        'lantern_north',
-        'lantern_middle',
-        'lantern_south',
-      ],
+      // Only the north end can light anything seen from the Lodge, through the deep window and its return doorway.
+      corridor: corridorHallLampIds.slice(0, 3),
       bastion: 'lantern_north',
     },
   },

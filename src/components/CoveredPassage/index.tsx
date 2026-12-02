@@ -1,7 +1,6 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
 import type FloorHollow from '#src/lib/gallery/passages/FloorHollow.ts'
 import type Passage from '#src/lib/gallery/passages/Passage.ts'
-import type {PassageCutout} from '#src/lib/gallery/passages/Passage.ts'
 import type PassageTransition from '#src/lib/gallery/passages/PassageTransition.ts'
 import type {PendantMount} from '#src/lib/gallery/pendants/CeilingProbe.ts'
 import type {Material} from 'three/webgpu'
@@ -26,7 +25,7 @@ const {curveDetail} = graphicsProfile
 /** how thick the slabs under a passage’s floor and over its ceiling are */
 const slabDepth = 0.24
 const unlit: ReadonlyArray<PendantMount> = []
-export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, ribCutouts, hollow, transition}: {
+export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, unlinedSpans, hollow, transition}: {
   /** a hollow its paving has sunk into */
   hollow?: FloorHollow
   material: Material
@@ -37,12 +36,13 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   paving?: ReadonlyArray<FloorPolygon>
   /** what the paving is laid with instead of the passage’s material */
   pavingMaterial?: Material
-  ribCutouts?: ReadonlyArray<PassageCutout>
   timber?: Material
   /** a stone passage’s timber end, rendered separately; the paving and vault ribs stop where it begins */
   transition?: PassageTransition
+  /** Timber spans supplied by their own lining; still floored and capped by this passage. */
+  unlinedSpans?: ReadonlyArray<number>
 }) {
-  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, ribCutouts) : new VaultGeometry(passage, transition?.length)), [passage, ribCutouts, timber, transition]))
+  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, unlinedSpans) : new VaultGeometry(passage, transition?.length)), [passage, unlinedSpans, timber, transition]))
   // Collision and lantern placement use the base geometry even when the visible vault is finer.
   const vault = useDisposable(useMemo(() => (!timber && curveDetail > 1 ? new VaultGeometry(passage, transition?.length, curveDetail) : undefined), [passage, timber, transition])) ?? geometry
   const floors = hollow ? passage.floors.flatMap(floor => hollow.cut(floor)) : passage.floors

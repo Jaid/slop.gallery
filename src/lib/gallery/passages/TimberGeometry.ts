@@ -77,6 +77,13 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
   if (!cutouts.length || !geometry.hasAttribute('position')) {
     return geometry
   }
+  geometry.computeBoundingBox()
+  // An omitted span can own the opening; there is then nothing to cut in the remaining timber.
+  const bounds = geometry.boundingBox!
+  const intersecting = cutouts.filter(({position, size}) => position.every((mid, axis) => mid + size[axis] / 2 > bounds.min.getComponent(axis) && mid - size[axis] / 2 < bounds.max.getComponent(axis)))
+  if (!intersecting.length) {
+    return geometry
+  }
   const evaluator = new Evaluator
   evaluator.useGroups = false
   const material = new MeshBasicNodeMaterial
@@ -90,7 +97,7 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
   let retained: BufferGeometry | undefined
   try {
     let result = brush(geometry)
-    for (const {position, size} of cutouts) {
+    for (const {position, size} of intersecting) {
       const cutoutBox = new BoxGeometry(...size)
       const cutter = brush(cutoutBox.translate(...position))
       result = evaluator.evaluate(result, cutter, SUBTRACTION, brush(new BufferGeometry))
@@ -112,8 +119,9 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
 
 /** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. */
 export default class TimberGeometry {
-  static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts, ribCutouts)
+  /** Spans with their own lining are omitted; the passage still owns their floor and walls. */
+  static passage(passage: Passage, unlinedSpans: ReadonlyArray<number> = []) {
+    return new TimberGeometry(passageTimberSpans(passage).filter((_, i) => !unlinedSpans.includes(i)), passage.cutouts)
   }
   /**
    * The lining over a stair flight, as high over its grade as its headroom: from its top, where it tucks into a room’s wall, to its bottom, or with `open` from one open elbow of a passage to another, its corners boarded up at both ends.
@@ -135,8 +143,8 @@ export default class TimberGeometry {
 
   readonly shell: BufferGeometry
 
-  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = [], ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    if ([...cutouts, ...ribCutouts].some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
+  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = []) {
+    if (cutouts.some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
       throw new RangeError('Timber cutouts need finite centers and positive dimensions.')
     }
     const sections = spans.map(({start, end, width, height, entryProjection = 0, from = 0, to = Math.hypot(end[0] - start[0], end[2] - start[2]), spandrels = false}) => {
@@ -194,7 +202,7 @@ export default class TimberGeometry {
     }
     this.shell = cutTimber(shells.length ? mergeParts(shells) : new BufferGeometry, cutouts)
     try {
-      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, [...cutouts, ...ribCutouts])
+      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, cutouts)
     } catch (error) {
       this.shell.dispose()
       throw error

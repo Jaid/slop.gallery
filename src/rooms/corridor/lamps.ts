@@ -4,39 +4,30 @@ import type {Lamp} from '../base/Room.ts'
 
 import hsl from 'okhsl'
 
-import corridor, {corridorHallLanterns, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import {corridorHallLampIds, corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
 
-/** The source in room coordinates, `below` meters under the lantern body. */
-const underLantern = ({light: [x, y, z]}: PendantMount, below = 0.3): Vec3 => [x - corridor.center[0], y - below - corridor.floorY, z - corridor.center[1]]
-const [north, middle, south] = corridorHallLanterns
-const lantern = {
-  tint: hsl.integer(66, 99, 79.5),
-} as const
+/** The source in room coordinates, just below the lantern body. */
+const underLantern = ({light: [x, y, z]}: PendantMount, below: number): Vec3 => [x - corridor.center[0], y - below - corridor.floorY, z - corridor.center[1]]
+const tint = 0xFF_CA_99
+// The end lights carry into the elbows, and the window gets a slightly gentler pool.
+const strength = {
+  lantern_north: 11.5,
+  lantern_window: 8.5,
+  lantern_south: 13,
+} as Partial<Record<typeof corridorHallLampIds[number], number>>
 
-// The middle lantern reaches farthest down the long hall.
 export default {
-  lantern_north: {
-    ...lantern,
-    position: underLantern(north),
-    strength: 14,
-    range: 8,
-  },
-  lantern_middle: {
-    ...lantern,
-    position: underLantern(middle, 0.4),
-    strength: 5.6,
-    range: 25,
-    decay: 1,
-  },
-  lantern_south: {
-    ...lantern,
-    position: underLantern(south, 0.4),
-    strength: 22.4,
-    range: 6,
-  },
+  ...Object.fromEntries(corridorHallLampIds.map((id, i) => [id, {
+    tint,
+    position: underLantern(corridorHallLanterns[i], 0.31),
+    strength: strength[id] ?? 10,
+    range: 11.5,
+    decay: 1.84,
+  }] satisfies [string, Lamp])),
   lantern_landing: {
-    ...lantern,
-    position: underLantern(corridorLandingLantern),
+    tint: hsl.integer(66, 99, 79.5),
+    position: underLantern(corridorLandingLantern, 0.3),
     strength: 14,
     range: 8,
   },

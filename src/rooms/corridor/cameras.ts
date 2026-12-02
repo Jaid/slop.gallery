@@ -28,6 +28,15 @@ export default {
     fov: 100,
     ratio: 16 / 9,
   },
+  vault: {
+    position: [0.43, 1.55, -21.4],
+    aim: {
+      yaw: -3.0543,
+      pitch: 0.02,
+    },
+    fov: 74,
+    ratio: 16 / 9,
+  },
   window: {
     position: [0.377, 2.349, -19.854],
     aim: {
