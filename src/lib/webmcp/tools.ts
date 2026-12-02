@@ -35,6 +35,7 @@ import {isSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
 import {isLayerId, layerIdSchema, layerSchema, readLayer} from '#src/lib/overlay/layer.ts'
 import {colliderPattern} from '#src/lib/physics/colliderDisplay.ts'
+import {orbIds} from '#src/orbs/lib/orbIds.ts'
 
 /** a fence of the world as the union of its boxes and the fences it takes in */
 export type GeofenceDump = {
@@ -609,7 +610,8 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           orb: {
             type: 'string',
-            description: 'the kind of orb, like horror, spook, halloween, impasto, paint, frost or transparent',
+            description: 'the id of the kind of orb to spawn',
+            enum: [...orbIds],
           },
           position: point('world-space point in meters where its middle enters the world, [x, y, z]'),
           id: {
@@ -655,7 +657,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           effect: {
             type: 'string',
-            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, strokes or tendrils',
+            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, star-tree, strokes or tendrils',
           },
           position: point('world-space point in meters it bursts out of, [x, y, z], like the middle of a portal, about 1.8 m over the floor'),
           rotation: {
@@ -736,7 +738,8 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           id: {
             type: 'string',
-            description: 'the id of the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
+            description: 'the id of the kind of orb to prepare',
+            enum: [...orbIds],
             minLength: 1,
           },
         },

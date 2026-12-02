@@ -1,6 +1,8 @@
 import type {FloorRectangle} from './floors.ts'
 import type {Vec3} from './types.ts'
 
+import {randomOrbIds} from '#src/orbs/lib/orbIds.ts'
+
 import {floorTile} from './floors.ts'
 import roomOrigins from './layout.ts'
 import {salonSouthZ} from './salon.ts'
@@ -25,14 +27,12 @@ export const vesperOrbCircle = {
   center: [vesper.center[0], vesper.center[1] - 2.5 * floorTile],
   radius: 3,
 } as const
-/** how many orb pedestals stand on the {@link vesperOrbCircle} */
-const orbPedestalCount = 5
 
-/** Five column pedestals evenly round the {@link vesperOrbCircle}, each carrying an orb, clockwise from its northernmost one. */
-export const vesperOrbPedestals: ReadonlyArray<VesperOrbPedestal> = Array.from({length: orbPedestalCount}, (_, index) => {
+/** One pedestal per eligible orb, evenly round the {@link vesperOrbCircle}, each carrying an orb, clockwise from its northernmost one. */
+export const vesperOrbPedestals: ReadonlyArray<VesperOrbPedestal> = Array.from({length: randomOrbIds.length}, (_, index) => {
   const {center: [centerX, centerZ], radius} = vesperOrbCircle
   // Clockwise from the north as seen from above, so that sin and cos give the offsets from the middle along x and −z.
-  const turn = index / orbPedestalCount * Math.PI * 2
+  const turn = index / randomOrbIds.length * Math.PI * 2
   const x = Math.sin(turn) * radius
   const z = -Math.cos(turn) * radius
   return {

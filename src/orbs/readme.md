@@ -8,8 +8,16 @@ What an orb brings along it only names by its id: its `mood` (`src/moods`), whic
 
 Every ball has glass of its own, which builds its node graphs as the ball first draws. `orb.glass(options)` hands a new ball the glass `orb.prepareGlass(options)` made ahead, if any, which a preparation drew so it builds nothing then, like the `load_orb` WebMCP tool’s, which prepares everything an orb brings to its fusion (see the rendering readme’s preparations).
 
-To add an orb, give it a folder with its class `<Id>Orb.ts`, its glass material and its `photo.jxl`, and add it to `index.ts`; whatever makes it turn up in the game names it there, like `randomOrbs` or the alchemy machine’s `flavorSteering`.
+To add an orb, give it a folder with its class `<Id>Orb.ts`, its glass material and its `photo.jxl`, register it in `index.ts` and list its ID in `lib/orbIds.ts`. `randomOrbIds` also orders the Vesper’s exhibits.
 
 ## Frost Orb
 
 The Frost Orb holds a snow globe whose crystal and ice cap roll with the glass while its snow keeps falling toward the floor. It casts Blizzard and asks for a recognizable portrait caught in a winter storm. Without AI the portrait takes the orb’s icy glow and the usual vignette. The result wears either the snow-capped `glacier` frame or the chiseled `frost` frame, is printed on `diamond-dust`, whose crushed glass glitters like hoarfrost, and emerges in a burst of snow, mist and ice shards. `?item=prop-orb-frost` puts it on a pedestal in the Sandbox.
+
+## Christmas Orb
+
+A red Christmas bauble turns inside the clear ball. Each of its three indents holds an eight-pointed silver star. As it turns, light moves across the folds and gilded holly sprigs come into view between the indents. The wire loop on its brass cap is open.
+
+Hold it to cast **Christmas Eve**: evergreen shadows, candlelit lamps and a quiet music box. Fuse it with a portrait to make a Christmas card of the original subject, in the `ravenna` gold-glass frame with `isogilt` foil tracing the print. Without AI the usual local fusion takes the orb’s ruby tint instead. The portal rings out and two spirals of foil stars assemble into a Christmas tree; the emptied glass returns as a Transparent Orb.
+
+The Christmas Orb stands on one of the Vesper’s six pedestals on every seed. For one on its own, open `?item=prop-orb-christmas` in the Sandbox.

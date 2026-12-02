@@ -13,7 +13,7 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 const room = slopGallery.room('vesper')
 const exhibits = vesperOrbs(environmentSeed)
 
-/** Opens up into a coved ceiling crowned by twin glazed lanterns instead of a flat ceiling, so the sun reaches inside, over five orbs on column pedestals in a circle in its north half. */
+/** Opens up into a coved ceiling crowned by twin glazed lanterns instead of a flat ceiling, so the sun reaches inside, over the orb pedestals in a circle in its north half. */
 export default function VesperRoom({glass, stone, wood}: Omit<Parameters<typeof RoomFloor>[0], 'room'>) {
   return <group name='vesper-room'>
     <group position={[room.center[0], 0, room.center[1]]}>

@@ -6,8 +6,8 @@ import {vesperOrbs} from '../../src/lib/gallery/vesperOrbs.ts'
 import {horrorOrb, promptOrbs, randomOrbs} from '../../src/orbs/index.ts'
 import {floorHeight, roomAt} from './fixtures/gallery.ts'
 
-test('the Vesper stands five orbs on column pedestals evenly round a circle in its north half, clockwise from the north, clear of the walls and each other', () => {
-  expect(vesperOrbPedestals).toHaveLength(5)
+test('the Vesper stands its orbs on column pedestals evenly round a circle in its north half, clockwise from the north, clear of the walls and each other', () => {
+  expect(vesperOrbPedestals).toHaveLength(randomOrbs.length)
   const [centerX, centerZ] = vesper.center
   const {center: [middleX, middleZ], radius} = vesperOrbCircle
   expect(middleX).toBe(centerX)
@@ -18,7 +18,7 @@ test('the Vesper stands five orbs on column pedestals evenly round a circle in i
     expect(roomAt([x, 1.7, z])).toBe('vesper')
     expect(y).toBe(floorHeight([x, 1.7, z]))
     expect(Math.hypot(x - middleX, z - middleZ)).toBeCloseTo(radius, 9)
-    // a fifth of a turn clockwise past the last one, seen from above with north at the top
+    // one pedestal spacing clockwise past the last one, seen from above with north at the top
     const turn = (Math.atan2(x - middleX, middleZ - z) + Math.PI * 2) % (Math.PI * 2)
     expect(turn).toBeCloseTo(index / vesperOrbPedestals.length * Math.PI * 2, 9)
     // clearance for walking around the pedestal
@@ -48,5 +48,18 @@ test('each pedestal exhibits one distinct orb, in catalog order by default and s
   }
   for (const atPedestal of seenAt) {
     expect(atPedestal).toEqual(eligible)
+  }
+})
+test('seed zero keeps the original exhibit order and the minimap marks every pedestal', async () => {
+  expect(vesperOrbs(0).map(orb => orb.id)).toEqual(['spook', 'halloween', 'impasto', 'paint', 'frost', 'christmas'])
+  const map = await Bun.file(new URL('../../src/rooms/vesper/map.svg', import.meta.url)).text()
+  const markers: Array<[number, number]> = []
+  const rewriter = new HTMLRewriter
+  rewriter.on('circle', {element(circle) {
+    markers.push([Number(circle.getAttribute('cx')), Number(circle.getAttribute('cy'))])
+  }}).transform(map)
+  expect(markers).toHaveLength(vesperOrbPedestals.length)
+  for (const {position: [x, , z]} of vesperOrbPedestals) {
+    expect(markers.some(([u, v]) => Math.hypot(u + vesper.center[0] - x, v + vesper.center[1] - z) < 0.001)).toBe(true)
   }
 })

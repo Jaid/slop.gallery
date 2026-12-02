@@ -1,5 +1,10 @@
 import type {RoomCamera} from '../base/Room.ts'
 
+import {vesper, vesperOrbPedestals} from '#src/lib/gallery/vesper.ts'
+
+// Keep the close-up on the third pedestal as the ring gains exhibits. Room cameras use room-local coordinates.
+const [orbX, , orbZ] = vesperOrbPedestals[2].position
+
 export default {
   overview: {
     position: [-5.105, 5.096, 11.233],
@@ -29,7 +34,7 @@ export default {
     ratio: 16 / 9,
   },
   orb: {
-    position: [0.9, 1.9, -1.9],
+    position: [orbX - vesper.center[0] - 0.86, 1.9, orbZ - vesper.center[1] + 0.67],
     aim: {
       yaw: -0.9536,
       pitch: -0.3636,

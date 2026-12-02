@@ -4,6 +4,7 @@ import BloodEffect from './blood/BloodEffect.ts'
 import EyesEffect from './eyes/EyesEffect.ts'
 import GhostsEffect from './ghosts/GhostsEffect.ts'
 import SmearsEffect from './smears/SmearsEffect.ts'
+import StarTreeEffect from './star-tree/StarTreeEffect.ts'
 import StrokesEffect from './strokes/StrokesEffect.ts'
 import TendrilsEffect from './tendrils/TendrilsEffect.ts'
 
@@ -15,6 +16,7 @@ export const partyEffects = {
   eyes: new EyesEffect,
   ghosts: new GhostsEffect,
   smears: new SmearsEffect,
+  'star-tree': new StarTreeEffect,
   strokes: new StrokesEffect,
   tendrils: new TendrilsEffect,
 } as const
