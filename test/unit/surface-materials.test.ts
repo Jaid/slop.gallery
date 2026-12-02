@@ -8,6 +8,8 @@ import {PerspectiveCamera, Texture} from 'three/webgpu'
 import {lodgeFloorOil, lodgeFloorPlanks} from '../../src/lib/gallery/lodge.ts'
 import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
+import OnyxFloorMaterial from '../../src/lib/materials/floors/OnyxFloorMaterial.ts'
+import TreadPlateFloorMaterial from '../../src/lib/materials/floors/TreadPlateFloorMaterial.ts'
 import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '../../src/lib/materials/PlankFloorMaterial.ts'
@@ -17,8 +19,10 @@ import {TravertineFloorMaterial} from '../../src/lib/materials/travertine/index.
 import WoodFloorMaterial from '../../src/lib/materials/WoodFloorMaterial.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 
-/** every kind of floor, procedural but for the wood, which takes a texture */
+/** the procedural floors with an optional planar mirror */
 const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = [
+  ['bookmatched onyx', reflections => new OnyxFloorMaterial([4, 5], reflections)],
+  ['tread plate', reflections => new TreadPlateFloorMaterial([0, 0], reflections)],
   ['plank', reflections => new PlankFloorMaterial(siennaFloorPlanks, reflections)],
   ['oiled plank', reflections => new PlankFloorMaterial(lodgeFloorPlanks, reflections, lodgeFloorOil)],
   ['checkered marble', reflections => new CheckeredMarbleFloorMaterial({

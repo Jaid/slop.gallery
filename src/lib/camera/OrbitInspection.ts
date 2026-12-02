@@ -259,12 +259,10 @@ export default class OrbitInspection {
         this.sphere.setFromVector3(this.offset.copy(this.camera.position).sub(this.pivot))
         this.theta = this.sphere.theta + deltaAngle(this.sphere.theta, this.theta)
       }
-      // How far the view is turned away from the Knot, measured before this frame’s move.
-      // Only this residual eases out; orbiting itself must never pull the Knot off-center.
+      // Ease out the old aim offset without pulling the subject off-center as the camera orbits.
       this.aimOffset.copy(this.lookAt(this.pivot)).invert().multiply(this.camera.quaternion).slerp(identity, blend)
       this.pivot.copy(center)
-      // Smooth on the sphere around the Knot rather than in world space, so fast orbits
-      // follow the arc instead of cutting a chord toward (or through) the object.
+      // Smooth along the orbit rather than cutting a chord through the subject.
       const distance = this.getDistance()
       const floorLimit = Math.acos(clamp(((this.settings.floorY ?? -Infinity) + 0.18 - center.y) / distance, -1, 1))
       const ceilingLimit = Math.acos(clamp(((this.settings.ceilingY ?? Infinity) - 0.18 - center.y) / distance, -1, 1))

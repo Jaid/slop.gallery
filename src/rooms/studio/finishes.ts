@@ -1,13 +1,16 @@
 import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {FloorSize} from '../base/Room.ts'
-import type {Material, Object3D} from 'three/webgpu'
+import type {StudioFloorFinish, StudioFloorOptions} from './floorStudies.ts'
+import type {Material} from 'three/webgpu'
 
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
+
+import {floor, northWest, studioFloorStudies} from './floorStudies.ts'
 
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** what it is, including the room it comes from if borrowed */
+  /** what it is and, for a borrowed finish, the room it comes from */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -23,20 +26,6 @@ export type StudioWallOptions = {
   size: FloorSize
   /** every wall of the room, in world meters */
   walls: ReadonlyArray<Wall>
-}
-/** the floor’s finish, with its mirror if it has one */
-export type StudioFloorFinish = Releasable & {
-  material: Material & {reflectionTarget?: Object3D | null}
-}
-/** what a floor’s finish is made for */
-export type StudioFloorOptions = {
-  /** how sharply textures show at grazing angles, the graphics profile’s */
-  anisotropy: number
-  /** the middle of the floor plan, in world meters */
-  center: readonly [x: number, z: number]
-  /** whether the floor mirrors the room, the graphics profile’s */
-  reflections: boolean
-  size: FloorSize
 }
 /** something made for the Studio, released with whatever else it made for it */
 type Releasable = {dispose: () => void}
@@ -64,11 +53,8 @@ const swatch = (title: string, loadSurface: () => Promise<{default: new () => Ma
     return () => wall(new Surface)
   },
 })
-const floor = (material: StudioFloorFinish['material']): StudioFloorFinish => releasing({material}, material)
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
-/** The north-western corner of the floor plan, where the floor’s tiles start whole. */
-const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
  * The finishes of the Studio’s walls, by room id for those borrowed from a room or by finish id for the Studio’s own: the Cell’s first, which the default environment keeps.
@@ -247,7 +233,7 @@ export const studioWalls = {
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The Studio’s floor finishes: those borrowed from rooms by room id, then the Studio’s own. The Cell stays first for the default environment. Each loads only when picked.
  */
 export const studioFloors = {
   cell: {
@@ -356,6 +342,7 @@ export const studioFloors = {
       }))
     },
   },
+  ...studioFloorStudies,
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
 
 export type StudioWallId = keyof typeof studioWalls

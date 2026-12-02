@@ -75,7 +75,7 @@ export default class extends BaseKnotMaterial {
       .add(endGrain.mul(0.08))
       .add(vessels.mul(0.1))
       .sub(chatoyance.mul(0.055))
-    // r186 anisotropyNode is a tangent-space direction * strength.
+    // The vector’s direction follows the grain in tangent space; its length sets the strength.
     this.anisotropy = 0.72
     this.anisotropyNode = fibreUV
       .div(fibreLength.max(0.0001))

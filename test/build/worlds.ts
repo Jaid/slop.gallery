@@ -10,9 +10,9 @@ import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {defaultWorld, worldIds, worlds} from '../../src/worlds/index.ts'
 import worldModules from '../../src/worlds/modules.ts'
+import {floorStudyModules} from '../fixtures/studioFloorStudies.ts'
 
-// Verifies the production build in dist (bun run build first): one page for every world, with each world, each room of the gallery and each of the Sandbox’s two, every Knot material, the Knots’ announcements and the AI SDK in chunks of their own that only load on demand, no Branch runtime left and the game’s chunks and assets named by their content.
-// Files are named by their content hash, so the chunks and assets are looked up in the output list the build writes next to it.
+// All worlds share index.html. Use the build’s output list to trace their lazy imports through content-hashed filenames.
 const directory = 'dist'
 const root = join(import.meta.dir, '..', '..')
 const everyFileGlob = new Bun.Glob('**/*')
@@ -37,7 +37,6 @@ const lost = [...listed].find(file => !files.includes(file))
 if (lost) {
   fail(`${lost} is in the output list but not in the build, like when another file’s hash differs from its hash only in case.`)
 }
-// The page, social card, crawler policy and headers keep their names.
 const named = files.filter(file => !hashedFileName.test(file))
 const unexpected = named.find(file => !['_headers', 'index.html', 'preview.jpg', 'robots.txt'].includes(file))
 if (unexpected) {
@@ -101,7 +100,7 @@ for (const name of ['knot-catalog', 'knot-shaders']) {
     fail(`The ${name} chunk loads with the page instead of on demand.`)
   }
 }
-// The AI SDK only loads with the first flavor or fusion; narration speaks to OpenRouter over plain HTTP.
+// The OpenRouter SDK belongs to on-demand AI operations, not the shared page.
 const aiSdk = /\/node_modules\/(?:@openrouter\/ai-sdk-provider|ai)\//u
 if (!chunks.some(chunk => chunk.modules.some(module => aiSdk.test(module)))) {
   fail('No chunk holds the AI SDK.')
@@ -191,6 +190,17 @@ for (const {id, needed} of sandboxRooms) {
   const other = sandboxRooms.find(room => room.id !== id)!
   if (!other.held.isDisjointFrom(needed)) {
     fail(`The Sandbox with the ${id} loads the ${other.id} with it.`)
+  }
+}
+// Shared layout code is fine. The finishes themselves must each have one entry, and only the Studio may request it, dynamically.
+const studies = new Set(Object.values(floorStudyModules).map(name => chunkOf(`src/lib/materials/floors/${name}.ts`).fileName))
+const floorRegistry = chunkHolding('src/rooms/studio/floorStudies.ts')
+if (studies.size !== Object.keys(floorStudyModules).length || !studies.isDisjointFrom(initial) || !studies.isSubsetOf(new Set(floorRegistry.dynamicImports))) {
+  fail('The Studio floor studies must each load independently from their registry.')
+}
+for (const chunk of chunks) {
+  if (chunk.imports.some(file => studies.has(file)) || chunk !== floorRegistry && chunk.dynamicImports.some(file => studies.has(file))) {
+    fail(`${chunk.fileName} loads an unselected Studio floor shader.`)
   }
 }
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)
