@@ -3,9 +3,13 @@ import type {BufferGeometry} from 'three/webgpu'
 import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
-import {corridorPassage} from './corridor.ts'
-import lodge, {lodgeWindow} from './lodge.ts'
-import {timberProfile} from './passages/TimberGeometry.ts'
+import corridor from './corridor.ts'
+import {corridorHallHalfProfile, corridorHallLiningX} from './corridorHall.ts'
+import {lodgeWindow} from './lodge.ts'
+
+// A small lap behind the casing closes the joint with the curved boarding.
+const edgeX = (level: number) => corridorHallLiningX(level - corridor.floorY) - 0.01
+const liningLevels = corridorHallHalfProfile.map(([, level]) => level + corridor.floorY).toReversed()
 
 /** A wood-lined through-wall recess with its only pane at the tunnel end. */
 export default class LodgeWindowGeometry {
@@ -17,28 +21,14 @@ export default class LodgeWindowGeometry {
     const {roomX, tunnelX, z, bottom, top, width, lining, glassThickness} = lodgeWindow
     const height = top - bottom
     const y = (bottom + top) / 2
-    // Follow the existing plank backing, including its sloped roof: no projecting box.
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0)
-      .filter(point => point.x > 0)
-      .map(point => point.set(point.x + lodge.approachX, point.y + lodge.floorY))
-      .toSorted((a, b) => a.y - b.y)
-    const edgeX = (level: number) => {
-      const upper = profile.findIndex(point => point.y >= level)
-      if (upper <= 0) {
-        return (upper === -1 ? profile.at(-1)! : profile[0]).x
-      }
-      const a = profile[upper - 1]
-      const b = profile[upper]
-      return a.x + (b.x - a.x) * (level - a.y) / (b.y - a.y)
-    }
     const panel = (from: number, to: number, startZ: number, depth: number) => {
       const shape = new Shape
       shape.moveTo(roomX, from)
       shape.lineTo(roomX, to)
       shape.lineTo(edgeX(to), to)
-      for (const point of profile.toReversed()) {
-        if (point.y > from && point.y < to) {
-          shape.lineTo(point.x, point.y)
+      for (const level of liningLevels) {
+        if (level > from && level < to) {
+          shape.lineTo(edgeX(level), level)
         }
       }
       shape.lineTo(edgeX(from), from)

@@ -11,13 +11,13 @@ import {bastionMouth, lodgeSpurWidth, lodgeSpurX} from '../../src/lib/gallery/ba
 import {lodgeSpur} from '../../src/lib/gallery/bastionNetwork.ts'
 import miterCorners from '../../src/lib/gallery/cornerMiters.ts'
 import corridor, {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
 import {insidePolygon, polygonArea} from '../../src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeEastWindow} from '../../src/lib/gallery/lodge.ts'
 import LodgeEastWindowGeometry from '../../src/lib/gallery/LodgeEastWindowGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
 import Passage from '../../src/lib/gallery/passages/Passage.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import VaultGeometry from '../../src/lib/gallery/passages/VaultGeometry.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
@@ -233,7 +233,7 @@ describe('passage elbows', () => {
         expect(passage.spans[i + 1].from).toBeCloseTo(passage.width / 2 * Math.tan(turns[i] / 2), 9)
       }
     }
-    const geometry = TimberGeometry.passage(corridorPassage)
+    const geometry = new CorridorHallGeometry
     disposables.push(geometry)
     // Along a span, the lining’s crown is the ceiling, in the plane a slab’s underside would occupy.
     const mesh = new Mesh(geometry.shell, material)

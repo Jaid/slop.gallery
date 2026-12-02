@@ -85,6 +85,10 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
       mode: 'neighbors',
       room: 'lodge',
     },
+    {
+      mode: 'room',
+      room: 'corridor',
+    },
   ]
   const problems: Array<string> = []
   for (const {mode, room} of visits) {
