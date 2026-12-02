@@ -32,7 +32,7 @@ type OtherFenceId<Room extends RoomId, Fences> = `${Room}-${keyof Fences & strin
 const activations = {
   // Moonfall’s stairway stays out of sight: a line through the doorway into the Antechamber and the arch into its lunar hall runs too far askew to pass the doorway onto the stairs.
   lobby: {
-    rooms: ['vesper', 'banquet', 'antechamber', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
+    rooms: ['vesper', 'banquet', 'antechamber', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion', 'hallway'],
     reflectionGroup: 'ground',
     visibleLamps: {
       // The lamps of the Antechamber’s halls light their walls, seen through the arches off its dome.
@@ -47,6 +47,7 @@ const activations = {
         'east_stairway_door',
       ],
       sienna: 'chandelier',
+      hallway: 'approach',
     },
   },
   // The lamp at the low north end of the Exhibition’s tunnel, green by default, shines up through the Lobby’s glazed floor, which only its north part lies around.
@@ -87,7 +88,7 @@ const activations = {
     },
   },
   antechamber: {
-    rooms: ['lobby', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus'],
+    rooms: ['lobby', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus', 'hallway'],
     reflectionGroup: 'ground',
     visibleLamps: {
       lobby: [
@@ -101,6 +102,15 @@ const activations = {
         'led_south',
       ],
       moonfall: 'stairs',
+      hallway: 'turn',
+    },
+  },
+  hallway: {
+    rooms: ['lobby', 'antechamber'],
+    reflectionGroup: 'ground',
+    visibleLamps: {
+      lobby: ['chandelier_north', 'chandelier_middle', 'chandelier_south'],
+      antechamber: 'west',
     },
   },
   sienna: {

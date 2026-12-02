@@ -1,6 +1,25 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
+import lobby from '#src/lib/gallery/lobby.ts'
+import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import {vaultRibs} from '#src/lib/gallery/lobbyVault.ts'
+import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
+
+const studies = (['west', 'east'] as const).flatMap(side => {
+  const sign = side === 'west' ? -1 : 1
+  return vaultRibs().filter(({wallArch}) => !wallArch).map(({z}, index) => [`upper_${side}_${index}`, {
+    wallId: `upper_${side}`,
+    ratio: '1:1',
+    area: 7500,
+    // Leave the large galleries’ seed-selected hangs where they are.
+    priority: -100,
+    position: [sign * (lobby.width / 2 - hangingOffset), lobbyBalcony.floorY + 1.34, z],
+    rotation: -sign * Math.PI / 2,
+  } satisfies RoomPortraitSlot] as const)
+})
+
 export default {
+  ...Object.fromEntries(studies),
   north_0: {
     wallId: 'north',
     ratio: '2:3',

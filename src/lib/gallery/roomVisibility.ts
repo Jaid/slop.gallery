@@ -9,6 +9,7 @@ import {openingTop, wallCoordinates, wallOffset, wallPosition} from '#src/lib/pl
 import slopGallery from '#src/worlds/gallery/index.ts'
 import {openings} from '#src/worlds/gallery/relations.ts'
 
+import {antechamberStairs} from './antechamber.ts'
 import lobby from './lobby.ts'
 import salonLantern, {salonDrumOuterApothem} from './salonLantern.ts'
 import {vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
@@ -93,12 +94,21 @@ const salonDrumBox = (mirrored: boolean) => {
   const [bottom, top] = mirrored ? [-crown, -sill] : [sill, crown]
   return new Box3(new Vector3(x - reach, salon.floorY + bottom, z - reach), new Vector3(x + reach, salon.floorY + top, z + reach))
 }
+/** The open cross section where the Solar flight meets the Hallway, with no wall between them. */
+const solarThreshold = () => {
+  const {start: [x, y, z], width, headroom} = antechamberStairs
+  return withReflection(new Box3(new Vector3(x - width / 2, y, z - portalDepth), new Vector3(x + width / 2, y + headroom, z + portalDepth)), y, y + headroom)
+}
 
 export const portals: Array<Portal> = [
   ...openings.map(({rooms: pair, holes}) => ({
     rooms: pair,
     box: holes.map(([wallId, name]) => holeBox(wallId, name)).reduce((a, b) => a.union(b)),
   })),
+  {
+    rooms: ['antechamber', 'hallway'],
+    box: solarThreshold(),
+  },
   {
     // The glazed Lobby floor looks down into the Oculus.
     rooms: ['lobby', 'oculus'],

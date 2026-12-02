@@ -3,6 +3,8 @@ import type {RoomWall} from '../base/Room.ts'
 import mainEntrance from '#src/lib/gallery/entrance.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
 import lobby from '#src/lib/gallery/lobby.ts'
+import {lobbyBalcony, lobbyBalconyDoor} from '#src/lib/gallery/lobbyBalcony.ts'
+import lobbyVault from '#src/lib/gallery/lobbyVault.ts'
 import {forgeWindow, lobbyWindowHole, salonWindow} from '#src/lib/gallery/lobbyWindows.ts'
 
 const height = 5.5
@@ -25,6 +27,13 @@ const extensionZ = (lobby.northZ + lobby.previousNorthZ) / 2
 const extensionWidth = lobby.previousNorthZ - lobby.northZ
 const extensionEast = wall(lobby.width / 2, extensionZ, -Math.PI / 2, extensionWidth)
 const extensionWest = wall(-lobby.width / 2, extensionZ, Math.PI / 2, extensionWidth)
+const {springY, friezeTop} = lobbyVault
+const upper = (x: number, z: number, rotation: number, width: number): RoomWall => ({
+  ...wall(x, z, rotation, width),
+  center: [x, springY, z - originZ],
+  height: friezeTop - springY - 0.3,
+  trimStyle: 'none',
+})
 
 export default {
   north: {
@@ -58,4 +67,16 @@ export default {
       profile: 'rectangle',
     },
   }),
+  upper_west: upper(-lobby.width / 2, originZ, Math.PI / 2, lobby.southZ - lobby.northZ),
+  upper_east: upper(lobby.width / 2, originZ, -Math.PI / 2, lobby.southZ - lobby.northZ),
+  upper_south: {
+    ...upper(0, lobby.southZ, Math.PI, lobby.width),
+    sticky: false,
+    holes: {hallway: {
+      ...lobbyBalconyDoor,
+      u: -lobbyBalcony.entryX,
+      bottom: lobbyBalcony.floorY - springY,
+      height: lobbyBalcony.floorY + lobbyBalcony.doorHeight - springY,
+    }},
+  },
 } satisfies Record<string, RoomWall>

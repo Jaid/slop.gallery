@@ -5,7 +5,7 @@ import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 import {Ray} from '@dimforge/rapier3d-compat'
 import {Texture} from 'three/webgpu'
 
-import {antechamberLanding, antechamberLandingSlab, antechamberStairs, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberStairs, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import StairHalls from '../../src/rooms/antechamber/components/AntechamberRoom/StairHalls.tsx'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
@@ -39,20 +39,13 @@ describe('the Antechamber’s halls as mounted', () => {
       }
     }
   })
-  test('every tread of the flight up and its landing hold what lands on them, under a roof and a ceiling that stop whatever is thrown up', () => {
+  test('every tread of the flight up holds what lands on them, under a roof and a ceiling that stop whatever is thrown up', () => {
     for (const {position, top} of antechamberStairs.blocks) {
       const point: Vec3 = [position[0], top + 1.6, position[2]]
       expect(cast(point, false)).toBeCloseTo(1.6, 6)
       const roof = cast(point, true)
       expect(roof).toBeDefined()
       expect(roof!).toBeLessThan(antechamberStairs.headroom - 1.6)
-    }
-    const [x, z] = antechamberLanding.center
-    const [width, depth] = antechamberLanding.size
-    for (const [dx, dz] of [[0, 0], [-0.45, -0.45], [0.45, 0.45]]) {
-      const point: Vec3 = [x + dx * width, antechamberLanding.floorY + 1.6, z + dz * depth]
-      expect(cast(point, false)).toBeCloseTo(1.6, 6)
-      expect(cast(point, true)).toBeCloseTo(antechamberLanding.height - antechamberLandingSlab.ceiling / 2 - 1.6, 6)
     }
   })
 })

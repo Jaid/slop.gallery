@@ -3,11 +3,12 @@ import {afterAll, describe, expect, test} from 'bun:test'
 import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
-import {wallTop} from '../../src/lib/gallery/architecture.ts'
+import {createArchitectureGeometry, wallTop} from '../../src/lib/gallery/architecture.ts'
 import ArcSlabGeometry from '../../src/lib/gallery/ArcSlabGeometry.ts'
 import {getLightingTuning, lightingPresets} from '../../src/lib/gallery/lighting.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierBottom} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
-import lobbyVault, {glazingStart, lobbyChandeliers, vaultBays, vaultCoffers, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
+import lobbyVault, {glazingStart, lobbyChandeliers, vaultBays, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision, roseCenterY} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
 import {middaySun, sunClearance, sunDirectionFromAngles, sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
@@ -32,8 +33,6 @@ describe('the Lobby’s barrel vault', () => {
     expect(lobbyVault.radius).toBeCloseTo(halfWidth - 0.105, 9)
     expect(lobbyVault.springY).toBe(wallTop)
     expect(lobbyVault.crownY).toBeGreaterThan(2 * wallTop)
-    expect(vaultHeight(0)).toBeCloseTo(lobbyVault.crownY, 9)
-    expect(vaultHeight(lobbyVault.radius)).toBeCloseTo(lobbyVault.springY, 9)
     expect(roomClearHeight(room)).toBeGreaterThan(lobbyVault.crownY)
     // The space under the vault still counts as the Lobby, so room culling keeps the chandeliers and the vault drawn.
     expect(roomAt([0, lobbyVault.crownY - 1, room.center[1]])).toBe('lobby')
@@ -54,24 +53,16 @@ describe('the Lobby’s barrel vault', () => {
     }
     expect(vaultBays()).toHaveLength(ribs.length - 1)
   })
-  test('square coffers line the flanks below the glazing, spaced on their own', () => {
-    const {angles, top, z} = vaultCoffers()
-    const {coffer, halfLength, radius} = lobbyVault
-    expect(top).toBeLessThan(glazingStart)
-    expect(angles[0]).toBeCloseTo(coffer.frame / radius, 12)
-    expect(angles[1]).toBeCloseTo(top - coffer.frame / radius, 12)
-    const side = (angles[1] - angles[0]) * radius
-    for (const [north, south] of z) {
-      expect(Math.abs(south - north - side)).toBeLessThan(0.3)
+  test('keeps gilding in the glazed vault and rose, off the display walls', () => {
+    const positions = geometry.gold.getAttribute('position')
+    for (let i = 0; i < positions.count; i++) {
+      if (Math.abs(positions.getZ(i)) < lobbyVault.halfLength - 1) {
+        expect(positions.getY(i)).toBeGreaterThan(lobbyVault.friezeTop)
+      }
     }
-    expect(z[0][0]).toBeCloseTo(-halfLength + coffer.frame, 9)
-    expect(z.at(-1)![1]).toBeCloseTo(halfLength - coffer.frame, 9)
-    expect(z).not.toHaveLength(vaultBays().length)
-    expect(glazingStart).toBeGreaterThan(Math.PI / 8)
-    expect(glazingStart).toBeLessThan(Math.PI / 2)
   })
   test('stays within the Lobby’s footprint and above its walls', () => {
-    for (const part of [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
+    for (const part of [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
       const box = part.boundingBox!
       expect(box.min.x).toBeGreaterThanOrEqual(-halfWidth - lobbyVault.shell - 0.25)
       expect(box.max.x).toBeLessThanOrEqual(halfWidth + lobbyVault.shell + 0.25)
@@ -79,22 +70,39 @@ describe('the Lobby’s barrel vault', () => {
       expect(box.min.z).toBeGreaterThanOrEqual(-halfDepth - 0.35)
       expect(box.max.z).toBeLessThanOrEqual(halfDepth + 0.35)
       expect(box.min.y).toBeGreaterThanOrEqual(lobbyVault.springY - 1e-6)
-      expect(box.max.y).toBeLessThanOrEqual(lobbyVault.crownY + lobbyVault.coffer.depth + lobbyVault.shell + 1e-6)
+      expect(box.max.y).toBeLessThanOrEqual(lobbyVault.crownY + lobbyVault.glazingInset + lobbyVault.shell + 1e-6)
+    }
+  })
+  test('the south lunette meets the flat wall along its full base, without a gap behind the chandeliers', () => {
+    const lunette = new Mesh(geometry.clad, material)
+    for (const [height, extent] of [[0.002, 7.8], [0.5, 7.5]]) {
+      for (let x = -extent; x <= extent; x += 0.2) {
+        const ray = new Raycaster(new Vector3(x, lobbyVault.friezeTop + height, 0), new Vector3(0, 0, 1))
+        expect(ray.intersectObject(lunette).length).toBeGreaterThan(0)
+      }
     }
   })
   test('glass of the crown band spans every bay between the ribs', () => {
     const box = geometry.glass.boundingBox!
-    expect(box.min.y).toBeCloseTo(lobbyVault.springY + (lobbyVault.radius + lobbyVault.coffer.depth) * Math.sin(glazingStart), 2)
-    expect(box.max.x).toBeCloseTo((lobbyVault.radius + lobbyVault.coffer.depth) * Math.cos(glazingStart), 2)
-    expect(roseCenterY + lobbyVault.rose.radius).toBeLessThan(vaultHeight(lobbyVault.rose.radius))
+    expect(box.min.y).toBeCloseTo(lobbyVault.springY + (lobbyVault.radius + lobbyVault.glazingInset) * Math.sin(glazingStart), 2)
+    expect(box.max.x).toBeCloseTo((lobbyVault.radius + lobbyVault.glazingInset) * Math.cos(glazingStart), 2)
+    expect(roseCenterY + lobbyVault.rose.radius).toBeLessThan(lobbyVault.crownY - 0.4)
     expect(roseCenterY - lobbyVault.rose.radius).toBeGreaterThan(lobbyVault.springY)
   })
   test('keeps a reasonable triangle budget', () => {
-    const total = [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
+    const total = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
     expect(total).toBeLessThan(150_000)
   })
   test('lets the sun in through the glazed crown and nowhere else', () => {
-    const meshes = [geometry.clad, geometry.stone, geometry.plaster, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
+    const meshes = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
+    const upperWalls = walls.filter(wall => wall.room === 'lobby' && wall.id.startsWith('lobby-upper')).map(wall => {
+      const parts = createArchitectureGeometry(wall)
+      const mesh = new Mesh(parts.surface, material)
+      mesh.position.set(wall.center[0], wall.center[1], wall.center[2] - room.center[1])
+      mesh.rotation.y = wall.rotation
+      meshes.push(mesh)
+      return parts
+    })
     const glass = new Mesh(geometry.glass, material)
     for (const mesh of [...meshes, glass]) {
       mesh.geometry.boundsTree = new MeshBVH(mesh.geometry)
@@ -118,11 +126,20 @@ describe('the Lobby’s barrel vault', () => {
         const pane = raycaster.intersectObject(glass, false).at(0)
         total++
         // Light that misses the glass meets the shell of the vault; nothing reaches the floor through a gap.
-        expect(blocked ?? pane).toBeDefined()
+        if (!blocked && !pane) {
+          // The Hallway doorway is deliberately open; its own roof blocks the sun behind it.
+          const exit = origin.clone().addScaledVector(direction, (lobbyVault.halfLength - z) / direction.z)
+          expect(Math.abs(exit.x - lobbyBalcony.entryX)).toBeLessThan(lobbyBalcony.doorWidth / 2)
+          expect(exit.y).toBeGreaterThan(lobbyBalcony.floorY)
+          expect(exit.y).toBeLessThan(lobbyBalcony.floorY + lobbyBalcony.doorHeight)
+        }
         if (pane && (!blocked || blocked.distance > pane.distance)) {
           lit++
         }
       }
+    }
+    for (const parts of upperWalls) {
+      parts.dispose()
     }
     // A broad band of sunlight falls on the floor, but bars, ribs and the solid flanks keep most of it in the shade.
     expect(lit / total).toBeGreaterThan(0.15)
@@ -158,12 +175,12 @@ describe('the Lobby’s barrel vault', () => {
       z: [0, 1],
     })).toThrow(RangeError)
   })
-  test('a smooth collision shell lines the vault', () => {
+  test('the collision shell starts above the upright display walls and reaches the glazed roof', () => {
     const [vertices, indices] = lobbyVaultCollision()
     expect(indices.length % 3).toBe(0)
     expect(indices.length).toBeGreaterThan(0)
     for (let i = 0; i < vertices.length; i += 3) {
-      expect(Math.hypot(vertices[i], vertices[i + 1] - lobbyVault.springY)).toBeGreaterThanOrEqual(lobbyVault.radius - 1e-4)
+      expect(vertices[i + 1]).toBeGreaterThanOrEqual(lobbyVault.friezeTop - 1e-4)
     }
   })
 })
@@ -231,7 +248,7 @@ describe('the sun and the sky', () => {
   })
   test('the end walls stop below the lunettes, which carry their cladding on up to the vault', () => {
     for (const wall of walls) {
-      if (wall.room === 'lobby') {
+      if (wall.room === 'lobby' && !wall.id.startsWith('lobby-upper')) {
         expect(wall.height + 0.3).toBeCloseTo(lobbyVault.springY, 9)
       }
     }

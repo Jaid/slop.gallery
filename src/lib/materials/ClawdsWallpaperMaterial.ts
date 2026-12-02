@@ -248,7 +248,7 @@ function face(p: Vec2, {wake, gaze, blink, presence}: Mood) {
 }
 
 /**
- * Clawds: smiling daisy stickers on terracotta paper, for papered walls, which wake up as the camera comes near. The wallpaper of the upstairs hall to come, and until it is built, of the landing the Antechamber’s flight up ends at.
+ * Clawds: smiling daisy stickers on terracotta paper, for papered walls, which wake up as the camera comes near. The wallpaper of the Hallway above the Antechamber.
  *
  * The stickers lie on a triangular lattice: every other row is shifted by half the spacing, so each has six neighbors at the same distance, and each is turned a little its own way. Every pixel draws only the sticker nearest to it, which the size must leave room for. Vertical faces are mapped along the wall, whichever way it faces, and up from the floor.
  *

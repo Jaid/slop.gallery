@@ -6,9 +6,10 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
 import {Box3, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {antechamberArch, antechamberLanding, antechamberLandingSlab, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberArch, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {floorThickness} from '../../src/lib/gallery/floors.ts'
+import {hallwayLandings, hallwaySlabs} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
 import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
@@ -24,6 +25,7 @@ import walls, {floorHeight, insideGallery, roomAt} from './fixtures/gallery.ts'
 await RAPIER.init()
 const {moonfall} = lowerGallery
 const moonfallEastX = moonfall.center[0] + moonfall.size[0] / 2
+const {turn: landing} = hallwayLandings
 const solarHall = stairHalls.west
 const lunarHall = stairHalls.east
 const flightWalls = walls.filter(wall => wall.id.startsWith('antechamber-stairs_'))
@@ -83,10 +85,10 @@ describe('the Antechamber’s halls', () => {
       expect(roomAt(position)).toBe('antechamber')
       expect(floorHeight(position)).toBeCloseTo(block.top, 9)
     }
-    const [landingX, landingZ] = antechamberLanding.center
-    expect(floorHeight([landingX, antechamberLanding.floorY + 1.6, landingZ])).toBeCloseTo(antechamberLanding.floorY, 9)
-    expect(roomAt([landingX, antechamberLanding.floorY + 1.6, landingZ])).toBe('antechamber')
-    expect(insideGallery([landingX, antechamberLanding.floorY + 1.6, landingZ + antechamberLanding.size[1]])).toBe(false)
+    const [landingX, landingZ] = landing.center
+    expect(floorHeight([landingX, landing.floorY + 1.6, landingZ])).toBeCloseTo(landing.floorY, 9)
+    expect(roomAt([landingX, landing.floorY + 1.6, landingZ])).toBe('hallway')
+    expect(insideGallery([landingX, landing.floorY + 1.6, landingZ + landing.size[1]])).toBe(false)
     // beside the flight, south of the solar hall, and south of the dome between the halls, there is nothing
     expect(insideGallery([solarHall.center[0] + 2.5, 1.6, solarHall.center[1] + 4])).toBe(false)
     expect(insideGallery([0, 1.6, antechamberZ + 5])).toBe(false)
@@ -194,7 +196,7 @@ describe('the Antechamber’s halls', () => {
   })
   test('the lamps of the halls stay on wherever their light shows: from the Lobby and from the Vesper and the Banquet across it, and up the stairs from Moonfall', () => {
     for (const lamp of ['antechamber-west', 'antechamber-east']) {
-      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', 'lobby', 'moonfall', 'vesper'])
+      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', ...lamp.endsWith('-west') ? ['hallway' as const] : [], 'lobby', 'moonfall', 'vesper'])
     }
   })
 })
@@ -205,11 +207,11 @@ describe('the flight up out of the solar hall', () => {
     expect(antechamberStairs.run).toBeCloseTo(upper.run, 9)
     expect(antechamberStairs.end).toEqual([solarHall.center[0], 0, solarHall.center[1] + solarHall.size[1] / 2])
     expect(antechamberStairs.headroom).toBe(stairHeadroom)
-    expect(antechamberLanding.floorY).toBe(antechamberStairs.start[1])
-    expect(antechamberLanding.height).toBe(stairHeadroom)
-    expect(antechamberLanding.center[1] - antechamberLanding.size[1] / 2).toBeCloseTo(antechamberStairs.start[2], 9)
-    // Twice as high, a floor’s slab would clear the ground floor’s ceilings, whose slabs reach 5.87 m.
-    expect(2 * antechamberLanding.floorY - floorThickness).toBeGreaterThan(5.87)
+    expect(landing.floorY).toBe(antechamberStairs.start[1])
+    expect(landing.height).toBe(stairHeadroom)
+    expect(landing.center[1] - landing.size[1] / 2).toBeCloseTo(antechamberStairs.start[2], 9)
+    // Twice as high, the balcony’s slab clears the ground floor’s ceilings, whose slabs reach 5.87 m.
+    expect(2 * landing.floorY - floorThickness).toBeGreaterThan(5.87)
   })
   test('its blocks and its walls stand on Moonfall’s ceiling without reaching under the ground floor’s slab, the walls closing every tread’s edge', () => {
     for (const block of antechamberStairBlocks) {
@@ -273,16 +275,16 @@ describe('the flight up out of the solar hall', () => {
             }
             const roof = antechamberStairs.beam(stairHeadroom, 0.18, antechamberStairs.width)
             box(roof.position, roof.size, roof.rotation)
-            const [landingX, landingZ] = antechamberLanding.center
-            const [landingWidth, landingDepth] = antechamberLanding.size
-            box([landingX, antechamberLanding.floorY - antechamberLandingSlab.floor / 2, landingZ], [landingWidth, antechamberLandingSlab.floor, landingDepth])
-            box([landingX, antechamberLanding.floorY + antechamberLanding.height, landingZ], [landingWidth, antechamberLandingSlab.ceiling, landingDepth])
+            const [, landingZ] = landing.center
+            for (const {position, size} of hallwaySlabs.slice(0, 2)) {
+              box(position, size)
+            }
             box([solarHall.center[0], -floorThickness / 2, solarHall.center[1]], [solarHall.size[0], floorThickness, solarHall.size[1]])
-            const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [landingX + offset, landingZ]]
+            const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [antechamberStairs.start[0] + offset, landingZ]]
             if (!ascending) {
               path.reverse()
             }
-            const startY = ascending ? 0 : antechamberLanding.floorY
+            const startY = ascending ? 0 : landing.floorY
             const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(path[0][0], startY + 0.04, path[0][1]))
             const collider = world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.3).setTranslation(0, 0.8, 0), body)
             const motor = new EgoMotor(RAPIER, world, body, collider)
@@ -310,7 +312,7 @@ describe('the flight up out of the solar hall', () => {
                 motor.step(world.timestep, {}, facing)
                 world.step()
               }
-              expect(body.translation().y).toBeCloseTo((ascending ? antechamberLanding.floorY : 0) + 0.02, 2)
+              expect(body.translation().y).toBeCloseTo((ascending ? landing.floorY : 0) + 0.02, 2)
               expect(motor.grounded).toBe(true)
             } finally {
               motor.dispose()
