@@ -61,6 +61,10 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
     const {default: Room} = await import('#src/rooms/antechamber/components/AntechamberRoom/index.tsx')
     return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
   },
+  hallway: async () => {
+    const {default: Room} = await import('#src/rooms/hallway/components/HallwayRoom/index.tsx')
+    return ({stone}) => <Room stone={stone} />
+  },
   sienna: async () => {
     const {default: Room} = await import('#src/rooms/sienna/components/SiennaRoom/index.tsx')
     return ({joinery}) => <Room joinery={joinery} />

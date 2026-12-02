@@ -1,10 +1,12 @@
 import {expect, test} from 'bun:test'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
-import {antechamberLanding, stairHalls} from '../src/lib/gallery/antechamber.ts'
+import {stairHalls} from '../src/lib/gallery/antechamber.ts'
+import {hallwayFloors, hallwayOrigin} from '../src/lib/gallery/hallway.ts'
+import lobby from '../src/lib/gallery/lobby.ts'
 import staircase, {stairFloorHeight} from '../src/lib/gallery/staircase.ts'
 
-test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the solar hall up to the landing, back down, through the dome into the lunar hall and down into Moonfall', async () => {
+test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk both solar flights, through the Hallway, around the Lobby balcony and back down to Moonfall', async () => {
   const setup = await resolveGallerySetup({
     target: Bun.env.LIVE_TARGET ?? 'dist',
     room: 'antechamber',
@@ -43,8 +45,25 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the
     return player.position
   }
   expect(await page.evaluate(() => globalThis.slopGallery!.player!.position.y)).toBeCloseTo(0.02, 2)
-  const landing = await walk('s', antechamberLanding.center[1])
-  expect(landing.y).toBeCloseTo(antechamberLanding.floorY + 0.02, 2)
+  const room = () => page.evaluate(() => globalThis.slopGallery!.snapshot!().room)
+  const {landing} = hallwayFloors
+  const halfway = await walk('s', landing.center[1] - 0.1)
+  expect(halfway.y).toBeCloseTo(landing.floorY + 0.02, 2)
+  expect(await room()).toBe('hallway')
+  const [doorX, deckY, doorZ] = hallwayOrigin
+  const top = await walk('d', doorX - 0.1)
+  expect(top.y).toBeCloseTo(deckY + 0.02, 2)
+  await walk('w', doorZ + 3)
+  expect(await room()).toBe('hallway') // above, not in, the lunar hall
+  const north = await walk('w', lobby.northZ + 1.45)
+  expect(north.y).toBeCloseTo(deckY + 0.02, 2)
+  expect(await room()).toBe('lobby')
+  const overEntrance = await walk('a', -doorX + 0.1)
+  expect(overEntrance.y).toBeCloseTo(deckY + 0.02, 2)
+  await walk('d', doorX - 0.1)
+  await walk('s', landing.center[1] - 0.1)
+  expect(await room()).toBe('hallway')
+  await walk('a', landing.center[0] + 0.1)
   const solar = await walk('w', z + 0.15)
   expect(solar.y).toBeCloseTo(0.02, 2)
   const lunar = await walk('d', stairHalls.east.center[0])
@@ -54,4 +73,4 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the
   expect(feet.y).toBeGreaterThanOrEqual(stairFloorHeight(feet.x, feet.z)! - 0.005)
   expect(feet.y).toBeLessThanOrEqual(stairFloorHeight(feet.x - 0.3, feet.z)! + 0.025)
   expect(await page.evaluate(() => globalThis.slopGallery!.snapshot!().room)).toBe('moonfall')
-}, 180_000)
+}, 240_000)

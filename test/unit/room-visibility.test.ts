@@ -8,6 +8,7 @@ import {expect, test} from 'bun:test'
 import {Box3, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, Vector3} from 'three/webgpu'
 
 import {corridorLanding, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
+import {hallwayDoor, hallwayOrigin} from '../../src/lib/gallery/hallway.ts'
 import lobbyLayout from '../../src/lib/gallery/lobby.ts'
 import {ownerRoom, portals, roomContaining, roomsAt, screenRect, updatePickupRoom, visibleRegions, visibleRooms, whereaboutsAt} from '../../src/lib/gallery/roomVisibility.ts'
 import {siennaVestibule} from '../../src/lib/gallery/sienna.ts'
@@ -29,6 +30,19 @@ const view = (position: Vec3, target: Vec3) => {
   const frustum = new Frustum
   return frustum.setFromProjectionMatrix(viewProjection(position, target))
 }
+test('looking down into the Lobby floor still shows the upper doorway’s reflection, without opening a portal through the downstairs wall', () => {
+  const [x, y, z] = hallwayOrigin
+  const pair = portals.filter(portal => portal.rooms.includes('lobby') && portal.rooms.includes('hallway'))
+  const doorway = pair.find(portal => !portal.reflectionOnly)!.box
+  const reflection = pair.find(portal => portal.reflectionOnly)!.box
+  expect(doorway.min.y).toBeCloseTo(y, 9)
+  expect(reflection.max.y).toBeCloseTo(-y, 9)
+  expect(reflection.min.y).toBeCloseTo(-y - hallwayDoor.height, 9)
+  const matrix = viewProjection([0, 1.65, 1], [x, -y - 1.4, z])
+  expect(screenRect(doorway, matrix)).toBeUndefined()
+  expect(screenRect(reflection, matrix)).toBeDefined()
+  expect(visibleRegions(['lobby'], matrix).has('hallway')).toBe(true)
+})
 test('every room contains its own center', () => {
   for (const room of rooms) {
     expect(roomContaining([room.center[0], room.floorY + 1.6, room.center[1]])).toBe(room.id)

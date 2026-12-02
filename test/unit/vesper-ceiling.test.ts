@@ -7,7 +7,6 @@ import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Frustum, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3} from 'three/webgpu'
 
 import {wallFace, wallTop} from '../../src/lib/gallery/architecture.ts'
-import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import {portals, visibleRooms} from '../../src/lib/gallery/roomVisibility.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import vesperCeiling, {vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY, vesperOpeningInset} from '../../src/lib/gallery/vesperCeiling.ts'
@@ -82,19 +81,10 @@ describe('the Vesper’s coved ceiling', () => {
     expect(halfZ).toBeGreaterThan(halfX)
     expect(() => vesperLanternLayout([12, 10])).toThrow(RangeError)
   })
-  test('keeps the cove and its gilding clear of the Lobby vault’s shell, which overhangs the wall the two rooms share', () => {
-    // The Vesper’s east wall face, measured from the axis of the Lobby’s vault.
-    const distance = lobby.center[0] - (room.center[0] + faceX)
-    expect(distance).toBeCloseTo(lobbyVault.halfSpan + wallFace * 2, 9)
-    /** how far the shell reaches past the Vesper’s east wall face at the height */
-    const overhang = (y: number) => Math.sqrt(Math.max(0, lobbyVault.outerRadius ** 2 - (y - lobbyVault.springY) ** 2)) - distance
-    expect(overhang(lobbyVault.springY)).toBeGreaterThan(0.3)
-    for (let index = 0; index <= 100; index++) {
-      const {point: [inward, y]} = vesperCoveSection(index / 100 * Math.PI / 2)
-      expect(inward).toBeGreaterThan(overhang(y) + 0.05)
-    }
-    for (const {x, y} of vertices(geometry.gilt)) {
-      expect(faceX - x).toBeGreaterThan(overhang(y))
+  test('keeps the cove and its gilding clear of the Lobby’s upper wall', () => {
+    const sharedX = lobby.center[0] - lobby.size[0] / 2
+    for (const part of [geometry.plaster, geometry.gilt]) {
+      expect(room.center[0] + part.boundingBox!.max.x).toBeLessThan(sharedX)
     }
   })
   test('stays inside the walls’ faces, above their cornice and below the ridge', () => {

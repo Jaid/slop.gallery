@@ -1,46 +1,39 @@
 import type {Material} from 'three/webgpu'
 
-import {CuboidCollider, RigidBody} from '@react-three/rapier'
+import {RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
+import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import LobbyChandelierGeometry from '#src/lib/gallery/LobbyChandelierGeometry.ts'
 import lobbyVault, {lobbyChandeliers} from '#src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision} from '#src/lib/gallery/LobbyVaultGeometry.ts'
-import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import CandleFlameMaterial from '#src/lib/materials/CandleFlameMaterial.ts'
 import gold from '#src/lib/materials/gold.ts'
-import LimestoneMaterial from '#src/lib/materials/LimestoneMaterial.ts'
 import VaultGlassMaterial from '#src/lib/materials/VaultGlassMaterial.ts'
 import {graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
 const {curveDetail} = graphicsProfile
 
 /**
- * The Lobby’s coffered barrel vault with its glazed crown and rose windows, and the great chandeliers hanging from it.
+ * The Lobby’s glazed barrel vault with its stone shoulders and rose window, and the great chandeliers hanging from it.
  * Rendered inside the room’s group, at its center. `cladding` is the walls’ own travertine, carried on up the lunettes.
  */
-export default function LobbyVault({cladding}: {
+export default function LobbyVault({cladding, stone}: {
   cladding: Material
+  stone: Material
 }) {
   const geometry = useDisposable(useMemo(() => new LobbyVaultGeometry(curveDetail), []))
-  const stone = useDisposable(useMemo(() => new LimestoneMaterial, []))
-  // Cream coffer fields behind the white stone frames, gilt moldings and rosettes.
-  const plaster = useDisposable(useMemo(() => new ArchitecturalPlasterMaterial({
-    baseColor: hsl.integer(91, 30, 92),
-    heavy: isHeavy,
-    roughness: 0.86,
-  }), []))
   // Painted bronze glazing bars, as on the Vesper’s and the Salon’s lanterns.
   const bars = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
     color: hsl.integer(72, 31, 33),
     metalness: 0.5,
     roughness: 0.5,
   }), []))
-  // Water-gilt ornament: on the vault, polished metal would mirror the dark coffers around it and turn black, so the leaf keeps a
+  // Water-gilt ornament: on the vault, polished metal would mirror its dark surroundings and turn black, so the leaf keeps a
   // little body color and catches the room’s own light.
   const gilt = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
     color: hsl.integer(80, 68, 71),
@@ -52,15 +45,14 @@ export default function LobbyVault({cladding}: {
     heavy: isHeavy,
     paneSize: [lobbyVault.glazing.pane, lobbyVault.glazing.pane],
   }), []))
-  const collision = useMemo(lobbyVaultCollision, [])
+  // The actual lunettes and the pane sealing the rose: no rectangular end collider across the upper doorway.
+  const collision = useMemo(() => [lobbyVaultCollision(), colliderGeometry(geometry.clad), colliderGeometry(geometry.roseGlass)], [geometry])
   return <group name='lobby-vault'>
     <RigidBody colliders={false} type='fixed'>
-      <MeshSurfaceCollider args={collision} />
-      {[[-1, lobbyVault.rose.lunetteThickness], [1, lobbyVault.southLunetteThickness]].map(([side, thickness]) => <CuboidCollider key={side} args={[lobbyVault.outerRadius, (lobbyVault.crownY + lobbyVault.shell + lobbyVault.coffer.depth - lobbyVault.springY) / 2, thickness / 2]} position={[0, (lobbyVault.crownY + lobbyVault.shell + lobbyVault.coffer.depth + lobbyVault.springY) / 2, side * (lobbyVault.halfLength + thickness / 2)]} />)}
+      {collision.map((args, i) => <MeshSurfaceCollider key={i} args={args} />)}
     </RigidBody>
     <mesh castShadow geometry={geometry.clad} material={cladding} name='lobby-vault-lunettes' receiveShadow />
     <mesh castShadow geometry={geometry.stone} material={stone} name='lobby-vault-stone' receiveShadow />
-    <mesh castShadow geometry={geometry.plaster} material={plaster} name='lobby-vault-coffers' receiveShadow />
     <mesh castShadow geometry={geometry.gold} material={gilt} name='lobby-vault-gilding' receiveShadow />
     <mesh castShadow geometry={geometry.bars} material={bars} name='lobby-vault-glazing-bars' />
     {/* The glass lets the sun through: it casts no shadow, only its bars and tracery do. */}

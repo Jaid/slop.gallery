@@ -1,10 +1,10 @@
-import {BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TorusGeometry} from 'three/webgpu'
+import {BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TorusGeometry, Vector2} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
 import {colliderGeometry} from './architecture.ts'
+import {wallFace} from './architectureDimensions.ts'
 import ArcSlabGeometry from './ArcSlabGeometry.ts'
-import lobbyVault, {glazingStart, lobbyChandeliers, vaultBays, vaultCoffers, vaultRibs} from './lobbyVault.ts'
-import rosette from './rosette.ts'
+import lobbyVault, {curbAngle, glazingStart, lobbyChandeliers, shoulder, vaultBays, vaultRibs} from './lobbyVault.ts'
 
 /** Height of the rose window’s center above the floor. */
 export const roseCenterY = lobbyVault.springY + lobbyVault.rose.rise
@@ -20,11 +20,19 @@ const arc = (radii: readonly [number, number], angles: readonly [number, number]
   })
   return geometry.translate(0, lobbyVault.springY, 0)
 }
-/** Both flanks of the vault: the east one as given, the west one mirrored across the crown. */
-const flanks = (radii: readonly [number, number], angles: readonly [number, number], z: readonly [number, number], segments?: number) => [
-  arc(radii, angles, z, segments),
-  arc(radii, [Math.PI - angles[1], Math.PI - angles[0]], z, segments),
-]
+/** Flat soffits from the picture walls to the curbs. Their inner edges have exactly the radial cut of the arch stone they butt against. */
+function shoulders() {
+  const {halfLength, halfSpan} = lobbyVault
+  const edge = halfSpan + wallFace
+  return [-1, 1].map(side => {
+    const section = new Shape([[shoulder.innerX, shoulder.y], [edge, shoulder.y], [edge, shoulder.top], [shoulder.backX, shoulder.top]].map(([x, y]) => new Vector2(side * x, y)))
+    const slab = new ExtrudeGeometry(section, {
+      depth: 2 * halfLength,
+      bevelEnabled: false,
+    })
+    return slab.translate(0, 0, -halfLength)
+  })
+}
 /**
  * A curved sheet of glass on the vault’s cylinder of radius `radius`, facing its axis, with metric UVs: u in meters along the arch,
  * v in meters along z.
@@ -114,28 +122,20 @@ const soffitRing = (size: number, z: number, sides?: number) => {
   geometry.computeVertexNormals()
   return geometry
 }
-/**
- * A smooth half-cylinder along the vault’s inner face, so thrown things bounce off the coffer frames and the glass instead of
- * disappearing into the vault. Returned as vertices and indices for a triangle mesh collider.
- */
+/** The glass and flat shoulders in collision, leaving all the space in front of the picture walls clear. */
 export function lobbyVaultCollision() {
-  const {halfLength, radius, springY} = lobbyVault
-  const shell = new ArcSlabGeometry({
-    radii: [radius, radius + 0.1],
-    angles: [0, Math.PI],
-    z: [-halfLength, halfLength],
-    segments: 32,
-  })
+  const {halfLength, radius} = lobbyVault
+  const roof = mergeParts([arc([radius, radius + lobbyVault.glazingDepth], [curbAngle, Math.PI - curbAngle], [-halfLength, halfLength], 32), ...shoulders()])
   try {
-    return colliderGeometry(shell.translate(0, springY, 0))
+    return colliderGeometry(roof)
   } finally {
-    shell.dispose()
+    roof.dispose()
   }
 }
 
 /**
  * Merged meshes of the Lobby’s barrel vault, relative to the room center at floor level, by material: the clad lunettes, the
- * vault’s limestone ribs and coffer frames, the plaster behind the coffers, gilding, bronze glazing bars and the glass of the
+ * vault’s limestone ribs and shoulders, gilding, bronze glazing bars and the glass of the
  * crown band and the rose window. `curveDetail` multiplies the segments of the glazing bars’ curves and of the rose window’s gilding.
  */
 export default class LobbyVaultGeometry {
@@ -143,21 +143,19 @@ export default class LobbyVaultGeometry {
   readonly clad: BufferGeometry
   readonly glass: BufferGeometry
   readonly gold: BufferGeometry
-  readonly plaster: BufferGeometry
   /** clear glass of the north rose window, centered at x = 0 and {@link roseCenterY} in local space */
   readonly roseGlass: BufferGeometry
   readonly stone: BufferGeometry
 
   constructor(curveDetail = 1) {
-    const {coffer, glazing, halfLength, outerRadius, radius, rib, rose, springY} = lobbyVault
+    const {glazing, halfLength, outerRadius, radius, rib, rose, springY} = lobbyVault
     const clad: Array<BufferGeometry> = []
     const stone: Array<BufferGeometry> = []
-    const plaster: Array<BufferGeometry> = []
     const gold: Array<BufferGeometry> = []
     const bars: Array<BufferGeometry> = []
     const glass: Array<BufferGeometry> = []
     const roseGlass: Array<BufferGeometry> = []
-    const back = radius + coffer.depth
+    const back = radius + lobbyVault.glazingDepth
     const fullLength = [-halfLength, halfLength] as const
     // Where a chandelier hangs, the fillets open into a gilt octagon: the spine’s carry on as two of its sides and the arch’s end
     // on its corners.
@@ -213,42 +211,7 @@ export default class LobbyVaultGeometry {
     })
     // One continuous sheet of glass behind the whole glazed span.
     glass.push(glassSheet(back, [glazingStart, Math.PI - glazingStart], fullLength, 96))
-    // The coffered flanks: a row of square coffers on each, sunk behind limestone frames, each lined with a gilt molding and with
-    // a gilt rosette in the middle.
-    plaster.push(...flanks([back, outerRadius], [0, glazingStart], fullLength))
-    const coffers = vaultCoffers()
-    const [a0, a1] = coffers.angles
-    stone.push(...flanks([radius, back], [0, a0], fullLength), ...flanks([radius, back], [a1, coffers.top], fullLength))
-    stone.push(...flanks([radius, back], coffers.angles, [-halfLength, -halfLength + coffer.frame]))
-    const template = rosette(coffer.rosette)
-    const step = coffer.frame * 0.4
-    const stepWidth = step / radius
-    const stepRadii = [radius + coffer.depth * 0.45, back] as const
-    const moldingRadii = [back - 0.025, back] as const
-    const moldingWidth = coffer.molding / back
-    const moldingInset = (step + coffer.moldingInset) / back
-    for (const [z0, z1] of coffers.z) {
-      stone.push(...flanks([radius, back], coffers.angles, [z1, z1 + coffer.frame]))
-      // A shallow step lines each field, so the coffer reads as sunk in two stages.
-      stone.push(...flanks(stepRadii, [a0, a0 + stepWidth], [z0, z1], 1))
-      stone.push(...flanks(stepRadii, [a1 - stepWidth, a1], [z0, z1], 1))
-      stone.push(...flanks(stepRadii, [a0 + stepWidth, a1 - stepWidth], [z0, z0 + step]))
-      stone.push(...flanks(stepRadii, [a0 + stepWidth, a1 - stepWidth], [z1 - step, z1]))
-      // The gilt molding runs around the field a little inside the step.
-      const m0 = a0 + moldingInset
-      const m1 = a1 - moldingInset
-      const n0 = z0 + step + coffer.moldingInset
-      const n1 = z1 - step - coffer.moldingInset
-      gold.push(...flanks(moldingRadii, [m0, m0 + moldingWidth], [n0, n1], 1), ...flanks(moldingRadii, [m1 - moldingWidth, m1], [n0, n1], 1))
-      gold.push(...flanks(moldingRadii, [m0 + moldingWidth, m1 - moldingWidth], [n0, n0 + coffer.molding], 1), ...flanks(moldingRadii, [m0 + moldingWidth, m1 - moldingWidth], [n1 - coffer.molding, n1], 1))
-      const angle = (a0 + a1) / 2
-      for (const mirrored of [angle, Math.PI - angle]) {
-        const flower = template.clone()
-        // The rosette’s axis turns from +y toward the vault’s axis, then it moves onto the plaster in the middle of the field.
-        flower.rotateZ(mirrored + Math.PI / 2).translate(back * Math.cos(mirrored), springY + back * Math.sin(mirrored), (z0 + z1) / 2)
-        gold.push(flower)
-      }
-    }
+    stone.push(...shoulders())
     for (const [north, south] of vaultBays()) {
       // Every glazed field of the bay: a heavy bronze rim, a grid of bars into roughly square panes and a ring in the middle.
       const barRadii = [back - glazing.bar.depth, back] as const
@@ -273,9 +236,7 @@ export default class LobbyVaultGeometry {
         bars.push(medallion.rotateX(Math.PI / 2).rotateZ(middle - Math.PI / 2).translate(ringRadius * Math.cos(middle), springY + ringRadius * Math.sin(middle), (north + south) / 2))
       }
     }
-    template.dispose()
-    // Lunettes close both ends above the walls. Only the north one is pierced by a rose window; the south one is only as thick as
-    // the wall it shares with the Antechamber, which rises behind it.
+    // The north lunette carries the rose window; the thinner south cap sits above the Hallway doorway.
     const roseY = roseCenterY
     for (const side of [-1, 1]) {
       const windowed = side < 0
@@ -288,8 +249,16 @@ export default class LobbyVaultGeometry {
         roseGlass: [] as Array<BufferGeometry>,
       }
       const lunette = new Shape
-      lunette.moveTo(-outerRadius, springY)
-      lunette.absarc(0, springY, outerRadius, Math.PI, 0, true)
+      // Over the north entrance the masonry continues down to the original wall. At the south end an ordinary wall with a real, framed doorway fills the story below the shoulders.
+      const bottom = windowed ? springY : shoulder.y
+      const endAngle = Math.asin((shoulder.top - springY) / outerRadius)
+      const edge = lobbyVault.halfSpan + wallFace
+      lunette.moveTo(-edge, bottom)
+      lunette.lineTo(-edge, shoulder.top)
+      lunette.absarc(0, springY, outerRadius, Math.PI - endAngle, endAngle, true)
+      lunette.lineTo(edge, shoulder.top)
+      lunette.lineTo(edge, bottom)
+      lunette.closePath()
       if (windowed) {
         const opening = new Path
         opening.absarc(0, roseY, rose.radius, 0, Math.PI * 2, true)
@@ -347,7 +316,6 @@ export default class LobbyVaultGeometry {
     }
     this.clad = mergeParts(clad)
     this.stone = mergeParts(stone)
-    this.plaster = mergeParts(plaster)
     this.gold = mergeParts(gold)
     this.bars = mergeParts(bars)
     this.glass = mergeParts(glass)
@@ -355,7 +323,7 @@ export default class LobbyVaultGeometry {
   }
 
   dispose() {
-    for (const geometry of [this.bars, this.clad, this.glass, this.gold, this.plaster, this.roseGlass, this.stone]) {
+    for (const geometry of [this.bars, this.clad, this.glass, this.gold, this.roseGlass, this.stone]) {
       geometry.dispose()
     }
   }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 0 16.4 17" fill="#fff">
+  <!-- From the landing at the south-west, up the second flight, then north above the lunar hall to the Lobby. -->
+  <path d="M -14.7 14.4 H -14.57 V 14.109 H -12.63 V 14.4 H -1.1 V 0.3 H -0.97 V 0 H 0.97 V 0.3 H 1.1 V 16.61 H -14.7 Z"/>
+  <path fill="#ccc" d="M -12.2 14.4 H -5.09 V 16.61 H -12.2 Z"/>
+</svg>

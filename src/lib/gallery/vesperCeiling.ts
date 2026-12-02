@@ -12,7 +12,7 @@ export type CeilingSection = readonly [inward: number, y: number]
  */
 const vesperCeiling = {
   springY: wallTop,
-  /** The ledge reaches past the shell of the Lobby’s vault, which overhangs the wall the two rooms share by 34 cm, so the cove never meets it. */
+  /** The ledge sets the cove back from the wall the Vesper shares with the Lobby. */
   ledge: 0.45,
   cove: {
     run: 1.6,

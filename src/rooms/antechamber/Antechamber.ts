@@ -3,7 +3,7 @@ import type {RoomSpawn} from '../base/Room.ts'
 import {Geofence} from 'geofency'
 import hsl from 'okhsl'
 
-import {antechamberLanding, antechamberSize, antechamberStairs, antechamberZ, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
+import {antechamberSize, antechamberStairs, antechamberZ, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {antechamberDomeCrownY} from '#src/lib/gallery/antechamberDomeShape.ts'
 import {groundFenceY} from '#src/lib/gallery/floors.ts'
 
@@ -16,7 +16,7 @@ import slots from './slots.ts'
 import walls from './walls.ts'
 
 const riseFootZ = antechamberStairs.end[2]
-const riseEndZ = antechamberLanding.center[1] + antechamberLanding.size[1] / 2
+const riseEndZ = antechamberStairs.start[2]
 
 /** The stained dome between two lower lantern halls. */
 export default class Antechamber extends Room {
@@ -24,14 +24,16 @@ export default class Antechamber extends Room {
     // Up to the crown of the dome.
     floorBox(antechamberSize, 0, antechamberDomeCrownY),
     ...Object.values(stairHalls).map(({center, size}) => floorBox(size, 0, stairHallHeight, [center[0], center[1] - antechamberZ])),
-    // The flight up out of the solar hall and its landing, up to the landing’s ceiling.
-    floorBox([antechamberStairs.width, riseEndZ - riseFootZ], 0, antechamberLanding.floorY + antechamberLanding.height, [antechamberStairs.end[0], (riseFootZ + riseEndZ) / 2 - antechamberZ]),
+    // The flight up out of the solar hall to the Hallway’s threshold.
+    floorBox([antechamberStairs.width, riseEndZ - riseFootZ], 0, antechamberStairs.start[1] + antechamberStairs.headroom, [antechamberStairs.end[0], (riseFootZ + riseEndZ) / 2 - antechamberZ]),
   ]
   override readonly description = 'A pause between the peculiar and the profound.'
   // Everything over its floor plans from the slab up, the dome included.
   override readonly fence = new Geofence(this.air.map(box => ({
     ...footprint([box]),
-    floor: groundFenceY,
+    y: groundFenceY,
+    // The Hallway crosses above the lunar hall. Do not claim its story as well.
+    y2: box.max.y + 0.2,
   })))
   // Taller than the other upper rooms, a meter short of a cube.
   override readonly height = 7

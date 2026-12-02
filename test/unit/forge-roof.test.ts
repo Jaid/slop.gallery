@@ -7,7 +7,7 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 import {wallFace, wallTop} from '../../src/lib/gallery/architecture.ts'
 import forge, {forgeBays, forgeRoof, forgeVestibule} from '../../src/lib/gallery/forge.ts'
 import ForgeRoofGeometry from '../../src/lib/gallery/forge/ForgeRoofGeometry.ts'
-import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
+import lobby from '../../src/lib/gallery/lobby.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 
@@ -103,9 +103,9 @@ for (const kind of ['sawtooth', 'hood'] as const) {
       }
     })
     if (kind === 'sawtooth') {
-      test('the east gables clear the springing of the Lobby vault and the bearer closes the setback below them', () => {
+      test('the east gables clear the upper wall of the Lobby and the bearer closes the setback below them', () => {
         const east = geometry.surfaces.deck.boundingBox!.max.x
-        expect(forge.center[0] + east).toBeLessThan(-lobbyVault.outerRadius)
+        expect(forge.center[0] + east).toBeLessThan(-lobby.width / 2)
         expect(hit((forge.size[0] / 2 + east) / 2, 0).object.name).toBe('frame')
       })
       test('each bay climbs on the opaque pitch and descends on the wired glass; the southern lights admit midday sun between the bars', () => {

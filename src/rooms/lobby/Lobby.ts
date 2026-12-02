@@ -4,7 +4,7 @@ import type {Vec3} from 'math'
 import {RelationalGeofence} from 'geofency'
 
 import lobby from '#src/lib/gallery/lobby.ts'
-import lobbyVault from '#src/lib/gallery/lobbyVault.ts'
+import lobbyVault, {shoulder} from '#src/lib/gallery/lobbyVault.ts'
 
 import Room from '../base/Room.ts'
 import floorBox from '../lib/floorBox.ts'
@@ -27,7 +27,7 @@ export default class Lobby extends Room {
   override readonly description = 'Nothing here is quite as it seems.'
   // Its three parts, see fences.ts, which take in everything over its floor plan from the slab up, the vault and the glazed floor over the Oculus included.
   override readonly fence = new RelationalGeofence(['lobby-north', 'lobby-middle', 'lobby-south'])
-  override readonly height = 5.8
+  override readonly height = shoulder.y
   override readonly id = 'lobby'
   override readonly size = size
   override readonly spawn = spawns['']

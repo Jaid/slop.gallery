@@ -17,6 +17,7 @@ import Bastion from '#src/rooms/bastion/Bastion.ts'
 import Corridor from '#src/rooms/corridor/Corridor.ts'
 import Exhibition from '#src/rooms/exhibition/Exhibition.ts'
 import Forge from '#src/rooms/forge/Forge.ts'
+import Hallway from '#src/rooms/hallway/Hallway.ts'
 import Lobby from '#src/rooms/lobby/Lobby.ts'
 import Lodge from '#src/rooms/lodge/Lodge.ts'
 import Moonfall from '#src/rooms/moonfall/Moonfall.ts'
@@ -33,7 +34,7 @@ import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
 /** a room of the gallery */
-export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
+export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Hallway | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
 export type GalleryRoomId = GalleryRoom['id']
 
 /**
@@ -45,6 +46,7 @@ const placements: ReadonlyArray<RoomPlacement<GalleryRoom>> = [
   new Vesper,
   new Banquet,
   new Antechamber,
+  new Hallway,
   new Sienna,
   new Salon,
   new Forge,
