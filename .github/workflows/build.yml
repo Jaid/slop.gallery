@@ -9,20 +9,18 @@ concurrency:
   group: build-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # The one production build of the revision, which the deployment and the reports on it all take.
   build:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
-    # A pull request’s head, not its merge commit, so the preview shows what was pushed and the reports what it changed since it branched off.
+    # Check out the PR head rather than the synthetic merge commit so reports describe the submitted change.
     - name: checkout
       uses: actions/checkout@v7.0.1
       with:
         ref: ${{ github.event.pull_request.head.sha || github.sha }}
     - name: buildSite
       uses: ./.github/actions/buildSite
-    # dist with the list of its outputs, which only the build’s checks read, for the jobs below, which download it within minutes.
     - name: uploadBuild
       uses: actions/upload-artifact@v7.0.2
       with:

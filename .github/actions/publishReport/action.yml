@@ -31,15 +31,13 @@ runs:
     run: |
       # The hidden marker finds this report’s comment again among all others on the pull request.
       marker="<!-- report:$id -->"
-      # The artifact, which its name already titles.
       report="$RUNNER_TEMP/report-$id.md"
       body="$RUNNER_TEMP/reportComment-$id.md"
-      # The commits as links, the base first if the report compares with one, like base..measured.
       commit() {
         echo "<a href=\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$1\">\`${1::6}\`</a>"
       }
       {
-        # Without the report’s trailing blank lines, so a single one parts it from the commits.
+        # Command substitution strips trailing newlines; leave one blank line before the commit links.
         printf '%s\n' "$(cat "$file")"
         echo
         echo "<sub>${base:+$(commit "$base")..}$(commit "$measured")</sub>"

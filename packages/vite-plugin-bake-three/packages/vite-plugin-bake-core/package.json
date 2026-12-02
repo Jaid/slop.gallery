@@ -23,7 +23,7 @@
     "fs-extra": "11.4.1",
     "magic-string": "1.4.5",
     "math": "0.1.0",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "type-fest": "6.0.3",
     "@babel/core": "8.1.4",
     "@babel/generator": "8.1.4",

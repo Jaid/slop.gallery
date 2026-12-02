@@ -15,9 +15,9 @@ import {letterStarts, subtitleGroupAt, subtitleGroups, subtitleWordState} from '
 
 import css from './style.module.sass'
 
-/** Seconds a sentence comes up before its first word is spoken, so reading starts with the voice. */
+/** seconds of reading lead before the first spoken word */
 const lead = 0.2
-/** Milliseconds a sentence takes to leave, which the box waits for before it shrinks, so the leaving sentence fades out whole within it. */
+/** Wait for the outgoing sentence to fade before shrinking its box. */
 const leaveDuration = 260
 
 type Size = {
@@ -25,7 +25,7 @@ type Size = {
   width: number
 }
 
-/** the size a sentence’s lines take: as wide as its longest line, which `text-wrap: balance` keeps narrower than its box, rounded up so the same lines fit again */
+/** Balanced lines can be narrower than their element. Measure the text and round up so it wraps the same way when shown. */
 const measureText = (sizer: Element): Size => {
   const range = document.createRange()
   range.selectNodeContents(sizer)
@@ -34,28 +34,23 @@ const measureText = (sizer: Element): Size => {
     height: sizer.getBoundingClientRect().height,
   }
 }
-/** how long the box waits before it moves on to `size` on one axis: until the leaving sentence is gone where it shrinks, not at all where it grows */
 const shrinkDelay = (size: number, leavingSize: number | undefined) => (leavingSize !== undefined && size < leavingSize ? leaveDuration : 0)
-/** Pixels of the box’s rounded corners. */
 const radius = 8
-/** How far the slope’s handles reach along the edges it joins, as shares of its width: at its top along the tab’s, at its foot along the panel’s. The longer one stays flat longer at its end; half each would make an even S. */
+/** horizontal Bézier handle lengths as fractions of the slope’s width */
 export type SlopeHandles = {
   bottom: number
   top: number
 }
 
-/** flat a little longer where it leaves the tab than where it lands on the panel (Jaid’s pick in the simulation, 28.11.2026) */
 const defaultSlope: SlopeHandles = {
   top: 0.6,
   bottom: 0.5,
 }
 
 type Tab = Size & {
-  /** the width of the slope at the tab’s end, down which its top runs into the panel’s */
   slope: number
 }
 
-/** the tab’s size with its slope, its width rounded up so the outline covers it */
 const measureTab = (tab: HTMLElement, slope: HTMLElement): Tab => {
   const {width, height} = tab.getBoundingClientRect()
   return {
@@ -64,13 +59,13 @@ const measureTab = (tab: HTMLElement, slope: HTMLElement): Tab => {
     slope: slope.getBoundingClientRect().width,
   }
 }
-/** the narrowest the lines may get: their panel reaches past the tab and its slope by the speaker standing on it, out to its inset from the panel’s right edge, so the bust never stands on the slope */
+/** Keep the bust off the tab’s slope even when the current sentence is shorter than the tab. */
 const measureLinesMinimum = (lines: HTMLElement, tab: Tab, speaker: HTMLElement) => {
   const {marginLeft, marginRight} = getComputedStyle(lines)
   const overhang = speaker.getBoundingClientRect().width + Number.parseFloat(getComputedStyle(speaker).right)
   return Math.ceil(tab.width + overhang - Number.parseFloat(marginLeft) - Number.parseFloat(marginRight))
 }
-/** the box’s outline, the tab standing on the panel’s top left and running down its slope into the panel’s top edge: the tab in pixels, the panel’s edges in percent, so they follow the box while it resizes */
+/** Measure the tab in pixels but keep the panel edges relative so the outline follows the resize animation. */
 const outline = (tab: Tab, handles: SlopeHandles) => {
   const corner = `${radius}px`
   const start = tab.width - tab.slope
@@ -85,10 +80,7 @@ type Props = {
   slope?: SlopeHandles
 }
 
-/**
- * The narration’s text, one sentence (or a run of short ones) at a time, on a dark panel with the narrator’s tag in a tab on its top left and the narrator’s bust standing on its top right, a recording’s spectrum in nine bands coming out of the panel in front of its chest. Spoken words turn yellow letter by letter, at the letters’ own times where the timing has them and spread over their word’s duration otherwise.
- * Reads the playback position every frame and paints the words directly, so React only renders when the sentence changes.
- */
+/** Paint highlights between React renders so a playback tick only needs a state update when the displayed group changes. */
 export default function NarrationSubtitles({narration: {instanceId, source, status, statusEndsAt, text, timing}, progress: readProgress, slope: slopeHandles = defaultSlope}: Props) {
   const words = narrationWords(text)
   const groups = subtitleGroups(text, words)
@@ -107,7 +99,6 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
   const [linesMinimum, setLinesMinimum] = useState(0)
   useEffect(() => {
     let frame = 0
-    // Audio without a timing still gets paced subtitles, from an estimate over its duration.
     let estimate: NarrationTiming | undefined
     let starts: Float32Array | undefined
     let startsOf: NarrationTiming | undefined
@@ -159,7 +150,7 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
     paint()
     return () => cancelAnimationFrame(frame)
   }, [ended, groups, instanceId, readProgress, text, timing, words])
-  // Measures every sentence’s hidden copy, the tab and the speaker whenever one of them changes its size (the bust’s picture loads, say), the fonts load or the text changes, before the box is painted at a size or in a shape that wasn’t measured. Only a change in what was measured renders again.
+  // A font swap can change the balanced line widths without resizing their containers.
   useLayoutEffect(() => {
     const layer = sizers.current!
     const measure = () => {
@@ -180,7 +171,6 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
       document.fonts.removeEventListener('loadingdone', measure)
     }
   }, [groups])
-  // The current sentence’s measured size, so the box grows and shrinks from one sentence to the next. It’s never too narrow for the tab, so the width moves on from the one the box really has.
   const size = sizes.at(shown)
   const leavingSize = leaving === undefined || leaving === shown ? undefined : sizes.at(leaving)
   let linesStyle: CSSProperties | undefined
@@ -193,7 +183,7 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
       transitionDelay: `${shrinkDelay(width, leavingWidth)}ms, ${shrinkDelay(size.height, leavingSize?.height)}ms`,
     }
   }
-  // A hidden copy takes the same markup down to the letters, which makes words a fraction of a pixel wider than plain text, just without anything for the paint loop to find.
+  // Even the hidden copies need letter spans: their widths differ slightly from plain text.
   const renderWords = (group: SubtitleGroup, painted: boolean) => words.slice(group.first, group.last).map((word, order) => {
     const token = text.slice(word.from, word.to)
     let offset = word.from
@@ -227,7 +217,7 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
   </p>
   return <section className={css.container} aria-label='Subtitles' data-ended={ended} data-testid='narration-subtitles' ref={container}>
     <div className={css.frame}>
-      {/* the bust and the spectrum coming out of the panel in front of its chest, outside the box, whose outline would clip them */}
+      {/* The box’s clip-path would cut off the speaker if it were a child. */}
       <div className={css.speaker} ref={speaker}>
         <NarratorBust className={css.bust} />
         <Branch if={source === 'audio'}><NarrationBars className={css.bars} bands={fineNarrationBands} instanceId={instanceId} status={status} statusEndsAt={statusEndsAt} /></Branch>
@@ -235,16 +225,15 @@ export default function NarrationSubtitles({narration: {instanceId, source, stat
       <div className={css.box} style={tabSize && {clipPath: outline(tabSize, slopeHandles)}}>
         <div className={css.tab} ref={tab}>
           <NarratorTag />
-          {/* the room the outline’s slope takes, which comes from its width */}
           <div className={css.slope} ref={slope} />
         </div>
         <div className={css.lines} style={linesStyle} ref={lines}>
-          {/* One keyed list, so the sentence that starts leaving keeps its element and the colors the paint loop gave its words, instead of coming back white for a frame. */}
+          {/* Reuse the outgoing element so its words keep their painted colors during the fade. */}
           {(leaving !== undefined && leaving !== shown ? [leaving, shown] : [shown]).map(index => renderGroup(index, index === shown ? 'current' : 'leaving'))}
         </div>
       </div>
     </div>
-    {/* Hidden copies of every sentence, laid out in all the room the box may take, so their sizes don’t depend on the box’s current one. */}
+    {/* Measure independently of the visible box, which may be partway through resizing. */}
     <div className={css.sizers} aria-hidden='true' ref={sizers}>
       {groups.map((group, index) => <p key={index} className={css.sizer} data-group='sizer'>
         {renderWords(group, false)}

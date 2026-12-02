@@ -28,6 +28,28 @@ Another intended use is quickly testing new objects and materials on a large var
 
 Live customization is done by optionally picking a seed for the room’s base preset and then refining the scene with WebMCP tool calls
 
+### trying the Studio floors
+
+Open `?room=studio&seed=0&development&world_tuning` and choose **Studio → Finishes → Floor** to compare finishes without changing the lighting. Thirteen floors are exclusive to the Studio pool:
+
+| `studio.floor` | Finish |
+| --- | --- |
+| `treadplate` | Blued steel tread plate |
+| `onyx` | Bookmatched green onyx |
+| `fan-setts` | Fan-laid porphyry |
+| `encaustic-rosettes` | Encaustic rosettes |
+| `versailles` | Versailles parquet |
+| `ammonite` | Ammonite limestone |
+| `copperplate` | Verdigris treadplate |
+| `celadon-zellige` | Celadon zellige |
+| `sisal-basketweave` | Sisal basketweave |
+| `cotto` | Hexagonal cotto |
+| `encaustic-star` | Encaustic star cement |
+| `cork` | Waxed cork |
+| `chevron-oak` | Smoked oak chevron |
+
+The same IDs work with `set_world_tuning`, for example `{"values":{"studio":{"floor":"onyx"}}}`. Nonzero seeds can roll any floor; seed zero still starts with the Cell’s varnished wood.
+
 ### customized room
 
 The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits
