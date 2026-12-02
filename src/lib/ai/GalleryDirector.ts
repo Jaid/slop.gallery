@@ -406,6 +406,7 @@ export default class GalleryDirector {
       ...a,
       ...fusion.launch(),
       canvasMaterial: fusion.resultCanvasMaterial,
+      canvasParameters: fusion.resultCanvasParameters,
       frame: fusion.resultFrame,
       fusing: false,
       fusionJob: undefined,
@@ -514,7 +515,10 @@ export default class GalleryDirector {
   private startFusion(spec: FusionSpec, recipe: FusionRecipe) {
     const fusion = this.openFusion(spec)
     fusion.resultFrame = recipe.frame ?? arrivalFrame(fusion.launch().position, spec.work.position, spec.work.id)
-    fusion.resultCanvasMaterial = readCanvasMaterialParameters().new_canvas_material ?? recipe.canvasMaterial
+    const forced = readCanvasMaterialParameters().new_canvas_material
+    fusion.resultCanvasMaterial = forced ?? recipe.canvasMaterial
+    // The values belong to the recipe’s canvas material, not to another one the page forces.
+    fusion.resultCanvasParameters = fusion.resultCanvasMaterial === recipe.canvasMaterial ? recipe.canvasParameters : undefined
     this.fusions.add(fusion)
     if (telemetry) {
       const {partner} = spec

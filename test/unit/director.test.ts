@@ -792,6 +792,59 @@ test('the result is on the canvas material a thrown item contributed, decided as
     }
   }
 })
+test('the result keeps the hung work’s values for shader parameters of its canvas material, unless another canvas material takes over', async () => {
+  const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  const tiled: Partial<Portrait> = {
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  }
+  const cases: Array<[string, ThrownItem, Partial<Portrait>, Portrait['canvasParameters']]> = [
+    ['', testOrb, tiled, {scale: 2}],
+    ['new_canvas_material=azulejo', testOrb, tiled, {scale: 2}],
+    ['new_canvas_material=wax', testOrb, tiled, undefined],
+    ['', finishing(testOrb, 'diamond-dust'), tiled, undefined],
+    ['', testOrb, {canvasMaterial: 'azulejo'}, undefined],
+  ]
+  try {
+    for (const [query, item, work, expected] of cases) {
+      Object.defineProperty(globalThis, 'location', {
+        configurable: true,
+        value: new URL(`https://slop.gallery/?${query}`),
+      })
+      useGallery.setState(original, true)
+      useGallery.setState({
+        sound: false,
+        portraits: [{
+          ...original.portraits[0],
+          ...work,
+          id: 'a',
+          source: a,
+          hung: true,
+        }],
+      })
+      const director = new TestDirector({
+        ...defaults,
+        ai: false,
+      }, '')
+      try {
+        const job = director.fuseItem('a', item)
+        const [fusion] = director.opened
+        expect([query, fusion.resultCanvasParameters]).toEqual([query, expected])
+        director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+        await job
+        expect([query, useGallery.getState().portraits.find(p => p.id === 'a')?.canvasParameters]).toEqual([query, expected])
+      } finally {
+        director.dispose()
+      }
+    }
+  } finally {
+    if (location) {
+      Object.defineProperty(globalThis, 'location', location)
+    } else {
+      Reflect.deleteProperty(globalThis, 'location')
+    }
+  }
+})
 test('a success uses up a thrown orb, but not one the player caught again, nor anything else thrown', async () => {
   for (const [item, held, consumed] of [[testOrb, null, ['prop-orb-test']], [testOrb, 'prop-orb-test', []], [apple, null, []]] as const) {
     useGallery.setState({

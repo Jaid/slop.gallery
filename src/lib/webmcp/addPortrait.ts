@@ -1,10 +1,12 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PlacardSide} from '#src/lib/gallery/portraitLabel.ts'
 import type {Portrait, PortraitSlot, Vec3} from '#src/lib/gallery/types.ts'
 import type {PlacementIssue} from '#src/lib/placement/wallGeometry.ts'
 
 import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {readCanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
 import {arrivalFrame, newPortrait} from '#src/lib/gallery/actions.ts'
@@ -41,6 +43,8 @@ export type PortraitTarget = {
 export type PortraitAdditionInput = {
   /** the id of the canvas material its image is on unless the page forces ?new_canvas_material; by default none */
   canvasMaterial?: string
+  /** its image’s own values for shader parameters of its `canvasMaterial`, by name, within their ranges, like `{scale: 1.5}` for larger azulejo tiles; left behind where ?new_canvas_material puts the image on another canvas material; by default the canvas material’s own */
+  canvasParameters?: Readonly<Record<string, unknown>>
   /** the id of the frame it wears; by default its roll of the frames of the slot or of the room it arrives in */
   frame?: string
   /** whether a work that hangs arrives on its wall like one the player hangs, flying there from in front of the camera, instead of being there right away */
@@ -58,6 +62,8 @@ export type PortraitAdditionInput = {
 export type PortraitAddition = {
   /** the canvas material its image is on, left out for none */
   canvasMaterial?: CanvasMaterialId
+  /** the values its image sets for shader parameters of its canvas material, left out for none */
+  canvasParameters?: CanvasParameters
   /** the frame it wears, left out for the default frame */
   frame?: PortraitFrameId
   height: number
@@ -180,7 +186,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
 /**
  * Brings an image or the first frame of a video at the URL `image` into the world as an imported work: hung in a portrait slot in place of the work hanging there, if any, hung on a wall where it fits, or loose at a position; see the `add_portrait` tool.
  */
-export default async function addPortrait({canvasMaterial, frame: frameId, hangingAnimation = false, id, image, size, target, title}: PortraitAdditionInput): Promise<PortraitAddition> {
+export default async function addPortrait({canvasMaterial, canvasParameters, frame: frameId, hangingAnimation = false, id, image, size, target, title}: PortraitAdditionInput): Promise<PortraitAddition> {
   const destination = findPortraitDestination(target)
   const chosen = frameId === undefined ? undefined : frameIds.find(candidate => candidate === frameId)
   if (frameId !== undefined && !chosen) {
@@ -189,6 +195,10 @@ export default async function addPortrait({canvasMaterial, frame: frameId, hangi
   if (canvasMaterial !== undefined && !isCanvasMaterialId(canvasMaterial)) {
     throw new Error(`There is no canvas material “${canvasMaterial}”. Canvas materials: ${canvasMaterialIds.join(', ')}.`)
   }
+  if (canvasParameters !== undefined && canvasMaterial === undefined) {
+    throw new Error('Shader parameters need the canvas material they belong to.')
+  }
+  const parameters = canvasMaterial === undefined || canvasParameters === undefined ? undefined : readCanvasParameters(canvasMaterial, canvasParameters)
   requireFreeId(id, useGallery.getState().portraits)
   const {image: source, width: pixelWidth, height: pixelHeight} = await importedImage(image)
   // It keeps its own aspect at the frame area, as an import keeps the area of the room it hangs in.
@@ -223,6 +233,10 @@ export default async function addPortrait({canvasMaterial, frame: frameId, hangi
   if (canvasMaterial) {
     portrait.canvasMaterial ??= canvasMaterial
   }
+  // Only on the canvas material they belong to, not on another one the page forces.
+  if (parameters && Object.keys(parameters).length && portrait.canvasMaterial === canvasMaterial) {
+    portrait.canvasParameters = parameters
+  }
   commit([...portraits.filter(candidate => candidate !== replaced), portrait])
   if (hangingAnimation && portrait.hung) {
     requestHanging(portrait.id, portrait.position, portrait.rotation)
@@ -236,6 +250,7 @@ export default async function addPortrait({canvasMaterial, frame: frameId, hangi
     ...replaced ? {replaced: replaced.id} : {},
     ...frame ? {frame} : {},
     ...portrait.canvasMaterial ? {canvasMaterial: portrait.canvasMaterial} : {},
+    ...portrait.canvasParameters ? {canvasParameters: portrait.canvasParameters} : {},
     position: portrait.position,
     rotation: portrait.rotation,
     width,

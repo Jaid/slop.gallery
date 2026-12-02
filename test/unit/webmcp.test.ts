@@ -36,14 +36,15 @@ const bridge: WebmcpBridge = {
   }),
   showColliders,
   showFence,
-  addPortrait: ({canvasMaterial, hangingAnimation, id = 'work-1', frame, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
+  addPortrait: ({canvasMaterial, canvasParameters, hangingAnimation, id = 'work-1', frame, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
     id,
     title,
     hung: !('position' in target) || 'wallId' in target,
     target,
     ...hangingAnimation === undefined ? {} : {hangingAnimation},
     ...frame === 'louis' ? {frame} : {},
-    ...canvasMaterial === 'linen' ? {canvasMaterial} : {},
+    ...canvasMaterial === 'linen' || canvasMaterial === 'azulejo' ? {canvasMaterial} : {},
+    ...canvasParameters ? {canvasParameters: canvasParameters as Record<string, number>} : {},
     position: [10.2, 3.13, 7.78],
     rotation: Math.PI,
     width: 1.732,
@@ -1059,6 +1060,17 @@ test('add_portrait takes an image URL, exactly one kind of target and an optiona
     target: slot,
     hanging_animation: true,
   })).toHaveProperty('hangingAnimation', true)
+  expect(await execute({
+    image,
+    target: slot,
+    canvas_material: 'azulejo',
+    canvas_parameters: {scale: 1.5},
+  })).toMatchObject({
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 1.5},
+  })
+  // Its schema tells every shader parameter there is.
+  expect(tool.inputSchema).toHaveProperty(['properties', 'canvas_parameters', 'description'], expect.stringContaining('azulejo: scale ('))
   // Its schema offers every canvas material there is.
   expect(tool.inputSchema).toHaveProperty(['properties', 'canvas_material', 'enum'], [...canvasMaterialIds])
   const targets: Array<unknown> = [undefined, null, 'banquet-south_2', [], {}, {slot: ''}, {slot: 3}, {
@@ -1124,6 +1136,11 @@ test('add_portrait takes an image URL, exactly one kind of target and an optiona
     image,
     target: slot,
     canvas_material: canvasMaterial,
+  })), ...[null, [], 'scale=2', {scale: '2'}, {scale: Infinity}].map(canvasParameters => ({
+    image,
+    target: slot,
+    canvas_material: 'azulejo',
+    canvas_parameters: canvasParameters,
   })), ...[0, -7500, Infinity, '7500'].map(size => ({
     image,
     target: slot,

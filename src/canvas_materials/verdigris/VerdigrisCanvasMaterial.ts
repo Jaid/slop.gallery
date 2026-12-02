@@ -1,3 +1,4 @@
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -29,7 +30,7 @@ export default class VerdigrisCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface) {
-    paintVerdigris(material, surface, this.scale)
+  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
+    paintVerdigris(material, surface, fields.of('scale'))
   }
 }

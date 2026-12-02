@@ -83,6 +83,55 @@ test('a redirected image URL can hang a JXL served as a binary download', async 
   })
   expect(added.hung).toBe(true)
 })
+test('a work sets its own values for shader parameters of its canvas material, each within its range, and none without one', async () => {
+  const target = {slot: slot.id}
+  const tiled = await addPortrait({
+    image,
+    target,
+    id: 'tiled',
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  })
+  expect(tiled.canvasParameters).toEqual({scale: 2})
+  expect(stored('tiled')).toMatchObject({
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  })
+  const plain = await addPortrait({
+    image,
+    target,
+    id: 'plain',
+    canvasMaterial: 'azulejo',
+    canvasParameters: {},
+  })
+  expect(plain.canvasParameters).toBeUndefined()
+  expect(stored('plain')).not.toHaveProperty('canvasParameters')
+  const {length} = useGallery.getState().portraits
+  await expect(addPortrait({
+    image,
+    target,
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 3},
+  })).rejects.toThrow('The shader parameter scale of azulejo must be a number from 0.4 to 2.5.')
+  await expect(addPortrait({
+    image,
+    target,
+    canvasMaterial: 'azulejo',
+    canvasParameters: {grout: 1},
+  })).rejects.toThrow('There is no shader parameter “grout”; azulejo has scale (0.4–2.5).')
+  await expect(addPortrait({
+    image,
+    target,
+    canvasMaterial: 'linen',
+    canvasParameters: {scale: 1},
+  })).rejects.toThrow('linen has none')
+  await expect(addPortrait({
+    image,
+    target,
+    canvasParameters: {scale: 1},
+  })).rejects.toThrow('Shader parameters need the canvas material they belong to.')
+  expect(useGallery.getState().portraits).toHaveLength(length)
+})
 test('a hung work arrives on its wall like one the player hangs only when told to', async () => {
   const quiet = await addPortrait({
     image,

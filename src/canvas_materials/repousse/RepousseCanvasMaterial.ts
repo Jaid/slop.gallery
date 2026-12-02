@@ -1,3 +1,4 @@
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -32,7 +33,11 @@ export default class RepousseCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface) {
-    paintRepousse(material, surface, this)
+  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
+    paintRepousse(material, surface, {
+      scale: fields.of('scale'),
+      hammer: fields.of('hammer'),
+      patina: fields.of('patina'),
+    })
   }
 }
