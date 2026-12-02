@@ -5,8 +5,9 @@ import {afterAll, describe, expect, test} from 'bun:test'
 import {DoubleSide, ExtrudeGeometry, Mesh, MeshBasicMaterial, Raycaster, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {bastionApproach, bastionCurve, bastionGateLantern, bastionMouth, bastionTransition} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
-import {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import {corridorHallLanterns, corridorLanding, corridorLandingLantern, corridorPassage, corridorStairs, corridorTurnSpans} from '../../src/lib/gallery/corridor.ts'
+import CooperLantern from '../../src/lib/gallery/corridor/CooperLantern.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/corridor/CorridorHallGeometry.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
@@ -20,7 +21,8 @@ import {triangleCount} from '../../src/lib/geometry.ts'
 const mouth = new VaultGeometry(bastionMouth)
 const curve = new RouteVaultGeometry(bastionCurve)
 const approach = new VaultGeometry(bastionApproach, bastionTransition.length)
-const corridor = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+const corridor = new CorridorHallGeometry
+const turns = new TimberGeometry(corridorTurnSpans)
 const landing = TimberGeometry.passage(corridorLanding)
 const stairs = TimberGeometry.stairs(corridorStairs, true)
 const transition = new TransitionGeometry(bastionTransition)
@@ -43,7 +45,7 @@ const slabs = [
     return slab.rotateX(-Math.PI / 2).translate(0, passage.floorY + passage.height, 0)
   })),
 ]
-const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, corridor.shell, corridor.ribs, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
+const meshes = [mouth.shell, mouth.ribs, curve.shell, curve.ribs, approach.shell, approach.ribs, turns.shell, turns.ribs, corridor.shell, corridor.ribs, landing.shell, landing.ribs, stairs.shell, stairs.ribs, transition.timber, transition.lining, lodgeWindow.frame, lodgeWindow.lining, ...slabs].map(geometry => {
   const mesh = new Mesh(geometry, material)
   mesh.updateMatrixWorld()
   return mesh
@@ -75,8 +77,8 @@ const groups: Array<{
   })(),
   {
     label: 'timber corridor',
-    body: lantern,
-    lights: Array.from({length: 3}, () => corridorPassage.floorY + corridorPassage.height - passageLightDrop),
+    body: new CooperLantern,
+    lights: corridorHallLanterns.map(() => corridorPassage.floorY + corridorPassage.height - 0.74),
     mounts: corridorHallLanterns,
   },
   (() => {
@@ -92,7 +94,7 @@ const groups: Array<{
   })(),
 ]
 afterAll(() => {
-  for (const geometry of [mouth, curve, approach, corridor, landing, stairs, transition, lodgeWindow, ...slabs]) {
+  for (const geometry of [mouth, curve, approach, turns, corridor, landing, stairs, transition, lodgeWindow, ...slabs]) {
     geometry.dispose()
   }
   material.dispose()
@@ -104,7 +106,7 @@ const firstHit = (origin: Vector3, direction: Vector3, far = Infinity) => {
 describe('ceiling-hung pendants', () => {
   test('every light hangs its drop under its passage’s crown', () => {
     expect(groups[0].mounts).toHaveLength(1)
-    expect(groups[2].mounts).toHaveLength(3)
+    expect(groups[2].mounts).toHaveLength(6)
     expect(groups[3].mounts).toHaveLength(1)
     for (const {mounts, lights} of groups) {
       expect(mounts).toHaveLength(lights.length)

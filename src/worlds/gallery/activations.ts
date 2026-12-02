@@ -208,11 +208,8 @@ const activations = {
     rooms: ['bastion', 'corridor', 'oculus'],
     reflectionGroup: 'lodge',
     visibleLamps: {
-      corridor: [
-        'lantern_north',
-        'lantern_middle',
-        'lantern_south',
-      ],
+      // Through the west pane and round the bay doorway. The shorter pools farther down the hall no longer reach either opening.
+      corridor: ['lantern_north', 'lantern_window', 'lantern_inner'],
       bastion: 'lantern_north',
     },
   },

@@ -53,27 +53,20 @@ export function timberRing(inside: Array<Vector2>, outside: Array<Vector2>, dept
   }
   return parts
 }
-/**
- * Boards up the two upper corners between a ring’s chamfered outside and the square passage around it, at a lining end within a passage.
- *
- * Behind the knees, the square passage leaves a triangular void along the whole span. Where the lining stops at an open elbow, that void would be seen end-on, all the way to whatever closes it meters away.
- */
-export function timberSpandrels(outside: ReadonlyArray<Vector2>, depth: number, distance: number, transform: Matrix4) {
-  const knee = outside.at(-2)!
-  const crown = outside.at(-5)!
-  return [-1, 1].map(side => {
-    const point = ({x, y}: Vector2) => new Vector2(x * side, y)
-    // ExtrudeGeometry normalizes the winding of the mirrored outlines.
-    const shape = new Shape([...outside.slice(-5, -1).map(point), new Vector2(knee.x * side, crown.y)])
-    const geometry = new ExtrudeGeometry(shape, {
-      depth,
-      bevelEnabled: false,
-    })
-    return geometry.translate(0, 0, distance).applyMatrix4(transform)
-  })
+/** The backing of a straight run, closing the corners wherever a cut end faces an open elbow rather than a room wall. */
+export function timberBoarding(backing: Array<Vector2>, outside: Array<Vector2>, from: number, to: number, transform: Matrix4, closeStart: boolean, closeEnd: boolean) {
+  const parts = timberRing(backing, outside, to - from, from, transform)
+  const depth = Math.min(spandrelDepth, (to - from) / 2)
+  if (closeStart) {
+    parts.push(...timberSpandrels(outside, depth, from, transform))
+  }
+  if (closeEnd) {
+    parts.push(...timberSpandrels(outside, depth, to - depth, transform))
+  }
+  return parts
 }
-/** Cut both the lining and projecting ribs, sharing the resulting surface with collision. */
-function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutout>) {
+/** Cut the openings in the actual mesh shared by rendering and collision. */
+export function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutout>) {
   if (!cutouts.length || !geometry.hasAttribute('position')) {
     return geometry
   }
@@ -109,11 +102,30 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
     material.dispose()
   }
 }
+/**
+ * Boards up the two upper corners between a ring’s chamfered outside and the square passage around it, at a lining end within a passage.
+ *
+ * Behind the knees, the square passage leaves a triangular void along the whole span. Where the lining stops at an open elbow, that void would be seen end-on, all the way to whatever closes it meters away.
+ */
+function timberSpandrels(outside: ReadonlyArray<Vector2>, depth: number, distance: number, transform: Matrix4) {
+  const knee = outside.at(-2)!
+  const crown = outside.at(-5)!
+  return [-1, 1].map(side => {
+    const point = ({x, y}: Vector2) => new Vector2(x * side, y)
+    // ExtrudeGeometry normalizes the winding of the mirrored outlines.
+    const shape = new Shape([...outside.slice(-5, -1).map(point), new Vector2(knee.x * side, crown.y)])
+    const geometry = new ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: false,
+    })
+    return geometry.translate(0, 0, distance).applyMatrix4(transform)
+  })
+}
 
 /** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. */
 export default class TimberGeometry {
-  static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts, ribCutouts)
+  static passage(passage: Passage) {
+    return new TimberGeometry(passageTimberSpans(passage), passage.cutouts)
   }
   /**
    * The lining over a stair flight, as high over its grade as its headroom: from its top, where it tucks into a room’s wall, to its bottom, or with `open` from one open elbow of a passage to another, its corners boarded up at both ends.
@@ -135,8 +147,8 @@ export default class TimberGeometry {
 
   readonly shell: BufferGeometry
 
-  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = [], ribCutouts: ReadonlyArray<PassageCutout> = []) {
-    if ([...cutouts, ...ribCutouts].some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
+  constructor(spans: ReadonlyArray<TimberSpan>, cutouts: ReadonlyArray<PassageCutout> = []) {
+    if (cutouts.some(cutout => ![...cutout.position, ...cutout.size].every(Number.isFinite) || cutout.size.some(size => size <= 0))) {
       throw new RangeError('Timber cutouts need finite centers and positive dimensions.')
     }
     const sections = spans.map(({start, end, width, height, entryProjection = 0, from = 0, to = Math.hypot(end[0] - start[0], end[2] - start[2]), spandrels = false}) => {
@@ -178,15 +190,7 @@ export default class TimberGeometry {
       // Room entrances project past the structural wall ends like a fitted timber reveal.
       // At internal junctions the ends still butt together without overlapping lengths.
       const front = from - entryProjection
-      shells.push(...timberRing(backing, outside, to - front, front, transform))
-      // Lining ends at an open elbow show the void behind the knees end-on; room entrances are closed by the room wall.
-      const spandrel = Math.min(spandrelDepth, (to - front) / 2)
-      if (spandrels || from > 0) {
-        shells.push(...timberSpandrels(outside, spandrel, front, transform))
-      }
-      if (spandrels || to < length) {
-        shells.push(...timberSpandrels(outside, spandrel, to - spandrel, transform))
-      }
+      shells.push(...timberBoarding(backing, outside, front, to, transform, spandrels || from > 0, spandrels || to < length))
       for (const [ribStart, ribEnd] of timberRibs(front, to)) {
         // Meet the lining exactly; penetrating it creates coincident exposed end caps.
         ribs.push(...timberRing(ribInside, backing, ribEnd - ribStart, ribStart, transform))
@@ -194,7 +198,7 @@ export default class TimberGeometry {
     }
     this.shell = cutTimber(shells.length ? mergeParts(shells) : new BufferGeometry, cutouts)
     try {
-      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, [...cutouts, ...ribCutouts])
+      this.ribs = cutTimber(ribs.length ? mergeParts(ribs) : new BufferGeometry, cutouts)
     } catch (error) {
       this.shell.dispose()
       throw error

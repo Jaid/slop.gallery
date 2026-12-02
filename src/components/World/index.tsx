@@ -124,7 +124,7 @@ export const openingFills: ReadonlyArray<OpeningFill> = [
     rooms: ['lodge', 'corridor'],
     load: async () => {
       const {LodgeTunnelWindow} = await import('#component/LodgeWindow')
-      return ({glass, windowReveal}) => <LodgeTunnelWindow glass={glass.cabin} material={windowReveal} />
+      return ({glass}) => <LodgeTunnelWindow glass={glass.cabin} />
     },
   },
   {

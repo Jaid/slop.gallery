@@ -10,6 +10,15 @@ export default {
     fov: 80,
     ratio: 16 / 9,
   },
+  bents: {
+    position: [0.55, 1.52, -4.25],
+    aim: {
+      yaw: 3.0194,
+      pitch: 0.035,
+    },
+    fov: 66,
+    ratio: 16 / 9,
+  },
   stairs: {
     position: [-1.783, 1.474, 26.227],
     aim: {

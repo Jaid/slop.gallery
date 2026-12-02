@@ -3,9 +3,10 @@ import type {BufferGeometry} from 'three/webgpu'
 import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
-import {corridorPassage} from './corridor.ts'
+import {corridorHallRadius, corridorPassage} from './corridor.ts'
 import lodge, {lodgeWindow} from './lodge.ts'
 import {timberProfile} from './passages/TimberGeometry.ts'
+import {withWoodGrain} from './woodGrain.ts'
 
 /** A wood-lined through-wall recess with its only pane at the tunnel end. */
 export default class LodgeWindowGeometry {
@@ -18,7 +19,7 @@ export default class LodgeWindowGeometry {
     const height = top - bottom
     const y = (bottom + top) / 2
     // Follow the existing plank backing, including its sloped roof: no projecting box.
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0)
+    const profile = timberProfile(corridorHallRadius, corridorPassage.height, 0)
       .filter(point => point.x > 0)
       .map(point => point.set(point.x + lodge.approachX, point.y + lodge.floorY))
       .toSorted((a, b) => a.y - b.y)
@@ -49,12 +50,13 @@ export default class LodgeWindowGeometry {
       })
       return liningPanel.translate(0, 0, startZ)
     }
+    // The sill and lintel are single scribed pieces with their grain along the opening; the jamb grain stands upright.
     this.lining = mergeParts([
       panel(bottom - lining, bottom, z - width / 2 - lining, width + lining * 2),
       panel(top, top + lining, z - width / 2 - lining, width + lining * 2),
       panel(bottom, top, z - width / 2 - lining, lining),
       panel(bottom, top, z + width / 2, lining),
-    ])
+    ].map((part, i) => withWoodGrain(part, (px, py, pz) => (i < 2 ? [pz, px + py * 0.6] : [py, px + pz * 0.6]), 0.19 * i)))
     const pane = new BoxGeometry(glassThickness, height, width)
     this.glass = pane.translate(tunnelX + glassThickness / 2, y, z)
     // A narrow brass stop makes the recessed pane legible without a second room-side sheet.

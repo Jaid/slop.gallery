@@ -4,10 +4,10 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {expect, test} from 'bun:test'
 
 import {bastionCurve, bastionGateLantern} from '../../src/lib/gallery/bastion.ts'
-import {corridorHallLanterns, corridorLandingLantern, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorHall, corridorHallLanterns, corridorLandingLantern, corridorPassage} from '../../src/lib/gallery/corridor.ts'
 import {lobbyChandeliers} from '../../src/lib/gallery/lobbyVault.ts'
+import {lodgeWindow} from '../../src/lib/gallery/lodge.ts'
 import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
-import {timberRibSpacing} from '../../src/lib/gallery/passages/timberLayout.ts'
 import {routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {visibleLamps} from '../../src/worlds/gallery/activations.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -59,10 +59,9 @@ test('the passages’ lamps hang under the lanterns the fixtures hang from their
   try {
     const [{light}] = routePendantMounts(bastionCurve, [vault.shell, vault.ribs], [bastionGateLantern])
     expectNear(lamp('bastion-lantern_north').position, [light[0], light[1] - 0.6, light[2]])
-    const [north, middle, south] = corridorHallLanterns
-    expectNear(lamp('corridor-lantern_north').position, below(north, 0.3))
-    expectNear(lamp('corridor-lantern_middle').position, below(middle, 0.4))
-    expectNear(lamp('corridor-lantern_south').position, below(south, 0.4))
+    for (const [id, mount] of Object.entries(corridorHall.lanterns)) {
+      expectNear(lamp(`corridor-${id}`).position, below(mount, 0.3))
+    }
     expectNear(lamp('corridor-lantern_landing').position, below(corridorLandingLantern, 0.3))
   } finally {
     vault.dispose()
@@ -70,10 +69,17 @@ test('the passages’ lamps hang under the lanterns the fixtures hang from their
 })
 test('the Corridor’s hall lanterns hang at both of its ends and in its middle', () => {
   const hall = corridorPassage.spans[3]
-  const [north, middle, south] = corridorHallLanterns.map(({light}) => light[2] - hall.start[1])
-  expect(north).toBeLessThan(hall.from + timberRibSpacing)
-  expect(Math.abs(middle - hall.length / 2)).toBeLessThanOrEqual(timberRibSpacing / 2)
-  expect(south).toBeGreaterThan(hall.to - timberRibSpacing)
+  const {lantern_north: north, lantern_window: window, lantern_middle: middle, lantern_south: south} = corridorHall.lanterns
+  expect(north.light[2] - hall.start[1] - hall.from).toBeLessThan(0.2)
+  expect(window.light[2]).toBeCloseTo(lodgeWindow.z)
+  expect(middle.light[2]).toBeCloseTo(hall.start[1] + hall.length / 2)
+  expect(hall.start[1] + hall.to - south.light[2]).toBeLessThan(0.2)
+  // Pools, not a row of closely spaced bulbs or a long unlit stretch.
+  for (const [i, mount] of corridorHallLanterns.slice(1).entries()) {
+    const spacing = mount.light[2] - corridorHallLanterns[i].light[2]
+    expect(spacing).toBeGreaterThan(6)
+    expect(spacing).toBeLessThan(15)
+  }
 })
 test('the Lobby’s lamps hang under its chandeliers', () => {
   const lobby = slopGallery.room('lobby')

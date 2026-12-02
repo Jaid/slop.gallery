@@ -2,10 +2,12 @@ import type {FloorRectangle} from './floors.ts'
 import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
 
+import {wallFace} from './architectureDimensions.ts'
+import hallFraming from './corridor/hallFraming.ts'
 import {cutFloorOpening} from './floorPolygons.ts'
-import lodge, {lodgeBay, lodgeWindowCutout} from './lodge.ts'
+import lodge, {lodgeBay, lodgeWindow, lodgeWindowCutout} from './lodge.ts'
 import Passage from './passages/Passage.ts'
-import {passageRibs, timberRibInset, timberRibs} from './passages/timberLayout.ts'
+import {passageRibs, passageTimberSpans, timberRibInset, timberRibs} from './passages/timberLayout.ts'
 import {passageLightDrop} from './pendants/mounts.ts'
 import sienna, {siennaVestibule} from './sienna.ts'
 import StairFlight from './stairs/StairFlight.ts'
@@ -61,20 +63,13 @@ const corridor = {
 export const corridorPassage = new Passage('corridor', 'corridor', [[doorwayX, backZ], [doorwayX, runZ], [diagonal - runZ, runZ], [lodge.approachX, hallNorthZ], [lodge.approachX, hallSouthZ], flightFoot], lodge.floorY, lodge.timberWidth, corridor.height, [lodgeWindowCutout])
 /** the passage’s span down the long hall */
 const hallSpan = 3
-const hallRibs = passageRibs(corridorPassage, hallSpan)
-/** A lantern hanging from the hall’s rib `from` to `to` meters down it, under the middle of its crown and as far below the crown as passage lights hang. */
-const ribLantern = ([from, to]: Rib): PendantMount => {
-  const crown = corridor.floorY + corridor.height
-  const z = hallNorthZ + (from + to) / 2
-  return {
-    anchor: [lodge.approachX, crown - timberRibInset, z],
-    normal: [0, -1, 0],
-    drop: passageLightDrop - timberRibInset,
-    light: [lodge.approachX, crown - passageLightDrop, z],
-  }
-}
-/** The hall’s lanterns, from its ribs: the first one at its north end, the one nearest its middle and the last one, at the foot of the flight. */
-export const corridorHallLanterns = [hallRibs[0], ribNear(hallRibs, corridorPassage.spans[hallSpan].length / 2), hallRibs.at(-1)!].map(ribLantern)
+export const corridorHallSpan = corridorPassage.spans[hallSpan]
+/** The inner face of the straight hall’s matchboarding. The Lodge reveal meets this same profile. */
+export const corridorHallRadius = corridorPassage.width / 2 - wallFace - 0.025
+export const corridorHall = hallFraming(corridorHallSpan, corridor.floorY + corridor.height, lodgeWindow)
+export const corridorHallLanterns = Object.values(corridorHall.lanterns)
+/** The short spans at either end still have their original faceted portals. The long span has its own forked bents. */
+export const corridorTurnSpans = passageTimberSpans(corridorPassage).filter((_, index) => index !== hallSpan)
 /**
  * The landing at the Sienna’s floor between the flight’s top and the arch of the Sienna’s vestibule: from the arch west, a short lined reveal, then an open elbow turning 45° north-west onto the diagonal, where the flight begins.
  */
@@ -93,6 +88,8 @@ export const lodgeThreshold = doorwayPassage(0, backZ - corridorEndZ)
 /** The long hall starts at the elbow after the diagonal along the Lodge’s bay and ends at the foot of the flight. */
 const hallStart = corridorPassage.floors.indexOf(corridorPassage.junctions[hallSpan - 1])
 export const corridorBayPaving = corridorPassage.floors.slice(0, hallStart).flatMap(floor => cutFloorOpening(floor, lodgeThreshold))
+/** The single straight floor between the two elbows. The same slab takes the parquet without another face or collider above it. */
+export const corridorStraightFloor = corridorPassage.floors[hallStart + 1]
 export const corridorHallPaving = corridorPassage.floors.slice(hallStart)
 /** The Corridor’s board floor, without the Lodge’s threshold; collision still uses the full floors. */
 export const corridorPaving = [...corridorBayPaving, ...corridorHallPaving]
@@ -117,7 +114,7 @@ const headRibAnchor: Vec3 = [
 /** the underside of the flight’s ribs, which slopes down the flight with its grade */
 const headRibSlant = Math.hypot(corridorStairs.grade, 1)
 const headRibNormal: Vec3 = [corridorStairs.grade * corridorStairs.heading[0] / headRibSlant, -1 / headRibSlant, corridorStairs.grade * corridorStairs.heading[1] / headRibSlant]
-/** The lantern at the top of the flight, by the landing: hung from the middle of the flight’s first rib, as far under the lining’s crown as the hall’s lanterns. */
+/** The lantern at the top of the flight, by the landing: hung from the middle of the flight’s first rib at the original passage lantern drop. */
 export const corridorLandingLantern: PendantMount = {
   anchor: headRibAnchor,
   normal: headRibNormal,
