@@ -47,12 +47,17 @@ const rusticFigure = {
  * Returns the albedo, a roughness around `roughness`, the world-space shading normal (faces pointing up and down both read correctly), the joint coverage and a per-board random stream for finishes that vary by board.
  */
 export function plankBoards(layout: PlankLayout, roughness: number) {
-  const {axis, bevel, colors, figure: grainFigure = rusticFigure, knots, length: [shortest, longest], seam, seed, width} = layout
+  const x = vec3(1, 0, 0)
+  const z = vec3(0, 0, 1)
+  return orientedBoards(layout, roughness, positionWorld, layout.axis === 'x' ? x : z, layout.axis === 'x' ? z : x)
+}
+
+/** The same stock laid on two perpendicular axes in the plane of a face, which may change between panels, e.g. where the halves of a chevron meet. */
+export function orientedBoards(layout: Omit<PlankLayout, 'axis'>, roughness: number, position: Node<'vec3'>, alongAxis: Node<'vec3'>, acrossAxis: Node<'vec3'>) {
+  const {bevel, colors, figure: grainFigure = rusticFigure, knots, length: [shortest, longest], seam, seed, width} = layout
   const {meander: wander, rings: ringDensity} = grainFigure
-  const alongAxis = axis === 'x' ? vec3(1, 0, 0) : vec3(0, 0, 1)
-  const acrossAxis = axis === 'x' ? vec3(0, 0, 1) : vec3(1, 0, 0)
-  const a = (axis === 'x' ? positionWorld.x : positionWorld.z).toVar('plankAlong')
-  const b = (axis === 'x' ? positionWorld.z : positionWorld.x).toVar('plankAcross')
+  const a = position.dot(alongAxis).toVar('plankAlong')
+  const b = position.dot(acrossAxis).toVar('plankAcross')
   // Hashes need non-negative seeds; the offset keeps every course index positive for ±10 km.
   const offset = 1_000_003 + seed * 7919
   const courseCoordinate = b.div(width)
@@ -100,6 +105,8 @@ export function plankBoards(layout: PlankLayout, roughness: number) {
   const tiltU = u.sign().mul(u.abs().smoothstep(courseLength.mul(0.5).sub(bevel), courseLength.mul(0.5))).mul(0.45)
   const normal: Node<'vec3'> = normalWorldGeometry.add(acrossAxis.mul(tiltV.mul(relief))).add(alongAxis.mul(tiltU.mul(relief))).normalize()
   return {
+    // The face before its joint is cut, for continuous inlays of the same stock.
+    face: withKnot,
     color: mix(withKnot, color(colors.seam), joint),
     roughness: float(roughness).add(pores.mul(0.08)).sub(rings.mul(0.06)).add(joint.mul(0.1)).add(random(8).sub(0.5).mul(0.08)),
     normal,

@@ -10,6 +10,7 @@ import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import LodgeEastWindowGeometry from '#src/lib/gallery/LodgeEastWindowGeometry.ts'
 import LodgeWindowGeometry from '#src/lib/gallery/LodgeWindowGeometry.ts'
+import CorridorOakMaterial from '#src/lib/materials/CorridorOakMaterial.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 
 /** The brass that stops the Lodge windows’ glass, between the Lodge and the passages around it, out of the sun’s reach. */
@@ -20,11 +21,9 @@ const useBrass = () => useDisposable(useMemo(() => lightIndoors(new MeshStandard
 })), []))
 
 /** The Lodge’s west window onto the Corridor: the reveal through both walls, its glass and the brass stop. */
-export function LodgeTunnelWindow({glass, material}: {
-  glass: Material
-  material: Material
-}) {
+export function LodgeTunnelWindow({glass}: {glass: Material}) {
   const geometry = useDisposable(useMemo(() => new LodgeWindowGeometry, []))
+  const material = useDisposable(useMemo(() => lightIndoors(new CorridorOakMaterial), []))
   const brass = useBrass()
   const collision = useMemo(() => [geometry.lining, geometry.glass, geometry.frame].map(colliderGeometry), [geometry])
   return <RigidBody colliders={false} name='lodge-tunnel-window' type='fixed'>
