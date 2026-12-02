@@ -2,6 +2,7 @@ import hsl from 'okhsl'
 import {attribute, cameraWorldMatrix, color, float, min, mix, time, uv, vec3, vec4} from 'three/tsl'
 import {InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
+import {focusHoldBlending, holdFocus} from '#src/lib/rendering/focusHold.ts'
 import TransparentSpriteOutputsNode from '#src/lib/rendering/TransparentSpriteOutputsNode.ts'
 
 import fountain, {jetFlightTime, jetLanding, jetPoint, jetVelocity, sheetLanding} from './config.ts'
@@ -176,6 +177,7 @@ export default class MarbleFountainSpray extends InstancedMesh<PlaneGeometry, Me
       depthWrite: false,
       fog: false,
       alphaTest: 0.004,
+      ...focusHoldBlending,
     })
     material.name = 'Fountain spray'
     // The soft disc leaves the geometry buffers of what is behind it alone, or the ambient occlusion would darken the quad to a black blot.
@@ -208,6 +210,7 @@ export default class MarbleFountainSpray extends InstancedMesh<PlaneGeometry, Me
     this.name = 'fountain-spray'
     // Vertex animation exceeds the source quad’s bounds.
     this.frustumCulled = false
+    this.onBeforeRender = holdFocus
   }
 
   override dispose() {

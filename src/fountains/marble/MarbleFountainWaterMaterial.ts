@@ -5,6 +5,7 @@ import {abs, atan, attribute, color, exp, float, length, max, mix, mod, mx_noise
 import {DoubleSide, FrontSide, MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal} from '#src/lib/materials/filters.ts'
+import {focusHoldBlending} from '#src/lib/rendering/focusHold.ts'
 
 import fountain, {jetLanding, sheetLanding} from './config.ts'
 
@@ -65,6 +66,8 @@ export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMateria
       clearcoat: falling ? 0 : 1,
       clearcoatRoughness: 0.03,
       specularIntensity: 1,
+      // The pools write their depth, which keeps them in focus; the falling water writes none.
+      ...falling ? focusHoldBlending : {},
     })
     this.name = falling ? 'Fountain falling water' : 'Fountain pool water'
     if (falling) {

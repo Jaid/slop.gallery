@@ -4,6 +4,8 @@ import hsl from 'okhsl'
 import {abs, attribute, cameraPosition, cameraViewMatrix, color, dot, exp, float, mix, mx_noise_float, normalize, normalView, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, time, transformNormalToView, vec3} from 'three/tsl'
 import {DoubleSide, MeshPhysicalNodeMaterial} from 'three/webgpu'
 
+import {focusHoldBlending} from '#src/lib/rendering/focusHold.ts'
+
 type Float = Node<'float'>
 
 /** Schlick’s reflectance of water at normal incidence. */
@@ -34,6 +36,8 @@ export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMate
       roughness: 0.05,
       side: DoubleSide,
       transparent: true,
+      // The pools lie in their bowls, whose depth keeps them in focus; the falling water has nothing but the room behind it.
+      ...falling ? focusHoldBlending : {},
     })
     // Schlick’s Fresnel factor, which turns water into a mirror at grazing angles.
     const fresnel = abs(normalView.dot(positionViewDirection)).oneMinus().pow(5).mul(1 - waterF0).add(waterF0)

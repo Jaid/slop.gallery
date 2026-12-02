@@ -15,6 +15,7 @@ import LimestoneFountainStoneMaterial from '#src/fountains/limestone/LimestoneFo
 import LimestoneFountainWaterMaterial from '#src/fountains/limestone/LimestoneFountainWaterMaterial.ts'
 import waterEnvironment from '#src/fountains/limestone/sharedWaterEnvironment.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
+import {holdFocus} from '#src/lib/rendering/focusHold.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
 /** A water-gilt bronze like the ornament of the Lobby’s vault: polished enough to catch the room’s light, with enough body not to mirror the dark water. */
@@ -51,9 +52,10 @@ export default function LimestoneFountainModel({id, position}: FountainModelProp
     {/*
       The pools, the falling water, the spray and the mist are all transparent and write no depth, and three.js sorts them by the middles of their bounds, which stand one above the other: they would swap places whenever the camera tips across level.
       So they draw in a fixed order, from what lies behind to what hangs in front: the pools, then the veils and the jets, then the drops flying round them, then the mist drifting over everything.
+      The veils, the jets and the drops have only the room behind them, so they hold the focus themselves (`focusHold.ts`) while the fountain is in it; the mist is soft anyway.
     */}
     <mesh geometry={geometry.pools} material={pool} name='fountain-pools' receiveShadow />
-    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} />
+    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} onBeforeRender={holdFocus} />
     <primitive object={spray} renderOrder={2} />
     <primitive object={mist} renderOrder={3} />
   </Orbitable>

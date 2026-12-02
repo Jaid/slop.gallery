@@ -12,6 +12,7 @@ import MarbleFountainStoneMaterial from '#src/fountains/marble/MarbleFountainSto
 import MarbleFountainWaterMaterial from '#src/fountains/marble/MarbleFountainWaterMaterial.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import gold from '#src/lib/materials/gold.ts'
+import {holdFocus} from '#src/lib/rendering/focusHold.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
 /** The marble fountain’s model: its carved stone with its collider, its gilt fittings, its pools, its falling water and its spray. */
@@ -40,9 +41,10 @@ export default function MarbleFountainModel({id, position}: FountainModelProps) 
     {/*
       The pools (transparent to three.js as soon as they transmit), the falling water and the spray all sort among the transparent parts, by the middles of their bounds, which stand one above the other: they would swap places whenever the camera tips across level.
       So they draw in a fixed order: the pools first, writing their depth, so the veils blend over them and vanish into them and the pools’ refraction only shows the marble under them, then the veils and the arcs, then the drops, most of which fly in front of the water, around it or off its frayed foot.
+      The veils, the arcs and the drops write no depth, so they hold the focus themselves (`focusHold.ts`) while the fountain is in it.
     */}
     <mesh geometry={geometry.pools} material={pool} name='fountain-pools' receiveShadow />
-    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} />
+    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} onBeforeRender={holdFocus} />
     <primitive object={spray} renderOrder={2} />
   </Orbitable>
 }

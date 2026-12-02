@@ -2,6 +2,7 @@ import hsl from 'okhsl'
 import {attribute, cross, float, min, mix, normalize, time, vec3} from 'three/tsl'
 import {IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial} from 'three/webgpu'
 
+import {focusHoldBlending, holdFocus} from '#src/lib/rendering/focusHold.ts'
 import TransparentSpriteOutputsNode from '#src/lib/rendering/TransparentSpriteOutputsNode.ts'
 
 import fountain, {sheetLanding} from './config.ts'
@@ -150,6 +151,7 @@ export default class LimestoneFountainSpray extends InstancedMesh<IcosahedronGeo
       depthWrite: false,
       opacity: 0.9,
       transparent: true,
+      ...focusHoldBlending,
     })
     material.name = 'Limestone fountain spray'
     // The drops leave the geometry buffers of what is behind them alone, or the ambient occlusion would darken the air around every one of them.
@@ -175,6 +177,7 @@ export default class LimestoneFountainSpray extends InstancedMesh<IcosahedronGeo
     this.name = 'fountain-spray'
     // Vertex animation exceeds the source drop’s bounds.
     this.frustumCulled = false
+    this.onBeforeRender = holdFocus
   }
 
   override dispose() {
