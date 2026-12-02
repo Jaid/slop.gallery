@@ -258,6 +258,7 @@ describe('limestone fountain', () => {
         for (const heavy of [false, true]) {
           const material = new LimestoneFountainWaterMaterial(falling, heavy, {environment})
           expect(material.isMeshPhysicalNodeMaterial).toBe(true)
+          expect(material.focusTransparency).toBe(true)
           expect(material.transparent).toBe(true)
           expect(material.depthWrite).toBe(false)
           // The pools do not spend a screen-space transmission pass on the stone below.
@@ -317,6 +318,8 @@ describe('limestone fountain', () => {
     expect(spray.count).toBe(fountain.sprayCount)
     expect(spray.frustumCulled).toBe(false)
     expect(spray.material.positionNode).not.toBeNull()
+    expect(spray.material).toHaveProperty('focusTransparency', true)
+    expect(spray.material.depthWrite).toBe(false)
     expect(spray.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['sprayOrigin', 'sprayVelocity', 'sprayMotion']) {
       const attribute = spray.geometry.getAttribute(name)
@@ -336,6 +339,8 @@ describe('limestone fountain', () => {
     expect(mist.count).toBe(fountain.mistCount)
     expect(mist.frustumCulled).toBe(false)
     expect(mist.material.positionNode).not.toBeNull()
+    expect(mist.material).toHaveProperty('focusTransparency', true)
+    expect(mist.material.depthWrite).toBe(false)
     expect(mist.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['mistOrigin', 'mistMotion', 'mistOpacity']) {
       const attribute = mist.geometry.getAttribute(name)

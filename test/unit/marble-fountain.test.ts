@@ -328,6 +328,7 @@ describe('marble fountain', () => {
       for (const heavy of [false, true]) {
         const material = new MarbleFountainWaterMaterial(falling, heavy)
         expect(material.isMeshPhysicalNodeMaterial).toBe(true)
+        expect(material.focusTransparency).toBe(true)
         expect(material.positionNode !== null).toBe(falling)
         expect(material.normalNode).not.toBeNull()
         expect(material.opacityNode).not.toBeNull()
@@ -335,6 +336,7 @@ describe('marble fountain', () => {
         expect(material.transmission > 0).toBe(heavy)
         expect(material.transmissionNode !== null).toBe(true)
         expect(material.transparent).toBe(falling || !heavy)
+        expect(material.depthWrite).toBe(!falling)
         material.dispose()
       }
     }
@@ -360,6 +362,8 @@ describe('marble fountain', () => {
     expect(spray.frustumCulled).toBe(false)
     expect(spray.material.positionNode).not.toBeNull()
     expect(spray.material.opacityNode).not.toBeNull()
+    expect(spray.material).toHaveProperty('focusTransparency', true)
+    expect(spray.material.depthWrite).toBe(false)
     expect(spray.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['sprayOrigin', 'sprayVelocity', 'sprayMotion', 'sprayOpacity']) {
       const attribute = spray.geometry.getAttribute(name)

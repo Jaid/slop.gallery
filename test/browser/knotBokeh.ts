@@ -19,16 +19,9 @@ function assert(value: unknown, message: string): asserts value {
   }
 }
 function decode(pixels: Awaited<ReturnType<WebGPURenderer['readRenderTargetPixelsAsync']>>, width: number, height: number) {
-  // WebGPU readbacks retain 256-byte row padding, including on odd-sized render targets.
-  const stride = Math.ceil(width * 4 * pixels.BYTES_PER_ELEMENT / 256) * 256 / pixels.BYTES_PER_ELEMENT
-  const output = new Float32Array(width * height * 4)
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width * 4; x++) {
-      const value = pixels[y * stride + x]
-      output[y * width * 4 + x] = pixels instanceof Uint16Array ? DataUtils.fromHalfFloat(value) : value
-    }
-  }
-  return output
+  // Three removes WebGPU’s row alignment before returning the texels, even on odd-sized targets.
+  assert(pixels.length === width * height * 4, 'Expected tightly packed RGBA readback.')
+  return pixels instanceof Uint16Array ? Float32Array.from(pixels, DataUtils.fromHalfFloat) : Float32Array.from(pixels)
 }
 async function renderFrame(pipeline: GalleryRenderPipeline) {
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
