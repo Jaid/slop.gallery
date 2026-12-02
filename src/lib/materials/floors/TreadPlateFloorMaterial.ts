@@ -1,14 +1,13 @@
 import type {FloorOrigin} from './layout.ts'
 
 import hsl from 'okhsl'
-import {color, float, mix, mx_cell_noise_float, mx_noise_float, roughness, select, vec2} from 'three/tsl'
-
-import MaterialOutputsNode from '#src/lib/rendering/MaterialOutputsNode.ts'
+import {color, float, mix, mx_cell_noise_float, mx_noise_float, select, vec2} from 'three/tsl'
 
 import {heightNormal, insideBy, visibleDetail} from '../filters.ts'
 import PlanarMirrorMaterial from '../PlanarMirrorMaterial.ts'
 import {leaf} from '../sdf.ts'
 import {floorPlane, stripe, tileAt} from './layout.ts'
+import {planarMetalOutputs} from './planarMetalOutputs.ts'
 
 /** Rolled tread plate. Pairs of raised steel lugs wear bright at their crowns; mill scale survives down between them. */
 export default class TreadPlateFloorMaterial extends PlanarMirrorMaterial {
@@ -16,8 +15,7 @@ export default class TreadPlateFloorMaterial extends PlanarMirrorMaterial {
     const {pixel, point} = floorPlane(origin)
     const width = 1.2
     const depth = 0.8
-    const row = point.y.div(depth).floor()
-    const plate = tileAt(point.add(vec2(row.mul(0.5).fract().mul(width), 0)), width, depth)
+    const plate = tileAt(point, width, depth, true)
     const joint = stripe(plate.edge, 0.002, pixel)
     const roll = mx_cell_noise_float(plate.id)
     const millScale = mx_noise_float(point.mul(vec2(2, 5)).add(roll.mul(17))).mul(0.5).add(0.5)
@@ -65,7 +63,6 @@ export default class TreadPlateFloorMaterial extends PlanarMirrorMaterial {
     this.metalnessNode = mix(float(0.55).sub(oxide.mul(0.45)), float(0.9), worn).mul(recess.mul(-0.55).add(1))
     this.roughnessNode = mix(millScale.mul(0.12).add(oxide.mul(0.17)).add(0.59), float(0.39).add(brush.mul(0.07)), worn).add(recess.mul(0.09)).min(1)
     this.normalNode = heightNormal(relief.mul(0.0024).sub(recess.mul(0.0014)).add(pitting.mul(0.000055)).add(oxide.mul(crust).mul(0.0005)))
-    // The blurred floor mirror already accounts for reflected objects. Don’t trace the same scene again as a bright metallic SSR over it.
-    this.mrtNode = new MaterialOutputsNode({metalrough: vec2(0, roughness)})
+    this.mrtNode = planarMetalOutputs()
   }
 }

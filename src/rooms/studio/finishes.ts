@@ -1,8 +1,11 @@
 import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {FloorSize} from '../base/Room.ts'
-import type {Material, Object3D} from 'three/webgpu'
+import type {StudioFloorFinish, StudioFloorOptions} from './floorStudies.ts'
+import type {Material} from 'three/webgpu'
 
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
+
+import {floor, northWest, studioFloorStudies} from './floorStudies.ts'
 
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
@@ -24,20 +27,6 @@ export type StudioWallOptions = {
   /** every wall of the room, in world meters */
   walls: ReadonlyArray<Wall>
 }
-/** the floor’s finish, with its mirror if it has one */
-export type StudioFloorFinish = Releasable & {
-  material: Material & {reflectionTarget?: Object3D | null}
-}
-/** what a floor’s finish is made for */
-export type StudioFloorOptions = {
-  /** how sharply textures show at grazing angles, the graphics profile’s */
-  anisotropy: number
-  /** the middle of the floor plan, in world meters */
-  center: readonly [x: number, z: number]
-  /** whether the floor mirrors the room, the graphics profile’s */
-  reflections: boolean
-  size: FloorSize
-}
 /** something made for the Studio, released with whatever else it made for it */
 type Releasable = {dispose: () => void}
 
@@ -56,11 +45,8 @@ const wall = (surface: Material, trim?: Material): StudioWallFinish => releasing
   surface: () => surface,
   trim: () => trim,
 }, surface, trim)
-const floor = (material: StudioFloorFinish['material']): StudioFloorFinish => releasing({material}, material)
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
-/** The north-western corner of the floor plan, where the floor’s tiles start whole. */
-const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
  * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
@@ -343,41 +329,7 @@ export const studioFloors = {
       }))
     },
   },
-  windrose: {
-    title: 'Windrose cement tile',
-    async load() {
-      const {default: WindroseFloorMaterial} = await import('#src/lib/materials/floors/WindroseFloorMaterial.ts')
-      return (options: StudioFloorOptions) => floor(new WindroseFloorMaterial(northWest(options)))
-    },
-  },
-  tatami: {
-    title: 'Indigo-bound tatami',
-    async load() {
-      const {default: TatamiFloorMaterial} = await import('#src/lib/materials/floors/TatamiFloorMaterial.ts')
-      return (options: StudioFloorOptions) => floor(new TatamiFloorMaterial(northWest(options)))
-    },
-  },
-  treadplate: {
-    title: 'Blued steel tread plate',
-    async load() {
-      const {default: TreadPlateFloorMaterial} = await import('#src/lib/materials/floors/TreadPlateFloorMaterial.ts')
-      return (options: StudioFloorOptions) => floor(new TreadPlateFloorMaterial(northWest(options), options.reflections))
-    },
-  },
-  onyx: {
-    title: 'Bookmatched green onyx',
-    async load() {
-      const {default: OnyxFloorMaterial} = await import('#src/lib/materials/floors/OnyxFloorMaterial.ts')
-      return ({center, reflections}: StudioFloorOptions) => floor(new OnyxFloorMaterial(center, reflections))
-    },
-  },
-  'fan-setts': {
-    title: 'Fan-laid porphyry',
-    async load() {
-      const {default: FanSettFloorMaterial} = await import('#src/lib/materials/floors/FanSettFloorMaterial.ts')
-      return (options: StudioFloorOptions) => floor(new FanSettFloorMaterial(northWest(options)))
-    },
-  },
+  ...studioFloorStudies,
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
 
 export type StudioWallId = keyof typeof studioWalls
