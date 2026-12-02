@@ -25,10 +25,17 @@ export type GiltOptions = {
   environmentIntensity?: number
   /** how much dirt has settled in the hollows, 0 to 1 */
   grime?: number
-  /** paint over the gilding, like a monogram, where its mask is 1 */
+  /** the gold leaf’s reflectance in linear RGB */
+  leafColor?: readonly [number, number, number]
+  /** paint or enamel over the gilding, where its mask is 1 */
   overlay?: (surface: FrameSurface) => {
     color: Node<'vec3'>
+    /** surface offset from the gilding, in meters */
+    height?: Float
+    /** index of refraction of the coating */
+    ior?: number
     mask: Float
+    roughness?: number
   }
   relief?: GiltRelief
   /** how far the polished ridges and the matte flats scatter their reflections */
@@ -43,13 +50,18 @@ type Float = Node<'float'>
 /** water gilding’s deep yellow gold, a touch cooler than the shared gold of the fittings */
 const waterGold = [0.9, 0.55, 0.2] as const
 
+/** Only mirror smooth metal on screen; matte leaf still reflects its studio. */
+export function burnishedReflectionOutputs() {
+  return new MaterialOutputsNode({metalrough: vec2(roughnessProperty.lessThanEqual(0.25).select(metalnessProperty, 0), roughnessProperty)})
+}
+
 /**
  * Water gilding kept whole: gold leaf burnished bright on the ridges and left matte on the flats, darkened by dust and old size in the hollows.
  *
  * It reads the frame’s attributes, so it only suits frame geometry. A {@link GiltRelief} carves ornament into it as shading alone, its hollows taking the grime like the moulding’s own.
  */
 export default class GiltMaterial extends MeshPhysicalNodeMaterial {
-  constructor({burnishedReflections = false, crackle: withCrackle = true, environmentIntensity = 1, overlay, roughness = {
+  constructor({burnishedReflections = false, crackle: withCrackle = true, environmentIntensity = 1, leafColor = waterGold, overlay, roughness = {
     burnished: 0.12,
     matte: 0.3,
   }, relief, grime = 0.5}: GiltOptions = {}) {
@@ -68,18 +80,22 @@ export default class GiltMaterial extends MeshPhysicalNodeMaterial {
     const hollow = cavity.smoothstep(0.1, 0.8).toVar('giltHollow')
     const speckle = mx_noise_float(p.mul(310)).mul(0.5).add(0.5).mul(visibleDetail(footprint, 0.004))
     const toning = mx_noise_float(p.mul(4.3).add(surface.piece.mul(3))).mul(0.5).add(0.5)
-    const gold = vec3(...waterGold).mul(toning.mul(0.08).add(0.94))
+    const gold = vec3(...leafColor).mul(toning.mul(0.08).add(0.94))
     const dirty = mix(gold, gold.mul(vec3(0.42, 0.34, 0.24)), hollow.mul(grime))
     const painted = overlay?.(surface)
     const paintMask = painted?.mask ?? float(0)
     this.colorNode = mix(dirty, painted?.color ?? vec3(0), paintMask)
     this.metalnessNode = float(1).sub(paintMask)
     const crackle = withCrackle ? mx_worley_noise_float(p.mul(160)).smoothstep(0, 0.08).oneMinus().mul(visibleDetail(footprint, 0.006)) : float(0)
-    this.roughnessNode = mix(mix(float(roughness.matte), float(roughness.burnished), ridge).add(hollow.mul(grime * 0.25)).add(crackle.mul(0.08)), float(0.55), paintMask)
+    this.roughnessNode = mix(mix(float(roughness.matte), float(roughness.burnished), ridge).add(hollow.mul(grime * 0.25)).add(crackle.mul(0.08)), float(painted?.roughness ?? 0.55), paintMask)
     const grain = speckle.mul(0.00002).sub(crackle.mul(0.00003))
-    this.normalNode = heightNormal(carved.add(grain))
+    const reliefHeight = carved.add(grain)
+    this.normalNode = heightNormal(painted?.height ? reliefHeight.add(painted.height) : reliefHeight)
+    if (painted?.ior !== undefined) {
+      this.iorNode = mix(float(this.ior), float(painted.ior), paintMask)
+    }
     if (burnishedReflections) {
-      this.mrtNode = new MaterialOutputsNode({metalrough: vec2(roughnessProperty.lessThanEqual(0.25).select(metalnessProperty, 0), roughnessProperty)})
+      this.mrtNode = burnishedReflectionOutputs()
     }
   }
 }
