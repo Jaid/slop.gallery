@@ -1,3 +1,4 @@
+import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import type {ItemIngredient} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import type {MoodId} from '#src/moods/index.ts'
 
@@ -15,6 +16,7 @@ export default abstract class PromptOrb extends Orb {
    * Synonyms share an entry, of which a prompt names at most one.
    */
   abstract readonly adjectives: ReadonlyArray<ReadonlyArray<string> | string>
+  abstract override readonly canvasMaterial: CanvasMaterialId
   /** what the image model is asked to do to the image, leading into the adjectives */
   abstract readonly change: string
   /** the orb’s glow, which tints the portal of the fusion and, made locally without AI, the image in place of its prompt */

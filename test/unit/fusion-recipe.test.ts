@@ -225,6 +225,29 @@ describe('fusion recipe', () => {
     })])
     expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
   })
+  test('each themed orb has its own fusion surface; empty glass leaves the stock alone', () => {
+    const tiled = portraitIngredient({
+      source: image,
+      canvasMaterial: 'azulejo',
+      canvasParameters: {scale: 2},
+    })
+    const finishOf = (orb: typeof promptOrbs[number] | typeof transparentOrb) => new FusionRecipe([tiled, itemIngredient(orb.title, orb.ingredient(7))])
+    const finishes = Object.fromEntries(promptOrbs.map(orb => {
+      const recipe = finishOf(orb)
+      expect(recipe.canvasParameters).toBeUndefined()
+      return [orb.id, recipe.canvasMaterial]
+    }))
+    expect(finishes).toEqual({
+      frost: 'fern-ice',
+      halloween: 'lantern-paper',
+      horror: 'bloodshot',
+      impasto: 'knife-fan',
+      paint: 'filbert',
+      spook: 'spirit-plate',
+    })
+    const clear = finishOf(transparentOrb)
+    expect([clear.canvasMaterial, clear.canvasParameters]).toEqual(['azulejo', {scale: 2}])
+  })
   for (const orb of promptOrbs) {
     test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {
       const work = portraitIngredient({
