@@ -1,5 +1,8 @@
 import {expect, test} from 'bun:test'
 
+import {canvasMaterials} from '../../src/canvas_materials/index.ts'
+import {orbCanvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import readCanvasMaterialParameters from '../../src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {orbRadius, orbs, promptOrbs} from '../../src/orbs/index.ts'
 
 test('each prompt orb has a distinct sRGB glow', () => {
@@ -9,6 +12,18 @@ test('each prompt orb has a distinct sRGB glow', () => {
   for (const color of colors) {
     expect(color).toBeInteger()
     expect(color).toBeWithin(0, 2 ** 24)
+  }
+})
+test('each orb has a registered finish of its own, available to the canvas overrides too', () => {
+  const ids = orbs.map(orb => orb.canvasMaterial)
+  expect(ids.toSorted()).toEqual(orbCanvasMaterialIds.toSorted())
+  const finishes = new Set(ids.map(id => canvasMaterials[id]))
+  expect(finishes.size).toBe(orbs.length)
+  for (const id of ids) {
+    expect(readCanvasMaterialParameters(`?canvas_material=${id}&new_canvas_material=${id}`)).toEqual({
+      canvas_material: id,
+      new_canvas_material: id,
+    })
   }
 })
 for (const orb of orbs) {

@@ -6,6 +6,7 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import {Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
+import {canvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frames} from '../../src/frames/index.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
@@ -210,7 +211,8 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   })
   expect(loadCanvasMaterial({id: 'linen'}).queued).toBe(false)
   expect(loadCanvasMaterial({id: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
-  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  expect(loadCanvasMaterial({id: 'knife-ridges'}).canvasMaterial).toBe('knife-ridges')
+  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(`There is no canvas material “velvet”. Canvas materials: ${canvasMaterialIds.join(', ')}.`)
   const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
   expect(preparation.key).toBe('canvas-material-linen')
   expect(preparation.canvasMaterial).toBe('linen')
@@ -224,7 +226,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     orb: 'frost',
     // The Frost Orb’s result wears one of two frames, whichever this game rolled.
     frame: pickFrame(environmentSeed, frostOrb.frame),
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'rime-glass',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',
@@ -258,4 +260,29 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   expect(next.preparation).toBe('orb-frost-2')
   other.dispose()
   show.dispose()
+})
+test('load_orb prepares the Transparent Orb’s glaze and honors canvas overrides', async () => {
+  expect(await loadOrb({id: 'transparent'})).toEqual({
+    preparation: 'orb-transparent-1',
+    queued: true,
+    done: false,
+    orb: 'transparent',
+    canvasMaterial: 'clear-glaze',
+    photo: false,
+  })
+  const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: new URL('https://slop.gallery/?new_canvas_material=lantern-wax'),
+  })
+  try {
+    const frost = await loadOrb({id: 'frost'})
+    expect(frost.canvasMaterial).toBe('lantern-wax')
+  } finally {
+    if (location) {
+      Object.defineProperty(globalThis, 'location', location)
+    } else {
+      Reflect.deleteProperty(globalThis, 'location')
+    }
+  }
 })

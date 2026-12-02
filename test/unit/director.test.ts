@@ -73,7 +73,7 @@ const testOrb: ThrownItem = {
     look: '/orbs/test.jxl',
   }),
 }
-/** an orb without any contribution, like the Transparent Orb */
+/** a fixture with no contributions, for fusions that make no new image */
 const clearOrb: ThrownItem = {
   id: 'prop-orb-clear',
   title: 'Clear Orb',
@@ -790,6 +790,33 @@ test('the result is on the canvas material a thrown item contributed, decided as
     } else {
       Reflect.deleteProperty(globalThis, 'location')
     }
+  }
+})
+test('the Transparent Orb reglazes the same image without asking for a new one', async () => {
+  useGallery.getState().update('a', {
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  })
+  const director = new TestDirector({
+    ...defaults,
+    ai: false,
+  }, '')
+  try {
+    const job = director.fuseItem('a', {
+      id: transparentOrb.propId,
+      title: transparentOrb.title,
+      consumable: true,
+      ingredient: () => transparentOrb.ingredient(environmentSeed),
+    })
+    expect(director.opened[0].resultCanvasMaterial).toBe('clear-glaze')
+    await job
+    expect(director.recipe).toBeUndefined()
+    const result = useGallery.getState().portraits.find(p => p.id === 'a')!
+    expect(result.source).toBe(a)
+    expect(result.canvasMaterial).toBe('clear-glaze')
+    expect(result.canvasParameters).toBeUndefined()
+  } finally {
+    director.dispose()
   }
 })
 test('the result keeps the hung work’s values for shader parameters of its canvas material, unless another canvas material takes over', async () => {

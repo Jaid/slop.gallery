@@ -7,7 +7,7 @@ import hsl from 'okhsl'
 
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
-import {promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
+import {frostOrb, promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -52,7 +52,10 @@ describe('fusion recipe', () => {
   })
   test('leaves the hung portrait unchanged where its own image is the only contribution an image model could work with, like with the Transparent Orb', () => {
     expect(transparentOrb.ingredient(1)).toEqual({
-      contributions: [],
+      contributions: [{
+        kind: 'canvasMaterial',
+        canvasMaterial: 'clear-glaze',
+      }],
       latch: 'glass',
     })
     const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.title, transparentOrb.ingredient(1))])
@@ -60,6 +63,7 @@ describe('fusion recipe', () => {
     expect(clear.looks).toEqual([image])
     expect(clear.glow).toBeUndefined()
     expect(clear.frame).toBeUndefined()
+    expect(clear.canvasMaterial).toBe('clear-glaze')
     // Neither a frame nor how an ingredient shows in the portal gives a model anything to do.
     const framed = new FusionRecipe([
       hung,
@@ -219,11 +223,15 @@ describe('fusion recipe', () => {
     expect(parameters(portrait(), tiled)).toEqual({scale: 2})
     // The first portrait’s azulejo comes with the canvas material’s own tiles.
     expect(parameters(portrait('azulejo'), tiled)).toBeUndefined()
-    const frosted = new FusionRecipe([tiled, item('orb', {
-      kind: 'canvasMaterial',
-      canvasMaterial: 'diamond-dust',
-    })])
-    expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
+    const frosted = new FusionRecipe([tiled, itemIngredient(frostOrb.title, frostOrb.ingredient(7))])
+    expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['rime-glass', undefined])
+  })
+  test('the first orb’s finish wins in either order, even a clear glaze', () => {
+    const frost = itemIngredient(frostOrb.title, frostOrb.ingredient(7))
+    const clear = itemIngredient(transparentOrb.title, transparentOrb.ingredient(7))
+    const work = portrait('linen')
+    expect(material(work, frost, clear)).toBe('rime-glass')
+    expect(material(work, clear, frost)).toBe('clear-glaze')
   })
   for (const orb of promptOrbs) {
     test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {

@@ -204,7 +204,7 @@ export default class GalleryDirector {
   }
 
   /**
-   * Fuses the hung portrait `portrait` with the thrown `item`, which struck it as `impact` says, and whatever it contributes: a studio photograph of it by default, an orb’s prompt or nothing at all, which leaves the portrait as it was. The item stays in the room, unless a success uses it up, like an orb.
+   * Fuses the hung portrait `portrait` with the thrown `item`, which struck it as `impact` says, and whatever it contributes: a studio photograph of it by default, an orb’s finish and optional prompt or nothing at all. The item stays in the room, unless a success uses it up, like an orb.
    * What the item leaves of itself once used up, like a themed orb’s clear glass, enters the world as the portal opens, hidden in the portal until it flips out after the result, so it is built and compiled by then; it leaves the world again unless the success used the item up.
    */
   async fuseItem(portrait: string, item: ThrownItem, impact?: FusionImpact) {
@@ -328,7 +328,7 @@ export default class GalleryDirector {
   /**
    * Makes the result of `recipe` while `fusion` shows it and, if `current` still holds afterward, replaces the hung portrait `a` with it, dropping the portrait `remove` and using up the prop `consume`.
    * A new image is a new work, which keeps nothing of what `a` was called or told and only tells the year it was made in until its flavor text is written.
-   * Where the recipe leaves `a` unchanged, as nothing but its own image was contributed, no image model is asked: `a` itself comes back out of the portal as it went in.
+   * Where the recipe leaves `a` unchanged, as nothing but its own image was contributed, no image model is asked: `a`’s own image and metadata come back out of the portal.
    * The result flips out of the portal as a loose portrait once the fusion’s climax is over; a failure shows once the fusion fizzled out, like one the player broke off by jumping into its portal, which gives up on the image at once.
    * A new image’s frame takes its shape, whatever the model made of the shape it was asked for, at the area of `a`’s frame. The result wears the frame and is on the canvas material the fusion decided as its portal opened.
    * As it flips out, the result is also saved as a download and posted to the webhook where `?download` and `?webhook` ask for results made the way it was.
@@ -510,7 +510,7 @@ export default class GalleryDirector {
 
   /**
    * Opens the portal of a fusion of `recipe` and decides the frame its result will wear and the canvas material its image will be on right away, so the portal has them ready by the end.
-   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s diamond dust, otherwise a portrait’s, the hung one’s first.
+   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s rime glass, otherwise a portrait’s, the hung one’s first.
    */
   private startFusion(spec: FusionSpec, recipe: FusionRecipe) {
     const fusion = this.openFusion(spec)

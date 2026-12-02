@@ -29,7 +29,7 @@ export default abstract class PromptOrb extends Orb {
   /** the clear glass the orb leaves once a success emptied it */
   override readonly remains = transparentOrb
 
-  /** The orb contributes its prompt as an instruction, its frame and its effect, if it has them, and shows in the portal by its glow and its photograph. */
+  /** The orb adds its prompt to its finish and any frame and effect. It shows in the portal by its glow and photograph. */
   override ingredient(seed: number): ItemIngredient {
     const orb = super.ingredient(seed)
     return {
