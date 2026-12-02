@@ -25,6 +25,8 @@ export type WorldMaterials = {
   forge: ForgeMaterials
   glass: ArchitecturalGlassMaterials
   joinery: Parameters<typeof SiennaRoom>[0]['joinery']
+  /** the Lobby’s travertine trim, carved from the same stone as its slabs without joints, which its balcony is built of too */
+  lobbyTrim: NodeMaterial
   lobbyWall: NodeMaterial
   lodge: LodgeMaterials
   oculus: NodeMaterial
@@ -47,7 +49,7 @@ const {reach} = slopGallery
 const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   lobby: async () => {
     const {default: Room} = await import('#src/rooms/lobby/components/LobbyRoom/index.tsx')
-    return ({glass, lobbyWall, stone, wood}) => <Room cladding={lobbyWall} glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, lobbyTrim, lobbyWall, stone, wood}) => <Room cladding={lobbyWall} glass={glass.lobby} stone={stone} trim={lobbyTrim} wood={wood} />
   },
   vesper: async () => {
     const {default: Room} = await import('#src/rooms/vesper/components/VesperRoom/index.tsx')
@@ -56,6 +58,10 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   banquet: async () => {
     const {default: Room} = await import('#src/rooms/banquet/components/BanquetRoom/index.tsx')
     return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+  },
+  hallway: async () => {
+    const {default: Room} = await import('#src/rooms/hallway/components/HallwayRoom/index.tsx')
+    return ({stone}) => <Room stone={stone} />
   },
   antechamber: async () => {
     const {default: Room} = await import('#src/rooms/antechamber/components/AntechamberRoom/index.tsx')

@@ -17,6 +17,7 @@ import Bastion from '#src/rooms/bastion/Bastion.ts'
 import Corridor from '#src/rooms/corridor/Corridor.ts'
 import Exhibition from '#src/rooms/exhibition/Exhibition.ts'
 import Forge from '#src/rooms/forge/Forge.ts'
+import Hallway from '#src/rooms/hallway/Hallway.ts'
 import Lobby from '#src/rooms/lobby/Lobby.ts'
 import Lodge from '#src/rooms/lodge/Lodge.ts'
 import Moonfall from '#src/rooms/moonfall/Moonfall.ts'
@@ -33,17 +34,19 @@ import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
 /** a room of the gallery */
-export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
+export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Hallway | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
 export type GalleryRoomId = GalleryRoom['id']
 
 /**
  * Every room at the origin the gallery’s layout gives it, in the order their fences are checked: the ground floor first, then the lower rooms, each passage after the rooms its fence meets.
+ * The Hallway comes before the Antechamber, whose fence reaches up endlessly over the solar hall, which the Hallway’s upper floor lies over.
  * The Bastion comes before both the Oculus, whose fence takes in the box around its apse, and the Lodge, whose fence reaches through its roof into the Bastion’s upper run.
  */
 const placements: ReadonlyArray<RoomPlacement<GalleryRoom>> = [
   new Lobby,
   new Vesper,
   new Banquet,
+  new Hallway,
   new Antechamber,
   new Sienna,
   new Salon,

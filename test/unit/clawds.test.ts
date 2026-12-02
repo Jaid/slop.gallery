@@ -3,7 +3,6 @@ import {describe, expect, test} from 'bun:test'
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import ClawdsWallpaperMaterial, {flowerSticker, flowerStickerReach} from '../../src/lib/materials/ClawdsWallpaperMaterial.ts'
 import MarmorinoMaterial from '../../src/lib/materials/MarmorinoMaterial.ts'
-import {upstairsHallWalls} from '../../src/rooms/antechamber/walls.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 
 const {awake, dozing, heart, stroke} = flowerSticker
@@ -56,17 +55,19 @@ describe('Clawds', () => {
     }
   })
 })
-describe('the upstairs hall’s Clawds', () => {
-  test('papers the landing at the head of the Antechamber’s flight up and nothing else of the room', () => {
-    const antechamber = slopGallery.room('antechamber')
-    const landing = new Set<string>(upstairsHallWalls.map(id => antechamber.room.globalId(id)))
-    const walls = slopGallery.walls.filter(wall => wall.room === 'antechamber')
-    expect(walls.filter(wall => landing.has(wall.id))).toHaveLength(upstairsHallWalls.length)
+describe('the Hallway’s Clawds', () => {
+  test('papers every wall of the Hallway, its landing and its flight included, over the walnut baseboard, while the Antechamber keeps its marmorino', () => {
+    const walls = slopGallery.walls.filter(wall => wall.room === 'hallway' || wall.room === 'antechamber')
+    expect(walls.filter(wall => wall.room === 'hallway').map(wall => wall.id).toSorted()).toEqual(['hallway-east', 'hallway-landing_east', 'hallway-landing_south', 'hallway-landing_west', 'hallway-north', 'hallway-south', 'hallway-stairs_up_east', 'hallway-stairs_up_west', 'hallway-west'].toSorted())
     const materials = new ArchitectureMaterials
     try {
       for (const wall of walls) {
-        expect(materials.surface(wall)).toBeInstanceOf(landing.has(wall.id) ? ClawdsWallpaperMaterial : MarmorinoMaterial)
+        expect(materials.surface(wall)).toBeInstanceOf(wall.room === 'hallway' ? ClawdsWallpaperMaterial : MarmorinoMaterial)
       }
+      const hallway = walls.filter(wall => wall.room === 'hallway')
+      expect(new Set(hallway.map(wall => materials.trim(wall)))).toEqual(new Set([materials.joinery.x]))
+      // The doorway onto the Lobby’s balcony is lined with the Lobby’s travertine all through.
+      expect(materials.reveal(hallway.find(wall => wall.id === 'hallway-north')!)).toBe(materials.lobbyTrim)
     } finally {
       materials.dispose()
     }

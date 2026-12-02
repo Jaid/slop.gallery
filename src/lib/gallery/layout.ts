@@ -4,6 +4,7 @@ import {antechamberZ} from './antechamber.ts'
 import {bastionOrigin} from './bastion.ts'
 import corridor from './corridor.ts'
 import forge from './forge.ts'
+import {hallwayUpper} from './hallway.ts'
 import lobby from './lobby.ts'
 import lodge from './lodge.ts'
 import lowerGallery, {tunnelCenter} from './lowerGallery.ts'
@@ -22,6 +23,8 @@ const roomOrigins = {
   // From the Salon’s south wall to the Vesper’s south wall’s line.
   banquet: [14, 0, (salonSouthZ + 8) / 2],
   antechamber: [0, 0, antechamberZ],
+  // the middle of its upper floor
+  hallway: [hallwayUpper.center[0], hallwayUpper.floorY, hallwayUpper.center[1]],
   sienna: [sienna.center[0], sienna.floorY, sienna.center[1]],
   salon: [salon.center[0], 0, salon.center[1]],
   forge: [forge.center[0], 0, forge.center[1]],

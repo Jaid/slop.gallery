@@ -9,6 +9,7 @@ import {openingTop, wallCoordinates, wallOffset, wallPosition} from '#src/lib/pl
 import slopGallery from '#src/worlds/gallery/index.ts'
 import {openings} from '#src/worlds/gallery/relations.ts'
 
+import {antechamberStairs} from './antechamber.ts'
 import lobby from './lobby.ts'
 import salonLantern, {salonDrumOuterApothem} from './salonLantern.ts'
 import {vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
@@ -76,6 +77,12 @@ const holeBox = (wallId: string, name: string) => {
   }
   return box
 }
+/** where the Antechamber’s flight runs on onto the Hallway’s landing without a wall between them: across the head of the flight, from a riser under the landing up to its roof, with a portal’s depth either way, and its reflection in the ground floor */
+const flightHeadBox = () => {
+  const [x, y, z] = antechamberStairs.start
+  const half = antechamberStairs.width / 2
+  return withReflection(new Box3(new Vector3(x - half, y - antechamberStairs.rise, z - portalDepth), new Vector3(x + half, y + antechamberStairs.headroom, z + portalDepth)), 0, y + antechamberStairs.headroom)
+}
 /** the Vesper’s two glazed openings, through which the Lobby vault rises against the sky, or with `mirrored` their reflections in the floor */
 const vesperLanternBoxes = (mirrored: boolean) => {
   const vesper = slopGallery.room('vesper')
@@ -99,6 +106,10 @@ export const portals: Array<Portal> = [
     rooms: pair,
     box: holes.map(([wallId, name]) => holeBox(wallId, name)).reduce((a, b) => a.union(b)),
   })),
+  {
+    rooms: ['antechamber', 'hallway'],
+    box: flightHeadBox(),
+  },
   {
     // The glazed Lobby floor looks down into the Oculus.
     rooms: ['lobby', 'oculus'],

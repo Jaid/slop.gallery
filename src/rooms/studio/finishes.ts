@@ -140,7 +140,7 @@ export const studioWalls = {
   },
   clawds: {
     title: 'Clawds stickers',
-    // The upstairs hall’s Clawds, smiling daisy stickers on terracotta paper, over the Cell’s walnut baseboard.
+    // The Hallway’s Clawds, smiling daisy stickers on terracotta paper, over the Cell’s walnut baseboard.
     async load() {
       const [{default: ClawdsWallpaperMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/ClawdsWallpaperMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
       return () => wall(new ClawdsWallpaperMaterial, new JoineryWoodMaterial({grain: 'x'}))
