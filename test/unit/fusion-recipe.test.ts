@@ -27,6 +27,11 @@ const material = (...ingredients: Array<FusionIngredient>) => {
   const recipe = new FusionRecipe(ingredients)
   return recipe.canvasMaterial
 }
+/** the values the result of the ingredients sets for shader parameters of its canvas material */
+const parameters = (...ingredients: Array<FusionIngredient>) => {
+  const recipe = new FusionRecipe(ingredients)
+  return recipe.canvasParameters
+}
 describe('fusion recipe', () => {
   test('has 2 to 4 ingredients, the first of them a portrait', () => {
     expect([minimumIngredients, maximumIngredients]).toEqual([2, 4])
@@ -197,6 +202,28 @@ describe('fusion recipe', () => {
     // A material gives an image model nothing to do.
     const plain = new FusionRecipe([portrait('linen'), item('plain')])
     expect(plain.unchanged).toBe(true)
+  })
+  test('brings a portrait’s values for shader parameters along with its canvas material, but none along with another one', () => {
+    const tiled = portraitIngredient({
+      source: '/work.jxl',
+      canvasMaterial: 'azulejo',
+      canvasParameters: {scale: 2},
+    })
+    expect(tiled.contributions).toContainEqual({
+      kind: 'canvasMaterial',
+      canvasMaterial: 'azulejo',
+      canvasParameters: {scale: 2},
+    })
+    const kept = new FusionRecipe([tiled, item('plain')])
+    expect([kept.canvasMaterial, kept.canvasParameters]).toEqual(['azulejo', {scale: 2}])
+    expect(parameters(portrait(), tiled)).toEqual({scale: 2})
+    // The first portrait’s azulejo comes with the canvas material’s own tiles.
+    expect(parameters(portrait('azulejo'), tiled)).toBeUndefined()
+    const frosted = new FusionRecipe([tiled, item('orb', {
+      kind: 'canvasMaterial',
+      canvasMaterial: 'diamond-dust',
+    })])
+    expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
   })
   for (const orb of promptOrbs) {
     test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {

@@ -30,6 +30,7 @@ import {normalizeMeshPattern, wireframeFloodAnchors, wireframeFloodDirections, w
 import {maximumSeed} from 'make-seed'
 
 import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {shaderParameterNames} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {isSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
 import {isLayerId, layerIdSchema, layerSchema, readLayer} from '#src/lib/overlay/layer.ts'
@@ -125,7 +126,7 @@ const preparationAnswer = 'its id (preparation), whether this call queued it (qu
 const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen)'
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
-const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])
+const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])
 const workIdPattern = /^[\w-]{1,100}$/u
 const sightingKeys = new Set(['sight', 'instant'])
 const propIdPattern = /^prop-[\w-]{1,100}$/u
@@ -196,7 +197,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'dump_portraits',
       title: 'Dump portraits',
-      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
+      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, with the values it sets for shader parameters of it (canvasParameters) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
       read: () => bridge.getPortraits(),
     },
     {
@@ -1066,7 +1067,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'add_portrait',
       title: 'Add portrait',
-      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame or canvas material, whose errors say what there is, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material if it has one, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
+      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1152,6 +1153,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
             enum: [...canvasMaterialIds],
             description: `id of the canvas material its image is on, the surface it is painted or printed on: ${canvasMaterialNames}. Overridden by ?new_canvas_material. Default: none (flat image)`,
           },
+          canvas_parameters: {
+            type: 'object',
+            additionalProperties: {
+              type: 'number',
+            },
+            description: `its image’s own values for shader parameters of canvas_material, by name, like {"scale": 1.5}, each within its range, the canvas material’s own for the others: ${shaderParameterNames()}. The other canvas materials have none. Left behind where ?new_canvas_material puts the image on another canvas material. Default: the canvas material’s own`,
+          },
           size: {
             type: 'number',
             description: 'its frame area in cm², like 15000, which its own aspect divides into width and height. Default: the slot’s, or else that of the room the target lies in',
@@ -1171,9 +1179,9 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
         if (!isRecord(input) || Object.keys(input).some(key => !portraitKeys.has(key))) {
-          throw new TypeError('This tool takes an object with image, target and an optional title, id, frame, canvas_material, size and hanging_animation.')
+          throw new TypeError('This tool takes an object with image, target and an optional title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
         }
-        const {image, target, title, id, frame, canvas_material: canvasMaterial, size, hanging_animation: hangingAnimation} = input
+        const {image, target, title, id, frame, canvas_material: canvasMaterial, canvas_parameters: canvasParameters, size, hanging_animation: hangingAnimation} = input
         if (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href)) {
           throw new TypeError('image must be the URL of an image or video.')
         }
@@ -1189,6 +1197,9 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         if (canvasMaterial !== undefined && !isCanvasMaterialId(canvasMaterial)) {
           throw new TypeError(`canvas_material must be one of ${canvasMaterialIds.join(', ')}.`)
         }
+        if (canvasParameters !== undefined && !(isRecord(canvasParameters) && Object.values(canvasParameters).every(value => typeof value === 'number' && Number.isFinite(value)))) {
+          throw new TypeError('canvas_parameters must be an object of finite numbers by the names of shader parameters.')
+        }
         if (size !== undefined && !(typeof size === 'number' && Number.isFinite(size) && size > 0)) {
           throw new TypeError('size must be a finite number of cm² above 0.')
         }
@@ -1202,6 +1213,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
           id,
           frame,
           canvasMaterial,
+          canvasParameters,
           size,
           hangingAnimation,
         })

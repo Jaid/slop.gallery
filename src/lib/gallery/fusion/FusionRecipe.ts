@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffectId} from '#src/party_effects/index.ts'
 import type {SizedImage} from '../ImageImporter.ts'
@@ -20,6 +21,8 @@ export type IngredientContribution = {
 } | {
   /** the canvas material the result’s image is painted or printed on wherever it arrives, an item’s taking precedence over a portrait’s; it gives an image model nothing to do */
   canvasMaterial: CanvasMaterialId
+  /** the values the result’s image sets for shader parameters of it, those of the portrait that brings it along */
+  canvasParameters?: CanvasParameters
   kind: 'canvasMaterial'
 } | {
   /** the frame design the result wears wherever it arrives, instead of the frame of the room it arrives in */
@@ -61,8 +64,8 @@ export const maximumIngredients = 4
 /** what the image model is asked to do when it gets several images to make one of, ahead of the instructions */
 export const fusionInstruction = 'Please merge the provided images into a single result. It’s up to you to decide how to merge them. For example, if one image is a character and another one is a scene, you can place the character in the scene. If several images show a character, you could come up with a cool fusion of them or you could insert one character into another’s scene or you could show them together – whatever makes sense to you. Feel free to be creative and artistic and come up with a result that is funny or interesting or clever or mind-blowing'
 
-/** A portrait as an ingredient, which contributes its image and its canvas material, if it has one. */
-export function portraitIngredient({canvasMaterial, source, title}: Pick<Portrait, 'canvasMaterial' | 'source' | 'title'>): FusionIngredient {
+/** A portrait as an ingredient, which contributes its image and its canvas material, if it has one, with its values for the material’s shader parameters. */
+export function portraitIngredient({canvasMaterial, canvasParameters, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'source' | 'title'>): FusionIngredient {
   return {
     kind: 'portrait',
     ...title === undefined ? {} : {title},
@@ -75,6 +78,7 @@ export function portraitIngredient({canvasMaterial, source, title}: Pick<Portrai
         {
           kind: 'canvasMaterial' as const,
           canvasMaterial,
+          ...canvasParameters ? {canvasParameters} : {},
         },
       ] : [],
     ],
@@ -107,10 +111,20 @@ export default class FusionRecipe {
     this.ingredients = ingredients
   }
 
+  /** the canvas material contributed that the result’s image is on, see {@link canvasMaterial}, with the values it sets for its shader parameters */
+  private get canvas() {
+    const contributed = (kind: FusionIngredient['kind']) => this.contributionsOf('canvasMaterial', kind).at(0)
+    return contributed('item') ?? contributed('portrait')
+  }
+
   /** the canvas material the result’s image is on wherever it arrives: the first one an item contributed, like an orb’s, otherwise the first one a portrait brought along, the hung portrait’s before the others’; without any, it shows flat */
   get canvasMaterial() {
-    const contributed = (kind: FusionIngredient['kind']) => this.contributionsOf('canvasMaterial', kind).at(0)?.canvasMaterial
-    return contributed('item') ?? contributed('portrait')
+    return this.canvas?.canvasMaterial
+  }
+
+  /** the values the result’s image sets for shader parameters of its canvas material, those of the portrait that brought it along, if any */
+  get canvasParameters() {
+    return this.canvas?.canvasParameters
   }
 
   /** the ids of the party effects the portal shows, each once, in the order of their ingredients */

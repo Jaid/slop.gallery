@@ -12,7 +12,7 @@ import {graphicsProfile} from '../rendering/graphicsMode.ts'
 import {artworkPlaceholders, holdArtworkTexture} from '../useArtworkTexture.ts'
 
 /** what of a work its model shows */
-export type PortraitModelSubject = Pick<Portrait, 'canvasMaterial' | 'frame' | 'height' | 'source' | 'width'>
+export type PortraitModelSubject = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'frame' | 'height' | 'source' | 'width'>
 /** what loads an artwork’s texture and keeps it until released, like {@link holdArtworkTexture} */
 export type ArtworkHolder = (source: Portrait['source']) => {
   release: () => void
@@ -40,7 +40,7 @@ export default class PortraitModel {
   /**
    * @param hold loads the artwork’s texture, from the textures the artworks share by default
    */
-  constructor({canvasMaterial, frame: frameId, height, source, width}: PortraitModelSubject, hold: ArtworkHolder = holdArtworkTexture) {
+  constructor({canvasMaterial, canvasParameters, frame: frameId, height, source, width}: PortraitModelSubject, hold: ArtworkHolder = holdArtworkTexture) {
     const frame = portraitFrame(frameId)
     this.moulding = new Mesh(frame.createGeometry(width, height, graphicsProfile.frameTriangles), frame.materials)
     this.moulding.name = 'portrait-frame'
@@ -82,7 +82,7 @@ export default class PortraitModel {
         this.image.material = canvasMaterials[canvasMaterial].createMaterial(this.texture, {
           width,
           height,
-        })
+        }, canvasParameters)
         return
       }
       placeholder.map = this.texture

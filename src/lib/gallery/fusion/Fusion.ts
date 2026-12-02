@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
 import type {Portrait, Vec3} from '../types.ts'
@@ -86,6 +87,8 @@ export default class Fusion {
   result?: Blob | string
   /** the canvas material the result’s image will be on, or none for a flat image, which the director decides as the portal opens, so the portal has it compiled by the time the result flips out */
   resultCanvasMaterial?: CanvasMaterialId
+  /** the values the result’s image sets for shader parameters of its canvas material, which the director decides along with it */
+  resultCanvasParameters?: CanvasParameters
   /** the frame the result will wear, or the default frame for none, which the director rolls as the portal opens, so the portal has it ready by the time the result flips out */
   resultFrame?: PortraitFrameId
   /** aborted once the player breaks the fusion off, which makes the image model give up */

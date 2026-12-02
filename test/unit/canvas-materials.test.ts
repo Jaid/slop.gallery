@@ -10,6 +10,7 @@ import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeS
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import {canvasMaterialIds, isCanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {influenceBases} from '../../src/canvas_materials/lib/influence.ts'
+import {readCanvasParameters, shaderParameterNames, shaderParameters, shaderParametersOf} from '../../src/canvas_materials/lib/shaderParameters.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
 const entries = Object.entries(canvasMaterials) as Array<[CanvasMaterialId, typeof canvasMaterials[CanvasMaterialId]]>
@@ -66,22 +67,19 @@ const influenceSignals = {
   distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bthis\.ink\(/,
   time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
 }
-/** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
-const constants = (material: MeshPhysicalNodeMaterial) => {
-  const found: Array<string> = []
-  const seen = new Set<Node>
+type ValueNode = Node & {
+  isConstNode?: true
+  isUniformNode?: true
+  value?: unknown
+}
+/** Every node in the node graphs a material shades with, each once, in the order they are met. */
+const nodesOf = (material: MeshPhysicalNodeMaterial) => {
+  const seen = new Set<ValueNode>
   const visit = (node: Node) => {
     if (seen.has(node)) {
       return
     }
     seen.add(node)
-    const literal = node as Node & {
-      isConstNode?: true
-      value?: unknown
-    }
-    if (literal.isConstNode) {
-      found.push(JSON.stringify(literal.value))
-    }
     for (const child of node.getChildren()) {
       visit(child)
     }
@@ -91,8 +89,12 @@ const constants = (material: MeshPhysicalNodeMaterial) => {
       visit(value as Node)
     }
   }
-  return found
+  return [...seen]
 }
+/** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
+const constants = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filter(node => node.isConstNode).map(node => JSON.stringify(node.value))
+/** the values of the uniforms a material shades with, which its pipeline reads as it draws */
+const uniformValues = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filter(node => node.isUniformNode).map(node => node.value)
 const previousDocument = globalThis.document
 // The relief shrinks the image on a 2D canvas.
 beforeAll(() => {
@@ -149,7 +151,7 @@ describe('canvas materials', () => {
       expect(kind.createMaterial(map, size)).not.toBe(material)
     }
   })
-  test('each shades works and images of every size with the same constants, so they share one pipeline', () => {
+  test('each shades works and images of every size with the same constants, whatever they set for its shader parameters, so they share one pipeline', () => {
     const other = new Texture(Object.assign(new EventTarget, {
       width: 40,
       height: 50,
@@ -159,13 +161,54 @@ describe('canvas materials', () => {
       const two = kind.createMaterial(other, {
         width: 0.8,
         height: 1,
-      })
+      }, Object.fromEntries(Object.entries(kind.shaderParameters).map(([name, {max}]) => [name, max])))
       try {
         expect([id, constants(two)]).toEqual([id, constants(one)])
       } finally {
         one.dispose()
         two.dispose()
       }
+    }
+  })
+  test('its shader parameters are fields of its own, holding values within their ranges, as the tools know them without loading a shader', () => {
+    expect(Object.keys(shaderParameters).every(id => isCanvasMaterialId(id))).toBe(true)
+    for (const [id, material] of entries) {
+      expect([id, material.shaderParameters]).toEqual([id, shaderParametersOf(id)])
+      for (const [name, {description, min, max}] of Object.entries(material.shaderParameters)) {
+        const value: unknown = Reflect.get(material, name)
+        expect([id, name, typeof value]).toEqual([id, name, 'number'])
+        expect(min).toBeLessThan(max)
+        expect(value).toBeWithin(min, max + Number.EPSILON)
+        expect(description).toBeTruthy()
+      }
+    }
+    expect(canvasMaterials.azulejo.shaderParameters).toHaveProperty('scale')
+    expect(shaderParameterNames()).toStartWith('azulejo: scale (how large its tiles are')
+  })
+  test('a work’s value for a shader parameter reaches the shader as a uniform, and the field’s where it sets none', () => {
+    const own = canvasMaterials.azulejo.createMaterial(artwork(), size, {scale: 1.7})
+    const plain = canvasMaterials.azulejo.createMaterial(artwork(), size)
+    try {
+      expect(uniformValues(own)).toContain(1.7)
+      expect(uniformValues(plain)).toContain(canvasMaterials.azulejo.scale)
+      expect(uniformValues(plain)).not.toContain(1.7)
+    } finally {
+      own.dispose()
+      plain.dispose()
+    }
+  })
+  test('a work only sets the shader parameters its canvas material has, each within its range', () => {
+    expect(readCanvasParameters('azulejo', {scale: 2})).toEqual({scale: 2})
+    expect(readCanvasParameters('azulejo', {})).toEqual({})
+    const input = {scale: 0.4}
+    expect(readCanvasParameters('azulejo', input)).not.toBe(input)
+    expect(() => readCanvasParameters('azulejo', {grout: 1})).toThrow('There is no shader parameter “grout”; azulejo has scale (0.4–2.5).')
+    expect(() => readCanvasParameters('linen', {scale: 1})).toThrow('There is no shader parameter “scale”; linen has none.')
+    for (const scale of [0.39, 2.6, Number.NaN, '2', null]) {
+      expect(() => readCanvasParameters('azulejo', {scale})).toThrow(RangeError)
+    }
+    for (const parameters of [null, [], 2, 'scale']) {
+      expect(() => readCanvasParameters('azulejo', parameters)).toThrow(TypeError)
     }
   })
   test('the impasto’s strokes go along with its material', () => {

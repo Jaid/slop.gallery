@@ -137,7 +137,7 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
       <group ref={art}>
         {/* Only a held work fades; hung ones stay opaque so the floor glass, which refracts opaque surfaces only, shows them in the room below. */}
         <FramedImage frame={frame} height={h} held={held} width={w}><DynamicImageMaterial
-          canvasMaterial={p.canvasMaterial} opacity={held ? 0.3 : 1} size={{
+          canvasMaterial={p.canvasMaterial} canvasParameters={p.canvasParameters} opacity={held ? 0.3 : 1} size={{
             width: w,
             height: h,
           }} source={p.source} toneMapped={false} transparent={held}
