@@ -11,6 +11,7 @@ import slopGallery from '../../src/worlds/gallery/index.ts'
 import {defaultWorld, worldIds, worlds} from '../../src/worlds/index.ts'
 import worldModules from '../../src/worlds/modules.ts'
 import {floorStudyModules} from '../fixtures/studioFloorStudies.ts'
+import {wallStudyModules} from '../fixtures/studioWallStudies.ts'
 
 // All worlds share index.html. Use the build’s output list to trace their lazy imports through content-hashed filenames.
 const directory = 'dist'
@@ -193,14 +194,16 @@ for (const {id, needed} of sandboxRooms) {
   }
 }
 // Shared layout code is fine. The finishes themselves must each have one entry, and only the Studio may request it, dynamically.
-const studies = new Set(Object.values(floorStudyModules).map(name => chunkOf(`src/lib/materials/floors/${name}.ts`).fileName))
-const floorRegistry = chunkHolding('src/rooms/studio/floorStudies.ts')
-if (studies.size !== Object.keys(floorStudyModules).length || !studies.isDisjointFrom(initial) || !studies.isSubsetOf(new Set(floorRegistry.dynamicImports))) {
-  fail('The Studio floor studies must each load independently from their registry.')
-}
-for (const chunk of chunks) {
-  if (chunk.imports.some(file => studies.has(file)) || chunk !== floorRegistry && chunk.dynamicImports.some(file => studies.has(file))) {
-    fail(`${chunk.fileName} loads an unselected Studio floor shader.`)
+for (const [family, modules, registry] of [['floors', floorStudyModules, 'floorStudies'], ['walls', wallStudyModules, 'finishes']] as const) {
+  const studies = new Set(Object.values(modules).map(name => chunkOf(`src/lib/materials/${family}/${name}.ts`).fileName))
+  const owner = chunkHolding(`src/rooms/studio/${registry}.ts`)
+  if (studies.size !== Object.keys(modules).length || !studies.isDisjointFrom(initial) || !studies.isSubsetOf(new Set(owner.dynamicImports))) {
+    fail(`The Studio’s ${family} must load independently from their registry.`)
+  }
+  for (const chunk of chunks) {
+    if (chunk.imports.some(file => studies.has(file)) || chunk !== owner && chunk.dynamicImports.some(file => studies.has(file))) {
+      fail(`${chunk.fileName} loads an unselected shader from ${family}.`)
+    }
   }
 }
 console.log(`Verified the build: ${initial.size} chunks load with the page, ${knotChunks.size} Knot materials, ${worldIds.length} worlds and ${roomChunks.size} rooms load on demand, and ${files.length - named.length} of ${files.length} files are named by their content.`)

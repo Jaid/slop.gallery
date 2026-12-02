@@ -3,6 +3,8 @@ import type {FloorSize} from '../base/Room.ts'
 import type {StudioFloorFinish, StudioFloorOptions} from './floorStudies.ts'
 import type {Material} from 'three/webgpu'
 
+import {MeshStandardNodeMaterial} from 'three/webgpu'
+
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 
 import {floor, northWest, studioFloorStudies} from './floorStudies.ts'
@@ -40,16 +42,36 @@ const releasing = <Finish extends object>(finish: Finish, ...made: ReadonlyArray
   },
 })
 /** Walls all surfaced alike, over one baseboard, under a ceiling surfaced like them. */
-const wall = (surface: Material, trim?: Material): StudioWallFinish => releasing({
-  ceiling: surface,
+const wall = (surface: Material, trim?: Material, coverCeiling = true): StudioWallFinish => releasing({
+  ceiling: coverCeiling ? surface : undefined,
   surface: () => surface,
   trim: () => trim,
 }, surface, trim)
+/** Load a swatch on selection; only claddings leave the plaster exposed overhead. */
+const swatch = (title: string, loadSurface: () => Promise<{default: new () => Material}>, options: {
+  cladding?: boolean
+  trim?: 'walnut' | number
+} = {}): StudioFinish<() => StudioWallFinish> => ({
+  title,
+  async load() {
+    const [{default: Surface}, wood] = await Promise.all([loadSurface(), options.trim === 'walnut' ? import('#src/lib/materials/JoineryWoodMaterial.ts') : undefined])
+    return () => {
+      const surface = new Surface
+      surface.name = title
+      const Wood = wood?.default
+      const trim = Wood ? new Wood({grain: 'x'}) : (typeof options.trim === 'number' ? new MeshStandardNodeMaterial({
+        color: options.trim,
+        roughness: 0.76,
+      }) : undefined)
+      return wall(surface, trim, !options.cladding)
+    }
+  },
+})
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The finishes of the Studio’s walls, by room id for those borrowed from a room or by finish id for the Studio’s own: the Cell’s first, which the default environment keeps.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -217,6 +239,23 @@ export const studioWalls = {
       }
     },
   },
+  zellige: swatch('Lagoon zellige', () => import('#src/lib/materials/walls/ZelligeMaterial.ts')),
+  'block-marquetry': swatch('Tumbling-block marquetry', () => import('#src/lib/materials/walls/BlockMarquetryMaterial.ts')),
+  'pressed-tin': swatch('Rosette pressed tin', () => import('#src/lib/materials/walls/PressedTinMaterial.ts')),
+  cyanotype: swatch('Herbarium cyanotype', () => import('#src/lib/materials/walls/CyanotypeMaterial.ts')),
+  celadon: swatch('Celadon fish scales', () => import('#src/lib/materials/walls/CeladonMaterial.ts')),
+  'starburst-marquetry': swatch('Starburst marquetry', () => import('#src/lib/materials/walls/StarburstMarquetryMaterial.ts'), {trim: 'walnut'}),
+  'pressed-copper': swatch('Pressed copper rosettes', () => import('#src/lib/materials/walls/PressedCopperMaterial.ts')),
+  sashiko: swatch('Indigo sashiko', () => import('#src/lib/materials/walls/SashikoMaterial.ts')),
+  'fluted-oak': swatch('Fluted oak', () => import('#src/lib/materials/walls/FlutedOakWallMaterial.ts'), {
+    cladding: true,
+    trim: 0x56_40_33,
+  }),
+  'indigo-resist': swatch('Indigo resist-dyed linen', () => import('#src/lib/materials/walls/IndigoResistWallMaterial.ts'), {
+    cladding: true,
+    trim: 0x34_37_42,
+  }),
+  'woven-rush': swatch('Woven rush', () => import('#src/lib/materials/walls/WovenRushWallMaterial.ts'), {cladding: true}),
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**

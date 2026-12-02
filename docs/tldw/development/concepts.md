@@ -91,3 +91,23 @@ await snap({
   }}})
 ])
 ```
+
+### Studio wall swatches
+
+Open `?room=studio&development`, press **G** and pick **Studio → Finishes → Walls** to try a swatch without changing the floor or lighting. The same IDs work as `studio.walls` in `set_world_tuning`:
+
+| Wall ID | Finish |
+| --- | --- |
+| `zellige` | Lagoon zellige |
+| `block-marquetry` | Tumbling-block marquetry |
+| `pressed-tin` | Rosette pressed tin |
+| `cyanotype` | Herbarium cyanotype |
+| `celadon` | Celadon fish scales |
+| `starburst-marquetry` | Starburst marquetry |
+| `pressed-copper` | Pressed copper rosettes |
+| `sashiko` | Indigo sashiko |
+| `fluted-oak` | Fluted oak |
+| `indigo-resist` | Indigo resist-dyed linen |
+| `woven-rush` | Woven rush |
+
+These finishes also roll with the Studio seed. Seed 0 keeps the Cell’s damask.
