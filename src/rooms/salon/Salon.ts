@@ -31,7 +31,7 @@ export default class Salon extends Room {
     super({
       title: 'The Salon',
       mood: 'salon',
-      frame: ['whistler', 'auricular', 'ginkgo'],
+      frame: ['whistler', 'auricular', 'ginkgo', 'prism'],
       cameras,
       spawns,
       skybox: 'sky',

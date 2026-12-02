@@ -39,6 +39,25 @@ for (const {frameTriangles} of [graphicsProfiles.heavy, graphicsProfiles.cinemat
       expect(lancet.cast(halfWidth + 0.119, 0, back).length).toBeGreaterThan(0)
     }
   })
+  test(`Ginkgo’s leaf poles spend no triangles on collapsed faces (budget ${frameTriangles})`, () => {
+    const geometry = frames.ginkgo.createGeometry(1, 1, frameTriangles)
+    try {
+      const vertices = geometry.getAttribute('position')
+      const a = new Vector3
+      const b = new Vector3
+      const c = new Vector3
+      for (let i = 0; i < vertices.count; i += 3) {
+        a.fromBufferAttribute(vertices, i)
+        b.fromBufferAttribute(vertices, i + 1)
+        c.fromBufferAttribute(vertices, i + 2)
+        if (b.sub(a).cross(c.sub(a)).lengthSq() === 0) {
+          throw new Error(`Collapsed Ginkgo face at vertex ${i}.`)
+        }
+      }
+    } finally {
+      geometry.dispose()
+    }
+  })
   test(`Ginkgo’s two fan lobes stand free of the rail, with a cleft between them and gold on both faces (budget ${frameTriangles})`, () => {
     using ginkgo = specimen('ginkgo', frameTriangles)
     for (const [x, y] of [[0.12, 0.09], [0.089, 0.122]]) {
@@ -51,6 +70,19 @@ for (const {frameTriangles} of [graphicsProfiles.heavy, graphicsProfiles.cinemat
       expect(front.point.z - back.point.z).toBeGreaterThan(0.0001)
     }
     expect(ginkgo.cast(halfWidth + 0.1, halfHeight + 0.1)).toHaveLength(0)
+  })
+  test(`the smalti stars and settings sit proud of the mosaic bed (budget ${frameTriangles})`, () => {
+    using frame = specimen('smalti', frameTriangles)
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const x = sx * (halfWidth + 0.063)
+        const y = sy * (halfHeight + 0.062)
+        const [star, setting, mosaic] = frame.cast(x, y)
+        expect(star.point.z - setting.point.z).toBeGreaterThan(0.005)
+        expect(setting.point.z - mosaic.point.z).toBeGreaterThan(0.001)
+        expect(star.point.z).toBeLessThanOrEqual(frames.smalti.front)
+      }
+    }
   })
   test(`Ravenna’s bezels enclose the star fields on both sides of every miter (budget ${frameTriangles})`, () => {
     using ravenna = specimen('ravenna', frameTriangles)

@@ -42,7 +42,11 @@ export function sheet(columns: number, rows: number, at: (column: number, row: n
   const index: Array<number> = []
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      index.push(vertex(column, row), vertex(column + 1, row), vertex(column + 1, row + 1), vertex(column, row), vertex(column + 1, row + 1), vertex(column, row + 1))
+      // The pole row collapses to a point. Only the outward triangle of each cell has area.
+      if (!pole || row > 0) {
+        index.push(vertex(column, row), vertex(column + 1, row), vertex(column + 1, row + 1))
+      }
+      index.push(vertex(column, row), vertex(column + 1, row + 1), vertex(column, row + 1))
     }
   }
   // Whichever way round the points run, the sheet as a whole faces the viewer, or away from them.
