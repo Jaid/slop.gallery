@@ -6,6 +6,8 @@ The Salon displays one sculpture on its permanent 3.2 m × 3.2 m stone socket. T
 
 **Soundings** (`?room=salon&sculpture=soundings`) is a stone nautilus. Sixteen pierced chambers grow in a spiral from its eye to a lip that curls out toward the doorway. Walk around it to see the narrow ends of the openings in the folded back of the shell.
 
+**Tide Ledger** (`?room=salon&sculpture=tide-ledger`) is a coiled ammonite with one flank cut away. A groove notches the partitions between its chambers. Follow them out from the eye to the hollow mouth, then walk around the socket to see the growth ribs on the uncut side.
+
 Use `?room=salon&sculpture=<id>` to preview any work regardless of the seed. An unknown ID falls back to the seeded pick.
 
 ## Contributing a sculpture
