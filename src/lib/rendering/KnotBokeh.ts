@@ -41,7 +41,11 @@ function apertureSamples() {
   }
   return result
 }
-/** Current-frame, far-field lens blur. RGB stays coverage-premultiplied until the full-resolution composite. */
+/**
+ * Current-frame, far-field lens blur. RGB stays coverage-premultiplied until the full-resolution composite.
+ *
+ * The source’s alpha is the share of each pixel that may blur: 1 everywhere but where a transparent surface that writes no depth holds the focus (see `focusHold.ts`), like the water of a fountain in focus, which would otherwise blur with the background the depth finds behind it.
+ */
 class KnotBokeh {
   readonly backgroundNode: Node<'float'>
   readonly outputNode: Node<'vec4'>
@@ -50,8 +54,11 @@ class KnotBokeh {
 
   constructor(source: Node<'vec4'>, viewZ: Node<'float'>, {amount, distance, enabled, radius}: KnotBokehOptions) {
     const viewDistance = viewZ.negate()
-    const coverage = step(distance.add(focusMargin), viewDistance)
-    this.backgroundNode = smoothstep(distance.add(focusMargin), distance.add(0.32), viewDistance).mul(amount)
+    // A film of water holds as much of its pixel as it covers, so the room seen through it still blurs, and foam holds all of it.
+    const free = source.a.saturate()
+    // The color of what holds the focus is in its pixels all the same, so they weigh still less in the gather than they give way to the blur, or bright spray would spread into a halo around itself.
+    const coverage = step(distance.add(focusMargin), viewDistance).mul(free.pow3())
+    this.backgroundNode = smoothstep(distance.add(focusMargin), distance.add(0.32), viewDistance).mul(amount).mul(free)
     // This pass MUST be full resolution: reject foreground at native pixel centers BEFORE
     // any bilinear sampling, downsampling or temporal reconstruction can mix its color in.
     this.backgroundTexture = new ConditionalTexture(vec4(source.rgb.mul(coverage), coverage), enabled, 1)
@@ -67,8 +74,9 @@ class KnotBokeh {
         const tap = background.sample(uv().add(sampleStep.mul(kernel.element(i))))
         sum.addAssign(tap)
         // Preserve bright aperture highlights, but never let an invalid or partially covered
-        // tap introduce foreground RGB. Zero coverage means zero color in the packed source.
-        peak.assign(max(peak, tap.rgb.div(max(tap.a, minimumWeight))))
+        // tap introduce foreground RGB. Zero coverage means zero color in the packed source,
+        // and partial coverage dims the tap by as much, so the peak takes it premultiplied.
+        peak.assign(max(peak, tap.rgb))
       })
       const average = sum.rgb.div(max(sum.a, minimumWeight))
       const color = mix(average, peak, coc.mul(highlightRetention))

@@ -7,7 +7,7 @@ Quality rendering runs:
 ```text
 current-frame scene color + depth + normals + velocity
   → ambient occlusion
-  → Knot focus isolation / aperture blur / sharp foreground composite
+  → Knot focus isolation / aperture blur / sharp foreground composite, less what holds the focus in the scene’s alpha
   → inspection background mask packed into alpha
   → one antialiasing resolve (TRAA or none)
   → bloom from the resolved color, masked by the resolved alpha
@@ -52,11 +52,19 @@ Cinematic tunes bloom on top of heavy’s defaults (`bloomTuning` in `graphicsMo
 
 ## Focus boundary invariant
 
-`KnotBokeh` first renders **full-resolution** background color multiplied by a binary background-coverage mask, with coverage in alpha. Both come from the same current-frame scene pass. Foreground RGB is zero before any bilinear filtering or downsampling.
+`KnotBokeh` first renders **full-resolution** background color multiplied by a binary background-coverage mask, with coverage in alpha (scaled down only where a surface holds the focus, see below). Both come from the same current-frame scene pass. Foreground RGB is zero before any bilinear filtering or downsampling.
 
 The full-resolution aperture gather carries premultiplied RGB and coverage through its output. It normalizes only after full-resolution sampling, then composites over the sharp current frame. Rejected/empty samples therefore create neither a colored foreground halo nor a black upsampling outline. Zero total coverage falls back to the sharp source. Coverage is internal filter weight, not scene transparency.
 
 Do not replace this with `sample(sceneColor) * accepted(sample(depth))`: bilinear color can already contain foreground values even when the nearest depth belongs to the background. Highlight preservation amplifies that contamination. A current-frame-only cyan-ring fixture reproduced the old fringe with no TRAA involved.
+
+## Focus hold
+
+The focus tells subject from background by depth alone, and transparent surfaces that write none, like a fountain’s falling water and spray, have only the room’s depth behind them: they blurred with it, although they belong to the subject. Such a surface holds the focus itself (`focusHold.ts`): its material takes the `focusHoldBlending` and its mesh `holdFocus` as `onBeforeRender`. Its colors blend as before, but a constant blend factor takes each fragment’s opacity out of the scene target’s alpha, which is 1 everywhere else (above it under additive sprites, never below) and which nothing else reads, as the canvas is opaque. What is left is the share of each pixel that no held surface covers, and `KnotBokeh` blurs only that share: foam and drops stay sharp, a thin film stays as sharp as it is dense, and the room seen through it blurs on. Held pixels weigh the cube of that share in the aperture gather, so the water’s own color doesn’t spread into a halo around it, and highlights are kept from premultiplied taps for the same reason.
+
+It costs no pass, no render target, no extra draw and no shader variant: the alpha rides along in the scene’s color target through every effect before the focus, and the blend constant is dynamic state, set per draw. `holdFocus` holds only while a focus is on and the middle of the mesh lies within its distance, letting go over the next meter, so water seen behind another subject blurs with the room as before, and without a focus the constant is 1, which is plain normal blending. Fast graphics, which don’t focus, never hold.
+
+The mark needs the alpha it finds to be 1, so whatever is drawn behind a held surface must not leave less: opaque materials and normal, additive and multiply blending don’t. Surfaces that write their depth (the marble fountain’s pools) or lie right on something that does (the limestone fountain’s pools in their bowls) are in focus anyway and don’t need it, and what is soft anyway, like the limestone fountain’s mist, is better off blurring.
 
 All depth-based masks are applied **before TRAA**. Applying a raw, camera-jittered depth mask over resolved color would cut away the temporal edge coverage. The focused knot retains temporal antialiasing; disabling TRAA during inspection is not necessary.
 
