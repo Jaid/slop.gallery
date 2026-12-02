@@ -210,7 +210,7 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   })
   expect(loadCanvasMaterial({id: 'linen'}).queued).toBe(false)
   expect(loadCanvasMaterial({id: 'impasto'}).preparation).toBe('canvas-material-impasto-1')
-  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust\./u)
+  expect(() => loadCanvasMaterial({id: 'velvet'})).toThrow(/There is no canvas material “velvet”\. Canvas materials: linen, impasto, .*diamond-dust, .*clear-crystal\./u)
   const [preparation] = usePreparations.getState().preparations as unknown as [CanvasMaterialPreparation]
   expect(preparation.key).toBe('canvas-material-linen')
   expect(preparation.canvasMaterial).toBe('linen')
@@ -224,7 +224,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     orb: 'frost',
     // The Frost Orb’s result wears one of two frames, whichever this game rolled.
     frame: pickFrame(environmentSeed, frostOrb.frame),
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'hoarfrost',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',
@@ -258,4 +258,32 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   expect(next.preparation).toBe('orb-frost-2')
   other.dispose()
   show.dispose()
+})
+test('load_orb prepares the Transparent Orb’s finish and honors ?new_canvas_material', async () => {
+  const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  try {
+    Object.defineProperty(globalThis, 'location', {
+      configurable: true,
+      value: new URL('https://slop.gallery/?new_canvas_material=oil-primed'),
+    })
+    expect(await loadOrb({id: 'frost'})).toMatchObject({canvasMaterial: 'oil-primed'})
+    Object.defineProperty(globalThis, 'location', {
+      configurable: true,
+      value: new URL('https://slop.gallery/'),
+    })
+    expect(await loadOrb({id: 'transparent'})).toEqual({
+      preparation: 'orb-transparent-1',
+      queued: true,
+      done: false,
+      orb: 'transparent',
+      canvasMaterial: 'clear-crystal',
+      photo: false,
+    })
+  } finally {
+    if (location) {
+      Object.defineProperty(globalThis, 'location', location)
+    } else {
+      Reflect.deleteProperty(globalThis, 'location')
+    }
+  }
 })

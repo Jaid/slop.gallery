@@ -5,9 +5,10 @@ import {describe, expect, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
-import {promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
+import {orbs, promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -50,17 +51,25 @@ describe('fusion recipe', () => {
     expect(portraits.ingredients.map(ingredient => ingredient.kind)).toEqual(['portrait', 'portrait'])
     expect(portraits.unchanged).toBe(false)
   })
-  test('leaves the hung portrait unchanged where its own image is the only contribution an image model could work with, like with the Transparent Orb', () => {
+  test('the Transparent Orb applies its crystal finish without changing the source image, frame selection or AI requirements', async () => {
     expect(transparentOrb.ingredient(1)).toEqual({
-      contributions: [],
+      contributions: [{
+        kind: 'canvasMaterial',
+        canvasMaterial: 'clear-crystal',
+      }],
       latch: 'glass',
     })
     const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.title, transparentOrb.ingredient(1))])
     expect(clear.unchanged).toBe(true)
+    expect(clear.canvasMaterial).toBe('clear-crystal')
+    expect(await clear.images()).toEqual([image])
+    expect(clear.instructions).toEqual([])
+    expect(clear.effects).toEqual([])
     expect(clear.looks).toEqual([image])
     expect(clear.glow).toBeUndefined()
     expect(clear.frame).toBeUndefined()
-    // Neither a frame nor how an ingredient shows in the portal gives a model anything to do.
+  })
+  test('only extra images or instructions give an image model something to do', () => {
     const framed = new FusionRecipe([
       hung,
       {
@@ -224,6 +233,19 @@ describe('fusion recipe', () => {
       canvasMaterial: 'diamond-dust',
     })])
     expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
+  })
+  test('every orb contributes its own physical finish, separate from the general-purpose catalog', () => {
+    expect(Object.fromEntries(orbs.map(orb => [orb.id, orb.canvasMaterial]))).toEqual({
+      frost: 'hoarfrost',
+      halloween: 'candle-shellac',
+      horror: 'living-membrane',
+      impasto: 'knife-oil',
+      paint: 'oil-primed',
+      spook: 'spirit-silver',
+      transparent: 'clear-crystal',
+    })
+    const finishes = new Set(orbs.map(orb => canvasMaterials[orb.canvasMaterial]))
+    expect(finishes.size).toBe(orbs.length)
   })
   for (const orb of promptOrbs) {
     test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {

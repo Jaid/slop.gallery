@@ -2,7 +2,7 @@
 
 A canvas material (`base/CanvasMaterial.ts`) is a kind of surface a work’s image is painted or printed on: `linen` (loom linen), `impasto` (knife impasto), `nacre` (abalone ground), `rag` (cold-press rag), `wax` (beeswax veil), `baryta` (satin baryta), `moire` (watered silk), `silverplate` (silver looking glass), `trichrome` (trichrome register), `isogilt` (contour foil stamping), `prism-sweep` (RGB exposure foil), `intaglio-rare` (three-plate engraving), `craquelure` (aged oil varnish), `azulejo` (tin-glazed tiles), `guilloche` (enamel on engine-turned silver) and `diamond-dust` (crushed glass on silkscreen). Every canvas material lives in a folder of its own, `src/canvas_materials/<id>`, with whatever only it needs, like the impasto’s `knifeRelief.ts`, and `index.ts` holds one of each by its id. `lib/canvasMaterialIds.ts` lists the ids, so the types and the WebMCP tools know them without loading any shader.
 
-A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `diamond-dust` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
+A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `hoarfrost` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
 
 Without `?new_canvas_material`, imports are flat unless `add_portrait` specifies a `canvas_material`. A portrait passes its material on to a fusion’s result whether it is native or imported, like a native work hung on linen by `?canvas_material`. The Sandbox turntable follows the same distinction for catalog artworks and external image URLs.
 
@@ -15,5 +15,21 @@ Every material lists its `influences` (`lib/influence.ts`): what in a work’s s
 The materials came out of the [Canvas materials editor on Hive](https://canvas-materials.hive.lan) (`private/agent/surface-proofs`), with a slider for the strength and each of their knobs. Their fields hold the values Jaid picked there, like the linen’s scale of 0.5 at 10% strength. While a work is carried it shows flat and faint, like any other.
 
 A material’s fields are its style, one value for every work on it. Those it lists as `shaderParameters` each work may set for itself, within a range, like the azulejo’s tile size, its `scale`: its shader reads them as uniforms rather than constants, so works with differing values share one pipeline, and the field holds the value of every work that sets none. `paint` takes each field as `fields.of(name)` has it, a work’s uniform for a shader parameter and the field itself otherwise. `lib/shaderParameters.ts` lists the shader parameters apart from the classes, so the WebMCP tools know them without loading a shader, and each class holds its own from there. A work keeps its values in `canvasParameters`: `add_portrait` takes them as `canvas_parameters`, `dump_portraits` tells them, and a fusion’s result keeps them along with the canvas material of the portrait it takes it from, but leaves them behind on any other canvas material, like an orb’s or one `?new_canvas_material` forces.
+
+## Orb finishes
+
+Each orb contributes a distinct surface shader. These finishes are also available directly by ID through the same URL and WebMCP options as the general-purpose catalog. The older materials stay available, including for previously saved portraits.
+
+| Orb | Canvas material | Surface |
+| --- | --- | --- |
+| Frost | `hoarfrost` | Feathered ice flowers in rime, with clearer glass toward the center. |
+| Halloween | `candle-shellac` | Warm varnish set into bead-tipped drips and glossy amber pools. |
+| Horror | `living-membrane` | Fine oxblood vessels under wet, raised tissue. |
+| Impasto | `knife-oil` | Broad scoops with piled lips and shallow blade scoring over compressed oil paint. |
+| Paint | `oil-primed` | Fine brush pulls in satin oil over a warm woven ground. |
+| Spook | `spirit-silver` | Tarnished green-silver gelatin with a second exposure that shifts under the glass. |
+| Transparent | `clear-crystal` | A colorless polished slab with a ground bevel and shallow refraction. |
+
+The finishes are static, with detail measured in meters. They need no per-image bakes; the printed image, including the oblique samples in Spirit Silver and Clear Crystal, is read from the portrait’s own texture.
 
 To add a canvas material, give it a folder with its class `<Id>CanvasMaterial.ts`, add its id to `canvasMaterialIds` and the material to `index.ts`.

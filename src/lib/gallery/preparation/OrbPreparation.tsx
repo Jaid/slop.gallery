@@ -38,7 +38,7 @@ const glassOf = (orb: Orb): Glass => ({
  */
 export default class OrbPreparation extends Preparation {
   /** the canvas material its result is on, the page’s `?new_canvas_material` before the orb’s own */
-  readonly canvasMaterial?: CanvasMaterialId
+  readonly canvasMaterial: CanvasMaterialId
   /** its party effect in the game of this page, with the sprites it keeps and the spare ones for the next show */
   readonly effect?: {
     effect: PartyEffect
@@ -61,7 +61,7 @@ export default class OrbPreparation extends Preparation {
     const contributed = ingredient.contributions
     const frame = contributed.find(contribution => contribution.kind === 'frame')?.frame
     this.frame = frame && portraitFrame(frame)
-    this.canvasMaterial = readCanvasMaterialParameters().new_canvas_material ?? contributed.find(contribution => contribution.kind === 'canvasMaterial')?.canvasMaterial
+    this.canvasMaterial = readCanvasMaterialParameters().new_canvas_material ?? orb.canvasMaterial
     const effect = contributed.find(contribution => contribution.kind === 'effect')?.effect
     if (effect) {
       this.effect = {
@@ -91,7 +91,7 @@ export default class OrbPreparation extends Preparation {
     const {width, height} = preparedWork
     return <>
       {glass.flatMap(({keeper, spare}) => [keeper, spare]).map(material => <mesh key={material.id} castShadow material={material}><sphereGeometry args={orbGeometry} /></mesh>)}
-      <Branch if={canvasMaterial}><CanvasParts canvasMaterial={canvasMaterial!} /></Branch>
+      <CanvasParts canvasMaterial={canvasMaterial} />
       {/* Decoded and held in the artworks’ cache for as long as the preparation stays, which the portal finds it in. */}
       <Branch if={photo}>
         <mesh>

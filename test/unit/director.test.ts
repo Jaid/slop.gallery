@@ -73,7 +73,7 @@ const testOrb: ThrownItem = {
     look: '/orbs/test.jxl',
   }),
 }
-/** an orb without any contribution, like the Transparent Orb */
+/** a stand-in item without any contribution */
 const clearOrb: ThrownItem = {
   id: 'prop-orb-clear',
   title: 'Clear Orb',
@@ -986,11 +986,13 @@ for (const ending of ['failed', 'broken off']) {
   })
 }
 for (const ai of [false, true]) {
-  test(`an item without any contribution leaves only the hung portrait’s image, so no image model is asked${ai ? ', even with AI' : ''} and the portrait itself comes back out of the portal, framed by the room it arrives in`, async () => {
+  test(`the Transparent Orb keeps the original image, skips image generation${ai ? ' even with AI enabled' : ''} and applies its crystal finish`, async () => {
     const before = useGallery.getState().portraits[0]
     useGallery.getState().update('a', {
-      // the Halloween Orb’s, which no room wears
+      // The room frames the result, and the original canvas parameters don’t transfer to the crystal.
       frame: 'lantern',
+      canvasMaterial: 'azulejo',
+      canvasParameters: {scale: 2},
       narration: {audio: '/narration.opus'},
     })
     useGallery.setState({consumed: []})
@@ -999,8 +1001,15 @@ for (const ai of [false, true]) {
       ai: false,
     }, ai ? 'test' : '', brief)
     try {
-      const job = director.fuseItem('a', clearOrb)
+      const job = director.fuseItem('a', {
+        id: transparentOrb.propId,
+        title: transparentOrb.title,
+        consumable: true,
+        orb: transparentOrb,
+        ingredient: () => transparentOrb.ingredient(environmentSeed),
+      })
       const [fusion] = director.opened
+      expect(fusion.resultCanvasMaterial).toBe('clear-crystal')
       // The portal shows the hung portrait alone, in its own colors.
       expect(fusion.spec.images).toEqual([a])
       expect(fusion.spec.color).toBeUndefined()
@@ -1026,7 +1035,9 @@ for (const ai of [false, true]) {
       })
       expect(portrait.frame).toBe(arrivalFrame(portrait.position, before.position, 'a', environmentSeed))
       expect(portrait.frame).not.toBe('lantern')
-      expect(useGallery.getState().consumed).toEqual(['prop-orb-clear'])
+      expect(portrait.canvasMaterial).toBe('clear-crystal')
+      expect(portrait.canvasParameters).toBeUndefined()
+      expect(useGallery.getState().consumed).toEqual([transparentOrb.propId])
       expect(useGallery.getState().notice).toBe('')
     } finally {
       director.dispose()

@@ -35,7 +35,7 @@ export type IngredientContribution = {
 }
 /** how the intro’s ember latches an ingredient on, see `FusionSound`: like a magnetic clamp charging up, or, for a glass ball like an orb, the same ending in a ping of glass */
 export type IngredientLatch = 'charge' | 'glass'
-/** an item as an ingredient of a fusion: any number of contributions, none at all for the Transparent Orb, and how the portal shows it */
+/** an item as an ingredient of a fusion: any number of contributions and how the portal shows it */
 export type ItemIngredient = {
   contributions: ReadonlyArray<IngredientContribution>
   /** its glow, which tints the portal and, where the ingredient contributes instructions, stands in for them by tinting the result when it is made locally, without AI */
@@ -177,7 +177,7 @@ export default class FusionRecipe {
     return this.ingredients.filter((ingredient): ingredient is FusionIngredient & {glow: number} => ingredient.glow !== undefined && ingredient.contributions.some(contribution => contribution.kind === 'instruction'))
   }
 
-  /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */
+  /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the original image comes back out of the portal, framed and finished anew */
   get unchanged() {
     return this.imageCount <= 1 && !this.instructions.length
   }

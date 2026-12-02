@@ -175,3 +175,12 @@ BROWSER=/path/to/chromium bun run test:live:mood-vignette
 This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
+## Orb canvas materials
+
+```sh
+bun run build
+LIVE_TEST=true BROWSER=/path/to/chromium bun test test/orb-canvas-materials.live.test.ts
+```
+
+This opens the same Studio portrait flat and with each orb’s finish in Fast and Heavy WebGPU. It checks that every selected material is applied, produces a lit image distinct from the flat image and the other finishes, and reports no GPU errors. `LIVE_TARGET` selects another build directory.

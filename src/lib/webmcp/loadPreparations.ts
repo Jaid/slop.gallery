@@ -34,8 +34,8 @@ export type FrameLoad = PreparationLoad & {
   frame: PortraitFrameId
 }
 export type OrbLoad = PreparationLoad & {
-  /** the canvas material its result is on, if any */
-  canvasMaterial?: CanvasMaterialId
+  /** the canvas material its result is on */
+  canvasMaterial: CanvasMaterialId
   /** the party effect it lets burst out of the portal in this page’s game, if any */
   effect?: PartyEffectId
   /** the frame its result wears in this page’s game, unless the room it arrives in frames it */
@@ -97,7 +97,7 @@ export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
     ...answer(prepared),
     orb: orb.id,
     ...frame ? {frame: frameIdOf(frame)} : {},
-    ...canvasMaterial ? {canvasMaterial} : {},
+    canvasMaterial,
     ...effect ? {effect: effect.id} : {},
     photo: photo !== undefined,
     ...orb.remains ? {remains: orb.remains.id} : {},
