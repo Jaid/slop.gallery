@@ -2,23 +2,18 @@ import type Mood from '#src/moods/base/Mood.ts'
 import type {SizedImage} from '../gallery/ImageImporter.ts'
 import type {Node} from 'three/webgpu'
 
-import {WebgpuRenderer} from 'three-fiber-game'
 import {Fn, screenUV, texture, vec4} from 'three/tsl'
 import {LinearFilter, NoColorSpace, NodeMaterial, QuadMesh, RenderTarget, Texture, UnsignedByteType} from 'three/webgpu'
 
 import {heldScreenState} from '#src/moods/base/MoodScreen.ts'
 
 import {gradeNodes, mapGrade} from './moodGrade.ts'
-
-type DetachedRenderer = WebgpuRenderer & {
-  _animation: {stop: () => void}
-}
+import DetachedRenderer from './studio/base/DetachedRenderer.ts'
 
 /** the longest edge of an artwork with moods rendered into it, in pixels */
 export const moodArtworkEdge = 2048
 /** how long the renderer is kept after its last artwork, in ms, as its GPU device is only needed for the occasional fusion made without AI */
 const idleMs = 60_000
-const animationKey = '_animation' as const
 
 /**
  * Lays `moods` over `color`, a color in display space, one after another in their order, each as it looks over the finished frame of the world: its gradient map first, then its screen, drawn as it stands once the mood has arrived in full and held on until its {@link Mood.peakTime}.
@@ -38,60 +33,38 @@ export function drawMoods(color: Node<'vec3'>, moods: ReadonlyArray<Mood>): Node
 }
 
 /**
- * A detached WebGPU renderer that renders moods into images, as the world shows them over the finished frame, so a fusion made locally without AI shows what its orb’s instructions would have brought about, as far as its mood tells it.
+ * A detached renderer (see {@link DetachedRenderer}) that renders moods into images, as the world shows them over the finished frame, so a fusion made locally without AI shows what its orb’s instructions would have brought about, as far as its mood tells it.
  * The image counts as the frame: its pixels go in as they are, sRGB like the frame after the output transform, the screens place what they draw by its size, and what comes out goes back as it is, without any further transform.
  * It has a shader for every combination of moods it renders, built on the first artwork with them, and renders one artwork at a time.
  */
-export class MoodArtworkRenderer {
-  private disposal?: Promise<void>
-  private readonly errors: Array<string> = []
-  private initialization?: Promise<void>
+export class MoodArtworkRenderer extends DetachedRenderer {
   private readonly materials = new Map<string, NodeMaterial>
   private readonly quad = new QuadMesh(new NodeMaterial)
-  private readonly renderer = new WebgpuRenderer({antialias: false})
   /** the image the shaders sample, swapped for every artwork */
   private readonly source = texture(new Texture)
-  /** settles once everything queued so far has finished */
-  private tail: Promise<unknown> = Promise.resolve()
   private readonly target = new RenderTarget(1, 1, {
     type: UnsignedByteType,
     depthBuffer: false,
   })
 
   constructor() {
+    super({antialias: false})
     this.target.texture.colorSpace = NoColorSpace
   }
 
-  private get device() {
-    return (this.renderer.backend as typeof this.renderer.backend & {device: GPUDevice}).device
+  protected override releaseResources() {
+    for (const material of this.materials.values()) {
+      material.dispose()
+    }
+    this.target.dispose()
   }
 
-  /** whether the renderer has been disposed and takes no more work */
-  get disposed() {
-    return Boolean(this.disposal)
-  }
-
-  /** Releases the GPU device once whatever it is doing has finished. */
-  async dispose() {
-    this.disposal ??= (async () => {
-      await this.tail.catch(() => {})
-      for (const material of this.materials.values()) {
-        material.dispose()
-      }
-      this.target.dispose()
-      await this.renderer.dispose()
-    })()
-    return this.disposal
-  }
-
-  /** `source` with `moods` rendered into it, see {@link drawMoods}, at most {@link moodArtworkEdge} pixels on its longer edge, as a WebP. */
+  /** `source` with `moods` rendered into it, see {@link drawMoods}, at most {@link moodArtworkEdge} pixels on its longer edge, as a WebP. Rejects when the renderer is disposed or the GPU reported an error. */
   async render(source: Blob, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
     if (this.disposed) {
       throw new Error('The mood artwork renderer has been disposed.')
     }
-    const job = this.tail.catch(() => {}).then(() => this.draw(source, moods))
-    this.tail = job
-    return job
+    return this.queue(() => this.draw(source, moods))
   }
 
   private async draw(source: Blob, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
@@ -113,7 +86,7 @@ export class MoodArtworkRenderer {
       this.quad.material = this.material(moods)
       this.target.setSize(width, height)
       this.errors.length = 0
-      // The screens read the moods’ held state instead of TSL’s `time` and their uniforms, so the renderer’s own clock never shows.
+      // The screens read the moods’ held state instead of the shaders’ time and their uniforms, so the renderer’s own clock never shows.
       this.renderer.setRenderTarget(this.target)
       await this.renderer.compileAsync(this.quad, this.quad.camera)
       this.quad.render(this.renderer)
@@ -146,16 +119,6 @@ export class MoodArtworkRenderer {
       image.dispose()
       bitmap.close()
     }
-  }
-
-  /** Requests the GPU device on the first call; three’s own animation loop stops, as the renderer draws only when it is asked to. */
-  private async init() {
-    this.initialization ??= (async () => {
-      await this.renderer.init()
-      ;(this.renderer as DetachedRenderer)[animationKey].stop()
-      this.device.addEventListener('uncapturederror', event => this.errors.push(event.error.message))
-    })()
-    return this.initialization
   }
 
   /** The material that renders `moods` into the image, built the first time they come in this order at their peak times. */
@@ -197,7 +160,7 @@ export async function renderMoodArtwork(source: Blob, moods: ReadonlyArray<Mood>
       if (shared === current) {
         shared = undefined
       }
-      current.renderer.dispose().catch((error: unknown) => console.error('Releasing the mood artwork renderer failed.', error))
+      current.renderer.dispose()
     }, idleMs)
   }
 }

@@ -46,7 +46,7 @@ export default async function verifyMoodArtwork() {
       images,
     }
   } finally {
-    await renderer.dispose()
+    await renderer.disposeAsync()
   }
 }
 
