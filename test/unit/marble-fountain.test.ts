@@ -168,7 +168,7 @@ describe('marble fountain', () => {
   test('the octagonal fountain is lean, finite, below the chandelier and clear of the glass floor and benches', () => {
     const geometry = new MarbleFountainGeometry
     try {
-      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.water]
+      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.veils, geometry.streams]
       const bounds = new Box3
       for (const part of parts) {
         part.computeBoundingBox()
@@ -328,7 +328,11 @@ describe('marble fountain', () => {
       for (const heavy of [false, true]) {
         const material = new MarbleFountainWaterMaterial(falling, heavy)
         expect(material.isMeshPhysicalNodeMaterial).toBe(true)
-        expect(material.focusTransparency).toBe(true)
+        // Only what the model asks to stay sharp in focus does; a veil blurs with the room it shows.
+        expect(material).not.toHaveProperty('focusTransparency')
+        const sharp = new MarbleFountainWaterMaterial(falling, heavy, {focusTransparency: true})
+        expect(sharp.focusTransparency).toBe(true)
+        sharp.dispose()
         expect(material.positionNode !== null).toBe(falling)
         expect(material.normalNode).not.toBeNull()
         expect(material.opacityNode).not.toBeNull()
@@ -348,12 +352,14 @@ describe('marble fountain', () => {
     marble.dispose()
     const geometry = new MarbleFountainGeometry
     try {
-      for (const name of ['waterFall', 'waterAir', 'waterLobe']) {
-        const attribute = geometry.water.getAttribute(name)
-        expect(attribute.count).toBe(geometry.water.getAttribute('position').count)
-        expect([...(attribute as {array: Iterable<number>}).array].every(value => value >= 0 && value <= 1)).toBe(true)
+      for (const water of [geometry.veils, geometry.streams]) {
+        for (const name of ['waterFall', 'waterAir', 'waterLobe']) {
+          const attribute = water.getAttribute(name)
+          expect(attribute.count).toBe(water.getAttribute('position').count)
+          expect([...(attribute as {array: Iterable<number>}).array].every(value => value >= 0 && value <= 1)).toBe(true)
+        }
+        expect(water.getAttribute('waterAround').count).toBe(water.getAttribute('position').count)
       }
-      expect(geometry.water.getAttribute('waterAround').count).toBe(geometry.water.getAttribute('position').count)
     } finally {
       geometry.dispose()
     }

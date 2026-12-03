@@ -21,7 +21,8 @@ export default function MarbleFountainModel({id, position}: FountainModelProps) 
   const marble = useDisposable(useMemo(() => new MarbleFountainStoneMaterial({reflections: isHeavy}), []))
   const spray = useDisposable(useMemo(() => new MarbleFountainSpray, []))
   const pool = useDisposable(useMemo(() => new MarbleFountainWaterMaterial(false, isHeavy), []))
-  const falling = useDisposable(useMemo(() => new MarbleFountainWaterMaterial(true, isHeavy), []))
+  const veils = useDisposable(useMemo(() => new MarbleFountainWaterMaterial(true, isHeavy), []))
+  const streams = useDisposable(useMemo(() => new MarbleFountainWaterMaterial(true, isHeavy, {focusTransparency: true}), []))
   // Framed around the finial and the plinth’s reach, circling at a bench’s distance at most.
   return <Orbitable
     id={id} center={[0, 1.6, 0]} name={id} orbit={{
@@ -39,10 +40,12 @@ export default function MarbleFountainModel({id, position}: FountainModelProps) 
     </RigidBody>
     {/*
       The pools (transparent to three.js as soon as they transmit), the falling water and the spray all sort among the transparent parts, by the middles of their bounds, which stand one above the other: they would swap places whenever the camera tips across level.
-      So they draw in a fixed order: the pools first, writing their depth, so the veils blend over them and vanish into them and the pools’ refraction only shows the marble under them, then the veils and the arcs, then the drops, most of which fly in front of the water, around it or off its frayed foot.
+      So they draw in a fixed order: the pools first, writing their depth, so the veils blend over them and vanish into them and the pools’ refraction only shows the marble under them, then the veils, then the jet and the arcs, then the drops, most of which fly in front of the water, around it or off its frayed foot.
+      In inspection focus, the veils blur with the room they show through themselves, while the jet, the arcs and the drops stay sharp.
     */}
     <mesh geometry={geometry.pools} material={pool} name='fountain-pools' receiveShadow />
-    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} />
-    <primitive object={spray} renderOrder={2} />
+    <mesh geometry={geometry.veils} material={veils} name='fountain-veils' renderOrder={1} />
+    <mesh geometry={geometry.streams} material={streams} name='fountain-streams' renderOrder={2} />
+    <primitive object={spray} renderOrder={3} />
   </Orbitable>
 }
