@@ -116,6 +116,10 @@ Also checks live switching in the lit Fast and Heavy Studio without reloading. T
 
 `bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
 
+## Forge hot updates
+
+`LIVE_TEST=true bun test test/forge-intake.live.test.ts` runs its own Vite dev server. It imports the refreshed prop module and checks that the Forge can still take in a mounted orb and launch the result. It needs no static build.
+
 ## Antechamber keyboard traversal
 
 ```sh

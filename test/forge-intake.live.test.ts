@@ -8,6 +8,7 @@ type PropModule = typeof import('../src/components/Scene/GrabbableProp.tsx')
 test.skipIf(Bun.env.LIVE_TEST !== 'true')('a hot-updated Forge sees mounted orbs and completes the intake and launch', async () => {
   const setup = await resolveGallerySetup({
     room: 'forge',
+    target: 'false',
     world_reach: 'room',
     seed: '0',
     graphics: 'fast',
