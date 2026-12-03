@@ -24,9 +24,8 @@ const origin = [corridor.center[0], corridor.floorY, corridor.center[1]] as cons
 const slack = 0.35
 const passageBoxes = (paving: ReadonlyArray<FloorPolygon>, height = corridorPassage.height) => chunkBoxes(floorChunks(paving, corridorPassage.floorY, height, slack), origin)
 const bay = passageBoxes(corridorBayPaving)
-/** The long hall up to the crown of its roof, and the elbows at its ends up to their lower ceilings. */
+/** the hall up to its roof and the elbows up to their lower ceilings */
 const hall = [...passageBoxes(corridorHallPaving.filter(floor => floor !== corridorHallFloor)), ...passageBoxes([corridorHallFloor], corridorHall.height)]
-/** The stair flight up the diagonal, from under its bottom treads to the headroom over its top ones. */
 const flight = chunkBoxes(corridorStairs.chunks(slack), origin)
 /** Of the landing at the top, only the flight’s head tread; the rest, laid with the Sienna’s boards, is the Sienna’s. */
 const head = chunkBoxes(floorChunks([corridorStairs.headOutline()], corridorLanding.floorY, corridorLanding.height, slack), origin)
@@ -38,7 +37,6 @@ const runner = {
   halfLength: corridorHallRunner.size[1] / 2,
 }
 
-/** Laid out around the middle of its long hall, at the height of its floor. */
 export default class Corridor extends Room {
   override readonly air = [...bay, ...hall, ...flight, ...head]
   override readonly description = 'Oak frames, lantern after lantern and the long way back to Sienna.'
@@ -76,7 +74,6 @@ export default class Corridor extends Room {
     })
   }
 
-  /** The runner down the long hall muffles every step, the boards around it sound hollow. */
   override groundSurface([x, , z]: Vec3): GroundSurface {
     return Math.abs(x - runner.x) <= runner.halfWidth + 1e-6 && Math.abs(z - runner.z) <= runner.halfLength + 1e-6 ? 'fabric' : 'hollow'
   }
