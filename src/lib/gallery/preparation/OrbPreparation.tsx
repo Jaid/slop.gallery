@@ -11,7 +11,7 @@ import DynamicImageMaterial from '#component/DynamicImageMaterial'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {portraitFrame} from '#src/frames/index.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
-import {orbGeometry, orbRadius} from '#src/orbs/index.ts'
+import {orbBall, orbRadius} from '#src/orbs/index.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 
 import Preparation from './base/Preparation.ts'
@@ -90,7 +90,7 @@ export default class OrbPreparation extends Preparation {
     const {canvasMaterial, frame, glass, photo} = this
     const {width, height} = preparedWork
     return <>
-      {glass.flatMap(({keeper, spare}) => [keeper, spare]).map(material => <mesh key={material.id} castShadow material={material}><sphereGeometry args={orbGeometry} /></mesh>)}
+      {glass.flatMap(({keeper, spare}) => [keeper, spare]).map(material => <mesh key={material.id} castShadow dispose={null} geometry={orbBall()} material={material} />)}
       <Branch if={canvasMaterial}><CanvasParts canvasMaterial={canvasMaterial!} /></Branch>
       {/* Decoded and held in the artworks’ cache for as long as the preparation stays, which the portal finds it in. */}
       <Branch if={photo}>
