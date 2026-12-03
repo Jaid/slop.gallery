@@ -2,7 +2,7 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
 
-import {circleSegments, mergeParts} from '../geometry.ts'
+import {circleSegments, dropTriangles, mergeParts} from '../geometry.ts'
 import {colliderGeometry} from './architecture.ts'
 
 /** a part of a pedestal centered on the wall at `z`: half round, or, with a `length`, running that far straight out of the wall before it rounds off */
@@ -36,6 +36,11 @@ export const pedestalCapHeight = 0.08
 const leastBody = 0.04
 /** a point beside the wall: how far out of it and where along it */
 type WallPoint = readonly [number, number]
+/** the lids of a block that something lying on them shuts, so that nothing sees them: the one at its foot, the one at its top */
+type Shut = {
+  foot?: boolean
+  top?: boolean
+}
 
 /** The lobe’s side grown by `grow`, from where it leaves the wall at its −z end, out along its flank, around its round end and back along its other flank to the wall. */
 function lobePath({z, radius, length = 0}: PedestalLobe, grow: number): Array<WallPoint> {
@@ -87,8 +92,10 @@ function outline(lobes: ReadonlyArray<PedestalLobe>, grow: number, direction: -1
   // Shape y becomes −z once the extrusion turns upright.
   return new Shape(path.map(([out, along]) => new Vector2(direction * out, -along)))
 }
-/** The outline extruded upright from `bottom` to `top`, its edges beveled inside it. */
-function block(shape: Shape, bottom: number, top: number, bevel: number) {
+/**
+ * The outline extruded upright from `bottom` to `top`, its edges beveled inside it, without what nothing sees of it: its flat back in the wall’s plane, and the lids `shut` tells.
+ */
+function block(shape: Shape, bottom: number, top: number, bevel: number, shut: Shut = {}) {
   const geometry = new ExtrudeGeometry(shape, {
     depth: top - bottom - bevel * 2,
     steps: 1,
@@ -99,7 +106,10 @@ function block(shape: Shape, bottom: number, top: number, bevel: number) {
     bevelOffset: -bevel,
     bevelSegments: 2,
   })
-  return geometry.rotateX(-Math.PI / 2).translate(0, bottom + bevel, 0)
+  geometry.rotateX(-Math.PI / 2).translate(0, bottom + bevel, 0)
+  // Its corners are single precision.
+  const lies = (corners: ReadonlyArray<number>, at: number) => corners.every(value => Math.abs(value - at) < 1e-6)
+  return dropTriangles(geometry, (a, b, c) => lies([a.x, b.x, c.x], 0) || Boolean(shut.foot) && lies([a.y, b.y, c.y], bottom) || Boolean(shut.top) && lies([a.y, b.y, c.y], top))
 }
 /** Shears the vertices at or under `below` up by the floor’s rise along z from `origin` on, all of them without `below`, and turns their normals along. */
 function ground(geometry: BufferGeometry, slope: number, below = Infinity, origin = 0) {
@@ -123,6 +133,7 @@ function ground(geometry: BufferGeometry, slope: number, below = Infinity, origi
 /**
  * A stepped plinth backing onto a display’s wall: one course at its foot following the sloping floor around all its lobes, and on it each lobe’s body, shadow gap and level cap, which reaches out past the body like the course does.
  * Neighboring lobes overlap, so a low one sits against a high one’s flank like a sidecar.
+ * Its parts are shells, open wherever the wall, the floor or the part lying on them shuts them: none has a back, the course and the bodies no lid at their feet and the shadow gaps none at all.
  */
 export default class DisplayPedestalGeometry {
   readonly cap: BufferGeometry
@@ -149,7 +160,8 @@ export default class DisplayPedestalGeometry {
         throw new RangeError('A pedestal lobe’s body has to stay taller than the course where the floor is highest.')
       }
     }
-    const stone: Array<BufferGeometry> = [ground(block(outline(lobes, pedestalOverhang, direction), -0.02, plinth, 0.012), slope)]
+    // The course sinks its foot into the floor.
+    const stone: Array<BufferGeometry> = [ground(block(outline(lobes, pedestalOverhang, direction), -0.02, plinth, 0.012, {foot: true}), slope)]
     const reveals: Array<BufferGeometry> = []
     const caps: Array<BufferGeometry> = []
     for (const lobe of lobes) {
@@ -158,8 +170,12 @@ export default class DisplayPedestalGeometry {
       const bodyTop = capBottom - revealHeight
       const side = (grow: number) => outline([lobe], grow, direction)
       // The body only follows the floor with its foot, on the course: built over the floor under the lobe’s middle, its foot is sheared along the slope from there, then it is lifted onto that floor.
-      stone.push(ground(block(side(0), plinth, bodyTop - slope * lobe.z, 0.006), slope, plinth + 0.012 + 1e-6, lobe.z).translate(0, slope * lobe.z, 0))
-      reveals.push(block(side(-revealInset), bodyTop, capBottom, 0.002))
+      stone.push(ground(block(side(0), plinth, bodyTop - slope * lobe.z, 0.006, {foot: true}), slope, plinth + 0.012 + 1e-6, lobe.z).translate(0, slope * lobe.z, 0))
+      // The body under the shadow gap and the cap over it reach out past it all round.
+      reveals.push(block(side(-revealInset), bodyTop, capBottom, 0.002, {
+        foot: true,
+        top: true,
+      }))
       caps.push(block(side(pedestalOverhang), capBottom, top, 0.01))
     }
     this.stone = mergeParts(stone)
