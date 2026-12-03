@@ -2,7 +2,8 @@ import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
 
 import {wallFace} from './architectureDimensions.ts'
-import corridor, {corridorHallSpan, corridorPassage} from './corridor.ts'
+import corridor, {corridorHallFloor, corridorHallSpan, corridorPassage} from './corridor.ts'
+import {insidePolygon} from './floorPolygons.ts'
 import {lodgeWindow, lodgeWindowCutout} from './lodge.ts'
 
 /** a length along the hall and its extent along it, from its north end to its south end, in world z */
@@ -175,6 +176,11 @@ export const corridorHallLanterns: ReadonlyArray<PendantMount> = bays.map(([nort
     light,
   }
 })
+
+/** Whether the position lies in the air over the hall’s floor up to the crown of its roof, which rises above the passage’s ceiling and so above what the passage itself holds. */
+export function insideCorridorHall([x, y, z]: Vec3) {
+  return y >= floorY - 1 && y <= floorY + corridorHall.height && insidePolygon(corridorHallFloor, x, z)
+}
 
 /** The ids of the hall’s two long walls, on its east side toward the Lodge and its west side: the passage’s walls along its span, which run on round its elbows. */
 export const corridorHallWallIds = [corridorPassage.walls[corridorHallSpan].id, corridorPassage.walls[corridorPassage.spans.length + corridorHallSpan].id] as const

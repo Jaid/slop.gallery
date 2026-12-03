@@ -163,4 +163,13 @@ describe('the Corridor’s long hall', () => {
     }
     expect(slopGallery.roomAt([centerX, floorY + corridor.height + 0.6, (northZ + southZ) / 2])?.id).toBe('corridor')
   })
+  test('holds the player and loose works in its air up to the crown of its roof, above the elbows’ lower ceilings, and nothing over it', () => {
+    const z = (northZ + southZ) / 2
+    for (const height of [0.1, corridor.height - 0.1, corridor.height + 0.6, corridorHall.roof.crown - 0.05]) {
+      expect(slopGallery.contains([centerX, floorY + height, z])).toBe(true)
+    }
+    expect(slopGallery.contains([centerX, floorY + corridorHall.roof.crown + 0.5, z])).toBe(false)
+    // The elbows beyond its ends keep the passage’s ceiling.
+    expect(slopGallery.contains([centerX, floorY + corridor.height + 0.6, northZ - 1])).toBe(false)
+  })
 })
