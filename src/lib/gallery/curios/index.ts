@@ -11,7 +11,7 @@ export const helmet = new Helmet
 export const paintingSet = new PaintingSet
 export const paletteKnife = new PaletteKnife
 export const bowler = new Bowler
-/** every curio lying about the gallery when a game begins */
+/** curios mounted by Props; the other servings on the Banquet table load with the room */
 export const curios = [pumpkin, hatchet, helmet, paintingSet, paletteKnife, bowler] as const
 
 export type {default as Curio} from './base/Curio.ts'

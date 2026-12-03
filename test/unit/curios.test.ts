@@ -8,13 +8,11 @@ import {describe, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeSideTable, forgeSideTableCenter, forgeSideTableTurn, forgeTable, forgeTableCenter, forgeTableTurn} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
 import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
-import {plankTableColliders} from '../../src/lib/gallery/plankTable.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 import {addArmor, bastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
@@ -226,34 +224,8 @@ function settle(curio: Curio, world: RAPIER.World) {
     facing: facing.applyQuaternion(turn),
   }
 }
-/** the Banquet’s floor and table */
-function banquetWorld() {
-  const world = new RAPIER.World({
-    x: 0,
-    y: -9.81,
-    z: 0,
-  })
-  world.timestep = 1 / 60
-  world.createCollider(RAPIER.ColliderDesc.cuboid(banquet.size[0] / 2, 0.12, banquet.size[1] / 2).setTranslation(banquet.center[0], -0.12, banquet.center[1]))
-  for (const {center: [x, y, z], size: [width, height, depth]} of plankTableColliders(banquetTable, 'banquet-table')) {
-    world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(banquet.center[0] + x, y, banquet.center[1] + z))
-  }
-  return world
-}
+// The pumpkin settles on its plate with the other food in banquet-food.test.tsx.
 describe('where a game begins, each curio comes to rest where it lies', () => {
-  test('the pumpkin sits upright on the table', () => {
-    const world = banquetWorld()
-    try {
-      const {asleep, moved, up, y} = settle(pumpkin, world)
-      expect(asleep).toBe(true)
-      expect(moved).toBeLessThan(0.03)
-      expect(y).toBeGreaterThan(banquetTable.height - 0.01)
-      expect(y).toBeLessThan(banquetTable.height + 0.01)
-      expect(up.y).toBeGreaterThan(0.97)
-    } finally {
-      world.free()
-    }
-  })
   test('the hatchet hangs head-down by its loop on the Lodge’s right fireplace pillar', () => {
     expect(hatchet.type).toBe('fixed')
     expect(hatchet.rotation).toEqual([Math.PI, 0, 0])
