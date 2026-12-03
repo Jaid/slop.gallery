@@ -1,4 +1,6 @@
-import type {BufferGeometry} from 'three/webgpu'
+import type {BufferGeometry, TypedArray} from 'three/webgpu'
+
+import {BufferAttribute, Vector3} from 'three/webgpu'
 
 export {mergeParts} from 'knot-materials/mergeParts.ts'
 
@@ -7,6 +9,9 @@ type Point = readonly [x: number, y: number]
 
 /** triangles under a square micrometer count as having no area: collapsed to a line or a point, like the ones a lathe leaves round a pole, a sheet where it closes to a tip or two rings of a body laid in one place */
 export const leastTriangleArea = 1e-12
+const cornerA = new Vector3
+const cornerB = new Vector3
+const cornerC = new Vector3
 
 /** Model triangles, counted once per mesh – not multiplied by shadows or material sides. */
 export function triangleCount(geometry: BufferGeometry | null) {
@@ -17,6 +22,44 @@ export function triangleCount(geometry: BufferGeometry | null) {
     return geometry.index.count / 3
   }
   return geometry.hasAttribute('position') ? geometry.getAttribute('position').count / 3 : 0
+}
+
+/**
+ * Drops the triangles `hidden` tells by their corners from the geometry, in place: what of a part nothing can see, like the lid of an extrusion standing on something. Every attribute loses the points no triangle is left of, and the triangles left keep theirs as they were, shading and all. Its groups, which no longer fit, are cleared.
+ */
+export function dropTriangles<T extends BufferGeometry>(geometry: T, hidden: (a: Vector3, b: Vector3, c: Vector3) => boolean): T {
+  const position = geometry.getAttribute('position')
+  const {index} = geometry
+  const count = index ? index.count : position.count
+  const kept: Array<number> = []
+  for (let corner = 0; corner < count; corner += 3) {
+    const corners = [0, 1, 2].map(offset => (index ? index.getX(corner + offset) : corner + offset))
+    if (!hidden(cornerA.fromBufferAttribute(position, corners[0]), cornerB.fromBufferAttribute(position, corners[1]), cornerC.fromBufferAttribute(position, corners[2]))) {
+      kept.push(...corners)
+    }
+  }
+  if (kept.length === count) {
+    return geometry
+  }
+  // The points still in use, in their order: every corner left without an index, or whatever the index left still names.
+  const points = index ? [...new Set(kept)].toSorted((a, b) => a - b) : kept
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const {array, itemSize, normalized} = attribute as BufferAttribute
+    const Values = array.constructor as new (length: number) => TypedArray
+    const values = new Values(points.length * itemSize)
+    for (const [point, vertex] of points.entries()) {
+      for (let component = 0; component < itemSize; component++) {
+        values[point * itemSize + component] = array[vertex * itemSize + component]
+      }
+    }
+    geometry.setAttribute(name, new BufferAttribute(values, itemSize, normalized))
+  }
+  if (index) {
+    const moved = new Map(points.map((vertex, point) => [vertex, point]))
+    geometry.setIndex(kept.map(vertex => moved.get(vertex)!))
+  }
+  geometry.clearGroups()
+  return geometry
 }
 
 /** Fewest segments, in multiples of four, that keep a regular polygon within `tolerance` meters of its circle. */
