@@ -6,9 +6,11 @@ import type {Portrait, Vec3} from '../types.ts'
 import type {IngredientLatch} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
+import type {FusionTransition} from './transition.ts'
 
 import worldClock from '../../worldClock.ts'
 import {fusionTiming, nextTurn} from './timing.ts'
+import {forcedFusionTransition, rollFusionTransition} from './transition.ts'
 
 /** the ingredient thrown into the hung portrait */
 export type FusionPartner = {
@@ -61,6 +63,8 @@ export type FusionOptions = {
   /** Called once when the fusion is over and its portal closed. */
   onClose?: (fusion: Fusion) => void
   timing?: FusionTiming
+  /** A particular image transition, instead of the page’s override or a roll. */
+  transition?: FusionTransition
 }
 
 /** how long a wait sleeps at most before it looks at the clock again, in ms; a frozen or throttled clock must not oversleep the timeline */
@@ -97,6 +101,8 @@ export default class Fusion {
   /** when the fusion started, by the world’s clock */
   readonly startedAt = worldClock.now()
   readonly timing: FusionTiming
+  /** the image transition chosen once for this fusion, from the first ingredient to the result or fizzle */
+  readonly transition: FusionTransition
   private readonly canceller = new AbortController
   private readonly hold?: FusionOptions['hold']
   private readonly holds: Array<ImageHold> = []
@@ -104,11 +110,12 @@ export default class Fusion {
   /** resolves when the fusion closes, which wakes every wait */
   private readonly over = Promise.withResolvers<void>()
 
-  constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTiming}: FusionOptions) {
+  constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTiming, transition = forcedFusionTransition || rollFusionTransition()}: FusionOptions) {
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
     this.timing = timing
+    this.transition = transition
     this.hold = hold
     this.onClose = onClose
   }

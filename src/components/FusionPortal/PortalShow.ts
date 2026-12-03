@@ -23,6 +23,7 @@ import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/in
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
 import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/PortalVisuals.ts'
+import {fusionTransitions} from '#src/lib/gallery/fusion/transition.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
@@ -102,6 +103,7 @@ export default class PortalShow {
     this.embers.core.set(emberPalette.core)
     this.embers.swirl.set(emberPalette.swirl)
     this.embers.rim.set(emberPalette.rim)
+    this.visuals.core.uniforms.transition.value = fusionTransitions.indexOf(fusion.transition)
     this.visuals.place(fusion.frame.center)
     this.light.position.fromArray(fusion.frame.center)
     this.light.name = 'fusion-light'
