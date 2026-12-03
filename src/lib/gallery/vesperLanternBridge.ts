@@ -1,7 +1,7 @@
 import {BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, ShapeGeometry, Vector2} from 'three/webgpu'
 
 import {insetPolygon} from '../geometry.ts'
-import vesperCeiling, {vesperCoveTopY as deck, vesperOpeningInset} from './vesperCeiling.ts'
+import vesperCeiling, {vesperCoveTopY as deck} from './vesperCeiling.ts'
 
 /** The two pierced castings under the deck sit back from the gilt lips of the openings. */
 const edge = vesperCeiling.bridgeWidth / 2
@@ -11,13 +11,13 @@ const ribWidth = 0.14
 const crown = deck - 0.28
 const spring = vesperCeiling.springY + 0.04
 const arch = (t: number) => crown - (crown - spring) * t ** 2
-/** From the center to the ledge at the foot of the cove. The ribs continue beyond the glass all the way into their bearings. */
-const archSpan = (half: number) => half + vesperOpeningInset - vesperCeiling.ledge
+/** From the center to the ledge at the foot of the cove, between walls’ faces `faceX` either side of it. The ribs continue beyond the glass all the way into their bearings. */
+const archSpan = (faceX: number) => faceX - vesperCeiling.ledge
 const point = ([x, z]: readonly [number, number]) => new Vector2(x, z)
 
-/** The patinated bronze spandrels with keys at their crowns and an evening-star boss on the soffit. Also used for collision, so the pierced work really is open. */
-export function bridgeFrame(half: number) {
-  const span = archSpan(half)
+/** The patinated bronze spandrels with keys at their crowns and an evening-star boss on the soffit, between walls’ faces `faceX` either side of the middle. Also used for collision, so the pierced work really is open. */
+export function bridgeFrame(faceX: number) {
+  const span = archSpan(faceX)
   const rib = new Shape
   rib.moveTo(-span, arch(1))
   traceArch(rib, span, 1)
@@ -67,9 +67,9 @@ export function bridgeFrame(half: number) {
   parts.push(boss.translate(0, deck - 0.039, 0))
   return parts
 }
-/** Gilt stringcourses pick out the curve against the sky; they follow each rib into its seat at the base of the cove. */
-export function bridgeGilding(half: number): Array<BufferGeometry> {
-  const span = archSpan(half)
+/** Gilt stringcourses pick out the curve against the sky; they follow each rib into its seat at the base of the cove. `half` is the half width of the openings either side. */
+export function bridgeGilding(faceX: number, half: number): Array<BufferGeometry> {
+  const span = archSpan(faceX)
   const bead = new Shape
   bead.moveTo(-span, arch(1) + 0.025)
   traceArch(bead, span, 1, 0.025)

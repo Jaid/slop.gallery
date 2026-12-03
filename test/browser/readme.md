@@ -10,6 +10,8 @@ The runner attaches with `defaultViewport: null`. It does not navigate, focus, r
 
 Run after source edits and Vite dependency optimization settle. A page reload during the test destroys its execution context and requires a new run.
 
+For the inspection lens, `bun test/browser/run.ts transparentFocus.ts --standalone` draws a depth-less water jet over a striped wall. It checks sharp near water, clear sprite corners, opacity accumulation, rejection of dense water from the background gather, a wall that still blurs behind a broad faint layer and defocus of the very same water when inspecting something closer.
+
 For full-size nameplate atlas uploads, instanced UV row boundaries and late material invalidation:
 
 ```sh

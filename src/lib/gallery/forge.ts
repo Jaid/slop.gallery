@@ -74,8 +74,8 @@ export const forgeRoof = {
   ridge: 7.68,
   /** how far each tooth’s glass reaches north of its valley, in plan */
   glassRun: 1.55,
-  // The Lobby vault’s outer shell overhangs the shared wall. Seat the east gables on a box girder inside its springing.
-  eastSetback: 0.55,
+  // The east gables sit on a box girder set back past the Lobby’s upper picture wall, which stands a meter out over the shared wall.
+  eastSetback: 1.2,
   /** how many panes the glazing bars split each light into across the room */
   panesAcross: 8,
 } as const

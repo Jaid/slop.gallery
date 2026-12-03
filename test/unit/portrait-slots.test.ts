@@ -22,7 +22,9 @@ describe('portrait slots', () => {
     const ids = new Set(slots.map(slot => slot.id))
     expect(ids.size).toBe(slots.length)
     for (const slot of slots) {
-      expect(slot.width / slot.height).toBeCloseTo(portraitRatios[slot.ratio], 9)
+      // Rounding both sides to millimeters can shift w − ratio × h by at most half a millimeter per rounded dimension.
+      const ratio = portraitRatios[slot.ratio]
+      expect(Math.abs(slot.width - ratio * slot.height)).toBeLessThanOrEqual((1 + ratio) * 0.0005 + 1e-12)
     }
   })
   test('stay valid hanging spots with every other slot filled', () => {

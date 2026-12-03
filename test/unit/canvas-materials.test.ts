@@ -3,7 +3,7 @@ import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
-import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, Texture, Vector2} from 'three/webgpu'
 
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
@@ -53,19 +53,19 @@ const strokesAt = (density: number) => layKnifeStrokes({
 })
 const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
-/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil base class if it is a foil. */
+/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil helpers if it paints a foil. */
 const shaderCode = async (id: CanvasMaterialId) => {
   const files = [...scripts.scanSync(`${materialsFolder}${id}`)].filter(file => !file.endsWith('.worker.ts'))
   const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${id}/${file}`).text()))
-  if (texts.some(text => /extends FoilCanvasMaterial\b/.test(text))) {
-    texts.push(await Bun.file(`${materialsFolder}base/FoilCanvasMaterial.ts`).text())
+  if (texts.some(text => text.includes("from '../lib/foil.ts'"))) {
+    texts.push(await Bun.file(`${materialsFolder}lib/foil.ts`).text())
   }
   return texts.join('\n').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replaceAll(/'(?:[^\n'\\]|\\.)*'|`(?:[^\\`]|\\.)*`/g, "''")
 }
 /** what in a shader’s code shows it reads an influence: the view or the foil’s half vector, the pixel footprint in any form but the derivatives the normal helpers take, or the clock */
 const influenceSignals = {
   angle: /\b(?:half|view)\b/,
-  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bthis\.ink\(/,
+  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bfoilInk\(/,
   time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
 }
 type ValueNode = Node & {
@@ -179,6 +179,37 @@ describe('canvas materials', () => {
       } finally {
         one.dispose()
         two.dispose()
+      }
+    }
+  })
+  test('every finish lights the image’s colors unless it paints its own, so none shades a white plane over the image', () => {
+    for (const [id, kind] of entries) {
+      const material = kind.createMaterial(artwork(), size)
+      try {
+        expect([id, material.colorNode === null]).toEqual([id, false])
+      } finally {
+        material.dispose()
+      }
+    }
+  })
+  test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
+    for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
+      const kind = canvasMaterials[id]
+      const full = kind.createMaterial(artwork(), size)
+      const cropped = kind.createMaterial(artwork(), {
+        ...size,
+        visible: {
+          width: 0.6,
+          height: 1,
+        },
+      })
+      try {
+        expect(uniformValues(full)).toContainEqual(new Vector2(1, 0.5))
+        expect(uniformValues(cropped)).toContainEqual(new Vector2(0.3, 0.5))
+        expect(constants(cropped)).toEqual(constants(full))
+      } finally {
+        full.dispose()
+        cropped.dispose()
       }
     }
   })

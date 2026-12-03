@@ -11,8 +11,8 @@ import {place, roundedBox} from './lodgeInterior/place.ts'
 const ease = 0.004
 /** how far the iron’s edges are rounded, as hot-rolled bar’s are */
 const ironRadius = 0.003
-/** A bar of iron of the size, its middle at the point. */
-const bar = (size: [number, number, number], x: number, y: number, z: number) => place(roundedBox(size, ironRadius, 2), x, y, z)
+/** A bar of iron of the size, its middle at the point. Two facets take each of its edges round, within a quarter of a millimeter of the round: with more, most of a bar’s triangles went into its eight corners and the joints where it butts against the next bar, which hide them. */
+const bar = (size: [number, number, number], x: number, y: number, z: number) => place(roundedBox(size, ironRadius, 1), x, y, z)
 
 /** a round hole through the slab, its middle in the table’s frame */
 export type IronTableHole = {

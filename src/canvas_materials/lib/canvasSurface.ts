@@ -9,6 +9,8 @@ export type CanvasSurface = {
   fine: (size: number) => Float
   /** largest span of a pixel on the plane, in meters */
   footprint: Float
+  /** distances from the middle to the right and top edges of the visible print, in meters, even when the frame crops the image */
+  halfExtent: Node<'vec2'>
   /** the work’s image, as a flat work shows it */
   image: Node<'vec3'>
   /** the image’s luminance */
@@ -30,6 +32,9 @@ export type ImageSize = {
   width: number
 }
 
+/** The whole image, with the size of its centered crop if the frame doesn’t show it all. */
+export type CanvasSize = ImageSize & {visible?: ImageSize}
+
 /** a value a material paints with: one of its fields, or a slider’s uniform in the proof editor */
 export type Amount = Float | number
 /** An amount as a node, whether a field gave it as a number or a slider as a uniform. */
@@ -41,13 +46,15 @@ type Float = Node<'float'>
 export const fineRange = (extent: number, scale: number) => [extent * scale * 0.15, extent * scale * 0.6] as const
 
 /** The surface of the image plane showing the texture over `size`, its features at `scale` times the size they were made at, a constant or a work’s uniform. */
-export function canvasSurface(map: Texture, size: ImageSize, scale: Amount): CanvasSurface {
+export function canvasSurface(map: Texture, size: CanvasSize, scale: Amount): CanvasSurface {
   const meters = positionLocal.xy
   const pixel = meters.fwidth()
   const footprint = pixel.x.max(pixel.y)
   const image = texture(map).rgb
+  const visible = size.visible ?? size
   return {
     map,
+    halfExtent: uniform(new Vector2(visible.width / 2, visible.height / 2)),
     image,
     luminance: luminance(image),
     position: meters.div(scale).toVar('canvasPosition'),

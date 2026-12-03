@@ -1,4 +1,4 @@
-import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasMaterialChoice} from '#src/canvas_materials/lib/canvasMaterialChoice.ts'
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {IngredientContribution, ItemIngredient} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import type {MoodId} from '#src/moods/index.ts'
@@ -6,6 +6,7 @@ import type {PartyEffectChoice, PartyEffectId} from '#src/party_effects/index.ts
 import type OrbGlassMaterial from './OrbGlassMaterial.ts'
 import type {OrbGlassOptions} from './OrbGlassMaterial.ts'
 
+import {pickCanvasMaterial} from '#src/canvas_materials/lib/canvasMaterialChoice.ts'
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
 import Spares from '#src/lib/gallery/preparation/Spares.ts'
 import {pickEffect} from '#src/party_effects/lib/effectChoice.ts'
@@ -15,8 +16,8 @@ import {pickEffect} from '#src/party_effects/lib/effectChoice.ts'
  * Its prop is `prop-orb-<id>`, and it lives in a folder of its own.
  */
 export default abstract class Orb {
-  /** the canvas material the orb contributes to a fusion, which its result’s image is painted or printed on wherever it arrives; it takes precedence over the portraits’ own; without one, the result takes that of the first of them that has one */
-  readonly canvasMaterial?: CanvasMaterialId
+  /** the canvas material the orb contributes to a fusion, or several, of which every game picks one; without one, the result takes the finish of the first portrait that has one */
+  readonly canvasMaterial?: CanvasMaterialChoice
   /** the party effect the orb contributes to the portal of its fusion and lets burst out of the alchemy machine’s cannon, or several, of which every game picks one, if any */
   readonly effect?: PartyEffectChoice
   /** the frame the orb contributes to a fusion, or several, of which every game picks one; without one, the room the result arrives in frames it */
@@ -54,7 +55,7 @@ export default abstract class Orb {
     if (this.canvasMaterial) {
       contributions.push({
         kind: 'canvasMaterial',
-        canvasMaterial: this.canvasMaterial,
+        canvasMaterial: pickCanvasMaterial(seed, this.canvasMaterial),
       })
     }
     const effect = this.partyEffect(seed)

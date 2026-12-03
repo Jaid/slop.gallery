@@ -1,3 +1,4 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
 import type {Node, Texture} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -20,8 +21,14 @@ function ringFoam(radius: Float, churn: Float, reach: number) {
  *
  * Transparency rather than screen-space transmission keeps the carved stone below readable without the ghosting of a double-sided refraction buffer. Both graphics modes share the shading; the fast one only drops the environmental reflection a little.
  */
-export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMaterial {
-  constructor(falling = false, heavy = true, {environment}: {environment?: Texture} = {}) {
+export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMaterial implements Partial<FocusTransparency> {
+  declare readonly focusTransparency?: true
+
+  /** With `focusTransparency`, the water stays sharp in inspection focus; without, it blurs with the room behind it, like a veil, which shows that room through itself. */
+  constructor(falling = false, heavy = true, {environment, focusTransparency = false}: {
+    environment?: Texture
+    focusTransparency?: boolean
+  } = {}) {
     super({
       clearcoat: falling ? 0.3 : 0.85,
       clearcoatRoughness: 0.05,
@@ -35,6 +42,9 @@ export default class LimestoneFountainWaterMaterial extends MeshPhysicalNodeMate
       side: DoubleSide,
       transparent: true,
     })
+    if (focusTransparency) {
+      this.focusTransparency = true
+    }
     // Schlick’s Fresnel factor, which turns water into a mirror at grazing angles.
     const fresnel = abs(normalView.dot(positionViewDirection)).oneMinus().pow(5).mul(1 - waterF0).add(waterF0)
     const glancing = fresnel.mul(2.4).min(1)

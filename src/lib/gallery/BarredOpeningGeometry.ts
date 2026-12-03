@@ -112,13 +112,14 @@ export function barredIron(hole: WallOpening, bands: ReadonlyArray<number>, {cur
  * Built in the wall’s own frame, bent with it if it curves, and placed with it in world space.
  */
 export function openingReveal(wall: Pick<Wall, 'center' | 'curveRadius' | 'rotation' | 'width'>, hole: WallOpening, depth: number, back = hole) {
-  const bottom = hole.bottom ?? 0
-  const halfWidth = hole.width / 2
-  const front = openingOutline(hole)
-  const rear = openingOutline(back)
   if (hole.profile !== back.profile) {
     throw new RangeError('An opening and the back it splays out to need the same profile.')
   }
+  const bottom = hole.bottom ?? 0
+  const halfWidth = hole.width / 2
+  // Point by point along the edge the wall is cut along, and as many round the back.
+  const front = openingOutline(hole)
+  const rear = openingOutline(back, front.length - 3)
   const left = Math.min(hole.u - halfWidth, back.u - back.width / 2) - margin
   const right = Math.max(hole.u + halfWidth, back.u + back.width / 2) + margin
   const low = Math.min(bottom, back.bottom ?? 0) - margin

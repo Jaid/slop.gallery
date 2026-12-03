@@ -86,3 +86,12 @@ export function roomFloorPlan(room: FloorRoom) {
     inlays: inlays.flatMap(cut),
   }
 }
+
+/** A floor rectangle between its west, north, east and south edges. */
+export const floorRectangle = (west: number, north: number, east: number, south: number): FloorRectangle => ({
+  center: [(west + east) / 2, (north + south) / 2],
+  size: [east - west, south - north],
+})
+
+/** Whether the floor rectangle includes the point, counting its edges. */
+export const onFloorRectangle = ({center, size}: FloorRectangle, x: number, z: number) => Math.abs(x - center[0]) <= size[0] / 2 + 1e-6 && Math.abs(z - center[1]) <= size[1] / 2 + 1e-6

@@ -28,28 +28,6 @@ Another intended use is quickly testing new objects and materials on a large var
 
 Live customization is done by optionally picking a seed for the room’s base preset and then refining the scene with WebMCP tool calls
 
-### trying the Studio floors
-
-Open `?room=studio&seed=0&development&world_tuning` and choose **Studio → Finishes → Floor** to compare finishes without changing the lighting. Thirteen floors are exclusive to the Studio pool:
-
-| `studio.floor` | Finish |
-| --- | --- |
-| `treadplate` | Blued steel tread plate |
-| `onyx` | Bookmatched green onyx |
-| `fan-setts` | Fan-laid porphyry |
-| `encaustic-rosettes` | Encaustic rosettes |
-| `versailles` | Versailles parquet |
-| `ammonite` | Ammonite limestone |
-| `copperplate` | Verdigris treadplate |
-| `celadon-zellige` | Celadon zellige |
-| `sisal-basketweave` | Sisal basketweave |
-| `cotto` | Hexagonal cotto |
-| `encaustic-star` | Encaustic star cement |
-| `cork` | Waxed cork |
-| `chevron-oak` | Smoked oak chevron |
-
-The same IDs work with `set_world_tuning`, for example `{"values":{"studio":{"floor":"onyx"}}}`. Nonzero seeds can roll any floor; seed zero still starts with the Cell’s varnished wood.
-
 ### customized room
 
 The set_world_tuning WebMCP tool can be used to override the current Studio room’s traits
@@ -91,23 +69,3 @@ await snap({
   }}})
 ])
 ```
-
-### Studio wall swatches
-
-Open `?room=studio&development`, press **G** and pick **Studio → Finishes → Walls** to try a swatch without changing the floor or lighting. The same IDs work as `studio.walls` in `set_world_tuning`:
-
-| Wall ID | Finish |
-| --- | --- |
-| `zellige` | Lagoon zellige |
-| `block-marquetry` | Tumbling-block marquetry |
-| `pressed-tin` | Rosette pressed tin |
-| `cyanotype` | Herbarium cyanotype |
-| `celadon` | Celadon fish scales |
-| `starburst-marquetry` | Starburst marquetry |
-| `pressed-copper` | Pressed copper rosettes |
-| `sashiko` | Indigo sashiko |
-| `fluted-oak` | Fluted oak |
-| `indigo-resist` | Indigo resist-dyed linen |
-| `woven-rush` | Woven rush |
-
-These finishes also roll with the Studio seed. Seed 0 keeps the Cell’s damask.

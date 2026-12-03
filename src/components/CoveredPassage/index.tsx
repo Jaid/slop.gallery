@@ -26,7 +26,8 @@ const {curveDetail} = graphicsProfile
 /** how thick the slabs under a passage’s floor and over its ceiling are */
 const slabDepth = 0.24
 const unlit: ReadonlyArray<PendantMount> = []
-export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, ribCutouts, hollow, transition}: {
+const none: ReadonlyArray<never> = []
+export default function CoveredPassage({passage, material, mounts = unlit, paving: pavingOverride, pavingMaterial = material, timber, ribCutouts, unlined = none, hollow, transition}: {
   /** a hollow its paving has sunk into */
   hollow?: FloorHollow
   material: Material
@@ -41,8 +42,10 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   timber?: Material
   /** a stone passage’s timber end, rendered separately; the paving and vault ribs stop where it begins */
   transition?: PassageTransition
+  /** the spans of a timber passage, by their index, that it neither lines nor closes over, which something else roofs, like the Corridor’s framed hall */
+  unlined?: ReadonlyArray<number>
 }) {
-  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, ribCutouts) : new VaultGeometry(passage, transition?.length)), [passage, ribCutouts, timber, transition]))
+  const geometry = useDisposable(useMemo(() => (timber ? TimberGeometry.passage(passage, ribCutouts, unlined) : new VaultGeometry(passage, transition?.length)), [passage, ribCutouts, timber, transition, unlined]))
   // Collision and lantern placement use the base geometry even when the visible vault is finer.
   const vault = useDisposable(useMemo(() => (!timber && curveDetail > 1 ? new VaultGeometry(passage, transition?.length, curveDetail) : undefined), [passage, timber, transition])) ?? geometry
   const floors = hollow ? passage.floors.flatMap(floor => hollow.cut(floor)) : passage.floors
@@ -52,10 +55,12 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   // A run too short for a rib has none to draw or collide with.
   const collision = timber ? [] : [geometry.shell, geometry.ribs].filter(part => part.hasAttribute('position')).map(colliderGeometry)
   const crown = passage.floorY + passage.height
+  // The straight floors of unlined spans lie under whatever roofs them instead, which collides on its own.
+  const roofed = passage.floors.filter(floor => !unlined.some(span => isStraightOf(passage, span, floor)))
   return <group name={passage.name}>
     <RigidBody colliders={false} type='fixed'>
       {floors.flatMap(floor => slabHulls(floor, passage.floorY - slabDepth, passage.floorY)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
-      {passage.floors.flatMap(floor => slabHulls(floor, crown, crown + slabDepth)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
+      {roofed.flatMap(floor => slabHulls(floor, crown, crown + slabDepth)).map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
       {ceilings.map((ceiling, i) => <FloorSlab key={i} bottom={crown} depth={slabDepth} material={material} polygon={ceiling} />)}
       {paving.map((floor, i) => <FloorSlab key={i} bottom={passage.floorY - slabDepth} depth={slabDepth} material={pavingMaterial} polygon={floor} />)}
       <Branch if={hollow}><SunkenPaving hollow={hollow!} material={material} /></Branch>
@@ -70,6 +75,16 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
   </group>
 }
 
+/** Whether the floor is the straight stretch of the passage’s span, between its elbows. */
+function isStraightOf(passage: Passage, span: number, floor: FloorPolygon) {
+  const {start, end, from, to} = passage.spans[span]
+  if (to - from <= 1e-9) {
+    return false
+  }
+  const [x, z] = floor.reduce(([sx, sz], [px, pz]) => [sx + px / floor.length, sz + pz / floor.length], [0, 0])
+  const middle = (from + to) / 2 / Math.hypot(end[0] - start[0], end[1] - start[1])
+  return Math.hypot(x - (start[0] + (end[0] - start[0]) * middle), z - (start[1] + (end[1] - start[1]) * middle)) < 1e-6
+}
 /** The paving sunk into a hollow in a passage’s floor, welded, so orbs roll on across it instead of catching on its facets’ edges. */
 function SunkenPaving({hollow, material}: {
   hollow: FloorHollow

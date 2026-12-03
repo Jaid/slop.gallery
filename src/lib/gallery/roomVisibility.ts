@@ -11,12 +11,14 @@ import {openings} from '#src/worlds/gallery/relations.ts'
 
 import lobby from './lobby.ts'
 import salonLantern, {salonDrumOuterApothem} from './salonLantern.ts'
-import {vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
+import {vesperCeilingSpan, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
 
 /** a rectangle on screen in normalized device coordinates: left, bottom, right, top */
 export type ScreenRect = readonly [number, number, number, number]
 type Portal = {
   box: Box3
+  /** a reflected opening serves the view, not a camera searching for the passage it stands in */
+  reflectionOnly?: boolean
   rooms: readonly [RoomId, RoomId]
 }
 
@@ -39,9 +41,13 @@ const behindHole = (wall: Wall, hole: WallOpening, {min, max}: Box3) => {
   }
   return Math.abs(wallCoordinates(wall, middle) - hole.u) <= hole.width / 2
 }
-/** The floor mirrors what lies above it below its surface, and the reflection must show what lies behind an opening too. */
-const withReflection = (box: Box3, bottom: number, top: number) => box.expandByPoint(new Vector3(box.min.x, bottom - (top - bottom), box.min.z)).expandByPoint(new Vector3(box.max.x, top, box.max.z))
-const holeBox = (wallId: string, name: string) => {
+/** Most openings meet the floor that mirrors them. A doorway high over the mirror instead keeps its own heights and gets a second, reflected box. */
+const portalHeights = (box: Box3, bottom: number, top: number, mirrorAtSill: boolean) => {
+  box.min.y = mirrorAtSill ? 2 * bottom - top : bottom
+  box.max.y = top
+  return box
+}
+const holeBox = (wallId: string, name: string, mirrorAtSill: boolean) => {
   const wall = slopGallery.walls.find(value => value.id === wallId)
   const hole = wall?.holes?.find(value => value.name === name)
   if (!wall || !hole) {
@@ -67,11 +73,11 @@ const holeBox = (wallId: string, name: string) => {
       box.expandByPoint(new Vector3(...wallPosition(wall, u, bottom, offset)))
     }
   }
-  withReflection(box, bottom, top)
+  portalHeights(box, bottom, top, mirrorAtSill)
   // A room’s air behind its own wall’s opening is a threshold it owns in the passage beyond, like the Lodge’s half of the doorway passage to the Corridor. A camera there stands in that room alone, but must still see through the opening, however far the threshold reaches past the portal’s depth.
   for (const threshold of slopGallery.roomById(wall.room)?.air ?? []) {
     if (behindHole(wall, hole, threshold)) {
-      box.union(withReflection(threshold.clone(), threshold.min.y, threshold.max.y))
+      box.union(portalHeights(threshold.clone(), threshold.min.y, threshold.max.y, mirrorAtSill))
     }
   }
   return box
@@ -80,7 +86,7 @@ const holeBox = (wallId: string, name: string) => {
 const vesperLanternBoxes = (mirrored: boolean) => {
   const vesper = slopGallery.room('vesper')
   const {half: [halfX, halfZ], centers} = vesperLanternLayout(vesper.size)
-  const [x, z] = vesper.center
+  const [x, z] = [vesper.center[0] + vesperCeilingSpan(vesper.size).offset, vesper.center[1]]
   const [bottom, top] = mirrored ? [-vesperLanternRidgeY, -vesperLanternSillY] : [vesperLanternSillY, vesperLanternRidgeY]
   return centers.map(offset => new Box3(new Vector3(x - halfX, vesper.floorY + bottom, z + offset - halfZ), new Vector3(x + halfX, vesper.floorY + top, z + offset + halfZ)))
 }
@@ -93,11 +99,17 @@ const salonDrumBox = (mirrored: boolean) => {
   const [bottom, top] = mirrored ? [-crown, -sill] : [sill, crown]
   return new Box3(new Vector3(x - reach, salon.floorY + bottom, z - reach), new Vector3(x + reach, salon.floorY + top, z + reach))
 }
-
+const wallPortals = openings.map(({rooms, holes, mirrorY}) => ({
+  rooms,
+  mirrorY,
+  box: holes.map(([wallId, name]) => holeBox(wallId, name, mirrorY === undefined)).reduce((a, b) => a.union(b)),
+}))
 export const portals: Array<Portal> = [
-  ...openings.map(({rooms: pair, holes}) => ({
-    rooms: pair,
-    box: holes.map(([wallId, name]) => holeBox(wallId, name)).reduce((a, b) => a.union(b)),
+  ...wallPortals,
+  ...wallPortals.flatMap(({rooms, box, mirrorY}) => (mirrorY === undefined ? [] : {
+    rooms,
+    box: portalHeights(box.clone(), 2 * mirrorY - box.max.y, 2 * mirrorY - box.min.y, false),
+    reflectionOnly: true,
   })),
   {
     // The glazed Lobby floor looks down into the Oculus.
@@ -185,7 +197,7 @@ export function roomsAt([x, y, z]: Vec3) {
   }
   if (!result.size) {
     for (const portal of portals) {
-      if (portal.box.containsPoint(point)) {
+      if (!portal.reflectionOnly && portal.box.containsPoint(point)) {
         for (const room of portal.rooms) {
           result.add(room)
         }

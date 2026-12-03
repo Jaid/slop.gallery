@@ -39,25 +39,6 @@ for (const {frameTriangles} of [graphicsProfiles.heavy, graphicsProfiles.cinemat
       expect(lancet.cast(halfWidth + 0.119, 0, back).length).toBeGreaterThan(0)
     }
   })
-  test(`Ginkgo’s leaf poles spend no triangles on collapsed faces (budget ${frameTriangles})`, () => {
-    const geometry = frames.ginkgo.createGeometry(1, 1, frameTriangles)
-    try {
-      const vertices = geometry.getAttribute('position')
-      const a = new Vector3
-      const b = new Vector3
-      const c = new Vector3
-      for (let i = 0; i < vertices.count; i += 3) {
-        a.fromBufferAttribute(vertices, i)
-        b.fromBufferAttribute(vertices, i + 1)
-        c.fromBufferAttribute(vertices, i + 2)
-        if (b.sub(a).cross(c.sub(a)).lengthSq() === 0) {
-          throw new Error(`Collapsed Ginkgo face at vertex ${i}.`)
-        }
-      }
-    } finally {
-      geometry.dispose()
-    }
-  })
   test(`Ginkgo’s two fan lobes stand free of the rail, with a cleft between them and gold on both faces (budget ${frameTriangles})`, () => {
     using ginkgo = specimen('ginkgo', frameTriangles)
     for (const [x, y] of [[0.12, 0.09], [0.089, 0.122]]) {

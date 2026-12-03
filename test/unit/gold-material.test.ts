@@ -6,8 +6,9 @@ import {MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 import {moonfallCrater} from '../../src/lib/gallery/moonfall/config.ts'
 import {fenceShape} from '../../src/lib/gallery/moonfall/fence.ts'
 import {moonfallRope} from '../../src/lib/gallery/moonfall/palette.ts'
-import {stanchionHeight} from '../../src/lib/gallery/railings/stanchion.ts'
-import StanchionRingGeometry from '../../src/lib/gallery/railings/StanchionRingGeometry.ts'
+import RopeRing from '../../src/lib/gallery/railings/RopeRing.ts'
+import {finial, stanchionHeight} from '../../src/lib/gallery/railings/stanchion.ts'
+import StanchionRingGeometry, {stanchionProfile} from '../../src/lib/gallery/railings/StanchionRingGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import gold from '../../src/lib/materials/gold.ts'
 import GoldMaterial, {goldReflectance} from '../../src/lib/materials/GoldMaterial.ts'
@@ -95,6 +96,79 @@ describe('the stanchion barrier', () => {
       expect(size.y).toBeCloseTo(stanchionHeight, 4)
       fence.rope.computeBoundingBox()
       expect(fence.rope.boundingBox!.max.y).toBeLessThan(render.max.y)
+    } finally {
+      fence.dispose()
+    }
+  })
+  test('a post stands open only where its ball, its collar or the floor shuts it', () => {
+    const count = 3
+    const sag = 0.3
+    const fence = new StanchionRingGeometry(4, count, {sag})
+    try {
+      const path = new RopeRing(4, count, sag, 0)
+      const feet = Array.from({length: count}, (_, post) => path.getPoint(post / count))
+      const positions = fence.posts.getAttribute('position')
+      const index = fence.posts.index!
+      const point = (vertex: number) => new Vector3(positions.getX(vertex), positions.getY(vertex), positions.getZ(vertex))
+      const key = ({x, y, z}: Vector3) => [x, y, z].map(value => Math.round(value * 1e5)).join(':')
+      // the edges only one triangle has, by where they lie, as seams in the texture part corners in the same place
+      const edges = new Map<string, {
+        count: number
+        ends: [Vector3, Vector3]
+      }>
+      for (let corner = 0; corner < index.count; corner += 3) {
+        const corners = [0, 1, 2].map(offset => point(index.getX(corner + offset)))
+        for (const [from, to] of [[corners[0], corners[1]], [corners[1], corners[2]], [corners[2], corners[0]]]) {
+          const edge = [key(from), key(to)].toSorted().join('/')
+          const known = edges.get(edge) ?? {
+            count: 0,
+            ends: [from, to],
+          }
+          known.count++
+          edges.set(edge, known)
+        }
+      }
+      /** how far out the post’s profile reaches at the height, between its points */
+      const profileRadius = (y: number) => {
+        const below = stanchionProfile.findIndex(([, height]) => height <= y)
+        const [[upperRadius, upperY], [lowerRadius, lowerY]] = [stanchionProfile[below - 1], stanchionProfile[below]]
+        return lowerRadius + (upperRadius - lowerRadius) * (y - lowerY) / (upperY - lowerY)
+      }
+      const open = {
+        ball: 0,
+        collar: 0,
+        foot: 0,
+      }
+      for (const {count: uses, ends} of edges.values()) {
+        expect(uses).toBeLessThanOrEqual(2)
+        if (uses === 2) {
+          continue
+        }
+        const [kind, ...others] = ends.map(end => {
+          const out = Math.min(...feet.map(foot => Math.hypot(end.x - foot.x, end.z - foot.z)))
+          // the rim of the base on the floor
+          if (Math.abs(end.y) < 1e-6) {
+            return 'foot'
+          }
+          // the top of the collar, a millimeter or more within the ball
+          if (Math.hypot(out, end.y - finial.y) < finial.radius - 0.001) {
+            return 'collar'
+          }
+          // the end of the ball, half a centimeter or more within the collar’s bead
+          expect(out).toBeLessThan(profileRadius(end.y) - 0.005)
+          return 'ball'
+        })
+        expect(others).toEqual([kind])
+        open[kind]++
+      }
+      // Each is a ring of 24 edges round every post.
+      expect(open).toEqual({
+        ball: 24 * count,
+        collar: 24 * count,
+        foot: 24 * count,
+      })
+      // Neither a lid on the floor nor the collar’s top within the ball nor the ball’s three lowest rings within the collar are left.
+      expect(triangleCount(fence.posts)).toBe((1872 - 24 - 24 - 48 - 120) * count)
     } finally {
       fence.dispose()
     }

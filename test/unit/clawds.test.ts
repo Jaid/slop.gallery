@@ -3,7 +3,6 @@ import {describe, expect, test} from 'bun:test'
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import ClawdsWallpaperMaterial, {flowerSticker, flowerStickerReach} from '../../src/lib/materials/ClawdsWallpaperMaterial.ts'
 import MarmorinoMaterial from '../../src/lib/materials/MarmorinoMaterial.ts'
-import {upstairsHallWalls} from '../../src/rooms/antechamber/walls.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 
 const {awake, dozing, heart, stroke} = flowerSticker
@@ -57,15 +56,15 @@ describe('Clawds', () => {
   })
 })
 describe('the upstairs hall’s Clawds', () => {
-  test('papers the landing at the head of the Antechamber’s flight up and nothing else of the room', () => {
-    const antechamber = slopGallery.room('antechamber')
-    const landing = new Set<string>(upstairsHallWalls.map(id => antechamber.room.globalId(id)))
-    const walls = slopGallery.walls.filter(wall => wall.room === 'antechamber')
-    expect(walls.filter(wall => landing.has(wall.id))).toHaveLength(upstairsHallWalls.length)
+  test('papers the Hallway, starting with the half-landing, while the Antechamber keeps its plaster', () => {
     const materials = new ArchitectureMaterials
     try {
-      for (const wall of walls) {
-        expect(materials.surface(wall)).toBeInstanceOf(landing.has(wall.id) ? ClawdsWallpaperMaterial : MarmorinoMaterial)
+      for (const id of ['hallway', 'antechamber'] as const) {
+        const walls = slopGallery.room(id).walls()
+        expect(walls.length).toBeGreaterThan(0)
+        for (const wall of walls) {
+          expect(materials.surface(wall)).toBeInstanceOf(id === 'hallway' ? ClawdsWallpaperMaterial : MarmorinoMaterial)
+        }
       }
     } finally {
       materials.dispose()

@@ -8,7 +8,7 @@ import {useMemo} from 'react'
 import GrabbableProp from '#src/components/Scene/GrabbableProp.tsx'
 import {orbStriker} from '#src/lib/audio/impactSounds.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
-import {orbGeometry, orbMass, orbRadius} from '#src/orbs/index.ts'
+import {orbBall, orbMass, orbRadius} from '#src/orbs/index.ts'
 
 /** the ball every orb rolls on, as heavy as an orb is */
 const collider = <BallCollider args={[orbRadius]} mass={orbMass} />
@@ -25,6 +25,6 @@ export default function Orb({id, orb, position, withheld}: {
   const material = useDisposable(useMemo(() => orb.glass({radius: orbRadius}), [orb]))
   const ingredient = useMemo(() => orb.ingredient(environmentSeed), [orb])
   return <GrabbableProp id={id ?? orb.propId} collider={collider} consumable ingredient={ingredient} mood={orb.mood} orb={orb} orbit={{radius: orbRadius * 1.3}} position={position} remains={orb.remains} rolls striker={orbStriker} title={orb.title} type='dynamic' withheld={withheld}>
-    <mesh castShadow material={material}><sphereGeometry args={orbGeometry} /></mesh>
+    <mesh castShadow dispose={null} geometry={orbBall()} material={material} />
   </GrabbableProp>
 }

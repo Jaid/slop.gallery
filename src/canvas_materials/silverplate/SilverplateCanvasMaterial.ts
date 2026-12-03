@@ -1,13 +1,11 @@
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import {float, mix, mx_noise_float, vec3} from 'three/tsl'
-
-import {heightNormal} from '#src/lib/materials/filters.ts'
-
 import CanvasMaterial from '../base/CanvasMaterial.ts'
 import {fades} from '../lib/influence.ts'
+import paintSilverplate, {grainSize} from './paintSilverplate.ts'
 
 /** A daguerreotype’s pale grains scatter light while its bare silver reflects a dark field head-on and a bright one at a slant. */
 export default class SilverplateCanvasMaterial extends CanvasMaterial {
@@ -26,7 +24,7 @@ export default class SilverplateCanvasMaterial extends CanvasMaterial {
       },
       {
         base: 'distance',
-        description: `grain fades out at ${fades(0.003, this.scale)}`,
+        description: `grain fades out at ${fades(grainSize, this.scale)}`,
       },
       {
         base: 'light',
@@ -39,15 +37,11 @@ export default class SilverplateCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, {fine, luminance, position, view}: CanvasSurface) {
-    const deposit = luminance.sqrt().smoothstep(0.12, 0.87).toVar('silverDeposit')
-    const field = view.x.abs().smoothstep(0.18, 0.65).mul(this.reversal)
-    const grain = mx_noise_float(position.mul(510)).mul(fine(0.003)).mul(this.grain)
-    const silver = mix(vec3(0.016, 0.024, 0.033), vec3(1.08, 1.14, 1.2), field)
-    const scattered = vec3(0.63, 0.58, 0.49).mul(field.mul(-0.55).add(1)).mul(grain.mul(0.16).add(1))
-    material.colorNode = mix(silver, scattered, deposit)
-    material.normalNode = heightNormal(grain.mul(deposit).mul(0.00017))
-    material.roughnessNode = mix(float(0.61 - this.polish * 0.48), float(0.87), deposit)
-    material.metalnessNode = deposit.oneMinus().mul(this.polish * 0.33)
+  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
+    paintSilverplate(material, surface, {
+      grain: fields.of('grain'),
+      polish: fields.of('polish'),
+      reversal: fields.of('reversal'),
+    })
   }
 }

@@ -15,7 +15,7 @@ import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {studioEnvironment} from '#src/lib/materials/metal.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 
-import {mergeParts} from '../../../geometry.ts'
+import {dropTriangles, mergeParts} from '../../../geometry.ts'
 import {forgeTable, forgeTableCenter} from '../../forge.ts'
 import {rod, roundedBox} from '../../lodgeInterior/place.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
@@ -240,7 +240,7 @@ function woodwork() {
   ].map(part => part.applyMatrix4(opening))
   return mergeParts([...parts, ...shut])
 }
-/** The artist’s palette held in the open lid, see {@link palette}: an egg of a board with its finger bay and its thumb hole, its face looking out of the lid. */
+/** The artist’s palette held in the open lid, see {@link palette}: an egg of a board with its finger bay and its thumb hole, its face looking out of the lid and its back, on the lid’s panel, left out. */
 function paletteBoard() {
   const {bay: {end: [endX, endY], from, radius, to}} = palette
   const outline = new Shape
@@ -277,6 +277,8 @@ function paletteBoard() {
   })
   // The outline’s plane turns flat, its up toward −z, and the board lies under y = 0.
   slab.rotateX(-Math.PI / 2).translate(0, ease - palette.thickness, 0)
+  // Its back lies on the lid’s panel, where nothing gets to see it.
+  dropTriangles(slab, (a, b, c) => Math.max(a.y, b.y, c.y) < 1e-6 - palette.thickness)
   return mergeParts([bare(withWoodGrain(slab, (x, y, z) => [x + 21, z + y * 0.3], 0.83)).applyMatrix4(onPalette)])
 }
 /** One of the paint tubes, lying in the box along z with its cap toward the back: a white tube banded in the color of its paint, its crimped end flattened down to the floor. */

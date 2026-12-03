@@ -672,9 +672,8 @@ describe('moods', () => {
     const castOver = new Set(['fusion', ...orbs.flatMap(orb => orb.mood ?? [])])
     expect(Object.keys(moods).toSorted()).toEqual([...named, ...castOver].toSorted())
     expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['bastion'])
-    // The Corridor’s widens the view.
-    expect(moods.corridor.fov).toBeGreaterThan(0)
-    expect(slopGallery.room('corridor').mood).toBe('corridor')
+    // The Corridor shares the Lodge’s, which holds on through the doorway between them.
+    expect(slopGallery.room('corridor').mood).toBe('lodge')
   })
   test('N suppresses every mood and lets them back', () => {
     expect(moodSuppression.active).toBe(false)

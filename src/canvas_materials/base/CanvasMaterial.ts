@@ -1,4 +1,4 @@
-import type {Amount, CanvasSurface, ImageSize} from '../lib/canvasSurface.ts'
+import type {Amount, CanvasSize, CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {CanvasParameters, ShaderParameters} from '../lib/shaderParameters.ts'
 import type {Texture} from 'three/webgpu'
@@ -40,7 +40,7 @@ export default abstract class CanvasMaterial {
   abstract get influences(): ReadonlyArray<Influence>
 
   /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it, with the values the work sets for its shader parameters. */
-  createMaterial(map: Texture, size: ImageSize, parameters: CanvasParameters = {}) {
+  createMaterial(map: Texture, size: CanvasSize, parameters: CanvasParameters = {}) {
     const material = new MeshPhysicalNodeMaterial({
       toneMapped: false,
       envMap: frameStudio,
@@ -50,6 +50,8 @@ export default abstract class CanvasMaterial {
     const uniforms = new Map(Object.keys(this.shaderParameters).map(name => [name, uniform(parameters[name] ?? field(name))]))
     const fields: FieldAmounts<this> = {of: name => uniforms.get(name) ?? field(name)}
     const surface = canvasSurface(map, size, fields.of('scale'))
+    // The lit surface shows the image unless the finish paints a color of its own, rather than a white plane.
+    material.colorNode = surface.image
     this.paint(material, surface, fields)
     // Mixed in linear light after the shading, so the relief and the reflected light both go along.
     material.outputNode = vec4(mix(surface.image, output.rgb, this.strength * this.weight), output.a)
