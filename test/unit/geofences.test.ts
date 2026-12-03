@@ -14,6 +14,7 @@ import corridor, {corridorBayPaving, corridorEndZ, corridorLanding, corridorLand
 import {insidePolygon, polygonBounds} from '../../src/lib/gallery/floorPolygons.ts'
 import {groundFenceY} from '../../src/lib/gallery/floors.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
 import lodge, {lodgeEastWindow, lodgeWindow} from '../../src/lib/gallery/lodge.ts'
 import lowerGallery, {oculusPlatform} from '../../src/lib/gallery/lowerGallery.ts'
@@ -221,7 +222,7 @@ test('the gallery’s bastion-knight_alley fences the Bastion’s blind branch b
 /** The boxes of the gallery’s fence with the id as the plain data its dump gives, a tenth of a millimeter exact. */
 const dumped = (id: string) => slopGallery.dumpGeofences().find(fence => fence.id === id)!.boxes as Array<Record<string, number>>
 test('the gallery’s lobby-north, lobby-middle and lobby-south make up the Lobby’s fence, split in three along the south edge of its glazed floor over the Oculus and the north edge of its arches into the Vesper and the Banquet', () => {
-  // everything over the Lobby’s floor plan from the slab up
+  // everything over the Lobby’s floor plan from the slab up, and the balcony’s walks beside it from their soffit up
   const whole = {
     x: -lobby.width / 2,
     x2: lobby.width / 2,
@@ -229,6 +230,22 @@ test('the gallery’s lobby-north, lobby-middle and lobby-south make up the Lobb
     z2: lobby.southZ,
     floor: groundFenceY,
   }
+  const wings = (z: number, z2: number) => [
+    {
+      x: -lobbyBalcony.outerX,
+      x2: -lobby.width / 2,
+      z,
+      z2,
+      floor: lobbyBalcony.soffitY,
+    },
+    {
+      x: lobby.width / 2,
+      x2: lobbyBalcony.outerX,
+      z,
+      z2,
+      floor: lobbyBalcony.soffitY,
+    },
+  ]
   expect(slopGallery.room('lobby').fence).toBeInstanceOf(RelationalGeofence)
   expect(slopGallery.geofences.resolve('lobby')!.boxes).toEqual(['lobby-north', 'lobby-middle', 'lobby-south'].flatMap(part => slopGallery.geofences.get(part)!.boxes))
   const [{z2: glassZ}] = dumped('lobby-north')
@@ -239,22 +256,32 @@ test('the gallery’s lobby-north, lobby-middle and lobby-south make up the Lobb
   expect(dumped('lobby-north')).toEqual([{
     ...whole,
     z2: glassZ,
-  }])
+  }, ...wings(lobby.northZ, glassZ)])
   expect(dumped('lobby-middle')).toEqual([{
     ...whole,
     z: glassZ,
     z2: archZ,
-  }])
+  }, ...wings(glassZ, archZ)])
   expect(dumped('lobby-south')).toEqual([{
     ...whole,
     z: archZ,
-  }])
+  }, ...wings(archZ, lobby.southZ)])
   // The fountain stands in the middle part, the arches open from the south part, all the way across them on the planes of the walls they go through.
   expect(slopGallery.geofences.getMatches([lobbyFountainSpot[0], 0.9, lobbyFountainSpot[2]])).toEqual(['lobby', 'lobby-middle'])
   for (const [side, room] of [[-1, 'vesper'], [1, 'banquet']] as const) {
     for (let z = archZ + 0.01; z < archZ + lobby.sideDoorWidth; z += 0.1) {
       expect(slopGallery.geofences.getMatches([side * (lobby.width / 2 - 0.5), 0.9, z])).toEqual(['lobby', 'lobby-south'])
       expect(slopGallery.geofences.getMatches([side * lobby.width / 2, 0.9, z])).toEqual(['lobby', room, 'lobby-south'])
+    }
+  }
+  // Over the rooms beside it, the balcony’s walks out to their picture walls are the Lobby’s, which comes first, in the part beside them.
+  for (const x of [-lobbyBalcony.outerX + 0.01, lobbyBalcony.outerX - 0.01]) {
+    for (const [z, part] of [[lobby.northZ + 0.01, 'lobby-north'], [glassZ + 0.01, 'lobby-middle'], [lobby.southZ - 0.01, 'lobby-south']] as const) {
+      const matches = slopGallery.geofences.getMatches([x, lobbyBalcony.floorY + 0.9, z])
+      expect(matches[0]).toBe('lobby')
+      expect(matches).toContain(part)
+      expect(slopGallery.roomAt([x, lobbyBalcony.floorY + 0.9, z])?.id).toBe('lobby')
+      expect(slopGallery.geofences.getMatches([x, lobbyBalcony.soffitY - 0.1, z])).not.toContain('lobby')
     }
   }
   // from wall to wall and from the slab up without end, a part on either side of each line and both of them on it

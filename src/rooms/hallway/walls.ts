@@ -1,0 +1,45 @@
+import type {RoomWall} from '../base/Room.ts'
+
+import {antechamberStairs} from '#src/lib/gallery/antechamber.ts'
+import {hallwayDoor, hallwayEdges, hallwayFloors, hallwayOrigin, hallwayStairs} from '#src/lib/gallery/hallway.ts'
+import solarFlightWalls from '#src/lib/gallery/stairs/solarFlightWalls.ts'
+import {stairThickness} from '#src/lib/gallery/stairs/StairFlight.ts'
+
+import {localWalls} from '../lib/walls.ts'
+
+const [ox, floorY, oz] = hallwayOrigin
+const {east, eastInner, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
+const landingY = hallwayFloors.landing.floorY
+/** A wall along its local x from one corner to the next; the inside is on the right when walking it on the map. */
+const wall = (x: number, z: number, x2: number, z2: number, y = floorY, options?: Partial<RoomWall>): RoomWall => ({
+  center: [(x + x2) / 2 - ox, y - floorY, (z + z2) / 2 - oz],
+  rotation: Math.atan2(z - z2, x2 - x),
+  width: Math.hypot(x2 - x, z2 - z),
+  height: hallwayStairs.east.headroom - 0.3,
+  cornice: false,
+  ...options,
+})
+/** an arch at `x` in a wall along x from `from` to `to` */
+const door = (x: number, from: number, to: number) => ({
+  u: x - (from + to) / 2,
+  ...hallwayDoor,
+})
+
+export default {
+  // The lower passage behind the dome, open where both upper flights leave it and arched where the solar flight comes up.
+  landing_north: wall(westFlightEast, turn, landingEast, turn, landingY, {holes: {antechamber: door(antechamberStairs.start[0], westFlightEast, landingEast)}}),
+  landing_west: wall(west, south, west, turn, landingY),
+  back_north: wall(landingEast, turn, eastInner, turn, landingY),
+  back_east: wall(east, turn, east, south, landingY),
+  south: wall(east, south, west, south, landingY),
+  ...localWalls('hallway', hallwayOrigin, Object.values(hallwayStairs).flatMap(flight => solarFlightWalls(flight, stairThickness + flight.rise))),
+  // The east leg straight on from the head of its flight to the Lobby.
+  east: wall(east, north, east, head),
+  east_inner: wall(eastInner, head, eastInner, north),
+  north_east: wall(eastInner, north, east, north, floorY, {holes: {lobby: door(ox, eastInner, east)}}),
+  // The room over the solar hall, which the west flight comes up into at its south-west corner, with the west arch at the east end of its north wall.
+  west: wall(west, head, west, north),
+  north_west: wall(west, north, westInner, north, floorY, {holes: {lobby: door(-ox, west, westInner)}}),
+  west_inner: wall(westInner, north, westInner, head),
+  west_south: wall(westInner, head, westFlightEast, head),
+} satisfies Record<string, RoomWall>

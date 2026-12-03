@@ -7,18 +7,20 @@ import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Frustum, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3} from 'three/webgpu'
 
 import {wallFace, wallTop} from '../../src/lib/gallery/architecture.ts'
-import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {portals, visibleRooms} from '../../src/lib/gallery/roomVisibility.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
-import vesperCeiling, {vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY, vesperOpeningInset} from '../../src/lib/gallery/vesperCeiling.ts'
+import vesperCeiling, {vesperCeilingSpan, vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY, vesperOpeningInset} from '../../src/lib/gallery/vesperCeiling.ts'
 import VesperCeilingGeometry, {vesperCeilingCollision} from '../../src/lib/gallery/VesperCeilingGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import walls, {roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
 import {expectClosedAndOutward} from './fixtures/geometry.ts'
 
 const room = rooms.find(candidate => candidate.id === 'vesper')!
-const lobby = rooms.find(candidate => candidate.id === 'lobby')!
 const [faceX, faceZ] = room.size.map(size => size / 2 - wallFace)
+// The coves rise round the floor plan short of the setback along the east wall, whose middle lies west of the room’s, as do the lanterns and the bridge.
+const {size: span, offset} = vesperCeilingSpan(room.size)
+const spanFaceX = span[0] / 2 - wallFace
 const {half: [halfX, halfZ], centers} = vesperLanternLayout(room.size)
 const {rise} = vesperCeiling.lantern
 const geometry = new VesperCeilingGeometry(room.size)
@@ -73,6 +75,9 @@ describe('the Vesper’s coved ceiling', () => {
   test('opens into two equal lanterns of whole panes, each with a ridge along the room', () => {
     const {pane} = vesperCeiling.lantern
     expect(halfX).toBeCloseTo(faceX - vesperOpeningInset, 9)
+    // The coves keep to the west wall and back from the east wall, and the band still frames the openings along both.
+    expect(offset - spanFaceX).toBeCloseTo(-faceX, 9)
+    expect(spanFaceX - halfX - vesperCoveEnd).toBeGreaterThan(vesperCeiling.gilt.fillet * 2)
     expect(centers[0]).toBe(-centers[1])
     expect(centers[1] + halfZ).toBeCloseTo(faceZ - vesperOpeningInset, 9)
     expect(centers[1] - halfZ).toBeCloseTo(vesperCeiling.bridgeWidth / 2, 9)
@@ -82,19 +87,15 @@ describe('the Vesper’s coved ceiling', () => {
     expect(halfZ).toBeGreaterThan(halfX)
     expect(() => vesperLanternLayout([12, 10])).toThrow(RangeError)
   })
-  test('keeps the cove and its gilding clear of the Lobby vault’s shell, which overhangs the wall the two rooms share', () => {
-    // The Vesper’s east wall face, measured from the axis of the Lobby’s vault.
-    const distance = lobby.center[0] - (room.center[0] + faceX)
-    expect(distance).toBeCloseTo(lobbyVault.halfSpan + wallFace * 2, 9)
-    /** how far the shell reaches past the Vesper’s east wall face at the height */
-    const overhang = (y: number) => Math.sqrt(Math.max(0, lobbyVault.outerRadius ** 2 - (y - lobbyVault.springY) ** 2)) - distance
-    expect(overhang(lobbyVault.springY)).toBeGreaterThan(0.3)
-    for (let index = 0; index <= 100; index++) {
-      const {point: [inward, y]} = vesperCoveSection(index / 100 * Math.PI / 2)
-      expect(inward).toBeGreaterThan(overhang(y) + 0.05)
-    }
-    for (const {x, y} of vertices(geometry.gilt)) {
-      expect(faceX - x).toBeGreaterThan(overhang(y))
+  test('above the springing, keeps behind the back of the Lobby’s upper picture wall, which stands on the balcony’s walk over the east wall; under the walk a plaster strip closes the setback', () => {
+    const reach = Math.max(...parts().flatMap(part => vertices(part).filter(({y}) => y >= vesperCeiling.springY).map(({x}) => x)))
+    expect(room.center[0] + reach).toBeCloseTo(-(lobbyBalcony.outerX + wallFace), 5)
+    // Looking up beside the east wall, the strip, not the walk’s soffit or the sky beyond the shell.
+    const plaster = new Mesh(geometry.plaster, material)
+    for (const x of [faceX - 0.05, faceX - vesperCeiling.eastSetback / 2, faceX - vesperCeiling.eastSetback + 0.02]) {
+      const ray = new Raycaster(new Vector3(x, 1.6, 0), new Vector3(0, 1, 0))
+      const hit = ray.intersectObject(plaster).at(0)
+      expect(hit!.distance).toBeCloseTo(vesperCeiling.springY - 0.01 - 1.6, 5)
     }
   })
   test('stays inside the walls’ faces, above their cornice and below the ridge', () => {
@@ -111,18 +112,18 @@ describe('the Vesper’s coved ceiling', () => {
   })
   test('each lantern’s bronze stays inside its glass', () => {
     for (const {x, y, z} of vertices(geometry.bars)) {
-      expect(Math.abs(x)).toBeLessThanOrEqual(halfX + 1e-5)
+      expect(Math.abs(x - offset)).toBeLessThanOrEqual(halfX + 1e-5)
       const localZ = Math.abs(z) - centers[1]
       expect(Math.abs(localZ)).toBeLessThanOrEqual(halfZ + 1e-5)
       expect(y).toBeGreaterThanOrEqual(vesperLanternSillY - 1e-5)
-      expect(y).toBeLessThanOrEqual(roofY(x, localZ) + 1e-5)
+      expect(y).toBeLessThanOrEqual(roofY(x - offset, localZ) + 1e-5)
     }
   })
   test('the glass faces into the lantern, counting its panes in its UVs', () => {
     const position = geometry.glass.getAttribute('position')
     const normal = geometry.glass.getAttribute('normal')
     const uv = geometry.glass.getAttribute('uv')
-    const center = new Vector3(0, vesperLanternSillY, 0)
+    const center = new Vector3(offset, vesperLanternSillY, 0)
     for (let index = 0; index < position.count; index++) {
       const corner = vectorAt(position, index)
       center.z = centers[corner.z < 0 ? 0 : 1]
@@ -139,7 +140,7 @@ describe('the Vesper’s coved ceiling', () => {
     const up = new Vector3(0, 1, 0)
     for (const x of [-halfX + 0.13, 0.17, halfX - 0.21]) {
       for (let z = centers[0] - halfZ + 0.07; z < centers[1] + halfZ; z += 0.19) {
-        const ray = new Raycaster(new Vector3(x, 0, z), up)
+        const ray = new Raycaster(new Vector3(offset + x, 0, z), up)
         const pane = ray.intersectObject(glass).at(0)
         const soffit = ray.intersectObject(deck).at(0)
         if (Math.abs(z) < vesperCeiling.bridgeWidth / 2) {
@@ -177,14 +178,14 @@ describe('the Vesper’s coved ceiling', () => {
       }
       const up = new Vector3(0, 1, 0)
       for (const z of [...centers, 0]) {
-        const hit = probe(new Vector3(1.47, 0, z + 0.07), up, 12)
+        const hit = probe(new Vector3(offset + 1.47, 0, z + 0.07), up, 12)
         expect(hit!.object).toBe(z === 0 ? solids[0] : solids[2])
       }
       // Across the haunches just below the deck: some rays hit the web, others pass through both castings.
       let openings = 0
       let bronze = 0
       for (let x = -halfX + 0.11; x < halfX; x += 0.07) {
-        const hit = probe(new Vector3(x, vesperCoveTopY - 0.18, -2), new Vector3(0, 0, 1), 4)
+        const hit = probe(new Vector3(offset + x, vesperCoveTopY - 0.18, -2), new Vector3(0, 0, 1), 4)
         if (hit) {
           expect(hit.object).toBe(solids[1])
           bronze++
@@ -243,7 +244,8 @@ describe('the Vesper’s coved ceiling', () => {
     expect(indices.length).toBeGreaterThan(0)
     for (let index = 0; index < positions.length; index += 3) {
       expect(Math.abs(positions[index])).toBeLessThanOrEqual(faceX + 1e-5)
-      expect(positions[index + 1]).toBeGreaterThanOrEqual(vesperCeiling.springY - 1e-5)
+      // The strip along the east wall lies a centimeter under the springing.
+      expect(positions[index + 1]).toBeGreaterThanOrEqual(vesperCeiling.springY - 0.01 - 1e-5)
       expect(Math.abs(positions[index + 2])).toBeLessThanOrEqual(faceZ + 1e-5)
     }
   })
@@ -251,9 +253,9 @@ describe('the Vesper’s coved ceiling', () => {
     for (const sign of [-1, 1]) {
       const boxes = portals.filter(({rooms: pair, box}) => pair.includes('vesper') && pair.includes('lobby') && box.getCenter(new Vector3).y * sign > vesperCeiling.springY).map(({box}) => box)
       expect(boxes).toHaveLength(2)
-      expect(boxes.some(box => box.containsPoint(new Vector3(room.center[0], sign * vesperLanternEavesY, room.center[1])))).toBe(false)
+      expect(boxes.some(box => box.containsPoint(new Vector3(room.center[0] + offset, sign * vesperLanternEavesY, room.center[1])))).toBe(false)
       for (const z of centers) {
-        const target: Vec3 = [room.center[0] + halfX, sign * vesperLanternEavesY, room.center[1] + z]
+        const target: Vec3 = [room.center[0] + offset + halfX, sign * vesperLanternEavesY, room.center[1] + z]
         expect(boxes.some(box => box.containsPoint(new Vector3(...target)))).toBe(true)
         expect(visibleRooms('vesper', view([room.center[0], 1.6, target[2]], target)).has('lobby')).toBe(true)
       }

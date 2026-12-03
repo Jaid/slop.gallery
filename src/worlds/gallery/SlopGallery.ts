@@ -7,6 +7,7 @@ import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
+import {lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import showcasedKnots from '#src/lib/gallery/showcasedKnots.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
@@ -17,6 +18,7 @@ import Bastion from '#src/rooms/bastion/Bastion.ts'
 import Corridor from '#src/rooms/corridor/Corridor.ts'
 import Exhibition from '#src/rooms/exhibition/Exhibition.ts'
 import Forge from '#src/rooms/forge/Forge.ts'
+import Hallway from '#src/rooms/hallway/Hallway.ts'
 import Lobby from '#src/rooms/lobby/Lobby.ts'
 import Lodge from '#src/rooms/lodge/Lodge.ts'
 import Moonfall from '#src/rooms/moonfall/Moonfall.ts'
@@ -33,7 +35,7 @@ import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
 /** a room of the gallery */
-export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
+export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Hallway | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
 export type GalleryRoomId = GalleryRoom['id']
 
 /**
@@ -45,6 +47,7 @@ const placements: ReadonlyArray<RoomPlacement<GalleryRoom>> = [
   new Vesper,
   new Banquet,
   new Antechamber,
+  new Hallway,
   new Sienna,
   new Salon,
   new Forge,
@@ -136,9 +139,11 @@ export default class SlopGallery extends World<GalleryRoom> {
     return id === 'sky' ? sky : null
   }
 
-  /** How far a ray from the origin travels until it meets a wall, a little farther than the wall itself. */
+  /** How far a ray from the origin travels until it meets a wall or the Lobby balcony’s slab, a little farther than either. */
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
-    return hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) + 0.3 : Infinity
+    const deck = lobbyBalconyRayDistance(origin, direction)
+    const wall = hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) : Infinity
+    return Math.min(wall, deck === undefined ? Infinity : deck * Math.hypot(...direction)) + 0.3
   }
 }

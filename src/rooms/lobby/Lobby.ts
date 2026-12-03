@@ -4,7 +4,8 @@ import type {Vec3} from 'math'
 import {RelationalGeofence} from 'geofency'
 
 import lobby from '#src/lib/gallery/lobby.ts'
-import lobbyVault from '#src/lib/gallery/lobbyVault.ts'
+import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import lobbyVault, {shoulder} from '#src/lib/gallery/lobbyVault.ts'
 
 import Room from '../base/Room.ts'
 import floorBox from '../lib/floorBox.ts'
@@ -22,12 +23,16 @@ const size = [lobby.width, lobby.southZ - lobby.northZ] as const
 const opening = [lobby.opening.center[0], lobby.opening.center[1] - (lobby.northZ + lobby.southZ) / 2] as const
 
 export default class Lobby extends Room {
-  // Up to the crown of the vault.
-  override readonly air = floorBox(size, 0, lobbyVault.springY + lobbyVault.outerRadius)
+  override readonly air = [
+    // Up to the crown of the vault.
+    floorBox(size, 0, lobbyVault.springY + lobbyVault.outerRadius),
+    // The balcony’s walks where they push out over the rooms beside the Lobby, from the deck’s soffit up to the shoulders roofing them.
+    ...[-1, 1].map(side => floorBox([lobbyBalcony.outerX - lobby.width / 2, size[1]], lobbyBalcony.soffitY, shoulder.y - lobbyBalcony.soffitY, [side * (lobbyBalcony.outerX + lobby.width / 2) / 2, 0])),
+  ]
   override readonly description = 'Nothing here is quite as it seems.'
-  // Its three parts, see fences.ts, which take in everything over its floor plan from the slab up, the vault and the glazed floor over the Oculus included.
+  // Its three parts, see fences.ts, which take in everything over its floor plan from the slab up, the vault and the glazed floor over the Oculus included, and the balcony’s walks beyond it.
   override readonly fence = new RelationalGeofence(['lobby-north', 'lobby-middle', 'lobby-south'])
-  override readonly height = 5.8
+  override readonly height = shoulder.y
   override readonly id = 'lobby'
   override readonly size = size
   override readonly spawn = spawns['']

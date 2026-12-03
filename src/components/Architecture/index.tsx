@@ -52,6 +52,9 @@ export default function Architecture() {
     get oculus() {
       return shared.oculus
     },
+    get picturePlaster() {
+      return shared.picturePlaster
+    },
     get stone() {
       return textures.stone
     },

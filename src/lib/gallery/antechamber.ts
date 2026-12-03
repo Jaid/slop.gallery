@@ -1,11 +1,10 @@
 import type {FloorRectangle} from './floors.ts'
 import type {StairBlock} from './stairs/StairFlight.ts'
-import type {Vec3} from './types.ts'
 
-import {floorThickness} from './floors.ts'
+import {floorThickness, onFloorRectangle} from './floors.ts'
 import lobby from './lobby.ts'
 import lowerGallery from './lowerGallery.ts'
-import StairFlight, {stairHeadroom} from './stairs/StairFlight.ts'
+import StairFlight from './stairs/StairFlight.ts'
 
 export const antechamberSize = [8, 8] as const
 export const antechamberZ = lobby.southZ + antechamberSize[1] / 2
@@ -44,7 +43,7 @@ const [riseX, hallZ] = stairHalls.west.center
 const riseFootZ = hallZ + hallSide / 2
 const riseHeadZ = riseFootZ + riseCount * antechamberTread
 /**
- * The flight climbing south out of the solar hall, through the doorway in the middle of its south wall, to a landing halfway up to a floor above that doesn’t exist yet.
+ * The flight climbing south out of the solar hall, through the doorway in the middle of its south wall, to a landing halfway up to the Hallway’s upper floor.
  * Built, like every flight, down from its head to its foot.
  */
 export const antechamberStairs = new StairFlight('up', [riseX, riseCount * antechamberRiser, riseHeadZ], [riseX, 0, riseFootZ], antechamberArch.width, riseCount, 0, 0, 'antechamber')
@@ -62,38 +61,7 @@ export const antechamberStairBlocks: ReadonlyArray<StairBlock> = antechamberStai
 })
 /** how far the walls along the flight reach under its grade: down to the underside of the ground floor’s slab at its foot, and from there on still under every tread, each a riser lower than the grade at its back */
 export const antechamberStairWallDepth = floorThickness
-/** the square landing at the head of the flight, as wide as the flight, where it will turn on toward the floor above some day, into the upstairs hall; until then, its far wall is blank, and its walls wear that hall’s Clawds wallpaper already */
-export const antechamberLanding = {
-  center: [riseX, riseHeadZ + antechamberStairs.width / 2],
-  size: [antechamberStairs.width, antechamberStairs.width],
-  floorY: riseCount * antechamberRiser,
-  height: stairHeadroom,
-} as const satisfies FloorRectangle & {
-  floorY: number
-  height: number
-}
-/** how thick the landing’s slab and ceiling are: its slab as deep as the flight’s blocks, its ceiling as the flight’s roof, centered on the top of the walls like it */
-export const antechamberLandingSlab = {
-  floor: 0.6,
-  ceiling: 0.18,
-} as const
-
-const inside = ({center, size}: FloorRectangle, x: number, z: number) => Math.abs(x - center[0]) <= size[0] / 2 + 1e-6 && Math.abs(z - center[1]) <= size[1] / 2 + 1e-6
-
 /** The floor height under the point in one of the halls, which lie outside the dome’s floor plan, or undefined elsewhere. */
 export function stairHallFloor(x: number, z: number) {
-  return Object.values(stairHalls).some(hall => inside(hall, x, z)) ? 0 : undefined
-}
-
-/** The floor height under the point on the solar hall’s flight or its landing, or undefined elsewhere. */
-export function antechamberStairFloor(x: number, z: number) {
-  return inside(antechamberLanding, x, z) ? antechamberLanding.floorY : antechamberStairs.floorAt(x, z)
-}
-
-/** Whether the position lies on the solar hall’s flight or its landing, from a meter under the floor up to its ceiling. */
-export function insideAntechamberStairs([x, y, z]: Vec3) {
-  if (inside(antechamberLanding, x, z)) {
-    return y >= antechamberLanding.floorY - 1 && y <= antechamberLanding.floorY + antechamberLanding.height
-  }
-  return antechamberStairs.contains([x, y, z])
+  return Object.values(stairHalls).some(hall => onFloorRectangle(hall, x, z)) ? 0 : undefined
 }

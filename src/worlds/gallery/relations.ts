@@ -3,6 +3,8 @@ import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 /** an opening between two rooms: the holes of the walls it passes through, by global wall id and the hole’s name within its wall */
 export type Opening = {
   holes: ReadonlyArray<readonly [string, string]>
+  /** a mirror plane below a raised threshold, where its reflection needs a separate portal rather than extending the opening through the floor below */
+  mirrorY?: number
   rooms: readonly [RoomId, RoomId]
 }
 
@@ -20,6 +22,16 @@ export const openings: ReadonlyArray<Opening> = [
     rooms: ['lobby', 'antechamber'],
     holes: [['lobby-south', 'antechamber']],
   },
+  {
+    rooms: ['antechamber', 'hallway'],
+    holes: [['hallway-landing_north', 'antechamber']],
+  },
+  // The two arches between the Hallway’s legs and the ends of the Lobby balcony’s south walk.
+  ...(['east', 'west'] as const).map((side): Opening => ({
+    rooms: ['hallway', 'lobby'],
+    holes: [[`hallway-north_${side}`, 'lobby'], ['lobby-upper_south', `hallway_${side}`]],
+    mirrorY: 0,
+  })),
   {
     rooms: ['vesper', 'sienna'],
     holes: [['vesper-south', 'sienna']],

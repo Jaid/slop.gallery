@@ -35,9 +35,11 @@ type OtherFenceId<Room extends RoomId, Fences> = `${Room}-${keyof Fences & strin
 const activations = {
   // Moonfall’s stairway stays out of sight: a line through the doorway into the Antechamber and the arch into its lunar hall runs too far askew to pass the doorway onto the stairs.
   lobby: {
-    rooms: ['vesper', 'banquet', 'antechamber', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
+    rooms: ['vesper', 'banquet', 'antechamber', 'hallway', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
     reflectionGroup: 'ground',
     visibleLamps: {
+      // Up through both arches into the east leg and the room over the solar hall, and down the flights beyond them to the lower passage.
+      hallway: ['east', 'elbow', 'west', 'landing'],
       // The lamps of the Antechamber’s halls light their walls, seen through the arches off its dome.
       antechamber: ['west', 'east'],
       banquet: [
@@ -59,7 +61,7 @@ const activations = {
     },
   },
   vesper: {
-    rooms: ['lobby', 'bastion', 'sienna', 'banquet', 'antechamber', 'salon', 'forge', 'corridor', 'oculus'],
+    rooms: ['lobby', 'bastion', 'sienna', 'banquet', 'antechamber', 'hallway', 'salon', 'forge', 'corridor', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
       // Across the Lobby, the lunar hall shows through the Antechamber’s doorway.
@@ -90,7 +92,7 @@ const activations = {
     },
   },
   antechamber: {
-    rooms: ['lobby', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus'],
+    rooms: ['lobby', 'hallway', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
       lobby: [
@@ -104,6 +106,16 @@ const activations = {
         'led_south',
       ],
       moonfall: 'stairs',
+      hallway: 'landing',
+    },
+  },
+  hallway: {
+    // At the two high arches the Lobby opens up below the rail; at the low arch the solar stair leads back to its hall.
+    rooms: ['lobby', 'antechamber', 'forge', 'salon', 'vesper', 'banquet', 'oculus'],
+    reflectionGroup: 'ground',
+    visibleLamps: {
+      lobby: ['chandelier_north', 'chandelier_middle', 'chandelier_south'],
+      antechamber: 'west',
     },
   },
   sienna: {
@@ -134,7 +146,7 @@ const activations = {
   },
   forge: {
     // through its window, across the Lobby and through the Salon’s window, as the Salon sees across it the other way
-    rooms: ['bastion', 'lobby', 'salon', 'vesper', 'banquet', 'antechamber', 'oculus', 'sienna', 'exhibition'],
+    rooms: ['bastion', 'lobby', 'salon', 'vesper', 'banquet', 'antechamber', 'hallway', 'oculus', 'sienna', 'exhibition'],
     reflectionGroup: 'ground',
   },
   moonfall: {
@@ -165,7 +177,7 @@ const activations = {
     reflectionGroup: 'lodge',
   },
   oculus: {
-    rooms: ['lobby', 'exhibition', 'bastion', 'salon', 'forge', 'moonfall', 'banquet'],
+    rooms: ['lobby', 'exhibition', 'bastion', 'salon', 'forge', 'moonfall', 'banquet', 'hallway'],
     visibleLamps: {
       moonfall: [
         'planet_glow',
