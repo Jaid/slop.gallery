@@ -10,15 +10,6 @@ export type ShownGrade = {
   grade: MoodGrade
 }
 
-/** how many gradient maps a frame takes on at once, one over the other */
-const depth = 4
-const layers = Array.from({length: depth}, () => ({
-  /** how much of the frame the gradient map replaces: the mood’s strength times how far it has come */
-  amount: uniform(0),
-  shadow: uniform(new Vector3),
-  midtone: uniform(new Vector3),
-  highlight: uniform(new Vector3),
-}))
 const color = new Color
 const rgb = {
   r: 0,
@@ -30,6 +21,38 @@ const paint = (target: {value: Vector3}, hex: number) => {
   target.value.set(rgb.r, rgb.g, rgb.b)
 }
 
+/** One display-space gradient map, independent of the live stack so an artwork can draw exactly the same grade without changing the world. */
+export class MoodGradeLayer {
+  private readonly amount = uniform(0)
+  private readonly highlight = uniform(new Vector3)
+  private readonly midtone = uniform(new Vector3)
+  private readonly shadow = uniform(new Vector3)
+
+  constructor(grade?: MoodGrade) {
+    this.set(grade)
+  }
+
+  draw(frame: Node<'vec3'>): Node<'vec3'> {
+    const tone = luminance(frame).saturate()
+    const lower = mix(this.shadow, this.midtone, tone.mul(2).saturate())
+    const mapped = mix(lower, this.highlight, tone.mul(2).sub(1).saturate())
+    return mix(frame, mapped, this.amount)
+  }
+
+  set(grade?: MoodGrade, amount = 1) {
+    this.amount.value = grade ? grade.strength * amount : 0
+    if (grade) {
+      paint(this.shadow, grade.shadow)
+      paint(this.midtone, grade.midtone)
+      paint(this.highlight, grade.highlight)
+    }
+  }
+}
+
+/** how many gradient maps a frame takes on at once, one over the other */
+const depth = 4
+const layers = Array.from({length: depth}, () => new MoodGradeLayer)
+
 /**
  * Shows `grades` in every frame that {@link gradeMood} passes, each over the ones before it, or nothing without any.
  * Beyond the four a frame takes on, the faintest are left out.
@@ -38,13 +61,7 @@ export function paintMoodGrades(grades: ReadonlyArray<ShownGrade>) {
   const shown = grades.length > depth ? grades.filter(entry => grades.filter(other => other.amount * other.grade.strength > entry.amount * entry.grade.strength).length < depth).slice(0, depth) : grades
   for (const [index, layer] of layers.entries()) {
     const entry = shown.at(index)
-    layer.amount.value = entry ? entry.grade.strength * entry.amount : 0
-    if (!entry) {
-      continue
-    }
-    paint(layer.shadow, entry.grade.shadow)
-    paint(layer.midtone, entry.grade.midtone)
-    paint(layer.highlight, entry.grade.highlight)
+    layer.set(entry?.grade, entry?.amount)
   }
 }
 
@@ -53,12 +70,6 @@ export function paintMoodGrades(grades: ReadonlyArray<ShownGrade>) {
  * A gradient map is display-referred: before tone mapping, every lamp and highlight would sit far past its highlight color. It is an artistic grade on top of the tone mapping, which only brings the HDR frame into the screen’s range and stays as it is.
  */
 export function gradeMood(frame: Node<'vec4'>): Node<'vec4'> {
-  let graded = frame.rgb
-  for (const {amount, shadow, midtone, highlight} of layers) {
-    const tone = luminance(graded).saturate()
-    const lower = mix(shadow, midtone, tone.mul(2).saturate())
-    const mapped = mix(lower, highlight, tone.mul(2).sub(1).saturate())
-    graded = mix(graded, mapped, amount)
-  }
+  const graded = layers.reduce<Node<'vec3'>>((under, layer) => layer.draw(under), frame.rgb)
   return vec4(graded, frame.a)
 }

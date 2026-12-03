@@ -28,7 +28,7 @@ A screen can do more than fade with its mood: `MoodMixer` tells it every frame h
 | `stay` | Seconds since the mood arrived in full, 0 until then, counted by the shaders’ `time`: whatever played out along `arrival` goes on along it without a seam for as long as the mood holds, like the strokes drying and being painted again. |
 | `presence` | 1 until the mood leaves, then falling linearly to 0, for a way of going of its own, like the strokes drying away into bristle streaks. |
 
-A mood asked back before it is gone picks up where it was instead of playing out anew. Under `?fade=false`, a screen shows nothing or the state it is in as its mood has just arrived, from which it goes on. Whatever a screen moves follows `stay` or TSL’s `time`, both of which stand still with the frozen world and under `?frozen_time`, so captures of the same view match.
+A mood asked back before it is gone picks up where it was instead of playing out anew. Under `?fade=false`, a screen shows nothing or the state it is in as its mood has just arrived, from which it goes on. Whatever a screen moves follows the `stay` or `time` of the `ScreenMoment` passed to `draw`. In the world, both stand still with the frozen world and under `?frozen_time`, so captures of the same view match.
 
 To add a screen to a mood, subclass `MoodScreen` in the mood’s folder, build the frame’s color with the screen drawn over it in `draw`, and give the mood an instance as its `screen`; `moodScreens` in `index.ts` picks it up. To look at one without a held orb, `?mood=<id>` casts its mood for the whole session; `?mood=impasto&fade=false&frozen_time=0` shows the Impasto Orb’s vignette as it stands when its mood has arrived, every stroke laid and wet. The `cast_mood` WebMCP tool casts a mood or none at any time, which is how film recipes show one coming and going:
 
@@ -40,6 +40,12 @@ To add a screen to a mood, subclass `MoodScreen` in the mood’s folder, build t
   {"time": 23, "yaw": -150}
 ]
 ```
+
+## Moods on artworks
+
+Without AI, a prompt orb bakes its own mood into the fusion’s image: the same display-space gradient map as the world, at its configured strength, then the same screen shader over it. Blizzard adds both; Dread has only its grade and Impasto only its screen. The frame, canvas finish, room lighting and portal glow are not part of the image. A recipe with several images makes its collage first, then draws each contributed mood in ingredient order and encodes the result once. To save it, use `?download=all`; single-image mood results keep the `tint` category in download names and webhooks.
+
+A mood may set `peakTime` in milliseconds to pick its still. The screen has fully arrived (`arrival`, `presence` and `strength` are 1); both `stay` and `time` sample that instant in seconds, defaulting to zero. This catches Impasto with the first strokes still wet, and Blizzard sets `peakTime: 2618` to catch the ice front at full reach. Read the moment passed to `draw` rather than importing a clock: baking never starts the mood, waits for a fade or changes the live shader time.
 
 ## Atelier
 

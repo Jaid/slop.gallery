@@ -17,7 +17,7 @@ export default abstract class PromptOrb extends Orb {
   abstract readonly adjectives: ReadonlyArray<ReadonlyArray<string> | string>
   /** what the image model is asked to do to the image, leading into the adjectives */
   abstract readonly change: string
-  /** the orb’s glow, which tints the portal of the fusion and, made locally without AI, the image in place of its prompt */
+  /** the orb’s glow, which tints the portal, not the artwork */
   abstract readonly color: number
   /** the word that joins the last of the adjectives a prompt names to the others: `or` leaves the image model free to pick among them, `and` asks for all of them */
   readonly conjunction: string = 'or'
@@ -29,7 +29,7 @@ export default abstract class PromptOrb extends Orb {
   /** the clear glass the orb leaves once a success emptied it */
   override readonly remains = transparentOrb
 
-  /** The orb contributes its prompt as an instruction, its frame and its effect, if it has them, and shows in the portal by its glow and its photograph. */
+  /** The orb contributes its prompt as an instruction (its mood instead when made locally), its frame and its effect, if it has them, and shows in the portal by its glow and its photograph. */
   override ingredient(seed: number): ItemIngredient {
     const orb = super.ingredient(seed)
     return {
@@ -38,6 +38,7 @@ export default abstract class PromptOrb extends Orb {
         {
           kind: 'instruction',
           instruction: this.prompt(seed),
+          mood: this.mood,
         },
         ...orb.contributions,
       ],

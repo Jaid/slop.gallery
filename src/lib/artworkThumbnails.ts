@@ -1,4 +1,4 @@
-import {loadBlob} from './gallery/actions.ts'
+import {loadBlob} from './gallery/artworkImage.ts'
 import {peekArtworkImage} from './useArtworkTexture.ts'
 
 /** what makes the small image of an artwork */

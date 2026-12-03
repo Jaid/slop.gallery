@@ -37,7 +37,7 @@ export function drawMoodScreens(frame: Node<'vec4'>, screens: ReadonlyArray<Mood
     Loop(height, ({i}) => {
       for (const screen of screens) {
         If(screen.layer.equal(i), () => {
-          drawn.assign(screen.draw(drawn))
+          drawn.assign(screen.draw(drawn, screen))
         })
       }
     })

@@ -4,7 +4,7 @@ import type {Portrait} from './types.ts'
 import {modelImageType} from '../ai/modelImage.ts'
 import downloadBlob from '../downloadBlob.ts'
 import reencodeImage from '../reencodeImage.ts'
-import {loadBlob} from './actions.ts'
+import {loadBlob} from './artworkImage.ts'
 
 /** the formats a work’s image leaves the gallery in */
 export type PortraitImageFormat = 'png' | 'webp'

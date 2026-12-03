@@ -1,7 +1,8 @@
 import type {SnowflakeDesign} from '#src/lib/materials/snowflake.ts'
+import type {ScreenMoment} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
-import {atan, float, If, Loop, max, min, mix, mx_cell_noise_vec3, mx_noise_float, screenSize, screenUV, select, smoothstep, time, vec2, vec3} from 'three/tsl'
+import {atan, float, If, Loop, max, min, mix, mx_cell_noise_vec3, mx_noise_float, screenSize, screenUV, select, smoothstep, vec2, vec3} from 'three/tsl'
 import {Color, SRGBColorSpace} from 'three/webgpu'
 
 import {frostColors} from '#src/lib/materials/frostColors.ts'
@@ -195,7 +196,7 @@ function rimeCrystals(point: Vec2, pixel: Float, front: Float, from: number, sal
  * While it holds, the frost’s front breathes in and out a little; as it leaves, the frost melts back into the corners and the snow dies down. The middle of the view stays clear of frost: nothing of it is worked out farther in than it reaches.
  */
 export default class Hoarfrost extends MoodScreen {
-  draw(frame: Node<'vec3'>): Node<'vec3'> {
+  draw(frame: Node<'vec3'>, {arrival, presence, stay, strength, time}: ScreenMoment): Node<'vec3'> {
     const short = min(screenSize.x, screenSize.y)
     const aspect = screenSize.div(short)
     // where the pixel is, in short screen sides, from the middle of the view
@@ -207,7 +208,7 @@ export default class Hoarfrost extends MoodScreen {
     const fromEdge = min(fromEdges.x, fromEdges.y)
     const result = frame.toVar('frostResult')
     // How far it has grown: in along with the mood, back out as it leaves, breathing a little while it holds.
-    const growth = this.arrival.smoothstep(0, 1).mul(this.presence).mul(this.stay.mul(0.6).sin().mul(0.03).add(1)).toVar('frostGrowth')
+    const growth = arrival.smoothstep(0, 1).mul(presence).mul(stay.mul(0.6).sin().mul(0.03).add(1)).toVar('frostGrowth')
     // how deep into the frost the pixel lies: the round patch out of the nearest corner or the band along the nearest edge, whichever reaches it farther
     const depth = max(growth.mul(frostReach.corner).sub(fromCorner).div(frostReach.corner), growth.mul(frostReach.edge).sub(fromEdge).div(frostReach.edge)).toVar('frostDepth')
     If(depth.greaterThan(-ragged).and(growth.greaterThan(0)), () => {
@@ -242,7 +243,7 @@ export default class Hoarfrost extends MoodScreen {
       result.assign(mix(washed, crystal, cover.mul(0.85)).add(glintColor.mul(glint)))
     })
     // Snow blowing across the view in gusts, sparser toward the middle, where the player looks.
-    const sparse = smoothstep(0.1, 0.7, at.length()).mul(0.5).add(0.5).mul(this.strength)
+    const sparse = smoothstep(0.1, 0.7, at.length()).mul(0.5).add(0.5).mul(strength)
     const gust = mx_noise_float(vec3(at.mul(1.6).sub(vec2(time.mul(0.45), time.mul(0.26))), time.mul(0.1))).mul(0.5).add(0.5).smoothstep(0.2, 0.8).mul(0.75).add(0.25)
     const snow = float(0).toVar('frostSnow')
     for (const [index, {cells, wind, light, share, size, smear}] of snowLayers.entries()) {

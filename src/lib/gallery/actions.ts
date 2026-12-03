@@ -232,17 +232,6 @@ export function viewPortrait(id: string) {
   galleryEvents.dispatchEvent(new CustomEvent('view', {detail: id}))
 }
 
-export async function loadBlob(source: Blob | string) {
-  if (source instanceof Blob) {
-    return source
-  }
-  const response = await fetch(source)
-  if (!response.ok) {
-    throw new Error('The artwork could not be loaded.')
-  }
-  return response.blob()
-}
-
 /** The frame the work with the id `work` wears arriving at `position`, which `from` looks at, in the game of `seed`: its roll of the frames of the room it arrives in or, where that lies outside of every room, like beyond a wall, of the room it was made from. */
 export function arrivalFrame(position: Vec3, from: Vec3, work: string, seed = environmentSeed) {
   return world.frameAt(world.roomAt(position) ? position : from, seed, work)

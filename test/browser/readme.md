@@ -183,3 +183,11 @@ BROWSER=/path/to/chromium bun run test:live:mood-vignette
 This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
+## Moods on artworks
+
+```sh
+bun test/browser/run.ts moodArtwork.ts --standalone
+```
+
+Bakes a local fusion for each prompt orb’s mood and a collage followed by two moods. Compares the decoded WebPs to the live display-space grade and screen over the same image at the mood’s peak time, including transparency and orientation. The live frame must not change during the bake. Run standalone so the reference renderer has its own live mood uniforms.

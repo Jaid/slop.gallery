@@ -1,3 +1,4 @@
+import type {ScreenMoment} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -29,7 +30,7 @@ export default class TideLines extends MoodScreen {
     super()
   }
 
-  draw(frame: Node<'vec3'>): Node<'vec3'> {
+  draw(frame: Node<'vec3'>, {arrival, presence, stay}: ScreenMoment): Node<'vec3'> {
     const short = min(screenSize.x, screenSize.y)
     const p = min(screenUV, screenUV.oneMinus()).mul(screenSize).div(short).toVar()
     const margin = p.x.min(p.y)
@@ -38,7 +39,7 @@ export default class TideLines extends MoodScreen {
     If(margin.lessThan(0.24).and(p.x.max(p.y).lessThan(0.55)), () => {
       const corner = screenUV.x.step(0.5).add(screenUV.y.step(0.5).mul(2))
       const pixel = float(1).div(short)
-      const clock = this.arrival.mul(this.arrivalTime).add(this.stay)
+      const clock = arrival.mul(this.arrivalTime).add(stay)
       const painted = frame.toVar()
       const paper = mx_noise_float(p.mul(380).add(corner)).toVar()
       const fibers = mx_noise_float(p.mul(105).add(corner.mul(3))).toVar()
@@ -65,7 +66,7 @@ export default class TideLines extends MoodScreen {
         const stain = mix(pigment, pigment.mul(0.56), rim).add(paper.mul(0.052)).add(fibers.mul(0.04))
         painted.assign(mix(painted, stain, edge.mul(rim.mul(0.37).add(0.43).add(bank.mul(0.4)).sub(bloom.mul(0.25)))))
       })
-      result.assign(mix(frame, painted, smoothstep(0.19, 0.24, margin).oneMinus().mul(this.presence)))
+      result.assign(mix(frame, painted, smoothstep(0.19, 0.24, margin).oneMinus().mul(presence)))
     })
     return result
   }

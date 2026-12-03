@@ -1,15 +1,16 @@
+import type {SizedImage} from './artworkImage.ts'
 import type {Placement, Portrait, Vec3} from './types.ts'
 
 import {shiftVoices} from 'procedural-audio'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
-import {cssHex} from '#src/lib/color.ts'
 import world from '#src/worlds/current.ts'
 
 import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
 import {defaultPortraitArea} from '../placement/portraitSlots.ts'
 import worldClock from '../worldClock.ts'
-import {arrivalFrame, bodyPose, cameraPose, loadBlob, newPortrait, notify, playSound, wallRebound} from './actions.ts'
+import {arrivalFrame, bodyPose, cameraPose, newPortrait, notify, playSound, wallRebound} from './actions.ts'
+import {canvasImage} from './artworkImage.ts'
 import decodeImport from './decodeImport.ts'
 import {holdPoint, requestHanging} from './hanging/hangings.ts'
 import {hangingAnimation} from './hanging/index.ts'
@@ -24,13 +25,6 @@ const arrivalSpacing = 0.12
 const feetClearance = 0.3
 /** how fast a work flipping off its wall turns its top toward the room at most, in radians per second; a tall one turns slower, so its bottom edge swinging back still leaves the wall at a fifth of the speed it flies out at */
 const flipSpin = 4
-
-/** an image with its size in pixels */
-export type SizedImage = {
-  height: number
-  image: Blob
-  width: number
-}
 
 /** The frame of an image in meters: its own aspect at an area of `area` cm². */
 export function imageSize(width: number, height: number, area = defaultPortraitArea) {
@@ -117,84 +111,6 @@ export async function encodeGeneratedImage(source: Blob) {
   }
 }
 
-/** The local stand-in for a fusion of several images: a cut-paper collage in the shape of the first, which every further one covers from a wavy cut on, each cut further right, the cuts gilded. */
-export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
-  if (!sources.length) {
-    throw new Error('A collage needs at least one image.')
-  }
-  const bitmaps: Array<ImageBitmap> = []
-  try {
-    for (const source of sources) {
-      bitmaps.push(await createImageBitmap(await loadBlob(source)))
-    }
-    const [base, ...others] = bitmaps
-    const scale = Math.min(1, 2048 / Math.max(base.width, base.height))
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(base.width * scale)), Math.max(1, Math.round(base.height * scale)))
-    const context = canvas.getContext('2d')!
-    context.drawImage(base, 0, 0, canvas.width, canvas.height)
-    const {width: w, height: h} = canvas
-    // Cut k of n images runs around k/n of the width, swinging out less the more images share it.
-    const cut = (index: number) => {
-      const middle = (index + 1) / bitmaps.length
-      const swing = 0.9 / bitmaps.length
-      const slant = 0.04 / bitmaps.length
-      context.moveTo(w * (middle - slant), 0)
-      context.bezierCurveTo(w * (middle + swing), h * 0.3, w * (middle - swing), h * 0.7, w * (middle + slant), h)
-    }
-    for (const [index, image] of others.entries()) {
-      context.save()
-      context.beginPath()
-      cut(index)
-      context.lineTo(w, h)
-      context.lineTo(w, 0)
-      context.closePath()
-      context.clip()
-      const fit = Math.max(w / image.width, h / image.height)
-      context.drawImage(image, (w - image.width * fit) / 2, (h - image.height * fit) / 2, image.width * fit, image.height * fit)
-      context.restore()
-    }
-    context.strokeStyle = '#d6b779'
-    context.lineWidth = Math.max(2, w * 0.003)
-    for (const index of others.keys()) {
-      context.beginPath()
-      cut(index)
-      context.stroke()
-    }
-    return await canvasImage(canvas)
-  } finally {
-    for (const bitmap of bitmaps) {
-      bitmap.close()
-    }
-  }
-}
-
-/** The local stand-in for the instructions an ingredient contributes, like an orb’s prompt: the image washed in the ingredient’s glow and darkened toward its edges by it. */
-export async function tintImage(source: Blob | string, tint: number) {
-  const color = cssHex(tint)
-  const bitmap = await createImageBitmap(await loadBlob(source))
-  try {
-    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height))
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
-    const context = canvas.getContext('2d')!
-    const {width: w, height: h} = canvas
-    context.drawImage(bitmap, 0, 0, w, h)
-    context.globalCompositeOperation = 'color'
-    context.globalAlpha = 0.5
-    context.fillStyle = color
-    context.fillRect(0, 0, w, h)
-    context.globalCompositeOperation = 'multiply'
-    context.globalAlpha = 1
-    const vignette = context.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2)
-    vignette.addColorStop(0, 'white')
-    vignette.addColorStop(1, color)
-    context.fillStyle = vignette
-    context.fillRect(0, 0, w, h)
-    return await canvasImage(canvas)
-  } finally {
-    bitmap.close()
-  }
-}
-
 /** Where a work `height` meters tall lands that hangs nowhere: standing on the floor right in front of the feet of the player, whose `body` is a capsule, facing them, the `index`th of the same import further out than those before, but never through the wall they face, from where it topples over. */
 export function atFeet(pose: {
   direction: Vec3
@@ -220,17 +136,6 @@ export function atFeet(pose: {
 function importPlacard() {
   return world.placement.placardOf({})
 }
-async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
-  return {
-    image: await canvas.convertToBlob({
-      type: 'image/webp',
-      quality: 0.94,
-    }),
-    width: canvas.width,
-    height: canvas.height,
-  }
-}
-
 export default class ImageImporter {
   /** how many works have arrived so far, which tunes each one’s sound */
   private arrivals = 0

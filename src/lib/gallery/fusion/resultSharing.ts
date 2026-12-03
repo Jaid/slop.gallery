@@ -3,7 +3,7 @@ import readPermalink from 'read-permalink'
 
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 
-/** how a fusion’s result was made: by an image model, locally without AI as a collage of several images or as a single image tinted in the glows standing in for instructions, or not at all, as nothing was contributed to change the hung portrait, like by a Transparent Orb */
+/** how a fusion’s result was made: by an image model, locally without AI as a collage of several images or as a single image with mood overlays (`tint` in webhook forms and file names), or not at all, as nothing was contributed to change the hung portrait, like by a Transparent Orb */
 export type FusionMaking = 'ai' | 'collage' | 'tint' | 'unchanged'
 /** which results of fusions a flag like `?download` shares: none, the new images (`true`) or `all` of them */
 export type FusionResults = 'all' | boolean
@@ -45,7 +45,7 @@ const sharingSchema = optis({
 })
 const readSharing = (input: URL | string = typeof location === 'undefined' ? '' : location.href) => readPermalink(input, {schema: sharingSchema})
 
-/** Read the `?download` flag that saves the result of every fusion that succeeds as a WebP download: a bare `?download` or `?download=true` saves the new images, made by an image model or as a local collage, and `?download=all` also the tints that stand in for an image model’s instructions without AI and the hung portraits that came back unchanged. */
+/** Read the `?download` flag that saves the result of every fusion that succeeds as a WebP download: a bare `?download` or `?download=true` saves the new images, made by an image model or as a local collage, and `?download=all` also the mood overlays that stand in for an image model’s instructions without AI and the hung portraits that came back unchanged. */
 export function readDownload(input?: URL | string): FusionResults {
   return readSharing(input).download
 }

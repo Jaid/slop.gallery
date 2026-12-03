@@ -43,6 +43,8 @@ export default abstract class Mood {
   abstract readonly id: string
   /** point and spot lights: the rooms’ lamps */
   readonly lamps?: MoodLight
+  /** Shader time in milliseconds for a still of this mood on an artwork, sampled at full strength. Defaults to 0, the moment the mood has fully arrived. Does not affect live playback. */
+  readonly peakTime?: number
   /** the screen shader drawn over the finished frame while the mood shows, one instance of its own, which the render pipeline builds in up front; see `MoodScreen` */
   readonly screen?: MoodScreen
   abstract readonly title: string

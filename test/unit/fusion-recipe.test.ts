@@ -59,6 +59,7 @@ describe('fusion recipe', () => {
     expect(clear.unchanged).toBe(true)
     expect(clear.looks).toEqual([image])
     expect(clear.glow).toBeUndefined()
+    expect(clear.localMoods).toEqual([])
     expect(clear.frame).toBeUndefined()
     // Neither a frame nor how an ingredient shows in the portal gives a model anything to do.
     const framed = new FusionRecipe([
@@ -142,7 +143,7 @@ describe('fusion recipe', () => {
     expect(images).toEqual([png, png])
     expect(text).toBe(`${fusionInstruction}\n\nMake it blue.`)
   })
-  test('takes the first glow and the first contributed frame, and tints by hand only by glows standing in for instructions', () => {
+  test('takes the first portal glow and frame independently of the moods contributed for local rendering', () => {
     const ingredients: Array<FusionIngredient> = [
       hung,
       {
@@ -156,12 +157,17 @@ describe('fusion recipe', () => {
         }, {
           kind: 'instruction',
           instruction: 'Make it black.',
+          mood: 'horror',
         }),
         glow: hsl.integer(0, 0, 0),
       },
       item('frame', {
         kind: 'frame',
         frame: 'coffer',
+      }, {
+        kind: 'instruction',
+        instruction: 'Ice it over.',
+        mood: 'frost',
       }),
     ]
     const recipe = new FusionRecipe(ingredients)
@@ -169,7 +175,18 @@ describe('fusion recipe', () => {
     const black = new FusionRecipe([hung, ingredients[2]])
     expect(black.glow).toBe(0)
     expect(recipe.frame).toBe('tramp')
-    expect(recipe.tints.map(tint => tint.title)).toEqual(['Test Orb'])
+    expect(recipe.localMoods).toEqual(['horror', 'frost'])
+  })
+  test('a portal glow alone cannot stand in for an instruction without AI', async () => {
+    const recipe = new FusionRecipe([hung, {
+      ...item('glowing', {
+        kind: 'instruction',
+        instruction: 'Make it glow.',
+      }),
+      glow: 0xFF_FF_FF,
+    }])
+    expect(recipe.localMoods).toEqual([])
+    await expect(recipe.local()).rejects.toThrow('Nothing in this fusion can be made without AI.')
   })
   test('takes the first contributed canvas material, which gives an image model nothing to do', () => {
     const finish = (canvasMaterial: CanvasMaterialId) => item(canvasMaterial, {
@@ -226,7 +243,7 @@ describe('fusion recipe', () => {
     expect([frosted.canvasMaterial, frosted.canvasParameters]).toEqual(['diamond-dust', undefined])
   })
   for (const orb of promptOrbs) {
-    test(`the ${orb.title} supplies the result’s finish, the model’s prompt and the portal’s look and effect`, () => {
+    test(`the ${orb.title} supplies the result’s finish, the model’s prompt, the local mood and the portal’s look and effect`, () => {
       const work = portraitIngredient({
         source: image,
         canvasMaterial: 'linen',
@@ -237,6 +254,7 @@ describe('fusion recipe', () => {
       expect(recipe.canvasMaterial).toBe(orb.canvasMaterial)
       expect(recipe.effects).toEqual([pickEffect(7, orb.effect)])
       expect(recipe.glow).toBe(orb.color)
+      expect(recipe.localMoods).toEqual([orb.mood])
       expect(recipe.looks).toEqual([image, orb.photo])
       expect(recipe.latches).toEqual(['charge', 'glass'])
     })

@@ -27,6 +27,8 @@ export default class FrostMood extends Mood {
     color: hsl.integer(236, 60, 90),
     gain: 0.85,
   }
+  /** The breathing frost front reaches its first maximum at sin(0.6 × stay) = 1. */
+  override readonly peakTime = 2618
   override readonly screen = new Hoarfrost
   readonly title = 'Blizzard'
 }
