@@ -28,11 +28,12 @@ export default function roundRevealGeometry(wall: Pick<Wall, 'curveRadius'>, hol
   // Out of the ring, away from the room the wall faces.
   const outward = new Vector3(Math.sin(turn), 0, -Math.cos(turn))
   const touch = onWall(hole.u, 0).addScaledVector(outward, reach)
+  // Point by point along the edge the wall is cut along, and as many round the back.
   const front = openingOutline(hole).map(({x, y}) => onWall(x, y))
   const backOutline = openingOutline({
     ...back,
     u: 0,
-  })
+  }, front.length - 3)
   const rear = backOutline.map(({x, y}) => touch.clone().addScaledVector(tangent, x).setY(y))
   const middle = backOutline.reduce((sum, point) => sum.add(point), new Vector2).multiplyScalar(1 / backOutline.length)
   const positions: Array<number> = []

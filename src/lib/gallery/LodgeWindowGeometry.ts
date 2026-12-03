@@ -3,11 +3,13 @@ import type {BufferGeometry} from 'three/webgpu'
 import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
-import {corridorPassage} from './corridor.ts'
-import lodge, {lodgeWindow} from './lodge.ts'
-import {timberProfile} from './passages/TimberGeometry.ts'
+import corridorHall from './corridorHall.ts'
+import {lodgeWindow} from './lodge.ts'
 
-/** A wood-lined through-wall recess with its only pane at the tunnel end. */
+/** how far the lining runs on past the face of the Corridor’s wall, into the back of the casing that frames it there */
+const intoCasing = 0.005
+
+/** A wood-lined through-wall recess with its only pane at the Corridor’s end, just behind the face of the Corridor’s wall, where the lining ends in the casing that frames it. */
 export default class LodgeWindowGeometry {
   readonly frame: BufferGeometry
   readonly glass: BoxGeometry
@@ -17,31 +19,13 @@ export default class LodgeWindowGeometry {
     const {roomX, tunnelX, z, bottom, top, width, lining, glassThickness} = lodgeWindow
     const height = top - bottom
     const y = (bottom + top) / 2
-    // Follow the existing plank backing, including its sloped roof: no projecting box.
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0)
-      .filter(point => point.x > 0)
-      .map(point => point.set(point.x + lodge.approachX, point.y + lodge.floorY))
-      .toSorted((a, b) => a.y - b.y)
-    const edgeX = (level: number) => {
-      const upper = profile.findIndex(point => point.y >= level)
-      if (upper <= 0) {
-        return (upper === -1 ? profile.at(-1)! : profile[0]).x
-      }
-      const a = profile[upper - 1]
-      const b = profile[upper]
-      return a.x + (b.x - a.x) * (level - a.y) / (b.y - a.y)
-    }
+    const corridorX = corridorHall.centerX + corridorHall.faceX - intoCasing
     const panel = (from: number, to: number, startZ: number, depth: number) => {
       const shape = new Shape
       shape.moveTo(roomX, from)
       shape.lineTo(roomX, to)
-      shape.lineTo(edgeX(to), to)
-      for (const point of profile.toReversed()) {
-        if (point.y > from && point.y < to) {
-          shape.lineTo(point.x, point.y)
-        }
-      }
-      shape.lineTo(edgeX(from), from)
+      shape.lineTo(corridorX, to)
+      shape.lineTo(corridorX, from)
       shape.closePath()
       const liningPanel = new ExtrudeGeometry(shape, {
         depth,

@@ -8,7 +8,7 @@ import {frostColors} from '#src/lib/materials/frostColors.ts'
 import {snowflakeShape, stellarDendrite} from '#src/lib/materials/snowflake.ts'
 
 import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
-import {coverage, ellipsoidHit, planeDepth, rgb, spinAroundY, turn} from '../lib/fill.ts'
+import {coverage, ellipsoidHit, globeFrame, planeDepth, rgb, spinAroundY, turn} from '../lib/fill.ts'
 import {orbFractalNoise, orbNoise} from '../lib/noise.ts'
 
 const steps = 30
@@ -123,14 +123,6 @@ const skyLight = vec3(-0.3, 0.85, 0.42).normalize()
 /** how far apart neighboring pixels’ points lie, which antialiases what is drawn there */
 function footprint(point: Node<'vec3'>) {
   return fwidth(point).length().max(1e-5)
-}
-/** The orb’s up, which is the world’s, so its falling snow always sinks toward the floor like in a snow globe, whichever way it lies: a frame of three axes in the orb’s own frame and the point or direction in it. */
-function globeFrame() {
-  // Use the world's horizontal axes too: projecting a local axis onto the ground would snap as the ball rolled past vertical.
-  const side = modelWorldMatrixInverse.mul(vec4(1, 0, 0, 0)).xyz.normalize()
-  const up = modelWorldMatrixInverse.mul(vec4(0, 1, 0, 0)).xyz.normalize()
-  const ahead = modelWorldMatrixInverse.mul(vec4(0, 0, 1, 0)).xyz.normalize()
-  return (vector: Node<'vec3'>) => vec3(vector.dot(side), vector.dot(up), vector.dot(ahead))
 }
 /** The inverse of {@link globeFrame}: a point or direction in the globe’s frame in the orb’s own frame. */
 function globeFrameInverse() {

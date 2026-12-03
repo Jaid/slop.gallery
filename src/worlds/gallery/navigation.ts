@@ -5,6 +5,7 @@ import type {GalleryRoom} from './SlopGallery.ts'
 import {antechamberStairs, stairHallFloor, stairHallHeight} from '#src/lib/gallery/antechamber.ts'
 import {bastionFloors, insideBastion} from '#src/lib/gallery/bastionNetwork.ts'
 import {corridorLanding, corridorPassage, corridorStairFloor, insideCorridor} from '#src/lib/gallery/corridor.ts'
+import {insideCorridorHall} from '#src/lib/gallery/corridorHall.ts'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
 import {forgeVestibule} from '#src/lib/gallery/forge.ts'
 import {forgeVestibuleFloor} from '#src/lib/gallery/forgeVestibule.ts'
@@ -82,7 +83,7 @@ export default class GalleryNavigation {
 
   private hallContains(room: Hall, position: Vec3) {
     if (room.id === 'corridor') {
-      return insideCorridor(position)
+      return insideCorridor(position) || insideCorridorHall(position)
     }
     const [x, y, z] = position
     const main = inPlan(room, x, z)

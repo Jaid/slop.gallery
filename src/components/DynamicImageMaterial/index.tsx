@@ -1,5 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/index.ts'
-import type {ImageSize} from '#src/canvas_materials/lib/canvasSurface.ts'
+import type {CanvasSize} from '#src/canvas_materials/lib/canvasSurface.ts'
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {ThreeElements} from '@react-three/fiber'
 import type {Texture} from 'three/webgpu'
@@ -17,27 +17,33 @@ import useArtworkTexture, {artworkPlaceholders} from '#src/lib/useArtworkTexture
 export default function DynamicImageMaterial({canvasMaterial, canvasParameters, size, source, ...props}: Omit<ThreeElements['meshBasicNodeMaterial'], 'map'> & {
   canvasMaterial?: CanvasMaterialId
   canvasParameters?: CanvasParameters
-  size: ImageSize
+  size: CanvasSize
   source?: Blob | string | null
 }) {
   const {texture, failed} = useArtworkTexture(source)
   if (texture && canvasMaterial && !props.transparent) {
-    return <CanvasImageMaterial height={size.height} kind={canvasMaterial} parameters={canvasParameters} texture={texture} width={size.width} />
+    return <CanvasImageMaterial {...size} kind={canvasMaterial} parameters={canvasParameters} texture={texture} />
   }
   // Switching between opaque and transparent needs a fresh material, so the transparency is part of the key.
   return <meshBasicNodeMaterial key={`${texture?.uuid ?? 'loading'}-${String(props.transparent)}`} {...props} color={texture ? hsl.integer(0, 0, 100) : (failed ? artworkPlaceholders.failed : artworkPlaceholders.loading)} map={texture} />
 }
 
 /** The image on a material of its own of the canvas material, which goes with the image. */
-function CanvasImageMaterial({height, kind, parameters, texture, width}: ImageSize & {
+function CanvasImageMaterial({height, kind, parameters, texture, visible, width}: CanvasSize & {
   kind: CanvasMaterialId
   parameters?: CanvasParameters
   texture: Texture
 }) {
+  const visibleHeight = visible?.height ?? height
+  const visibleWidth = visible?.width ?? width
   const material = useDisposable(useMemo(() => canvasMaterials[kind].createMaterial(texture, {
     width,
     height,
-  }, parameters), [kind, texture, width, height, parameters]))
+    visible: {
+      width: visibleWidth,
+      height: visibleHeight,
+    },
+  }, parameters), [kind, texture, width, height, visibleWidth, visibleHeight, parameters]))
   // Its pipeline only counts as loading once a frame tries to draw it, and the image is no longer loading by then, so the material counts as loading itself until that frame is over and captures don’t catch the frame empty.
   const loading = useRef<{
     frames: number

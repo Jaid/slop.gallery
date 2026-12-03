@@ -233,7 +233,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   })
   const again = await loadOrb({id: 'frost'})
   expect(again.queued).toBe(false)
-  await expect(loadOrb({id: 'plasma'})).rejects.toThrow(/There is no orb “plasma”\. Orbs: frost, .*transparent/u)
+  await expect(loadOrb({id: 'plasma'})).rejects.toThrow(/There is no orb “plasma”\. Orbs: christmas, frost, .*transparent/u)
   const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
   const {effect, glass: [frost, remains]} = preparation
   expect(frost.orb).toBe(frostOrb)

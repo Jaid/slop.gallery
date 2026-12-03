@@ -3,7 +3,7 @@ import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
-import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, Texture, Vector2} from 'three/webgpu'
 
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
@@ -179,6 +179,27 @@ describe('canvas materials', () => {
       } finally {
         one.dispose()
         two.dispose()
+      }
+    }
+  })
+  test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
+    for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
+      const kind = canvasMaterials[id]
+      const full = kind.createMaterial(artwork(), size)
+      const cropped = kind.createMaterial(artwork(), {
+        ...size,
+        visible: {
+          width: 0.6,
+          height: 1,
+        },
+      })
+      try {
+        expect(uniformValues(full)).toContainEqual(new Vector2(1, 0.5))
+        expect(uniformValues(cropped)).toContainEqual(new Vector2(0.3, 0.5))
+        expect(constants(cropped)).toEqual(constants(full))
+      } finally {
+        full.dispose()
+        cropped.dispose()
       }
     }
   })

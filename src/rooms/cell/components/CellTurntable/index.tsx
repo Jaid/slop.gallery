@@ -96,6 +96,10 @@ export default function CellTurntable({turntable}: {turntable: SandboxTurntable}
           canvasMaterial={turntable.canvasMaterial} size={{
             width: width / u,
             height: height / v,
+            visible: {
+              width,
+              height,
+            },
           }} source={turntable.source} toneMapped={false}
         /></mesh>
       </group>

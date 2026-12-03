@@ -6,7 +6,7 @@ import ArenaMood from './arena/ArenaMood.ts'
 import BanquetMood from './banquet/BanquetMood.ts'
 import BastionMood from './bastion/BastionMood.ts'
 import CellMood from './cell/CellMood.ts'
-import CorridorMood from './corridor/CorridorMood.ts'
+import ChristmasMood from './christmas/ChristmasMood.ts'
 import ExhibitionMood from './exhibition/ExhibitionMood.ts'
 import ForgeMood from './forge/ForgeMood.ts'
 import FrostMood from './frost/FrostMood.ts'
@@ -31,7 +31,7 @@ export const moods = {
   banquet: new BanquetMood,
   bastion: new BastionMood,
   cell: new CellMood,
-  corridor: new CorridorMood,
+  christmas: new ChristmasMood,
   exhibition: new ExhibitionMood,
   forge: new ForgeMood,
   frost: new FrostMood,

@@ -6,7 +6,7 @@ import type {BufferGeometry} from 'three/webgpu'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {Box3, Euler, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
@@ -16,29 +16,31 @@ import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import {plankTableColliders} from '../../src/lib/gallery/plankTable.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
+import {collapsedTriangles} from './fixtures/geometry.ts'
 import {addArmor, bastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
 
 await RAPIER.init()
-/** the volume a surface encloses, positive while it faces out */
-const signedVolume = (geometry: BufferGeometry) => {
-  const position = geometry.getAttribute('position')
-  const index = geometry.index!
-  const [a, b, c] = [new Vector3, new Vector3, new Vector3]
-  let volume = 0
-  for (let i = 0; i < index.count; i += 3) {
-    a.fromBufferAttribute(position, index.getX(i))
-    b.fromBufferAttribute(position, index.getX(i + 1))
-    c.fromBufferAttribute(position, index.getX(i + 2))
-    volume += a.dot(b.cross(c)) / 6
-  }
-  return volume
-}
 /** the box round the geometry’s positions */
 const boundsOf = (geometry: BufferGeometry) => {
   const bounds = new Box3
   bounds.setFromBufferAttribute(geometry.getAttribute('position') as never)
   return bounds
+}
+/** the volume a surface encloses, measured from the middle of its bounds, positive while it faces out: so is that of one left open where something shuts it, like the palette’s back on the painting set’s lid */
+const signedVolume = (geometry: BufferGeometry) => {
+  const position = geometry.getAttribute('position')
+  const index = geometry.index!
+  const middle = boundsOf(geometry).getCenter(new Vector3)
+  const [a, b, c] = [new Vector3, new Vector3, new Vector3]
+  let volume = 0
+  for (let i = 0; i < index.count; i += 3) {
+    a.fromBufferAttribute(position, index.getX(i)).sub(middle)
+    b.fromBufferAttribute(position, index.getX(i + 1)).sub(middle)
+    c.fromBufferAttribute(position, index.getX(i + 2)).sub(middle)
+    volume += a.dot(b.cross(c)) / 6
+  }
+  return volume
 }
 const sizeOf = (geometry: BufferGeometry) => boundsOf(geometry).getSize(new Vector3)
 /** how far the shape reaches from its middle along its own axes */
@@ -267,6 +269,74 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
       const headBounds = new Box3
       headBounds.setFromBufferAttribute(head.geometry.getAttribute('position') as never)
       expect(hatchet.position[1] - headBounds.max.y).toBeGreaterThan(lodge.floorY + 0.7)
+    } finally {
+      model.dispose()
+    }
+  })
+  test('the hatchet spends its triangles where its curves bend, and none on the stretch of its haft within the head’s eye', () => {
+    const model = hatchet.createModel()
+    const material = new MeshBasicMaterial({side: DoubleSide})
+    try {
+      const [head, haft] = model.parts.map(({geometry}) => geometry)
+      expect(head.index!.count / 3).toBeLessThan(1200)
+      expect(haft.index!.count / 3).toBeLessThan(900)
+      expect(collapsedTriangles(head) + collapsedTriangles(haft)).toBe(0)
+      const positions = haft.getAttribute('position')
+      // the heights of the haft’s rows, from its top down, its caps’ middles left out
+      const heights = [...new Set(Array.from({length: positions.count - 2}, (_, point) => Math.round(positions.getY(point) * 1e5) / 1e5))].toSorted((a, b) => b - a)
+      const gaps = heights.slice(1).map((height, row) => heights[row] - height)
+      // One band spans the eye, far longer than any other, and its rows lie closest round the flared butt.
+      const widest = gaps.indexOf(Math.max(...gaps))
+      expect(gaps[widest]).toBeGreaterThan(0.1)
+      expect(gaps.toSorted((a, b) => b - a)[1]).toBeLessThan(gaps[widest] / 2)
+      expect(gaps.indexOf(Math.min(...gaps))).toBeGreaterThan(widest)
+      expect(heights.at(-1)! + Math.min(...gaps)).toBeLessThan(0.1)
+      // All round that band, the head’s cheeks stand on either side of the haft.
+      const cheeks = new Mesh(head, material)
+      const around = Math.trunc(positions.count / heights.length)
+      const [upper, lower] = [widest, widest + 1].map(row => Array.from({length: around}, (_, column) => new Vector3(positions.getX(row * around + column), positions.getY(row * around + column), positions.getZ(row * around + column))))
+      for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const [column, from] of upper.entries()) {
+          const point = from.clone().lerp(lower[column], share)
+          for (const side of [-1, 1]) {
+            const ray = new Raycaster(point, new Vector3(0, 0, side), 0, 0.06)
+            expect(ray.intersectObject(cheeks).length).toBeGreaterThan(0)
+          }
+        }
+      }
+    } finally {
+      material.dispose()
+      model.dispose()
+    }
+  })
+  test('the painting set has no triangle without area, and its palette no back on the lid’s panel', () => {
+    const model = paintingSet.createModel()
+    try {
+      for (const {geometry} of model.parts) {
+        expect(collapsedTriangles(geometry)).toBe(0)
+      }
+      const board = model.parts[1].geometry
+      const positions = board.getAttribute('position')
+      const index = board.index!
+      const faces = Array.from({length: index.count / 3}, (_, triangle) => {
+        const [a, b, c] = [0, 1, 2].map(corner => new Vector3(positions.getX(index.getX(triangle * 3 + corner)), positions.getY(index.getX(triangle * 3 + corner)), positions.getZ(index.getX(triangle * 3 + corner))))
+        return b.sub(a).cross(c.sub(a)).multiplyScalar(0.5)
+      })
+      // The board’s face is its largest flat: all of it faces one way, out of the lid toward the box’s front, and nothing the other way.
+      const facing = faces.reduce((sum, face) => sum.add(face), new Vector3).normalize()
+      expect(facing.z).toBeGreaterThan(0.9)
+      const areas = {
+        front: 0,
+        back: 0,
+      }
+      for (const face of faces) {
+        const along = face.dot(facing) / face.length()
+        if (Math.abs(along) > 0.999) {
+          areas[along > 0 ? 'front' : 'back'] += face.length()
+        }
+      }
+      expect(areas.front).toBeGreaterThan(0.04)
+      expect(areas.back).toBe(0)
     } finally {
       model.dispose()
     }

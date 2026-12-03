@@ -6,10 +6,11 @@ import {Box3, Euler, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 
 
 import {createFountain, fountains} from '../../src/fountains/index.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
-import {corridorLanding, corridorPassage} from '../../src/lib/gallery/corridor.ts'
+import {corridorLanding, corridorPassage, corridorUnlined} from '../../src/lib/gallery/corridor.ts'
+import corridorHall from '../../src/lib/gallery/corridorHall.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
 import {fountainBench, fountainBenches} from '../../src/lib/gallery/fountainBenches.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
-import lodge, {lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import SlattedBenchGeometry from '../../src/lib/gallery/SlattedBenchGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -87,7 +88,7 @@ test('timber entrances have a single exposed face across the ribs, lining and st
       wallIds: ['sienna-vestibule_west', ...corridorLanding.walls.map(wall => wall.id)],
     },
     {
-      timber: TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts),
+      timber: TimberGeometry.passage(corridorPassage, [], corridorUnlined),
       start: [corridorPassage.path[0][0], corridorPassage.floorY, corridorPassage.path[0][1]],
       width: corridorPassage.width,
       into: new Vector3(0, 0, 1),
@@ -145,11 +146,11 @@ test('timber entrances have a single exposed face across the ribs, lining and st
     }
   }
 })
-test('corridor timber ribs never share their visible face with a wall baseboard', () => {
+test('the Corridor’s hall timbers never share their visible faces with its walls, which have no trim of their own', () => {
   // the long hall’s west wall
   const wall = walls.find(value => value.id === 'corridor-wall_8')!
   const architecture = createArchitectureGeometry(wall)
-  const timber = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+  const hall = new CorridorHallGeometry
   const material = new MeshBasicMaterial
   try {
     expect(wall.trimStyle).toBe('none')
@@ -158,16 +159,27 @@ test('corridor timber ribs never share their visible face with a wall baseboard'
     surface.position.set(...wall.center)
     surface.rotation.y = wall.rotation
     surface.updateMatrixWorld()
-    const meshes = [surface, new Mesh(timber.ribs, material), new Mesh(timber.shell, material)]
-    const ray = new Raycaster(new Vector3(lodge.approachX, lodge.floorY + 0.3, -20), new Vector3(-1, 0, 0))
-    const hits = ray.intersectObjects(meshes)
-    expect(hits[0].point.x).toBeLessThan(lodge.approachX - corridorPassage.width / 2 + 0.3)
-    expect(hits[1].distance - hits[0].distance).toBeGreaterThan(0.01)
+    const timber = new Mesh(hall.timber, material)
+    const meshes = [surface, timber]
+    const [north, south] = corridorHall.bays[3]
+    // In the middle of a bay: the skirting, the board wainscot and the chair rail over it, and the plaster; at a post: the plinth and the post.
+    for (const [z, height, front] of [[(north + south) / 2, 0.1, corridorHall.skirting.proud], [(north + south) / 2, corridorHall.chairRail.middle, corridorHall.chairRail.proud], [(north + south) / 2, 0.5, 0], [(north + south) / 2, 2, 0], [north, 0.1, corridorHall.faceX - corridorHall.plinth.face], [north, 1.5, corridorHall.faceX - corridorHall.post.face]] as const) {
+      const ray = new Raycaster(new Vector3(corridorHall.centerX, corridorHall.floorY + height, z), new Vector3(-1, 0, 0))
+      const hits = ray.intersectObjects(meshes)
+      expect(hits[0].object).toBe(front ? timber : surface)
+      expect(hits[0].distance).toBeCloseTo(corridorHall.faceX - front, 5)
+      if (!front) {
+        continue
+      }
+      // The wall’s face lies behind the timber’s, never in its plane.
+      const behind = hits.find(hit => hit.object === surface)
+      expect(behind === undefined || behind.distance - hits[0].distance > 0.01).toBe(true)
+    }
     expect(walls.filter(value => value.room === 'corridor').every(value => value.trimStyle === 'none')).toBe(true)
     expect(walls.filter(value => value.room === 'bastion').every(value => value.trimStyle === 'plain')).toBe(true)
   } finally {
     material.dispose()
     architecture.dispose()
-    timber.dispose()
+    hall.dispose()
   }
 })

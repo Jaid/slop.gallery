@@ -8,9 +8,11 @@ Rooms and fusion ingredients name their frames in `frame`. In the default enviro
 
 Every frame stays within 8192 triangles at every size in fast and heavy graphics and within 32 768 in cinematic graphics (`GraphicsProfile.frameTriangles`, which `createGeometry` takes), and reaches at most 15 cm out past its work, its back 9.5 cm behind the work’s middle, which the tests check for each. A frame lays its ornaments out by the fast and heavy budget in every mode, so cinematic graphics only cut them finer and never add or move one: the golden frames multiply their pieces by `frameDetail`, and those repeating ornaments along their members take the finest detail the triangles left allow.
 
+A frame spends its triangles only on what can show. `ornament`, which every ornament passes through, drops the triangles without area that a turned outline ending on its axis or a sheet closing to a tip would leave, and `assembleFrame` leaves out what of an ornament the moulding buries (`ProfileSolid.ts`): the sunk feet and edges that keep it from floating over the moulding and a back lying on the moulding’s face. A frame that fills its budget, like the garland with its fronds, drops them itself with `unburied` before it counts what is left. The mouldings are taken to hide what they hold; one of glass would need its ornaments spared.
+
 Carvings that only some pieces of a frame carry go through `carvingByPiece`, a shader branch that works out only the carving of the piece a pixel lies on, where a `select` would work out every one of them everywhere.
 
-Louis XIV shell uses the same 1058-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.
+Louis XIV shell uses the same 1042-triangle mesh and crackle-free gilt in every graphics mode. Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 traces a ray (`burnishedReflections`, which the golden frames take too); rougher leaf still reflects the frame’s studio environment.
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
 
