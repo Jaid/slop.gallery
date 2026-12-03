@@ -15,6 +15,19 @@ export type RestingSurface = (x: number, y: number) => number
 /** how a sheet ornament takes the frame’s shading, see {@link sheet} */
 export type SheetOptions = Omit<OrnamentOptions, 'cavity'>
 
+/** Fit whole repeats to two runs at nearly the same pitch, increasing the spacing together when the standard budget fills up. Each run keeps at least one. */
+export function fitRepeats(width: number, height: number, pitch: number, limit: number) {
+  const count = (length: number, gap: number) => Math.max(1, Math.round(length / gap))
+  // The format of the two runs always needs a repeat at each. Only their density is adjustable.
+  const capacity = Math.max(2, limit)
+  const length = width + height
+  let gap = Math.max(pitch, length / (capacity + 1))
+  while (count(width, gap) + count(height, gap) > capacity) {
+    gap *= 1.05
+  }
+  return [count(width, gap), count(height, gap)] as const
+}
+
 /**
  * A curved sheet like a leaf, a petal or a shell: the points `at` gives for every column from 0 to `columns` and every row from 0 to `rows`, joined into a grid that is smooth within, its front turned toward the viewer. Its `uv` are the column and the row as shares from 0 to 1, unless `ownUv` is false, and `cavity`, if given, tells how hollow each point counts as.
  *
