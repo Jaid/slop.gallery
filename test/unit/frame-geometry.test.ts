@@ -7,7 +7,7 @@ import {PlaneGeometry} from 'three/webgpu'
 
 import {assembleFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
 import FrameProfile from '../../src/frames/lib/FrameProfile.ts'
-import {block, dome, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
+import {block, dome, relief, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const halfWidth = 0.6
@@ -30,6 +30,8 @@ const ornamentTriangles = (profile: FrameProfile, part: BufferGeometry) => {
 }
 /** a cube of 1 cm with its middle over the top member’s, its back `z` in front of the frame’s middle */
 const cube = (z: number, spot: Placement['position'] = [0, halfHeight + 0.02, z]) => place(block(0.01, 0.01, 0.01), [{position: spot}])
+/** a square plaque of 2 cm, 4 mm deep under a bevel of 1 mm */
+const plaque = () => relief([[-0.01, -0.01], [0.01, -0.01], [0.01, 0.01], [-0.01, 0.01]], 0.004, {bevel: 0.001})
 /** a rod of 8 mm lying along the middle of the top member’s face, its sides sunk 2 mm into it */
 const sunkRod = () => tube([[-0.02, halfHeight + 0.02], [0, halfHeight + 0.02], [0.02, halfHeight + 0.02]], () => 0.004, () => 0.02, {sides: 4})
 /** a square patch of 1 cm lying in the bar’s face in the middle of the top member, facing the viewer or, with `back`, the wall */
@@ -116,6 +118,35 @@ describe('ornaments', () => {
     expect(collapsedTriangles(rod)).toBe(0)
     expect(triangles(rod)).toBeLessThan(3 * 6 * 2)
   })
+  test('a relief rises straight from a flat back as wide as its sides to its beveled front', () => {
+    const part = plaque()
+    part.computeBoundingBox()
+    const box = part.boundingBox!
+    expect(box.min.z).toBe(0)
+    expect(box.max.z).toBeCloseTo(0.005, 9)
+    expect(box.max.x).toBeCloseTo(0.011, 9)
+    expect(box.min.y).toBeCloseTo(-0.011, 9)
+    const position = part.getAttribute('position')
+    const normal = part.getAttribute('normal')
+    let widest = 0
+    let backTriangles = 0
+    for (let corner = 0; corner < position.count; corner += 3) {
+      const depths = [0, 1, 2].map(offset => position.getZ(corner + offset))
+      if (Math.max(...depths) > 0) {
+        // Nothing but the back faces the wall: no edge rounded under.
+        expect(normal.getZ(corner)).toBeGreaterThan(-1e-9)
+        continue
+      }
+      backTriangles++
+      expect(normal.getZ(corner)).toBeCloseTo(-1, 9)
+      widest = Math.max(widest, ...[0, 1, 2].map(offset => Math.abs(position.getX(corner + offset))))
+    }
+    expect(backTriangles).toBeGreaterThan(0)
+    expect(widest).toBeCloseTo(0.011, 9)
+    expect(collapsedTriangles(part)).toBe(0)
+    // Without a bevel, it is a plain slab.
+    expect(triangles(relief([[-0.01, -0.01], [0.01, -0.01], [0.01, 0.01], [-0.01, 0.01]], 0.004))).toBe(12)
+  })
   test('an ornament drops its index and the triangles without area of whatever it is handed', () => {
     const plane = new PlaneGeometry(1, 1, 2, 1)
     // Its middle column pulled onto its left edge leaves the two triangles between them flat.
@@ -153,7 +184,11 @@ describe('what a moulding buries', () => {
     expect(ornamentTriangles(bar(), patch(false))).toBe(2)
     expect(ornamentTriangles(bar(), patch(true))).toBe(0)
   })
-  test('a rod along the moulding’s face loses the sides sunk under it', () => {
+  test('a relief on the moulding’s face loses its back, a rod along it the sides sunk under it', () => {
+    const whole = triangles(plaque())
+    expect(whole).toBe(4 + 5 * 8)
+    // Its back cap and the two rings widening it out to the sides lie on the face.
+    expect(ornamentTriangles(bar(), place(plaque(), [{position: [0, halfHeight + 0.02, 0.02]}]))).toBe(whole - 2 - 2 * 8)
     expect(triangles(sunkRod())).toBe(2 * 6 * 2)
     expect(ornamentTriangles(bar(), sunkRod())).toBe(2 * 4 * 2)
   })

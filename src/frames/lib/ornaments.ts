@@ -210,17 +210,25 @@ export function block(width: number, height: number, depth: number, options?: Or
   return ornament(box, options)
 }
 
-/** A flat shape of points in meters, counterclockwise, raised `depth` toward the viewer from z = 0, its front edge eased by a bevel of `bevel` meters. */
+/**
+ * A flat shape of points in meters, counterclockwise, standing `bevel` meters out past them all round, its sides rising straight from its flat back on z = 0 to `depth`, then easing in over a bevel of `bevel` meters to its front, the shape itself, on `depth` + `bevel`.
+ */
 export function relief(points: ReadonlyArray<readonly [number, number]>, depth: number, {bevel = 0, ...options}: OrnamentOptions & {bevel?: number} = {}) {
   const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)))
   const extrusion = new ExtrudeGeometry(shape, {
-    depth: Math.max(1e-4, depth - bevel),
+    depth: Math.max(1e-4, depth),
     bevelEnabled: bevel > 0,
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelSegments: 2,
   })
-  // The bevel grows behind the back as well as in front; the back is against the frame, so it moves forward by it.
-  extrusion.translate(0, 0, bevel)
+  if (bevel > 0) {
+    // An extrusion bevels its back like its front, rounding it under where it meets the frame, which shows next to nothing of it. Pressed flat, the bevel’s rings widen the back out to the sides instead, and they lie on the frame with it, where a moulding buries them.
+    const position = extrusion.getAttribute('position')
+    for (let vertex = 0; vertex < position.count; vertex++) {
+      position.setZ(vertex, Math.max(0, position.getZ(vertex)))
+    }
+    extrusion.computeVertexNormals()
+  }
   return ornament(extrusion, options)
 }
