@@ -53,19 +53,19 @@ const strokesAt = (density: number) => layKnifeStrokes({
 })
 const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
-/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil base class if it is a foil. */
+/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil helpers if it paints a foil. */
 const shaderCode = async (id: CanvasMaterialId) => {
   const files = [...scripts.scanSync(`${materialsFolder}${id}`)].filter(file => !file.endsWith('.worker.ts'))
   const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${id}/${file}`).text()))
-  if (texts.some(text => /extends FoilCanvasMaterial\b/.test(text))) {
-    texts.push(await Bun.file(`${materialsFolder}base/FoilCanvasMaterial.ts`).text())
+  if (texts.some(text => text.includes("from '../lib/foil.ts'"))) {
+    texts.push(await Bun.file(`${materialsFolder}lib/foil.ts`).text())
   }
   return texts.join('\n').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replaceAll(/'(?:[^\n'\\]|\\.)*'|`(?:[^\\`]|\\.)*`/g, "''")
 }
 /** what in a shader’s code shows it reads an influence: the view or the foil’s half vector, the pixel footprint in any form but the derivatives the normal helpers take, or the clock */
 const influenceSignals = {
   angle: /\b(?:half|view)\b/,
-  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bthis\.ink\(/,
+  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bfoilInk\(/,
   time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
 }
 type ValueNode = Node & {
