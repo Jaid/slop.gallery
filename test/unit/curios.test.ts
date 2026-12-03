@@ -16,29 +16,31 @@ import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import {plankTableColliders} from '../../src/lib/gallery/plankTable.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
+import {collapsedTriangles} from './fixtures/geometry.ts'
 import {addArmor, bastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
 
 await RAPIER.init()
-/** the volume a surface encloses, positive while it faces out */
-const signedVolume = (geometry: BufferGeometry) => {
-  const position = geometry.getAttribute('position')
-  const index = geometry.index!
-  const [a, b, c] = [new Vector3, new Vector3, new Vector3]
-  let volume = 0
-  for (let i = 0; i < index.count; i += 3) {
-    a.fromBufferAttribute(position, index.getX(i))
-    b.fromBufferAttribute(position, index.getX(i + 1))
-    c.fromBufferAttribute(position, index.getX(i + 2))
-    volume += a.dot(b.cross(c)) / 6
-  }
-  return volume
-}
 /** the box round the geometry’s positions */
 const boundsOf = (geometry: BufferGeometry) => {
   const bounds = new Box3
   bounds.setFromBufferAttribute(geometry.getAttribute('position') as never)
   return bounds
+}
+/** the volume a surface encloses, measured from the middle of its bounds, positive while it faces out: so is that of one left open where something shuts it, like the palette’s back on the painting set’s lid */
+const signedVolume = (geometry: BufferGeometry) => {
+  const position = geometry.getAttribute('position')
+  const index = geometry.index!
+  const middle = boundsOf(geometry).getCenter(new Vector3)
+  const [a, b, c] = [new Vector3, new Vector3, new Vector3]
+  let volume = 0
+  for (let i = 0; i < index.count; i += 3) {
+    a.fromBufferAttribute(position, index.getX(i)).sub(middle)
+    b.fromBufferAttribute(position, index.getX(i + 1)).sub(middle)
+    c.fromBufferAttribute(position, index.getX(i + 2)).sub(middle)
+    volume += a.dot(b.cross(c)) / 6
+  }
+  return volume
 }
 const sizeOf = (geometry: BufferGeometry) => boundsOf(geometry).getSize(new Vector3)
 /** how far the shape reaches from its middle along its own axes */
@@ -267,6 +269,38 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
       const headBounds = new Box3
       headBounds.setFromBufferAttribute(head.geometry.getAttribute('position') as never)
       expect(hatchet.position[1] - headBounds.max.y).toBeGreaterThan(lodge.floorY + 0.7)
+    } finally {
+      model.dispose()
+    }
+  })
+  test('the painting set has no triangle without area, and its palette no back on the lid’s panel', () => {
+    const model = paintingSet.createModel()
+    try {
+      for (const {geometry} of model.parts) {
+        expect(collapsedTriangles(geometry)).toBe(0)
+      }
+      const board = model.parts[1].geometry
+      const positions = board.getAttribute('position')
+      const index = board.index!
+      const faces = Array.from({length: index.count / 3}, (_, triangle) => {
+        const [a, b, c] = [0, 1, 2].map(corner => new Vector3(positions.getX(index.getX(triangle * 3 + corner)), positions.getY(index.getX(triangle * 3 + corner)), positions.getZ(index.getX(triangle * 3 + corner))))
+        return b.sub(a).cross(c.sub(a)).multiplyScalar(0.5)
+      })
+      // The board’s face is its largest flat: all of it faces one way, out of the lid toward the box’s front, and nothing the other way.
+      const facing = faces.reduce((sum, face) => sum.add(face), new Vector3).normalize()
+      expect(facing.z).toBeGreaterThan(0.9)
+      const areas = {
+        front: 0,
+        back: 0,
+      }
+      for (const face of faces) {
+        const along = face.dot(facing) / face.length()
+        if (Math.abs(along) > 0.999) {
+          areas[along > 0 ? 'front' : 'back'] += face.length()
+        }
+      }
+      expect(areas.front).toBeGreaterThan(0.04)
+      expect(areas.back).toBe(0)
     } finally {
       model.dispose()
     }
