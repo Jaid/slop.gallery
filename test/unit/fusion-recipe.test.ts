@@ -1,5 +1,6 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import type {FusionIngredient, IngredientContribution} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import type {MoodId} from '../../src/moods/index.ts'
 import type {Orb} from '../../src/orbs/index.ts'
 
 import {describe, expect, test} from 'bun:test'
@@ -9,6 +10,7 @@ import hsl from 'okhsl'
 import {pickCanvasMaterial} from '../../src/canvas_materials/lib/canvasMaterialChoice.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import {moods} from '../../src/moods/index.ts'
 import {impastoOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
@@ -119,7 +121,7 @@ describe('fusion recipe', () => {
       }),
     ])
     expect(single.text(1)).toBe('Make it blue.')
-    expect(single.handmade).toBe('tint')
+    expect(single.handmade).toBe('mood')
   })
   test('sends every contributed image in the order of its ingredient, waiting for those still in the making, and nothing of the looks', async () => {
     const photograph = Promise.withResolvers<Blob>()
@@ -145,7 +147,7 @@ describe('fusion recipe', () => {
     expect(images).toEqual([png, png])
     expect(text).toBe(`${fusionInstruction}\n\nMake it blue.`)
   })
-  test('takes the first glow and the first contributed frame, and tints by hand only by glows standing in for instructions', () => {
+  test('takes the first glow and the first contributed frame', () => {
     const ingredients: Array<FusionIngredient> = [
       hung,
       {
@@ -172,7 +174,44 @@ describe('fusion recipe', () => {
     const black = new FusionRecipe([hung, ingredients[2]])
     expect(black.glow).toBe(0)
     expect(recipe.frame).toBe('tramp')
-    expect(recipe.tints.map(tint => tint.title)).toEqual(['Test Orb'])
+  })
+  test('renders by hand only the moods of ingredients that contribute instructions, each once, and only those that change a picture', () => {
+    const instructed = (title: string, mood: MoodId): FusionIngredient => ({
+      ...item(title, {
+        kind: 'instruction',
+        instruction: 'Make it moody.',
+      }),
+      mood,
+    })
+    const recipe = new FusionRecipe([
+      hung,
+      // a mood without instructions stands in for nothing
+      {
+        ...item('silent'),
+        mood: 'horror',
+      },
+      instructed('frosty', 'frost'),
+      instructed('frosty again', 'frost'),
+    ])
+    expect(recipe.moods).toEqual([moods.frost])
+    expect(recipe.handmade).toBe('mood')
+    // The Lodge’s mood is nothing but its acoustics, which a picture has nothing of.
+    expect(moods.lodge.drawsIntoArtwork).toBe(false)
+    const acoustic = new FusionRecipe([hung, instructed('lodge', 'lodge')])
+    expect(acoustic.moods).toEqual([])
+    const stacked = new FusionRecipe([hung, instructed('spooky', 'spook'), instructed('painted', 'paint')])
+    expect(stacked.moods).toEqual([moods.spook, moods.paint])
+  })
+  test('cannot make an instruction without a mood by hand', async () => {
+    const bare = new FusionRecipe([
+      hung,
+      item('bare', {
+        kind: 'instruction',
+        instruction: 'Make it blue.',
+      }),
+    ])
+    expect(bare.moods).toEqual([])
+    await expect(bare.local()).rejects.toThrow('Nothing in this fusion can be made without AI.')
   })
   test('takes the first contributed canvas material, which gives an image model nothing to do', () => {
     const finish = (canvasMaterial: CanvasMaterialId) => item(canvasMaterial, {
@@ -240,6 +279,7 @@ describe('fusion recipe', () => {
       expect(recipe.canvasMaterial).toBe(pickCanvasMaterial(7, orb.canvasMaterial))
       expect(recipe.effects).toEqual([pickEffect(7, orb.effect)])
       expect(recipe.glow).toBe(orb.color)
+      expect(recipe.moods).toEqual([moods[orb.mood]])
       expect(recipe.looks).toEqual([image, orb.photo])
       expect(recipe.latches).toEqual(['charge', 'glass'])
     })

@@ -1,7 +1,8 @@
+import type {ScreenState} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {array, float, If, Loop, min, mix, mx_noise_float, screenSize, screenUV, smoothstep, time, vec2, vec3, vec4} from 'three/tsl'
+import {array, float, If, Loop, min, mix, mx_noise_float, screenSize, screenUV, smoothstep, vec2, vec3, vec4} from 'three/tsl'
 
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
@@ -68,7 +69,7 @@ const firLit = display(hsl.integer(130, 60, 52))
  * The Christmas Orb’s garland: boughs of fir reaching in from every corner of the view, out of focus as if right in front of the eye, each a stem feathered with soft needles slanting toward its tip, strung with fairy lights blurred into soft discs that light up one after another as the mood comes in, twinkle while it holds and dim away as it leaves, their glow catching the needles round them. Every corner grows its boughs its own way. The middle of the view stays clear.
  */
 export default class GarlandLights extends MoodScreen {
-  draw(frame: Node<'vec3'>): Node<'vec3'> {
+  draw(frame: Node<'vec3'>, {arrival, presence, time}: ScreenState): Node<'vec3'> {
     const short = min(screenSize.x, screenSize.y)
     // From the nearest corner, in short sides of the screen, so the boughs keep their shape on every screen.
     const p = min(screenUV, screenUV.oneMinus()).mul(screenSize).div(short).toVar()
@@ -98,7 +99,7 @@ export default class GarlandLights extends MoodScreen {
         needles.assign(mix(needles, streaks.mul(0.45).add(0.4).sub(stem.mul(0.25)), cover))
         bare.mulAssign(cover.oneMinus())
       })
-      const coverage = bare.oneMinus().mul(this.presence).mul(this.arrival.smoothstep(0, 0.35))
+      const coverage = bare.oneMinus().mul(presence).mul(arrival.smoothstep(0, 0.35))
       // The bulbs: soft discs, a little brighter at their rims, lighting up one after another as the mood arrives, their light spilling onto the needles round them.
       const glow = vec3(0).toVar()
       const spill = vec3(0).toVar()
@@ -109,7 +110,7 @@ export default class GarlandLights extends MoodScreen {
         const distance = p.sub(shape.xy).length().div(shape.z)
         const disc = smoothstep(1, 0.72, distance).mul(smoothstep(0.3, 0.95, distance).mul(0.25).add(0.75))
         const halo = distance.mul(-1.1).exp().mul(0.4)
-        const lit = this.arrival.mul(boughCount * bulbsPerBough + 2).sub(float(i).add(1)).clamp()
+        const lit = arrival.mul(boughCount * bulbsPerBough + 2).sub(float(i).add(1)).clamp()
         const twinkle = time.mul(shape.w).add(hue.w).sin().mul(0.2).add(0.8)
         const shine = hue.xyz.mul(lit).mul(twinkle)
         glow.addAssign(shine.mul(disc.mul(1.1).add(halo)))
@@ -118,7 +119,7 @@ export default class GarlandLights extends MoodScreen {
       const fir = mix(firShade, firLit, spill.length().mul(0.7).mul(needles.mul(0.8).add(0.2)).clamp()).mul(needles.mul(0.6).add(0.6))
       const boughsShown = mix(frame, fir, coverage.mul(0.96))
       // The faintest edges of the halos fade out before the reach, so nothing ends in a seam.
-      const shown = glow.mul(this.presence).mul(smoothstep(garlandReach, garlandReach - 0.06, p.x.add(p.y)))
+      const shown = glow.mul(presence).mul(smoothstep(garlandReach, garlandReach - 0.06, p.x.add(p.y)))
       // Screen blending, so the lights brighten what lies beneath without blowing past white.
       result.assign(vec3(1).sub(vec3(1).sub(boughsShown).mul(vec3(1).sub(shown.min(1)))))
     })

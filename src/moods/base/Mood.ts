@@ -43,9 +43,18 @@ export default abstract class Mood {
   abstract readonly id: string
   /** point and spot lights: the rooms’ lamps */
   readonly lamps?: MoodLight
+  /**
+   * the moment the mood shows at its strongest, in ms since it arrived in full, for moods whose screen varies in strength over time, like the Blizzard’s breathing frost: an artwork the mood is rendered into without AI shows it as it stands then, its screen drawn at this time, both its stay and the shaders’ time (see `heldScreenState` and `src/lib/rendering/moodArtwork.ts`); 0, the moment it has just arrived, without one
+   */
+  readonly peakTime?: number
   /** the screen shader drawn over the finished frame while the mood shows, one instance of its own, which the render pipeline builds in up front; see `MoodScreen` */
   readonly screen?: MoodScreen
   abstract readonly title: string
   /** what every sound of the world passes through while the mood holds, like the ringing of a room’s walls, taking as much of it as the mood shows */
   readonly transformer?: SoundTransformer
+
+  /** whether the mood changes anything in an artwork it is rendered into, by a gradient map or a screen; the tints of the lights alone have nothing to light there (see `src/lib/rendering/moodArtwork.ts`) */
+  get drawsIntoArtwork() {
+    return Boolean(this.grade || this.screen)
+  }
 }
