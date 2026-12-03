@@ -34,10 +34,10 @@
   "devDependencies": {
     "fencen": "0.1.0",
     "fs-extra": "11.4.1",
-    "puppeteer-core": "25.19.0",
+    "puppeteer-core": "26.0.0",
     "three-fiber-game": "workspace:*",
     "typescript": "npm:typescript-classic@6.0.4",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "@types/fs-extra": "11.0.4",
     "@types/three": "0.187.0"
   },

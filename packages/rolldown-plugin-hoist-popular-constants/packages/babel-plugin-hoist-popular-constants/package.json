@@ -18,10 +18,10 @@
   },
   "dependencies": {
     "sort-shortest-levenshtein": "workspace:*",
-    "@babel/helper-plugin-utils": "8.0.1"
+    "@babel/helper-plugin-utils": "8.1.5"
   },
   "peerDependencies": {
-    "@babel/core": "^8.1.4"
+    "@babel/core": "^8.1.5"
   },
   "workspaces": [
     "packages/*"
