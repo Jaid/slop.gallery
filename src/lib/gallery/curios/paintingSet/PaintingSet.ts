@@ -16,7 +16,7 @@ import {studioEnvironment} from '#src/lib/materials/metal.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 
 import {dropTriangles, mergeParts} from '../../../geometry.ts'
-import {forgeTable, forgeTableCenter} from '../../forge.ts'
+import {forgeTable, painterTable} from '../../forge.ts'
 import {rod, roundedBox} from '../../lodgeInterior/place.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
 import Curio, {CurioModel} from '../base/Curio.ts'
@@ -622,7 +622,7 @@ function finishMaterial() {
   return material
 }
 /** where the painting set lies when a game begins: open on the Forge’s painter’s table, its front turned out into the room and a little toward its south-east corner */
-export const paintingSetSpot: Vec3 = [forgeTableCenter[0], forgeTable.height + 0.004, forgeTableCenter[1] + 0.1]
+export const paintingSetSpot: Vec3 = [painterTable.center[0], forgeTable.height + 0.004, painterTable.center[1] + 0.1]
 
 /**
  * A painter’s box of oils, standing open: a walnut case with its lid raised past upright, a pale artist’s palette held in the lid, daubed with dollops of fresh paint and smeared with mixes, and in the box, between low dividers, five tubes of paint in the front compartment, two bottles of oil fallen over in the back one, and two flat brushes and a palette knife in the long one on the right.

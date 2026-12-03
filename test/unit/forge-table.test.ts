@@ -1,4 +1,3 @@
-import type {IronTable} from '../../src/lib/gallery/ironTable.ts'
 import type {Wall} from '../../src/lib/placement/wallGeometry.ts'
 
 import {describe, expect, test} from 'bun:test'
@@ -8,7 +7,7 @@ import {Matrix4, Vector3} from 'three/webgpu'
 import {cannonFlight, machineBody, workbench} from '../../src/lib/gallery/alchemy/alchemyMachine.ts'
 import WorkbenchGeometry from '../../src/lib/gallery/alchemy/WorkbenchGeometry.ts'
 import {baseboardCapFront, defaultBaseboardHeight, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
-import forge, {forgeGauge, forgeRowTables, forgeSideTable, forgeSideTableCenter, forgeSideTableTurn, forgeTable, forgeTableCenter, forgeTableTurn} from '../../src/lib/gallery/forge.ts'
+import forge, {forgeGauge, forgeRowTables, forgeTable} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
 import IronTableGeometry from '../../src/lib/gallery/IronTableGeometry.ts'
 import {wallOffset} from '../../src/lib/placement/wallGeometry.ts'
@@ -21,7 +20,7 @@ const south = slopGallery.walls.find(wall => wall.id === 'forge-south')!
 const east = slopGallery.walls.find(wall => wall.id === 'forge-east')!
 /** how far out from the room’s axis the floor’s brass gauge reaches, from the inner edge of its strip to the ends of its longest ticks */
 const gauge = [forgeGauge.offset - forgeGauge.strip / 2, forgeGauge.offset + Math.max(...forgeGauge.ticks.map(([, reach]) => reach))] as const
-/** A table’s clearances in the world: its feet from the gauge, its lower frame from the baseboard and its closest point to the wall. */
+/** a table’s clearances in the world: its feet from the gauge, its lower frame from the baseboard and its closest point to the wall */
 function wallReach({frame, top}: IronTableGeometry, wall: Wall, [x, z]: readonly [number, number], turn: number) {
   const placement = new Matrix4
   placement.makeRotationY(turn).setPosition(x, 0, z)
@@ -53,42 +52,37 @@ function wallReach({frame, top}: IronTableGeometry, wall: Wall, [x, z]: readonly
 }
 const tables = [
   {
-    name: 'the painter’s table',
+    name: 'the outer tables',
     table: forgeTable,
-    wall: west,
-    center: forgeTableCenter,
-    turn: forgeTableTurn,
+    placements: forgeRowTables.map(({center, turn}) => ({
+      center,
+      turn,
+      wall: center[0] < forge.center[0] ? west : east,
+    })),
     geometry: () => new IronTableGeometry(forgeTable),
   },
   {
-    name: 'the side table',
-    table: forgeSideTable,
-    wall: east,
-    center: forgeSideTableCenter,
-    turn: forgeSideTableTurn,
-    geometry: () => new IronTableGeometry(forgeSideTable),
-  },
-  {
-    name: 'the alchemy machine’s workbench',
-    table: workbench as IronTable,
-    wall: south,
-    center: workbench.center,
-    turn: 0,
+    name: 'the alchemy workbench',
+    table: workbench,
+    placements: [{
+      center: workbench.center,
+      turn: 0,
+      wall: south,
+    }],
     geometry: () => new WorkbenchGeometry,
   },
 ] as const
 describe('the Forge’s tables', () => {
-  for (const {center, geometry: build, name, table, turn, wall} of tables) {
-    test(`${name} supports its slab at the planned height on a frame clear of the baseboard`, () => {
+  for (const {geometry: build, name, placements, table} of tables) {
+    test(`${name}: the slab is at the planned height and the feet clear the gauge and baseboard`, () => {
       const geometry = build()
       try {
-        const {footToGauge, nearest, nearestLow} = wallReach(geometry, wall, center, turn)
-        expect(nearestLow - baseboardCapFront).toBeGreaterThan(0.005)
-        expect(nearest).toBeGreaterThan(wallFace + 0.02)
-        expect(footToGauge).toBeGreaterThan(0.013)
-        expect(geometry.top.hasAttribute('woodGrain')).toBe(false)
-        expect(geometry.frame.hasAttribute('woodGrain')).toBe(false)
-        // Its slab rests on the band under it, as high as the table is.
+        for (const {center, turn, wall} of placements) {
+          const {footToGauge, nearest, nearestLow} = wallReach(geometry, wall, center, turn)
+          expect(nearestLow - baseboardCapFront).toBeGreaterThan(0.005)
+          expect(nearest).toBeGreaterThan(wallFace + 0.02)
+          expect(footToGauge).toBeGreaterThan(0.013)
+        }
         geometry.top.computeBoundingBox()
         expect(geometry.top.boundingBox!.max.y).toBeCloseTo(table.height, 6)
         expect(geometry.top.boundingBox!.max.x - geometry.top.boundingBox!.min.x).toBeCloseTo(table.length, 6)

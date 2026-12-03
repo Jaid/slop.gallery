@@ -10,7 +10,7 @@ import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster,
 
 import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
-import forge, {forgeSideTable, forgeSideTableCenter, forgeSideTableTurn, forgeTable, forgeTableCenter, forgeTableTurn} from '../../src/lib/gallery/forge.ts'
+import forge, {forgeTable, painterTable, paletteTable} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
 import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
@@ -349,11 +349,11 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
     })
     world.timestep = 1 / 60
     try {
-      const [tableX, tableZ] = forgeTableCenter
+      const [tableX, tableZ] = painterTable.center
       world.createCollider(RAPIER.ColliderDesc.cuboid(forge.size[0] / 2, 0.12, forge.size[1] / 2).setTranslation(forge.center[0], -0.12, forge.center[1]))
       // The table stands turned, as the room places it, on a body of its own.
       const turn = new Quaternion
-      turn.setFromAxisAngle(new Vector3(0, 1, 0), forgeTableTurn)
+      turn.setFromAxisAngle(new Vector3(0, 1, 0), painterTable.turn)
       const table = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(tableX, 0, tableZ).setRotation(turn))
       for (const {center: [x, y, z], size: [width, height, depth]} of ironTableColliders(forgeTable, 'forge-table')) {
         world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(x, y, z), table)
@@ -378,19 +378,19 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
     })
     world.timestep = 1 / 60
     try {
-      const [tableX, tableZ] = forgeSideTableCenter
+      const [tableX, tableZ] = paletteTable.center
       world.createCollider(RAPIER.ColliderDesc.cuboid(forge.size[0] / 2, 0.12, forge.size[1] / 2).setTranslation(forge.center[0], -0.12, forge.center[1]))
       const turn = new Quaternion
-      turn.setFromAxisAngle(new Vector3(0, 1, 0), forgeSideTableTurn)
+      turn.setFromAxisAngle(new Vector3(0, 1, 0), paletteTable.turn)
       const table = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(tableX, 0, tableZ).setRotation(turn))
-      for (const {center: [x, y, z], size: [width, height, depth]} of ironTableColliders(forgeSideTable, 'forge-side-table')) {
+      for (const {center: [x, y, z], size: [width, height, depth]} of ironTableColliders(forgeTable, 'forge-side-table')) {
         world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(x, y, z), table)
       }
       const {asleep, moved, up, y} = settle(paletteKnife, world)
       expect(asleep).toBe(true)
       expect(moved).toBeLessThan(0.02)
-      expect(y).toBeGreaterThan(forgeSideTable.height - 0.005)
-      expect(y).toBeLessThan(forgeSideTable.height + 0.005)
+      expect(y).toBeGreaterThan(forgeTable.height - 0.005)
+      expect(y).toBeLessThan(forgeTable.height + 0.005)
       expect(up.y).toBeGreaterThan(0.99)
     } finally {
       world.free()

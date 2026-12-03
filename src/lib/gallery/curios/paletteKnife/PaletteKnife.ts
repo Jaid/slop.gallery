@@ -14,7 +14,7 @@ import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 import {oilPaints} from '#src/lib/materials/oilPaints.ts'
 
 import {mergeParts} from '../../../geometry.ts'
-import {forgeSideTable, forgeSideTableCenter} from '../../forge.ts'
+import {forgeTable, paletteTable} from '../../forge.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
 import Curio, {CurioModel} from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
@@ -36,7 +36,7 @@ const handleAxisY = 0.017
 /** thickness of the steel trowel blade */
 const bladeThickness = 0.0024
 /** where the palette knife lies when a game begins: on the Forge’s side table, a little south of its middle */
-export const paletteKnifeSpot: Vec3 = [forgeSideTableCenter[0], forgeSideTable.height + 0.002, forgeSideTableCenter[1] + 0.15]
+export const paletteKnifeSpot: Vec3 = [paletteTable.center[0], forgeTable.height + 0.002, paletteTable.center[1] + 0.15]
 
 /** A closed tube swept along z with radial profiles `[z, centerY, radiusX, radiusY]`. */
 function tubeZ(rings: ReadonlyArray<readonly [z: number, y: number, rx: number, ry: number]>, around = 16) {
