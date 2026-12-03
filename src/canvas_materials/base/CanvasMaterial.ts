@@ -50,6 +50,8 @@ export default abstract class CanvasMaterial {
     const uniforms = new Map(Object.keys(this.shaderParameters).map(name => [name, uniform(parameters[name] ?? field(name))]))
     const fields: FieldAmounts<this> = {of: name => uniforms.get(name) ?? field(name)}
     const surface = canvasSurface(map, size, fields.of('scale'))
+    // The lit surface shows the image unless the finish paints a color of its own, rather than a white plane.
+    material.colorNode = surface.image
     this.paint(material, surface, fields)
     // Mixed in linear light after the shading, so the relief and the reflected light both go along.
     material.outputNode = vec4(mix(surface.image, output.rgb, this.strength * this.weight), output.a)

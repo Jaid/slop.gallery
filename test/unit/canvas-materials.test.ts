@@ -182,6 +182,16 @@ describe('canvas materials', () => {
       }
     }
   })
+  test('every finish lights the image’s colors unless it paints its own, so none shades a white plane over the image', () => {
+    for (const [id, kind] of entries) {
+      const material = kind.createMaterial(artwork(), size)
+      try {
+        expect([id, material.colorNode === null]).toEqual([id, false])
+      } finally {
+        material.dispose()
+      }
+    }
+  })
   test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
     for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
       const kind = canvasMaterials[id]
