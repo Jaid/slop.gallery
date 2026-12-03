@@ -155,6 +155,36 @@ function withoutEnds(part: BufferGeometry, wall: Wall) {
   result.setIndex(kept)
   return result
 }
+/**
+ * Leaves the part’s back out of what it draws: the triangles lying on the wall’s face, which the plaster covers, in the wall’s frame before it bends. They move to the end of its index, past its draw range, and stay in its buffers, as its collider and whatever else reads them take the whole solid.
+ * `across` are the openings the part runs across uncut, like a cornice over a cased doorway: what of its back lies over one of them shows from behind and stays. A raking wall’s part is sheared by its `slope` by now, its openings with it.
+ */
+function hideBack(part: BufferGeometry, across: ReadonlyArray<WallOpening> = [], slope = 0) {
+  const position = part.getAttribute('position')
+  const corners = part.index ? [...part.index.array] : Array.from({length: position.count}, (_, corner) => corner)
+  const gaps = across.map(hole => {
+    const outline = openingShape(hole, 0, hole.bottom ?? 0).getPoints()
+    return {
+      top: Math.max(...outline.map(point => point.y)),
+      bottom: Math.min(...outline.map(point => point.y)),
+      left: Math.min(...outline.map(point => point.x)),
+      right: Math.max(...outline.map(point => point.x)),
+    }
+  })
+  const shown: Array<number> = []
+  const hidden: Array<number> = []
+  for (let corner = 0; corner < corners.length; corner += 3) {
+    const triangle = corners.slice(corner, corner + 3)
+    const xs = triangle.map(vertex => position.getX(vertex))
+    const ys = triangle.map(vertex => position.getY(vertex) - slope * position.getX(vertex))
+    const covered = triangle.every(vertex => Math.abs(position.getZ(vertex) - wallFace) < 1e-6) && !gaps.some(gap => Math.max(...xs) > gap.left && Math.min(...xs) < gap.right && Math.max(...ys) > gap.bottom && Math.min(...ys) < gap.top)
+    ;(covered ? hidden : shown).push(...triangle)
+  }
+  if (hidden.length) {
+    part.setIndex([...shown, ...hidden])
+    part.setDrawRange(0, shown.length)
+  }
+}
 // CSG runs once per wall layout, never in the animation loop.
 function cutArchitecture(wall: Wall) {
   const top = wall.height + 0.3
@@ -322,11 +352,17 @@ function cutArchitecture(wall: Wall) {
       }
     }
     for (const part of retained) {
+      // Cutting the openings and sweeping the baseboards along the floor leave long faces; cut again, they curve with the wall instead of running straight across, and the cut’s T-junctions stay a fraction of a millimeter apart.
+      if (wall.curveRadius && (wall.holes?.length || wall.baseboardProfile || endSlices(wall).length)) {
+        sliceAlongX(part, bendStep(wall), -wall.width / 2, endSlices(wall))
+      }
+      // Trim and cornice start at the plaster face, which hides their backs. Every opening is cut out of the trim, but only the bare ones out of the cornice.
+      if (trim.includes(part)) {
+        hideBack(part)
+      } else if (cornice.includes(part)) {
+        hideBack(part, holes.filter(hole => hole.casing !== false), wall.slope)
+      }
       if (wall.curveRadius) {
-        // Cutting the openings and sweeping the baseboards along the floor leave long faces; cut again, they curve with the wall instead of running straight across, and the cut’s T-junctions stay a fraction of a millimeter apart.
-        if (wall.holes?.length || wall.baseboardProfile || endSlices(wall).length) {
-          sliceAlongX(part, bendStep(wall), -wall.width / 2, endSlices(wall))
-        }
         bendGeometry(part, wall.curveRadius)
       }
       part.computeBoundingBox()

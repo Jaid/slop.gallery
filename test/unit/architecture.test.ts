@@ -28,6 +28,28 @@ const openingArea = (hole: WallOpening) => {
   const rise = hole.height - center - radius * Math.cos(half)
   return hole.width * (hole.height - rise - bottom) + radius ** 2 * (2 * half - Math.sin(2 * half)) / 2
 }
+/** how many of a part’s triangles lie on the plaster face of its flat wall, among those it draws and those it leaves out */
+const backs = (part: BufferGeometry) => {
+  const position = part.getAttribute('position')
+  const corners = part.index ? part.index.count : position.count
+  const drawn = Math.min(corners, part.drawRange.count)
+  const counts = {
+    drawn: 0,
+    hidden: 0,
+    hiddenElsewhere: 0,
+  }
+  for (let corner = 0; corner < corners; corner += 3) {
+    const onPlaster = [0, 1, 2].every(offset => Math.abs(position.getZ(part.index ? part.index.getX(corner + offset) : corner + offset) - wallFace) < 1e-6)
+    if (corner < drawn) {
+      counts.drawn += Number(onPlaster)
+    } else if (onPlaster) {
+      counts.hidden++
+    } else {
+      counts.hiddenElsewhere++
+    }
+  }
+  return counts
+}
 describe('physical mesh topology', () => {
   for (const indexed of [false, true]) {
     test(`welds render seams and removes degenerate faces without changing the source, indexed ${indexed}`, () => {
@@ -323,6 +345,95 @@ describe('boolean architecture', () => {
     } finally {
       material.dispose()
       geometry.dispose()
+    }
+  })
+  test('trim and cornices draw nothing of their backs on the plaster, which their colliders keep', () => {
+    let hidden = 0
+    for (const wall of walls) {
+      // Cut flat, as a curved wall’s parts lose their backs before they bend.
+      const geometry = createArchitectureGeometry({
+        ...wall,
+        curveRadius: undefined,
+      })
+      try {
+        for (const part of geometry.trim) {
+          const counts = backs(part)
+          expect(counts.hiddenElsewhere).toBe(0)
+          // Every opening is cut out of the trim, so the plaster covers all of its back.
+          expect(counts.drawn).toBe(0)
+          expect(counts.hidden).toBeGreaterThan(0)
+          hidden += counts.hidden
+          // The collider is the whole solid, back included.
+          const [vertices, indices] = colliderGeometry(part)
+          expect(Array.from({length: indices.length / 3}, (_, triangle) => [0, 1, 2].every(corner => Math.abs(vertices[indices[triangle * 3 + corner] * 3 + 2] - wallFace) < 1e-6)).some(Boolean)).toBe(true)
+        }
+        for (const part of geometry.cornice) {
+          const counts = backs(part)
+          expect(counts.hiddenElsewhere).toBe(0)
+          // Only over a cased opening it runs across does a cornice keep its back in sight.
+          expect(counts.drawn === 0 || wall.holes!.some(hole => hole.casing !== false)).toBe(true)
+          hidden += counts.hidden
+        }
+      } finally {
+        geometry.dispose()
+      }
+    }
+    expect(hidden).toBeGreaterThan(10_000)
+  })
+  test('a cornice running across a cased opening keeps its back there, which shows from behind', () => {
+    const wall: Wall = {
+      id: 'tall-door',
+      room: 'salon',
+      center: [0, 0, 0],
+      rotation: 0,
+      width: 6,
+      height: 3,
+      holes: [{
+        u: 0,
+        width: 1.5,
+        height: 2.9,
+        profile: 'rectangle',
+      }],
+    }
+    const cased = createArchitectureGeometry(wall)
+    const bare = createArchitectureGeometry({
+      ...wall,
+      holes: wall.holes!.map(hole => ({
+        ...hole,
+        casing: false,
+      })),
+    })
+    const curved = createArchitectureGeometry({
+      ...wall,
+      holes: [],
+      curveRadius: 8,
+    })
+    try {
+      expect(cased.cornice).toHaveLength(2)
+      for (const band of cased.cornice) {
+        // Each band is a single box, whose back lies across the doorway.
+        expect(backs(band)).toEqual({
+          drawn: 2,
+          hidden: 0,
+          hiddenElsewhere: 0,
+        })
+        expect(band.drawRange.count).toBe(Infinity)
+      }
+      for (const band of bare.cornice) {
+        const counts = backs(band)
+        expect(counts.drawn).toBe(0)
+        expect(counts.hidden).toBeGreaterThan(0)
+      }
+      // A curved wall’s parts bend after their backs are told, facet by facet.
+      for (const part of [...curved.cornice, ...curved.trim]) {
+        const triangles = part.index!.count / 3
+        expect(part.drawRange.count / 3).toBeLessThan(triangles)
+        expect(part.drawRange.count / 3).toBeGreaterThan(triangles / 2)
+      }
+    } finally {
+      cased.dispose()
+      bare.dispose()
+      curved.dispose()
     }
   })
 })

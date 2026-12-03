@@ -3,7 +3,6 @@ import type {Wall, WallOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {computeMeshVolume} from 'three-bvh-csg'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {architectureGeometry, colliderGeometry, createArchitectureGeometry, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
@@ -13,6 +12,7 @@ import lowerGallery, {oculusPlatform, oculusRamps} from '../../src/lib/gallery/l
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import {bastionBaseboard} from '../../src/rooms/bastion/walls.ts'
 import walls from './fixtures/gallery.ts'
+import {solidVolume} from './fixtures/geometry.ts'
 
 await RAPIER.init()
 const lowerBandHeight = defaultBaseboardHeight - baseboardCapHeight
@@ -105,7 +105,7 @@ describe('floor-following wall baseboards', () => {
           const topRay = new Raycaster(new Vector3(u, floor + 0.6, 0.23), new Vector3(0, -1, 0), 0, 1)
           expect(topRay.intersectObjects(meshes)[0].point.y).toBeCloseTo(floor + defaultBaseboardHeight, 5)
         }
-        const volume = geometry.trim.reduce((sum, part) => sum + computeMeshVolume(part), 0)
+        const volume = geometry.trim.reduce((sum, part) => sum + solidVolume(part), 0)
         // Besides the baseboard, the trim only cases the door at the balcony’s level, down to the sill buried in the balcony, and the arched doorway at the bridge’s end, into the Bastion’s mouth on the east and into its western climb on the west.
         expect(wall.holes!.map(hole => hole.name)).toEqual(['staff_door', 'bastion'])
         const casing = wall.holes!.reduce((sum, hole) => sum + casingArea(hole), 0) * (0.25 - wallFace)
