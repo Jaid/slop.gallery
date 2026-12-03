@@ -71,6 +71,7 @@ const testOrb: ThrownItem = {
     ],
     glow: hsl.integer(295, 100, 50.6),
     look: '/orbs/test.jxl',
+    mood: 'spook',
   }),
 }
 /** an orb without any contribution, like the Transparent Orb */
@@ -1080,7 +1081,7 @@ const makings: Record<FusionMaking, {
     ingredients: ['a', 'b'],
     start: director => director.fuse('a', 'b'),
   },
-  tint: {
+  mood: {
     ingredients: ['a', 'Test Orb'],
     start: director => director.fuseItem('a', testOrb),
   },

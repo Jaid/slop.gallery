@@ -3,7 +3,6 @@ import type {Placement, Portrait, Vec3} from './types.ts'
 import {shiftVoices} from 'procedural-audio'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
-import {cssHex} from '#src/lib/color.ts'
 import world from '#src/worlds/current.ts'
 
 import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
@@ -165,33 +164,6 @@ export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
     for (const bitmap of bitmaps) {
       bitmap.close()
     }
-  }
-}
-
-/** The local stand-in for the instructions an ingredient contributes, like an orb’s prompt: the image washed in the ingredient’s glow and darkened toward its edges by it. */
-export async function tintImage(source: Blob | string, tint: number) {
-  const color = cssHex(tint)
-  const bitmap = await createImageBitmap(await loadBlob(source))
-  try {
-    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height))
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
-    const context = canvas.getContext('2d')!
-    const {width: w, height: h} = canvas
-    context.drawImage(bitmap, 0, 0, w, h)
-    context.globalCompositeOperation = 'color'
-    context.globalAlpha = 0.5
-    context.fillStyle = color
-    context.fillRect(0, 0, w, h)
-    context.globalCompositeOperation = 'multiply'
-    context.globalAlpha = 1
-    const vignette = context.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2)
-    vignette.addColorStop(0, 'white')
-    vignette.addColorStop(1, color)
-    context.fillStyle = vignette
-    context.fillRect(0, 0, w, h)
-    return await canvasImage(canvas)
-  } finally {
-    bitmap.close()
   }
 }
 

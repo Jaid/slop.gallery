@@ -183,3 +183,11 @@ BROWSER=/path/to/chromium bun run test:live:mood-vignette
 This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
+For the moods rendered into artworks of fusions made without AI:
+
+```sh
+bun test/browser/run.ts moodArtwork.ts --standalone
+```
+
+This detached fixture renders the mood of every prompt orb into the same 3:2 test card with the production `MoodArtworkRenderer`. It checks the size and format, that every mood changes the edges of the card, that the same render comes out alike twice and that Blizzard at its `peakTime` differs from Blizzard just arrived. It returns the WebPs as data URLs for a look.

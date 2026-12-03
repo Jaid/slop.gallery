@@ -55,7 +55,7 @@ describe('URL options', () => {
       }
     }
     expect(readWebhook('?download')).toBe(false)
-    const making = ['ai', 'collage', 'tint', 'unchanged'] as const
+    const making = ['ai', 'collage', 'mood', 'unchanged'] as const
     expect(making.filter(kind => includesResult(kind, false))).toEqual([])
     expect(making.filter(kind => includesResult(kind, true))).toEqual(['ai', 'collage'])
     expect(making.filter(kind => includesResult(kind, 'all'))).toEqual([...making])
