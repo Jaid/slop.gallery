@@ -79,6 +79,45 @@ export const banquetTable = plankTable({
   pairs: 5,
 })
 
+/** The china’s flat well, in meters above the tabletop. The loose pumpkin and the plated courses all rest on this same surface. */
+export const plateWell = {
+  radius: 0.145,
+  height: 0.012,
+} as const
+/** Centers in the table’s x/z frame, north to south. The fish has an oval platter; the dessert gets the smallest plate. Only the china is scaled. */
+export const banquetSettings = {
+  pretzel: {
+    x: 0.15,
+    z: -4.25,
+    yaw: 1.05,
+    scale: [1, 1],
+  },
+  sushi: {
+    x: -0.17,
+    z: -2.05,
+    yaw: -1.32,
+    scale: [0.96, 0.9],
+  },
+  fish: {
+    x: 0.08,
+    z: 0,
+    yaw: 1.24,
+    scale: [1.32, 0.93],
+  },
+  pumpkin: {
+    x: 0.12,
+    z: 1.9,
+    yaw: 0,
+    scale: [1.1, 1.1],
+  },
+  flan: {
+    x: -0.15,
+    z: 4.12,
+    yaw: -0.3,
+    scale: [0.85, 0.85],
+  },
+} as const
+
 /** Edge length of the Banquet’s checkered marble tiles, laid from the room’s north-west corner: 12 × 24 whole tiles fill the floor. */
 export const banquetFloorTile = 1
 /** the room’s north-west corner in world x/z, where the tile grid starts */
