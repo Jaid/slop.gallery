@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.8 -3.5 5.6 16.91" fill="#fff">
+  <!-- The upper floor with the doorway onto the Lobby’s balcony in its north wall, its flight down beside the Antechamber’s flight up and the landing where both meet. -->
+  <defs>
+    <linearGradient id="hallway-descent" gradientUnits="userSpaceOnUse" x1="0" y1="3.5" x2="0" y2="10.609">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.6"/>
+    </linearGradient>
+  </defs>
+  <path d="M -2.5 -3.2 H 0.8 V -3.5 H 1.9 V -3.2 H 2.5 V 3.2 H -0.3 V 3.5 H -2.5 Z"/>
+  <path fill="url(#hallway-descent)" d="M -2.5 3.5 H -0.3 V 10.609 H -2.5 Z"/>
+  <path fill-opacity="0.6" d="M -2.5 10.609 H 2.5 V 13.109 H -2.5 Z"/>
+</svg>

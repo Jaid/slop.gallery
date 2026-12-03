@@ -1,10 +1,12 @@
 import {expect, test} from 'bun:test'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
-import {antechamberLanding, stairHalls} from '../src/lib/gallery/antechamber.ts'
+import {stairHalls, upperFloorY} from '../src/lib/gallery/antechamber.ts'
+import {hallwayLanding, hallwayStairs, hallwayUpper} from '../src/lib/gallery/hallway.ts'
+import lobbyBalcony from '../src/lib/gallery/lobbyBalcony.ts'
 import staircase, {stairFloorHeight} from '../src/lib/gallery/staircase.ts'
 
-test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the solar hall up to the landing, back down, through the dome into the lunar hall and down into Moonfall', async () => {
+test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the solar hall up through the Hallway out onto the Lobby’s balcony, back down, through the dome into the lunar hall and down into Moonfall', async () => {
   const setup = await resolveGallerySetup({
     target: Bun.env.LIVE_TARGET ?? 'dist',
     room: 'antechamber',
@@ -43,8 +45,21 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production Antechamber: walk from the
     return player.position
   }
   expect(await page.evaluate(() => globalThis.slopGallery!.player!.position.y)).toBeCloseTo(0.02, 2)
-  const landing = await walk('s', antechamberLanding.center[1])
-  expect(landing.y).toBeCloseTo(antechamberLanding.floorY + 0.02, 2)
+  // up the solar hall’s flight to the Hallway’s landing, across it, up the Hallway’s flight and along its upper floor to the doorway, out onto the balcony
+  const landing = await walk('s', hallwayLanding.center[1])
+  expect(landing.y).toBeCloseTo(hallwayLanding.floorY + 0.02, 2)
+  await walk('a', hallwayStairs.start[0])
+  const upper = await walk('w', hallwayUpper.center[1])
+  expect(upper.y).toBeCloseTo(upperFloorY + 0.02, 2)
+  await walk('d', lobbyBalcony.door.x)
+  const balcony = await walk('w', 0)
+  expect(balcony.y).toBeCloseTo(lobbyBalcony.floorY + 0.02, 2)
+  expect(await page.evaluate(() => globalThis.slopGallery!.snapshot!().room)).toBe('lobby')
+  // and back the same way to the solar hall
+  await walk('s', hallwayUpper.center[1])
+  await walk('a', hallwayStairs.start[0])
+  await walk('s', hallwayLanding.center[1])
+  await walk('d', x)
   const solar = await walk('w', z + 0.15)
   expect(solar.y).toBeCloseTo(0.02, 2)
   const lunar = await walk('d', stairHalls.east.center[0])

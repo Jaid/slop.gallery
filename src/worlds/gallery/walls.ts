@@ -9,6 +9,7 @@ import bastion from '#src/rooms/bastion/walls.ts'
 import corridor from '#src/rooms/corridor/walls.ts'
 import exhibition from '#src/rooms/exhibition/walls.ts'
 import forge from '#src/rooms/forge/walls.ts'
+import hallway from '#src/rooms/hallway/walls.ts'
 import {placeWalls} from '#src/rooms/lib/walls.ts'
 import lobby from '#src/rooms/lobby/walls.ts'
 import lodge from '#src/rooms/lodge/walls.ts'
@@ -23,6 +24,7 @@ const roomWalls: ReadonlyArray<readonly [keyof typeof roomOrigins, Record<string
   ['lobby', lobby],
   ['vesper', vesper],
   ['banquet', banquet],
+  ['hallway', hallway],
   ['antechamber', antechamber],
   ['sienna', sienna],
   ['salon', salon],

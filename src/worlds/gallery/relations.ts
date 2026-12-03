@@ -6,7 +6,7 @@ export type Opening = {
   rooms: readonly [RoomId, RoomId]
 }
 
-/** the openings between rooms that RoomCulling looks through, as global wall ids with the names of their holes; passages list the holes at both of their ends. The glazed Lobby floor into the Oculus is an opening too, but takes its box from the Lobby’s floor, and so are the Vesper’s lantern and the windows of the Salon’s, which look out onto the Lobby’s vault. */
+/** the openings between rooms that RoomCulling looks through, as global wall ids with the names of their holes; passages list the holes at both of their ends. The glazed Lobby floor into the Oculus is an opening too, but takes its box from the Lobby’s floor, and so are the Vesper’s lantern and the windows of the Salon’s, which look out onto the Lobby’s vault, and the head of the Antechamber’s flight up, which runs on onto the Hallway’s landing without a wall between them. */
 export const openings: ReadonlyArray<Opening> = [
   {
     rooms: ['lobby', 'vesper'],
@@ -27,6 +27,11 @@ export const openings: ReadonlyArray<Opening> = [
   {
     rooms: ['banquet', 'salon'],
     holes: [['banquet-north', 'salon']],
+  },
+  {
+    // The doorway out of the Hallway onto the Lobby’s balcony, through the Lobby’s south lunette, which is no wall of the Lobby’s.
+    rooms: ['lobby', 'hallway'],
+    holes: [['hallway-north', 'balcony']],
   },
   {
     rooms: ['antechamber', 'moonfall'],

@@ -43,6 +43,9 @@ export default function Architecture() {
     get joinery() {
       return shared.joinery
     },
+    get lobbyTrim() {
+      return shared.lobbyTrim
+    },
     get lobbyWall() {
       return shared.lobbyWall
     },

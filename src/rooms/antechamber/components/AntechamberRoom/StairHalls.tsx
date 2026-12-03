@@ -11,7 +11,7 @@ import {Shape} from 'three/webgpu'
 
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {antechamberLanding, antechamberLandingSlab, antechamberStairBlocks, antechamberStairs, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
+import {antechamberStairBlocks, antechamberStairs, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
 import PlanarMirrorMaterial from '#src/lib/materials/PlanarMirrorMaterial.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
@@ -41,19 +41,6 @@ const graduations = Array.from({length: 32}, (_, i) => i * Math.PI / 16)
 const crescent = new Shape
 crescent.absarc(0, 0, 0.66, Math.PI / 3, 5 * Math.PI / 3, false)
 crescent.absarc(0.66, 0, 0.66, 4 * Math.PI / 3, 2 * Math.PI / 3, true)
-const [landingX, landingZ] = antechamberLanding.center
-const [landingWidth, landingDepth] = antechamberLanding.size
-const landingFloor: {
-  position: Vec3
-  size: Vec3
-} = {
-  position: [landingX, antechamberLanding.floorY - antechamberLandingSlab.floor / 2, landingZ],
-  size: [landingWidth, antechamberLandingSlab.floor, landingDepth],
-}
-const landingCeiling: typeof landingFloor = {
-  position: [landingX, antechamberLanding.floorY + antechamberLanding.height, landingZ],
-  size: [landingWidth, antechamberLandingSlab.ceiling, landingDepth],
-}
 /** The point `t` of the way along the flight from its head to its foot, `across` meters right of its center line and `height` meters over its grade, the way {@link StairFlight.beam} lays out its beams. */
 function onFlight(t: number, across: number, height: number): Vec3 {
   const [hx, hz] = flight.heading
@@ -84,10 +71,6 @@ export default function StairHalls({stone}: {stone: Texture}) {
       </group>)}
       <CuboidCollider args={[roof.size[0] / 2, roof.size[1] / 2, roof.size[2] / 2]} position={roof.position} rotation={roof.rotation} />
       <Box {...roof} color={stairCeiling} />
-      <CuboidCollider args={[landingFloor.size[0] / 2, landingFloor.size[1] / 2, landingFloor.size[2] / 2]} position={landingFloor.position} />
-      <Box {...landingFloor} color={stairStone} map={stone} name='antechamber-landing' />
-      <CuboidCollider args={[landingCeiling.size[0] / 2, landingCeiling.size[1] / 2, landingCeiling.size[2] / 2]} position={landingCeiling.position} />
-      <Box {...landingCeiling} color={stairCeiling} name='antechamber-landing-ceiling' />
       {[-1, 1].map(side => {
         const rail = flight.beam(0.98, 0.075, 0.09, side * (flight.width / 2 - 0.19))
         return <group key={side}>

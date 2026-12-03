@@ -45,14 +45,14 @@ test('the fences only keep lamps that exist, and none of the room they lie in, w
 test('a lamp shines in its own room and in the fences that keep it', () => {
   expect(slopGallery.lampFences(lamp('lodge-fire')).toSorted()).toEqual(['bastion', 'corridor', 'lodge'])
   expect(slopGallery.lampFences(lamp('exhibition-tunnel_south')).toSorted()).toEqual(['exhibition', 'moonfall', 'oculus'])
-  expect(slopGallery.lampFences(lamp('exhibition-west_stairway_door')).toSorted()).toEqual(['exhibition', 'lobby', 'oculus'])
+  expect(slopGallery.lampFences(lamp('exhibition-west_stairway_door')).toSorted()).toEqual(['exhibition', 'hallway', 'lobby', 'oculus'])
   // The lamp at the tunnel’s low north end, the one that casts shadows up through the Lobby’s glazed floor, only shines for the part of the Lobby around that floor.
   expect(lamp('exhibition-tunnel_north').shadow).toBe(true)
   expect(slopGallery.lampFences(lamp('exhibition-tunnel_north')).toSorted()).toEqual(['exhibition', 'lobby-north', 'moonfall', 'oculus'])
   // The lantern behind the apse’s gate lights the platform through the gate and both windows beside it.
   expect(slopGallery.lampFences(lamp('bastion-lantern_north')).toSorted()).toEqual(['bastion', 'lodge', 'oculus'])
   expect(slopGallery.lampFences(lamp('corridor-lantern_landing')).toSorted()).toEqual(['corridor', 'sienna'])
-  expect(slopGallery.lampFences(lamp('sienna-chandelier')).toSorted()).toEqual(['corridor', 'lobby', 'sienna', 'vesper'])
+  expect(slopGallery.lampFences(lamp('sienna-chandelier')).toSorted()).toEqual(['corridor', 'hallway', 'lobby', 'sienna', 'vesper'])
 })
 test('the passages’ lamps hang under the lanterns the fixtures hang from their vaults and ribs', () => {
   const vault = new RouteVaultGeometry(bastionCurve)
