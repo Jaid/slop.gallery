@@ -56,7 +56,8 @@ export default class Corridor extends Room {
   constructor() {
     super({
       title: 'Corridor',
-      mood: 'corridor',
+      // It shares the Lodge’s acoustics, so the mood holds through the doorway between them.
+      mood: 'lodge',
       frame: ['casing'],
       cameras,
       fences,
