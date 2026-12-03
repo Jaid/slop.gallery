@@ -6,7 +6,7 @@ import type {BufferGeometry} from 'three/webgpu'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {Box3, Euler, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
@@ -270,6 +270,42 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
       headBounds.setFromBufferAttribute(head.geometry.getAttribute('position') as never)
       expect(hatchet.position[1] - headBounds.max.y).toBeGreaterThan(lodge.floorY + 0.7)
     } finally {
+      model.dispose()
+    }
+  })
+  test('the hatchet spends its triangles where its curves bend, and none on the stretch of its haft within the head’s eye', () => {
+    const model = hatchet.createModel()
+    const material = new MeshBasicMaterial({side: DoubleSide})
+    try {
+      const [head, haft] = model.parts.map(({geometry}) => geometry)
+      expect(head.index!.count / 3).toBeLessThan(1200)
+      expect(haft.index!.count / 3).toBeLessThan(900)
+      expect(collapsedTriangles(head) + collapsedTriangles(haft)).toBe(0)
+      const positions = haft.getAttribute('position')
+      // the heights of the haft’s rows, from its top down, its caps’ middles left out
+      const heights = [...new Set(Array.from({length: positions.count - 2}, (_, point) => Math.round(positions.getY(point) * 1e5) / 1e5))].toSorted((a, b) => b - a)
+      const gaps = heights.slice(1).map((height, row) => heights[row] - height)
+      // One band spans the eye, far longer than any other, and its rows lie closest round the flared butt.
+      const widest = gaps.indexOf(Math.max(...gaps))
+      expect(gaps[widest]).toBeGreaterThan(0.1)
+      expect(gaps.toSorted((a, b) => b - a)[1]).toBeLessThan(gaps[widest] / 2)
+      expect(gaps.indexOf(Math.min(...gaps))).toBeGreaterThan(widest)
+      expect(heights.at(-1)! + Math.min(...gaps)).toBeLessThan(0.1)
+      // All round that band, the head’s cheeks stand on either side of the haft.
+      const cheeks = new Mesh(head, material)
+      const around = Math.trunc(positions.count / heights.length)
+      const [upper, lower] = [widest, widest + 1].map(row => Array.from({length: around}, (_, column) => new Vector3(positions.getX(row * around + column), positions.getY(row * around + column), positions.getZ(row * around + column))))
+      for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const [column, from] of upper.entries()) {
+          const point = from.clone().lerp(lower[column], share)
+          for (const side of [-1, 1]) {
+            const ray = new Raycaster(point, new Vector3(0, 0, side), 0, 0.06)
+            expect(ray.intersectObject(cheeks).length).toBeGreaterThan(0)
+          }
+        }
+      }
+    } finally {
+      material.dispose()
       model.dispose()
     }
   })

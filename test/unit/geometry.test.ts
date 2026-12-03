@@ -2,8 +2,31 @@ import {describe, expect, test} from 'bun:test'
 
 import {BufferAttribute, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape} from 'three/webgpu'
 
-import {dropTriangles, triangleCount} from '../../src/lib/geometry.ts'
+import {dropTriangles, samplesWithin, triangleCount} from '../../src/lib/geometry.ts'
 
+/** how far a curve stands off the straight pieces between the places at most, measured finely */
+const offBy = (curve: (at: number) => readonly [number, number, number], places: ReadonlyArray<number>) => {
+  let most = 0
+  for (const [piece, to] of places.slice(1).entries()) {
+    const from = places[piece]
+    const [start, end] = [curve(from), curve(to)]
+    for (let step = 1; step < 64; step++) {
+      const share = step / 64
+      const point = curve(from + (to - from) * share)
+      most = Math.max(most, Math.hypot(...point.map((value, axis) => value - start[axis] - (end[axis] - start[axis]) * share)))
+    }
+  }
+  return most
+}
+/** a quarter of a circle of 1 m: a piece of it turning by an angle stands 1 − cos of half the angle off its middle */
+const arc = (at: number) => [Math.cos(at * Math.PI / 2), Math.sin(at * Math.PI / 2), 0] as const
+/** flat for its first half, then rising steeply */
+const ramp = (at: number) => [at, Math.max(0, at - 0.5) ** 3 * 4, 0] as const
+const line = (at: number) => [at, 0, 0] as const
+const bowed = (at: number) => [at, Math.sin(at * Math.PI) * 0.2, 0] as const
+/** a roof: two bowed slopes meeting in a ridge */
+const roof = (at: number) => [at, Math.sin(Math.min(at, 1 - at) * Math.PI) * 0.3, 0] as const
+const bowl = (at: number) => [at, at * at, 0] as const
 describe('dropping triangles', () => {
   test('takes the corners of the dropped ones out of every attribute of a geometry without an index, and its groups with them', () => {
     const square = new Shape
@@ -61,5 +84,75 @@ describe('dropping triangles', () => {
     } finally {
       quad.dispose()
     }
+  })
+})
+describe('sampling curves within a tolerance', () => {
+  test('takes a straight line in one piece and an arc in pieces as long, as few as keep within it', () => {
+    expect(samplesWithin([at => [at, 2 * at, -at]], 1e-6)).toEqual([0, 1])
+    for (const tolerance of [0.01, 0.001, 0.0001]) {
+      const places = samplesWithin([arc], tolerance)
+      const fewest = Math.ceil(Math.PI / 2 / (2 * Math.acos(1 - tolerance)))
+      expect(places[0]).toBe(0)
+      expect(places.at(-1)).toBe(1)
+      // The chords standing in for the curve take a little of its tolerance, which may cost a piece.
+      expect(places.length - 1).toBeGreaterThanOrEqual(fewest)
+      expect(places.length - 1).toBeLessThanOrEqual(fewest + 1)
+      expect(offBy(arc, places)).toBeLessThanOrEqual(tolerance)
+      const lengths = places.slice(1).map((place, piece) => place - places[piece])
+      // about as long as each other, none left far shorter at the end
+      expect(Math.max(...lengths) / Math.min(...lengths)).toBeLessThan(1.25)
+    }
+  })
+  test('spends its places where a curve bends', () => {
+    const places = samplesWithin([ramp], 0.0005)
+    expect(offBy(ramp, places)).toBeLessThanOrEqual(0.0005)
+    expect(places.filter(place => place > 0.5).length).toBeGreaterThan(places.filter(place => place <= 0.5).length * 2)
+  })
+  test('shares the places among all of its curves, the most bent of which sets them', () => {
+    const alone = samplesWithin([bowed], 0.001)
+    expect(samplesWithin([line, bowed], 0.001)).toEqual(alone)
+    expect(samplesWithin([bowed, line], 0.001)).toEqual(alone)
+    expect(alone.length).toBeGreaterThan(4)
+  })
+  test('cuts at every break, into as many pieces on either side of the middle of a mirrored curve', () => {
+    const places = samplesWithin([roof], 0.001, {breaks: [0.5]})
+    expect(places).toContain(0.5)
+    expect(offBy(roof, places)).toBeLessThanOrEqual(0.001)
+    expect(places.filter(place => place < 0.5)).toHaveLength(places.filter(place => place > 0.5).length)
+    // Breaks need no order, and one given twice counts once.
+    expect(samplesWithin([roof], 0.001, {breaks: [0.5, 0.25, 0.5]})).toEqual(samplesWithin([roof], 0.001, {breaks: [0.25, 0.5]}))
+  })
+  test('runs between any two ends, backward too', () => {
+    const forward = samplesWithin([bowl], 0.002, {
+      from: -1,
+      to: 2,
+      breaks: [0],
+    })
+    expect(forward[0]).toBe(-1)
+    expect(forward.at(-1)).toBe(2)
+    expect(forward).toContain(0)
+    expect(forward).toEqual(forward.toSorted((a, b) => a - b))
+    expect(offBy(bowl, forward)).toBeLessThanOrEqual(0.002)
+    const backward = samplesWithin([bowl], 0.002, {
+      from: 2,
+      to: -1,
+      breaks: [0],
+    })
+    expect(backward[0]).toBe(2)
+    expect(backward.at(-1)).toBe(-1)
+    expect(backward).toEqual(backward.toSorted((a, b) => b - a))
+    expect(backward).toHaveLength(forward.length)
+    expect(offBy(bowl, backward)).toBeLessThanOrEqual(0.002)
+  })
+  test('needs a curve, a positive tolerance and its breaks between its ends', () => {
+    expect(() => samplesWithin([], 0.001)).toThrow(RangeError)
+    expect(() => samplesWithin([line], 0)).toThrow(RangeError)
+    expect(() => samplesWithin([line], 0.001, {breaks: [1]})).toThrow(RangeError)
+    expect(() => samplesWithin([line], 0.001, {
+      from: 2,
+      to: 3,
+      breaks: [0.5],
+    })).toThrow(RangeError)
+    expect(() => samplesWithin([line], 0.001, {from: 1})).toThrow(RangeError)
   })
 })
