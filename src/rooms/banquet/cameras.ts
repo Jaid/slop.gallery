@@ -10,6 +10,15 @@ export default {
     fov: 70,
     ratio: 16 / 9,
   },
+  feast: {
+    position: [-3.55, 2.52, 4],
+    aim: {
+      yaw: -1.02,
+      pitch: -0.39,
+    },
+    fov: 49,
+    ratio: 16 / 9,
+  },
   floor: {
     position: [-3.39, 0.58, 11.24],
     aim: {
