@@ -65,7 +65,7 @@ describe('the Lobby’s barrel vault', () => {
     }
   })
   test('stays within the Lobby’s footprint, widened to the balcony’s picture walls over the rooms beside it, and above its walls', () => {
-    for (const part of [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
+    for (const part of [geometry.clad, geometry.southLunette, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
       const box = part.boundingBox!
       expect(box.min.x).toBeGreaterThanOrEqual(-lobbyBalcony.outerX - 1e-6)
       expect(box.max.x).toBeLessThanOrEqual(lobbyBalcony.outerX + 1e-6)
@@ -84,11 +84,15 @@ describe('the Lobby’s barrel vault', () => {
     expect(roseCenterY - lobbyVault.rose.radius).toBeGreaterThan(lobbyVault.springY)
   })
   test('keeps a reasonable triangle budget', () => {
-    const total = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
+    const total = [geometry.clad, geometry.southLunette, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
     expect(total).toBeLessThan(150_000)
   })
+  test('the north lunette round the rose and the plastered south one over the Hallway’s arches are meshes of their own, one at either end', () => {
+    expect(geometry.clad.boundingBox!.max.z).toBeLessThanOrEqual(-lobbyVault.halfLength + 1e-6)
+    expect(geometry.southLunette.boundingBox!.min.z).toBeGreaterThanOrEqual(lobbyVault.halfLength - 1e-6)
+  })
   test('lets the sun in through the glazed crown and nowhere else', () => {
-    const meshes = [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
+    const meshes = [geometry.clad, geometry.southLunette, geometry.stone, geometry.gold, geometry.bars, geometry.roseGlass].map(part => new Mesh(part, material))
     const glass = new Mesh(geometry.glass, material)
     for (const mesh of [...meshes, glass]) {
       mesh.geometry.boundsTree = new MeshBVH(mesh.geometry)

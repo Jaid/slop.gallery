@@ -134,22 +134,26 @@ export function lobbyVaultCollision() {
 }
 
 /**
- * Merged meshes of the Lobby’s barrel vault, relative to the room center at floor level, by material: the clad lunettes, the
- * vault’s limestone ribs and shoulders, gilding, bronze glazing bars and the glass of the
+ * Merged meshes of the Lobby’s barrel vault, relative to the room center at floor level, by material: the clad north lunette, the
+ * plastered south one, the vault’s limestone ribs and shoulders, gilding, bronze glazing bars and the glass of the
  * crown band and the rose window. `curveDetail` multiplies the segments of the glazing bars’ curves and of the rose window’s gilding.
  */
 export default class LobbyVaultGeometry {
   readonly bars: BufferGeometry
+  /** the north lunette round the rose window, clad in the walls’ travertine */
   readonly clad: BufferGeometry
   readonly glass: BufferGeometry
   readonly gold: BufferGeometry
   /** clear glass of the north rose window, centered at x = 0 and {@link roseCenterY} in local space */
   readonly roseGlass: BufferGeometry
+  /** the south lunette over the Hallway’s arches, plastered like the picture walls below it */
+  readonly southLunette: BufferGeometry
   readonly stone: BufferGeometry
 
   constructor(curveDetail = 1) {
     const {glazing, halfLength, outerRadius, radius, rib, rose, springY} = lobbyVault
     const clad: Array<BufferGeometry> = []
+    const southLunette: Array<BufferGeometry> = []
     const stone: Array<BufferGeometry> = []
     const gold: Array<BufferGeometry> = []
     const bars: Array<BufferGeometry> = []
@@ -299,7 +303,7 @@ export default class LobbyVaultGeometry {
         parts.roseGlass.push(glassDisc(rose.radius, 0, roseY, middle, 96))
       }
       const targets = {
-        clad,
+        clad: windowed ? clad : southLunette,
         stone,
         gold,
         bars,
@@ -320,10 +324,11 @@ export default class LobbyVaultGeometry {
     this.bars = mergeParts(bars)
     this.glass = mergeParts(glass)
     this.roseGlass = mergeParts(roseGlass)
+    this.southLunette = mergeParts(southLunette)
   }
 
   dispose() {
-    for (const geometry of [this.bars, this.clad, this.glass, this.gold, this.roseGlass, this.stone]) {
+    for (const geometry of [this.bars, this.clad, this.glass, this.gold, this.roseGlass, this.southLunette, this.stone]) {
       geometry.dispose()
     }
   }

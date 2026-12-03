@@ -112,7 +112,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('oculus', () => new ArchitecturalConcreteMaterial)
   }
 
-  /** quiet celadon fields for the small works, set between the balcony’s stone piers */
+  /** quiet celadon fields for the small works, set between the balcony’s stone piers, and round the arches into the Hallway up to the vault */
   get picturePlaster(): NodeMaterial {
     return this.once('picturePlaster', () => new ArchitecturalPlasterMaterial({
       baseColor: hsl.integer(162, 21, 74),
@@ -157,7 +157,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.vesperWall
       }
       case 'lobby': {
-        return wall.id === 'lobby-upper_east' || wall.id === 'lobby-upper_west' ? this.picturePlaster : this.lobbyWall
+        return wall.id.startsWith('lobby-upper_') ? this.picturePlaster : this.lobbyWall
       }
       case 'sienna': {
         return this.damask

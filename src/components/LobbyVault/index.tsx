@@ -20,10 +20,11 @@ const {curveDetail} = graphicsProfile
 
 /**
  * The Lobby’s glazed barrel vault with its stone shoulders and rose window, and the great chandeliers hanging from it.
- * Rendered inside the room’s group, at its center. `cladding` is the walls’ own travertine, carried on up the lunettes.
+ * Rendered inside the room’s group, at its center. `cladding` is the walls’ own travertine, carried on up the north lunette, and `plaster` the picture walls’ celadon, carried on up the south one.
  */
-export default function LobbyVault({cladding, stone}: {
+export default function LobbyVault({cladding, plaster, stone}: {
   cladding: Material
+  plaster: Material
   stone: Material
 }) {
   const geometry = useDisposable(useMemo(() => new LobbyVaultGeometry(curveDetail), []))
@@ -46,12 +47,13 @@ export default function LobbyVault({cladding, stone}: {
     paneSize: [lobbyVault.glazing.pane, lobbyVault.glazing.pane],
   }), []))
   // The actual lunettes and the pane sealing the rose: no rectangular end collider across the upper doorway.
-  const collision = useMemo(() => [lobbyVaultCollision(), colliderGeometry(geometry.clad), colliderGeometry(geometry.roseGlass)], [geometry])
+  const collision = useMemo(() => [lobbyVaultCollision(), colliderGeometry(geometry.clad), colliderGeometry(geometry.southLunette), colliderGeometry(geometry.roseGlass)], [geometry])
   return <group name='lobby-vault'>
     <RigidBody colliders={false} type='fixed'>
       {collision.map((args, i) => <MeshSurfaceCollider key={i} args={args} />)}
     </RigidBody>
-    <mesh castShadow geometry={geometry.clad} material={cladding} name='lobby-vault-lunettes' receiveShadow />
+    <mesh castShadow geometry={geometry.clad} material={cladding} name='lobby-vault-north-lunette' receiveShadow />
+    <mesh castShadow geometry={geometry.southLunette} material={plaster} name='lobby-vault-south-lunette' receiveShadow />
     <mesh castShadow geometry={geometry.stone} material={stone} name='lobby-vault-stone' receiveShadow />
     <mesh castShadow geometry={geometry.gold} material={gilt} name='lobby-vault-gilding' receiveShadow />
     <mesh castShadow geometry={geometry.bars} material={bars} name='lobby-vault-glazing-bars' />
