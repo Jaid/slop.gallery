@@ -8,7 +8,7 @@ test('the default image model has known ratios', () => {
 })
 test('every model can be asked for the shapes of the portrait slots', () => {
   for (const ratios of Object.values(imageModelRatios)) {
-    for (const ratio of ['1:1', '2:3', '3:2', '9:16', '16:9'] as const) {
+    for (const ratio of ['1:1', '3:4', '4:3', '9:16', '16:9'] as const) {
       expect(ratios).toContain(ratio)
     }
   }

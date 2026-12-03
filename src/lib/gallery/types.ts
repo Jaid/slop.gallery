@@ -76,7 +76,7 @@ export type FusionRemains = {
   position: MathVec3
 }
 /** the aspect ratios of default works and their slots, as width:height */
-export type PortraitRatio = '1:1' | '2:3' | '3:2' | '9:16' | '16:9'
+export type PortraitRatio = '1:1' | '3:4' | '4:3' | '9:16' | '16:9'
 /** a default work of the world, before it hangs in a portrait slot */
 export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
   ratio: PortraitRatio

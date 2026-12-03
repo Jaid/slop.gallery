@@ -4,14 +4,14 @@ import type {RoomPortraitSlot} from '../base/Room.ts'
 export default {
   north_0: {
     wallId: 'north',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 15_000,
     position: [-3.05, 2, -4.78],
     rotation: 0,
   },
   north_1: {
     wallId: 'north',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 15_000,
     position: [3.05, 2, -4.78],
     rotation: 0,
@@ -46,7 +46,7 @@ export default {
   },
   south_1: {
     wallId: 'south',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     position: [2.63, 2.1607, 4.78],
     rotation: Math.PI,
@@ -60,7 +60,7 @@ export default {
   },
   south_3: {
     wallId: 'south',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     position: [-2.63, 2.1607, 4.78],
     rotation: Math.PI,

@@ -42,7 +42,7 @@ export const isEditingPortraitSlots = readPortraitSlotEditing()
 export const isShowingPortraitSlots = isEditingPortraitSlots || readShowPortraitSlots()
 
 /** the ratios from tallest to widest */
-const ratioCycle: ReadonlyArray<PortraitRatio> = ['9:16', '2:3', '1:1', '3:2', '16:9']
+const ratioCycle: ReadonlyArray<PortraitRatio> = ['9:16', '3:4', '1:1', '4:3', '16:9']
 
 type PortraitSlotState = {
   /** the slot under the crosshair while editing */
