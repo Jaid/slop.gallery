@@ -34,7 +34,7 @@ const glassOf = (orb: Orb): Glass => ({
 /**
  * Everything an orb brings to the world in the game of this page, ahead of its fusion: the glass of its ball and of the orb it leaves of itself, the party effect it lets burst out of the portal, the frame its result wears with what every work shows besides, the canvas material the result is on and the photograph the portal shows of it, decoded.
  * Of the glass and the effect’s sprites, which build their node graphs anew for every material, it makes a spare each, which the next ball of the kind and the next show of the effect take over with their node graphs built, and a second one it keeps, so their pipelines stay compiled once those are gone.
- * The orb’s mood needs nothing: the render pipeline builds every mood’s screen and gradient map in up front, and its lights’ tints are colors.
+ * The orb’s mood needs nothing in the world: the render pipeline builds every mood’s screen and gradient map in up front, and its lights’ tints are colors. Only a result made without AI has the mood rendered into its image, on a detached renderer of its own (`src/lib/rendering/moodArtwork.ts`), apart from the world’s pipelines.
  */
 export default class OrbPreparation extends Preparation {
   /** the canvas material its result is on, the page’s `?new_canvas_material` before the orb’s own */
