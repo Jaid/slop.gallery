@@ -172,6 +172,6 @@ export default abstract class Curio {
     return `prop-${this.id}`
   }
 
-  /** Builds its meshes, in its own frame. */
-  abstract createModel(): CurioModel
+  /** Builds its meshes in its own frame, optionally refining curves by the graphics preset’s detail factor. */
+  abstract createModel(detail?: number): CurioModel
 }

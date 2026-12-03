@@ -35,7 +35,7 @@ function onRamp(curio: CurioKind, [x, z]: readonly [number, number], yaw: number
   })
 }
 test('every curio and the Slop he leaves standing in the Exhibition rest on its sloping floor, where a hull round a flat face would fall through it', async () => {
-  const [pumpkin, hatchet, helmet, paintingSet, paletteKnife, bowler] = curios
+  const [pumpkin, hatchet, helmet, paintingSet, paletteKnife, bowler, ...food] = curios
   const slop = new Slop(glass, {
     fixed: false,
     pose: 'stand',
@@ -53,6 +53,13 @@ test('every curio and the Slop he leaves standing in the Exhibition rest on its 
     onRamp(paintingSet, [-5.32, -4.8], 0.6),
     onRamp(paletteKnife, [-5.12, -2.62], 2.5),
     onRamp(bowler, [-7.04, -1.57], 0),
+    // The small servings fit between them. Lay the two bread slices on their cut faces instead of balancing them on edge.
+    ...food.map((piece, i) => {
+      const along = (i + 1) / (food.length + 1)
+      const spot = [-1.68 - 5.36 * along, -9.08 + 7.51 * along] as const
+      const [slab] = piece.shapes
+      return piece.id.startsWith('sourdough-slice') && slab.kind === 'box' ? onRamp(piece, spot, 1, [Math.PI / 2, 0, 0], slab.size[2] / 2) : onRamp(piece, spot, 1)
+    }),
   ]
   const material = new MeshBasicMaterial
   await using mounted = await mountPhysics(<>
