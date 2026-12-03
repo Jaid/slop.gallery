@@ -85,7 +85,8 @@ export default async function verifyTransparentFocus() {
       if (Math.abs(x - width / 2) <= 12) {
         continue
       }
-      assert(focused[x * 4 + 1] === 0 && focused[x * 4 + 2] < 0.001, 'The transparent card punched a hole or a water highlight leaked into the gather.')
+      // The jet’s outermost soft-edge texel (2% coverage) is below `gatherCoverageLimit` and gathered: its share of the jet’s blue 4 may tint the blurred wall nearby by about 0.015, while gathering the dense core would reach tenths.
+      assert(focused[x * 4 + 1] === 0 && focused[x * 4 + 2] < 0.025, 'The transparent card punched a hole or a water highlight leaked into the gather.')
       wallContrast = Math.max(wallContrast, Math.abs(focused[x * 4] - focused[(x - 1) * 4]))
     }
     backdrop.position.z = -2
@@ -99,6 +100,25 @@ export default async function verifyTransparentFocus() {
     assert(Math.abs(overlap[center + 1] - (1 - 0.75 ** 2)) < 0.008, 'Overlapping transparent layers did not accumulate their actual fragment opacity.')
     scene.remove(second)
     opacity.value = 1
+    // A broad, faint layer like mist covers every texel of the gather. If any coverage rejected a texel, nothing would be left to blur and the wall would snap back to sharp.
+    const mistMaterial = Object.assign(new MeshBasicNodeMaterial({
+      color: new Color(0, 0, 1),
+      depthWrite: false,
+      opacity: 0.05,
+      transparent: true,
+    }), {focusTransparency: true})
+    mistMaterial.mrtNode = new TransparentSpriteOutputsNode
+    const mist = new Mesh(geometry, mistMaterial)
+    mist.scale.set(16, 4, 1)
+    mist.position.z = -2.5
+    scene.add(mist)
+    const misted = await read()
+    scene.remove(mist)
+    mistMaterial.dispose()
+    let mistedContrast = 0
+    for (let x = 20; x < 90; x++) {
+      mistedContrast = Math.max(mistedContrast, Math.abs(misted[x * 4] - misted[(x - 1) * 4]))
+    }
     distance.value = 2 // the same jet is now behind the subject being inspected
     const distant = await read()
     assert(distant[center + 1] === 0 && distant[center + 2] < 3.9, 'Water behind the focus plane was held sharp.')
@@ -110,11 +130,13 @@ export default async function verifyTransparentFocus() {
       sharpContrast = Math.max(sharpContrast, Math.abs(walking[x * 4] - walking[(x - 1) * 4]))
     }
     assert(sharpContrast > 0.9 && wallContrast < sharpContrast / 2, 'The wall seen through the clear part of the quad did not blur only during inspection.')
+    assert(Math.abs(misted[30 * 4 + 1] - 0.05) < 0.008 && mistedContrast < sharpContrast / 2, 'The wall behind a broad, faint layer did not blur.')
     return {
       wallContrast,
       sharpContrast,
       nearHighlight: focused[center + 2],
       overlapCoverage: overlap[center + 1],
+      mistedContrast,
     }
   } finally {
     renderer.setRenderTarget(null)

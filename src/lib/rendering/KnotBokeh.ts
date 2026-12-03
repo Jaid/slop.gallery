@@ -10,6 +10,8 @@ const focusMargin = 0.12
 const fullBlurDepthRange = 3
 const highlightRetention = 0.14
 const minimumWeight = 0.00001
+/** the share of a pixel covered by near transparent surfaces from which it stays out of the background gather: denser water would carry its own color into the blur, while fainter water like mist or the frayed edge of a jet must not starve the gather, or the room behind a broad faint layer falls back to sharp */
+export const gatherCoverageLimit = 0.2
 
 export type KnotBokehOptions = {
   amount: Node<'float'>
@@ -55,8 +57,8 @@ class KnotBokeh {
 
   constructor(source: Node<'vec4'>, viewZ: Node<'float'>, {amount, distance, enabled, radius, transparentCoverage = float(0)}: KnotBokehOptions) {
     const viewDistance = viewZ.negate()
-    // Even a partially covered texel already contains water RGB: never feed it to the highlight gather.
-    const coverage = step(distance.add(focusMargin), viewDistance).mul(float(transparentCoverage.lessThanEqual(0)))
+    // A covered texel already contains water RGB, so it stays out of the gather unless the water is too faint to matter.
+    const coverage = step(distance.add(focusMargin), viewDistance).mul(float(transparentCoverage.lessThan(gatherCoverageLimit)))
     // The sharp source already contains the blended water. Favor it at the cores of drops without cutting a sharp window into the background at their soft edges.
     this.backgroundNode = amount.greaterThan(0).select(backgroundAt(viewDistance, distance).mul(amount).mul(transparentCoverage.oneMinus().pow2()), 0)
     // This pass MUST be full resolution: reject foreground at native pixel centers BEFORE

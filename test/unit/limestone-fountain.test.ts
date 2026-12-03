@@ -339,7 +339,8 @@ describe('limestone fountain', () => {
     expect(mist.count).toBe(fountain.mistCount)
     expect(mist.frustumCulled).toBe(false)
     expect(mist.material.positionNode).not.toBeNull()
-    expect(mist.material).toHaveProperty('focusTransparency', true)
+    // The mist is soft anyway and blurs with the room behind it.
+    expect(mist.material).not.toHaveProperty('focusTransparency')
     expect(mist.material.depthWrite).toBe(false)
     expect(mist.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['mistOrigin', 'mistMotion', 'mistOpacity']) {
