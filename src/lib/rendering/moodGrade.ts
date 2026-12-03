@@ -1,7 +1,7 @@
 import type {MoodGrade} from '#src/moods/base/Mood.ts'
 import type {Node} from 'three/webgpu'
 
-import {luminance, mix, uniform, vec4} from 'three/tsl'
+import {float, luminance, mix, uniform, vec3, vec4} from 'three/tsl'
 import {Color, SRGBColorSpace, Vector3} from 'three/webgpu'
 
 /** a gradient map showing at `amount` (0–1) of its strength */
@@ -30,6 +30,14 @@ const paint = (target: {value: Vector3}, hex: number) => {
   target.value.set(rgb.r, rgb.g, rgb.b)
 }
 
+/** the colors of a gradient map in display space, as nodes, and how much of the color it is laid over it replaces */
+export type GradeNodes = {
+  amount: Node<'float'>
+  highlight: Node<'vec3'>
+  midtone: Node<'vec3'>
+  shadow: Node<'vec3'>
+}
+
 /**
  * Shows `grades` in every frame that {@link gradeMood} passes, each over the ones before it, or nothing without any.
  * Beyond the four a frame takes on, the faintest are left out.
@@ -54,11 +62,32 @@ export function paintMoodGrades(grades: ReadonlyArray<ShownGrade>) {
  */
 export function gradeMood(frame: Node<'vec4'>): Node<'vec4'> {
   let graded = frame.rgb
-  for (const {amount, shadow, midtone, highlight} of layers) {
-    const tone = luminance(graded).saturate()
-    const lower = mix(shadow, midtone, tone.mul(2).saturate())
-    const mapped = mix(lower, highlight, tone.mul(2).sub(1).saturate())
-    graded = mix(graded, mapped, amount)
+  for (const layer of layers) {
+    graded = mapGrade(graded, layer)
   }
   return vec4(graded, frame.a)
+}
+
+/** Lays one gradient map over `base`, a color in display space: its luminance picks a color from the shadow over the midtone to the highlight, which replaces `amount` of it. */
+export function mapGrade(base: Node<'vec3'>, {amount, highlight, midtone, shadow}: GradeNodes): Node<'vec3'> {
+  const tone = luminance(base).saturate()
+  const lower = mix(shadow, midtone, tone.mul(2).saturate())
+  const mapped = mix(lower, highlight, tone.mul(2).sub(1).saturate())
+  return mix(base, mapped, amount)
+}
+
+/** A packed sRGB color as a node in display space, as the frame is after the output transform. */
+export function displayColor(hex: number): Node<'vec3'> {
+  color.set(hex).getRGB(rgb, SRGBColorSpace)
+  return vec3(rgb.r, rgb.g, rgb.b)
+}
+
+/** The gradient map `grade` in full, by constants, for a still image like an artwork made without AI, see {@link mapGrade}. */
+export function gradeNodes(grade: MoodGrade): GradeNodes {
+  return {
+    amount: float(grade.strength),
+    shadow: displayColor(grade.shadow),
+    midtone: displayColor(grade.midtone),
+    highlight: displayColor(grade.highlight),
+  }
 }
