@@ -1,8 +1,9 @@
 import type FrameProfile from './FrameProfile.ts'
 import type {ProfileVertex} from './FrameProfile.ts'
+import type ProfileSolid from './ProfileSolid.ts'
 
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3} from 'three/webgpu'
+import {BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 /**
  * What every part of a frame carries besides its position and normal, which frame materials read:
@@ -38,6 +39,24 @@ const xAxis = new Vector3(1, 0, 0)
 const zAxis = new Vector3(0, 0, 1)
 /** how far, in meters along the profile, the arrises and hollows of a profile spread their shading */
 const cavitySpread = 0.004
+/** triangles under a square micrometer count as having no area: collapsed to a line or a point, like the ones a lathe leaves round a pole or a sheet where it closes to a tip */
+const leastArea = 1e-12
+/** how far in front of its middle a triangle within a moulding is probed, in meters, to tell one lying in the moulding’s surface and facing into it, which is buried, from one facing out of it */
+const facingProbe = 1e-4
+/** a moulding as {@link sweepProfile} made it: the solid of its profile and the opening it runs round */
+type Sweep = {
+  halfHeight: number
+  halfWidth: number
+  solid: ProfileSolid
+}
+/** the mouldings by their geometries, for {@link assembleFrame} to drop what they bury */
+const sweeps = new WeakMap<BufferGeometry, Sweep>
+const faceEdge = new Vector3
+const faceNormal = new Vector3
+/** the coordinates of a geometry’s corners, three each */
+type Coordinates = ArrayLike<number>
+/** tells whether to keep the triangle whose corners’ coordinates start at a, b and c */
+type TriangleTest = (position: Coordinates, a: number, b: number, c: number) => boolean
 
 type Attributes = {
   frameShape: Array<number>
@@ -140,17 +159,23 @@ export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeigh
     backAttributes[key].push(...board[key])
   }
   groups.set(backMaterial, backAttributes)
-  return new Map(groups.entries().map(([material, attributes]) => [material, finishMember(toGeometry(attributes), halfWidth, halfHeight)]))
+  const sweep = {
+    solid: profile.solid,
+    halfWidth,
+    halfHeight,
+  }
+  return new Map(groups.entries().map(([material, attributes]) => {
+    const geometry = finishMember(toGeometry(attributes), halfWidth, halfHeight)
+    sweeps.set(geometry, sweep)
+    return [material, geometry]
+  }))
 }
 
 /**
- * Prepares a part like a rosette, a boss or a strap for a frame: drops its index, gives it a `frameShape` of an ornament and maps its front face onto its `uv` in meters, its middle at 0, unless it keeps its own.
+ * Prepares a part like a rosette, a boss or a strap for a frame: drops its index and its triangles without area, gives it a `frameShape` of an ornament and maps its front face onto its `uv` in meters, its middle at 0, unless it keeps its own.
  */
 export function ornament(geometry: BufferGeometry, {kind = 0, cavity, ownUv = false}: OrnamentOptions = {}) {
-  const part = geometry.index ? geometry.toNonIndexed() : geometry
-  if (part !== geometry) {
-    geometry.dispose()
-  }
+  const part = sift(geometry, hasArea)
   if (!part.hasAttribute('normal')) {
     part.computeVertexNormals()
   }
@@ -259,10 +284,35 @@ export function along(halfWidth: number, halfHeight: number, reach: number, z: n
 }
 
 /**
- * Merges a frame’s parts into one geometry with a group per material, in the order of the materials, skipping those without any part. All parts must come from {@link sweepProfile} or {@link ornament}, which gives them the same attributes. The parts are disposed.
+ * The ornament without the triangles the mouldings among the `parts` bury, which no eye can reach: sunk feet and edges, backs lying on a moulding’s face. A moulding is taken to hide what it holds, as all of them do; one of glass would need its ornaments spared. {@link assembleFrame} drops them anyway; a frame that fills its budget does it first to count what is left. The ornament is disposed if it loses any.
+ */
+export function unburied(part: BufferGeometry, parts: Iterable<BufferGeometry>) {
+  const mouldings = [...new Set(Iterator.from(parts).flatMap(geometry => {
+    const sweep = sweeps.get(geometry)
+    return sweep ? [sweep] : []
+  }))]
+  if (!mouldings.length || sweeps.has(part)) {
+    return part
+  }
+  return sift(part, (position, a, b, c) => {
+    for (const sweep of mouldings) {
+      if (buries(sweep, position, a, b, c)) {
+        return false
+      }
+    }
+    return true
+  })
+}
+
+/**
+ * Merges a frame’s parts into one geometry with a group per material, in the order of the materials, skipping those without any part. All parts must come from {@link sweepProfile} or {@link ornament}, which gives them the same attributes. What of the ornaments the mouldings bury is left out, see {@link unburied}. The parts are disposed.
  */
 export function assembleFrame(parts: ReadonlyArray<readonly [material: number, geometry: BufferGeometry | null | undefined]>) {
-  const byMaterial = Map.groupBy(parts.filter((part): part is readonly [number, BufferGeometry] => Boolean(part[1])), ([material]) => material)
+  const given = parts.filter((part): part is readonly [number, BufferGeometry] => Boolean(part[1]))
+  const mouldings = given.map(([, geometry]) => geometry).filter(geometry => sweeps.has(geometry))
+  const shown = given.map(([material, geometry]) => [material, unburied(geometry, mouldings)] as const)
+  // A part buried altogether leaves nothing to merge.
+  const byMaterial = Map.groupBy(shown.filter(([, geometry]) => geometry.getAttribute('position').count > 0), ([material]) => material)
   const materials = byMaterial.keys().toArray().toSorted((a, b) => a - b)
   const merged = materials.map(material => mergeGeometries(byMaterial.get(material)!.map(([, geometry]) => geometry)))
   const geometry = mergeGeometries(merged, true)
@@ -270,14 +320,86 @@ export function assembleFrame(parts: ReadonlyArray<readonly [material: number, g
   for (const [index, group] of geometry.groups.entries()) {
     group.materialIndex = materials[index]
   }
-  for (const geometryPart of new Set([...parts.map(([, part]) => part), ...merged])) {
-    geometryPart?.dispose()
+  for (const geometryPart of new Set([...shown.map(([, part]) => part), ...merged])) {
+    geometryPart.dispose()
   }
   geometry.computeBoundingBox()
   geometry.computeBoundingSphere()
   return geometry
 }
 
+/**
+ * The geometry with only the triangles `keep` wants, each with corners of its own, so without an index: the geometry itself if it had none and keeps them all, otherwise a new one, the old one disposed. Its attributes must be plain ones, as those of every part of a frame are.
+ */
+function sift(geometry: BufferGeometry, keep: TriangleTest) {
+  const position = geometry.getAttribute('position').array
+  const index = geometry.index?.array
+  const count = index ? index.length : position.length / 3
+  const kept = new Uint32Array(count)
+  let length = 0
+  for (let corner = 0; corner < count; corner += 3) {
+    const first = index ? index[corner] : corner
+    const second = index ? index[corner + 1] : corner + 1
+    const third = index ? index[corner + 2] : corner + 2
+    if (!keep(position, first * 3, second * 3, third * 3)) {
+      continue
+    }
+    kept[length++] = first
+    kept[length++] = second
+    kept[length++] = third
+  }
+  if (!index && length === count) {
+    return geometry
+  }
+  const sifted = new BufferGeometry
+  for (const [name, {array, itemSize}] of Object.entries(geometry.attributes)) {
+    const values = new Float32Array(length * itemSize)
+    for (let corner = 0; corner < length; corner++) {
+      for (let component = 0; component < itemSize; component++) {
+        values[corner * itemSize + component] = array[kept[corner] * itemSize + component]
+      }
+    }
+    sifted.setAttribute(name, new BufferAttribute(values, itemSize))
+  }
+  geometry.dispose()
+  return sifted
+}
+/** Whether the triangle has area, see {@link leastArea}. */
+function hasArea(position: Coordinates, a: number, b: number, c: number) {
+  faceEdge.set(position[b] - position[a], position[b + 1] - position[a + 1], position[b + 2] - position[a + 2])
+  return faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).cross(faceEdge).length() / 2 > leastArea
+}
+/**
+ * Whether the moulding buries the triangle, so nothing of it can show: all of it lies within the moulding’s solid or on its surface, and so does the air right in front of its middle, which a triangle lying in the surface and facing out of it has free.
+ */
+function buries({solid, halfWidth, halfHeight}: Sweep, position: Coordinates, a: number, b: number, c: number) {
+  // How far out past the opening a point lies is the further of the ways out past its two sides. Nearly every triangle has a corner in the air, which settles it.
+  const [ax, ay, az] = [Math.abs(position[a]) - halfWidth, Math.abs(position[a + 1]) - halfHeight, position[a + 2]]
+  if (!solid.holdsDepths(Math.max(ax, ay), az, az)) {
+    return false
+  }
+  const [bx, by, bz] = [Math.abs(position[b]) - halfWidth, Math.abs(position[b + 1]) - halfHeight, position[b + 2]]
+  if (!solid.holdsDepths(Math.max(bx, by), bz, bz)) {
+    return false
+  }
+  const [cx, cy, cz] = [Math.abs(position[c]) - halfWidth, Math.abs(position[c + 1]) - halfHeight, position[c + 2]]
+  if (!solid.holdsDepths(Math.max(cx, cy), cz, cz)) {
+    return false
+  }
+  // Every point of a member takes the same way out, so its section is a triangle too; one across a miter is buried if it is either way. Across the frame’s middle, a way out turns round: nothing of a moulding lies there.
+  const alongX = ax >= ay && bx >= by && cx >= cy
+  const alongY = ay >= ax && by >= bx && cy >= cx
+  const crosses = (axis: 0 | 1) => Math.min(position[a + axis], position[b + axis], position[c + axis]) < 0 && Math.max(position[a + axis], position[b + axis], position[c + axis]) > 0
+  if ((alongX || !alongY) && (crosses(0) || !solid.holdsTriangle(ax, az, bx, bz, cx, cz)) || !alongX && (crosses(1) || !solid.holdsTriangle(ay, az, by, bz, cy, cz))) {
+    return false
+  }
+  faceEdge.set(position[b] - position[a], position[b + 1] - position[a + 1], position[b + 2] - position[a + 2])
+  faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).crossVectors(faceEdge, faceNormal).normalize()
+  const x = (position[a] + position[b] + position[c]) / 3 + faceNormal.x * facingProbe
+  const y = (position[a + 1] + position[b + 1] + position[c + 1]) / 3 + faceNormal.y * facingProbe
+  const z = (position[a + 2] + position[b + 2] + position[c + 2]) / 3 + faceNormal.z * facingProbe
+  return solid.holdsDepths(Math.max(Math.abs(x) - halfWidth, Math.abs(y) - halfHeight), z, z)
+}
 /** The section normal halfway between two runs meeting smoothly, or the one run there is at an end of the profile. */
 function blendNormals(a: readonly [number, number] | null | undefined, b: readonly [number, number] | null | undefined) {
   if (!a || !b) {

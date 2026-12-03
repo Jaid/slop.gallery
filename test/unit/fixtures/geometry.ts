@@ -7,6 +7,20 @@ import {Vector3} from 'three/webgpu'
 const key = (vector: Vector3) => [vector.x, vector.y, vector.z].map(value => Math.round(value * 1e5)).join(':')
 const point = (attribute: ReturnType<BufferGeometry['getAttribute']>, index: number) => new Vector3(attribute.getX(index), attribute.getY(index), attribute.getZ(index))
 
+/** How many of the part’s triangles have no area: fewer than a square micrometer, collapsed to a line or a point. */
+export function collapsedTriangles(part: BufferGeometry) {
+  const positions = part.getAttribute('position')
+  const corners = part.index ? part.index.count : positions.count
+  let collapsed = 0
+  for (let i = 0; i < corners; i += 3) {
+    const [a, b, c] = [i, i + 1, i + 2].map(corner => point(positions, part.index ? part.index.getX(corner) : corner))
+    if (b.sub(a).cross(c.sub(a)).length() / 2 <= 1e-12) {
+      collapsed++
+    }
+  }
+  return collapsed
+}
+
 /** Every triangle has area, faces along its shading normals and every edge is shared by exactly two triangles. */
 export function expectClosedAndOutward(part: BufferGeometry) {
   const positions = part.getAttribute('position')

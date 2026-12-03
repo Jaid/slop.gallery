@@ -18,7 +18,7 @@ export type SheetOptions = Omit<OrnamentOptions, 'cavity'>
 /**
  * A curved sheet like a leaf, a petal or a shell: the points `at` gives for every column from 0 to `columns` and every row from 0 to `rows`, joined into a grid that is smooth within, its front turned toward the viewer. Its `uv` are the column and the row as shares from 0 to 1, unless `ownUv` is false, and `cavity`, if given, tells how hollow each point counts as.
  *
- * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall.
+ * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. Wherever its points fall together, at a pole or a tip it closes to, the triangles left without area are dropped. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall.
  */
 export function sheet(columns: number, rows: number, at: (column: number, row: number) => OrnamentPoint, {back = false, cavity, ownUv = true, pole = false, wrap = false, ...options}: SheetOptions & {
   back?: boolean
@@ -42,11 +42,7 @@ export function sheet(columns: number, rows: number, at: (column: number, row: n
   const index: Array<number> = []
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      // The pole row collapses to a point. Only the outward triangle of each cell has area.
-      if (!pole || row > 0) {
-        index.push(vertex(column, row), vertex(column + 1, row), vertex(column + 1, row + 1))
-      }
-      index.push(vertex(column, row), vertex(column + 1, row + 1), vertex(column, row + 1))
+      index.push(vertex(column, row), vertex(column + 1, row), vertex(column + 1, row + 1), vertex(column, row), vertex(column + 1, row + 1), vertex(column, row + 1))
     }
   }
   // Whichever way round the points run, the sheet as a whole faces the viewer, or away from them.
@@ -186,7 +182,7 @@ export function triangles(part: BufferGeometry) {
   return part.getAttribute('position').count / 3
 }
 
-/** A turned ornament like a rosette, a boss or a stud: the outline revolved round the z axis, which faces the viewer, in `segments` sides. */
+/** A turned ornament like a rosette, a boss or a stud: the outline revolved round the z axis, which faces the viewer, in `segments` sides. Where the outline ends on the axis, the sides close to a point there, a single triangle each. */
 export function turned(outline: ReadonlyArray<TurnedPoint>, segments: number, options?: OrnamentOptions) {
   const lathe = new LatheGeometry(outline.map(([radius, height]) => new Vector2(radius, height)), segments)
   // A lathe turns about y; tipped forward, its axis points at the viewer.

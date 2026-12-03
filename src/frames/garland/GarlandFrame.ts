@@ -11,7 +11,7 @@ import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
 import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
-import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
+import {assembleFrame, sweepProfile, unburied} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {fittedPeriod, frameSurface} from '../lib/materials/frameAttributes.ts'
 import FramePaintMaterial from '../lib/materials/FramePaintMaterial.ts'
@@ -363,16 +363,17 @@ export default class GarlandFrame extends PortraitFrame {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const path = ropePath(halfWidth, halfHeight)
-    const ropeTube = tube(path.points, () => rope.radius, () => ropeAxis, {
+    const moulding = sweepProfile(profile, halfWidth, halfHeight)
+    // The rope’s sides end sunk in the lacquer, which buries them: left out before the fronds count what is left.
+    const ropeTube = unburied(tube(path.points, () => rope.radius, () => ropeAxis, {
       sides: 4,
       foot: () => field - 0.001,
       kind: 0,
-    })
+    }), moulding.values())
     const lights = fairyBulbs(path)
     const [a, b] = [halfWidth + rope.out - rope.corner * 0.3, halfHeight + rope.out - rope.corner * 0.3]
     const sprigs = ([[-a, b], [a, b], [a, -b], [-a, -b]] as const).map(([x, y], index) => hollySprig([x, y], Math.atan2(y, x), index))
     const knot = satinBow([0, halfHeight + rope.out + 0.004])
-    const moulding = sweepProfile(profile, halfWidth, halfHeight)
     // The fronds take whatever the budget leaves, the same in every graphics mode, so no mode adds or moves one.
     const others = [...moulding.values(), ropeTube, lights, knot, ...sprigs.flatMap(({berries, leaves}) => [berries, leaves])].reduce((sum, part) => sum + triangles(part), 0)
     const count = Math.min(Math.round(path.length * fronds.perMeter), Math.floor((frameTriangleBudget - others) / (fronds.columns * 2)))

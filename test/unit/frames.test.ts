@@ -21,6 +21,7 @@ import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
+import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const entries: Array<[string, PortraitFrame]> = Object.entries(frames)
 /** every size a work can come in: each slot ratio at each slot area, and imported images at both of the crop’s limits and square at each slot area, which rooms take their portrait areas from */
@@ -49,7 +50,7 @@ describe('frames', () => {
     expect(frameDetail(frameTriangleBudget * 4)).toBe(2)
   })
   for (const [id, frame] of entries) {
-    test(`${id} stays within every graphics mode’s budget and its envelope at every size, and takes the same room in each`, () => {
+    test(`${id} stays within every graphics mode’s budget and its envelope at every size, takes the same room in each and spends no triangle on a face without area`, () => {
       expect(frame.reach).toBeGreaterThan(0)
       expect(frame.reach).toBeLessThanOrEqual(maximumFrameReach)
       expect(frame.imageDepth).toBeGreaterThan(frameBack)
@@ -61,6 +62,8 @@ describe('frames', () => {
           try {
             const triangles = geometry.getAttribute('position').count / 3
             expect(triangles).toBeLessThanOrEqual(budget)
+            // Poles and tips its ornaments close to leave no triangles collapsed to a line.
+            expect(collapsedTriangles(geometry)).toBe(0)
             // Every triangle belongs to exactly one group, whose material exists.
             expect(geometry.groups.reduce((sum, group) => sum + group.count, 0)).toBe(triangles * 3)
             for (const group of geometry.groups) {
