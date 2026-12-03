@@ -10,10 +10,12 @@ import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/galler
 import {corniceBands} from '../../src/lib/gallery/architectureDimensions.ts'
 import {bastionApproach, bastionDoorway, bastionMouth, bastionTransition} from '../../src/lib/gallery/bastion.ts'
 import {insideBastion} from '../../src/lib/gallery/bastionNetwork.ts'
-import {corridorEndZ, corridorLanding, corridorPassage, corridorRails, corridorRunner, corridorStairs, insideCorridor, lodgeThreshold, lodgeThresholdSaddle} from '../../src/lib/gallery/corridor.ts'
+import {corridorEndZ, corridorLanding, corridorPassage, corridorRails, corridorRunner, corridorStairs, corridorUnlined, insideCorridor, lodgeThreshold, lodgeThresholdSaddle} from '../../src/lib/gallery/corridor.ts'
+import corridorHall from '../../src/lib/gallery/corridorHall.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
 import {insidePolygon, polygonCentroid, rectanglePolygon, slabHulls} from '../../src/lib/gallery/floorPolygons.ts'
 import {floorThickness} from '../../src/lib/gallery/floors.ts'
-import lodge, {insideLodgeWindow, lodgeBay, lodgeBayFloor, lodgeOutline, lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import lodge, {insideLodgeWindow, lodgeBay, lodgeBayFloor, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
 import {towerBridge} from '../../src/lib/gallery/oculusTower.ts'
@@ -41,10 +43,14 @@ const architecture = routeWalls.map(wall => ({
 }))
 const windowGeometry = new LodgeWindowGeometry
 const transition = new TransitionGeometry(bastionTransition)
-const vaults = [new VaultGeometry(bastionApproach, bastionTransition.length), TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
+const vaults = [new VaultGeometry(bastionApproach, bastionTransition.length), TimberGeometry.passage(corridorPassage, [], corridorUnlined), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
 const thresholdSaddle = SaddleGeometry.across(lodgeThresholdSaddle, corridorPassage.floorY)
 const saddles = [transition.sill, thresholdSaddle]
+/** the Corridor’s long hall, which its own frame and roof close instead of the passage’s lining and its flat roof */
+const hall = new CorridorHallGeometry
+const hallFloor = corridorPassage.floors.find(floor => floor.every(([x]) => Math.abs(Math.abs(x - corridorHall.centerX) - corridorHall.halfWidth) < 1e-9) && floor.some(([, z]) => Math.abs(z - corridorHall.northZ) < 1e-9))!
 afterAll(() => {
+  hall.dispose()
   windowGeometry.dispose()
   transition.dispose()
   thresholdSaddle.dispose()
@@ -76,13 +82,14 @@ function createWorld(fps: number) {
       }
     }
   }
-  for (const geometry of [windowGeometry.lining, windowGeometry.glass, windowGeometry.frame, transition.timber, transition.lining]) {
+  for (const geometry of [windowGeometry.lining, windowGeometry.glass, windowGeometry.frame, transition.timber, transition.lining, hall.timber, hall.boarding]) {
     world.createCollider(RAPIER.ColliderDesc.trimesh(...colliderGeometry(geometry)))
   }
   const box = (position: Vec3, size: Vec3) => world.createCollider(RAPIER.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2).setTranslation(...position))
   for (const passage of routePassages) {
     for (const floor of passage.floors) {
-      for (const corners of [...slabHulls(floor, passage.floorY - 0.24, passage.floorY), ...slabHulls(floor, passage.floorY + passage.height, passage.floorY + passage.height + 0.24)]) {
+      const roof = floor === hallFloor ? [] : slabHulls(floor, passage.floorY + passage.height, passage.floorY + passage.height + 0.24)
+      for (const corners of [...slabHulls(floor, passage.floorY - 0.24, passage.floorY), ...roof]) {
         world.createCollider(RAPIER.ColliderDesc.convexHull(corners)!)
       }
     }
@@ -127,9 +134,17 @@ describe('Lodge and Corridor route', () => {
       expect(Math.abs(hole.u) + hole.width / 2 + 0.17).toBeLessThan(wall.width / 2)
     }
     const material = new MeshBasicMaterial
-    const geometry = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+    const geometry = TimberGeometry.passage(corridorPassage, [], corridorUnlined)
     try {
-      const meshes = [geometry.shell, geometry.ribs].map(part => new Mesh(part, material))
+      // Down the hall, between its frames, its walls stand as far out as the lining would, with the timbers on them.
+      const walled = architecture.filter(({wall}) => wall.room === 'corridor').map(({wall, geometry: {surface}}) => {
+        const mesh = new Mesh(surface, material)
+        mesh.position.set(...wall.center)
+        mesh.rotation.y = wall.rotation
+        mesh.updateMatrixWorld()
+        return mesh
+      })
+      const meshes = [...[geometry.shell, geometry.ribs, hall.timber].map(part => new Mesh(part, material)), ...walled]
       for (const z of [-38, -28, -15, 1, 12]) {
         for (const side of [-1, 1]) {
           const x = lodge.approachX + side * (corridorPassage.width / 2 - 0.3)
@@ -149,9 +164,10 @@ describe('Lodge and Corridor route', () => {
   })
   test('the timber lining closes the corners behind its knees where it stops at an elbow', () => {
     const material = new MeshBasicMaterial
-    const timber = [TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
+    const timber = [TimberGeometry.passage(corridorPassage, [], corridorUnlined), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
     try {
-      const meshes = timber.flatMap(geometry => [geometry.shell, geometry.ribs].map(part => new Mesh(part, material)))
+      // Toward the long hall, its wall plates and gables close those corners instead.
+      const meshes = [...timber.flatMap(geometry => [geometry.shell, geometry.ribs]), hall.timber, hall.boarding].map(part => new Mesh(part, material))
       for (const passage of [corridorPassage, corridorLanding]) {
         const half = passage.width / 2
         const {spans} = passage
@@ -181,8 +197,8 @@ describe('Lodge and Corridor route', () => {
       test(`the outer timber lanes are physically walkable, offset ${offset}, returning ${returning}`, () => {
         const world = createWorld(60)
         // All along the long hall’s lining, a meter short of either of its ends.
-        const hall = corridorPassage.spans[3]
-        const [north, south] = [hall.start[1] + hall.from + 1, hall.start[1] + hall.to - 1]
+        const span = corridorPassage.spans[3]
+        const [north, south] = [span.start[1] + span.from + 1, span.start[1] + span.to - 1]
         const start = returning ? south : north
         const end = returning ? north : south
         const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lodge.approachX + offset, lodge.floorY + 0.04, start))
@@ -550,9 +566,10 @@ test('passages reject malformed paths instead of producing cracked geometry', ()
 })
 test('faceted timber portals keep their centerlines and level elbows open', () => {
   const material = new MeshBasicMaterial({side: DoubleSide})
-  const timber = [TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
+  const timber = [TimberGeometry.passage(corridorPassage, [], corridorUnlined), TimberGeometry.passage(corridorLanding), TimberGeometry.stairs(corridorStairs, true)]
   try {
-    const meshes = timber.flatMap(geometry => [geometry.shell, geometry.ribs].map(part => new Mesh(part, material)))
+    // The long hall has a frame and roof of its own in place of the lining.
+    const meshes = [...timber.flatMap(geometry => [geometry.shell, geometry.ribs]), hall.timber, hall.boarding].map(part => new Mesh(part, material))
     for (const mesh of meshes) {
       for (const attribute of Object.values(mesh.geometry.attributes)) {
         expect([...attribute.array].every(Number.isFinite)).toBe(true)
@@ -571,11 +588,16 @@ test('faceted timber portals keep their centerlines and level elbows open', () =
       const ray = new Raycaster(origin, direction.clone().normalize(), 0, direction.length())
       expect(ray.intersectObjects(meshes)).toHaveLength(0)
     }
-    // The faceted roof really closes the passage above the player.
-    const upward = new Raycaster(new Vector3(lodge.approachX, lodge.floorY + 1.6, -20), new Vector3(0, 1, 0))
+    // The faceted roof really closes the passage above the player, along the diagonal round the Lodge’s bay.
+    const {start, end} = corridorPassage.spans[2]
+    const upward = new Raycaster(new Vector3((start[0] + end[0]) / 2, lodge.floorY + 1.6, (start[1] + end[1]) / 2), new Vector3(0, 1, 0))
     const hit = upward.intersectObjects(meshes)[0]
     expect(hit.distance).toBeGreaterThan(1.5)
     expect(hit.distance).toBeLessThanOrEqual(1.81)
+    // Down the long hall, the ridge beam hangs under the crown of its own roof, higher than the lining’s.
+    const toRidge = new Raycaster(new Vector3(corridorHall.centerX, lodge.floorY + 1.6, -20), new Vector3(0, 1, 0))
+    const [ridge] = toRidge.intersectObjects(meshes)
+    expect(ridge.point.y).toBeCloseTo(lodge.floorY + corridorHall.roof.crown - corridorHall.ridge.depth, 5)
   } finally {
     material.dispose()
     for (const geometry of timber) {

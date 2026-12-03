@@ -2,14 +2,15 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor, {defaultEgoOptions} from 'ego-player/motor'
-import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
-import {corridorPassage} from '../../src/lib/gallery/corridor.ts'
-import lodge, {lodgeWindow, lodgeWindowFloor, lodgeWindowRibCutouts} from '../../src/lib/gallery/lodge.ts'
+import {corridorPassage, corridorUnlined} from '../../src/lib/gallery/corridor.ts'
+import corridorHall, {corridorHallWindow} from '../../src/lib/gallery/corridorHall.ts'
+import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
+import lodge, {lodgeWindow, lodgeWindowFloor} from '../../src/lib/gallery/lodge.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
-import TimberGeometry, {timberProfile} from '../../src/lib/gallery/passages/TimberGeometry.ts'
+import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
 import PlayerSession from '../../src/lib/gallery/PlayerSession.ts'
 import {placementIssue, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -18,13 +19,16 @@ import samplePortraits from './fixtures/portraits.ts'
 
 await RAPIER.init()
 const material = new MeshBasicMaterial
-const timber = TimberGeometry.passage(corridorPassage, lodgeWindowRibCutouts)
+const timber = TimberGeometry.passage(corridorPassage, [], corridorUnlined)
+const hall = new CorridorHallGeometry
 const recess = new LodgeWindowGeometry
 const architecture = walls.filter(wall => wall.id === 'lodge-west' || wall.id.startsWith('corridor-wall_')).map(wall => ({
   wall,
   geometry: createArchitectureGeometry(wall),
 }))
-const opaque = [timber.shell, timber.ribs, recess.lining, recess.frame].map(geometry => new Mesh(geometry, material))
+const casing = new Mesh(hall.timber, material)
+const opaque = [timber.shell, timber.ribs, hall.boarding, recess.lining, recess.frame].map(geometry => new Mesh(geometry, material))
+opaque.push(casing)
 for (const {wall, geometry} of architecture) {
   for (const part of [geometry.surface, ...geometry.trim]) {
     const mesh = new Mesh(part, material)
@@ -37,63 +41,35 @@ for (const {wall, geometry} of architecture) {
 afterAll(() => {
   material.dispose()
   timber.dispose()
+  hall.dispose()
   recess.dispose()
   for (const {geometry} of architecture) {
     geometry.dispose()
   }
 })
 describe('Lodge through-window', () => {
-  test('removes the post beneath the window without cutting the backing or neighboring frames', () => {
-    const original = TimberGeometry.passage(corridorPassage)
-    const before = [original.shell, original.ribs].map(geometry => new Mesh(geometry, material))
-    const after = [timber.shell, timber.ribs].map(geometry => new Mesh(geometry, material))
-    // Without bounds trees, the thousands of rays below test every triangle of the passage and take seconds.
-    for (const mesh of [...before, ...after]) {
-      mesh.geometry.boundsTree ??= new MeshBVH(mesh.geometry)
-      mesh.raycast = acceleratedRaycast
-    }
-    const world = new RAPIER.World({
-      x: 0,
-      y: 0,
-      z: 0,
-    })
-    for (const geometry of [timber.shell, timber.ribs]) {
-      world.createCollider(RAPIER.ColliderDesc.trimesh(...colliderGeometry(geometry)))
-    }
-    world.step()
-    try {
-      let removedPosts = 0
-      let previouslyRemoved = false
-      for (let i = 0; i <= 160; i++) {
-        const z = lodgeWindow.z - 2 + i * 0.025
-        let removed = false
-        for (const height of [0.1, 0.7, 1.2]) {
-          for (const direction of [-1, 1]) {
-            const origin = new Vector3(lodge.approachX, lodge.floorY + height, z)
-            const aim = new Vector3(direction, 0, 0)
-            const ray = new Raycaster(origin, aim, 0, lodge.timberWidth)
-            const oldHit = ray.intersectObjects(before, false)[0]
-            const newHit = ray.intersectObjects(after, false)[0]
-            expect(newHit).toBeDefined()
-            expect(world.castRay(new RAPIER.Ray(origin, aim), lodge.timberWidth, true)!.timeOfImpact).toBeCloseTo(newHit.distance, 5)
-            if (direction > 0 && Math.abs(z - lodgeWindow.z) < lodgeWindow.width / 2) {
-              expect(newHit.object).toBe(after[0])
-              expect(newHit.point.x).toBeCloseTo(lodgeWindow.tunnelX, 5)
-              removed ||= oldHit.distance < newHit.distance - 0.1
-            } else {
-              expect(newHit.distance).toBeCloseTo(oldHit.distance, 5)
-            }
-          }
-        }
-        if (removed && !previouslyRemoved) {
-          removedPosts++
-        }
-        previouslyRemoved = removed
+  test('opens into the middle of a bay of the Corridor’s hall, framed by the casing on its wall and by nothing else', () => {
+    const [north, south] = corridorHall.bays[corridorHall.windowBay]
+    expect((north + south) / 2).toBeCloseTo(lodgeWindow.z, 9)
+    // The posts of the frames on either side of the bay stand clear of the casing.
+    const casingHalf = (corridorHallWindow.z[1] - corridorHallWindow.z[0]) / 2 + corridorHall.windowCasing.width + 0.04
+    expect(lodgeWindow.z - casingHalf).toBeGreaterThan(north + corridorHall.plinth.width / 2 + 0.3)
+    expect(lodgeWindow.z + casingHalf).toBeLessThan(south - corridorHall.plinth.width / 2 - 0.3)
+    // From the middle of the hall, the whole opening is clear up to the glass.
+    for (const height of [0.04, 0.5, 0.96]) {
+      for (const across of [-0.48, 0, 0.48]) {
+        const origin = new Vector3(corridorHall.centerX, lodgeWindow.bottom + (lodgeWindow.top - lodgeWindow.bottom) * height, lodgeWindow.z + lodgeWindow.width * across)
+        const ray = new Raycaster(origin, new Vector3(1, 0, 0), 0, lodgeWindow.tunnelX - corridorHall.centerX)
+        expect(ray.intersectObjects(opaque, false)).toHaveLength(0)
       }
-      expect(removedPosts).toBe(1)
-    } finally {
-      original.dispose()
-      world.free()
+    }
+    // Just past the glass’ edges, the casing covers the lining, its face standing out of the wall.
+    const middle = (lodgeWindow.bottom + lodgeWindow.top) / 2
+    for (const [y, z] of [[middle, lodgeWindow.z - lodgeWindow.width / 2 - 0.03], [middle, lodgeWindow.z + lodgeWindow.width / 2 + 0.03], [lodgeWindow.top + 0.03, lodgeWindow.z], [lodgeWindow.bottom - 0.03, lodgeWindow.z]]) {
+      const ray = new Raycaster(new Vector3(corridorHall.centerX, y, z), new Vector3(1, 0, 0), 0, lodge.timberWidth)
+      const [hit] = ray.intersectObjects(opaque, false)
+      expect(hit.object).toBe(casing)
+      expect(hit.point.x).toBeLessThan(corridorHall.centerX + corridorHall.faceX - 0.02)
     }
   })
   test('a recess position restores crouched without waiting for physics broad-phase initialization', () => {
@@ -134,19 +110,17 @@ describe('Lodge through-window', () => {
       world.free()
     }
   })
-  test('no reveal, glass or frame projects past the tunnel lining profile', () => {
-    const profile = timberProfile(corridorPassage.width / 2 - 0.09, corridorPassage.height, 0).filter(point => point.x > 0).toSorted((a, b) => a.y - b.y)
-    for (const geometry of [recess.lining, recess.glass, recess.frame]) {
+  test('no glass or frame projects past the face of the Corridor’s wall, and the lining ends inside the casing’s back', () => {
+    const face = corridorHall.centerX + corridorHall.faceX
+    for (const geometry of [recess.glass, recess.frame]) {
       const positions = geometry.getAttribute('position')
       for (let i = 0; i < positions.count; i++) {
-        const y = positions.getY(i) - lodge.floorY
-        const upper = profile.findIndex(point => point.y >= y)
-        const a = profile[upper - 1]
-        const b = profile[upper]
-        const boundary = lodge.approachX + a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
-        expect(positions.getX(i)).toBeGreaterThanOrEqual(boundary - 0.00001)
+        expect(positions.getX(i)).toBeGreaterThan(face)
       }
     }
+    recess.lining.computeBoundingBox()
+    expect(recess.lining.boundingBox!.min.x).toBeLessThan(face)
+    expect(recess.lining.boundingBox!.min.x).toBeGreaterThan(face - corridorHall.windowCasing.proud)
   })
   test('a crouching player can explore the recess, stop at the glass and back out', () => {
     const world = new RAPIER.World({
@@ -194,7 +168,7 @@ describe('Lodge through-window', () => {
       world.free()
     }
   })
-  test('cuts through both structural walls, plank lining and every intersecting rafter', () => {
+  test('cuts through both walls and the hall’s casing', () => {
     for (const height of [0.12, 0.5, 0.88]) {
       for (const across of [-0.42, 0, 0.42]) {
         const y = lodgeWindow.bottom + (lodgeWindow.top - lodgeWindow.bottom) * height
