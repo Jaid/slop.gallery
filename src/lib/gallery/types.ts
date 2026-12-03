@@ -75,8 +75,9 @@ export type FusionRemains = {
   /** where it enters the world, in the portal’s middle */
   position: MathVec3
 }
-/** the aspect ratios of default works and their slots, as width:height */
-export type PortraitRatio = '1:1' | '2:3' | '3:2' | '9:16' | '16:9'
+/** the aspect ratios of default works and their slots, from tallest to widest as the slot editor cycles through them */
+export const portraitRatioIds = ['9:16', '3:4', '1:1', '4:3', '16:9'] as const
+export type PortraitRatio = typeof portraitRatioIds[number]
 /** a default work of the world, before it hangs in a portrait slot */
 export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
   ratio: PortraitRatio

@@ -28,7 +28,7 @@ export default Object.fromEntries(sides.flatMap(({wallId, side, rotation}) => ba
   }
   const slot: RoomPortraitSlot = {
     wallId,
-    ratio: bay % 2 ? '1:1' : '3:2',
+    ratio: bay % 2 ? '1:1' : '4:3',
     // The squares a size smaller, so their placards clear the chair rail under the same middle.
     area: bay % 2 ? 7500 : 15_000,
     position: [side * (halfWidth - hangingOffset), 1.85, (north + south) / 2 - corridor.center[1]],

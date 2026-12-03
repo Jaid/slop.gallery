@@ -1,5 +1,5 @@
 import type PortraitFrame from '../../src/frames/base/PortraitFrame.ts'
-import type {Portrait, PortraitRatio, Vec3} from '../../src/lib/gallery/types.ts'
+import type {Portrait, Vec3} from '../../src/lib/gallery/types.ts'
 
 import {describe, expect, test} from 'bun:test'
 
@@ -12,7 +12,8 @@ import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {hangDefaultWorks} from '../../src/lib/gallery/defaultPortraits.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
 import portraitOrbit, {portraitFov, portraitRocking} from '../../src/lib/gallery/portraitOrbit.ts'
-import {portraitRatios, slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
+import {portraitRatioIds} from '../../src/lib/gallery/types.ts'
+import {slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
 import {hangingOffset} from '../../src/lib/placement/wallGeometry.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import MaterialOutputsNode from '../../src/lib/rendering/MaterialOutputsNode.ts'
@@ -26,7 +27,7 @@ import {collapsedTriangles} from './fixtures/geometry.ts'
 const entries: Array<[string, PortraitFrame]> = Object.entries(frames)
 /** every size a work can come in: each slot ratio at each slot area, and imported images at both of the crop’s limits and square at each slot area, which rooms take their portrait areas from */
 const sizes = [
-  ...Object.keys(portraitRatios).flatMap(ratio => slotAreas.map(area => slotFrame(ratio as PortraitRatio, area))),
+  ...portraitRatioIds.flatMap(ratio => slotAreas.map(area => slotFrame(ratio, area))),
   ...slotAreas.flatMap(area => [[2, 1], [1, 2], [1, 1]].map(([width, height]) => imageSize(width, height, area))),
 ]
 /** the triangles frames may take in each graphics mode, fewest first */

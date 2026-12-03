@@ -4,8 +4,15 @@ import defaultPortraits, {hangDefaultWorks, readPortraitCount} from '../../src/l
 import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
+import studioArtworks from '../../src/worlds/sandbox/studioArtworks.ts'
 
 const slots = slopGallery.portraitSlots()
+test.each([...artworks, ...studioArtworks])('$id has a $ratio image to match its catalog entry', async ({ratio, source}) => {
+  const size = await Bun.$`ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x ${source}`.text()
+  const [width, height] = size.trim().split('x').map(Number)
+  const [w, h] = ratio.split(':').map(Number)
+  expect(width / height).toBe(w / h)
+})
 test('default works hang in distinct slots of their ratio, taking the slot’s size', () => {
   const portraits = defaultPortraits(7)
   expect(portraits.map(portrait => portrait.id)).toEqual(artworks.map(artwork => artwork.id))

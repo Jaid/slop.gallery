@@ -10,7 +10,7 @@ const upperSlots = (side: -1 | 1) => {
   const bays = vaultBays()
   return Object.fromEntries(bays.map(([north, south], index) => [`${wallId}_${index}`, {
     wallId,
-    ratio: (['2:3', '1:1', '3:2'] as const)[index % 3],
+    ratio: (['3:4', '1:1', '4:3'] as const)[index % 3],
     area: 7500,
     // One small work welcomes visitors onto the balcony without displacing the priority works downstairs.
     priority: side === 1 && index === bays.length - 2 ? 50 : 0,
@@ -22,21 +22,21 @@ const upperSlots = (side: -1 | 1) => {
 export default {
   north_0: {
     wallId: 'north',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     position: [-3.6, 2.7, -19.78],
     rotation: 0,
   },
   north_1: {
     wallId: 'north',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     position: [3.6, 2.7, -19.78],
     rotation: 0,
   },
   east_0: {
     wallId: 'east',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     priority: 100,
     position: [7.78, 2.7, 9.2],
@@ -44,7 +44,7 @@ export default {
   },
   west_0: {
     wallId: 'west',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
     priority: 100,
     position: [-7.78, 2.7, 9.2],
@@ -66,7 +66,7 @@ export default {
   },
   extension_east_0: {
     wallId: 'extension_east',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 30_000,
     priority: 100,
     position: [7.78, 2.7, 0],
@@ -74,7 +74,7 @@ export default {
   },
   extension_west_0: {
     wallId: 'extension_west',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 30_000,
     priority: 100,
     position: [-7.78, 2.7, 0],

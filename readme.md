@@ -244,7 +244,7 @@ bun scripts/snapFrames.ts
 
 #### portrait slots
 
-`show_portrait_slots` outlines every portrait slot, where works snap to when hung, with its frame and placard, colored by its aspect ratio. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.
+`show_portrait_slots` outlines each slot for a default work, showing its frame and placard in the color of its aspect ratio: 9:16, 3:4, 1:1, 4:3 or 16:9. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.
 
 ```TypeScript
 import snap from './scripts/snap.ts'
