@@ -2,18 +2,18 @@ import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {atan, clamp, color, float, max, mix, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
+import {clamp, color, float, max, mix, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import {band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
+import {band, beadAndReel, carvingByPiece, legible, repeatPhase} from '../lib/materials/carving.ts'
 import {frameSurface as readSurface} from '../lib/materials/frameAttributes.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
-import {relief} from '../lib/ornaments.ts'
+import {cartouche, scroll} from './cartouche.ts'
 
 type Float = Node<'float'>
 
@@ -48,54 +48,42 @@ function leafAndBerry(surface: FrameSurface, t: Float) {
   const berry = (dx: number, dy: number) => clamp(float(1).sub(vec2(phase.sub(0.88 + dx).mul(9), t.sub(0.5 + dy).mul(9)).length()), 0, 1).sqrt()
   return max(leaf.add(midrib), max(berry(0, 0.16), max(berry(0.05, -0.08), berry(-0.04, -0.14))))
 }
-/** A C-scroll cartouche for the top right corner, a pair of scrolls curling away from the miter with a cusp between them. */
-function cartoucheOutline() {
-  const points: Array<readonly [number, number]> = []
-  const count = 15
-  for (let index = 0; index < count; index++) {
-    const t = index / (count - 1)
-    const angle = Math.PI * (-0.05 + 1.1 * t)
-    // A lobed rim that bulges at either scroll and dips at the cusp on the diagonal.
-    const radius = 0.034 + 0.012 * Math.sin(Math.PI * 2 * t) ** 2 - 0.008 * Math.exp(-((t - 0.5) ** 2) / 0.004)
-    points.push([Math.cos(angle) * radius * 0.82 + Math.SQRT1_2 * 0.006, Math.sin(angle) * radius])
-  }
-  // Turned to fan over the diagonal toward the outside.
-  return points.map(([x, y]) => [x * Math.SQRT1_2 - y * Math.SQRT1_2 + 0.004, x * Math.SQRT1_2 + y * Math.SQRT1_2 + 0.004] as const).toReversed()
-}
-/** an oval medallion with a scroll at either end, for the middle of every member */
-function medallionOutline() {
-  const points: Array<readonly [number, number]> = []
-  const count = 14
-  for (let index = 0; index < count; index++) {
-    const angle = Math.PI * 2 * index / count
-    const lobe = 1 + 0.25 * Math.cos(angle * 2) ** 8
-    points.push([Math.cos(angle) * 0.04 * lobe, Math.sin(angle) * 0.022])
-  }
-  return points
-}
 /** The Salon’s: a heavy Barbizon frame, a deep gilt cove rising to a torus of leaves and berries round a linen liner, C-scroll cartouches on its corners and medallions in its middles. */
 export default class BarbizonFrame extends PortraitFrame {
-  override readonly description = 'The frame the Salon’s jury expected: a heavy Barbizon moulding in water gilding, a deep cove rising to a torus of laurel leaves and berries, C-scroll cartouches over the corners and scrolled medallions in the middles, round a liner of unbleached linen and a beaded slip.'
+  override readonly description = 'The frame the Salon’s jury expected: a heavy Barbizon moulding in water gilding, a deep cove rising to a torus of laurel leaves and berries, scalloped shells flanked by C-scrolls over the corners and smaller scrolled medallions in the middles, round a liner of unbleached linen and a beaded slip.'
   override readonly front = profile.front + 0.012
   override readonly imageDepth = imageDepth
   override readonly reach = profile.reach
   override readonly tint = hsl.integer(76, 64, 64)
   override readonly title = 'Barbizon cartouche'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    return assembleFrame([
-      ...sweepProfile(profile, halfWidth, halfHeight),
-      [gilt, place(relief(cartoucheOutline(), 0.012, {
-        bevel: 0.004,
-        kind: 1,
-      }), corners(halfWidth, halfHeight, 0.085, -0.03))],
-      [gilt, place(relief(medallionOutline(), 0.01, {
-        bevel: 0.004,
-        kind: 2,
-      }), middles(halfWidth, halfHeight, 0.106, -0.02))],
-    ])
+    const detail = frameDetail(budget)
+    const panels = [true, false].flatMap(corner => {
+      const reach = corner ? 0.074 : 0.077
+      const spots = corner ? corners(halfWidth, halfHeight, reach, 0).map(spot => ({
+        ...spot,
+        angle: spot.angle! - Math.PI / 4,
+      })) : middles(halfWidth, halfHeight, reach, 0)
+      // On the miter the other member takes over exactly at x = 0 in the shell’s coordinates.
+      const offset = (x: number, y: number) => reach + (corner ? (Math.abs(x) + y) * Math.SQRT1_2 : y)
+      const rest = (x: number, y: number) => profile.heightAt(offset(x, y))
+      // Leave wood for the carving on the steep rise to the laurel torus. A smooth ramp bridges the tight change of slope; the flanks still land on the actual cove.
+      const seat = (x: number, y: number) => {
+        const t = Math.min(1, Math.max(0, (offset(x, y) - 0.071) / 0.038))
+        return 0.0026 + Math.max(rest(x, y), -0.06 + 0.056 * t * t * (3 - 2 * t))
+      }
+      return [
+        [gilt, place(cartouche(corner, rest, seat, detail), spots)] as const,
+        [gilt, place(scroll(corner, rest, seat, detail), spots.flatMap(spot => [spot, {
+          ...spot,
+          scale: [-1, 1, 1] as const,
+        }]))] as const,
+      ]
+    })
+    return assembleFrame([...sweepProfile(profile, halfWidth, halfHeight), ...panels])
   }
 
   protected override createMaterials() {
@@ -108,17 +96,17 @@ export default class BarbizonFrame extends PortraitFrame {
         },
         relief: {
           depth: 0.006,
-          height: surface => {
-            const slip = band(surface, 0.034, 0.042)
-            const leaves = band(surface, torus.from, torus.to)
-            // Filter for the narrow reels and leaf ribs, which disappear into a pixel before the whole motif does.
-            const members = legible(surface, beadAndReel(repeatPhase(surface, 0.014, 0.038), slip.t), 0.002).mul(slip.inside).mul(0.002)
-              .add(legible(surface, leafAndBerry(surface, leaves.t), 0.003).mul(leaves.inside).mul(0.004))
-            // The ornaments’ scrolls: ribs curling round their middles.
-            const p = vec2(surface.along, surface.across)
-            const curl = atan(p.y, p.x).mul(5).add(p.length().mul(160)).sin().mul(0.5).add(0.5)
-            return select(surface.isOrnament.greaterThan(0.5), legible(surface, curl, 0.006).mul(0.004), members)
-          },
+          height: surface => carvingByPiece(surface, {
+            members: footprint => {
+              const slip = band(surface, 0.034, 0.042)
+              const leaves = band(surface, torus.from, torus.to)
+              // Filter for the narrow reels and leaf ribs, which disappear into a pixel before the whole motif does.
+              return legible(surface, beadAndReel(repeatPhase(surface, 0.014, 0.038), slip.t), 0.002, footprint).mul(slip.inside).mul(0.002)
+                .add(legible(surface, leafAndBerry(surface, leaves.t), 0.003, footprint).mul(leaves.inside).mul(0.004))
+            },
+            // Neutral relief: the cartouches’ own geometry and cavity now carry their gilding.
+            others: () => float(0.003),
+          }),
         },
       }),
       new LinenMaterial,
