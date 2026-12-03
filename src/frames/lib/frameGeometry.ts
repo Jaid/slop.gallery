@@ -5,6 +5,8 @@ import type ProfileSolid from './ProfileSolid.ts'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
+import {leastTriangleArea} from '#src/lib/geometry.ts'
+
 /**
  * What every part of a frame carries besides its position and normal, which frame materials read:
  *
@@ -39,8 +41,6 @@ const xAxis = new Vector3(1, 0, 0)
 const zAxis = new Vector3(0, 0, 1)
 /** how far, in meters along the profile, the arrises and hollows of a profile spread their shading */
 const cavitySpread = 0.004
-/** triangles under a square micrometer count as having no area: collapsed to a line or a point, like the ones a lathe leaves round a pole or a sheet where it closes to a tip */
-const leastArea = 1e-12
 /** how far in front of its middle a triangle within a moulding is probed, in meters, to tell one lying in the moulding’s surface and facing into it, which is buried, from one facing out of it */
 const facingProbe = 1e-4
 /** a moulding as {@link sweepProfile} made it: the solid of its profile and the opening it runs round */
@@ -364,10 +364,10 @@ function sift(geometry: BufferGeometry, keep: TriangleTest) {
   geometry.dispose()
   return sifted
 }
-/** Whether the triangle has area, see {@link leastArea}. */
+/** Whether the triangle has area, see {@link leastTriangleArea}. */
 function hasArea(position: Coordinates, a: number, b: number, c: number) {
   faceEdge.set(position[b] - position[a], position[b + 1] - position[a + 1], position[b + 2] - position[a + 2])
-  return faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).cross(faceEdge).length() / 2 > leastArea
+  return faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).cross(faceEdge).length() / 2 > leastTriangleArea
 }
 /**
  * Whether the moulding buries the triangle, so nothing of it can show: all of it lies within the moulding’s solid or on its surface, and so does the air right in front of its middle, which a triangle lying in the surface and facing out of it has free.

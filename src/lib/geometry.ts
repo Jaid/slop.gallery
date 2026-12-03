@@ -5,6 +5,9 @@ export {mergeParts} from 'knot-materials/mergeParts.ts'
 /** a point in a plane */
 type Point = readonly [x: number, y: number]
 
+/** triangles under a square micrometer count as having no area: collapsed to a line or a point, like the ones a lathe leaves round a pole, a sheet where it closes to a tip or two rings of a body laid in one place */
+export const leastTriangleArea = 1e-12
+
 /** Model triangles, counted once per mesh – not multiplied by shadows or material sides. */
 export function triangleCount(geometry: BufferGeometry | null) {
   if (!geometry) {
