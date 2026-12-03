@@ -139,8 +139,10 @@ export class MoodArtworkRenderer extends DetachedRenderer {
   }
 }
 
-/** the one renderer of the page, made for the first artwork and released after a minute without one */
+/** the one renderer of the page, made for the first artwork and released a minute after the last one finished */
 let shared: {
+  /** how many artworks it is rendering or has queued */
+  holders: number
   idle: ReturnType<typeof setTimeout> | undefined
   renderer: MoodArtworkRenderer
 } | undefined
@@ -149,18 +151,22 @@ let shared: {
 export async function renderMoodArtwork(source: Blob, moods: ReadonlyArray<Mood>) {
   shared ??= {
     renderer: new MoodArtworkRenderer,
+    holders: 0,
     idle: undefined,
   }
   const current = shared
   clearTimeout(current.idle)
+  current.holders++
   try {
     return await current.renderer.render(source, moods)
   } finally {
-    current.idle = setTimeout(() => {
-      if (shared === current) {
-        shared = undefined
-      }
-      current.renderer.dispose()
-    }, idleMs)
+    if (--current.holders === 0) {
+      current.idle = setTimeout(() => {
+        if (shared === current) {
+          shared = undefined
+        }
+        current.renderer.dispose()
+      }, idleMs)
+    }
   }
 }
