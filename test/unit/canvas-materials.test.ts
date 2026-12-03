@@ -3,12 +3,13 @@ import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
-import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, Texture, Vector2} from 'three/webgpu'
 
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import {canvasMaterialIds, isCanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import readCanvasMaterialParameters from '../../src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {influenceBases} from '../../src/canvas_materials/lib/influence.ts'
 import {readCanvasParameters, shaderParameterNames, shaderParameters, shaderParametersOf} from '../../src/canvas_materials/lib/shaderParameters.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
@@ -125,7 +126,18 @@ describe('canvas materials', () => {
     }
     expect(isCanvasMaterialId('moire')).toBe(true)
     expect(isCanvasMaterialId('velvet')).toBe(false)
+    expect(isCanvasMaterialId('constructor')).toBe(false)
+    expect(isCanvasMaterialId('__proto__')).toBe(false)
     expect(isCanvasMaterialId(undefined)).toBe(false)
+  })
+  test('the two URL overrides independently accept every registered finish', () => {
+    for (const [i, id] of canvasMaterialIds.entries()) {
+      const next = canvasMaterialIds[(i + 1) % canvasMaterialIds.length]
+      expect(readCanvasMaterialParameters(`http://localhost/?canvas_material=${id}&new_canvas_material=${next}`)).toEqual({
+        canvas_material: id,
+        new_canvas_material: next,
+      })
+    }
   })
   test('each lists what changes its look as its shader reads it, once each in the order of the bases, the light and the image always', async () => {
     for (const [id, material] of entries) {
@@ -167,6 +179,27 @@ describe('canvas materials', () => {
       } finally {
         one.dispose()
         two.dispose()
+      }
+    }
+  })
+  test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
+    for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
+      const kind = canvasMaterials[id]
+      const full = kind.createMaterial(artwork(), size)
+      const cropped = kind.createMaterial(artwork(), {
+        ...size,
+        visible: {
+          width: 0.6,
+          height: 1,
+        },
+      })
+      try {
+        expect(uniformValues(full)).toContainEqual(new Vector2(1, 0.5))
+        expect(uniformValues(cropped)).toContainEqual(new Vector2(0.3, 0.5))
+        expect(constants(cropped)).toEqual(constants(full))
+      } finally {
+        full.dispose()
+        cropped.dispose()
       }
     }
   })

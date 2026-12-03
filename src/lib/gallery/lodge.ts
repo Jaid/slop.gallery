@@ -90,14 +90,6 @@ export const lodgeWindowCutout: PassageCutout = {
   size: [lodgeWindow.roomX - lodge.approachX + 0.04, lodgeWindow.top - lodgeWindow.bottom + lodgeWindow.lining * 2, lodgeWindow.width + lodgeWindow.lining * 2],
 }
 
-// Clear the post remnant below the sill without cutting the plank backing or wall.
-export const lodgeWindowRibCutouts: ReadonlyArray<PassageCutout> = [
-  {
-    position: [lodgeWindowCutout.position[0], (lodge.floorY - 0.3 + lodgeWindow.bottom) / 2, lodgeWindow.z],
-    size: [lodgeWindowCutout.size[0], lodgeWindow.bottom - lodge.floorY + 0.3, lodgeWindowCutout.size[2]],
-  },
-]
-
 export function lodgeWindowGlassDistance(origin: Vec3, direction: Vec3) {
   if (Math.abs(direction[0]) < 1e-9) {
     return

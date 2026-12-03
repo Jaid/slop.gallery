@@ -3,12 +3,16 @@ import type {WallOpening} from '../placement/wallGeometry.ts'
 import {Vector2} from 'three/webgpu'
 
 import {openingArc} from '../placement/wallGeometry.ts'
+import {openingSegments} from './architecture.ts'
 
-/** the arches of the openings’ outlines are cut into as many chords as the walls’ cutters take */
-const headDivisions = 128
+/** how many pieces the straight head of a rectangular opening is cut into, so that it can follow a round wall */
+const straightDivisions = 128
 
-/** The outline of an opening in the wall’s plane: along its bottom, then over its head from the right jamb to the left one, which closes it down to the bottom again. Openings of the same profile have outlines of as many points. */
-export default function openingOutline(hole: WallOpening) {
+/**
+ * The outline of an opening in the wall’s plane: along its bottom, then over its head from the right jamb to the left one, which closes it down to the bottom again.
+ * Its head comes in `headDivisions` pieces: for an arch as many chords as its wall’s cutter takes, see {@link openingSegments}, so the outline follows the edge the wall is cut along point by point. Whatever is lofted between two outlines gives both as many as the one on its wall.
+ */
+export default function openingOutline(hole: WallOpening, headDivisions = hole.profile === 'arch' ? openingSegments(hole) * 2 : straightDivisions) {
   if (hole.profile === 'round') {
     throw new RangeError('A round opening has no jambs to outline down to its bottom.')
   }

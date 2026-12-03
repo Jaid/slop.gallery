@@ -3,7 +3,7 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {Float32BufferAttribute, BufferGeometry as Geometry, LatheGeometry, SphereGeometry, TubeGeometry, Vector2} from 'three/webgpu'
 
-import {mergeParts} from '../../geometry.ts'
+import {dropTriangles, mergeParts} from '../../geometry.ts'
 import RevolvedProfileGeometry from '../RevolvedProfileGeometry.ts'
 import RopeRing from './RopeRing.ts'
 import {collarTop, finial, ropeTop} from './stanchion.ts'
@@ -14,6 +14,13 @@ const flare = {
   bottom: 0.045,
   radius: 0.158,
 }
+/** the height down to which the collar lies within the finial’s ball: its lid and its first ring, which nothing sees */
+const collarSunk = collarTop - 0.009
+/** the bead of the collar, its widest round, below whose height the ball lies within it in turn */
+const bead = {
+  radius: 0.056,
+  y: collarTop - 0.02,
+}
 /**
  * Turned post profile from the top of the collar under the finial down to the floor: a beaded collar, a slim shaft, a trumpet flare and a weighted base with a rounded rim.
  *
@@ -22,8 +29,8 @@ const flare = {
 export const stanchionProfile: ReadonlyArray<ProfilePoint> = [
   [0, collarTop],
   [0.046, collarTop],
-  [0.054, collarTop - 0.009],
-  [0.056, collarTop - 0.02],
+  [0.054, collarSunk],
+  [bead.radius, bead.y],
   [0.052, collarTop - 0.031],
   [0.042, collarTop - 0.039],
   [shaftRadius + 0.004, collarTop - 0.049],
@@ -89,7 +96,7 @@ export default class StanchionRingGeometry {
   readonly guardStrip?: BufferGeometry
   /** coarse posts for collision */
   readonly postCollision: BufferGeometry
-  /** turned posts with their ball finials, finely tessellated for polished metal */
+  /** turned posts with their ball finials, finely tessellated for polished metal, without what nothing sees of them: their lids on the floor, the tops of their collars within the balls and the balls’ undersides within the collars */
   readonly posts: BufferGeometry
   readonly rope: BufferGeometry
   readonly sag: number
@@ -110,8 +117,9 @@ export default class StanchionRingGeometry {
     for (let i = 0; i < count; i++) {
       // Every post stands where its ropes hang from.
       const {x, z} = path.getPoint(i / count)
-      const post = new RevolvedProfileGeometry(stanchionProfile, {sides: 24})
-      const ball = new SphereGeometry(finial.radius, 24, 16)
+      // The post without its lid on the floor and what of its collar lies within the ball, the ball without its rings under the bead, within the collar.
+      const post = dropTriangles(new RevolvedProfileGeometry(stanchionProfile, {sides: 24}), (a, b, c) => Math.max(a.y, b.y, c.y) < 1e-6 || Math.min(a.y, b.y, c.y) > collarSunk - 1e-6)
+      const ball = dropTriangles(new SphereGeometry(finial.radius, 24, 16), (a, b, c) => Math.max(a.y, b.y, c.y) < bead.y - finial.y)
       metal.push(post.translate(x, 0, z), ball.translate(x, finial.y, z))
       const collisionPost = new LatheGeometry(collisionProfile, 12)
       const collisionBall = new SphereGeometry(finial.radius, 12, 8)

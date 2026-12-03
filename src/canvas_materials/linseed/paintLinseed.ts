@@ -2,12 +2,12 @@ import type {Amount, CanvasSurface} from '../lib/canvasSurface.ts'
 import type {MeshPhysicalNodeMaterial, Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {color, float, mix, mx_noise_float, positionLocal, texture, uv, vec2} from 'three/tsl'
+import {color, float, mix, mx_cell_noise_vec3, mx_noise_float, positionLocal, uv, vec2, vec3} from 'three/tsl'
 
 import {insideBy, slopeNormal} from '#src/lib/materials/filters.ts'
 
 import {amountNode} from '../lib/canvasSurface.ts'
-import latticeCell from '../lib/latticeCell.ts'
+import imagePatch from '../lib/imagePatch.ts'
 
 /** how the oil was poured: the material’s fields */
 export type LinseedKnobs = {
@@ -38,9 +38,9 @@ const flowSlope = 0.004
  *
  * Every bubble is a glassy dome with exact slopes, which mirrors the lamps round its rim, shows the paint below it shifted outward as a lens would and casts a little caustic of light at its foot. The skin’s ridges run along winding lines, like a drying oil film’s, and fade out before they could shimmer.
  */
-export default function paintLinseed(material: MeshPhysicalNodeMaterial, {fine, footprint, image, luminance, map, position, uvPerMeter}: CanvasSurface, knobs: LinseedKnobs) {
+export default function paintLinseed(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, knobs: LinseedKnobs) {
+  const {fine, footprint, halfExtent, image, luminance, position, uvPerMeter} = surface
   const pixel = footprint.toVar('linseedPixel')
-  const halfExtent = vec2(0.5).div(uvPerMeter)
   // How deep the oil lies, 0 along the top to 1 along the bottom, in pools of its own.
   const down = halfExtent.y.sub(positionLocal.y).div(halfExtent.y.mul(2)).clamp()
   const pools = mx_noise_float(position.mul(2.2)).mul(0.25).add(mx_noise_float(position.mul(7)).mul(0.1))
@@ -60,11 +60,12 @@ export default function paintLinseed(material: MeshPhysicalNodeMaterial, {fine, 
   const flowStep = 0.004
   const flow = vec2(surfaceAt(position.add(vec2(flowStep, 0))).sub(surfaceAt(position.sub(vec2(flowStep, 0)))), surfaceAt(position.add(vec2(0, flowStep))).sub(surfaceAt(position.sub(vec2(0, flowStep))))).mul(flowSlope / (2 * flowStep)).mul(depth.mul(0.6).add(0.4))
   // Air bubbles, each wholly inside its own square; more of them where the oil is deep.
-  const bubbleCell = latticeCell(position, bubblePitch, 8)
-  const looks = bubbleCell.random(0)
+  const grid = position.div(bubblePitch)
+  const cell = grid.floor()
+  const looks = mx_cell_noise_vec3(vec3(cell, 128))
   const radius = looks.x.pow(3).mul(0.85).add(0.15).mul(bubbleRadius)
-  const center = bubbleCell.random(1).xy.sub(0.5).mul(float(bubblePitch).sub(radius.mul(2)))
-  const fromCenter = bubbleCell.local.sub(center)
+  const center = mx_cell_noise_vec3(vec3(cell, 129)).xy.sub(0.5).mul(float(bubblePitch).sub(radius.mul(2)))
+  const fromCenter = grid.fract().sub(0.5).mul(bubblePitch).sub(center)
   const distance = fromCenter.length()
   // They rose in swarms, so some patches hold many and the rest few.
   const swarm = mx_noise_float(position.mul(5).add(9.3)).smoothstep(-0.1, 0.5)
@@ -72,11 +73,11 @@ export default function paintLinseed(material: MeshPhysicalNodeMaterial, {fine, 
   const bubble = insideBy(distance.sub(radius), pixel).mul(trapped).mul(fine(bubbleRadius)).toVar('linseedBubble')
   const rim = distance.div(radius).clamp(0, 0.97)
   const outward = fromCenter.div(distance.max(1e-7))
-  const bubbleSlope = outward.mul(rim.div(rim.mul(rim).oneMinus().sqrt()).mul(0.6).min(bubbleTilt)).mul(bubble)
+  // A dome’s height decreases toward its rim; slopeNormal subtracts this gradient.
+  const bubbleSlope = outward.negate().mul(rim.div(rim.mul(rim).oneMinus().sqrt()).mul(0.6).min(bubbleTilt)).mul(bubble)
   // Through a bubble, the paint shows shifted outward, magnified toward its rim.
   // Read at the pixel’s own footprint, as the shift jumps at the bubble’s rim.
-  const footprintUv = uv().fwidth()
-  const shifted = texture(map, uv().add(outward.mul(rim.mul(rim).mul(bubbleShift)).mul(uvPerMeter))).grad(vec2(footprintUv.x, 0), vec2(0, footprintUv.y)).rgb
+  const shifted = imagePatch(surface, 0)(uv().add(outward.mul(rim.mul(rim).mul(bubbleShift)).mul(uvPerMeter)))
   const through = mix(image, shifted, bubble)
   // A little caustic at each bubble’s foot, where it gathers the light.
   const caustic = insideBy(fromCenter.add(vec2(0, radius.mul(0.35))).length().sub(radius.mul(0.35)), pixel).mul(bubble).mul(0.35)

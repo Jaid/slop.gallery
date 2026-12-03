@@ -9,34 +9,61 @@ import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
 import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {studioEnvironment} from '#src/lib/materials/metal.ts'
 
+import {samplesWithin} from '../../../geometry.ts'
 import lodge from '../../lodge.ts'
 import {lodgeHatchetHook} from '../../lodgeInterior/layout.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
 import Curio, {CurioModel} from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
-const headRows = 26
-const headColumns = 30
+/** how far the straight pieces its meshes are cut into may stand off the head’s curves and the haft’s, in meters: under a third of a pixel from as close as the camera gets to it */
+const tolerance = 0.0001
 const handleAround = 24
 const handleLength = 0.5
-/** The curved cutting edge flares above and below the narrow eye of the head. */
+/** where the bevel ground from the head’s edge meets its cheek, as a share of the way from the edge back to the poll */
+const shoulder = 0.3
+/** how wide the strip across the shoulder is that rounds it off, as such a share: one piece of the head’s lattice spans it, and the shading turns from the bevel’s to the cheek’s between the columns as far beyond its sides */
+const shoulderEase = 1 / 29
+/** the stretch of the haft within the head’s eye, in meters up the haft: nothing sees it between the cheeks, so the haft spends no row on it */
+const eye = [0.34, 0.465] as const
+/**
+ * The head’s cheek toward +z at a place along its edge, from its lower end at 0 to its upper one at 1, and behind the edge, from the edge at 0 back to the poll at 1: where it lies, how far it stands off the head’s middle plane and how polished it is.
+ */
+function cheek(along: number, behindEdge: number) {
+  const bottom = 0.282 + 0.068 * behindEdge ** 0.8
+  const top = 0.528 - 0.075 * behindEdge ** 0.8
+  const edgeX = -0.154 - 0.03 * (1 - (2 * along - 1) ** 2)
+  const bevel = Math.min(1, behindEdge / shoulder) ** 1.15
+  return {
+    x: edgeX * (1 - behindEdge) + 0.08 * behindEdge,
+    y: bottom + (top - bottom) * along,
+    half: 0.00045 + 0.023 * bevel * (1 - 0.09 * Math.abs(2 * along - 1)),
+    polish: Math.max(0.12, 1 - behindEdge / 0.35),
+  }
+}
+/** A way across the cheek as a curve in space, by the place on the cheek at every place along the way. */
+const cheekCurve = (place: (at: number) => ReturnType<typeof cheek>) => (at: number) => {
+  const {x, y, half} = place(at)
+  return [x, y, half] as const
+}
+/**
+ * The curved cutting edge flares above and below the narrow eye of the head.
+ * Its cheeks are a lattice whose rows and columns lie only as close as its curves need: close along the edge and where its outline turns in toward its ends, and far apart across the flat of the cheeks.
+ */
 function headGeometry() {
-  const outline = Array.from({length: headRows}, (_ignoredRow, row) => Array.from({length: headColumns}, (_ignoredColumn, column) => {
-    const along = row / (headRows - 1)
-    const behindEdge = column / (headColumns - 1)
-    const bottom = 0.282 + 0.068 * behindEdge ** 0.8
-    const top = 0.528 - 0.075 * behindEdge ** 0.8
-    const y = bottom + (top - bottom) * along
-    const edgeX = -0.154 - 0.03 * (1 - (2 * along - 1) ** 2)
-    const x = edgeX * (1 - behindEdge) + 0.08 * behindEdge
-    const bevel = Math.min(1, behindEdge / 0.3) ** 1.15
-    return {
-      x,
-      y,
-      half: 0.00045 + 0.023 * bevel * (1 - 0.09 * Math.abs(2 * along - 1)),
-      polish: Math.max(0.12, 1 - behindEdge / 0.35),
-    }
-  }))
+  // A row every way the edge and the ridge along the cheeks’ middle take, a column every way the outline and the bevel take.
+  const alongs = samplesWithin([0, shoulder, 1].map(behindEdge => cheekCurve(along => cheek(along, behindEdge))), tolerance, {breaks: [0.5]})
+  const across = [0, 0.5, 1].map(along => cheekCurve(behindEdge => cheek(along, behindEdge)))
+  // Up to the shoulder’s strip and on from it, a column on either side of it and one as far beyond each.
+  const behinds = [...samplesWithin(across, tolerance, {
+    to: shoulder - shoulderEase / 2,
+    breaks: [shoulder - shoulderEase * 1.5],
+  }), ...samplesWithin(across, tolerance, {
+    from: shoulder + shoulderEase / 2,
+    breaks: [shoulder + shoulderEase * 1.5],
+  })]
+  const [headRows, headColumns] = [alongs.length, behinds.length]
+  const outline = alongs.map(along => behinds.map(behindEdge => cheek(along, behindEdge)))
   const positions: Array<number> = []
   const masks: Array<number> = []
   const indices: Array<number> = []
@@ -83,15 +110,32 @@ function headGeometry() {
   geometry.computeVertexNormals()
   return geometry
 }
-/** An ash haft, slightly bowed and slimmer in the grip, with a broad flared butt. */
+/**
+ * An ash haft, slightly bowed and slimmer in the grip, with a broad flared butt.
+ * Its rows lie only as close as its swell and its bow need, closest round the butt, and one band spans the stretch within the head’s {@link eye}.
+ */
 function haftGeometry() {
-  const rows = Array.from({length: 27}, (_ignoredRow, row) => {
-    const y = handleLength - 0.49 * row / 26
+  const section = (y: number) => {
     const grip = Math.exp(-(((y - 0.23) / 0.12) ** 2))
     const butt = Math.exp(-(((y - 0.052) / 0.046) ** 2))
-    const halfWidth = 0.019 - 0.0038 * grip + 0.008 * butt
-    const halfDepth = 0.014 - 0.002 * grip + 0.0035 * butt
-    const bend = 0.008 * Math.sin(Math.PI * y / handleLength)
+    return {
+      halfWidth: 0.019 - 0.0038 * grip + 0.008 * butt,
+      halfDepth: 0.014 - 0.002 * grip + 0.0035 * butt,
+      bend: 0.008 * Math.sin(Math.PI * y / handleLength),
+    }
+  }
+  // either flank of it, by the height
+  const flanks = [-1, 1].map(side => (y: number) => {
+    const {bend, halfDepth, halfWidth} = section(y)
+    return [bend + side * halfWidth, y, halfDepth] as const
+  })
+  // From its top down to the eye, and from the eye down to its butt.
+  const heights = [[handleLength, eye[1]], [eye[0], handleLength - 0.49]].flatMap(([from, to]) => samplesWithin(flanks, tolerance, {
+    from,
+    to,
+  }))
+  const rows = heights.map(y => {
+    const {bend, halfDepth, halfWidth} = section(y)
     return Array.from({length: handleAround}, (_ignoredColumn, column): LatticePoint => {
       const angle = Math.PI * 2 * column / handleAround
       return {

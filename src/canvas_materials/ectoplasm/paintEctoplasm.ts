@@ -35,7 +35,7 @@ export const scratchSpacing = 0.0004
  *
  * The wisps are the thin ridges of smoke warped by itself, which drift up and churn by the clock, so each work’s veils move on their own; they are a milky, silky film over the plate, rather than light of their own, so they show only as the room lights them.
  */
-export default function paintEctoplasm(material: MeshPhysicalNodeMaterial, {fine, image, luminance, position, uvPerMeter, view}: CanvasSurface, knobs: EctoplasmKnobs) {
+export default function paintEctoplasm(material: MeshPhysicalNodeMaterial, {fine, halfExtent, image, luminance, position, view}: CanvasSurface, knobs: EctoplasmKnobs) {
   // The silver tones the image toward its own gray, as a plate holds no colors of its own.
   const silvered = mix(image, color(hsl.integer(95, 8, 100)).mul(luminance), silvering)
   // Seen at a slant, the plate mirrors the dark room, and the image turns into its negative.
@@ -51,7 +51,6 @@ export default function paintEctoplasm(material: MeshPhysicalNodeMaterial, {fine
   const fade = smoke(position.div(billowSize * 2.5).add(17), time.mul(churn * 0.4)).smoothstep(-0.3, 0.25)
   const veil = wisps.mul(fade).mul(amountNode(knobs.veil)).clamp().toVar('ectoplasmVeil')
   // Tarnish creeps in from the edges, a little unevenly.
-  const halfExtent = vec2(0.5).div(uvPerMeter)
   const edge = halfExtent.sub(positionLocal.xy.abs())
   const inset = edge.x.min(edge.y).add(mx_noise_float(position.mul(9)).mul(haloWidth * 0.3))
   const tarnish = inset.smoothstep(haloWidth, 0).toVar('ectoplasmTarnish')

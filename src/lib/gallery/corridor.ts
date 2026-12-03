@@ -1,6 +1,9 @@
+import type {PlankLayout} from '../materials/planks.ts'
 import type {FloorRectangle} from './floors.ts'
 import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
+
+import hsl from 'okhsl'
 
 import {cutFloorOpening} from './floorPolygons.ts'
 import lodge, {lodgeBay, lodgeWindowCutout} from './lodge.ts'
@@ -47,7 +50,7 @@ const flightFoot = downDiagonal([lodge.approachX, hallSouthZ], elbow)
 const flightHead = downDiagonal(landingTurn, -elbow)
 /** Of the ribs along a span, the one whose middle lies nearest `along` meters down it. */
 const ribNear = (ribs: ReadonlyArray<Rib>, along: number) => ribs.reduce((nearest, rib) => (Math.abs((rib[0] + rib[1]) / 2 - along) < Math.abs((nearest[0] + nearest[1]) / 2 - along) ? rib : nearest))
-/** The long hall south from the diagonal round the Lodge’s bay to the turn toward the Sienna, which the Corridor is laid out around. */
+/** The long hall south from the diagonal round the Lodge’s bay to the turn toward the Sienna, which the Corridor is laid out around; its timber-framed gallery is laid out in `corridorHall.ts`. */
 const corridor = {
   center: [lodge.approachX, (hallNorthZ + hallSouthZ) / 2],
   size: [lodge.timberWidth, hallSouthZ - hallNorthZ],
@@ -59,22 +62,10 @@ const corridor = {
  * From the doorway in the middle of the Lodge’s bay north, west along the bay’s back wall and diagonally along its north-west wall round to the long hall, which runs south past the Lodge’s window and turns 45° south-east onto the diagonal, where the stair flight up to the Sienna’s vestibule begins. Its walls keep the same distance from the Lodge’s all the way round.
  */
 export const corridorPassage = new Passage('corridor', 'corridor', [[doorwayX, backZ], [doorwayX, runZ], [diagonal - runZ, runZ], [lodge.approachX, hallNorthZ], [lodge.approachX, hallSouthZ], flightFoot], lodge.floorY, lodge.timberWidth, corridor.height, [lodgeWindowCutout])
-/** the passage’s span down the long hall */
-const hallSpan = 3
-const hallRibs = passageRibs(corridorPassage, hallSpan)
-/** A lantern hanging from the hall’s rib `from` to `to` meters down it, under the middle of its crown and as far below the crown as passage lights hang. */
-const ribLantern = ([from, to]: Rib): PendantMount => {
-  const crown = corridor.floorY + corridor.height
-  const z = hallNorthZ + (from + to) / 2
-  return {
-    anchor: [lodge.approachX, crown - timberRibInset, z],
-    normal: [0, -1, 0],
-    drop: passageLightDrop - timberRibInset,
-    light: [lodge.approachX, crown - passageLightDrop, z],
-  }
-}
-/** The hall’s lanterns, from its ribs: the first one at its north end, the one nearest its middle and the last one, at the foot of the flight. */
-export const corridorHallLanterns = [hallRibs[0], ribNear(hallRibs, corridorPassage.spans[hallSpan].length / 2), hallRibs.at(-1)!].map(ribLantern)
+/** The passage’s span down the long hall, which the passage leaves unlined: the hall’s own timber frame and roof stand over it instead, see `corridorHall.ts`. */
+export const corridorHallSpan = 3
+/** the spans of the passage, by their index, that its timber lining leaves out */
+export const corridorUnlined: ReadonlyArray<number> = [corridorHallSpan]
 /**
  * The landing at the Sienna’s floor between the flight’s top and the arch of the Sienna’s vestibule: from the arch west, a short lined reveal, then an open elbow turning 45° north-west onto the diagonal, where the flight begins.
  */
@@ -91,10 +82,12 @@ export const corridorEndZ = backZ - (jointRib[0] + jointRib[1]) / 2
 /** The Lodge’s part of the doorway passage from the Corridor, laid with the Lodge’s planks to mark it. */
 export const lodgeThreshold = doorwayPassage(0, backZ - corridorEndZ)
 /** The long hall starts at the elbow after the diagonal along the Lodge’s bay and ends at the foot of the flight. */
-const hallStart = corridorPassage.floors.indexOf(corridorPassage.junctions[hallSpan - 1])
+const hallStart = corridorPassage.floors.indexOf(corridorPassage.junctions[corridorHallSpan - 1])
 export const corridorBayPaving = corridorPassage.floors.slice(0, hallStart).flatMap(floor => cutFloorOpening(floor, lodgeThreshold))
 export const corridorHallPaving = corridorPassage.floors.slice(hallStart)
-/** The Corridor’s board floor, without the Lodge’s threshold; collision still uses the full floors. */
+/** The straight floor of the long hall between its elbows, which the hall’s frame, walls and roof stand round. */
+export const corridorHallFloor = corridorPassage.floors[hallStart + 1]
+/** The Corridor’s oak floor, without the Lodge’s threshold; collision still uses the full floors. */
 export const corridorPaving = [...corridorBayPaving, ...corridorHallPaving]
 /** The timber saddle where the Lodge’s planks meet the Corridor’s boards: across the doorway passage, under the rib over that joint and as deep as the rib. */
 export const lodgeThresholdSaddle = doorwayPassage(...jointRib)
@@ -131,6 +124,23 @@ export const corridorWalls = [...corridorPassage.walls, ...corridorLanding.walls
   ...wall,
   trimStyle: 'none' as const,
 }))
+
+/** The Corridor’s floor from the Lodge’s threshold to the foot of the flight: wide oak boards down the long hall, a shade darker than the Lodge’s and oiled like them, so they mirror its lanterns as faintly. */
+export const corridorFloorPlanks = {
+  axis: 'z',
+  width: 0.2,
+  length: [2.2, 4.2],
+  knots: 0.2,
+  bevel: 0.004,
+  seam: 0.0022,
+  seed: 41,
+  colors: {
+    dark: hsl.integer(52, 52, 25),
+    light: hsl.integer(59, 54, 41),
+    ring: hsl.integer(52, 48, 15),
+    seam: hsl.integer(50, 40, 7),
+  },
+} as const satisfies PlankLayout
 
 export function corridorStairFloor(x: number, z: number) {
   return corridorStairs.floorAt(x, z)

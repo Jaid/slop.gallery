@@ -1,5 +1,7 @@
 import {easing} from 'math/time'
 
+import ProfileSolid from './ProfileSolid.ts'
+
 /** a point of a frame’s cross-section: how far out past the opening’s edge it lies and how far in front of the frame’s middle */
 export type SectionPoint = readonly [r: number, z: number]
 
@@ -32,6 +34,7 @@ export default class FrameProfile {
   }
 
   readonly points: Array<ProfileVertex>
+  #solid: ProfileSolid | undefined
 
   constructor([r, z]: SectionPoint, material = 0) {
     this.points = [{
@@ -56,6 +59,14 @@ export default class FrameProfile {
   /** how far out the profile reaches at most */
   get reach() {
     return Math.max(...this.points.map(point => point.r))
+  }
+
+  /** the solid within the profile’s outline, closed from its last point back to its first, as the profile stands by now */
+  get solid() {
+    if (this.#solid?.corners !== this.points.length) {
+      this.#solid = new ProfileSolid(this.points.map(({r, z}) => [r, z]))
+    }
+    return this.#solid
   }
 
   /**

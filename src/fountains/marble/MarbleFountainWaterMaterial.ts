@@ -1,3 +1,4 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -44,8 +45,11 @@ function ripples(distance: Float, amplitude: number, wavelength: number, speed: 
  * and which tears into strands and turns white with air as it falls (`waterFall`, 0 at the lip and 1 at the pool); scalloped lips
  * pour thicker ropes from their troughs (`waterLobe`).
  */
-export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMaterial {
-  constructor(falling = false, heavy = true) {
+export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMaterial implements Partial<FocusTransparency> {
+  declare readonly focusTransparency?: true
+
+  /** With `focusTransparency`, the water stays sharp in inspection focus; without, it blurs with the room behind it, like a veil, which shows that room through itself. */
+  constructor(falling = false, heavy = true, {focusTransparency = false}: {focusTransparency?: boolean} = {}) {
     super({
       color: hsl.integer(0, 0, 100),
       metalness: 0,
@@ -67,6 +71,9 @@ export default class MarbleFountainWaterMaterial extends MeshPhysicalNodeMateria
       specularIntensity: 1,
     })
     this.name = falling ? 'Fountain falling water' : 'Fountain pool water'
+    if (focusTransparency) {
+      this.focusTransparency = true
+    }
     if (falling) {
       const fall = attribute<'float'>('waterFall', 'float')
       const air = attribute<'float'>('waterAir', 'float')

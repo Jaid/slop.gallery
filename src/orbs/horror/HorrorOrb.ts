@@ -32,8 +32,7 @@ export default class HorrorOrb extends PromptOrb {
     // blood
     ['gory', 'bloodstained', 'visceral'],
   ]
-  /** Its result bleeds: fresh blood runs down it from its top edge. */
-  override readonly canvasMaterial = 'sanguine'
+  override readonly canvasMaterial = 'prism-sweep'
   readonly change = 'provide traits that make it'
   readonly color = hsl.integer(27.6, 99, 38)
   override readonly effect = ['blood', 'eyes', 'tendrils'] as const

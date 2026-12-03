@@ -8,11 +8,11 @@ import paintEctoplasm, {billowSize, haloWidth, riseSpeed, scratchSpacing} from '
 
 /** The Spook Orb’s: a spirit photograph on a silvered plate, whose image turns into a ghostly negative seen at a slant, while veils of ectoplasm rise over it and tarnish creeps in from its edges. */
 export default class EctoplasmCanvasMaterial extends CanvasMaterial {
-  override readonly description = 'Spirit plate: a silvered daguerreotype whose image turns into a ghostly mint negative seen at a slant, veils of ectoplasm slowly rising over it and a halo of tarnish round its edges.'
+  override readonly description = 'A silvered daguerreotype whose image turns into a ghostly mint negative seen at a slant, veils of ectoplasm slowly rising over it and a halo of tarnish round its edges.'
   /** how far the image turns into its ghostly negative where the plate is seen at a slant, from not at all at 0 to wholly at 1 */
   readonly ghost = 1
   override readonly strength = 0.85
-  override readonly title = 'Spirit plate'
+  override readonly title = 'Ectoplasm'
   /** how thick the veils of ectoplasm drift over the plate, from none at 0 to a milky shroud at 1 */
   readonly veil = 0.75
 

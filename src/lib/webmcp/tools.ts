@@ -29,7 +29,7 @@ import type VictoriaClient from 'victoria-browser-client'
 import {normalizeMeshPattern, wireframeFloodAnchors, wireframeFloodDirections, wireframeFloodModes, wireframeFloodShapes, wireframeLineStyles} from 'capture-session'
 import {maximumSeed} from 'make-seed'
 
-import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {canvasMaterialIds, canvasMaterialLabels, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {shaderParameterNames} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {isSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
@@ -123,7 +123,7 @@ const preparing = 'It queues the preparation and returns right away, without wai
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 /** every canvas material with what it is, for the tools taking one */
-const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver), diamond-dust (crushed glass on silkscreen), rime (window rime, the Frost Orb’s), cobweb (cobweb lacquer, the Halloween Orb’s), ectoplasm (spirit plate, the Spook Orb’s), sanguine (fresh blood, the Horror Orb’s), linseed (linseed pour, the Impasto Orb’s) or brushwork (bristle brushwork, the Paint Orb’s)'
+const canvasMaterialNames = canvasMaterialIds.map(id => `${id} (${canvasMaterialLabels[id]})`).join(', ')
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
 const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])
@@ -609,7 +609,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           orb: {
             type: 'string',
-            description: 'the kind of orb, like horror, spook, halloween, impasto, paint, frost or transparent',
+            description: 'the kind of orb, like horror, spook, halloween, impasto, paint, frost, christmas or transparent',
           },
           position: point('world-space point in meters where its middle enters the world, [x, y, z]'),
           id: {
@@ -655,7 +655,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           effect: {
             type: 'string',
-            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, strokes or tendrils',
+            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, strokes, tendrils or tinsel',
           },
           position: point('world-space point in meters it bursts out of, [x, y, z], like the middle of a portal, about 1.8 m over the floor'),
           rotation: {
@@ -736,7 +736,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           id: {
             type: 'string',
-            description: 'the id of the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
+            description: 'the id of the kind of orb, like frost, christmas, horror, spook, halloween, impasto, paint or transparent',
             minLength: 1,
           },
         },

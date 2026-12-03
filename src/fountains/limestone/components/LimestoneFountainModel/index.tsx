@@ -32,8 +32,15 @@ export default function LimestoneFountainModel({id, position}: FountainModelProp
   const gilt = useDisposable(useMemo(() => new MeshStandardNodeMaterial(giltBronze), []))
   const spray = useDisposable(useMemo(() => new LimestoneFountainSpray, []))
   const mist = useDisposable(useMemo(() => new LimestoneFountainMist, []))
-  const pool = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(false, isHeavy, {environment: waterEnvironment}), []))
-  const falling = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(true, isHeavy, {environment: waterEnvironment}), []))
+  const pool = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(false, isHeavy, {
+    environment: waterEnvironment,
+    focusTransparency: true,
+  }), []))
+  const veils = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(true, isHeavy, {environment: waterEnvironment}), []))
+  const streams = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(true, isHeavy, {
+    environment: waterEnvironment,
+    focusTransparency: true,
+  }), []))
   // Framed around the crown of the jet and the basin’s reach, circling at a bench’s distance at most.
   return <Orbitable
     id={id} center={[0, 2.5, 0]} name={id} orbit={{
@@ -50,11 +57,13 @@ export default function LimestoneFountainModel({id, position}: FountainModelProp
     </RigidBody>
     {/*
       The pools, the falling water, the spray and the mist are all transparent and write no depth, and three.js sorts them by the middles of their bounds, which stand one above the other: they would swap places whenever the camera tips across level.
-      So they draw in a fixed order, from what lies behind to what hangs in front: the pools, then the veils and the jets, then the drops flying round them, then the mist drifting over everything.
+      So they draw in a fixed order, from what lies behind to what hangs in front: the pools, then the veils, then the jets, then the drops flying round them, then the mist drifting over everything.
+      In inspection focus, the veils blur with the room they show through themselves, while the pools, the jets and the drops stay sharp.
     */}
     <mesh geometry={geometry.pools} material={pool} name='fountain-pools' receiveShadow />
-    <mesh geometry={geometry.water} material={falling} name='fountain-falling-water' renderOrder={1} />
-    <primitive object={spray} renderOrder={2} />
-    <primitive object={mist} renderOrder={3} />
+    <mesh geometry={geometry.veils} material={veils} name='fountain-veils' renderOrder={1} />
+    <mesh geometry={geometry.streams} material={streams} name='fountain-streams' renderOrder={2} />
+    <primitive object={spray} renderOrder={3} />
+    <primitive object={mist} renderOrder={4} />
   </Orbitable>
 }

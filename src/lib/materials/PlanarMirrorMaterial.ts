@@ -141,9 +141,10 @@ function acquireReflection(surface: PlanarMirrorMaterial) {
     // The target takes the layout of the pass the reflection renders for, and holds color alone until there is one.
     let layout: RenderTarget | null = null
     base.getRenderTarget = camera => {
-      const count = layout?.textures.length ?? 1
+      const textures = layout?.textures
+      const count = textures?.length ?? 1
       let renderTarget = base.renderTargets.get(camera)
-      if (renderTarget?.textures.length !== count) {
+      if (renderTarget?.textures.length !== count || textures && renderTarget.textures.some((texture, i) => texture.name !== textures[i].name || texture.internalFormat !== textures[i].internalFormat)) {
         renderTarget?.dispose()
         renderTarget = new RenderTarget(1, 1, {
           type: HalfFloatType,
@@ -156,6 +157,7 @@ function acquireReflection(surface: PlanarMirrorMaterial) {
         if (layout) {
           for (const [i, texture] of renderTarget.textures.entries()) {
             texture.name = layout.textures[i].name
+            texture.internalFormat = layout.textures[i].internalFormat
           }
           if (layout.depthTexture) {
             renderTarget.depthTexture = new DepthTexture
