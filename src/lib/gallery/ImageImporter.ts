@@ -116,8 +116,8 @@ export async function encodeGeneratedImage(source: Blob) {
   }
 }
 
-/** The local stand-in for a fusion of several images: a cut-paper collage in the shape of the first, which every further one covers from a wavy cut on, each cut further right, the cuts gilded. */
-export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
+/** The local stand-in for a fusion of several images: a cut-paper collage in the shape of the first, which every further one covers from a wavy cut on, each cut further right, the cuts gilded, on a canvas, which is encoded once whatever else goes over it is drawn too, see {@link canvasImage}. */
+export async function collageImages(sources: ReadonlyArray<Blob | string>) {
   if (!sources.length) {
     throw new Error('A collage needs at least one image.')
   }
@@ -159,7 +159,7 @@ export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
       cut(index)
       context.stroke()
     }
-    return await canvasImage(canvas)
+    return canvas
   } finally {
     for (const bitmap of bitmaps) {
       bitmap.close()
@@ -188,11 +188,8 @@ export function atFeet(pose: {
   }
 }
 
-/** Where the placard of an imported work takes up room, which nobody has told anything about yet. */
-function importPlacard() {
-  return world.placement.placardOf({})
-}
-async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
+/** What is drawn on `canvas` as a work keeps it: a WebP at its size. */
+export async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
   return {
     image: await canvas.convertToBlob({
       type: 'image/webp',
@@ -201,6 +198,10 @@ async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
     width: canvas.width,
     height: canvas.height,
   }
+}
+/** Where the placard of an imported work takes up room, which nobody has told anything about yet. */
+function importPlacard() {
+  return world.placement.placardOf({})
 }
 
 export default class ImageImporter {

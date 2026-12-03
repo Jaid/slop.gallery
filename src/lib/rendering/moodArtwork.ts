@@ -10,23 +10,28 @@ import {heldScreenState} from '#src/moods/base/MoodScreen.ts'
 import {gradeNodes, mapGrade} from './moodGrade.ts'
 import DetachedRenderer from './studio/base/DetachedRenderer.ts'
 
+/** what moods are rendered into: an encoded image or a picture drawn on a canvas, like a collage, which is then encoded only once */
+export type MoodArtworkSource = Blob | OffscreenCanvas
+
 /** the longest edge of an artwork with moods rendered into it, in pixels */
 export const moodArtworkEdge = 2048
 /** how long the renderer is kept after its last artwork, in ms, as its GPU device is only needed for the occasional fusion made without AI */
 const idleMs = 60_000
 
 /**
- * Lays `moods` over `color`, a color in display space, one after another in their order, each as it looks over the finished frame of the world: its gradient map first, then its screen, drawn as it stands once the mood has arrived in full and held on until its {@link Mood.peakTime}.
+ * Lays `moods` over `color`, a color in display space, as the world shows them over its finished frame: every gradient map in their order first, then every screen in their order, each screen drawn as it stands once its mood has arrived in full and held on until its {@link Mood.peakTime}.
  * The tints a mood gives the world’s lights have nothing to light in a picture and are left out.
  */
 export function drawMoods(color: Node<'vec3'>, moods: ReadonlyArray<Mood>): Node<'vec3'> {
   let drawn = color
-  for (const mood of moods) {
-    if (mood.grade) {
-      drawn = mapGrade(drawn, gradeNodes(mood.grade))
+  for (const {grade} of moods) {
+    if (grade) {
+      drawn = mapGrade(drawn, gradeNodes(grade))
     }
-    if (mood.screen) {
-      drawn = mood.screen.draw(drawn, heldScreenState((mood.peakTime ?? 0) / 1000))
+  }
+  for (const {peakTime = 0, screen} of moods) {
+    if (screen) {
+      drawn = screen.draw(drawn, heldScreenState(peakTime / 1000))
     }
   }
   return drawn
@@ -34,7 +39,7 @@ export function drawMoods(color: Node<'vec3'>, moods: ReadonlyArray<Mood>): Node
 
 /**
  * A detached renderer (see {@link DetachedRenderer}) that renders moods into images, as the world shows them over the finished frame, so a fusion made locally without AI shows what its orb’s instructions would have brought about, as far as its mood tells it.
- * The image counts as the frame: its pixels go in as they are, sRGB like the frame after the output transform, the screens place what they draw by its size, and what comes out goes back as it is, without any further transform.
+ * The image counts as the frame: its pixels go in as they are, sRGB like the frame after the output transform, the screens place what they draw by its size, and what comes out goes back as it is, without any further transform, its alpha untouched.
  * It has a shader for every combination of moods it renders, built on the first artwork with them, and renders one artwork at a time.
  */
 export class MoodArtworkRenderer extends DetachedRenderer {
@@ -60,15 +65,16 @@ export class MoodArtworkRenderer extends DetachedRenderer {
   }
 
   /** `source` with `moods` rendered into it, see {@link drawMoods}, at most {@link moodArtworkEdge} pixels on its longer edge, as a WebP. Rejects when the renderer is disposed or the GPU reported an error. */
-  async render(source: Blob, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
+  async render(source: MoodArtworkSource, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
     if (this.disposed) {
       throw new Error('The mood artwork renderer has been disposed.')
     }
     return this.queue(() => this.draw(source, moods))
   }
 
-  private async draw(source: Blob, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
-    const bitmap = await createImageBitmap(source)
+  private async draw(source: MoodArtworkSource, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
+    // Its colors as they are, not multiplied by its alpha, as the shaders draw over them and the image data takes them back.
+    const bitmap = await createImageBitmap(source, {premultiplyAlpha: 'none'})
     const scale = Math.min(1, moodArtworkEdge / Math.max(bitmap.width, bitmap.height))
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
@@ -103,7 +109,6 @@ export class MoodArtworkRenderer extends DetachedRenderer {
       if (!context) {
         throw new Error('Could not create a 2D canvas context for the artwork.')
       }
-      // Every pixel is opaque: the frame’s alpha is whatever the image had, which artworks never leave transparent.
       const data = new Uint8ClampedArray(pixels.buffer as ArrayBuffer, pixels.byteOffset, pixels.byteLength)
       context.putImageData(new ImageData(data, width, height), 0, 0)
       return {
@@ -130,8 +135,8 @@ export class MoodArtworkRenderer extends DetachedRenderer {
       material.name = `mood-artwork:${key}`
       // The screens branch and keep variables, which takes a shader function, like the render pipeline’s.
       material.fragmentNode = Fn(() => {
-        const frame = (this.source.sample(screenUV) as Node<'vec4'>).rgb.toVar('moodArtworkFrame')
-        return vec4(drawMoods(frame, moods), 1)
+        const frame = (this.source.sample(screenUV) as Node<'vec4'>).toVar('moodArtworkFrame')
+        return vec4(drawMoods(frame.rgb, moods), frame.a)
       })()
       this.materials.set(key, material)
     }
@@ -148,7 +153,7 @@ let shared: {
 } | undefined
 
 /** `source` with `moods` rendered into it, see {@link MoodArtworkRenderer}. */
-export async function renderMoodArtwork(source: Blob, moods: ReadonlyArray<Mood>) {
+export async function renderMoodArtwork(source: MoodArtworkSource, moods: ReadonlyArray<Mood>) {
   shared ??= {
     renderer: new MoodArtworkRenderer,
     holders: 0,

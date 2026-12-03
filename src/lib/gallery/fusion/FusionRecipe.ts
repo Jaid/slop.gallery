@@ -10,7 +10,7 @@ import {moods} from '#src/moods/index.ts'
 
 import modelImage from '../../ai/modelImage.ts'
 import {loadBlob} from '../actions.ts'
-import {compositeImages} from '../ImageImporter.ts'
+import {canvasImage, collageImages} from '../ImageImporter.ts'
 
 /** Something an ingredient contributes to the fusion: an image the result is made of, an instruction to the image model, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
 export type IngredientContribution = {
@@ -205,16 +205,16 @@ export default class FusionRecipe {
   /** Makes the result locally, without AI: a collage of the contributed images with every mood that stands in for instructions rendered into it, see {@link moods}. Throws where there is nothing to make by hand, like an instruction without a mood. */
   async local(): Promise<SizedImage> {
     const sources = await this.images()
-    const collage = sources.length > 1 ? await compositeImages(sources) : undefined
+    const collage = sources.length > 1 ? await collageImages(sources) : undefined
     const {moods: standIns} = this
     if (!standIns.length) {
       if (!collage) {
         throw new Error('Nothing in this fusion can be made without AI.')
       }
-      return collage
+      return canvasImage(collage)
     }
     const {renderMoodArtwork} = await import('../../rendering/moodArtwork.ts')
-    return renderMoodArtwork(collage?.image ?? await loadBlob(sources[0]), standIns)
+    return renderMoodArtwork(collage ?? await loadBlob(sources[0]), standIns)
   }
 
   /** Every contributed image in the order of its ingredient, once all of them are made, re-encoded where image models reject its format. */
