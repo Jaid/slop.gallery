@@ -97,7 +97,6 @@ const constants = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filt
 /** the values of the uniforms a material shades with, which its pipeline reads as it draws */
 const uniformValues = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filter(node => node.isUniformNode).map(node => node.value)
 const previousDocument = globalThis.document
-// The relief shrinks the image on a 2D canvas.
 beforeAll(() => {
   globalThis.document = {
     createElement: () => ({
@@ -150,45 +149,33 @@ describe('canvas materials', () => {
       }
       const code = await shaderCode(id)
       for (const [base, signal] of Object.entries(influenceSignals)) {
-        expect([id, base, bases.includes(base as keyof typeof influenceSignals)]).toEqual([id, base, signal.test(code)])
+        expect(bases.includes(base as keyof typeof influenceSignals), `${id}: ${base}`).toBe(signal.test(code))
       }
     }
   })
-  test('each makes a material of its own for every image, which mixes its finish over the flat image', () => {
-    for (const [, kind] of entries) {
-      const map = artwork()
-      const material = kind.createMaterial(map, size)
-      expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
-      expect(material.outputNode).not.toBeNull()
-      expect(kind.createMaterial(map, size)).not.toBe(material)
-    }
-  })
-  test('each shades works and images of every size with the same constants, whatever they set for its shader parameters, so they share one pipeline', () => {
+  test('each work gets its own material shading the image, with the same pipeline constants across dimensions and shader parameters', () => {
     const other = new Texture(Object.assign(new EventTarget, {
       width: 40,
       height: 50,
     }) as unknown as HTMLCanvasElement)
     for (const [id, kind] of entries) {
-      const one = kind.createMaterial(artwork(), size)
+      const map = artwork()
+      const one = kind.createMaterial(map, size)
+      const twin = kind.createMaterial(map, size)
       const two = kind.createMaterial(other, {
         width: 0.8,
         height: 1,
       }, Object.fromEntries(Object.entries(kind.shaderParameters).map(([name, {max}]) => [name, max])))
       try {
-        expect([id, constants(two)]).toEqual([id, constants(one)])
+        expect(one, id).toBeInstanceOf(MeshPhysicalNodeMaterial)
+        expect(twin, id).not.toBe(one)
+        expect(one.outputNode, id).not.toBeNull()
+        expect(one.colorNode, id).not.toBeNull()
+        expect(constants(two), id).toEqual(constants(one))
       } finally {
+        twin.dispose()
         one.dispose()
         two.dispose()
-      }
-    }
-  })
-  test('every finish lights the image’s colors unless it paints its own, so none shades a white plane over the image', () => {
-    for (const [id, kind] of entries) {
-      const material = kind.createMaterial(artwork(), size)
-      try {
-        expect([id, material.colorNode === null]).toEqual([id, false])
-      } finally {
-        material.dispose()
       }
     }
   })
@@ -216,17 +203,18 @@ describe('canvas materials', () => {
   test('its shader parameters are fields of its own, holding values within their ranges, as the tools know them without loading a shader', () => {
     expect(Object.keys(shaderParameters).every(id => isCanvasMaterialId(id))).toBe(true)
     for (const [id, material] of entries) {
-      expect([id, material.shaderParameters]).toEqual([id, shaderParametersOf(id)])
+      expect(material.shaderParameters, id).toEqual(shaderParametersOf(id))
       for (const [name, {description, min, max}] of Object.entries(material.shaderParameters)) {
         const value: unknown = Reflect.get(material, name)
-        expect([id, name, typeof value]).toEqual([id, name, 'number'])
+        expect(typeof value, `${id}: ${name}`).toBe('number')
         expect(min).toBeLessThan(max)
-        expect(value).toBeWithin(min, max + Number.EPSILON)
+        expect(value).toBeGreaterThanOrEqual(min)
+        expect(value).toBeLessThanOrEqual(max)
         expect(description).toBeTruthy()
       }
     }
     expect(canvasMaterials.azulejo.shaderParameters).toHaveProperty('scale')
-    expect(shaderParameterNames()).toStartWith('azulejo: scale (how large its tiles are')
+    expect(shaderParameterNames()).toContain(shaderParameters.azulejo.scale.description)
   })
   test('a work’s value for a shader parameter reaches the shader as a uniform, and the field’s where it sets none', () => {
     const own = canvasMaterials.azulejo.createMaterial(artwork(), size, {scale: 1.7})
@@ -241,13 +229,17 @@ describe('canvas materials', () => {
     }
   })
   test('a work only sets the shader parameters its canvas material has, each within its range', () => {
-    expect(readCanvasParameters('azulejo', {scale: 2})).toEqual({scale: 2})
+    const {min, max} = shaderParameters.azulejo.scale
+    for (const scale of [min, max]) {
+      const input = {scale}
+      const parameters = readCanvasParameters('azulejo', input)
+      expect(parameters).toEqual(input)
+      expect(parameters).not.toBe(input)
+    }
     expect(readCanvasParameters('azulejo', {})).toEqual({})
-    const input = {scale: 0.4}
-    expect(readCanvasParameters('azulejo', input)).not.toBe(input)
-    expect(() => readCanvasParameters('azulejo', {grout: 1})).toThrow('There is no shader parameter “grout”; azulejo has scale (0.4–2.5).')
+    expect(() => readCanvasParameters('azulejo', {grout: 1})).toThrow(`There is no shader parameter “grout”; azulejo has scale (${min}–${max}).`)
     expect(() => readCanvasParameters('linen', {scale: 1})).toThrow('There is no shader parameter “scale”; linen has none.')
-    for (const scale of [0.39, 2.6, Number.NaN, '2', null]) {
+    for (const scale of [min - 1, max + 1, Number.NaN, String(min), null]) {
       expect(() => readCanvasParameters('azulejo', {scale})).toThrow(RangeError)
     }
     for (const parameters of [null, [], 2, 'scale']) {
