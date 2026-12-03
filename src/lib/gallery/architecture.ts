@@ -251,7 +251,7 @@ function cutArchitecture(wall: Wall) {
     return result.geometry
   }
   try {
-    // Paired room faces meet at z = 0 instead of occupying overlapping solids.
+    // Paired room faces meet at z = 0 instead of occupying overlapping solids. No eye sees a wall’s back there, but it stays: it faces away from the light of the room behind, so that light’s shadow map draws it, a wall’s depth before this wall’s face comes. The face alone lets the light through along the corners where it meets the next wall.
     const surface = cut(box(wall.width, top, wallFace, 0, top / 2, wallFace / 2))
     // Trim starts at the plaster face so their exposed doorway reveals never overlap.
     const trimBox = (width: number, height: number, front: number, x: number, y: number) => brush(box(width, height, front - wallFace, x, y, (front + wallFace) / 2))
