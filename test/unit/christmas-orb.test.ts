@@ -6,7 +6,7 @@ import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeo
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
-import {baubles, branchReach, fairyLights, firDistance, firTiers, hangingClearance, nestledSink, presents, snowHeight, snowMound, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
+import {branchReach, firDistance, firTiers, hangingClearance, nestledSink, snowHeight, snowMound, treeLayout, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {tinselPieces} from '../../src/party_effects/tinsel/flights.ts'
@@ -26,6 +26,10 @@ describe('Christmas Orb', () => {
   })
 })
 describe('Christmas tree in the glass', () => {
+  const {baubles, fairyLights, presents} = treeLayout()
+  test('lays itself out once, when first asked', () => {
+    expect(treeLayout()).toBe(treeLayout())
+  })
   test('stands within the glass, its tiers rising one out of the next to the star', () => {
     for (const [index, tier] of firTiers.entries()) {
       expect(tier.top).toBeGreaterThan(tier.base)

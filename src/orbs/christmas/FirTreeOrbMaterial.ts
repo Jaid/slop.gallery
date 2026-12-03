@@ -10,7 +10,7 @@ import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
 import {coverage, ellipsoidHit, globeFrame, planeDepth, rgb, turn} from '../lib/fill.ts'
 import {orbNoise} from '../lib/noise.ts'
-import {baubles, branchDroop, branchReach, fairyLights, firTiers, lightString, presents, snowMound, tierHollow, tipSharpness, treeStar, trunk, tuftReach} from './tree.ts'
+import {branchDroop, branchReach, firTiers, lightString, snowMound, tierHollow, tipSharpness, treeLayout, treeStar, trunk, tuftReach} from './tree.ts'
 
 type Float = Node<'float'>
 type Vec2 = Node<'vec2'>
@@ -96,11 +96,6 @@ const viewFill = rgb(hsl.integer(60, 30, 80)).mul(0.16)
 /** the cool light of the room outside the glass, which models the tree from above and in front whichever way the ball lies, and how bright it is */
 const keyDirection = vec3(-0.35, 0.85, 0.4).normalize()
 const keyColor = rgb(hsl.integer(240, 25, 88)).mul(0.36)
-const lightPositions = array(fairyLights.map(light => vec4(...light.position, light.phase)))
-const lightColors = array(fairyLights.map(light => vec4(rgb(light.color), light.rate)))
-const baubleShapes = array(baubles.map(bauble => vec4(...bauble.position, bauble.radius)))
-const baubleColors = array(baubles.map(bauble => vec4(rgb(bauble.color), bauble.metallic ? 1 : 0)))
-const baubleHooks = array(baubles.map(bauble => float(bauble.hook)))
 /** the radius of the gold wire the baubles hang by, in radii of the orb */
 const hookRadius = 0.0022
 const starCenter = vec3(...treeStar.center)
@@ -190,6 +185,12 @@ export default class FirTreeOrbMaterial extends OrbGlassMaterial {
 
   protected override fill(ray: OrbRay) {
     const {direction, length, origin} = ray
+    const {baubles, fairyLights, presents} = treeLayout()
+    const lightPositions = array(fairyLights.map(light => vec4(...light.position, light.phase)))
+    const lightColors = array(fairyLights.map(light => vec4(rgb(light.color), light.rate)))
+    const baubleShapes = array(baubles.map(bauble => vec4(...bauble.position, bauble.radius)))
+    const baubleColors = array(baubles.map(bauble => vec4(rgb(bauble.color), bauble.metallic ? 1 : 0)))
+    const baubleHooks = array(baubles.map(bauble => float(bauble.hook)))
     const pixel = fwidth(origin).length().max(1e-5).toVar('christmasPixel')
     const view = direction.negate()
     const depth = length.toVar('christmasDepth')

@@ -1,8 +1,8 @@
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
 /**
- * The little Christmas tree set in the Christmas Orb’s glass, laid out once in the orb’s own frame, in radii of the orb: the unit ball, y up.
- * The shader marches the fir’s tiers as a distance field and meets everything else in closed form, so whatever stands on or round the tree is listed here, where the tests can check that it stays inside the glass and clear of the needles.
+ * The little Christmas tree set in the Christmas Orb’s glass, in the orb’s own frame, in radii of the orb: the unit ball, y up.
+ * The shader marches the fir’s tiers as a distance field and meets everything else in closed form, so whatever stands on or round the tree is laid out here, by {@link treeLayout}, where the tests can check that it stays inside the glass and clear of the needles.
  */
 
 /** a tier of the fir: a skirt of branches round the trunk, coned to its top, its underside hollow, its branch tips standing out and drooping a little all round */
@@ -51,6 +51,15 @@ export type Present = {
   ribbon: number
   /** its turn about y, in radians */
   turn: number
+}
+/** whatever stands on or round the tree */
+export type TreeLayout = {
+  /** every bauble on the tree, the hanging ones first, each lacquered or mirrored in turn */
+  baubles: ReadonlyArray<Bauble>
+  /** the fairy lights, evenly spaced along the string as it winds up round the tree */
+  fairyLights: ReadonlyArray<FairyLight>
+  /** the presents round the foot of the tree, peeking out between the lowest branches */
+  presents: ReadonlyArray<Present>
 }
 
 /** the tiers from the bottom up, each tucked into the one below */
@@ -191,9 +200,8 @@ function segment(w: readonly [number, number], a: readonly [number, number], b: 
 export const tuftReach = 0.012
 /** The point at height `y` and turn `angle`, `out` radii from the trunk’s axis. */
 const around = (y: number, angle: number, out: number) => [Math.cos(angle) * out, y, Math.sin(angle) * out] as const
-
 /** The fairy lights, evenly spaced along the string as it winds up round the tree, each nestled in among the sparse outer needles there. */
-export const fairyLights: ReadonlyArray<FairyLight> = (() => {
+const layFairyLights = (): ReadonlyArray<FairyLight> => {
   const {bottom, count, standoff, top, turns} = lightString
   // The string’s path in fine steps, which the bulbs are spaced evenly along.
   const samples = 2000
@@ -219,7 +227,7 @@ export const fairyLights: ReadonlyArray<FairyLight> = (() => {
       rate: 0.7 + hash(index, 2) * 1.6,
     }
   })
-})()
+}
 /** how far a hanging bauble keeps clear of the outline of the needles, less than nothing, so their sparse tips brush it */
 export const hangingClearance = -0.006
 /** how much of a nestled bauble’s radius sinks in past the outline of the needles, where they are still sparse */
@@ -227,7 +235,7 @@ export const nestledSink = 0.25
 /** Whether a bauble of `radius` at `position` keeps `margin` clear of the outline of the needles. */
 const clearOfNeedles = (position: readonly [number, number, number], radius: number, margin: number) => firDistance(position) >= radius + margin
 /** The baubles: one hanging under every third branch tip of each tier but the lowest, whose would hang over the snow, and the highest, which is too small, never two on neighboring tips where the round closes, smaller further up, each on a hook from the tip, lowered until it hangs clear of the needles, or pushed out where the tier below is in the way. */
-const hanging: ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> = firTiers.flatMap((tier, tierIndex) => (tierIndex === 0 || tierIndex === firTiers.length - 1 ? [] : (() => {
+const layHanging = (): ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> => firTiers.flatMap((tier, tierIndex) => (tierIndex === 0 || tierIndex === firTiers.length - 1 ? [] : (() => {
   const baseRadius = 0.033 - tierIndex * 0.003
   return Array.from({length: tier.branches}, (_, branch) => branch).filter(branch => (branch + tierIndex) % 3 === 0 && branch <= tier.branches - 3 + tierIndex % 3).map(branch => {
     // a little larger or smaller than the others of its tier
@@ -250,7 +258,7 @@ const hanging: ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> = firTiers.flat
   })
 })()))
 /** Small baubles nestled among the needles, halfway up each tier between its branch tips, where nothing could hang: each pushed out from the trunk until only part of it sinks in among the sparse outer needles. */
-const nestled: ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> = firTiers.flatMap((tier, index) => {
+const layNestled = (): ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> => firTiers.flatMap((tier, index) => {
   const radius = 0.03 - index * 0.003
   const y = tier.base + (tier.top - tier.base) * 0.35
   const count = [6, 4, 3, 3, 2][index]
@@ -269,8 +277,8 @@ const nestled: ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> = firTiers.flat
     }
   })
 })
-/** every bauble on the tree, the hanging ones first, each lacquered or mirrored in turn */
-export const baubles: ReadonlyArray<Bauble> = [...hanging, ...nestled].map((bauble, index) => {
+/** Every bauble on the tree, the hanging ones first, each lacquered or mirrored in turn. */
+const layBaubles = (): ReadonlyArray<Bauble> => [...layHanging(), ...layNestled()].map((bauble, index) => {
   const [color, metallic] = baubleColors[index % baubleColors.length]
   return {
     ...bauble,
@@ -296,11 +304,22 @@ const present = (angle: number, out: number, half: readonly [number, number, num
 }
 /** the turn of the gap between the branch tips of the lowest tier after the tip `branch` */
 const lowGap = (branch: number) => (Math.PI * (2 * branch + 1) - firTiers[0].phase) / firTiers[0].branches
-/** the presents round the foot of the tree, peeking out between the lowest branches */
-export const presents: ReadonlyArray<Present> = [
+/** The presents round the foot of the tree, peeking out between the lowest branches. */
+const layPresents = (): ReadonlyArray<Present> => [
   present(lowGap(1), 0.41, [0.06, 0.05, 0.055], 0.5, christmasColors.red, christmasColors.gold),
   present(lowGap(4), 0.43, [0.05, 0.04, 0.065], -0.3, christmasColors.snow, christmasColors.red),
   present(lowGap(5) + 0.1, 0.33, [0.04, 0.032, 0.04], 0.9, christmasColors.gold, christmasColors.red),
   present(lowGap(7), 0.42, [0.058, 0.052, 0.05], 0.2, christmasColors.blue, christmasColors.silver),
   present(lowGap(10), 0.4, [0.048, 0.04, 0.052], -0.7, christmasColors.burgundy, christmasColors.gold),
 ]
+let layout: TreeLayout | undefined
+
+/** Whatever stands on or round the tree, laid out the first time the Christmas Orb’s glass or a test asks for it rather than as the module loads, since the orbs load with every world, whether a Christmas Orb turns up in it or not, and fitting the lights and baubles to the needles takes milliseconds. */
+export function treeLayout() {
+  layout ??= {
+    baubles: layBaubles(),
+    fairyLights: layFairyLights(),
+    presents: layPresents(),
+  }
+  return layout
+}
