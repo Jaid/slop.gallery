@@ -74,16 +74,6 @@ export default class GrabbableBody {
     return this.colliders().reduce((sum, collider) => sum + collider.mass(), 0)
   }
 
-  /** Leaves the prop where it was before it was grabbed, which is where its body never stopped being. */
-  cancel() {
-    if (!this.carrying) {
-      return
-    }
-    this.carrying = false
-    this.body.setEnabled(true)
-    this.body.wakeUp()
-  }
-
   /**
    * Throws the prop from `position` with `velocity`, in meters per second, turning like the player’s throws, wherever it lies, loose from then on, as if the player had let go of it there: tumbling as an orb’s throw would, or, if it rolls, rolling forward by its speed. Does nothing while it is carried.
    * Returns whether it did.

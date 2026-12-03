@@ -13,7 +13,7 @@ Every prop the player can pick up is a `GrabbableProp` (`src/components/Scene`) 
 
 The same `letGo` places a carried prop in front of the camera every frame (`GrabbableProp`), so it is never shown reaching into a wall, a pedestal or the floor, and letting go puts it right where it was seen. A player standing still reuses the last answer for up to 0.1 s, as a prop of many hulls takes a while to place.
 
-So a prop always leaves the hand near it. Nothing ever teleports back to where it was picked up anymore. That only happens to a prop that fell out of the world (`GrabbableBody.recover`), and to a canceled pluck or re-grab in the tests.
+So a prop always leaves the hand near it. Only a prop that falls out of the world returns to its home pose (`GrabbableBody.recover`).
 
 ## Passing through the player
 
