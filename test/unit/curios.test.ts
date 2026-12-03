@@ -8,7 +8,7 @@ import {describe, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
+import {banquet, banquetPlate, banquetSettings, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeSideTable, forgeSideTableCenter, forgeSideTableTurn, forgeTable, forgeTableCenter, forgeTableTurn} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
@@ -226,7 +226,7 @@ function settle(curio: Curio, world: RAPIER.World) {
     facing: facing.applyQuaternion(turn),
   }
 }
-/** the Banquet’s floor and table */
+/** the Banquet’s floor, table and the five wells on it */
 function banquetWorld() {
   const world = new RAPIER.World({
     x: 0,
@@ -238,17 +238,20 @@ function banquetWorld() {
   for (const {center: [x, y, z], size: [width, height, depth]} of plankTableColliders(banquetTable, 'banquet-table')) {
     world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(banquet.center[0] + x, y, banquet.center[1] + z))
   }
+  for (const [x, z] of Object.values(banquetSettings)) {
+    const half = banquetPlate.wellHeight / 2
+    world.createCollider(RAPIER.ColliderDesc.cylinder(half, banquetPlate.radius).setTranslation(banquet.center[0] + x, banquetTable.height + half, banquet.center[1] + z))
+  }
   return world
 }
 describe('where a game begins, each curio comes to rest where it lies', () => {
-  test('the pumpkin sits upright on the table', () => {
+  test('the pumpkin settles upright in its plate, not through it onto the table', () => {
     const world = banquetWorld()
     try {
       const {asleep, moved, up, y} = settle(pumpkin, world)
       expect(asleep).toBe(true)
       expect(moved).toBeLessThan(0.03)
-      expect(y).toBeGreaterThan(banquetTable.height - 0.01)
-      expect(y).toBeLessThan(banquetTable.height + 0.01)
+      expect(y).toBeCloseTo(banquetTable.height + banquetPlate.wellHeight, 2)
       expect(up.y).toBeGreaterThan(0.97)
     } finally {
       world.free()

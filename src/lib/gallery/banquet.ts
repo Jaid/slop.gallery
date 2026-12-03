@@ -79,6 +79,22 @@ export const banquetTable = plankTable({
   pairs: 5,
 })
 
+/** The porcelain service, in meters from the tabletop. The flat well is also the seat for the movable pumpkin. */
+export const banquetPlate = {
+  radius: 0.219,
+  wellRadius: 0.161,
+  wellHeight: 0.012,
+} as const
+
+/** Centers of the five plates, across and along the tabletop in its own frame. */
+export const banquetSettings = {
+  oysters: [-0.19, -4.7],
+  spaghetti: [0.18, -2.35],
+  honeycomb: [-0.18, -0.15],
+  pumpkin: [0.12, 1.9],
+  swan: [-0.13, 4.35],
+} as const
+
 /** Edge length of the Banquet’s checkered marble tiles, laid from the room’s north-west corner: 12 × 24 whole tiles fill the floor. */
 export const banquetFloorTile = 1
 /** the room’s north-west corner in world x/z, where the tile grid starts */
