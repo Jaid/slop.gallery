@@ -7,7 +7,7 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 import {wallFace, wallTop} from '../../src/lib/gallery/architecture.ts'
 import forge, {forgeBays, forgeRoof, forgeVestibule} from '../../src/lib/gallery/forge.ts'
 import ForgeRoofGeometry from '../../src/lib/gallery/forge/ForgeRoofGeometry.ts'
-import lobby from '../../src/lib/gallery/lobby.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 
@@ -103,9 +103,18 @@ for (const kind of ['sawtooth', 'hood'] as const) {
       }
     })
     if (kind === 'sawtooth') {
-      test('the east gables clear the upper wall of the Lobby and the bearer closes the setback below them', () => {
+      test('above the balcony’s deck, everything keeps behind the back of the Lobby’s upper picture wall, and the bearer closes the setback below the deck', () => {
+        let reach = Number.NEGATIVE_INFINITY
+        for (const surface of Object.values(geometry.surfaces)) {
+          const position = surface.getAttribute('position')
+          for (let index = 0; index < position.count; index++) {
+            if (position.getY(index) > lobbyBalcony.soffitY) {
+              reach = Math.max(reach, forge.center[0] + position.getX(index))
+            }
+          }
+        }
+        expect(reach).toBeLessThan(-(lobbyBalcony.outerX + wallFace) - 0.05)
         const east = geometry.surfaces.deck.boundingBox!.max.x
-        expect(forge.center[0] + east).toBeLessThan(-lobby.width / 2)
         expect(hit((forge.size[0] / 2 + east) / 2, 0).object.name).toBe('frame')
       })
       test('each bay climbs on the opaque pitch and descends on the wired glass; the southern lights admit midday sun between the bars', () => {
