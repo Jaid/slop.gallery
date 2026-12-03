@@ -6,6 +6,7 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 import {wallTop} from '../../src/lib/gallery/architecture.ts'
 import ArcSlabGeometry from '../../src/lib/gallery/ArcSlabGeometry.ts'
 import {getLightingTuning, lightingPresets} from '../../src/lib/gallery/lighting.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierBottom} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
 import lobbyVault, {glazingStart, lobbyChandeliers, shoulder, vaultBays, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision, roseCenterY} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
@@ -63,11 +64,11 @@ describe('the Lobby’s barrel vault', () => {
       }
     }
   })
-  test('stays within the Lobby’s footprint and above its walls', () => {
+  test('stays within the Lobby’s footprint, widened to the balcony’s picture walls over the rooms beside it, and above its walls', () => {
     for (const part of [geometry.clad, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass]) {
       const box = part.boundingBox!
-      expect(box.min.x).toBeGreaterThanOrEqual(-halfWidth - 1e-6)
-      expect(box.max.x).toBeLessThanOrEqual(halfWidth + 1e-6)
+      expect(box.min.x).toBeGreaterThanOrEqual(-lobbyBalcony.outerX - 1e-6)
+      expect(box.max.x).toBeLessThanOrEqual(lobbyBalcony.outerX + 1e-6)
       // The lunettes sit on top of the end walls, whose outer faces are half a wall behind the room’s edge.
       expect(box.min.z).toBeGreaterThanOrEqual(-halfDepth - 0.35)
       expect(box.max.z).toBeLessThanOrEqual(halfDepth + 0.35)

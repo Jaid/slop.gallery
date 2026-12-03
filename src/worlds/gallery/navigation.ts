@@ -9,7 +9,7 @@ import {floorThickness} from '#src/lib/gallery/floors.ts'
 import {forgeVestibule} from '#src/lib/gallery/forge.ts'
 import {forgeVestibuleFloor} from '#src/lib/gallery/forgeVestibule.ts'
 import {hallwayFloor, insideHallway} from '#src/lib/gallery/hallway.ts'
-import {lobbyBalconyFloor} from '#src/lib/gallery/lobbyBalcony.ts'
+import {insideLobbyBalcony, lobbyBalconyFloor} from '#src/lib/gallery/lobbyBalcony.ts'
 import {insideLodgeWindow, lodgeBayFloor, lodgeWindowFloor} from '#src/lib/gallery/lodge.ts'
 import {rampFloorHeight, tunnelContains, tunnelFloorHeight} from '#src/lib/gallery/lowerGallery.ts'
 import {ceilingSlab} from '#src/lib/gallery/moonfall/config.ts'
@@ -48,7 +48,7 @@ export default class GalleryNavigation {
 
   /** Whether the position lies anywhere a player or an artwork may be. */
   contains(position: Vec3) {
-    return position.every(Number.isFinite) && (this.halls.some(room => this.hallContains(room, position)) || antechamberStairs.contains(position) || insideHallway(position) || insideStairway(position) || tunnelContains(position) || insideTunnelDisplay(position) || insideLodgeWindow(position) || insideBastion(position))
+    return position.every(Number.isFinite) && (this.halls.some(room => this.hallContains(room, position)) || antechamberStairs.contains(position) || insideHallway(position) || insideLobbyBalcony(position) || insideStairway(position) || tunnelContains(position) || insideTunnelDisplay(position) || insideLodgeWindow(position) || insideBastion(position))
   }
 
   /**

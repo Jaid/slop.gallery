@@ -2,9 +2,7 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {BoxGeometry, ExtrudeGeometry, Shape, Vector3} from 'three/webgpu'
 
-import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
-import lobby from '#src/lib/gallery/lobby.ts'
-import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import {balconyGuardLine, lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import PolylineTubeGeometry from '#src/lib/gallery/railings/PolylineTubeGeometry.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
@@ -29,19 +27,15 @@ function fanlight() {
   return mergeParts(parts)
 }
 
-/** The entire balcony guard in two draws. Three straight runs share mitered rails and a single post at each turn. The two meshes are also the collision surfaces, including the open spaces between the spokes. */
+/** The entire balcony guard in two draws. Its straight runs and the short ones across the clipped corners share mitered rails and a single post at each turn. The two meshes are also the collision surfaces, including the open spaces between the spokes. */
 export default class BalconyIronwork {
   readonly bronze: BufferGeometry
   readonly iron: BufferGeometry
 
   constructor() {
-    const {floorY, innerX, innerZ} = lobbyBalcony
-    const x = innerX + 0.12
-    const z = innerZ - 0.12
-    const end = lobby.southZ - wallFace
+    const {floorY, guard: {height}} = lobbyBalcony
     const foot = 0.14
-    const height = 1.04
-    const path = [[x, end], [x, z], [-x, z], [-x, end]]
+    const path = balconyGuardLine()
     const rail = (y: number, radius: number) => new PolylineTubeGeometry(path.map(([px, pz]) => new Vector3(px, floorY + y, pz)), radius, 10)
     const iron: Array<BufferGeometry> = [rail(foot, 0.031), rail(foot + 0.67, 0.026)]
     const bronze: Array<BufferGeometry> = [rail(height, 0.049)]
@@ -53,8 +47,8 @@ export default class BalconyIronwork {
       const dz = z1 - z0
       const length = Math.hypot(dx, dz)
       const angle = Math.atan2(-dz, dx)
-      const count = Math.round(length / 1.9)
-      // Ends die into the south wall; posts stand at both turns and at every panel joint in between.
+      const count = Math.max(1, Math.round(length / 1.9))
+      // Ends die into the north wall; posts stand at every turn and at every panel joint in between.
       for (let j = 0; j < count; j++) {
         const f = j / count
         const px = x0 + dx * f

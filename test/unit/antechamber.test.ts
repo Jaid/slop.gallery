@@ -9,7 +9,7 @@ import {Box3, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} fr
 import {antechamberArch, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {floorThickness, onFloorRectangle} from '../../src/lib/gallery/floors.ts'
-import {hallwayFloors} from '../../src/lib/gallery/hallway.ts'
+import {hallwayFloors, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
 import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
@@ -151,7 +151,7 @@ describe('the Antechamber’s halls', () => {
     const targets = Array.from({length: 7}, (_, i) => i / 6 - 0.5).flatMap(across => Array.from({length: 7}, (_, j) => 0.01 + j / 6 * (doorway.height - 0.02)).map((y): Vec3 => [upper.start[0] + 0.01, y, upper.start[2] + across * 0.998 * doorway.width]))
     const lobbyWall = walls.find(wall => wall.id === 'lobby-south')!
     const upperWall = slopGallery.wall('lobby-upper_south')!
-    const upperDoor = upperWall.holes![0]
+    const upperDoors = upperWall.holes!
     /** how high the original south wall reaches for the placement rays */
     const wallTop = lobbyWall.center[1] + lobbyWall.height
     // in the Lobby from the floor up to flying high in the vault, right up to the doorway, and on either side of it across the Vesper and the Banquet, whose south walls run in line with the Lobby’s
@@ -182,12 +182,12 @@ describe('the Antechamber’s halls', () => {
         if (crossing > wallTop) {
           expect(crossing).toBeLessThan(lobbyVault.crownY)
           overWall++
-          // Above the ground story the cornice, upper wall and lunette are solid apart from the Hallway’s arch. A ray through that arch has to descend through the Hallway floor or strike its side wall before it can reach the lunar stair.
+          // Above the ground story the cornice, upper wall and lunette are solid apart from the Hallway’s two arches. A ray through either has to descend through the floor of a Hallway leg or strike its side wall before it can reach the lunar stair.
           const x = eye[0] + t * (target[0] - eye[0])
-          if (insideOpening(upperDoor, -x, crossing - upperWall.center[1])) {
+          if (upperDoors.some(door => insideOpening(door, -x, crossing - upperWall.center[1]))) {
             throughUpperArch++
             const deck = (upperWall.center[1] - eye[1]) / (target[1] - eye[1])
-            expect(onFloorRectangle(hallwayFloors.gallery, eye[0] + deck * (target[0] - eye[0]), eye[2] + deck * (target[2] - eye[2])) || !clear(eye, target)).toBe(true)
+            expect(hallwayUpperFloors.some(floor => onFloorRectangle(floor, eye[0] + deck * (target[0] - eye[0]), eye[2] + deck * (target[2] - eye[2]))) || !clear(eye, target)).toBe(true)
           }
           continue
         }
@@ -291,7 +291,8 @@ describe('the flight up out of the solar hall', () => {
             box([landingX, landing.floorY - landing.thickness / 2, landingZ], [landingWidth, landing.thickness, landingDepth])
             box([landingX, landing.floorY + stairHeadroom, landingZ], [landingWidth, 0.18, landingDepth])
             box([solarHall.center[0], -floorThickness / 2, solarHall.center[1]], [solarHall.size[0], floorThickness, solarHall.size[1]])
-            const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [landingX + offset, landingZ]]
+            // straight up the flight through the arch at its head, onto the landing beside the foot of the Hallway’s west flight
+            const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [antechamberStairs.start[0] + offset, landingZ]]
             if (!ascending) {
               path.reverse()
             }

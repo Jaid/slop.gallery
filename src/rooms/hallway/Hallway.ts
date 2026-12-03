@@ -5,7 +5,7 @@ import {Geofence} from 'geofency'
 import hsl from 'okhsl'
 
 import {onFloorRectangle} from '#src/lib/gallery/floors.ts'
-import {hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairs} from '#src/lib/gallery/hallway.ts'
+import {hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin, hallwayUpperFloors} from '#src/lib/gallery/hallway.ts'
 
 import Room from '../base/Room.ts'
 import chunkBoxes from '../lib/chunkBoxes.ts'
@@ -15,11 +15,12 @@ import map from './map.svg?raw'
 import walls from './walls.ts'
 
 const [ox, oy, oz] = hallwayOrigin
+const {back} = hallwayFloors
 const air = [
-  ...Object.values(hallwayFloors).map(({center: [x, z], size, floorY}) => floorBox(size, floorY - oy, hallwayStairs.headroom, [x - ox, z - oz])),
-  ...chunkBoxes(hallwayStairs.chunks(0.3), hallwayOrigin),
+  ...Object.values(hallwayFloors).map(({center: [x, z], size, floorY}) => floorBox(size, floorY - oy, hallwayFlights[0].headroom, [x - ox, z - oz])),
+  ...hallwayFlights.flatMap(flight => chunkBoxes(flight.chunks(0.3), hallwayOrigin)),
 ]
-/** The papered half-landing, second stair and upper passage to the Lobby’s picture gallery. */
+/** The papered half-landing and the passage behind the dome, with a flight up from either end of it, to a leg over the lunar hall in the east and a room over the solar hall in the west, each opening onto an end of the Lobby’s picture gallery. */
 export default class Hallway extends Room {
   override readonly air = air
   override readonly description = 'Follow the daisies up to the light.'
@@ -28,8 +29,9 @@ export default class Hallway extends Room {
     floor: box.min.y - 0.2,
   })))
   override readonly id = 'hallway'
+  // At the foot of the east flight, looking up it to the east arch.
   override readonly spawn = {
-    position: [0, 0.04, hallwayFloors.cross.center[1] - oz],
+    position: [0, back.floorY - oy + 0.04, back.center[1] - oz],
     yaw: 0,
     pitch: 0,
   } satisfies RoomSpawn
@@ -52,6 +54,6 @@ export default class Hallway extends Room {
   }
 
   override groundSurface([x, , z]: Vec3): GroundSurface {
-    return [hallwayFloors.cross, hallwayFloors.gallery].some(part => onFloorRectangle(part, x + ox, z + oz)) ? 'hollow' : 'stone'
+    return hallwayUpperFloors.some(part => onFloorRectangle(part, x + ox, z + oz)) ? 'hollow' : 'stone'
   }
 }

@@ -2,7 +2,7 @@ import {ExtrudeGeometry, Path, Shape, Vector2} from 'three/webgpu'
 
 import lobby from '#src/lib/gallery/lobby.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
-import lobbyVault, {shoulder, vaultBays} from '#src/lib/gallery/lobbyVault.ts'
+import {shoulder, vaultBays} from '#src/lib/gallery/lobbyVault.ts'
 import {insetPolygon, mergeParts} from '#src/lib/geometry.ts'
 
 /** A narrow plaster bead with clipped corners around each hanging field. The centers stay bare even in the empty bays. Its relief is only 9 mm, short of the back of a frame hung anywhere on the wall. */
@@ -23,6 +23,6 @@ export default function pictureFillets() {
       bevelThickness: 0.002,
       bevelSegments: 1,
     })
-    return [-1, 1].map(side => (side < 0 ? bead.clone() : bead).rotateY(-side * Math.PI / 2).translate(side * lobbyVault.halfSpan, 0, middleZ + (north + south) / 2))
+    return [-1, 1].map(side => (side < 0 ? bead.clone() : bead).rotateY(-side * Math.PI / 2).translate(side * lobbyBalcony.upperFace, 0, middleZ + (north + south) / 2))
   }))
 }

@@ -35,7 +35,8 @@ const activations = {
     rooms: ['vesper', 'banquet', 'antechamber', 'hallway', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
     reflectionGroup: 'ground',
     visibleLamps: {
-      hallway: 'gallery',
+      // Up through both arches into the east leg and the room over the solar hall, and down the flights beyond them to the lower passage.
+      hallway: ['east', 'elbow', 'west', 'landing'],
       // The lamps of the Antechamber’s halls light their walls, seen through the arches off its dome.
       antechamber: ['west', 'east'],
       banquet: [
@@ -106,7 +107,7 @@ const activations = {
     },
   },
   hallway: {
-    // At the high arch the Lobby opens up below the rail; at the low arch the solar stair leads back to its hall.
+    // At the two high arches the Lobby opens up below the rail; at the low arch the solar stair leads back to its hall.
     rooms: ['lobby', 'antechamber', 'forge', 'salon', 'vesper', 'banquet', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {

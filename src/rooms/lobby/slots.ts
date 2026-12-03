@@ -1,6 +1,5 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
-import lobby from '#src/lib/gallery/lobby.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '#src/lib/gallery/lobbyVault.ts'
 import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
@@ -15,7 +14,7 @@ const upperSlots = (side: -1 | 1) => {
     area: 7500,
     // One small work welcomes visitors onto the balcony without displacing the priority works downstairs.
     priority: side === 1 && index === bays.length - 2 ? 50 : 0,
-    position: [side * (lobby.width / 2 - hangingOffset), lobbyBalcony.floorY + 1.61, (north + south) / 2],
+    position: [side * (lobbyBalcony.outerX - hangingOffset), lobbyBalcony.floorY + 1.61, (north + south) / 2],
     rotation: -side * Math.PI / 2,
   } satisfies RoomPortraitSlot]))
 }

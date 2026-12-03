@@ -1,29 +1,31 @@
 import type {Material} from 'three/webgpu'
 
-import {CuboidCollider, RigidBody} from '@react-three/rapier'
+import {ConvexHullCollider, RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
+import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 
 import BalconyIronwork from './BalconyIronwork.ts'
 import BalconyMasonry from './BalconyMasonry.ts'
 import BalconyPavingMaterial from './BalconyPavingMaterial.ts'
 
-const {floorY, soffitY, slabs} = lobbyBalcony
-const thickness = floorY - soffitY
+const {floorY, pieces, soffitY} = lobbyBalcony
+/** the deck’s convex pieces as hulls, none reaching too far to hold a player’s capsule level */
+const deckHulls = pieces.flatMap(piece => slabHulls(piece, soffitY, floorY))
 
-/** The entire balcony in five draws. In world coordinates like the Hallway at its threshold. */
+/** The entire balcony in five draws. In world coordinates like the Hallway at its thresholds. */
 export default function LobbyBalcony({stone}: {stone: Material}) {
   const paving = useDisposable(useMemo(() => new BalconyPavingMaterial, []))
   const masonry = useDisposable(useMemo(() => new BalconyMasonry, []))
   const rail = useDisposable(useMemo(() => new BalconyIronwork, []))
   const collision = useMemo(() => [masonry.carving, rail.iron, rail.bronze].map(colliderGeometry), [masonry, rail])
   return <RigidBody colliders={false} name='lobby-balcony' type='fixed'>
-    {slabs.map(({center: [x, z], size: [w, d]}, i) => <CuboidCollider key={i} args={[w / 2, thickness / 2, d / 2]} position={[x, floorY - thickness / 2, z]} />)}
+    {deckHulls.map((corners, i) => <ConvexHullCollider key={i} args={[corners]} />)}
     {collision.map((args, i) => <MeshSurfaceCollider key={i} args={args} />)}
     <mesh castShadow geometry={masonry.deck} material={paving} name='balcony-deck' receiveShadow />
     <mesh castShadow geometry={masonry.carving} material={stone} name='balcony-masonry' receiveShadow />

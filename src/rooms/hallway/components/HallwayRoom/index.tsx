@@ -5,32 +5,48 @@ import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
 
-import SolarStairFlight, {stairCeiling, stairRoofThickness, stairStone} from '#component/SolarStairFlight'
+import SolarStairFlight, {stairCeiling, stairRoofThickness} from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import SolidBox from '#src/components/Scene/SolidBox.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairs} from '#src/lib/gallery/hallway.ts'
+import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '#src/lib/materials/PlankFloorMaterial.ts'
 
-/** Two level runs meet at the elbow without a wall, lip or overlapping slab. The flight and all three floors are in the museum’s frame. */
+const {headroom} = hallwayFlights[0]
+const {back, east, west} = hallwayFloors
+const [backLampX] = hallwayLights.back
+/** where the ribs cross the runs, in museum meters along them, each run’s lamp in the middle of a bay */
+const ribs = [
+  // three bays down the east leg and across the room over the solar hall, which are just as long
+  ...[east, west].flatMap(floor => [1 / 3, 2 / 3].map(t => ({
+    floor,
+    at: hallwayOrigin[2] + t * floor.size[1],
+    across: false,
+  }))),
+  // Along the lower passage, whose ribs run across it: where it leaves the landing and where it turns into the east flight, which lie as far either side of its middle lamp, and halfway to them from it.
+  ...[hallwayEdges.landingEast, hallwayEdges.eastInner].flatMap(x => [x, (x + backLampX + hallwayOrigin[0]) / 2]).map(at => ({
+    floor: back,
+    at,
+    across: true,
+  })),
+]
+
+/** The level runs meet at their corners without a wall, lip or overlapping slab, all floored in the Sienna’s oak. The flights and all the floors are in the museum’s frame. */
 export default function HallwayRoom({stone}: {stone: Texture}) {
   const oak = useDisposable(useMemo(() => new PlankFloorMaterial({
     ...siennaFloorPlanks,
     axis: 'z',
   }, false), []))
   return <StaticBatch name='hallway-room'>
-    <SolarStairFlight flight={hallwayStairs} stone={stone} />
+    {hallwayFlights.map(flight => <SolarStairFlight key={flight.id} flight={flight} stone={stone} />)}
     <RigidBody colliders={false} type='fixed'>
       {Object.entries(hallwayFloors).map(([id, {center: [x, z], size: [w, d], floorY, thickness}]) => <group key={id}>
-        <SolidBox color={stairStone} map={stone} material={id === 'landing' ? undefined : oak} name={`hallway-${id}-floor`} position={[x, floorY - thickness / 2, z]} size={[w, thickness, d]} />
-        <SolidBox color={stairCeiling} position={[x, floorY + hallwayStairs.headroom, z]} size={[w, stairRoofThickness, d]} />
+        <SolidBox material={oak} name={`hallway-${id}-floor`} position={[x, floorY - thickness / 2, z]} size={[w, thickness, d]} />
+        <SolidBox color={stairCeiling} position={[x, floorY + headroom, z]} size={[w, stairRoofThickness, d]} />
       </group>)}
     </RigidBody>
-    {/* Shallow plaster ceiling ribs break the long run into three bays without competing with the paper. */}
-    {[0.25, 0.5, 0.75].map(t => {
-      const {center: [x, z], size: [width, depth], floorY} = hallwayFloors.gallery
-      return <Box key={t} color={hsl.integer(80, 29, 90)} position={[x, floorY + hallwayStairs.headroom - stairRoofThickness / 2 - 0.032, z + (t - 0.5) * depth]} size={[width, 0.064, 0.14]} />
-    })}
+    {/* Shallow plaster ceiling ribs break the long runs into bays without competing with the paper. */}
+    {ribs.map(({floor: {center: [x, z], size: [width, depth], floorY}, at, across}) => <Box key={`${x} ${across} ${at}`} color={hsl.integer(80, 29, 90)} position={across ? [at, floorY + headroom - stairRoofThickness / 2 - 0.032, z] : [x, floorY + headroom - stairRoofThickness / 2 - 0.032, at]} size={across ? [0.14, 0.064, depth] : [width, 0.064, 0.14]} />)}
     <group position={hallwayOrigin}>
       {Object.entries(hallwayLights).map(([id, position]) => <group key={id} name={`hallway-${id}-opal`} position={position}>
         {/* Stepped escutcheon and an opal button, the eight facets picking up the lantern in the solar hall. */}

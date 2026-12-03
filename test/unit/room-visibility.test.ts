@@ -30,18 +30,25 @@ const view = (position: Vec3, target: Vec3) => {
   const frustum = new Frustum
   return frustum.setFromProjectionMatrix(viewProjection(position, target))
 }
-test('looking down into the Lobby floor still shows the upper doorway’s reflection, without opening a portal through the downstairs wall', () => {
+test('looking down into the Lobby floor still shows either upper doorway’s reflection, without opening a portal through the downstairs wall', () => {
   const [x, y, z] = hallwayOrigin
   const pair = portals.filter(portal => portal.rooms.includes('lobby') && portal.rooms.includes('hallway'))
-  const doorway = pair.find(portal => !portal.reflectionOnly)!.box
-  const reflection = pair.find(portal => portal.reflectionOnly)!.box
-  expect(doorway.min.y).toBeCloseTo(y, 9)
-  expect(reflection.max.y).toBeCloseTo(-y, 9)
-  expect(reflection.min.y).toBeCloseTo(-y - hallwayDoor.height, 9)
-  const matrix = viewProjection([0, 1.65, 1], [x, -y - 1.4, z])
-  expect(screenRect(doorway, matrix)).toBeUndefined()
-  expect(screenRect(reflection, matrix)).toBeDefined()
-  expect(visibleRegions(['lobby'], matrix).has('hallway')).toBe(true)
+  const doorways = pair.filter(portal => !portal.reflectionOnly).map(portal => portal.box)
+  const reflections = pair.filter(portal => portal.reflectionOnly).map(portal => portal.box)
+  expect(doorways).toHaveLength(2)
+  expect(reflections).toHaveLength(2)
+  for (const [index, side] of [1, -1].entries()) {
+    const doorway = doorways[index]
+    const reflection = reflections[index]
+    expect(Math.sign(doorway.getCenter(new Vector3).x)).toBe(side)
+    expect(doorway.min.y).toBeCloseTo(y, 9)
+    expect(reflection.max.y).toBeCloseTo(-y, 9)
+    expect(reflection.min.y).toBeCloseTo(-y - hallwayDoor.height, 9)
+    const matrix = viewProjection([0, 1.65, 1], [side * x, -y - 1.4, z])
+    expect(screenRect(doorway, matrix)).toBeUndefined()
+    expect(screenRect(reflection, matrix)).toBeDefined()
+    expect(visibleRegions(['lobby'], matrix).has('hallway')).toBe(true)
+  }
 })
 test('every room contains its own center', () => {
   for (const room of rooms) {

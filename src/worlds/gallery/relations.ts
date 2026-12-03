@@ -26,11 +26,12 @@ export const openings: ReadonlyArray<Opening> = [
     rooms: ['antechamber', 'hallway'],
     holes: [['hallway-landing_north', 'antechamber']],
   },
-  {
+  // The two arches between the Hallway’s legs and the ends of the Lobby balcony’s south walk.
+  ...(['east', 'west'] as const).map((side): Opening => ({
     rooms: ['hallway', 'lobby'],
-    holes: [['hallway-north', 'lobby'], ['lobby-upper_south', 'hallway']],
+    holes: [[`hallway-north_${side}`, 'lobby'], ['lobby-upper_south', `hallway_${side}`]],
     mirrorY: 0,
-  },
+  })),
   {
     rooms: ['vesper', 'sienna'],
     holes: [['vesper-south', 'sienna']],

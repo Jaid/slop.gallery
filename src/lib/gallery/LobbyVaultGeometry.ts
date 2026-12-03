@@ -2,8 +2,8 @@ import {BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribut
 
 import {mergeParts} from '../geometry.ts'
 import {colliderGeometry} from './architecture.ts'
-import {wallFace} from './architectureDimensions.ts'
 import ArcSlabGeometry from './ArcSlabGeometry.ts'
+import {lobbyBalcony} from './lobbyBalcony.ts'
 import lobbyVault, {curbAngle, glazingStart, lobbyChandeliers, shoulder, vaultBays, vaultRibs} from './lobbyVault.ts'
 
 /** Height of the rose window’s center above the floor. */
@@ -20,10 +20,10 @@ const arc = (radii: readonly [number, number], angles: readonly [number, number]
   })
   return geometry.translate(0, lobbyVault.springY, 0)
 }
-/** Flat soffits from the picture walls to the curbs. Their inner edges have exactly the radial cut of the arch stone they butt against. */
+/** Flat soffits from the picture walls, pushed out past the ground floor’s, to the curbs. Their inner edges have exactly the radial cut of the arch stone they butt against. */
 function shoulders() {
-  const {halfLength, halfSpan} = lobbyVault
-  const edge = halfSpan + wallFace
+  const {halfLength} = lobbyVault
+  const edge = lobbyBalcony.outerX
   return [-1, 1].map(side => {
     const section = new Shape([[shoulder.innerX, shoulder.y], [edge, shoulder.y], [edge, shoulder.top], [shoulder.backX, shoulder.top]].map(([x, y]) => new Vector2(side * x, y)))
     const slab = new ExtrudeGeometry(section, {
@@ -236,7 +236,7 @@ export default class LobbyVaultGeometry {
         bars.push(medallion.rotateX(Math.PI / 2).rotateZ(middle - Math.PI / 2).translate(ringRadius * Math.cos(middle), springY + ringRadius * Math.sin(middle), (north + south) / 2))
       }
     }
-    // The north lunette carries the rose window; the thinner south cap sits above the Hallway doorway.
+    // The north lunette carries the rose window; the thinner south cap sits above the Hallway doorways.
     const roseY = roseCenterY
     for (const side of [-1, 1]) {
       const windowed = side < 0
@@ -249,10 +249,10 @@ export default class LobbyVaultGeometry {
         roseGlass: [] as Array<BufferGeometry>,
       }
       const lunette = new Shape
-      // Over the north entrance the masonry continues down to the original wall. At the south end an ordinary wall with a real, framed doorway fills the story below the shoulders.
+      // Over the north entrance the masonry continues down to the original wall, out to the picture walls where the balcony’s walks end against it. At the south end an ordinary wall with two real, framed doorways fills the story below the shoulders.
       const bottom = windowed ? springY : shoulder.y
       const endAngle = Math.asin((shoulder.top - springY) / outerRadius)
-      const edge = lobbyVault.halfSpan + wallFace
+      const edge = lobbyBalcony.outerX
       lunette.moveTo(-edge, bottom)
       lunette.lineTo(-edge, shoulder.top)
       lunette.absarc(0, springY, outerRadius, Math.PI - endAngle, endAngle, true)

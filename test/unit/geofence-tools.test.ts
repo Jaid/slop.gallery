@@ -57,8 +57,9 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
   expect(dump.filter(fence => fence.relations).map(({id}) => id)).toEqual(['lobby'])
   // under its floor plan up to its ceiling, and its stairway at every height
   expect(boxes('moonfall').map(box => createBox(box).constructor)).toEqual([VoidBox, BeamBox, BeamBox])
+  // each with the balcony’s walks beside it, from their soffit up
   for (const part of ['lobby-north', 'lobby-middle', 'lobby-south']) {
-    expect(boxes(part).map(box => createBox(box).constructor)).toEqual([SkyBox])
+    expect(boxes(part).map(box => createBox(box).constructor)).toEqual([SkyBox, SkyBox, SkyBox])
   }
   expect(boxes('bastion').every(box => 'y' in box && box.y < box.y2)).toBe(true)
   expect(boxes('exhibition')).toHaveLength(3)
@@ -71,6 +72,18 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     z: -32,
     z2: -20,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -32,
+    z2: -20,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -32,
+    z2: -20,
+    floor: 5.8,
   }])
   expect(boxes('lobby-middle')).toEqual([{
     x: -8,
@@ -78,6 +91,18 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     z: -20,
     z2: -1.5,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -20,
+    z2: -1.5,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -20,
+    z2: -1.5,
+    floor: 5.8,
   }])
   expect(boxes('lobby-south')).toEqual([{
     x: -8,
@@ -85,6 +110,18 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     z: -1.5,
     z2: 8,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -1.5,
+    z2: 8,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -1.5,
+    z2: 8,
+    floor: 5.8,
   }])
   expect(boxes('moonfall-stairs').map(box => createBox(box).constructor)).toEqual([BeamBox, BeamBox])
   expect(boxes('bastion-knight_alley')).toHaveLength(1)

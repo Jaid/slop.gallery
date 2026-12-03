@@ -3,68 +3,207 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import {Ray} from '@dimforge/rapier3d-compat'
-import {MeshBasicMaterial, Texture} from 'three/webgpu'
+import {Box3, MeshBasicMaterial, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
 
-import {antechamberStairs, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
-import {hallwayFloors, hallwayOrigin, hallwayStairs} from '../../src/lib/gallery/hallway.ts'
+import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.tsx'
+import {antechamberStairs, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
+import antechamberDome from '../../src/lib/gallery/antechamberDomeShape.ts'
+import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayOrigin, hallwayStairs, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
-import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, lobbyBalconyRayDistance} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '../../src/lib/gallery/lobbyVault.ts'
 import {roomContaining} from '../../src/lib/gallery/roomVisibility.ts'
+import {stairThickness} from '../../src/lib/gallery/stairs/StairFlight.ts'
+import {middaySun} from '../../src/lib/gallery/sun.ts'
+import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import HallwayRoom from '../../src/rooms/hallway/components/HallwayRoom/index.tsx'
 import LobbyBalcony from '../../src/rooms/lobby/components/LobbyBalcony/index.tsx'
+import {litFences} from '../../src/worlds/gallery/activations.ts'
 import gallery from '../../src/worlds/gallery/index.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const [doorX, deckY, doorZ] = hallwayOrigin
-const {cross, gallery: run, landing} = hallwayFloors
-test('the second flight continues the half-landing’s grade and finishes on a level passage above, not inside, the lunar hall', () => {
-  expect(hallwayStairs.end[1]).toBe(antechamberStairs.start[1])
-  expect(hallwayStairs.rise).toBeCloseTo(antechamberStairs.rise, 9)
-  expect(hallwayStairs.run).toBeCloseTo(antechamberStairs.run, 9)
-  const [x, z] = stairHalls.east.center
-  for (const [y, id, floor] of [[1.6, 'antechamber', 0], [deckY + 1.6, 'hallway', deckY]] as const) {
-    const point: Vec3 = [x, y, z]
-    expect(gallery.contains(point)).toBe(true)
-    expect(gallery.roomAt(point)?.id).toBe(id)
-    expect(roomContaining(point)).toBe(id)
-    expect(gallery.floorHeight(point)).toBeCloseTo(floor, 9)
-    expect(gallery.isLowerFloor(gallery.room(id), point)).toBe(false)
+const {back, east, landing, west} = hallwayFloors
+const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
+/** the middle of either side walk */
+const walkX = (innerX + outerX) / 2
+test('both upper flights climb on from the lower passage at the solar flight’s grade, behind the halls, and come up on legs above, not inside, them', () => {
+  for (const flight of hallwayFlights) {
+    expect(flight.end[1]).toBe(antechamberStairs.start[1])
+    expect(flight.end[1]).toBe(landing.floorY)
+    expect(flight.end[2]).toBe(landing.center[1] - landing.size[1] / 2)
+    expect(flight.start[1]).toBe(deckY)
+    expect(flight.count).toBe(antechamberStairs.count)
+    expect(flight.rise).toBeCloseTo(antechamberStairs.rise, 9)
+    expect(flight.run).toBeCloseTo(antechamberStairs.run, 9)
+    // Its head lies south of both halls, whose ceilings would cut into any flight climbing over them.
+    for (const hall of [stairHalls.east, stairHalls.west]) {
+      expect(flight.start[2]).toBeGreaterThanOrEqual(hall.center[1] + hall.size[1] / 2)
+    }
   }
-  expect(deckY - run.thickness).toBeGreaterThan(stairHallHeight)
+  expect(back.floorY).toBe(landing.floorY)
+  expect(hallwayStairs.east.start[0]).toBe(doorX)
+  for (const hall of [stairHalls.east, stairHalls.west]) {
+    const [x, z] = hall.center
+    for (const [y, id, floor] of [[1.6, 'antechamber', 0], [deckY + 1.6, 'hallway', deckY]] as const) {
+      const point: Vec3 = [x + Math.sign(x) * 1.2, y, z]
+      expect(gallery.contains(point)).toBe(true)
+      expect(gallery.roomAt(point)?.id).toBe(id)
+      expect(roomContaining(point)).toBe(id)
+      expect(gallery.floorHeight(point)).toBeCloseTo(floor, 9)
+      expect(gallery.isLowerFloor(gallery.room(id), point)).toBe(false)
+    }
+  }
+  expect(deckY - east.thickness).toBeGreaterThan(stairHallHeight)
   expect(gallery.isLowerFloor(gallery.room('hallway'), [doorX, deckY + 0.05, doorZ + 0.01])).toBe(false)
 })
-test('the upper arch cuts both walls at the same place and opens directly onto the walk, above the downstairs doorway', () => {
-  const inward = gallery.wall('lobby-upper_south')!
-  const outward = gallery.wall('hallway-north')!
-  const [front] = inward.holes!
-  const [back] = outward.holes!
-  expect(inward.center[1]).toBe(deckY)
-  expect(outward.center).toEqual(hallwayOrigin)
-  expect(inward.center[2]).toBe(doorZ)
-  expect(-front.u).toBeCloseTo(doorX, 9)
-  expect(back.u).toBe(0)
-  expect([front.profile, front.width, front.height, front.rise]).toEqual([back.profile, back.width, back.height, back.rise])
-  for (const sign of [-1, 1]) {
-    const point: Vec3 = [doorX, deckY + 1.6, doorZ + sign * 0.01]
-    expect(gallery.floorHeight(point)).toBeCloseTo(deckY, 9)
-    expect(roomContaining(point)).toBe(sign > 0 ? 'hallway' : 'lobby')
-    expect(gallery.wallDistance(point, [0, 0, -sign])).toBeGreaterThan(5)
+test('the west flight climbs back past the solar flight along the Sienna, its outer wall backing onto the Sienna’s; nothing of the Hallway hangs over the solar flight, which is the Antechamber’s all the way up', () => {
+  const {west: flight} = hallwayStairs
+  expect(flight.start[0] + flight.width / 2).toBeCloseTo(hallwayEdges.westFlightEast, 9)
+  expect(hallwayEdges.westFlightEast).toBeLessThan(antechamberStairs.start[0] - antechamberStairs.width / 2)
+  expect(flight.start[2]).toBeCloseTo(antechamberStairs.end[2], 9)
+  expect(flight.end[2]).toBeCloseTo(antechamberStairs.start[2], 9)
+  expect(flight.start[0] - flight.width / 2).toBeCloseTo(hallwayEdges.west, 9)
+  // Both rooms face the wall they share, each its own side of it, and the Hallway’s runs on from the landing to the north end of the room over the solar hall.
+  const sienna = gallery.wall('sienna-east')!
+  for (const id of ['landing_west', 'stairs_west_west', 'west']) {
+    const wall = gallery.wall(`hallway-${id}`)!
+    expect(wall.center[0]).toBeCloseTo(sienna.center[0], 9)
+    expect(Math.cos(wall.rotation - sienna.rotation)).toBeCloseTo(-1, 9)
+  }
+  expect(sienna.center[2] - sienna.width / 2).toBeLessThanOrEqual(doorZ)
+  expect(sienna.center[2] + sienna.width / 2).toBeGreaterThan(flight.start[2])
+  for (const block of antechamberStairs.blocks) {
+    const [x, , z] = block.position
+    const on: Vec3 = [x, block.top + 1.6, z]
+    expect(gallery.roomAt(on)?.id).toBe('antechamber')
+    expect(roomContaining(on)).toBe('antechamber')
+    expect(gallery.roomAt([x, deckY + 1.6, z])?.id).not.toBe('hallway')
+  }
+  for (const block of flight.blocks) {
+    const [x, , z] = block.position
+    const on: Vec3 = [x, block.top + 1.6, z]
+    expect(gallery.roomAt(on)?.id).toBe('hallway')
+    expect(roomContaining(on)).toBe('hallway')
+    expect(gallery.floorHeight(on)).toBeCloseTo(block.top, 9)
   }
 })
-test('each side has a real, front-facing miniature slot in every upper bay, in reach from behind the guard', () => {
+test('the lower passage runs behind the dome at the landing’s height, from the foot of the west flight to the foot of the east flight, and the west flight comes up into a room over the solar hall, which the west arch opens out of', () => {
+  for (let x = hallwayEdges.west + 0.3; x < hallwayEdges.east; x += 0.5) {
+    const point: Vec3 = [x, landing.floorY + 1.6, back.center[1]]
+    expect(gallery.floorHeight(point)).toBeCloseTo(landing.floorY, 9)
+    expect(gallery.roomAt(point)?.id).toBe('hallway')
+    expect(roomContaining(point)).toBe('hallway')
+  }
+  const [left, top, right, bottom] = [west.center[0] - west.size[0] / 2, west.center[1] - west.size[1] / 2, west.center[0] + west.size[0] / 2, west.center[1] + west.size[1] / 2]
+  for (const [edge, expected] of [[left, hallwayEdges.west], [top, doorZ], [right, hallwayEdges.westInner], [bottom, hallwayStairs.west.start[2]]]) {
+    expect(edge).toBeCloseTo(expected, 9)
+  }
+  // The arch stands at the room’s north-east corner, the same distance in from its inner wall as the east arch from the east leg’s.
+  expect(right + doorX).toBeCloseTo(east.size[0] / 2, 9)
+  for (let x = left + 0.3; x < right; x += 0.5) {
+    for (let z = top + 0.3; z < bottom; z += 0.5) {
+      const point: Vec3 = [x, deckY + 1.6, z]
+      expect(gallery.floorHeight(point)).toBeCloseTo(deckY, 9)
+      expect(roomContaining(point)).toBe('hallway')
+    }
+  }
+  expect(gallery.floorHeight([doorX, deckY + 1.6, east.center[1]])).toBeCloseTo(deckY, 9)
+})
+test('the Hallway keeps low enough behind the dome that the midday sun still reaches the lower ring of its windows over it, down to their sills', () => {
+  const {springY, windows: [lower]} = antechamberDome
+  const [sx, sy, sz] = middaySun
+  const sun = new Vector3(sx, sy, sz)
+  sun.normalize()
+  const {headroom} = hallwayFlights[0]
+  const boxes = [
+    ...Object.values(hallwayFloors).map(({center: [x, z], size: [width, depth], floorY, thickness}) => new Box3(new Vector3(x - width / 2, floorY - thickness, z - depth / 2), new Vector3(x + width / 2, floorY + headroom + stairRoofThickness / 2, z + depth / 2))),
+    // round each flight, from under its foot to over the roof at its head
+    ...hallwayFlights.map(flight => {
+      const [[x, z], , [x2, z2]] = flight.outline()
+      return new Box3(new Vector3(Math.min(x, x2), flight.end[1] - stairThickness, Math.min(z, z2)), new Vector3(Math.max(x, x2), flight.start[1] + headroom + stairRoofThickness, Math.max(z, z2)))
+    }),
+  ]
+  const sunward = antechamberWindows().filter(window => window.ring === 0 && window.direction.x * sx + window.direction.z * sz > 0)
+  expect(sunward.length).toBeGreaterThanOrEqual(5)
+  for (const {direction} of sunward) {
+    // The window’s middle and its sill straight below it on the dome.
+    const sill = new Vector3(direction.x, 0, direction.z)
+    sill.setLength(Math.cos(Math.asin(direction.y) - lower.radius * Math.PI / 180)).setY(Math.sin(Math.asin(direction.y) - lower.radius * Math.PI / 180))
+    for (const point of [direction, sill]) {
+      const origin = new Vector3(0, springY, antechamberZ)
+      origin.addScaledVector(point, antechamberDome.radius)
+      const ray = new ThreeRay(origin, sun)
+      expect(boxes.some(box => ray.intersectsBox(box))).toBe(false)
+    }
+  }
+})
+test('both upper arches cut both walls at the same place and open directly onto the walks, above the downstairs doorway', () => {
+  const inward = gallery.wall('lobby-upper_south')!
+  expect(inward.center[1]).toBe(deckY)
+  expect(inward.center[2]).toBe(doorZ)
+  for (const [side, sign] of [['east', 1], ['west', -1]] as const) {
+    const outward = gallery.wall(`hallway-north_${side}`)!
+    const front = inward.holes!.find(hole => hole.name === `hallway_${side}`)!
+    const [behind] = outward.holes!
+    expect([outward.center[1], outward.center[2]]).toEqual([deckY, doorZ])
+    for (const [wall, hole] of [[inward, front], [outward, behind]] as const) {
+      expect(wallPosition(wall, hole.u, deckY, 0)[0]).toBeCloseTo(sign * doorX, 9)
+    }
+    expect([front.profile, front.width, front.height, front.rise]).toEqual([behind.profile, behind.width, behind.height, behind.rise])
+    // Both jambs stand on the deck, well clear of its guard.
+    expect(doorX - front.width / 2).toBeGreaterThan(innerX + lobbyBalcony.guard.inset + 0.3)
+    expect(doorX + front.width / 2).toBeLessThan(outerX)
+    for (const way of [-1, 1]) {
+      const point: Vec3 = [sign * doorX, deckY + 1.6, doorZ + way * 0.01]
+      expect(gallery.floorHeight(point)).toBeCloseTo(deckY, 9)
+      expect(roomContaining(point)).toBe(way > 0 ? 'hallway' : 'lobby')
+      expect(gallery.wallDistance(point, [0, 0, -way])).toBeGreaterThan(5)
+    }
+  }
+})
+test('each side has a real, front-facing miniature slot in every upper bay, in reach from behind the guard, and the deck hides the bays from aim below', () => {
   const slots = gallery.room('lobby').slots().filter(slot => slot.wallId.startsWith('lobby-upper_'))
   expect(slots).toHaveLength(2 * vaultBays().length)
   for (const slot of slots) {
     const [x, y, z] = slot.position
     expect(slot.width * slot.height).toBeCloseTo(0.75, 2)
-    const from: Vec3 = [Math.sign(x) * (lobbyBalcony.innerX + 0.6), y, z]
+    expect(Math.abs(x)).toBeGreaterThan(lobby.width / 2)
+    const from: Vec3 = [Math.sign(x) * (innerX + 0.6), y, z]
     expect(gallery.floorHeight(from)).toBeCloseTo(deckY, 9)
     expect(gallery.placement.findPlacement(from, [Math.sign(x), 0, 0], slot.width, slot.height, [])).toMatchObject({
       wallId: slot.wallId,
       valid: true,
       inReach: true,
     })
+    // From anywhere on the ground floor below, the slab or the guard is in the way: no placement on the upper wall, and nothing reaches farther than them.
+    for (const [across, eye] of [[-2, 1.6], [0, 1.6], [-innerX + 0.5, 1.6], [innerX - 0.5, 1.6], [0, 4]]) {
+      const below: Vec3 = [Math.sign(x) * across, eye, z]
+      const toward: Vec3 = [x - below[0], y - below[1], z - below[2]]
+      const stop = lobbyBalconyRayDistance(below, toward)
+      expect(stop).toBeDefined()
+      expect(stop!).toBeLessThan(1)
+      expect(gallery.placement.findPlacement(below, toward, slot.width, slot.height, [])).toBeNull()
+      expect(gallery.wallDistance(below, toward)).toBeCloseTo(stop! * Math.hypot(...toward) + 0.3, 6)
+    }
+  }
+})
+test('the walks push out over the rooms beside the Lobby, where they are still the Lobby’s, up to the shoulders roofing them', () => {
+  for (const side of [-1, 1]) {
+    for (const z of [lobby.northZ + 1, -12, innerZ - 2]) {
+      const point: Vec3 = [side * (outerX - 0.4), deckY + 1.6, z]
+      expect(gallery.contains(point)).toBe(true)
+      expect(gallery.roomAt(point)?.id).toBe('lobby')
+      expect(gallery.floorHeight(point)).toBeCloseTo(deckY, 9)
+      // Under the deck, the room beside the Lobby.
+      expect(gallery.roomAt([point[0], 2, z])?.id).not.toBe('lobby')
+    }
+  }
+})
+test('the Hallway’s lamps showing through both arches stay on in the Lobby', () => {
+  for (const lamp of ['east', 'elbow', 'west', 'landing']) {
+    expect(litFences('hallway', `hallway-${lamp}`)).toContain('lobby')
   }
 })
 describe('the Hallway and the balcony as mounted', () => {
@@ -90,27 +229,38 @@ describe('the Hallway and the balcony as mounted', () => {
     z: dz,
   }), reach, true)?.timeOfImpact
   test('every tread and level run has its advertised floor height, a collider underfoot and a roof overhead', () => {
-    const points: Array<Vec3> = [landing, cross, run].map(({center: [x, z], floorY}) => [x, floorY, z])
-    points.push(...hallwayStairs.blocks.map(({position: [x, , z], top}): Vec3 => [x, top, z]))
+    const points: Array<Vec3> = [landing, back, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
+    points.push(...hallwayFlights.flatMap(flight => flight.blocks.map(({position: [x, , z], top}): Vec3 => [x, top, z])))
     for (const [x, floor, z] of points) {
       const point: Vec3 = [x, floor + 1.6, z]
       expect(gallery.floorHeight(point)).toBeCloseTo(floor, 7)
       expect(roomContaining(point)).toBe('hallway')
       expect(ray(point, [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
-      expect(ray(point, [0, 1, 0], hallwayStairs.headroom)).toBeGreaterThan(1.6)
+      expect(ray(point, [0, 1, 0], hallwayFlights[0].headroom)).toBeGreaterThan(1.6)
     }
+    expect(hallwayUpperFloors).toEqual([east, west])
   })
-  test('the deck supports a visitor all the way to and across the north wall; under it the old floor and door remain usable', () => {
+  test('the deck carries a visitor down both walks to the north wall and along the south walk round the clipped corners, but not across the north end; under it the old floor and doors remain usable', () => {
     for (const side of [-1, 1]) {
-      for (let z = lobby.northZ + 0.2; z < lobby.southZ; z += 0.5) {
-        expect(ray([side * doorX, deckY + 1.6, z], [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
-        expect(gallery.floorHeight([side * doorX, lobbyBalcony.soffitY - 0.001, z])).toBe(0)
+      for (const x of [innerX + 0.2, walkX, outerX - 0.2]) {
+        for (let z = lobby.northZ + 0.2; z < lobby.southZ; z += 0.5) {
+          expect(ray([side * x, deckY + 1.6, z], [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
+          expect(gallery.floorHeight([side * x, lobbyBalcony.soffitY - 0.001, z])).toBe(0)
+        }
       }
+      // In the clipped corner the deck reaches past the bevel, and just inside it, the well opens.
+      const corner = innerX - chamfer / 2
+      expect(ray([side * (corner + 0.4), deckY + 1.6, innerZ - chamfer / 2 + 0.4], [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
+      expect(ray([side * (corner - 0.4), deckY + 1.6, innerZ - chamfer / 2 - 0.4], [0, -1, 0], 3)).toBeUndefined()
+      expect(gallery.floorHeight([side * (corner - 0.4), deckY + 1.6, innerZ - chamfer / 2 - 0.4])).toBe(0)
     }
-    for (let x = -doorX; x <= doorX; x += 0.5) {
-      const z = lobby.northZ + 0.7
+    for (let x = -innerX; x <= innerX; x += 0.5) {
+      const z = (innerZ + lobby.southZ) / 2
       expect(ray([x, deckY + 1.6, z], [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
       expect(gallery.floorHeight([x, 1.6, z])).toBe(0)
+      // The north end stays open under the rose.
+      expect(ray([x * 0.95, deckY + 1.6, lobby.northZ + 0.7], [0, -1, 0], 3)).toBeUndefined()
+      expect(gallery.floorHeight([x * 0.95, deckY + 1.6, lobby.northZ + 0.7])).toBe(0)
     }
     // No false mezzanine across the glass floor or the fountain.
     for (const z of [lobby.opening.center[1], gallery.room('lobby').center[1]]) {
@@ -118,8 +268,9 @@ describe('the Hallway and the balcony as mounted', () => {
       expect(gallery.floorHeight([0, deckY + 1.6, z])).toBe(0)
     }
   })
-  test('a solid rail stops visitors on every exposed edge, but the air above it is clear', () => {
-    for (const [x, z, direction] of [[doorX, -12, [-1, 0, 0]], [-doorX, -12, [1, 0, 0]], [0, lobby.northZ + 1.3, [0, 0, 1]]] satisfies Array<[number, number, Vec3]>) {
+  test('a solid rail stops visitors on every exposed edge, the clipped corners included, but the air above it is clear', () => {
+    const diagonal = Math.SQRT1_2
+    for (const [x, z, direction] of [[walkX, -12, [-1, 0, 0]], [-walkX, -12, [1, 0, 0]], [0, (innerZ + lobby.southZ) / 2, [0, 0, -1]], [innerX, innerZ, [-diagonal, 0, -diagonal]], [-innerX, innerZ, [diagonal, 0, -diagonal]]] satisfies Array<[number, number, Vec3]>) {
       expect(ray([x, deckY + 1.04, z], direction, 2)).toBeDefined()
       expect(ray([x, deckY + 1.6, z], direction, 2)).toBeUndefined()
     }

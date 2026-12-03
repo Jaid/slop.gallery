@@ -32,7 +32,7 @@ export default class Antechamber extends Room {
   override readonly fence = new Geofence(this.air.map(box => ({
     ...footprint([box]),
     y: groundFenceY,
-    // The Hallway crosses above the lunar hall. Do not claim its story as well.
+    // The Hallway crosses above both halls. Do not claim its story as well.
     y2: box.max.y + 0.2,
   })))
   // Taller than the other upper rooms, a meter short of a cube.

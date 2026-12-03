@@ -37,9 +37,9 @@ const upper = (x: number, z: number, rotation: number, width: number): RoomWall 
   baseboardHeight: lobbyBalcony.skirting,
   cornice: false,
 })
-/** The stone piers between the hanging bays stand on the axes of the vault ribs. Keep their strips clear of free-hung works too. */
+/** The picture walls stand a meter out past the ground floor’s. The stone piers between the hanging bays stand on the axes of the vault ribs. Keep their strips clear of free-hung works too. */
 const pictureWall = (side: number): RoomWall => ({
-  ...upper(side * lobby.width / 2, 0, -side * Math.PI / 2, lobby.southZ - lobby.northZ),
+  ...upper(side * lobbyBalcony.outerX, 0, -side * Math.PI / 2, lobby.southZ - lobby.northZ),
   reservations: vaultRibs().filter(rib => !rib.wallArch).map(({z}) => ({
     u: side * z,
     width: 0.18,
@@ -82,11 +82,18 @@ export default {
   }),
   upper_west: pictureWall(-1),
   upper_east: pictureWall(1),
+  // An arch into the Hallway at either end of the south walk.
   upper_south: {
-    ...upper(0, lobby.southZ - originZ, Math.PI, lobby.width),
-    holes: {hallway: {
-      u: -doorX,
-      ...hallwayDoor,
-    }},
+    ...upper(0, lobby.southZ - originZ, Math.PI, 2 * lobbyBalcony.outerX),
+    holes: {
+      hallway_east: {
+        u: -doorX,
+        ...hallwayDoor,
+      },
+      hallway_west: {
+        u: doorX,
+        ...hallwayDoor,
+      },
+    },
   },
 } satisfies Record<string, RoomWall>

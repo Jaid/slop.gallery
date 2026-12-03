@@ -4,13 +4,17 @@ import type {Vec3} from './types.ts'
 import {antechamberStairs as lower} from './antechamber.ts'
 import {floorRectangle, floorThickness, onFloorRectangle} from './floors.ts'
 import lobby from './lobby.ts'
+import {lobbyBalcony} from './lobbyBalcony.ts'
+import sienna from './sienna.ts'
 import StairFlight, {stairThickness} from './stairs/StairFlight.ts'
 
-const [landingX, landingY, turnZ] = lower.start
+/** the solar flight’s axis, the height of the landing it climbs to, and the landing’s north edge at its head */
+const [solarX, landingY, turnZ] = lower.start
 const {width} = lower
-const east = lobby.width / 2
-/** The Hallway’s origin is its threshold into the Lobby, looking north from the long leg of the L. */
-export const hallwayOrigin: Vec3 = [east - width / 2, landingY * 2, lobby.southZ]
+/** The east leg’s outer wall continues the Lobby’s east picture wall; the arches stand as far in from both picture walls. */
+const east = lobbyBalcony.outerX
+/** The Hallway’s origin is its east threshold into the Lobby, looking north up the east leg. */
+export const hallwayOrigin: Vec3 = [east - width / 2, lobbyBalcony.floorY, lobby.southZ]
 const [doorX, floorY, north] = hallwayOrigin
 /** A segmental arch at each end of the Hallway, high enough to walk through beside either jamb. */
 export const hallwayDoor = {
@@ -19,25 +23,43 @@ export const hallwayDoor = {
   rise: 0.48,
   profile: 'arch',
 } as const
-const landingEast = landingX + width / 2
-const returnZ = turnZ + width / 2
-const headX = landingEast + lower.length
-/** The matching second flight climbs east from the Clawds landing, clear of the dome, before the Hallway turns north over the lunar hall. */
-export const hallwayStairs = new StairFlight('return', [headX, floorY, returnZ], [landingEast, landingY, returnZ], width, lower.count, 0, 0, 'hallway')
-/** The level parts, with disjoint interiors. The cross passage includes the whole elbow. */
+const landingEast = solarX + width / 2
+/** The Hallway’s west wall backs onto the Sienna’s east wall, on the line they share, from the landing up the west flight and along the room over the solar hall. */
+const west = sienna.center[0] + sienna.size[0] / 2
+/** the east side of the west flight, which leaves a cavity between its wall and the solar flight’s */
+const westFlightEast = west + width
+const westFlightX = west + width / 2
+const southZ = turnZ + width
+/** Where both upper flights come up level with the balcony, in line with the south walls of the halls, which the upper story crosses on to the arches. */
+const headZ = lower.end[2]
+/**
+ * The upper flights, each the same as the solar flight: one climbs north from the end of the lower passage straight to the east leg; the other climbs north from the west end of the landing, back past the solar flight, into the room over the solar hall.
+ * The halls fill the ground story right behind the Lobby’s south wall, too high for a flight to pass over, so the upper story crosses them level and the flights climb behind them.
+ */
+export const hallwayStairs = {
+  east: new StairFlight('east', [doorX, floorY, headZ], [doorX, landingY, turnZ], width, lower.count, 0, 0, 'hallway'),
+  west: new StairFlight('west', [westFlightX, floorY, headZ], [westFlightX, landingY, turnZ], width, lower.count, 0, 0, 'hallway'),
+}
+export const hallwayFlights = Object.values(hallwayStairs)
+/** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, and on the balcony’s the east leg over the lunar hall and the room over the solar hall, which the west flight comes up into and the west arch opens out of. */
 export const hallwayFloors = {
   landing: {
-    ...floorRectangle(landingX - width / 2, turnZ, landingEast, turnZ + width),
+    ...floorRectangle(west, turnZ, landingEast, southZ),
     floorY: landingY,
     thickness: stairThickness,
   },
-  cross: {
-    ...floorRectangle(headX, turnZ, east, turnZ + width),
+  back: {
+    ...floorRectangle(landingEast, turnZ, east, southZ),
+    floorY: landingY,
+    thickness: stairThickness,
+  },
+  east: {
+    ...floorRectangle(east - width, north, east, headZ),
     floorY,
     thickness: floorThickness,
   },
-  gallery: {
-    ...floorRectangle(east - width, north, east, turnZ),
+  west: {
+    ...floorRectangle(west, north, -east + width, headZ),
     floorY,
     thickness: floorThickness,
   },
@@ -45,28 +67,38 @@ export const hallwayFloors = {
   floorY: number
   thickness: number
 }>
+/** The level parts on the Lobby balcony’s story, which ring hollow underfoot. */
+export const hallwayUpperFloors = [hallwayFloors.east, hallwayFloors.west]
 /** All the wall corners in plan, in museum meters. */
 export const hallwayEdges = {
-  west: landingX - width / 2,
+  west,
+  westFlightEast,
   landingEast,
-  headX,
-  elbow: east - width,
+  /** the inner walls of the east leg and of the room over the solar hall */
+  eastInner: east - width,
+  westInner: -east + width,
   east,
   north,
+  head: headZ,
   turn: turnZ,
-  south: turnZ + width,
+  south: southZ,
 }
-/** The opal ceiling lights, relative to the room’s origin. */
+const lampY = lower.headroom - 0.38
+const lowerLampY = landingY - floorY + lampY
+const passageZ = (turnZ + southZ) / 2 - north
+/** The opal ceiling lights, relative to the room’s origin: three along the lower passage, at the head of the solar flight, at the foot of the east flight and halfway between them, one over the middle of the east leg and one in the middle of the room over the solar hall. */
 export const hallwayLights = {
-  landing: [landingX - doorX, landingY - floorY + lower.headroom - 0.38, returnZ - north],
-  elbow: [0, lower.headroom - 0.38, returnZ - north],
-  gallery: [0, lower.headroom - 0.38, (turnZ - north) * 0.38],
+  landing: [solarX - doorX, lowerLampY, passageZ],
+  back: [(solarX - doorX) / 2, lowerLampY, passageZ],
+  elbow: [0, lowerLampY, passageZ],
+  east: [0, lampY, (headZ - north) / 2],
+  west: [(west - east + width) / 2 - doorX, lampY, (headZ - north) / 2],
 } satisfies Record<string, Vec3>
 
 const levels = Object.values(hallwayFloors)
 
 export function hallwayFloor(x: number, z: number) {
-  return levels.find(rect => onFloorRectangle(rect, x, z))?.floorY ?? hallwayStairs.floorAt(x, z)
+  return levels.find(rect => onFloorRectangle(rect, x, z))?.floorY ?? hallwayFlights.map(flight => flight.floorAt(x, z)).find(floor => floor !== undefined)
 }
 
 export function insideHallway([x, y, z]: Vec3) {
