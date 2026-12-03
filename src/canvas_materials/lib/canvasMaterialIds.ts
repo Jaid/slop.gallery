@@ -19,6 +19,9 @@ export const canvasMaterialLabels = {
   repousse: 'repoussé copper',
   marquetry: 'oiled herringbone veneer',
   verdigris: 'etched verdigris copper',
+  linseed: 'linseed oil pour',
+  ectoplasm: 'ectoplasmic daguerreotype',
+  'spirit-plate': 'double exposure on silvered glass',
 } as const
 
 export type CanvasMaterialId = keyof typeof canvasMaterialLabels

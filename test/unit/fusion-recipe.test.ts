@@ -1,13 +1,15 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import type {FusionIngredient, IngredientContribution} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import type {Orb} from '../../src/orbs/index.ts'
 
 import {describe, expect, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import {pickCanvasMaterial} from '../../src/canvas_materials/lib/canvasMaterialChoice.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
-import {promptOrbs, transparentOrb} from '../../src/orbs/index.ts'
+import {impastoOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -27,6 +29,7 @@ const material = (...ingredients: Array<FusionIngredient>) => {
   const recipe = new FusionRecipe(ingredients)
   return recipe.canvasMaterial
 }
+const orbFinish = (orb: Orb, seed: number) => material(portrait('linen'), itemIngredient(orb.title, orb.ingredient(seed)))
 /** the values the result of the ingredients sets for shader parameters of its canvas material */
 const parameters = (...ingredients: Array<FusionIngredient>) => {
   const recipe = new FusionRecipe(ingredients)
@@ -234,13 +237,20 @@ describe('fusion recipe', () => {
       const recipe = new FusionRecipe([work, itemIngredient(orb.title, orb.ingredient(7))])
       expect(recipe.text(recipe.imageCount)).toBe(orb.prompt(7))
       expect(recipe.frame).toBe(pickFrame(7, orb.frame))
-      expect(recipe.canvasMaterial).toBe(orb.canvasMaterial)
+      expect(recipe.canvasMaterial).toBe(pickCanvasMaterial(7, orb.canvasMaterial))
       expect(recipe.effects).toEqual([pickEffect(7, orb.effect)])
       expect(recipe.glow).toBe(orb.color)
       expect(recipe.looks).toEqual([image, orb.photo])
       expect(recipe.latches).toEqual(['charge', 'glass'])
     })
   }
+  test('Impasto always pours linseed; Spook picks one plate per game and Transparent preserves the incoming finish', () => {
+    for (const [seed, plate] of [[0, 'ectoplasm'], [1, 'spirit-plate'], [3, 'ectoplasm'], [1, 'spirit-plate']] as const) {
+      expect(orbFinish(impastoOrb, seed)).toBe('linseed')
+      expect(orbFinish(spookOrb, seed)).toBe(plate)
+      expect(orbFinish(transparentOrb, seed)).toBe('linen')
+    }
+  })
   test('the intro latches every ingredient on by charging up, and an orb, even the Transparent Orb, with a ping of glass', () => {
     const recipe = new FusionRecipe([hung, item('prop'), itemIngredient('Transparent Orb', transparentOrb.ingredient(7))])
     expect(recipe.latches).toEqual(['charge', 'charge', 'glass'])
