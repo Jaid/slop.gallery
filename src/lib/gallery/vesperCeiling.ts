@@ -12,8 +12,10 @@ export type CeilingSection = readonly [inward: number, y: number]
  */
 const vesperCeiling = {
   springY: wallTop,
-  /** The ledge sets the cove back from the wall the Vesper shares with the Lobby. */
+  /** how far the flat ledge on top of the walls reaches in before the cove rises */
   ledge: 0.45,
+  /** How far the coves keep in from the wall the Vesper shares with the Lobby, whose balcony walk pushes out over it as far, up to a picture wall on its edge. A plaster strip spans the setback at the springing, under the walk. The lanterns keep their size between the coves, so the band round their openings narrows along both long walls. */
+  eastSetback: 1,
   cove: {
     run: 1.6,
     rise: 1.4,
@@ -63,7 +65,16 @@ export const vesperCoveEnd = vesperCeiling.ledge + vesperCeiling.cove.run
 /** How far in from the walls’ faces the opening starts. */
 export const vesperOpeningInset = vesperCeiling.inset - wallFace
 
-/** Half extents and z offsets of the two equal hipped lanterns, relative to the center of the room. */
+/** The floor plan the coves rise round: the room’s, short of the setback along its east wall, and how far its middle, on which the lanterns and the bridge are centered too, lies west of the room’s. */
+export function vesperCeilingSpan([width, depth]: readonly [number, number]) {
+  const {eastSetback} = vesperCeiling
+  return {
+    size: [width - eastSetback, depth] as const,
+    offset: -eastSetback / 2,
+  }
+}
+
+/** Half extents and z offsets of the two equal hipped lanterns over a room of the size, relative to the middle of the ceiling. */
 export function vesperLanternLayout([width, depth]: readonly [number, number]) {
   const {bridgeWidth, inset} = vesperCeiling
   const half = [width / 2 - inset, (depth - 2 * inset - bridgeWidth) / 4] as const

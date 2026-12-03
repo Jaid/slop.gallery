@@ -6,7 +6,7 @@ import {BoxGeometry, CatmullRomCurve3, Matrix4, SphereGeometry, TubeGeometry, Ve
 import {mergeParts} from '../geometry.ts'
 import {colliderGeometry, wallFace} from './architecture.ts'
 import TriangleSoup from './TriangleSoup.ts'
-import vesperCeiling, {vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
+import vesperCeiling, {vesperCeilingSpan, vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY} from './vesperCeiling.ts'
 import {bridgeFrame, bridgeGilding} from './vesperLanternBridge.ts'
 
 /** a stretch of a section with its normals toward the outside of the solid as [inward, up], one for each point or one for all */
@@ -33,8 +33,10 @@ const sides = [
  * Returned as vertices and indices for a triangle mesh collider.
  */
 export function vesperCeilingCollision(size: Size) {
+  const {size: span, offset} = vesperCeilingSpan(size)
+  const half = wallFaces(span)
   const layout = vesperLanternLayout(size)
-  const surface = mergeParts([ceilingShell(wallFaces(size), layout, false), inBothBays(lanternGlass(layout.half), layout), ...bridgeFrame(layout.half[0])])
+  const surface = mergeParts([mergeParts([ceilingShell(half, layout, false), inBothBays(lanternGlass(layout.half), layout), ...bridgeFrame(half[0])]).translate(offset, 0, 0), eastStrip(size)])
   try {
     return colliderGeometry(surface)
   } finally {
@@ -301,6 +303,13 @@ function gilding(half: Size, layout: LanternLayout, curveDetail: number) {
   }
   return parts
 }
+/** The plaster strip across the setback along the east wall, from its face to the narrowed shell, just under the springing, so it shares no edge with the shell nor a plane with the balcony’s soffit over it. */
+function eastStrip(size: Size) {
+  const {eastSetback, springY} = vesperCeiling
+  const [faceX, faceZ] = wallFaces(size)
+  const strip = new BoxGeometry(eastSetback, 0.009, faceZ * 2)
+  return strip.translate(faceX - eastSetback / 2, springY - 0.0055, 0)
+}
 /** Half the room’s extent along x and z, measured to the walls’ faces. */
 function wallFaces([width, depth]: Size): Size {
   return [width / 2 - wallFace, depth / 2 - wallFace]
@@ -308,7 +317,7 @@ function wallFaces([width, depth]: Size): Size {
 
 /**
  * Merged meshes of the Vesper’s coved ceiling and its twin lanterns for a room of the size, relative to its middle at floor level, by material: the plaster shell, the gilding, the patinated bridge, the bronze glazing bars and the glass.
- * The shell is a closed solid resting on the walls, inside their faces, and flat on top at the height of the curb. `curveDetail` multiplies the segments of the gilt beads.
+ * The shell is a closed solid resting on the walls, inside their faces, short of the setback along the east wall, and flat on top at the height of the curb. The lanterns keep the room’s size, centered between its coves. `curveDetail` multiplies the segments of the gilt beads.
  */
 export default class VesperCeilingGeometry {
   readonly bars: BufferGeometry
@@ -319,13 +328,14 @@ export default class VesperCeilingGeometry {
   readonly plaster: BufferGeometry
 
   constructor(size: Size, curveDetail = 1) {
-    const half = wallFaces(size)
+    const {size: span, offset} = vesperCeilingSpan(size)
+    const half = wallFaces(span)
     const lantern = vesperLanternLayout(size)
-    this.plaster = ceilingShell(half, lantern, true)
-    this.gilt = mergeParts([...gilding(half, lantern, curveDetail), ...bridgeGilding(lantern.half[0])])
-    this.bars = inBothBays(mergeParts(lanternBars(lantern.half)), lantern)
-    this.glass = inBothBays(lanternGlass(lantern.half), lantern)
-    this.bridge = mergeParts(bridgeFrame(lantern.half[0]))
+    this.plaster = mergeParts([ceilingShell(half, lantern, true).translate(offset, 0, 0), eastStrip(size)])
+    this.gilt = mergeParts([...gilding(half, lantern, curveDetail), ...bridgeGilding(half[0], lantern.half[0])]).translate(offset, 0, 0)
+    this.bars = inBothBays(mergeParts(lanternBars(lantern.half)), lantern).translate(offset, 0, 0)
+    this.glass = inBothBays(lanternGlass(lantern.half), lantern).translate(offset, 0, 0)
+    this.bridge = mergeParts(bridgeFrame(half[0])).translate(offset, 0, 0)
   }
 
   dispose() {
