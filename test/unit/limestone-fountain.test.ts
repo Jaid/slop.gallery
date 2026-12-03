@@ -119,7 +119,7 @@ describe('limestone fountain', () => {
   test('the ornate fountain stays lean, finite, below the chandelier and clear of the benches', () => {
     const geometry = new LimestoneFountainGeometry
     try {
-      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.water]
+      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.veils, geometry.streams]
       const bounds = new Box3
       for (const part of parts) {
         part.computeBoundingBox()
@@ -132,7 +132,7 @@ describe('limestone fountain', () => {
       // The whole fountain: three bowls, their veils, eight ring jets and the tall jet.
       expect(parts.reduce((sum, part) => sum + triangleCount(part), 0)).toBeLessThan(18_000)
       expect(triangleCount(geometry.stone)).toBeLessThan(7000)
-      expect(triangleCount(geometry.water)).toBeLessThan(8500)
+      expect(triangleCount(geometry.veils) + triangleCount(geometry.streams)).toBeLessThan(8500)
       // The crown of the jet reaches over five meters, the cup’s rim just over four.
       expect(bounds.max.y).toBeGreaterThan(4.8)
       expect(bounds.max.y).toBeLessThan(5.6)
@@ -258,6 +258,14 @@ describe('limestone fountain', () => {
         for (const heavy of [false, true]) {
           const material = new LimestoneFountainWaterMaterial(falling, heavy, {environment})
           expect(material.isMeshPhysicalNodeMaterial).toBe(true)
+          // Only what the model asks to stay sharp in focus does; a veil blurs with the room it shows.
+          expect(material).not.toHaveProperty('focusTransparency')
+          const sharp = new LimestoneFountainWaterMaterial(falling, heavy, {
+            environment,
+            focusTransparency: true,
+          })
+          expect(sharp.focusTransparency).toBe(true)
+          sharp.dispose()
           expect(material.transparent).toBe(true)
           expect(material.depthWrite).toBe(false)
           // The pools do not spend a screen-space transmission pass on the stone below.
@@ -298,11 +306,16 @@ describe('limestone fountain', () => {
     stone.dispose()
     const geometry = new LimestoneFountainGeometry
     try {
-      for (const name of ['waterFall', 'waterAir', 'waterDense', 'waterRib', 'waterHem']) {
-        const attribute = geometry.water.getAttribute(name)
-        expect(attribute.count).toBe(geometry.water.getAttribute('position').count)
-        expect([...attribute.array].every(value => value >= 0 && value <= 1)).toBe(true)
+      for (const water of [geometry.veils, geometry.streams]) {
+        for (const name of ['waterFall', 'waterAir', 'waterDense', 'waterRib', 'waterHem']) {
+          const attribute = water.getAttribute(name)
+          expect(attribute.count).toBe(water.getAttribute('position').count)
+          expect([...attribute.array].every(value => value >= 0 && value <= 1)).toBe(true)
+        }
       }
+      // The veils are sheets and the jets dense tubes.
+      expect(Math.max(...geometry.veils.getAttribute('waterDense').array)).toBe(0)
+      expect(Math.min(...geometry.streams.getAttribute('waterDense').array)).toBe(1)
       for (const name of ['splashA', 'splashB', 'foamA', 'foamB']) {
         const attribute = geometry.pools.getAttribute(name)
         expect(attribute.count).toBe(geometry.pools.getAttribute('position').count)
@@ -317,6 +330,8 @@ describe('limestone fountain', () => {
     expect(spray.count).toBe(fountain.sprayCount)
     expect(spray.frustumCulled).toBe(false)
     expect(spray.material.positionNode).not.toBeNull()
+    expect(spray.material).toHaveProperty('focusTransparency', true)
+    expect(spray.material.depthWrite).toBe(false)
     expect(spray.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['sprayOrigin', 'sprayVelocity', 'sprayMotion']) {
       const attribute = spray.geometry.getAttribute(name)
@@ -336,6 +351,9 @@ describe('limestone fountain', () => {
     expect(mist.count).toBe(fountain.mistCount)
     expect(mist.frustumCulled).toBe(false)
     expect(mist.material.positionNode).not.toBeNull()
+    // The mist is soft anyway and blurs with the room behind it.
+    expect(mist.material).not.toHaveProperty('focusTransparency')
+    expect(mist.material.depthWrite).toBe(false)
     expect(mist.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['mistOrigin', 'mistMotion', 'mistOpacity']) {
       const attribute = mist.geometry.getAttribute(name)

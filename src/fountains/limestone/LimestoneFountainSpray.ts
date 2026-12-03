@@ -1,3 +1,5 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
+
 import hsl from 'okhsl'
 import {attribute, cross, float, min, mix, normalize, time, vec3} from 'three/tsl'
 import {IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial} from 'three/webgpu'
@@ -145,12 +147,12 @@ export default class LimestoneFountainSpray extends InstancedMesh<IcosahedronGeo
     geometry.setAttribute('sprayVelocity', new InstancedBufferAttribute(velocities, 3))
     geometry.setAttribute('sprayMotion', new InstancedBufferAttribute(motions, 3))
     // Bright, unlit water droplets: lit shading would leave the ones in the fountain’s shadow as dark specks.
-    const material = new MeshBasicNodeMaterial({
+    const material = Object.assign(new MeshBasicNodeMaterial({
       color: hsl.integer(181, 100, 98.8),
       depthWrite: false,
       opacity: 0.9,
       transparent: true,
-    })
+    }), {focusTransparency: true} satisfies FocusTransparency)
     material.name = 'Limestone fountain spray'
     // The drops leave the geometry buffers of what is behind them alone, or the ambient occlusion would darken the air around every one of them.
     material.mrtNode = new TransparentSpriteOutputsNode

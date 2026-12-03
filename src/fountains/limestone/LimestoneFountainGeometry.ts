@@ -297,7 +297,10 @@ export default class LimestoneFountainGeometry {
   readonly gilt: BufferGeometry
   readonly pools: BufferGeometry
   readonly stone: BufferGeometry
-  readonly water: BufferGeometry
+  /** the ring jets and the central jet, which stay sharp in focus */
+  readonly streams: BufferGeometry
+  /** the sheets pouring over the bowls’ lips, which blur with the room behind them */
+  readonly veils: BufferGeometry
 
   constructor() {
     this.stone = mergeParts([
@@ -327,7 +330,7 @@ export default class LimestoneFountainGeometry {
       pool(veils.middle.radius, 40, pools.middle, [sheetLanding(veils.cup), sheetLanding(veils.cup)], [0.8, 0]),
       pool(veils.cup.radius, 32, pools.cup, [0.09, 0.09], [0.45, 0]),
     ])
-    this.water = mergeParts([
+    this.veils = mergeParts([
       veil(veils.lower, {
         lobeDepth: 0.05,
         lobes: 12,
@@ -346,6 +349,8 @@ export default class LimestoneFountainGeometry {
         samples: 8,
         sides: 64,
       }),
+    ])
+    this.streams = mergeParts([
       ...Array.from({length: ringJets}, (_, index) => ringJetStream(8, 24).rotateY(index * Math.PI * 2 / ringJets)),
       centralJet(10, 14),
     ])
@@ -355,6 +360,7 @@ export default class LimestoneFountainGeometry {
     this.stone.dispose()
     this.gilt.dispose()
     this.pools.dispose()
-    this.water.dispose()
+    this.veils.dispose()
+    this.streams.dispose()
   }
 }

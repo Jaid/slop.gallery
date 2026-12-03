@@ -39,7 +39,7 @@ type BackendInternals = {
     requiredLimits: Record<string, number>
   }
 }
-/** bytes per pixel of all render targets of a pass, which screen-space reflections exceed with a fifth half-float target; WebGPU guarantees 32 and desktop GPUs offer 64 or more */
+/** color attachment bytes per sample the full set of scene outputs fits within, including screen-space reflections; WebGPU guarantees 32 and desktop GPUs offer 64 or more */
 const wideColorAttachmentBytes = 64
 /** sampled textures per shader stage that cinematic asks for; its heaviest fragment shaders sample 18, above the 16 WebGPU guarantees */
 const cinematicSampledTextures = 32
@@ -238,7 +238,7 @@ export class GalleryRenderer extends WebgpuRenderer {
     })
   }
 
-  /** whether the device holds a fifth half-float scene target, which screen-space reflections need; false before `init` and on adapters offering less than {@link wideColorAttachmentBytes} */
+  /** whether the device holds the full set of scene outputs including screen-space reflections; false before `init` and on adapters offering less than {@link wideColorAttachmentBytes} */
   get hasWideColorAttachments() {
     const {device} = this.backend as unknown as BackendInternals
     return (device?.limits.maxColorAttachmentBytesPerSample ?? 0) >= wideColorAttachmentBytes
