@@ -12,15 +12,14 @@ import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
 
 export {wallFace, wallOpeningTrim, wallTop} from './architectureDimensions.ts'
 
-const curveSegments = 64
-/** how far, in meters, the straight pieces an opening’s arch is cut into may stand off it in a wall with a {@link Wall.curveTolerance}: finer than its curve, as an opening’s edge is seen up close */
+/** how far, in meters, the straight pieces an opening’s arch is cut into may stand off it: a third of a pixel from a meter away, and finer than a wall’s {@link Wall.curveTolerance}, as an opening’s edge is seen up close */
 const openingTolerance = 0.001
 /**
- * How many segments a shape cuts the arc of the opening into, `padding` meters further out round it, which it then doubles: 64 in a wall without a {@link Wall.curveTolerance}, or as few as keep its pieces within {@link openingTolerance} of the arc.
+ * How many segments a shape cuts the arc of the opening into, `padding` meters further out round it, which it then doubles: as few as keep its pieces within {@link openingTolerance} of the arc, 21 for a half round 2.8 m wide. A rectangle has no arc to cut.
  */
-export const openingSegments = (wall: Pick<Wall, 'curveTolerance'>, hole: WallOpening, padding = 0) => {
-  if (wall.curveTolerance === undefined || hole.profile === 'rectangle') {
-    return curveSegments
+export const openingSegments = (hole: WallOpening, padding = 0) => {
+  if (hole.profile === 'rectangle') {
+    return 1
   }
   const {radius, span} = hole.profile === 'round' ? {
     radius: openingCircle(hole).radius + padding,
@@ -77,7 +76,7 @@ export const openingShape = (hole: WallOpening, padding = 0, bottom = hole.botto
   shape.closePath()
   return shape
 }
-const extrude = (shape: Arrayable<Shape>, depth: number, z: number, segments = curveSegments) => {
+const extrude = (shape: Arrayable<Shape>, depth: number, z: number, segments: number) => {
   const extrudedProfile = new ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: false,
@@ -238,7 +237,7 @@ function cutArchitecture(wall: Wall) {
     return result
   }
   const holes = wall.holes ?? []
-  const cutters = holes.map(hole => brush(extrude(openingShape(hole), 2, -0.5, openingSegments(wall, hole))))
+  const cutters = holes.map(hole => brush(extrude(openingShape(hole), 2, -0.5, openingSegments(hole))))
   const cut = (geometry: Brush | BufferGeometry, through = cutters) => {
     let result = geometry instanceof Brush ? geometry : brush(geometry)
     for (const cutter of through) {
@@ -309,7 +308,7 @@ function cutArchitecture(wall: Wall) {
           continue
         }
         const front = openingCasingFronts[wall.trimStyle === 'plain' ? 'plain' : 'classic']
-        join(brush(extrude(openingShape(hole, wallOpeningTrim, hole.bottom ? hole.bottom - wallOpeningTrim : 0), front - wallFace, wallFace, openingSegments(wall, hole, wallOpeningTrim))))
+        join(brush(extrude(openingShape(hole, wallOpeningTrim, hole.bottom ? hole.bottom - wallOpeningTrim : 0), front - wallFace, wallFace, openingSegments(hole, wallOpeningTrim))))
         if (wall.trimStyle !== 'plain' && !hole.bottom) {
           for (const side of [-1, 1]) {
             join(trimBox(0.3, 0.4, 0.325, hole.u + side * (hole.width / 2 + wallOpeningTrim / 2), 0.2))
@@ -322,7 +321,7 @@ function cutArchitecture(wall: Wall) {
     }
     const glazing = (wall.holes ?? []).filter(hole => hole.glassThickness).map(hole => {
       const bottom = hole.bottom ?? 0
-      const geometry = extrude(openingShape(hole, 0, bottom), hole.glassThickness!, (wallFace - hole.glassThickness!) / 2, openingSegments(wall, hole))
+      const geometry = extrude(openingShape(hole, 0, bottom), hole.glassThickness!, (wallFace - hole.glassThickness!) / 2, openingSegments(hole))
       geometry.computeBoundingBox()
       geometry.computeBoundingSphere()
       retained.add(geometry)

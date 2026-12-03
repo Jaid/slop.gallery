@@ -8,6 +8,7 @@ import {BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMater
 
 import {colliderGeometry, createArchitectureGeometry, openingSegments, openingShape, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
 import {baseboardCapHeight, defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensions.ts'
+import openingOutline from '../../src/lib/gallery/openingOutline.ts'
 import {insideOpening, openingArc, openingCircle, openingTop} from '../../src/lib/placement/wallGeometry.ts'
 import walls, {galleryPlacement} from './fixtures/gallery.ts'
 
@@ -122,8 +123,14 @@ describe('boolean architecture', () => {
             }
           }
         }
-        // A wall cut to a tolerance cuts its openings’ arches into as few chords as keep within it; its cut is measured against them.
-        const cutArea = (hole: WallOpening) => (wall.curveTolerance === undefined ? openingArea(hole) : Math.abs(ShapeUtils.area(openingShape(hole, 0, hole.bottom ?? 0).getPoints(openingSegments(wall, hole)))))
+        // An opening’s arch is cut into as few chords as keep within a millimeter of it; the cut is measured against them.
+        const cutArea = (hole: WallOpening) => Math.abs(ShapeUtils.area(openingShape(hole, 0, hole.bottom ?? 0).getPoints(openingSegments(hole))))
+        for (const hole of wall.holes!) {
+          // The chords leave less than their millimeter along the arc of the opening they are cut for.
+          const missing = openingArea(hole) - cutArea(hole)
+          expect(missing).toBeGreaterThanOrEqual(-1e-12)
+          expect(missing).toBeLessThanOrEqual(Math.PI * hole.width * 0.001)
+        }
         const area = wall.width * (wall.height + 0.3) - wall.holes!.reduce((sum, hole) => sum + cutArea(hole), 0)
         // A curved wall is cut flat before it bends, which leaves the cut’s T-junctions a hair apart; its cut is measured flat.
         const flat = wall.curveRadius ? createArchitectureGeometry({
@@ -238,7 +245,8 @@ describe('boolean architecture', () => {
                 if (hole.profile === 'arch' && y > openingTop(hole, hole.u + hole.width / 2 - 1e-9)) {
                   // Wider arches start curving lower; their reveal is not a vertical jamb.
                   const reach = Math.sqrt(radius ** 2 - (y - center) ** 2)
-                  expect(Math.abs(hits[0].distance - reach)).toBeLessThan(0.001)
+                  // The chords the arch is cut into keep within a millimeter of it, which is further along a level ray the flatter the arch runs there.
+                  expect(Math.abs(hits[0].distance - reach)).toBeLessThan(0.0011 * radius / reach)
                 } else {
                   expect(hits[0].distance).toBeCloseTo(hole.width / 2 * Math.hypot(1, wall.slope ?? 0), 5)
                 }
@@ -347,6 +355,88 @@ describe('boolean architecture', () => {
       geometry.dispose()
     }
   })
+  test('an opening’s arch is cut into as few chords as keep within a millimeter of it, its casing’s too', () => {
+    const arched = walls.flatMap(wall => (wall.holes ?? []).filter(hole => hole.profile !== 'rectangle'))
+    expect(arched.length).toBeGreaterThan(30)
+    /** how far a chord stands off the middle of its piece of the arc, with as many chords as there are, `padding` further out round the opening */
+    const sagitta = (hole: WallOpening, padding: number, chords: number) => {
+      const {radius} = hole.profile === 'round' ? openingCircle(hole) : openingArc(hole)
+      const points = openingShape(hole, padding, hole.bottom ?? 0).getPoints(chords / 2)
+      // the arc’s own points lie its radius from its middle; a round opening’s shape is nothing else
+      const onArc = points.filter(point => Math.abs(Math.hypot(point.x - hole.u, point.y - (hole.profile === 'round' ? openingCircle(hole) : openingArc(hole)).center) - radius - padding) < 1e-9)
+      const span = 2 * Math.asin(Math.min(1, onArc[0].distanceTo(onArc[1]) / 2 / (radius + padding)))
+      return (radius + padding) * (1 - Math.cos(span / 2))
+    }
+    for (const hole of arched) {
+      for (const padding of [0, wallOpeningTrim]) {
+        const chords = openingSegments(hole, padding) * 2
+        expect(sagitta(hole, padding, chords)).toBeLessThanOrEqual(0.001)
+        // Two chords fewer, as a shape cuts an arc into an even number, would stand off it further, give or take the rounding of the rule.
+        if (chords > 8) {
+          expect(sagitta(hole, padding, chords - 2)).toBeGreaterThan(0.00099)
+        }
+      }
+    }
+    // A half round as wide as the arches between the Lobby and its neighbors takes 42 chords, a rectangle none.
+    const hole: WallOpening = {
+      u: 0,
+      width: 2.8,
+      height: 3.8,
+      profile: 'arch',
+    }
+    expect(openingSegments(hole)).toBe(21)
+    expect(openingSegments({
+      ...hole,
+      profile: 'rectangle',
+    })).toBe(1)
+  })
+  for (const id of ['lobby-east', 'sienna-south', 'oculus-north']) {
+    test(`${id}: the outlines of its arches follow the edge the wall is cut along point by point, for whatever is lofted on from there`, () => {
+      const wall = walls.find(candidate => candidate.id === id)!
+      // Cut flat, as a curved wall bends after it is cut, and whatever lines its openings with it.
+      const geometry = createArchitectureGeometry({
+        ...wall,
+        curveRadius: undefined,
+      })
+      try {
+        const positions = geometry.surface.getAttribute('position')
+        // the corners of the wall’s cut in its center plane
+        const back = Array.from({length: positions.count}, (_, vertex) => new Vector3(positions.getX(vertex), positions.getY(vertex), positions.getZ(vertex))).filter(({z}) => Math.abs(z) < 1e-6)
+        const arches = wall.holes!.filter(candidate => candidate.profile === 'arch')
+        expect(arches.length).toBeGreaterThan(0)
+        for (const hole of arches) {
+          const outline = openingOutline(hole)
+          const [, , ...head] = outline
+          expect(head).toHaveLength(openingSegments(hole) * 2 + 1)
+          // As many round a wider back it is lofted to.
+          expect(openingOutline({
+            ...hole,
+            width: hole.width + 0.6,
+          }, head.length - 1)).toHaveLength(outline.length)
+          for (const point of head) {
+            expect(back.some(corner => Math.hypot(corner.x - point.x, corner.y - point.y) < 1e-5)).toBe(true)
+          }
+          // Nothing of the wall reaches in past the outline’s chords, nor do they leave any of it out: its corners over the opening’s spring lie on them or outside the arc.
+          const {radius, center} = openingArc(hole)
+          const spring = head[0].y
+          for (const corner of back) {
+            const out = Math.hypot(corner.x - hole.u, corner.y - center)
+            if (corner.y < spring + 1e-6 || out > radius + 1e-6 || Math.abs(corner.x - hole.u) > hole.width / 2) {
+              continue
+            }
+            const onChord = head.slice(1).some((to, chord) => {
+              const from = head[chord]
+              const along = Math.min(1, Math.max(0, ((corner.x - from.x) * (to.x - from.x) + (corner.y - from.y) * (to.y - from.y)) / from.distanceToSquared(to)))
+              return Math.hypot(from.x + (to.x - from.x) * along - corner.x, from.y + (to.y - from.y) * along - corner.y) < 1e-5
+            })
+            expect(onChord).toBe(true)
+          }
+        }
+      } finally {
+        geometry.dispose()
+      }
+    })
+  }
   test('trim and cornices draw nothing of their backs on the plaster, which their colliders keep', () => {
     let hidden = 0
     for (const wall of walls) {
@@ -378,7 +468,7 @@ describe('boolean architecture', () => {
         geometry.dispose()
       }
     }
-    expect(hidden).toBeGreaterThan(10_000)
+    expect(hidden).toBeGreaterThan(5000)
   })
   test('a cornice running across a cased opening keeps its back there, which shows from behind', () => {
     const wall: Wall = {
