@@ -23,7 +23,7 @@ A canvas material (`base/CanvasMaterial.ts`) is the surface a work’s image is 
 | `repousse` | Repoussé copper. The light parts are beaten up from the sheet; blue-green patina lies in the hammer marks and chased outlines. |
 | `marquetry` | Herringbone veneer dyed with the picture and finished with rubbed oil. |
 | `verdigris` | Mottled turquoise salts collect in etched copper, leaving burnished highlights. |
-| `linseed` | Amber linseed oil pools toward the bottom of the Impasto Orb’s print, with trapped bubbles and a wrinkled skin. |
+| `linseed` | Clear linseed oil pools toward the bottom of the Impasto Orb’s print, with trapped bubbles and a wrinkled skin. |
 | `ectoplasm` | Wisps drift over a silvered daguerreotype. Seen at a slant, it turns into a mint-green negative. One of the Spook Orb’s two finishes. |
 | `spirit-plate` | A second, phosphorescent exposure slips out of register under silvered glass as the viewer moves. The Spook Orb’s other finish. |
 

@@ -7,7 +7,7 @@ import paintSpiritPlate from './paintSpiritPlate.ts'
 
 export default class SpiritPlateCanvasMaterial extends CanvasMaterial {
   override readonly description = 'A spirit photograph on silvered glass. Step to one side and a second, phosphorescent exposure slips free of the first.'
-  override readonly strength = 0.64
+  override readonly strength = 0.7
   override readonly title = 'Spirit plate'
 
   override get influences(): ReadonlyArray<Influence> {
