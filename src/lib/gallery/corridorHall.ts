@@ -1,3 +1,4 @@
+import type {FloorRectangle} from './floors.ts'
 import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
 
@@ -176,6 +177,12 @@ export const corridorHallLanterns: ReadonlyArray<PendantMount> = bays.map(([nort
     light,
   }
 })
+
+/** The runner down the middle of the hall’s floor, in world meters, its ends as far from the hall’s as its margin. */
+export const corridorHallRunner: FloorRectangle = {
+  center: [centerX, (northZ + southZ) / 2],
+  size: [corridorHall.runner.width, southZ - northZ - corridorHall.runner.margin * 2],
+}
 
 /** Whether the position lies in the air over the hall’s floor up to the crown of its roof, which rises above the passage’s ceiling and so above what the passage itself holds. */
 export function insideCorridorHall([x, y, z]: Vec3) {

@@ -9,7 +9,7 @@ import {Color} from 'three/webgpu'
 
 import PendantLamps from '#component/PendantLamps'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
-import corridorHall, {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
+import corridorHall, {corridorHallLanterns, corridorHallRunner} from '#src/lib/gallery/corridorHall.ts'
 import CorridorHallGeometry from '#src/lib/gallery/CorridorHallGeometry.ts'
 import {passageLantern, passageLanternGlow} from '#src/lib/gallery/pendants/passageLantern.ts'
 import BoardedCeilingMaterial from '#src/lib/materials/BoardedCeilingMaterial.ts'
@@ -17,7 +17,8 @@ import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import HallRunnerMaterial from '#src/lib/materials/HallRunnerMaterial.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 
-const {centerX, floorY, northZ, southZ, runner, bays} = corridorHall
+const {floorY, runner, bays} = corridorHall
+const {center: [runnerX, runnerZ], size: [runnerWidth, runnerLength]} = corridorHallRunner
 /** Narrow pale boards under the roof, along the hall, which throw the lanterns’ light back down between the frames. */
 const roofPlanks: PlankLayout = {
   axis: 'z',
@@ -48,7 +49,6 @@ const bounce = vec3(...new Color(hsl.integer(74, 40, 38)))
 /** The runner’s medallions repeat as the bays do, each under a lantern; only the first bay, a little shorter, puts its own a few centimeters off. */
 const runnerPeriod = bays[1][1] - bays[1][0]
 const runnerPhase = (bays[1][0] + bays[1][1]) / 2
-const runnerLength = southZ - northZ - runner.margin * 2
 
 /** The Corridor’s long hall as a timber-framed gallery, see {@link corridorHall}: its frames, roof and gables, which collide, the runner down the middle of its floor and the lanterns in its bays. Its walls and floor are the Corridor’s own. */
 export default function CorridorHall() {
@@ -61,11 +61,11 @@ export default function CorridorHall() {
   })), []))
   const boarding = useDisposable(useMemo(() => lightIndoors(new BoardedCeilingMaterial(roofPlanks, {bounce})), []))
   const rug = useDisposable(useMemo(() => lightIndoors(new HallRunnerMaterial({
-    center: [centerX, (northZ + southZ) / 2],
+    center: corridorHallRunner.center,
     length: runnerLength,
     period: runnerPeriod,
     phase: runnerPhase,
-    width: runner.width,
+    width: runnerWidth,
   })), []))
   return <group name='corridor-hall'>
     <RigidBody colliders={false} type='fixed'>
@@ -73,8 +73,8 @@ export default function CorridorHall() {
       <mesh castShadow geometry={geometry.timber} material={oak} name='corridor-hall-frame' receiveShadow />
       <mesh castShadow geometry={geometry.boarding} material={boarding} name='corridor-hall-roof' receiveShadow />
     </RigidBody>
-    <mesh material={rug} name='corridor-hall-runner' position={[centerX, floorY + runner.thickness / 2, (northZ + southZ) / 2]} receiveShadow>
-      <boxGeometry args={[runner.width, runner.thickness, runnerLength]} />
+    <mesh material={rug} name='corridor-hall-runner' position={[runnerX, floorY + runner.thickness / 2, runnerZ]} receiveShadow>
+      <boxGeometry args={[runnerWidth, runner.thickness, runnerLength]} />
     </mesh>
     <PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={corridorHallLanterns} name='corridor-hall-pendants' />
   </group>

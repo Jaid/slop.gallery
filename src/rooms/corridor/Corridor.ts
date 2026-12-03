@@ -1,10 +1,11 @@
 import type {FloorPolygon} from '#src/lib/gallery/floorPolygons.ts'
 import type {GroundSurface, RoomSpawn} from '../base/Room.ts'
+import type {Vec3} from 'math'
 
 import {Geofence} from 'geofency'
 
 import corridor, {corridorBayPaving, corridorHallFloor, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs} from '#src/lib/gallery/corridor.ts'
-import corridorHall from '#src/lib/gallery/corridorHall.ts'
+import corridorHall, {corridorHallRunner} from '#src/lib/gallery/corridorHall.ts'
 import {floorChunks} from '#src/lib/gallery/floorPolygons.ts'
 
 import Room from '../base/Room.ts'
@@ -29,6 +30,13 @@ const hall = [...passageBoxes(corridorHallPaving.filter(floor => floor !== corri
 const flight = chunkBoxes(corridorStairs.chunks(slack), origin)
 /** Of the landing at the top, only the flight’s head tread; the rest, laid with the Sienna’s boards, is the Sienna’s. */
 const head = chunkBoxes(floorChunks([corridorStairs.headOutline()], corridorLanding.floorY, corridorLanding.height, slack), origin)
+/** the hall’s runner relative to the room’s origin */
+const runner = {
+  x: corridorHallRunner.center[0] - origin[0],
+  z: corridorHallRunner.center[1] - origin[2],
+  halfWidth: corridorHallRunner.size[0] / 2,
+  halfLength: corridorHallRunner.size[1] / 2,
+}
 
 /** Laid out around the middle of its long hall, at the height of its floor. */
 export default class Corridor extends Room {
@@ -67,8 +75,8 @@ export default class Corridor extends Room {
     })
   }
 
-  /** The boards sound hollow. */
-  override groundSurface(): GroundSurface {
-    return 'hollow'
+  /** The runner down the long hall muffles every step, the boards around it sound hollow. */
+  override groundSurface([x, , z]: Vec3): GroundSurface {
+    return Math.abs(x - runner.x) <= runner.halfWidth + 1e-6 && Math.abs(z - runner.z) <= runner.halfLength + 1e-6 ? 'fabric' : 'hollow'
   }
 }
