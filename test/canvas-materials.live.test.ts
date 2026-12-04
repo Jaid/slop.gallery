@@ -8,7 +8,7 @@ import {callWebmcpTool} from 'capture-session/script'
 
 import {openHeadlessGallery, resolveGallerySetup, serveFile, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 
-const finishes = ['repousse', 'marquetry', 'verdigris', 'linseed', 'ectoplasm', 'spirit-plate'] as const satisfies ReadonlyArray<CanvasMaterialId>
+const finishes = ['repousse', 'marquetry', 'verdigris', 'linseed', 'ectoplasm', 'spirit-plate', 'mica-snow'] as const satisfies ReadonlyArray<CanvasMaterialId>
 test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare and draw distinctly in WebGPU', async () => {
   const setup = await resolveGallerySetup({
     target: Bun.env.LIVE_TARGET ?? 'dist',

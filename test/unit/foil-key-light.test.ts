@@ -2,7 +2,7 @@ import {expect, test} from 'bun:test'
 
 import {AmbientLight, DirectionalLight, Group, PointLight, SpotLight, Vector3, Vector4} from 'three/webgpu'
 
-import foilKeyLight from '../../src/canvas_materials/lib/foilKeyLight.ts'
+import foilKeyLight, {strongestLight} from '../../src/canvas_materials/lib/foilKeyLight.ts'
 
 test('a foil follows the strongest lamp reaching its print in world space and picks up live edits', () => {
   const rig = new Group
@@ -26,4 +26,19 @@ test('a foil follows the strongest lamp reaching its print in world space and pi
   expect(read()).toEqual([0, 1, 0, 0])
   sun.intensity = 0
   expect(read()).toEqual([0, 0, 0, 0])
+})
+test('the strongest light also tells how strongly it shines at the print, after its falloff', () => {
+  const sun = new DirectionalLight(0xFF_FF_FF, 1.5)
+  const bulb = new PointLight(0xFF_FF_FF, 12, 0, 2)
+  bulb.position.z = 2
+  bulb.updateMatrixWorld(true)
+  const center = new Vector3
+  const result = new Vector4
+  expect(strongestLight([sun, bulb], center, result)).toBeCloseTo(3)
+  expect(result.toArray()).toEqual([0, 0, 2, 1])
+  bulb.position.z = 4
+  bulb.updateMatrixWorld(true)
+  expect(strongestLight([sun, bulb], center, result)).toBeCloseTo(1.5)
+  expect(strongestLight([new AmbientLight(0xFF_FF_FF, 100)], center, result)).toBe(0)
+  expect(result.toArray()).toEqual([0, 0, 0, 0])
 })

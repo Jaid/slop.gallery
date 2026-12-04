@@ -8,6 +8,12 @@ const target = new Vector3
 
 /** Writes the strongest direct light at the work’s center: a world-space direction (w = 0), a lamp position (w = 1) or zero under fill alone. The foil follows one source like the review bench’s key, while three shades the material with all the lights. */
 export default function foilKeyLight(lights: ReadonlyArray<Light>, center: Vector3, result: Vector4) {
+  strongestLight(lights, center, result)
+  return result
+}
+
+/** Writes the strongest direct light at the work’s center into `result` like {@link foilKeyLight} and returns how strongly it shines there: its intensity times its luminance after its falloff and cone, the irradiance it gives a face turned square to it, or 0 under fill alone. */
+export function strongestLight(lights: ReadonlyArray<Light>, center: Vector3, result: Vector4) {
   result.set(0, 0, 0, 0)
   let highest = 0
   for (const light of lights) {
@@ -42,5 +48,5 @@ export default function foilKeyLight(lights: ReadonlyArray<Light>, center: Vecto
     highest = level
     result.set(position.x, position.y, position.z, Number(!(light instanceof DirectionalLight)))
   }
-  return result
+  return highest
 }

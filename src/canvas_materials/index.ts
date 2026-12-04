@@ -13,6 +13,7 @@ import IsogiltCanvasMaterial from './isogilt/IsogiltCanvasMaterial.ts'
 import LinenCanvasMaterial from './linen/LinenCanvasMaterial.ts'
 import LinseedCanvasMaterial from './linseed/LinseedCanvasMaterial.ts'
 import MarquetryCanvasMaterial from './marquetry/MarquetryCanvasMaterial.ts'
+import MicaSnowCanvasMaterial from './mica-snow/MicaSnowCanvasMaterial.ts'
 import MoireCanvasMaterial from './moire/MoireCanvasMaterial.ts'
 import NacreCanvasMaterial from './nacre/NacreCanvasMaterial.ts'
 import PrismSweepCanvasMaterial from './prism-sweep/PrismSweepCanvasMaterial.ts'
@@ -48,6 +49,7 @@ export const canvasMaterials = {
   linseed: new LinseedCanvasMaterial,
   ectoplasm: new EctoplasmCanvasMaterial,
   'spirit-plate': new SpiritPlateCanvasMaterial,
+  'mica-snow': new MicaSnowCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'

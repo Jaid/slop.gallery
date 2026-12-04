@@ -9,11 +9,12 @@ import {blizzardParticles} from '../../src/party_effects/blizzard/flights.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 
 describe('Frost Orb', () => {
-  test('offers each of its frames across seeds and brings a blizzard and hoarfrost', () => {
+  test('offers each of its frames across seeds and brings a blizzard, hoarfrost and mica snow', () => {
     const ingredients = Array.from({length: 32}, (_, seed) => frostOrb.ingredient(seed))
     const rolled = ingredients.flatMap(({contributions}) => contributions.filter(part => part.kind === 'frame').map(part => part.frame))
     expect(new Set(rolled)).toEqual(new Set(frostOrb.frame))
     expect(frostOrb.partyEffect(3)).toBe('blizzard')
+    expect(frostOrb.canvasMaterial).toBe('mica-snow')
     expect(moods[frostOrb.mood].screen).toBeInstanceOf(Hoarfrost)
   })
 })
