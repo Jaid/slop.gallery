@@ -145,7 +145,8 @@ const cinematicProfile: GraphicsProfile = {
     contactShadows: true,
   },
   curveDetail: 2,
-  frameTriangles: 32_768,
+  // 64 times a frame’s `frameTriangleBudget`, of which frames cut their ornaments only so much finer, see `maximumFrameDetail`.
+  frameTriangles: 524_288,
   indirectLight: true,
   ambientOcclusionResolutionScale: 2,
   ambientOcclusionSamples: 64,

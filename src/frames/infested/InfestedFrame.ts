@@ -30,11 +30,11 @@ const hollow = {
 /** a bead at the sight edge, the broad, barely rounded face, a hollow and a round down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth])
   .line(-0.005, -0.046)
-  .arc(0.01, -0.046, 0.4, {steps: 6})
+  .arc(0.01, -0.046, 0.4, {steps: 14})
   .line(face.from, -0.042)
   .arc(face.to, -0.042, 0.08, {steps: 10})
-  .arc(hollow.to, -0.046, -0.4, {steps: 6})
-  .arc(0.114, -0.07, 0.35, {steps: 6})
+  .arc(hollow.to, -0.046, -0.4, {steps: 14})
+  .arc(0.114, -0.07, 0.35, {steps: 13})
   .line(0.114, frameBack)
   .line(-0.005, frameBack)
 /** the cockroaches: how long a stretch of the face each has to itself, how many stretches have one, how far each darts from its hole and how near the viewer may come before they flee */

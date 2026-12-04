@@ -4,7 +4,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, repeatPhase} from '../lib/materials/carving.ts'
@@ -32,14 +32,14 @@ const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(0.088, -0.044, {material: wood})
   .ogee(0.11, -0.028, {
     reverse: true,
-    steps: 10,
+    steps: 16,
   })
-  .arc(0.122, -0.066, -0.25, {steps: 6})
+  .arc(0.122, -0.066, -0.25, {steps: 10})
   .line(0.122, frameBack)
   .line(-0.005, frameBack)
-const stud = () => dome(0.0045, 0.0035, {
-  segments: 6,
-  rings: 2,
+const stud = (detail: number) => dome(0.0045, 0.0035, {
+  segments: 10 * detail,
+  rings: 3 * detail,
 })
 
 /** The Sienna’s: a walnut frame round a panel of tooled and gilded Spanish leather, studded with brass nails along both its edges. */
@@ -52,20 +52,21 @@ export default class LeatherFrame extends PortraitFrame {
   override readonly tint = hsl.integer(30, 81, 22)
   override readonly title = 'Tooled guadamecí'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [metal, place(stud(), along(halfWidth, halfHeight, panel.from + 0.006, panel.z, {
+      [metal, place(stud(detail), along(halfWidth, halfHeight, panel.from + 0.006, panel.z, {
         spacing: 0.055,
         inset: 0.012,
-        limit: 22,
+        limit: 56,
       }))],
-      [metal, place(stud(), along(halfWidth, halfHeight, panel.to - 0.006, panel.z - 0.002, {
+      [metal, place(stud(detail), along(halfWidth, halfHeight, panel.to - 0.006, panel.z - 0.002, {
         spacing: 0.055,
         inset: 0.012,
-        limit: 26,
+        limit: 64,
       }))],
     ])
   }

@@ -23,11 +23,11 @@ const profile = FrameProfile.from([-0.005, imageDepth], flesh)
   .line(-0.005, -0.05)
   .line(0.008, -0.04)
   .arc(0.044, -0.04, 0.3, {
-    steps: 8,
+    steps: 12,
     material: rind,
   })
-  .arc(0.084, -0.04, 0.3, {steps: 8})
-  .arc(0.118, -0.066, 0.38, {steps: 8})
+  .arc(0.084, -0.04, 0.3, {steps: 12})
+  .arc(0.118, -0.066, 0.38, {steps: 14})
   .line(0.12, frameBack)
   .line(-0.005, frameBack)
 /** how far out past the opening the faces are carved on every corner, and half their width */

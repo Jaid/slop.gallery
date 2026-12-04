@@ -6,12 +6,12 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {aroundLoop, aroundOpening, frameSurface, viewBelow} from '../lib/materials/frameAttributes.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import {turned} from '../lib/ornaments.ts'
+import {smoothPath, turned} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 
@@ -29,15 +29,15 @@ const riftMiddle = (rift.from + rift.to) / 2
 /** a soft lip at the sight edge, a swollen lobe of fluid, the rift between it and a second lobe, which rolls down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], fluid)
   .line(-0.005, -0.05)
-  .arc(0.028, -0.03, 0.32, {steps: 10})
-  .arc(rift.from, -0.04, 0.25, {steps: 5})
+  .arc(0.028, -0.03, 0.32, {steps: 12})
+  .arc(rift.from, -0.04, 0.25, {steps: 10})
   .line(riftMiddle, rift.floor, {material: tear})
   .line(rift.to, -0.04)
   .arc(0.092, -0.03, 0.25, {
-    steps: 5,
+    steps: 10,
     material: fluid,
   })
-  .arc(0.116, -0.072, 0.34, {steps: 10})
+  .arc(0.116, -0.072, 0.34, {steps: 13})
   .line(0.116, frameBack)
   .line(-0.005, frameBack)
 /** how fast the fluid wells out of the rift, in meters a second, how far apart the ripples it sends out run and how fast they go */
@@ -71,8 +71,8 @@ const scatter = (index: number, salt: number) => {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43_758.5453
   return value - Math.floor(value)
 }
-/** A drip, which leaves the fluid thick, thins to a neck and swells into a drop at its end; its own v runs along it. */
-const drip = () => turned([[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]], 7, {
+/** A drip, which leaves the fluid thick, thins to a neck and swells into a drop at its end, rounded off smoothly through the points of its outline, `detail` times as finely as within the frame’s own budget; its own v runs along it. */
+const drip = (detail: number) => turned(smoothPath([[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]], 2 * detail), 12 * detail, {
   kind: 1,
   ownUv: true,
 })
@@ -92,9 +92,10 @@ export default class RiftFrame extends PortraitFrame {
   override readonly tint = hsl.integer(156, 89, 75)
   override readonly title = 'Ectoplasm rift'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const count = Math.min(drips.most, Math.max(2, Math.floor(width / drips.spacing)))
     const spots = Array.from({length: count}, (_, index) => {
       const x = (index + 0.5 + (scatter(index, 1) - 0.5) * 0.6) / count * (width + drips.r) - (width + drips.r) / 2
@@ -114,8 +115,8 @@ export default class RiftFrame extends PortraitFrame {
     }))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [fluid, place(drip(), spots)],
-      [fluid, place(drip(), sight)],
+      [fluid, place(drip(detail), spots)],
+      [fluid, place(drip(detail), sight)],
     ])
   }
 

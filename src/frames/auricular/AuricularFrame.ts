@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import {heightNormal, insideBy, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {repeat} from '#src/lib/materials/sdf.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -32,7 +32,7 @@ const rolls = {
 /** a gilt bead at the sight edge, then two swelling rolls, the outer lower than the inner, melting into each other */
 const profile = FrameProfile.from([-0.005, imageDepth])
   .line(-0.005, -0.05)
-  .arc(0.008, -0.05, 0.5, {steps: 6})
+  .arc(0.008, -0.05, 0.5, {steps: 16})
   .line(rolls.from, -0.052)
   .arc(rolls.between, -0.052, 0.36, {steps: 14})
   .arc(rolls.to, -0.062, 0.32, {steps: 12})
@@ -44,9 +44,9 @@ const cartoucheSize = 0.034
 /** where the cartouches’ backs lie, sunk into the rolls, and how far they stand out from there */
 const cartoucheBack = -0.046
 const cartoucheDepth = 0.014
-/** An auricular cartouche for the corners: a fleshy lump with lobes curling out from it, fattest toward the outside of the corner, as points counterclockwise round its middle. */
-function cartouche() {
-  const count = 22
+/** An auricular cartouche for the corners: a fleshy lump with lobes curling out from it, fattest toward the outside of the corner, as points counterclockwise round its middle, `detail` times as many as within the frame’s own budget. */
+function cartouche(detail: number) {
+  const count = 72 * detail
   return Array.from({length: count}, (_, index): readonly [number, number] => {
     const angle = index / count * Math.PI * 2
     const outward = Math.cos(angle - Math.PI / 4) * 0.5 + 0.5
@@ -88,13 +88,15 @@ export default class AuricularFrame extends PortraitFrame {
   override readonly tint = hsl.integer(77, 69, 61)
   override readonly title = 'Auricular gilt'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     return assembleFrame([
       ...withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight),
-      [0, place(relief(cartouche(), cartoucheDepth, {
+      [0, place(relief(cartouche(detail), cartoucheDepth, {
         bevel: 0.006,
+        bevelSegments: 5 * detail,
         kind: 1,
       }), corners(halfWidth, halfHeight, 0.05, cartoucheBack))],
     ])

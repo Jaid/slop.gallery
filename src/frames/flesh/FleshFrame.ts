@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
@@ -22,19 +22,21 @@ const eye = 1
 /** a soft fold of flesh at the sight edge, a crease, then a swollen roll the eyes open in, rolling down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], flesh)
   .line(-0.005, -0.05)
-  .arc(0.02, -0.046, 0.35, {steps: 8})
-  .arc(0.03, -0.05, -0.3, {steps: 4})
+  .arc(0.02, -0.046, 0.35, {steps: 13})
+  .arc(0.03, -0.05, -0.3, {steps: 12})
   .arc(0.1, -0.044, 0.28, {steps: 14})
-  .arc(0.118, -0.07, 0.3, {steps: 6})
+  .arc(0.118, -0.07, 0.3, {steps: 12})
   .line(0.118, frameBack)
   .line(-0.005, frameBack)
-/** the eyes bulging out of the roll: how far out and forward they sit, how large they are along the members and on the corners, and how far they bulge */
+/** the eyes bulging out of the roll: how far out and forward they sit, how large they are along the members and on the corners, how far they bulge, and how many pieces they are made of round them and from their rims to their crowns within the frame’s own budget */
 const eyes = {
   r: 0.065,
   z: -0.034,
   radius: 0.03,
   cornerRadius: 0.036,
   bulge: 0.016,
+  segments: 32,
+  rings: 8,
 }
 /** seconds between two heartbeats */
 const heartbeat = 1.15
@@ -87,12 +89,13 @@ export default class FleshFrame extends PortraitFrame {
   override readonly tint = hsl.integer(32, 29, 63)
   override readonly title = 'Watching flesh'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const eyeball = (radius: number, kind: number) => dome(radius, eyes.bulge * radius / eyes.radius, {
-      segments: 14,
-      rings: 4,
+      segments: eyes.segments * detail,
+      rings: eyes.rings * detail,
       kind,
     })
     return assembleFrame([

@@ -17,11 +17,11 @@ const char = 1
 /** a slim copper fillet round the work, then a broad, softly rounded board charred black */
 const profile = FrameProfile.from([-0.005, imageDepth], copper)
   .line(-0.005, -0.052)
-  .arc(0.007, -0.052, 0.5)
+  .arc(0.007, -0.052, 0.5, {steps: 16})
   .line(0.009, -0.056)
   .line(0.012, -0.05, {material: char})
   .arc(0.105, -0.05, 0.12, {steps: 14})
-  .arc(0.112, -0.07, 0.4, {steps: 4})
+  .arc(0.112, -0.07, 0.4, {steps: 14})
   .line(0.112, frameBack)
   .line(-0.005, frameBack)
 /** The Lodge’s: a board of charred, wire-brushed wood split into alligator scales, round a slim copper fillet. */

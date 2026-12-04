@@ -6,7 +6,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {acanthus, band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
@@ -18,12 +18,12 @@ const imageDepth = -0.062
 /** a bead at the sight edge, a tall ogee of acanthus, a torus and a deep cove to the wall, as a grand salon frame once had them */
 const profile = FrameProfile.from([-0.005, imageDepth])
   .line(-0.005, -0.052)
-  .arc(0.008, -0.052, 0.5, {steps: 8})
+  .arc(0.008, -0.052, 0.5, {steps: 16})
   .line(0.012, -0.055)
-  .ogee(0.06, -0.02, {steps: 14})
+  .ogee(0.06, -0.02, {steps: 16})
   .line(0.064, -0.02)
-  .arc(0.092, -0.02, 0.5, {steps: 12})
-  .arc(0.13, -0.07, -0.25, {steps: 8})
+  .arc(0.092, -0.02, 0.5, {steps: 16})
+  .arc(0.13, -0.07, -0.25, {steps: 10})
   .line(0.13, frameBack)
   .line(-0.005, frameBack)
 /** the rosettes on the corners, over the ogee’s shoulder */
@@ -83,10 +83,11 @@ export default class BleedingFrame extends PortraitFrame {
   override readonly tint = hsl.integer(74, 71, 35)
   override readonly title = 'Bleeding gilt'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 16, {kind: 1})
+    const detail = frameDetail(budget)
+    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 48 * detail, {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [0, place(boss, corners(halfWidth, halfHeight, rosette.r, rosette.z))],

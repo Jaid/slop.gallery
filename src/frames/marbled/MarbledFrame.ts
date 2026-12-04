@@ -30,12 +30,12 @@ const cushion = {
 /** a gilt bead at the sight edge, a broad swelling cushion of marbling under varnish, a gilt bead and a round down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.046)
-  .arc(0.01, -0.046, 0.5, {steps: 8})
+  .arc(0.01, -0.046, 0.5, {steps: 16})
   .line(cushion.from, -0.046, {material: marbled})
   .arc(cushion.to, -0.046, 0.13, {steps: 16})
   .line(cushion.to + 0.002, -0.046, {material: gilt})
-  .arc(0.1, -0.046, 0.5, {steps: 8})
-  .arc(0.11, -0.068, 0.3, {steps: 4})
+  .arc(0.1, -0.046, 0.5, {steps: 16})
+  .arc(0.11, -0.068, 0.3, {steps: 12})
   .line(0.11, frameBack)
   .line(-0.005, frameBack, {material: back})
 /** how far apart the drops of paint were laid on the bath, about, in meters, before they spread into rings and were combed */

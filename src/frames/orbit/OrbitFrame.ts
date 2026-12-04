@@ -23,15 +23,15 @@ const rod = {
 /** a thin gold rod at the sight edge, a broad panel of dark velvet with a gold rod running round it, and the panel’s rounded edge down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gold)
   .line(-0.005, -0.061)
-  .arc(0.005, -0.061, 0.5)
+  .arc(0.005, -0.061, 0.5, {steps: 16})
   .line(0.006, rod.z, {material: velvet})
   .line(rod.from, rod.z)
   .arc(rod.to, rod.z, 0.5, {
-    steps: 10,
+    steps: 16,
     material: gold,
   })
   .line(0.112, rod.z, {material: velvet})
-  .arc(0.118, -0.08, 0.45, {steps: 6})
+  .arc(0.118, -0.08, 0.45, {steps: 15})
   .line(0.118, frameBack)
   .line(-0.005, frameBack)
 /** Moonfall’s: a dark velvet panel ringed by a gold rod, a bead of light orbiting round it like the beads round the sculpture’s rings. */

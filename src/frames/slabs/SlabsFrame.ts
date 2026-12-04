@@ -31,10 +31,10 @@ const cushion = {
 /** a slim gilt fillet round the work, then a broad caked face of sculpted palette-knife impasto slabs sloping down to a dark walnut rim */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.045)
-  .arc(0.006, -0.044, 0.5, {steps: 6})
+  .arc(0.006, -0.044, 0.5, {steps: 16})
   .line(cushion.from, -0.044, {material: slabs})
   .arc(cushion.to, -0.046, 0.14, {steps: 10})
-  .arc(0.106, -0.064, 0.35, {steps: 5})
+  .arc(0.106, -0.064, 0.35, {steps: 13})
   .line(0.106, frameBack)
   .line(-0.005, frameBack, {material: back})
 /** how wide each palette-knife slab cell is around the loop, in meters */

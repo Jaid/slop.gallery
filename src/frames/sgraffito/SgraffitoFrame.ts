@@ -25,12 +25,12 @@ const frieze = {
 /** a gilt bead at the sight edge, the broad painted frieze of a cassetta, and a gilt torus and cove at its outer edge */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.044)
-  .arc(0.008, -0.044, 0.5)
+  .arc(0.008, -0.044, 0.5, {steps: 16})
   .line(0.01, -0.048, {material: paint})
   .line(0.084, -0.048)
   .line(0.086, -0.041, {material: gilt})
-  .arc(0.101, -0.041, 0.5, {steps: 10})
-  .arc(0.112, -0.064, -0.25, {steps: 6})
+  .arc(0.101, -0.041, 0.5, {steps: 16})
+  .arc(0.112, -0.064, -0.25, {steps: 10})
   .line(0.112, frameBack)
   .line(-0.005, frameBack)
 /**

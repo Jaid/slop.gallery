@@ -1,6 +1,6 @@
 import hsl from 'okhsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import FrameMetalMaterial, {blackIron} from '../lib/materials/FrameMetalMaterial.ts'
@@ -19,9 +19,9 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .line(0.009, -0.048)
   .line(0.009, -0.054)
   .line(0.013, -0.054)
-  .arc(bar.from, bar.z, 0.3, {steps: 3})
+  .arc(bar.from, bar.z, 0.3, {steps: 12})
   .line(bar.to, bar.z)
-  .arc(0.087, -0.056, 0.3, {steps: 3})
+  .arc(0.087, -0.056, 0.3, {steps: 12})
   .line(0.087, frameBack)
   .line(-0.005, frameBack)
 /** an iron strap bent round the top right corner: two arms along both members, cut square at their ends */
@@ -30,9 +30,9 @@ function strapOutline() {
   const half = 0.025
   return [[half, half], [-arm, half], [-arm, -half], [-half, -half], [-half, -arm], [half, -arm]] as const
 }
-const rivet = () => dome(0.006, 0.004, {
-  segments: 6,
-  rings: 2,
+const rivet = (detail: number) => dome(0.006, 0.004, {
+  segments: 12 * detail,
+  rings: 3 * detail,
 })
 
 /** The Bastion’s own ironmongery: a flat bar of blackened wrought iron round a square rod, its corners bound by riveted straps. */
@@ -45,10 +45,11 @@ export default class StrapworkFrame extends PortraitFrame {
   override readonly tint = hsl.integer(68, 4, 18)
   override readonly title = 'Riveted strapwork'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (bar.from + bar.to) / 2
+    const detail = frameDetail(budget)
     const strapZ = bar.z
     // Three rivets through every strap: one in its corner and one near the end of either arm.
     const strapRivets = corners(halfWidth, halfHeight, middle, strapZ + 0.004).flatMap(({position: [x, y, z], angle = 0}) => [[0, 0], [-0.075, 0], [0, -0.075]].map(([dx, dy]) => ({
@@ -60,11 +61,11 @@ export default class StrapworkFrame extends PortraitFrame {
         bevel: 0.0012,
         kind: 1,
       }), corners(halfWidth, halfHeight, middle, strapZ))],
-      [0, place(rivet(), strapRivets)],
-      [0, place(rivet(), along(halfWidth, halfHeight, middle, bar.z, {
+      [0, place(rivet(detail), strapRivets)],
+      [0, place(rivet(detail), along(halfWidth, halfHeight, middle, bar.z, {
         spacing: 0.16,
         inset: 0.16,
-        limit: 24,
+        limit: 48,
       }))],
     ])
   }

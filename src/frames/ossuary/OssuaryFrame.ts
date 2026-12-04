@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -30,20 +30,27 @@ const rows = {
   fingers: [0.086, 0.112],
 } as const
 /** a round of vertebrae at the sight edge, two swelling rows of long bones and a roll of finger bones down to the wall, each sunk into the ash between them */
-const profile = FrameProfile.from([-0.005, imageDepth], bone)
+export const profile = FrameProfile.from([-0.005, imageDepth], bone)
   .line(-0.005, -0.05)
-  .arc(rows.vertebrae[1], -0.05, 0.5, {steps: 8})
-  .arc(rows.inner[1], -0.05, 0.42, {steps: 10})
-  .arc(rows.outer[1], -0.05, 0.42, {steps: 10})
-  .arc(rows.fingers[1], -0.074, 0.3, {steps: 6})
+  .arc(rows.vertebrae[1], -0.05, 0.5, {steps: 16})
+  .arc(rows.inner[1], -0.05, 0.42, {steps: 15})
+  .arc(rows.outer[1], -0.05, 0.42, {steps: 15})
+  .arc(rows.fingers[1], -0.074, 0.3, {steps: 12})
   .line(rows.fingers[1], frameBack)
   .line(-0.005, frameBack)
 /** the skulls on the corners: how far out past the opening their middles sit on both members, where their feet rest and how tall they are from crown to chin */
-const head = {
+export const head = {
   reach: 0.054,
-  foot: -0.046,
+  foot: -0.041,
   height: 0.094,
 }
+/** how far a skull turns its face after the viewer at most, in radians: to either side and up or down, and how far it cocks its head, at least and at most, about a pivot this many of its heights below its foot */
+export const skullTurn = {
+  yaw: 0.45,
+  pitch: 0.3,
+  roll: [0.08, 0.18],
+  pivot: 0.1,
+} as const
 /** A placement without its turn, upright and unscaled, so a skull’s own coordinates stay the viewer’s and its middle can be found again in the shader. */
 const upright = ({position}: {position: readonly [number, number, number]}) => ({position})
 /** The color of old bone at `p`: ivory gone yellow and brown in patches, grimed in its pores and finely cracked. */
@@ -107,11 +114,11 @@ export default class OssuaryFrame extends PortraitFrame {
   override readonly tint = hsl.integer(91, 35, 77)
   override readonly title = 'Watching skulls'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const spots = corners(halfWidth, halfHeight, head.reach, head.foot).map(upright)
-    const {cranium, mandible} = skull(head.height)
+    const {cranium, mandible} = skull(head.height, frameDetail(budget))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [skulls, place(cranium, spots)],
@@ -206,16 +213,16 @@ function turning() {
     const face = vec3(middle, head.foot + 0.3 * head.height)
     const toward = viewer().sub(face)
     const weight = unwatched(face)
-    const yaw = atan(toward.x, toward.z).clamp(-0.45, 0.45).mul(weight)
-    const pitch = atan(toward.y, toward.xz.length()).clamp(-0.3, 0.3).mul(weight)
-    const roll = seed.sub(0.5).sign().mul(seed.mul(0.1).add(0.08)).mul(weight)
+    const yaw = atan(toward.x, toward.z).clamp(-skullTurn.yaw, skullTurn.yaw).mul(weight)
+    const pitch = atan(toward.y, toward.xz.length()).clamp(-skullTurn.pitch, skullTurn.pitch).mul(weight)
+    const roll = seed.sub(0.5).sign().mul(seed.mul(skullTurn.roll[1] - skullTurn.roll[0]).add(skullTurn.roll[0])).mul(weight)
     // Cock, then raise or lower the face, then turn it, about a pivot deep behind the face.
     const turn = (v: Vec3) => {
       const cocked = vec3(v.x.mul(roll.cos()).sub(v.y.mul(roll.sin())), v.x.mul(roll.sin()).add(v.y.mul(roll.cos())), v.z)
       const raised = vec3(cocked.x, cocked.y.mul(pitch.cos()).add(cocked.z.mul(pitch.sin())), cocked.z.mul(pitch.cos()).sub(cocked.y.mul(pitch.sin())))
       return vec3(raised.x.mul(yaw.cos()).add(raised.z.mul(yaw.sin())), raised.y, raised.z.mul(yaw.cos()).sub(raised.x.mul(yaw.sin())))
     }
-    const pivot = vec3(middle, head.foot - 0.1 * head.height)
+    const pivot = vec3(middle, head.foot - skullTurn.pivot * head.height)
     // The normals turn along, so the light stays on the skull as it moves.
     normalLocal.assign(turn(normalLocal))
     return turn(positionLocal.sub(pivot)).add(pivot)
@@ -263,7 +270,8 @@ class SkullMaterial extends MeshPhysicalNodeMaterial {
     const crownShape = between.sub(float(0.46).sub(row.oneMinus().mul(0.08))).max(row.sub(0.88).mul(between.mul(4).add(0.5)))
     const toothGap = inside(crownShape.negate().mul(teeth.width * height)).max(lost)
     const inTooth = span.mul(toothGap.oneMinus())
-    const bite = select(isJaw, q.y.greaterThan(lowerEdge + 0.002), q.y.lessThan(upperEdge - 0.002)).select(float(1), float(0))
+    // Only between the teeth: beside them, the jaws close on bone.
+    const bite = select(isJaw, q.y.greaterThan(lowerEdge + 0.002), q.y.lessThan(upperEdge - 0.002)).select(float(1), float(0)).mul(inside(mirrored.x.sub(teeth.halfWidth + 0.01).mul(height)))
     const holes = inOrbit.max(inNose).max(bite).max(span.mul(toothGap))
     // The sutures zigzag over the crown, and some craniums are cracked from the crown down toward a socket.
     const coronal = q.y.sub(float(0.31).sub(q.x.mul(q.x).mul(0.6))).add(q.x.mul(120).sin().mul(0.006))

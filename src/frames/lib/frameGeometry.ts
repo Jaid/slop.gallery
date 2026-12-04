@@ -41,6 +41,8 @@ const xAxis = new Vector3(1, 0, 0)
 const zAxis = new Vector3(0, 0, 1)
 /** how far, in meters along the profile, the arrises and hollows of a profile spread their shading */
 const cavitySpread = 0.004
+/** how narrow a triangle of an ornament may be across its longest side at least, in meters, a micrometer: anything narrower shows nothing, see `hasArea` */
+const leastTriangleWidth = 1e-6
 /** how far in front of its middle a triangle within a moulding is probed, in meters, to tell one lying in the moulding’s surface and facing into it, which is buried, from one facing out of it */
 const facingProbe = 1e-4
 /** a moulding as {@link sweepProfile} made it: the solid of its profile and the opening it runs round */
@@ -364,10 +366,17 @@ function sift(geometry: BufferGeometry, keep: TriangleTest) {
   geometry.dispose()
   return sifted
 }
-/** Whether the triangle has area, see {@link leastTriangleArea}. */
+/**
+ * Whether the triangle has area, see {@link leastTriangleArea}, and is no sliver narrower than {@link leastTriangleWidth} across its longest side: three corners all but in a line, like those a fine outline leaves where its curve turns from one way to the other, whose area the rounding of a frame’s coordinates to 32 bits, once the ornament is placed out on a large frame, could take away.
+ */
 function hasArea(position: Coordinates, a: number, b: number, c: number) {
   faceEdge.set(position[b] - position[a], position[b + 1] - position[a + 1], position[b + 2] - position[a + 2])
-  return faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).cross(faceEdge).length() / 2 > leastTriangleArea
+  const ab = faceEdge.length()
+  faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2])
+  const ac = faceNormal.length()
+  const bc = Math.hypot(position[c] - position[b], position[c + 1] - position[b + 1], position[c + 2] - position[b + 2])
+  const area = faceNormal.cross(faceEdge).length() / 2
+  return area > leastTriangleArea && area * 2 / Math.max(ab, ac, bc) > leastTriangleWidth
 }
 /**
  * Whether the moulding buries the triangle, so nothing of it can show: all of it lies within the moulding’s solid or on its surface, and so does the air right in front of its middle, which a triangle lying in the surface and facing out of it has free.
