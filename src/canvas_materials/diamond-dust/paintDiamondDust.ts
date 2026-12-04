@@ -1,11 +1,12 @@
 import type {Amount, CanvasSurface} from '../lib/canvasSurface.ts'
 import type {MeshPhysicalNodeMaterial, Node} from 'three/webgpu'
 
-import {cos, float, mix, mx_cell_noise_float, mx_cell_noise_vec3, sin, step, vec2, vec3} from 'three/tsl'
+import {cos, float, mix, sin, step, vec2, vec3} from 'three/tsl'
 
 import {insideBy, slopeNormal} from '#src/lib/materials/filters.ts'
 
 import {amountNode} from '../lib/canvasSurface.ts'
+import glitterLattice from '../lib/glitterLattice.ts'
 
 /** what the glass is strewn with: the material’s fields, or the proof editor’s sliders */
 export type DiamondDustKnobs = {
@@ -23,10 +24,12 @@ type Float = Node<'float'>
 const tau = 2 * Math.PI
 /** how far apart the grains lie at scale 1, in meters, one at most in each square this wide */
 export const grainPitch = 0.001
-/** how many pixels a square spans at least, so a grain is never narrower than a couple of them: one only partly covering a pixel would mix the glass’s facet with the ink into a surface neither has, which flashes as neither does */
-const pixelsPerSquare = 2.5
-/** how many times the grains’ squares double at most, the coarsest standing for 4¹⁰ grains */
-const levels = 10
+/** the grains’ lattice: a square spans at least 2.5 pixels, and the squares double at most 10 times, the coarsest standing for 4¹⁰ grains */
+const spacing = {
+  pitch: grainPitch,
+  pixelsPerSquare: 2.5,
+  levels: 10,
+}
 /** the steepest a grain’s facet tilts, in meters per meter, about 14°: most lie nearly flat on the glue, so the flashes gather round the mirror direction of a light */
 const steepest = 0.25
 /** how rough a single grain’s facet is, and how much rougher a square standing for four times as many grains gets, so from afar more of them flash, each fainter */
@@ -40,19 +43,11 @@ const spectrum = (phase: Float) => vec3(0, -0.34, -0.66).add(phase).mul(tau).cos
 /**
  * Crushed glass strewn over a silkscreen print on a coat of glue, as on Warhol’s diamond dust prints: each grain is a little facet of glass at a tilt of its own, which flashes wherever it mirrors a lamp or the room into the eye.
  *
- * The flashes come from the physical shading, each grain’s facet its own normal and roughness, so every light in the room makes them. The grains lie one at most in each square of a lattice whose squares double in size until they span a couple of pixels: from afar each flash is one grain standing for all the grains it covers, a little rougher, so the dust keeps its mean glitter instead of aliasing, and no pixel mixes a facet with the ink. Between two sizes, each square of the coarser one picks either at random, so the facets never blend into tilts no grain has.
+ * The flashes come from the physical shading, each grain’s facet its own normal and roughness, so every light in the room makes them. The grains lie one at most in each square of a lattice whose squares double in size until they span a couple of pixels (`lib/glitterLattice.ts`): from afar each flash is one grain standing for all the grains it covers, a little rougher, so the dust keeps its mean glitter instead of aliasing, and no pixel mixes a facet with the ink.
  */
 export default function paintDiamondDust(material: MeshPhysicalNodeMaterial, {footprint, image, luminance, position}: CanvasSurface, knobs: DiamondDustKnobs) {
   const pixel = footprint.div(knobs.scale).toVar('diamondDustPixel')
-  const detail = pixel.mul(pixelsPerSquare / grainPitch).max(1).log2().min(levels).toVar('diamondDustDetail')
-  const finest = detail.floor()
-  const coarser = position.div(finest.add(1).exp2().mul(grainPitch)).floor()
-  const level = finest.add(step(mx_cell_noise_float(vec3(coarser, finest.add(1).mul(7))), detail.fract())).toVar('diamondDustLevel')
-  const size = level.exp2().mul(grainPitch)
-  const square = position.div(size)
-  const cell = square.floor()
-  const local = square.fract().sub(0.5)
-  const random = (stream: number) => mx_cell_noise_vec3(vec3(cell, level.mul(11).add(stream)))
+  const {level, local, random, size} = glitterLattice(position, pixel, spacing, 'diamondDust')
   const placing = random(0)
   const shaping = random(3)
   const facing = random(6)
