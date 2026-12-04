@@ -28,14 +28,6 @@ bun test/browser/run.ts canvasMaterials.ts --standalone
 
 This detached fixture renders a dark, blue and light test strip through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink.
 
-For the reviewed Mage materials' black-sector regressions:
-
-```sh
-bun test/browser/run.ts knotMaterialRepairs.ts
-```
-
-This detached HDR fixture checks the analytic studio and Amber Vigil, Rime Cathedral, and Moiré Vespers from four angles at three distances. It rejects non-finite channels and unintended black pixels without touching the live scene.
-
 For the shared satin stainless steel on the Lobby benches, Oculus railings and Knottingham nameplate supports:
 
 ```sh
