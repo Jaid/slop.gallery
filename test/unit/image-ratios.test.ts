@@ -2,13 +2,14 @@ import {expect, test} from 'bun:test'
 
 import {closestRatio, imageModelRatios, ratioAspect, requestedRatio} from '../../src/lib/ai/imageRatios.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
+import {portraitRatioIds} from '../../src/lib/placement/portraitSlots.ts'
 
 test('the default image model has known ratios', () => {
   expect(Object.hasOwn(imageModelRatios, readAiSettings().image_model)).toBe(true)
 })
 test('every model can be asked for the shapes of the portrait slots', () => {
   for (const ratios of Object.values(imageModelRatios)) {
-    for (const ratio of ['1:1', '2:3', '3:2', '9:16', '16:9'] as const) {
+    for (const ratio of portraitRatioIds) {
       expect(ratios).toContain(ratio)
     }
   }

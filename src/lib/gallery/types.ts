@@ -3,6 +3,7 @@ import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Orb} from '#src/orbs/index.ts'
+import type {portraitRatioIds} from '../placement/portraitSlots.ts'
 import type {PlacementIssue} from '../placement/wallGeometry.ts'
 import type {ItemIngredient} from './fusion/FusionRecipe.ts'
 import type {PlacardSide} from './portraitLabel.ts'
@@ -76,7 +77,7 @@ export type FusionRemains = {
   position: MathVec3
 }
 /** the aspect ratios of default works and their slots, as width:height */
-export type PortraitRatio = '1:1' | '2:3' | '3:2' | '9:16' | '16:9'
+export type PortraitRatio = typeof portraitRatioIds[number]
 /** a default work of the world, before it hangs in a portrait slot */
 export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
   ratio: PortraitRatio

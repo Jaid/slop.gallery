@@ -119,7 +119,7 @@ const artworks: Array<Artwork> = [
     description: 'Synthetic produce contemplates whether humans can distinguish hunger from engagement. The banana has already accepted cookies.',
     source: fruitImage,
     narration: {audio: fruitNarration},
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'ghosts',
@@ -128,7 +128,7 @@ const artworks: Array<Artwork> = [
     description: 'Dinner ran long. By approximately four centuries. No guest will admit who ordered the bottomless spectral linguine.',
     source: ghostsImage,
     narration: {audio: ghostsNarration},
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'duck',
@@ -172,7 +172,7 @@ const artworks: Array<Artwork> = [
     creator: 'Katsushika Hokuspoon',
     description: 'Three fishermen of the flake guild brace themselves as the morning milk rises. The spoon in the distance watches, patient as a mountain.',
     source: waveImage,
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'venus',
@@ -180,7 +180,7 @@ const artworks: Array<Artwork> = [
     creator: 'Sandro Botanicelli',
     description: 'Born of sea foam and blown ashore by the winds, the goddess of carnivorous love arrives hungry. The attendant brought a cloak and, wisely, a snack.',
     source: venusImage,
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'gleaners',
@@ -188,7 +188,7 @@ const artworks: Array<Artwork> = [
     creator: 'Jean-François Millepied',
     description: 'Bent beneath the evening sun, the humble gather what the drive-through left behind. Nothing is wasted. Everything is salted.',
     source: gleanersImage,
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'gnomes',
@@ -196,7 +196,7 @@ const artworks: Array<Artwork> = [
     creator: 'Rembrandt van Rake',
     description: 'The garden militia marches out at dusk to defend the begonias. Their captain has never once explained what they are guarding them from.',
     source: gnomesImage,
-    ratio: '3:2',
+    ratio: '4:3',
   },
   {
     id: 'jatte',
@@ -204,7 +204,7 @@ const artworks: Array<Artwork> = [
     creator: 'Georges Seurquack',
     description: 'Ten thousand patient dots record a perfect afternoon of promenades, parasols and crumbs. One bread roll is out for a walk. Nobody finds this unusual.',
     source: jatteImage,
-    ratio: '3:2',
+    ratio: '4:3',
   },
 ]
 // Bundled narrations read their letter timings, measured by scripts/alignNarrations.ts as a flat list of starts and ends.

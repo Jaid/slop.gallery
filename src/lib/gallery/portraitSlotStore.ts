@@ -7,7 +7,7 @@ import {create} from 'zustand'
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 import world from '#src/worlds/current.ts'
 
-import {asPortrait, slotArea, slotAreas, slotFrame, slotPlacard} from '../placement/portraitSlots.ts'
+import {asPortrait, portraitRatioIds, slotArea, slotAreas, slotFrame, slotPlacard} from '../placement/portraitSlots.ts'
 import {wallPosition} from '../placement/wallGeometry.ts'
 
 const flagsSchema = optis({
@@ -41,9 +41,6 @@ export const isEditingPortraitSlots = readPortraitSlotEditing()
 /** whether this page shows the portrait slots, read once at startup; editing shows them too */
 export const isShowingPortraitSlots = isEditingPortraitSlots || readShowPortraitSlots()
 
-/** the ratios from tallest to widest */
-const ratioCycle: ReadonlyArray<PortraitRatio> = ['9:16', '2:3', '1:1', '3:2', '16:9']
-
 type PortraitSlotState = {
   /** the slot under the crosshair while editing */
   aimed: string | null
@@ -62,7 +59,7 @@ export const usePortraitSlots = create<PortraitSlotState>(() => ({
   slots: world.portraitSlots().filter(({wallId}) => world.reach.covers(world.wall(wallId)?.room)),
 }))
 
-const nextRatio = (ratio: PortraitRatio, step: -1 | 1) => ratioCycle[(ratioCycle.indexOf(ratio) + step + ratioCycle.length) % ratioCycle.length]
+const nextRatio = (ratio: PortraitRatio, step: -1 | 1) => portraitRatioIds[(portraitRatioIds.indexOf(ratio) + step + portraitRatioIds.length) % portraitRatioIds.length]
 /** Switches the aimed slot, or the preview of a new one, to the previous or next ratio, keeping its area. */
 export function cycleSlotRatio(id: string | null, step: -1 | 1) {
   if (!id) {
