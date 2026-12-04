@@ -51,7 +51,7 @@ function leafAndBerry(surface: FrameSurface, t: Float) {
 /** A C-scroll cartouche for the top right corner, a pair of scrolls curling away from the miter with a cusp between them. */
 function cartoucheOutline() {
   const points: Array<readonly [number, number]> = []
-  const count = 15
+  const count = 45
   for (let index = 0; index < count; index++) {
     const t = index / (count - 1)
     const angle = Math.PI * (-0.05 + 1.1 * t)
@@ -65,7 +65,7 @@ function cartoucheOutline() {
 /** an oval medallion with a scroll at either end, for the middle of every member */
 function medallionOutline() {
   const points: Array<readonly [number, number]> = []
-  const count = 14
+  const count = 48
   for (let index = 0; index < count; index++) {
     const angle = Math.PI * 2 * index / count
     const lobe = 1 + 0.25 * Math.cos(angle * 2) ** 8

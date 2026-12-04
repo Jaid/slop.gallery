@@ -46,7 +46,7 @@ const cartoucheBack = -0.046
 const cartoucheDepth = 0.014
 /** An auricular cartouche for the corners: a fleshy lump with lobes curling out from it, fattest toward the outside of the corner, as points counterclockwise round its middle. */
 function cartouche() {
-  const count = 22
+  const count = 64
   return Array.from({length: count}, (_, index): readonly [number, number] => {
     const angle = index / count * Math.PI * 2
     const outward = Math.cos(angle - Math.PI / 4) * 0.5 + 0.5
