@@ -1,14 +1,11 @@
+import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
-import type {Vec3} from '../../types.ts'
-import type {LatticePoint} from '../lattice.ts'
 
-import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
+import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
 
-import {banquet, banquetTable} from '../../banquet.ts'
-import Curio from '../base/Curio.ts'
-import latticeGeometry from '../lattice.ts'
+import Dish, {DishModel} from '../base/Dish.ts'
 
 /** how many ribs run round it, from stem to blossom end */
 const ribs = 10
@@ -20,17 +17,10 @@ const creaseDepth = 0.06
 /** how deep the hollow round its stem sinks, and the one at its blossom end, and how wide either is, as the share of its full width where they have flattened out */
 const stemHollow = [0.042, 0.22] as const
 const blossomHollow = [0.024, 0.2] as const
-/** how many points round it, one of them on every crease, and how many rows from top to bottom */
-const around = ribs * 10
-const down = 44
 /** the stem: how tall it rises out of its hollow, how thick it is at its foot and its cut end, and how many ridges run up it */
 const stemHeight = 0.075
 const stemRadius = [0.016, 0.011] as const
 const stemRidges = 5
-
-/** where the pumpkin sits when a game begins: on the Banquet’s table, a little south of the room’s middle */
-export const pumpkinSpot: Vec3 = [banquet.center[0] + 0.12, banquetTable.height + 0.004, banquet.center[1] + 1.9]
-
 /** How far out it reaches at the angle round its axis, as a share of its widest, with the creases between its ribs and its lopsided growth, at the polar angle `v`. */
 function reachAt(u: number, v: number) {
   // 1 on the middle of a rib, 0 down a crease; cubed, so the creases are sharp and the ribs broad
@@ -51,13 +41,10 @@ function rind(u: number, v: number) {
 }
 
 /** A ripe field pumpkin, uncarved: ten broad ribs creased between them round a squat body, a hollow round its stump of a stem and a dimple at its blossom end. It sits on the Banquet’s table, to steer the flavor the Forge’s alchemy machine gives a Transparent Orb to a Halloween Orb. */
-export default class Pumpkin extends Curio {
+export default class Pumpkin extends Dish {
   readonly id = 'pumpkin'
   readonly mass = 4.5
-  readonly position = pumpkinSpot
   readonly reach = 0.32
-  readonly room = 'banquet'
-  override readonly rotation: Vec3 = [0, 0.4, 0]
   // a squat drum rounded off all round, as high as the tops of its ribs round the hollow, and the stem standing up out of it
   readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.08,
@@ -73,7 +60,10 @@ export default class Pumpkin extends Curio {
   }]
   readonly title = 'A pumpkin waiting for a face'
 
-  createModel() {
+  createModel(curveDetail = 1) {
+    // Even at the table budget, one meridian runs down every crease and one over every rib.
+    const around = ribs * 4 * curveDetail
+    const down = 22 * curveDetail
     const vs = Array.from({length: down}, (_, row) => 0.012 + (Math.PI - 0.024) * row / (down - 1))
     const us = Array.from({length: around}, (_, column) => Math.PI * 2 * column / around)
     const raw = vs.map(v => us.map(u => rind(u, v)))
@@ -87,8 +77,8 @@ export default class Pumpkin extends Curio {
     })
     // The stem springs from the bottom of the hollow, bending off to one side and twisting a little as it rises, with its ridges and a flared foot.
     const foot = top[1] - lowest - 0.008
-    const stemRows = 10
-    const stemAround = stemRidges * 6
+    const stemRows = 7 * curveDetail
+    const stemAround = stemRidges * 4 * curveDetail
     const stem = latticeGeometry(Array.from({length: stemRows}, (_ignoredRow, row) => {
       const t = 1 - row / (stemRows - 1)
       const thickness = stemRadius[0] + (stemRadius[1] - stemRadius[0]) * t + 0.012 * Math.exp(-t / 0.1)
@@ -100,7 +90,7 @@ export default class Pumpkin extends Curio {
         return {position: [bendX + ridged * Math.sin(u), foot + stemHeight * t, bendZ + ridged * Math.cos(u)]}
       })
     }), {start: {position: [0.022, foot + stemHeight + 0.001, 0.006]}})
-    return new PickupModel([
+    return new DishModel([
       {
         name: 'pumpkin-rind',
         geometry: body,

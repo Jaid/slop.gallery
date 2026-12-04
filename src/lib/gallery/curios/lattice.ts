@@ -10,6 +10,9 @@ export type LatticePoint = {
   values?: ReadonlyArray<number>
 }
 
+/** An evenly sampled ring without a duplicate vertex on the seam. */
+export const ring = (count: number, at: (angle: number) => LatticePoint) => Array.from({length: count}, (_, i) => at(2 * Math.PI * i / count))
+
 /**
  * A closed band of surface over `rows` of as many points each, every row closing round from its last point to its first, with smooth normals all round.
  * Seen from outside, the rows run down the band, so to say, and the points of every row round it to the right: a row at the front of an upright band runs from left to right. Its first and last row may each be closed by a fan round a point of its own, a `start` and an `end` cap.

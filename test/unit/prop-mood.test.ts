@@ -2,8 +2,9 @@ import type {MoodId} from '../../src/moods/index.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import Pumpkin from '../../src/dishes/pumpkin/Pumpkin.ts'
 import {flavorSteering} from '../../src/lib/gallery/alchemy/flavor.ts'
-import {hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
+import {hatchet, helmet, paintingSet, paletteKnife} from '../../src/lib/gallery/curios/index.ts'
 import {moods} from '../../src/moods/index.ts'
 import MoodMixer, {moodFade} from '../../src/moods/lib/MoodMixer.ts'
 import {propMood} from '../../src/moods/lib/propMood.ts'
@@ -14,7 +15,7 @@ const magicItems = [
   [hatchet, horrorOrb],
   [paintingSet, paintOrb],
   [paletteKnife, impastoOrb],
-  [pumpkin, halloweenOrb],
+  [new Pumpkin, halloweenOrb],
 ] as const
 const props = new Map<string, {mood?: MoodId}>([
   ...magicItems.flatMap(([item]) => [[item.propId, {}], [`${item.propId}-2`, {}]] as const),

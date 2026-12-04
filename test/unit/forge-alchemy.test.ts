@@ -28,7 +28,7 @@ import CisternGeometry from '../../src/lib/gallery/cistern/CisternGeometry.ts'
 import InflowGeometry from '../../src/lib/gallery/cistern/InflowGeometry.ts'
 import {cisternWindow} from '../../src/lib/gallery/cistern/window.ts'
 import {climbApproach, climbCulvert, climbRun} from '../../src/lib/gallery/climb.ts'
-import {hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
+import {hatchet, helmet, paintingSet, paletteKnife} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeRoof, forgeVestibule} from '../../src/lib/gallery/forge.ts'
 import {probeGeofences, startGeofences, useGeofences} from '../../src/lib/gallery/geofences.ts'
 import {orbSeat} from '../../src/lib/gallery/OrbHolderGeometry.ts'
@@ -37,6 +37,7 @@ import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {insideOpening, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import {halloweenOrb, horrorOrb, impastoOrb, orbRadius, paintOrb, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
+import {banquetSettings} from '../../src/rooms/banquet/settings.ts'
 import {bastionBaseboard} from '../../src/rooms/bastion/walls.ts'
 import AlchemyWorks from '../../src/rooms/forge/components/AlchemyMachine/AlchemyWorks.ts'
 import CannonFx, {charging} from '../../src/rooms/forge/components/AlchemyMachine/CannonFx.ts'
@@ -46,6 +47,8 @@ import walls, {floorHeight, insideGallery} from './fixtures/gallery.ts'
 import {addOrb, forgeAndBastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 
 await RAPIER.init()
+const service = await banquetSettings(0)
+const {dish: pumpkin, dishPosition: pumpkinPosition} = service.settings.find(({dish}) => dish.id === 'pumpkin')!
 const bench = new WorkbenchGeometry
 const sink = new SinkGeometry
 afterAll(() => {
@@ -835,7 +838,7 @@ describe('the alchemy machine’s orbs', () => {
     expect(flavorCandidates([['prop-palette-knife', inForge]], roomAt)).toEqual([impastoOrb])
     expect(flavorCandidates([['prop-painting-set', inLobby]], roomAt)).toEqual([transparentOrb])
     // Where they lie when a game begins, only the Painting Set and the palette knife are in the Forge already.
-    expect(flavorCandidates([pumpkin, hatchet, helmet, paintingSet, paletteKnife].map(curio => [curio.propId, curio.position] as const), roomAt)).toEqual([paintOrb, impastoOrb])
+    expect(flavorCandidates([[pumpkin.propId, pumpkinPosition], ...[hatchet, helmet, paintingSet, paletteKnife].map(curio => [curio.propId, curio.position] as const)], roomAt)).toEqual([paintOrb, impastoOrb])
     // Several of a kind steer it no harder than one.
     expect(flavorCandidates([['prop-pumpkin', inForge], ['prop-pumpkin-2', inForge], ['prop-hatchet', inForge]], roomAt)).toEqual([halloweenOrb, horrorOrb])
     expect([0, 0.49, 0.5, 0.99].map(random => flavoredOrb([['prop-pumpkin', inForge], ['prop-hatchet', inForge]], roomAt, random))).toEqual([halloweenOrb, halloweenOrb, horrorOrb, horrorOrb])
