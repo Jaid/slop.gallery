@@ -655,7 +655,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           effect: {
             type: 'string',
-            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, strokes, tendrils or tinsel',
+            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, lights, smears, strokes or tendrils',
           },
           position: point('world-space point in meters it bursts out of, [x, y, z], like the middle of a portal, about 1.8 m over the floor'),
           rotation: {
