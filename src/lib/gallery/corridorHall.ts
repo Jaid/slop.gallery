@@ -165,7 +165,7 @@ export function corridorHallCeiling(x: number) {
   return corridorHall.roof.crown - Math.min(Math.abs(x), corridorHall.wallPlate.face) * corridorHallRoofSlope
 }
 
-/** The lantern in the middle of every bay, hung on a rod from the underside of the ridge beam. */
+/** the lantern mounts in world coordinates, suspended from the underside of the ridge beam */
 export const corridorHallLanterns: ReadonlyArray<PendantMount> = bays.map(([north, south]) => {
   const z = (north + south) / 2
   const ridgeBottom = floorY + corridorHall.roof.crown - corridorHall.ridge.depth
@@ -178,7 +178,7 @@ export const corridorHallLanterns: ReadonlyArray<PendantMount> = bays.map(([nort
   }
 })
 
-/** The runner down the middle of the hall’s floor, in world meters, its ends as far from the hall’s as its margin. */
+/** the runner’s footprint in world coordinates */
 export const corridorHallRunner: FloorRectangle = {
   center: [centerX, (northZ + southZ) / 2],
   size: [corridorHall.runner.width, southZ - northZ - corridorHall.runner.margin * 2],

@@ -1,10 +1,11 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 
 import {DEGREES_TO_RADIANS as degree} from 'math'
 import {DoubleSide, Vector3} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
 import {studioEnvironment} from '#src/lib/materials/metal.ts'
 
@@ -12,7 +13,7 @@ import {mergeParts} from '../../../geometry.ts'
 import {rivetHeads, sheetGeometry, smoothstep, steelMask} from '../../armor/plating.ts'
 import {lodgeSpurArmor} from '../../bastionNetwork.ts'
 import {suitOfArmor} from '../../suitOfArmor.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 /** how tall it stands, from the border of its gorget to the top of its comb */
@@ -136,7 +137,7 @@ export default class Helmet extends Curio {
   readonly reach = 0.4
   readonly room = 'bastion'
   // the bell of the gorget it stands on, as wide as its border, a little forward between the points at its front and its back, and the egg of the skull over it up to the top of its comb, as a box rounded off well, whose flat sides it comes to rest on lying on its side, where a round body would roll on in circles
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.01,
     height: gorgetTop[0],
     kind: 'cylinder',
@@ -194,7 +195,7 @@ export default class Helmet extends Curio {
     })
     // Seen from below, the gorget and the shell show their insides.
     material.side = DoubleSide
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'helmet-steel',
         geometry: steel,

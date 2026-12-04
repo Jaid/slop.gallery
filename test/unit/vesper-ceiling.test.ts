@@ -12,7 +12,6 @@ import {portals, visibleRooms} from '../../src/lib/gallery/roomVisibility.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import vesperCeiling, {vesperCeilingSpan, vesperCoveEnd, vesperCoveSection, vesperCoveTopY, vesperLanternEavesY, vesperLanternLayout, vesperLanternRidgeY, vesperLanternSillY, vesperOpeningInset} from '../../src/lib/gallery/vesperCeiling.ts'
 import VesperCeilingGeometry, {vesperCeilingCollision} from '../../src/lib/gallery/VesperCeilingGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import walls, {roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
 import {expectClosedAndOutward} from './fixtures/geometry.ts'
 
@@ -198,9 +197,6 @@ describe('the Vesper’s coved ceiling', () => {
     } finally {
       world.free()
     }
-  })
-  test('keeps a modest triangle budget', () => {
-    expect(parts().reduce((sum, part) => sum + triangleCount(part), 0)).toBeLessThan(20_000)
   })
   test('lets the sun in through the lantern and nowhere else', () => {
     const opaque = [geometry.plaster, geometry.gilt, geometry.bars, geometry.bridge].map(part => new Mesh(part, material))

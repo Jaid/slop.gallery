@@ -48,7 +48,6 @@ const downDiagonal = ([x, z]: Point, along: number): Point => [x + along * Math.
 /** the flight’s bottom and top, an open elbow down the diagonal from the hall’s end and an open elbow up it from the landing’s turn */
 const flightFoot = downDiagonal([lodge.approachX, hallSouthZ], elbow)
 const flightHead = downDiagonal(landingTurn, -elbow)
-/** Of the ribs along a span, the one whose middle lies nearest `along` meters down it. */
 const ribNear = (ribs: ReadonlyArray<Rib>, along: number) => ribs.reduce((nearest, rib) => (Math.abs((rib[0] + rib[1]) / 2 - along) < Math.abs((nearest[0] + nearest[1]) / 2 - along) ? rib : nearest))
 /** The long hall south from the diagonal round the Lodge’s bay to the turn toward the Sienna, which the Corridor is laid out around; its timber-framed gallery is laid out in `corridorHall.ts`. */
 const corridor = {
@@ -75,9 +74,8 @@ const doorwayPassage = (from: number, to: number): FloorRectangle => ({
   center: [doorwayX, backZ - (from + to) / 2],
   size: [lodge.timberWidth, to - from],
 })
-/** The rib of the doorway passage nearest its middle, which the joint between the Lodge’s planks and the Corridor’s boards lies under. */
+/** the rib that hides the joint between the Lodge’s planks and the Corridor’s boards */
 const jointRib = ribNear(passageRibs(corridorPassage, 0), corridorPassage.spans[0].to / 2)
-/** Where the Corridor ends toward the Lodge: under the rib of the doorway passage between them nearest its middle. */
 export const corridorEndZ = backZ - (jointRib[0] + jointRib[1]) / 2
 /** The Lodge’s part of the doorway passage from the Corridor, laid with the Lodge’s planks to mark it. */
 export const lodgeThreshold = doorwayPassage(0, backZ - corridorEndZ)
@@ -96,7 +94,7 @@ export const lodgeThresholdSaddle = doorwayPassage(...jointRib)
  * Its steps rise 19 cm, more than the player snaps down to the ground, so the landing’s floor never snaps a player down onto the top tread. It is lined as high over its grade as both passages over their floors.
  */
 export const corridorStairs = new StairFlight('return', [flightHead[0], sienna.floorY, flightHead[1]], [flightFoot[0], lodge.floorY, flightFoot[1]], lodge.timberWidth, 26, 0, 0, 'corridor', corridor.height)
-/** The landing’s edge over the flight’s top tread, laid as a tread itself. */
+/** the landing’s edge over the flight’s top tread, laid as a tread itself */
 export const corridorStairHead = corridorStairs.headBlock()
 /** The landing’s floorboards round the flight’s head, the Sienna’s like the floor they run on from; collision still uses the landing’s full floors. */
 export const corridorLandingPaving = corridorLanding.floors.flatMap(floor => corridorStairs.outsideHead(floor))
@@ -117,7 +115,7 @@ export const corridorLandingLantern: PendantMount = {
   drop: passageLightDrop - timberRibInset,
   light: [headRibAnchor[0], headRibAnchor[1] - passageLightDrop + timberRibInset, headRibAnchor[2]],
 }
-// A 2.4 m runner leaves wide oak margins and clears both handrails’ posts.
+// Leave oak margins clear of the handrail posts.
 export const corridorRunner = new StairRunner(corridorStairs, 2.4)
 export const corridorRails = [-1, 1].map(side => corridorStairs.beam(1, 0.065, 0.065, side * (corridorStairs.width / 2 - 0.23)))
 export const corridorWalls = [...corridorPassage.walls, ...corridorLanding.walls, ...[-1, 1].map(side => corridorStairs.wall(side))].map(wall => ({

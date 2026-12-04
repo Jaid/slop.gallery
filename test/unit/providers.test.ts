@@ -45,9 +45,9 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
 afterEach(() => {
   fetchSpy?.mockRestore()
 })
-test('the real text adapter consumes streamed structured output', async () => {
-  const flavor = {
-    title: 'A remarkable misunderstanding',
+test('the real text adapter exposes the title before the complete caption', async () => {
+  const title = 'A remarkable misunderstanding'
+  const details = {
     creator: 'The test curator',
     description: 'Art survives the test.',
     year: 2026,
@@ -65,12 +65,20 @@ test('the real text adapter consumes streamed structured output', async () => {
       },
     ],
   })}\n\n`
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(`${chunk(JSON.stringify(flavor)) + chunk('', 'stop')}data: [DONE]\n\n`, {headers: {'content-type': 'text/event-stream'}}))
+  const events = [
+    chunk(`{"title":${JSON.stringify(title)},`),
+    chunk(JSON.stringify(details).slice(1), 'stop'),
+    'data: [DONE]\n\n',
+  ].join('')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(events, {headers: {'content-type': 'text/event-stream'}}))
   const partials: Array<unknown> = []
   const flavorGenerator = new FlavorGenerator({key: 'test-key'}, 'test-model')
   const result = await flavorGenerator.generate(Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`), partial => partials.push(partial))
-  expect(result).toEqual(flavor)
-  expect(partials.length).toBeGreaterThan(0)
+  expect(partials).toContainEqual({title})
+  expect(result).toEqual({
+    title,
+    ...details,
+  })
   expect(fetchSpy.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/chat/completions')
   const request = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string) as {
     messages: Array<{content: Array<{image_url: {url: string}}>}>

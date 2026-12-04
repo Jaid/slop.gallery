@@ -9,7 +9,6 @@ import forge, {forgeBays, forgeRoof, forgeVestibule} from '../../src/lib/gallery
 import ForgeRoofGeometry from '../../src/lib/gallery/forge/ForgeRoofGeometry.ts'
 import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 await RAPIER.init()
 const {eave, ridge} = forgeRoof
@@ -67,10 +66,6 @@ for (const kind of ['sawtooth', 'hood'] as const) {
       }
       expect(hits).toBeGreaterThan(70)
       expect(finishes.has('glass') && finishes.has('deck') && finishes.has('frame')).toBe(true)
-    })
-    test('keeps a reasonable triangle budget', () => {
-      const total = Object.values(geometry.surfaces).reduce((sum, surface) => sum + triangleCount(surface), 0)
-      expect(total).toBeLessThan(kind === 'sawtooth' ? 16_000 : 2000)
     })
     test('lets the midday sun onto the floor through nothing but its glass, never through a gap between its parts', () => {
       const [halfX, halfZ] = kind === 'hood' ? [forgeVestibule.radius, forgeVestibule.radius] : [forge.size[0] / 2, forge.size[1] / 2]

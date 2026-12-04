@@ -1,10 +1,11 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 
 import hsl from 'okhsl'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
 import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {studioEnvironment} from '#src/lib/materials/metal.ts'
@@ -13,7 +14,7 @@ import {samplesWithin} from '../../../geometry.ts'
 import lodge from '../../lodge.ts'
 import {lodgeHatchetHook} from '../../lodgeInterior/layout.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 /** how far the straight pieces its meshes are cut into may stand off the head’s curves and the haft’s, in meters: under a third of a pixel from as close as the camera gets to it */
@@ -167,7 +168,7 @@ export default class Hatchet extends Curio {
   // Turn the head downward while leaving the blade facing the outside of the hearth.
   override readonly rotation: Vec3 = [Math.PI, 0, 0]
   // the haft, the head’s thick cheeks round the eye and its thin blade flaring out toward the edge, the steel ten times as heavy as the ash
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     kind: 'capsule',
     length: 0.47,
     position: [0.004, 0.255, 0],
@@ -189,7 +190,7 @@ export default class Hatchet extends Curio {
   override readonly type = 'fixed'
 
   createModel() {
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'hatchet-steel',
         geometry: headGeometry(),

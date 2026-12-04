@@ -510,7 +510,7 @@ export default class GalleryDirector {
 
   /**
    * Opens the portal of a fusion of `recipe` and decides the frame its result will wear and the canvas material its image will be on right away, so the portal has them ready by the end.
-   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s diamond dust, otherwise a portrait’s, the hung one’s first.
+   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s snow crust, otherwise a portrait’s, the hung one’s first.
    */
   private startFusion(spec: FusionSpec, recipe: FusionRecipe) {
     const fusion = this.openFusion(spec)

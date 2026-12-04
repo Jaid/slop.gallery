@@ -9,7 +9,6 @@ import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
 import {lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
-import showcasedKnots from '#src/lib/gallery/showcasedKnots.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
 import Antechamber from '#src/rooms/antechamber/Antechamber.ts'
@@ -109,11 +108,6 @@ export default class SlopGallery extends World<GalleryRoom> {
 
   override contains(position: Vec3) {
     return this.navigation.contains(position)
-  }
-
-  /** The Knots the gallery showcases while their rooms are mounted. */
-  override dumpKnots() {
-    return showcasedKnots.values().toArray()
   }
 
   override floorHeight(position: Vec3) {

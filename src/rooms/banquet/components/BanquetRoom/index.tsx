@@ -16,10 +16,14 @@ import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import {banquetLedSlots, banquetLightTemperatures, banquetTable} from '#src/lib/gallery/banquet.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
+import BanquetSettings from '#src/rooms/banquet/components/BanquetSettings/index.tsx'
 import lamps from '#src/rooms/banquet/lamps.ts'
+import {banquetSettings} from '#src/rooms/banquet/settings.ts'
 import walls, {lightSwitchSpots} from '#src/rooms/banquet/walls.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+// Load only the rolled china and dishes before the room mounts and the table takes its first physics step.
+const service = await banquetSettings(environmentSeed)
 const room = slopGallery.room('banquet')
 const [width, depth] = room.size
 /** the lamps under the panes, from north to south like the panes */
@@ -60,6 +64,7 @@ export default function BanquetRoom({glass, stone, wood}: Omit<Parameters<typeof
       <BanquetFloor glass={glass} room={room} stone={stone} wood={wood} />
       <PlankTable colors={tableWood} name='banquet-table' roughness={0.4} seed={2117} table={banquetTable} />
     </group>
+    <BanquetSettings service={service} />
     <BanquetLights />
   </>
 }

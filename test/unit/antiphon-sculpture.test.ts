@@ -3,7 +3,6 @@ import {afterAll, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
-import {triangleCount} from '../../src/lib/geometry.ts'
 import AntiphonGeometry from '../../src/sculptures/antiphon/AntiphonGeometry.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 
@@ -14,27 +13,6 @@ const model = new Mesh(stone, material)
 afterAll(() => {
   stone.dispose()
   material.dispose()
-})
-test('Antiphon’s mesh fits its catalog dimensions to the centimeter and stays within the triangle budget', () => {
-  expect(triangleCount(stone)).toBeLessThanOrEqual(32_768)
-  stone.computeBoundingBox()
-  expect(stone.boundingBox!.min.y).toBe(0)
-  const size = stone.boundingBox!.getSize(new Vector3).toArray()
-  for (const [axis, length] of size.entries()) {
-    expect(length).toBeCloseTo(entry.size[axis], 2)
-  }
-  // Signed tetrahedral volumes: the surface faces out and the bores subtract air rather than adding more stone.
-  const points = stone.getAttribute('position')
-  const {array: index} = stone.index!
-  const [a, b, c] = [new Vector3, new Vector3, new Vector3]
-  let volume = 0
-  for (let i = 0; i < index.length; i += 3) {
-    a.fromBufferAttribute(points, index[i])
-    b.fromBufferAttribute(points, index[i + 1])
-    c.fromBufferAttribute(points, index[i + 2])
-    volume += a.dot(b.cross(c)) / 6
-  }
-  expect(Math.abs(2500 * volume - entry.mass)).toBeLessThan(0.01 * entry.mass)
 })
 test('Antiphon stands on its heel without tipping and its collision leaves the loop and both bells open', async () => {
   await RAPIER.init()

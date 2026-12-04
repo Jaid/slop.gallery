@@ -10,6 +10,15 @@ export default {
     fov: 70,
     ratio: 16 / 9,
   },
+  table: {
+    position: [1.5, 2.2, 7.3],
+    aim: {
+      yaw: 0.38,
+      pitch: -0.29,
+    },
+    fov: 50,
+    ratio: 16 / 9,
+  },
   floor: {
     position: [-3.39, 0.58, 11.24],
     aim: {

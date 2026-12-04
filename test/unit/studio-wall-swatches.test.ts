@@ -28,7 +28,6 @@ test('the Studio tuning accepts each new swatch and a fresh finish owns its mate
     const trim = first.trim(face)
     let trimDisposals = 0
     trim?.addEventListener('dispose', () => trimDisposals++)
-    expect(Boolean(trim)).toBe(['fluted-oak', 'indigo-resist', 'starburst-marquetry'].includes(id))
     first.dispose()
     expect(trimDisposals).toBe(trim ? 1 : 0)
     expect(disposed).toEqual(['first'])

@@ -10,7 +10,7 @@ export const christmasColors = {
   red: hsl.integer(25, 90, 45),
   /** red in its own shade, a deep wine */
   burgundy: hsl.integer(15, 80, 18),
-  /** polished gold, like the star on top of the tree and the tinsel */
+  /** polished gold, like the star on top of the tree */
   gold: hsl.integer(80, 85, 75),
   /** gold in its own shade, an old brass */
   goldDeep: hsl.integer(70, 85, 55),

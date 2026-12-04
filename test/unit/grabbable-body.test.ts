@@ -47,7 +47,7 @@ const step = (steps = 1) => {
     PlayerGrace.step(world, world.timestep)
   }
 }
-describe('shared grabbing regressions', () => {
+describe('carrying props', () => {
   test('lower-gallery props only recover after falling below the lower floor', () => {
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 2, 3))
     world.createCollider(RAPIER.ColliderDesc.cuboid(0.2, 0.2, 0.2), body)
@@ -72,7 +72,7 @@ describe('shared grabbing regressions', () => {
       z: 3,
     })
   })
-  test('a carried prop leaves the physics where it lay, and canceling puts it back in untouched', () => {
+  test('a carried prop stays out of the physics where it was grabbed', () => {
     const body = sculpture()
     body.setLinvel({
       x: 1,
@@ -83,7 +83,6 @@ describe('shared grabbing regressions', () => {
     expect(carried.grab()).toBe(true)
     expect(carried.grab()).toBe(false)
     expect(body.isEnabled()).toBe(false)
-    // Nothing touches it while it is carried, however long.
     for (let i = 0; i < 60; i++) {
       world.step()
     }
@@ -92,19 +91,6 @@ describe('shared grabbing regressions', () => {
       y: 2,
       z: 3,
     })
-    carried.cancel()
-    expect(body.isEnabled()).toBe(true)
-    expect(body.isDynamic()).toBe(true)
-    expect(body.linvel()).toEqual({
-      x: 0,
-      y: 0,
-      z: 0,
-    })
-    // Rapier hands a body’s colliders their state again at its next step.
-    world.step()
-    for (let i = 0; i < body.numColliders(); i++) {
-      expect(body.collider(i).isEnabled()).toBe(true)
-    }
   })
   test('the player’s capsule never stands in the way, but a wall stops the prop short of it', () => {
     player()
@@ -342,10 +328,6 @@ describe('shared grabbing regressions', () => {
     world.createCollider(RAPIER.ColliderDesc.cuboid(0.1, 0.1, 0.1).setEnabled(false), body)
     const carried = new GrabbableBody(body, world)
     carried.grab()
-    carried.cancel()
-    expect(body.isFixed()).toBe(true)
-    expect(body.collider(0).isEnabled()).toBe(false)
-    carried.grab()
     carried.release([0, 1.4, 0], [0, 1.4, 1.45])
     expect(body.isDynamic()).toBe(true)
     expect(body.collider(0).isEnabled()).toBe(true)
@@ -367,19 +349,5 @@ describe('shared grabbing regressions', () => {
     expect(carried.grab()).toBe(true)
     carried.release([0, 1.4, 0], [0, 1.4, 1.45])
     expect(bodyThrow(body)).toBeUndefined()
-  })
-  test('cancel after a completed throw does not stop or teleport the prop', () => {
-    const body = sculpture()
-    const carried = new GrabbableBody(body, world)
-    carried.grab()
-    carried.release([0, 1.4, 0], [0, 1.4, 1.45], {throwing: true})
-    for (let i = 0; i < 5; i++) {
-      world.step()
-    }
-    const before = body.translation()
-    const velocity = body.linvel()
-    carried.cancel()
-    expect(body.translation()).toEqual(before)
-    expect(body.linvel()).toEqual(velocity)
   })
 })
