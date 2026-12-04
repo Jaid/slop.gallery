@@ -6,7 +6,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -34,18 +34,21 @@ const inscription = {
 /** an ebony bead at the sight edge, the charred band of sigils sunk below it, an ebony round and a cove to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(-0.005, -0.048)
-  .arc(0.008, -0.048, 0.5, {steps: 8})
+  .arc(0.008, -0.048, 0.5, {steps: 16})
   .line(inscription.from, inscription.z)
   .line(inscription.to, inscription.z, {material: sigils})
   .line(0.072, -0.046, {material: wood})
   .arc(0.098, -0.032, 0.25, {steps: 10})
-  .arc(0.118, -0.07, -0.2, {steps: 6})
+  .arc(0.118, -0.07, -0.2, {steps: 8})
   .line(0.118, frameBack)
   .line(-0.005, frameBack)
-/** the crystal balls on the corners: their radius and how high their stands lift them off the band */
+/** the crystal balls on the corners: their radius, how high their stands lift them off the band, and how many pieces the balls are turned round in and up in within the frame’s own budget, the stands round in, so their glassy outline and the room mirrored on them stay round */
 const ball = {
   radius: 0.024,
   lift: 0.008,
+  segments: 32,
+  rings: 16,
+  standSegments: 24,
 }
 /** the points a sigil’s strokes join, three across and three up, from 0 to 1 within its cell */
 const lattice = [0.22, 0.5, 0.78] as const
@@ -68,15 +71,17 @@ export default class SeanceFrame extends PortraitFrame {
   override readonly tint = hsl.integer(162, 32, 16)
   override readonly title = 'Séance'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (inscription.from + inscription.to) / 2
-    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 12, {kind: 1})
-    const sphere = turned(Array.from({length: 9}, (_, index) => {
-      const angle = -Math.PI / 2 + index / 8 * Math.PI
-      return [index === 0 || index === 8 ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
-    }), 14, {kind: 2})
+    const detail = frameDetail(budget)
+    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], ball.standSegments * detail, {kind: 1})
+    const rings = ball.rings * detail
+    const sphere = turned(Array.from({length: rings + 1}, (_, index) => {
+      const angle = -Math.PI / 2 + index / rings * Math.PI
+      return [index === 0 || index === rings ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
+    }), ball.segments * detail, {kind: 2})
     const spots = corners(halfWidth, halfHeight, middle, inscription.z)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),

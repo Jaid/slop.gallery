@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
@@ -23,13 +23,13 @@ const linen = 1
 /** a gilt fillet at the sight edge, a linen liner, a beaded gilt slip, a deep cove rising to a torus of leaves and berries, and a cove falling to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.068)
-  .arc(0.004, -0.068, 0.45)
+  .arc(0.004, -0.068, 0.45, {steps: 15})
   .line(0.006, -0.07, {material: linen})
   .line(0.032, -0.065)
   .line(0.034, -0.06, {material: gilt})
-  .arc(0.042, -0.06, 0.5)
+  .arc(0.042, -0.06, 0.5, {steps: 16})
   .arc(0.1, -0.016, -0.22, {steps: 10})
-  .arc(0.124, -0.016, 0.5, {steps: 10})
+  .arc(0.124, -0.016, 0.5, {steps: 16})
   .arc(0.148, -0.078, -0.2, {steps: 8})
   .line(0.148, frameBack)
   .line(-0.005, frameBack)
@@ -48,10 +48,16 @@ function leafAndBerry(surface: FrameSurface, t: Float) {
   const berry = (dx: number, dy: number) => clamp(float(1).sub(vec2(phase.sub(0.88 + dx).mul(9), t.sub(0.5 + dy).mul(9)).length()), 0, 1).sqrt()
   return max(leaf.add(midrib), max(berry(0, 0.16), max(berry(0.05, -0.08), berry(-0.04, -0.14))))
 }
-/** A C-scroll cartouche for the top right corner, a pair of scrolls curling away from the miter with a cusp between them. */
-function cartoucheOutline() {
+/** how many points the outlines of the cartouches and the medallions run through within the frame’s own budget, and how many pieces their bevels round over in */
+const outline = {
+  cartouche: 40,
+  medallion: 36,
+  bevel: 4,
+} as const
+/** A C-scroll cartouche for the top right corner, a pair of scrolls curling away from the miter with a cusp between them, `detail` times as finely outlined as within the frame’s own budget. */
+function cartoucheOutline(detail: number) {
   const points: Array<readonly [number, number]> = []
-  const count = 15
+  const count = outline.cartouche * detail
   for (let index = 0; index < count; index++) {
     const t = index / (count - 1)
     const angle = Math.PI * (-0.05 + 1.1 * t)
@@ -62,10 +68,10 @@ function cartoucheOutline() {
   // Turned to fan over the diagonal toward the outside.
   return points.map(([x, y]) => [x * Math.SQRT1_2 - y * Math.SQRT1_2 + 0.004, x * Math.SQRT1_2 + y * Math.SQRT1_2 + 0.004] as const).toReversed()
 }
-/** an oval medallion with a scroll at either end, for the middle of every member */
-function medallionOutline() {
+/** an oval medallion with a scroll at either end, for the middle of every member, `detail` times as finely outlined as within the frame’s own budget */
+function medallionOutline(detail: number) {
   const points: Array<readonly [number, number]> = []
-  const count = 14
+  const count = outline.medallion * detail
   for (let index = 0; index < count; index++) {
     const angle = Math.PI * 2 * index / count
     const lobe = 1 + 0.25 * Math.cos(angle * 2) ** 8
@@ -82,17 +88,20 @@ export default class BarbizonFrame extends PortraitFrame {
   override readonly tint = hsl.integer(76, 64, 64)
   override readonly title = 'Barbizon cartouche'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [gilt, place(relief(cartoucheOutline(), 0.012, {
+      [gilt, place(relief(cartoucheOutline(detail), 0.012, {
         bevel: 0.004,
+        bevelSegments: outline.bevel * detail,
         kind: 1,
       }), corners(halfWidth, halfHeight, 0.085, -0.03))],
-      [gilt, place(relief(medallionOutline(), 0.01, {
+      [gilt, place(relief(medallionOutline(detail), 0.01, {
         bevel: 0.004,
+        bevelSegments: outline.bevel * detail,
         kind: 2,
       }), middles(halfWidth, halfHeight, 0.106, -0.02))],
     ])

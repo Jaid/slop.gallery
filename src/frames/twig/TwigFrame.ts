@@ -4,7 +4,7 @@ import {CylinderGeometry, MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, ornament, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
@@ -12,25 +12,57 @@ import {frameSurface} from '../lib/materials/frameAttributes.ts'
 const imageDepth = -0.066
 const birch = 0
 const bark = 1
+/** where the panel’s face lies, which the branches are nailed onto */
+const panel = -0.068
 /** a flat panel of birch bark the branches are nailed onto, its edge rounded */
 const profile = FrameProfile.from([-0.005, imageDepth], birch)
-  .line(-0.005, -0.068)
-  .line(0.07, -0.068)
-  .arc(0.076, -0.076, 0.4, {steps: 3})
+  .line(-0.005, panel)
+  .line(0.07, panel)
+  .arc(0.076, -0.076, 0.4, {steps: 14})
   .line(0.076, frameBack)
   .line(-0.005, frameBack)
-/** how far the branches run on past the corners where they cross */
-const overhang = 0.075
-/** A branch along x of `length`, thicker at one end, bowing gently and wandering a little, its bark mapped round and along it. */
-function branch(length: number, radius: number, seed: number) {
-  const cylinder = new CylinderGeometry(radius * 0.82, radius, length, 9, 6)
+/**
+ * The branches: how far they run on past the corners where they cross and in past the opening’s edge, their radius at their thick ends, how much thinner the stiles are and how far in front of the panel their axes lie, the rails’ lying on it and the stiles’ crossing over them, how far out their bark swells over the radius at most, its wander toward the viewer included, and how many pieces they are made of round them and per meter along them within the frame’s own budget, along them at least and at most.
+ */
+const branches = {
+  overhang: 0.075,
+  inner: 0.032,
+  radius: 0.015,
+  stileScale: 0.92,
+  railLift: 1,
+  stileLift: 2.6,
+  swell: 1.63,
+  sides: 14,
+  perMeter: 20,
+  pieces: [16, 48],
+} as const
+/** a repeatable value from −1 to 1 for the branch and the knot, which a seed picks */
+const scatter = (seed: number, salt: number) => Math.sin(seed * 12.9898 + salt * 78.233)
+/**
+ * A branch along x of `length`, thicker at one end, bowing gently and wandering a little, its bark furrowed and swelling over a few knots, its sawn ends left flat, `detail` times as finely made round it and along it as within the frame’s own budget; its bark is mapped round and along it.
+ */
+function branch(length: number, radius: number, seed: number, detail: number) {
+  const [fewest, most] = branches.pieces
+  const pieces = Math.min(most, Math.max(fewest, Math.ceil(length * branches.perMeter))) * detail
+  const cylinder = new CylinderGeometry(radius * 0.82, radius, length, branches.sides * detail, pieces)
   cylinder.rotateZ(Math.PI / 2)
+  // Three knots at places of their own along it, each swelling out to one side.
+  const knots = [0, 1, 2].map(index => ({
+    at: (index - 1) * 0.3 + scatter(seed, index) * 0.12,
+    toward: scatter(seed, index + 3) * Math.PI,
+  }))
   const position = cylinder.getAttribute('position')
   for (let index = 0; index < position.count; index++) {
     const x = position.getX(index) / length
+    const [y, z] = [position.getY(index), position.getZ(index)]
+    const angle = Math.atan2(z, y)
+    // Furrows wind slowly along the bark, and every knot swells it out over a few centimeters.
+    const furrows = 0.06 * Math.sin(angle * 5 + x * length * 9 + seed) * Math.sin(x * length * 31 + seed * 2.3)
+    const swelling = knots.reduce((sum, knot) => sum + 0.32 * Math.exp(-(((x - knot.at) * length / 0.018) ** 2)) * Math.max(0, Math.cos(angle - knot.toward)) ** 2, 0)
+    const out = 1 + furrows + swelling
     // A gentle bow plus a wander, so no two branches are straight alike.
-    position.setY(index, position.getY(index) + Math.sin(Math.PI * (x + 0.5)) * radius * 0.5 + Math.sin(x * 9 + seed) * radius * 0.18)
-    position.setZ(index, position.getZ(index) + Math.sin(x * 6.3 + seed * 1.7) * radius * 0.25)
+    position.setY(index, y * out + Math.sin(Math.PI * (x + 0.5)) * radius * 0.5 + Math.sin(x * 9 + seed) * radius * 0.18)
+    position.setZ(index, z * out + Math.sin(x * 6.3 + seed * 1.7) * radius * 0.25)
   }
   cylinder.computeVertexNormals()
   // Round the branch as a share of a turn, along it in meters.
@@ -47,34 +79,34 @@ function branch(length: number, radius: number, seed: number) {
 /** The Lodge’s: an Adirondack frame of rough branches crossing at the corners, nailed over a panel of birch bark. */
 export default class TwigFrame extends PortraitFrame {
   override readonly description = 'An Adirondack camp frame for the Lodge: rough branches still in their furrowed, lichen-spotted bark, crossing at the corners and running on past them, nailed over a panel of paper birch bark banded with dark lenticels and peeling here and there.'
-  override readonly front = -0.068 + 0.04
+  override readonly front = panel + branches.radius * branches.stileLift + branches.radius * branches.stileScale * branches.swell
   override readonly imageDepth = imageDepth
   override readonly impactSound = 'hardwood'
   override readonly reach = 0.12
   override readonly tint = hsl.integer(68, 23, 40)
   override readonly title = 'Adirondack twig'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const inner = 0.032
-    const radius = 0.015
+    const detail = frameDetail(budget)
+    const {inner, overhang, radius, stileScale, railLift, stileLift} = branches
     // The rails lie on the panel; the stiles cross over them in front.
-    const rail = (seed: number) => branch(width + (inner + overhang) * 2, radius, seed)
-    const stile = (seed: number) => branch(height + (inner + overhang) * 2, radius * 0.92, seed)
+    const rail = (seed: number) => branch(width + (inner + overhang) * 2, radius, seed, detail)
+    const stile = (seed: number) => branch(height + (inner + overhang) * 2, radius * stileScale, seed, detail)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [bark, place(rail(1), [{position: [0, halfHeight + inner, -0.068 + radius]}])],
+      [bark, place(rail(1), [{position: [0, halfHeight + inner, panel + radius * railLift]}])],
       [bark, place(rail(2.6), [{
-        position: [0, -halfHeight - inner, -0.068 + radius],
+        position: [0, -halfHeight - inner, panel + radius * railLift],
         angle: Math.PI,
       }])],
       [bark, place(stile(4.1), [{
-        position: [halfWidth + inner, 0, -0.068 + radius * 2.6],
+        position: [halfWidth + inner, 0, panel + radius * stileLift],
         angle: -Math.PI / 2,
       }])],
       [bark, place(stile(5.7), [{
-        position: [-halfWidth - inner, 0, -0.068 + radius * 2.6],
+        position: [-halfWidth - inner, 0, panel + radius * stileLift],
         angle: Math.PI / 2,
       }])],
     ])

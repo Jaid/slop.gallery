@@ -2,7 +2,7 @@ import hsl from 'okhsl'
 import {bool, color, float, normalView, positionViewDirection} from 'three/tsl'
 import {MeshPhysicalNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, ornament, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import FrameMetalMaterial, {blackAnodized, brass} from '../lib/materials/FrameMetalMaterial.ts'
@@ -23,11 +23,12 @@ const profile = FrameProfile.from([-0.005, imageDepth - 0.002], lining)
   .line(0.012, front - 0.006)
   .line(0.012, front, {material: casing})
   .line(0.04, front)
-  .arc(0.044, front - 0.004, 0.35, {steps: 3})
+  .arc(0.044, front - 0.004, 0.35, {steps: 13})
   .line(0.044, frameBack)
   .line(-0.005, frameBack)
-const screw = () => dome(0.0045, 0.0018, {
-  rings: 2,
+const screw = (detail: number) => dome(0.0045, 0.0018, {
+  segments: 16 * detail,
+  rings: 3 * detail,
   kind: 2,
 })
 
@@ -41,9 +42,10 @@ export default class VitrineFrame extends PortraitFrame {
   override readonly tint = hsl.integer(248, 5, 15)
   override readonly title = 'Sealed vitrine'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const pane = ornament(new PlaneGeometry(width + 0.026, height + 0.026), {
       kind: 1,
       cavity: 0,
@@ -53,7 +55,7 @@ export default class VitrineFrame extends PortraitFrame {
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [glass, pane],
-      [fittings, place(screw(), corners(halfWidth, halfHeight, 0.026, front))],
+      [fittings, place(screw(detail), corners(halfWidth, halfHeight, 0.026, front))],
       [fittings, place(plate, [{position: [halfWidth - 0.06, -halfHeight - 0.026, front]}])],
     ])
   }

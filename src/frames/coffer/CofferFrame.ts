@@ -1,7 +1,7 @@
 import hsl from 'okhsl'
 import {atan, float, select, smoothstep, vec2} from 'three/tsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {legible} from '../lib/materials/carving.ts'
@@ -18,24 +18,24 @@ const frieze = -0.046
 /** a walnut ovolo at the sight edge, a flat walnut frieze with two gilt fillets let into it like the ceiling’s coffers, and a walnut ogee to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(-0.005, -0.046)
-  .arc(0.01, -0.04, 0.3, {steps: 6})
+  .arc(0.01, -0.04, 0.3, {steps: 12})
   .line(0.012, frieze)
   .line(0.02, frieze)
   .arc(0.025, frieze, 0.5, {
-    steps: 5,
+    steps: 16,
     material: gilt,
   })
   .line(0.07, frieze, {material: wood})
   .arc(0.075, frieze, 0.5, {
-    steps: 5,
+    steps: 16,
     material: gilt,
   })
   .line(0.084, frieze, {material: wood})
   .ogee(0.104, -0.028, {
     reverse: true,
-    steps: 10,
+    steps: 16,
   })
-  .arc(0.116, -0.068, -0.25, {steps: 6})
+  .arc(0.116, -0.068, -0.25, {steps: 10})
   .line(0.116, frameBack)
   .line(-0.005, frameBack)
 
@@ -49,10 +49,11 @@ export default class CofferFrame extends PortraitFrame {
   override readonly tint = hsl.integer(56, 48, 18)
   override readonly title = 'Walnut coffer'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 16, {kind: 1})
+    const detail = frameDetail(budget)
+    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 48 * detail, {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [metal, place(boss, corners(halfWidth, halfHeight, 0.0475, frieze))],

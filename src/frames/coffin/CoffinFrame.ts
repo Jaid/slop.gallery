@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -40,7 +40,7 @@ const profile = FrameProfile.from([satin.from, imageDepth], lid)
   .line(satin.to + 0.001, -0.05)
   .line(boards.from, boards.z)
   .line(boards.to, boards.z)
-  .arc(0.112, -0.046, 0.3, {steps: 5})
+  .arc(0.112, -0.046, 0.3, {steps: 12})
   .line(0.112, frameBack)
   .line(satin.from, frameBack)
 /** the brass corner brackets on the boards, their outer corner at `reach` on both members, and how thick they are */
@@ -150,9 +150,10 @@ export default class CoffinFrame extends PortraitFrame {
   override readonly tint = hsl.integer(61, 42, 36)
   override readonly title = 'Buried alive'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const brackets = corners(halfWidth, halfHeight, bracket.reach, boards.z)
     const bosses = corners(halfWidth, halfHeight, bracket.reach - 0.015, boards.z + bracket.depth)
     const screws = along(halfWidth, halfHeight, (boards.from + boards.to) / 2, boards.z, {
@@ -164,11 +165,13 @@ export default class CoffinFrame extends PortraitFrame {
       ...sweepProfile(profile, halfWidth, halfHeight),
       [brass, place(relief(bracketOutline(), bracket.depth, {bevel: bracket.bevel}), brackets)],
       [brass, place(dome(boss.radius, boss.height, {
-        segments: 10,
+        segments: 24 * detail,
+        rings: 4 * detail,
         kind: 2,
       }), bosses)],
       [brass, place(dome(screw.radius, screw.height, {
-        rings: 2,
+        segments: 12 * detail,
+        rings: 2 * detail,
         kind: 1,
       }), screws)],
     ])

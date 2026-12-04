@@ -6,7 +6,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -14,7 +14,7 @@ import {legible} from '../lib/materials/carving.ts'
 import {backSurface, hangingWire, scribble} from '../lib/materials/frameBacks.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
 import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
-import {block, turned} from '../lib/ornaments.ts'
+import {relief, turned} from '../lib/ornaments.ts'
 
 const imageDepth = -0.052
 /** the material of the back */
@@ -31,12 +31,12 @@ const flutes = {
 const profile = (() => {
   const section = FrameProfile.from([-0.005, imageDepth])
     .line(-0.005, -0.042)
-    .arc(0.005, -0.042, 0.5, {steps: 6})
+    .arc(0.005, -0.042, 0.5, {steps: 16})
     .line(0.007, face)
     .line(flutes.from, face)
   let r = flutes.from
   for (let index = 0; index < flutes.count; index++) {
-    section.arc(r + flutes.width, face, -0.42, {steps: 5})
+    section.arc(r + flutes.width, face, -0.42, {steps: 15})
     r += flutes.width
     if (!(index < flutes.count - 1)) {
       continue
@@ -47,17 +47,22 @@ const profile = (() => {
   return section
     .line(r + 0.005, face)
     .line(r + 0.007, -0.034)
-    .arc(r + 0.013, -0.04, 0.5, {steps: 6})
+    .arc(r + 0.013, -0.04, 0.5, {steps: 16})
     .line(r + 0.013, frameBack)
     .line(-0.005, frameBack, {material: back})
 })()
-/** the square corner blocks over the miters, standing proud of the casing, and the turned bull’s-eye rosette on each */
+/** the square corner blocks over the miters, standing proud of the casing, their arrises eased by a plane, and the turned bull’s-eye rosette on each */
 const cornerBlock = {
   size: 0.1,
   back: -0.05,
   front: -0.03,
+  ease: 0.0015,
 }
-const rosetteHeight = 0.0095
+/** the bull’s-eye’s outline from its rim to its button, and how many pieces it is turned round in within the frame’s own budget, where its rings stay round to a tenth of a millimeter */
+const rosette = {
+  outline: [[0.036, 0], [0.036, 0.0025], [0.031, 0.004], [0.027, 0.0025], [0.023, 0.0025], [0.02, 0.0055], [0.015, 0.0065], [0.011, 0.004], [0.007, 0.0065], [0.003, 0.009], [0, 0.0095]],
+  segments: 48,
+} as const
 /** a varnished chestnut, honey brown and open in the grain */
 const chestnut: Timber = {
   light: hsl.integer(65, 61, 56),
@@ -70,22 +75,27 @@ const chestnut: Timber = {
 /** The Corridor’s: a fluted Victorian door casing in varnished chestnut, the miters hidden under square corner blocks, each turned with a bull’s-eye rosette. */
 export default class CasingFrame extends PortraitFrame {
   override readonly description = 'For a passage of doorways: a Victorian door casing in varnished chestnut, its face run with five flutes between fillets, the miters hidden under square corner blocks, each turned on the lathe into a bull’s-eye rosette of rings stepping in to a domed button, as the carpenters of the long way round trimmed every door. Its back is primed in red oxide, as carpenters back-prime trim against the damp of a wall, the chestnut showing through the thin strokes.'
-  override readonly front = cornerBlock.front + rosetteHeight
+  override readonly front = cornerBlock.front + rosette.outline.at(-1)![1]
   override readonly imageDepth = imageDepth
   override readonly impactSound = 'hardwood'
   override readonly reach = Math.max(profile.reach, cornerBlock.size / 2 + (profile.reach - 0.005) / 2)
   override readonly tint = hsl.integer(60, 59, 43)
   override readonly title = 'Bull’s-eye casing'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (profile.reach - 0.005) / 2
-    const rosette = turned([[0.036, 0], [0.036, 0.0025], [0.031, 0.004], [0.027, 0.0025], [0.023, 0.0025], [0.02, 0.0055], [0.015, 0.0065], [0.011, 0.004], [0.007, 0.0065], [0.003, 0.009], [0, rosetteHeight]], 16, {kind: 2})
+    const {size, ease} = cornerBlock
+    const side = size / 2 - ease
+    const square = [[side, side], [-side, side], [-side, -side], [side, -side]] as const
     return assembleFrame([
       ...withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight),
-      [0, place(block(cornerBlock.size, cornerBlock.size, cornerBlock.front - cornerBlock.back, {kind: 1}), corners(halfWidth, halfHeight, middle, cornerBlock.back))],
-      [0, place(rosette, corners(halfWidth, halfHeight, middle, cornerBlock.front))],
+      [0, place(relief(square, cornerBlock.front - cornerBlock.back - ease, {
+        bevel: ease,
+        kind: 1,
+      }), corners(halfWidth, halfHeight, middle, cornerBlock.back))],
+      [0, place(turned(rosette.outline, rosette.segments * frameDetail(budget), {kind: 2}), corners(halfWidth, halfHeight, middle, cornerBlock.front))],
     ])
   }
 

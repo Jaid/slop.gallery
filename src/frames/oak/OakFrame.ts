@@ -1,6 +1,6 @@
 import hsl from 'okhsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import FrameMetalMaterial, {blackIron} from '../lib/materials/FrameMetalMaterial.ts'
@@ -19,19 +19,20 @@ const face = {
 /** a plain square edge at the sight, then broad, thick boards with their arrises worn round, square at the outside */
 const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(-0.005, -0.044)
-  .arc(face.from, face.z, 0.15, {steps: 3})
+  .arc(face.from, face.z, 0.15, {steps: 6})
   .line(face.to, face.z)
-  .arc(0.106, -0.046, 0.18, {steps: 3})
+  .arc(0.106, -0.046, 0.18, {steps: 8})
   .line(0.106, frameBack)
   .line(-0.005, frameBack)
-/** a forged iron bracket over the top right corner: two arms along the members, each ending in a curl split from the iron */
-function bracketOutline() {
+/** a forged iron bracket over the top right corner: two arms along the members, each ending in a curl split from the iron, its spades `detail` times as finely rounded as within the frame’s own budget */
+function bracketOutline(detail: number) {
   const arm = 0.12
   const half = 0.016
   const spade = 0.024
   /** a half disc of the spade round the arm’s end, from angle `from` to `to` */
-  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: 7}, (_, index) => {
-    const angle = from + (to - from) * index / 6
+  const pieces = 16 * detail
+  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: pieces + 1}, (_, index) => {
+    const angle = from + (to - from) * index / pieces
     return [x + Math.cos(angle) * spade, y + Math.sin(angle) * spade] as const
   })
   return [
@@ -60,9 +61,10 @@ export default class OakFrame extends PortraitFrame {
   override readonly tint = hsl.integer(73, 26, 40)
   override readonly title = 'Iron-bound oak'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const middle = (face.from + face.to) / 2
     const bracketNails = corners(halfWidth, halfHeight, middle, face.z + 0.003).flatMap(({position: [x, y, z], angle = 0}) => [[0, 0], [-0.1, 0], [0, -0.1]].map(([dx, dy]) => ({
       position: [x + dx * Math.cos(angle) - dy * Math.sin(angle), y + dx * Math.sin(angle) + dy * Math.cos(angle), z] as const,
@@ -70,7 +72,7 @@ export default class OakFrame extends PortraitFrame {
     })))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [iron, place(relief(bracketOutline(), 0.003, {
+      [iron, place(relief(bracketOutline(detail), 0.003, {
         bevel: 0.001,
         kind: 1,
       }), corners(halfWidth, halfHeight, middle, face.z))],
