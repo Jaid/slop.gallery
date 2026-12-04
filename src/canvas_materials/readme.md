@@ -22,6 +22,7 @@ A canvas material (`base/CanvasMaterial.ts`) is the surface a work’s image is 
 | `diamond-dust` | Crushed glass on silkscreen |
 | `repousse` | Repoussé copper. The light parts are beaten up from the sheet; blue-green patina lies in the hammer marks and chased outlines. |
 | `marquetry` | Herringbone veneer dyed with the picture and finished with rubbed oil. |
+| `rime` | Window rime: branching ice feathers grow from the edges, while granular ice glitters over snow in the picture. |
 | `verdigris` | Mottled turquoise salts collect in etched copper, leaving burnished highlights. |
 | `linseed` | Clear linseed oil pools toward the bottom of the Impasto Orb’s print, with trapped bubbles and a wrinkled skin. |
 | `ectoplasm` | Wisps drift over a silvered daguerreotype. Seen at a slant, it turns into a mint-green negative. One of the Spook Orb’s two finishes. |
@@ -29,7 +30,7 @@ A canvas material (`base/CanvasMaterial.ts`) is the surface a work’s image is 
 
 Try `?room=studio&seed=0&canvas_material=repousse` and walk around the work to see the light on the copper relief.
 
-A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `diamond-dust` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
+A work without a canvas material shows its image flat and unlit. `?canvas_material=<id>` sets the material for native portraits. Independently, `?new_canvas_material=<id>` sets the material for imports and successful fusion outputs, even when the fusion returns the same image. For example, `?canvas_material=linen&new_canvas_material=impasto` hangs the native works on linen and puts new work on impasto. A missing or unknown id is ignored. Without the override, a fusion result is on the canvas material an item contributed, like the Frost Orb’s `rime` (`Orb.canvasMaterial`), otherwise on that of the first of its portraits that has one, the hung portrait before the thrown one, and otherwise flat.
 
 Without `?new_canvas_material`, imports are flat unless `add_portrait` specifies a `canvas_material`. A portrait passes its material on to a fusion’s result whether it is native or imported, like a native work hung on linen by `?canvas_material`. The Sandbox turntable follows the same distinction for catalog artworks and external image URLs.
 

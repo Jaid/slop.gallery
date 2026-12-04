@@ -14,6 +14,11 @@ describe('Frost Orb', () => {
     const rolled = ingredients.flatMap(({contributions}) => contributions.filter(part => part.kind === 'frame').map(part => part.frame))
     expect(new Set(rolled)).toEqual(new Set(frostOrb.frame))
     expect(frostOrb.partyEffect(3)).toBe('blizzard')
+    expect(frostOrb.canvasMaterial).toBe('rime')
+    expect(ingredients[0].contributions).toContainEqual({
+      kind: 'canvasMaterial',
+      canvasMaterial: 'rime',
+    })
     expect(moods[frostOrb.mood].screen).toBeInstanceOf(Hoarfrost)
   })
 })

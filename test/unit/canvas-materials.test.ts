@@ -180,7 +180,7 @@ describe('canvas materials', () => {
     }
   })
   test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
-    for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
+    for (const id of ['linseed', 'ectoplasm', 'spirit-plate', 'rime'] as const) {
       const kind = canvasMaterials[id]
       const full = kind.createMaterial(artwork(), size)
       const cropped = kind.createMaterial(artwork(), {

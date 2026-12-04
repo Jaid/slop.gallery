@@ -18,6 +18,7 @@ import NacreCanvasMaterial from './nacre/NacreCanvasMaterial.ts'
 import PrismSweepCanvasMaterial from './prism-sweep/PrismSweepCanvasMaterial.ts'
 import RagCanvasMaterial from './rag/RagCanvasMaterial.ts'
 import RepousseCanvasMaterial from './repousse/RepousseCanvasMaterial.ts'
+import RimeCanvasMaterial from './rime/RimeCanvasMaterial.ts'
 import SilverplateCanvasMaterial from './silverplate/SilverplateCanvasMaterial.ts'
 import SpiritPlateCanvasMaterial from './spirit-plate/SpiritPlateCanvasMaterial.ts'
 import TrichromeCanvasMaterial from './trichrome/TrichromeCanvasMaterial.ts'
@@ -44,6 +45,7 @@ export const canvasMaterials = {
   'diamond-dust': new DiamondDustCanvasMaterial,
   repousse: new RepousseCanvasMaterial,
   marquetry: new MarquetryCanvasMaterial,
+  rime: new RimeCanvasMaterial,
   verdigris: new VerdigrisCanvasMaterial,
   linseed: new LinseedCanvasMaterial,
   ectoplasm: new EctoplasmCanvasMaterial,

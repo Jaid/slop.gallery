@@ -225,7 +225,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     orb: 'frost',
     // The Frost Orb’s result wears one of two frames, whichever this game rolled.
     frame: pickFrame(environmentSeed, frostOrb.frame),
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'rime',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',

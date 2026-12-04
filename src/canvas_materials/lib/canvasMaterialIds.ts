@@ -18,6 +18,7 @@ export const canvasMaterialLabels = {
   'diamond-dust': 'crushed glass on silkscreen',
   repousse: 'repoussé copper',
   marquetry: 'oiled herringbone veneer',
+  rime: 'window frost and granular ice',
   verdigris: 'etched verdigris copper',
   linseed: 'linseed oil pour',
   ectoplasm: 'ectoplasmic daguerreotype',
