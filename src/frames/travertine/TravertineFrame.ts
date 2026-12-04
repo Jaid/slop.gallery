@@ -12,7 +12,7 @@ const bronze = 1
 /** a slim bronze slip round the work, then the travertine architrave of a doorway: two fasciae stepping forward under a cyma reversa and a fillet */
 const profile = FrameProfile.from([-0.005, imageDepth], bronze)
   .line(-0.005, -0.05)
-  .arc(0.004, -0.05, 0.5, {steps: 6})
+  .arc(0.004, -0.05, 0.5, {steps: 16})
   .line(0.006, -0.056, {material: stone})
   .line(0.007, -0.04)
   .line(0.045, -0.039)
@@ -20,7 +20,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], bronze)
   .line(0.085, -0.029)
   .ogee(0.112, -0.012, {
     reverse: true,
-    steps: 12,
+    steps: 16,
   })
   .line(0.124, -0.012)
   .line(0.128, -0.02)

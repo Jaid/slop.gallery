@@ -9,13 +9,13 @@ const imageDepth = -0.045
 /** a sight bead round the work, a short flat, an ogee rising to a torus, and a cove falling to the outer edge */
 const profile = FrameProfile.from([-0.005, imageDepth])
   .line(-0.005, -0.038)
-  .arc(0.007, -0.038, 0.5, {steps: 8})
+  .arc(0.007, -0.038, 0.5, {steps: 16})
   .line(0.02, -0.036)
-  .ogee(0.05, -0.012, {steps: 12})
+  .ogee(0.05, -0.012, {steps: 16})
   .smooth()
-  .arc(0.066, -0.012, 0.5, {steps: 10})
+  .arc(0.066, -0.012, 0.5, {steps: 16})
   .line(0.07, -0.015)
-  .arc(0.085, -0.048, -0.22, {steps: 8})
+  .arc(0.085, -0.048, -0.22, {steps: 9})
   .line(0.085, frameBack)
   .line(-0.005, frameBack)
 

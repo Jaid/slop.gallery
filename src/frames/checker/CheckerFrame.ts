@@ -21,13 +21,13 @@ const rows = 3
 /** a brass sight edge, a flat face of marble squares, a brass bead and a polished black marble edge */
 const profile = FrameProfile.from([-0.005, imageDepth], metal)
   .line(-0.005, -0.041)
-  .arc(0.006, -0.041, 0.35)
+  .arc(0.006, -0.041, 0.35, {steps: 13})
   .line(face.from, face.z, {material: stone})
   .line(face.to, face.z)
   .line(0.085, -0.04, {material: metal})
-  .arc(0.094, -0.04, 0.5)
+  .arc(0.094, -0.04, 0.5, {steps: 16})
   .line(0.096, -0.046, {material: stone})
-  .arc(0.104, -0.062, 0.3, {steps: 6})
+  .arc(0.104, -0.062, 0.3, {steps: 12})
   .line(0.104, frameBack)
   .line(-0.005, frameBack)
 

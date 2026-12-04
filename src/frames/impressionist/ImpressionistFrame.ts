@@ -16,12 +16,12 @@ const paint = 1
 /** a slim gilt fillet at the sight edge, then a broad white face sloping back from the work, three reeds near its outer edge and a plain round down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.038)
-  .arc(0.005, -0.038, 0.45)
+  .arc(0.005, -0.038, 0.45, {steps: 15})
   .line(0.007, -0.04, {material: paint})
   .line(0.074, -0.05)
   .line(0.076, -0.047)
   .line(0.098, -0.047)
-  .arc(0.112, -0.062, 0.4, {steps: 8})
+  .arc(0.112, -0.062, 0.4, {steps: 14})
   .line(0.112, frameBack)
   .line(-0.005, frameBack)
 

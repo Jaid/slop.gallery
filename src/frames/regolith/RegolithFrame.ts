@@ -20,7 +20,7 @@ const metal = 1
 /** a slim gold fillet at the sight edge, like the crater’s rim, then a lumpy, rounded face of lunar stone falling away to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], metal)
   .line(-0.005, -0.053)
-  .arc(0.006, -0.053, 0.45)
+  .arc(0.006, -0.053, 0.45, {steps: 15})
   .line(0.008, -0.056, {material: stone})
   .arc(0.06, -0.026, -0.08, {steps: 8})
   .arc(0.12, -0.075, 0.3, {steps: 14})

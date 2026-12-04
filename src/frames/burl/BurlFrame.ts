@@ -14,13 +14,13 @@ const wood = 2
 /** a gilt bead at the sight edge, a broad flat of figured burl veneer, a carved walnut torus and a walnut cove down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.047)
-  .arc(0.007, -0.047, 0.5)
+  .arc(0.007, -0.047, 0.5, {steps: 16})
   .line(0.009, -0.05)
   .line(0.012, -0.047, {material: burl})
   .line(0.08, -0.042)
   .line(0.082, -0.038, {material: wood})
-  .arc(0.1, -0.038, 0.5, {steps: 10})
-  .arc(0.12, -0.07, -0.25, {steps: 8})
+  .arc(0.1, -0.038, 0.5, {steps: 16})
+  .arc(0.12, -0.07, -0.25, {steps: 10})
   .line(0.12, frameBack)
   .line(-0.005, frameBack)
 

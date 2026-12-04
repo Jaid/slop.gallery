@@ -21,7 +21,7 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .line(0.012, -0.036)
   .line(0.06, -0.03)
   .line(0.098, -0.04)
-  .arc(0.112, -0.06, 0.35, {steps: 8})
+  .arc(0.112, -0.06, 0.35, {steps: 13})
   .line(0.114, frameBack)
   .line(-0.005, frameBack)
 /** how the etched iron of each direction of plates takes the light: the share of its reflectance and its roughness */

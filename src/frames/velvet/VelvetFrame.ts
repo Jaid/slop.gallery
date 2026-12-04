@@ -13,11 +13,11 @@ const velvet = 1
 /** a gilt fillet at the sight edge, a sloping liner of velvet, a gilt bead, a bold gadrooned bolection and a cove down to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.062)
-  .arc(0.004, -0.062, 0.45)
+  .arc(0.004, -0.062, 0.45, {steps: 15})
   .line(0.006, -0.066, {material: velvet})
   .arc(0.04, -0.046, -0.08, {steps: 6})
   .line(0.042, -0.044, {material: gilt})
-  .arc(0.052, -0.044, 0.5)
+  .arc(0.052, -0.044, 0.5, {steps: 16})
   .line(0.054, -0.042)
   .arc(0.112, -0.03, 0.22, {steps: 18})
   .arc(0.14, -0.072, -0.2, {steps: 8})

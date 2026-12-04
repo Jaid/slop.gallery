@@ -16,7 +16,7 @@ function reededProfile() {
     .line(0.008, -0.043)
   let r = 0.008
   for (let index = 0; index < reeds; index++) {
-    profile.arc(r + reed, -0.043, 0.5, {steps: 4})
+    profile.arc(r + reed, -0.043, 0.5, {steps: 16})
     r += reed
   }
   return profile.line(r + 0.006, -0.043)

@@ -27,13 +27,13 @@ const surfaceOf = {
 /** an obsidian bead at the sight edge, the pool level between it and an obsidian torus, and a cove to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], obsidian)
   .line(-0.005, -0.046)
-  .arc(surfaceOf.from, surfaceOf.z, 0.5, {steps: 8})
+  .arc(surfaceOf.from, surfaceOf.z, 0.5, {steps: 16})
   .line(surfaceOf.to, surfaceOf.z, {material: pool})
   .arc(0.106, surfaceOf.z, 0.5, {
-    steps: 10,
+    steps: 16,
     material: obsidian,
   })
-  .arc(0.12, -0.072, -0.2, {steps: 6})
+  .arc(0.12, -0.072, -0.2, {steps: 8})
   .line(0.12, frameBack)
   .line(-0.005, frameBack)
 /** how far out past the opening the middle of the pool lies */

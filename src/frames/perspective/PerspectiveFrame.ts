@@ -28,11 +28,11 @@ const virtualDepth = 0.3
 /** a gilt bead at the sight edge, the flat face of the illusion, and a gilt torus at the outer edge */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.04)
-  .arc(0.006, -0.04, 0.5)
+  .arc(0.006, -0.04, 0.5, {steps: 16})
   .line(face.from, face.z, {material: illusion})
   .line(face.to, face.z)
   .line(0.1, -0.037, {material: gilt})
-  .arc(0.114, -0.037, 0.5, {steps: 10})
+  .arc(0.114, -0.037, 0.5, {steps: 16})
   .line(0.118, -0.06)
   .line(0.118, frameBack)
   .line(-0.005, frameBack)
