@@ -36,21 +36,6 @@ bun test/browser/run.ts knotMaterialRepairs.ts
 
 This detached HDR fixture checks the analytic studio and Amber Vigil, Rime Cathedral, and Moiré Vespers from four angles at three distances. It rejects non-finite channels and unintended black pixels without touching the live scene.
 
-For complete Abyssal Pulse photophores:
-
-```sh
-bun test/browser/run.ts abyssalPulse.ts
-```
-
-This detached fixture reads the actual GPU feature seeds and checks thousands of organ-core samples, including cross-cell support, against the isolated photophore mask. Nearby features must not cut off an active organ.
-
-For Knotty Prince’s solid felt core and unchanged frayed shell:
-
-```sh
-bun test/browser/run.ts knottyPrince.ts
-```
-
-The detached fixture reproduces the original alpha-cut slices, checks core coverage across 24 views and animation phases and verifies retained fuzz outside the core.
 For the shared satin stainless steel on the Lobby benches, Oculus railings and Knottingham nameplate supports:
 
 ```sh
@@ -115,10 +100,6 @@ bun run build && LIVE_TEST=true bun test ./test/studio-floors.live.test.ts
 Also checks live switching in the lit Fast and Heavy Studio without reloading. The albedo test looks straight down at the Studio floor in albedo view and selects each Studio-exclusive finish twice through world tuning. Each must draw a nonuniform pattern, distinct from the others and pixel-identical when selected again. The comparison is within one run; it needs no reference image. Set `LIVE_TARGET` to test another build.
 
 `bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
-
-## Forge hot updates
-
-`LIVE_TEST=true bun test test/forge-intake.live.test.ts` runs its own Vite dev server. It imports the refreshed prop module and checks that the Forge can still take in a mounted orb and launch the result. It needs no static build.
 
 ## Antechamber keyboard traversal
 

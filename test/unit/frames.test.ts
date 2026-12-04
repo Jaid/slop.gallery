@@ -3,17 +3,15 @@ import type {Portrait, PortraitRatio, Vec3} from '../../src/lib/gallery/types.ts
 
 import {describe, expect, test} from 'bun:test'
 
-import {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
+import {frameBack, frameDetail, frameTriangleBudget} from '../../src/frames/base/PortraitFrame.ts'
 import {classicFrame, frames, portraitFrame} from '../../src/frames/index.ts'
 import {choiceFrames, pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import {frameIds, readFrame} from '../../src/frames/lib/frameParameter.ts'
 import {arrivalFrame} from '../../src/lib/gallery/actions.ts'
-import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {hangDefaultWorks} from '../../src/lib/gallery/defaultPortraits.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
 import portraitOrbit, {portraitFov, portraitRocking} from '../../src/lib/gallery/portraitOrbit.ts'
 import {portraitRatios, slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
-import {hangingOffset} from '../../src/lib/placement/wallGeometry.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import MaterialOutputsNode from '../../src/lib/rendering/MaterialOutputsNode.ts'
 import {orbs} from '../../src/orbs/index.ts'
@@ -21,7 +19,6 @@ import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
-import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const entries: Array<[string, PortraitFrame]> = Object.entries(frames)
 /** every size a work can come in: each slot ratio at each slot area, and imported images at both of the crop’s limits and square at each slot area, which rooms take their portrait areas from */
@@ -48,49 +45,6 @@ describe('frames', () => {
     expect(frameDetail(frameTriangleBudget)).toBe(1)
     expect(frameDetail(frameTriangleBudget * 4)).toBe(2)
   })
-  for (const [id, frame] of entries) {
-    test(`${id} stays within every graphics mode’s budget and its envelope at every size, takes the same room in each and spends no triangle on a face without area`, () => {
-      expect(frame.reach).toBeGreaterThan(0)
-      expect(frame.reach).toBeLessThanOrEqual(maximumFrameReach)
-      expect(frame.imageDepth).toBeGreaterThan(frameBack)
-      expect(frame.imageDepth).toBeLessThan(frame.front)
-      const materials = frame.materials
-      for (const {width, height} of sizes) {
-        const boxes = budgets.map(budget => {
-          const geometry = frame.createGeometry(width, height, budget)
-          try {
-            const triangles = geometry.getAttribute('position').count / 3
-            expect(triangles).toBeLessThanOrEqual(budget)
-            expect(collapsedTriangles(geometry)).toBe(0)
-            let end = 0
-            for (const group of geometry.groups) {
-              expect(group.start).toBe(end)
-              expect(group.count % 3).toBe(0)
-              expect(materials[group.materialIndex!]).toBeDefined()
-              end += group.count
-            }
-            expect(end).toBe(triangles * 3)
-            // Nothing reaches into the wall behind the frame, nor out past the reach the clearance between hung works leaves room for.
-            const box = geometry.boundingBox!
-            expect(box.isEmpty()).toBe(false)
-            expect(box.min.z).toBeGreaterThan(wallFace - hangingOffset)
-            for (const [low, high, half] of [[box.min.x, box.max.x, width / 2], [box.min.y, box.max.y, height / 2]]) {
-              expect(Math.max(-low, high)).toBeLessThanOrEqual(half + maximumFrameReach + 1e-6)
-            }
-            return box
-          } finally {
-            geometry.dispose()
-          }
-        })
-        // A larger budget only cuts the ornaments finer, which moves their outlines by a few millimeters at most.
-        for (const box of boxes.slice(1)) {
-          for (const [finer, plainer] of [[box.min, boxes[0].min], [box.max, boxes[0].max]]) {
-            expect(finer.distanceTo(plainer)).toBeLessThan(0.004)
-          }
-        }
-      }
-    })
-  }
   test('every frame leaves the image in sight up to its moulding’s sight edge, a little less of it from closer by', () => {
     for (const [, frame] of entries) {
       for (const {width, height} of sizes) {

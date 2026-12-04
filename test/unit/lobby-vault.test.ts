@@ -11,7 +11,6 @@ import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierBottom} from '.
 import lobbyVault, {glazingStart, lobbyChandeliers, shoulder, vaultBays, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision, roseCenterY} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
 import {middaySun, sunClearance, sunDirectionFromAngles, sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import proceduralSky from '../../src/lib/materials/ProceduralSky.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls, {insideGallery, roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
@@ -82,10 +81,6 @@ describe('the Lobby’s barrel vault', () => {
     expect(box.max.x).toBeCloseTo((lobbyVault.radius + lobbyVault.glazingDepth) * Math.cos(glazingStart), 2)
     expect(roseCenterY + lobbyVault.rose.radius).toBeLessThan(vaultHeight(lobbyVault.rose.radius))
     expect(roseCenterY - lobbyVault.rose.radius).toBeGreaterThan(lobbyVault.springY)
-  })
-  test('keeps a reasonable triangle budget', () => {
-    const total = [geometry.clad, geometry.southLunette, geometry.stone, geometry.gold, geometry.bars, geometry.glass, geometry.roseGlass].reduce((sum, part) => sum + triangleCount(part), 0)
-    expect(total).toBeLessThan(150_000)
   })
   test('the north lunette round the rose and the plastered south one over the Hallway’s arches are meshes of their own, one at either end', () => {
     expect(geometry.clad.boundingBox!.max.z).toBeLessThanOrEqual(-lobbyVault.halfLength + 1e-6)

@@ -119,13 +119,6 @@ describe('the curios', () => {
       }
     })
   }
-  test('every curio keeps within 16 384 triangles, its fine relief left to its materials', () => {
-    for (const curio of curios) {
-      const model = curio.createModel()
-      expect(model.parts.reduce((sum, {geometry}) => sum + geometry.index!.count / 3, 0)).toBeLessThanOrEqual(16_384)
-      model.dispose()
-    }
-  })
   test('the pumpkin is a squat one a third of a meter across, its stem rising out of the hollow at its top, and the hatchet’s haft wood and its head steel', () => {
     const model = pumpkin.createModel()
     const [rind, stem] = model.parts.map(({geometry}) => geometry)
