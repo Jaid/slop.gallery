@@ -9,16 +9,16 @@ import {moods} from '../../src/moods/index.ts'
 import {branchReach, firDistance, firTiers, hangingClearance, nestledSink, snowHeight, snowMound, treeLayout, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
-import {tinselPieces} from '../../src/party_effects/tinsel/flights.ts'
+import {bulbCount, bulbSpacing, emergence, headDistance, jingleBellsTune, leadLength, lightsDone, lightsSparks, lightsTiming, lightTree, pathLength, pathPoint, pathStep, sparkOffset, stringPoint, treeLift, treeSpin} from '../../src/party_effects/lights/flights.ts'
 
 type Point = readonly [number, number, number]
 const length = ([x, y, z]: Point) => Math.hypot(x, y, z)
 describe('Christmas Orb', () => {
-  test('offers each of its frames across seeds and brings tinsel, gold foil and a garland of lights', () => {
+  test('offers each of its frames across seeds and brings its fairy lights, gold foil and a garland of lights', () => {
     const ingredients = Array.from({length: 32}, (_, seed) => christmasOrb.ingredient(seed))
     const rolled = ingredients.flatMap(({contributions}) => contributions.filter(part => part.kind === 'frame').map(part => part.frame))
     expect(new Set(rolled)).toEqual(new Set(christmasOrb.frame))
-    expect(christmasOrb.partyEffect(3)).toBe('tinsel')
+    expect(christmasOrb.partyEffect(3)).toBe('lights')
     expect(christmasOrb.canvasMaterial).toBe('isogilt')
     expect(moods[christmasOrb.mood].screen).toBeInstanceOf(GarlandLights)
     expect(randomOrbs).toContain(christmasOrb)
@@ -116,19 +116,97 @@ describe('Garland frame', () => {
     }
   })
 })
-describe('tinsel', () => {
-  test('stages all four kinds in one draw and keeps the portal open until the last piece is gone', () => {
-    const effect = partyEffects.tinsel
+describe('fairy lights', () => {
+  const effect = partyEffects.lights
+  const floor = -1.7
+  test('draws its wire, every bulb, its star and every spark in one draw and keeps the portal open until the last spark is gone', () => {
     const sprites = effect.createSprites()
     try {
-      expect(new Set(tinselPieces.map(piece => piece.kind))).toEqual(new Set([0, 1, 2, 3]))
-      expect(sprites.count).toBe(tinselPieces.length)
-      expect(effect.duration).toBeGreaterThanOrEqual(Math.max(...tinselPieces.map(({delay, life}) => delay + life)))
-      for (const [, up] of effect.extent(-1.5)) {
-        expect(up).toBeGreaterThanOrEqual(-1.5)
-      }
+      expect(bulbCount).toBeGreaterThan(40)
+      expect(sprites.count).toBe(Math.ceil(pathLength / (bulbSpacing / 2)) + bulbCount + 1 + lightsSparks.length)
+      expect(effect.duration).toBe(lightsDone)
+      expect(lightsDone).toBeGreaterThanOrEqual(Math.max(lightsTiming.rewinding[1], ...lightsSparks.map(({delay, life}) => delay + life)))
     } finally {
       sprites.dispose()
+    }
+  })
+  test('lays its path out in even steps from the origin round and round the tree up to the star, its bulbs all along it', () => {
+    expect(pathPoint(0).slice(0, 3)).toEqual([0, 0, 0])
+    expect(pathPoint(0)[3]).toBe(0)
+    expect(pathPoint(leadLength)[3]).toBeCloseTo(1, 3)
+    expect(pathPoint(pathLength)[3]).toBe(1)
+    let previous = pathPoint(0)
+    for (let along = pathStep; along <= pathLength; along += pathStep) {
+      const point = pathPoint(along)
+      expect(Math.hypot(point[0] - previous[0], point[1] - previous[1], point[2] - previous[2])).toBeLessThanOrEqual(pathStep + 1e-6)
+      previous = point
+    }
+    // The star sits on the tree’s axis above its last turn, as near as the last whole step of its path comes.
+    const [side, up, out] = pathPoint(pathLength)
+    expect(Math.hypot(side, up - lightTree.top - lightTree.crown, out - lightTree.axis)).toBeLessThan(pathStep)
+    // the last bulb, farthest behind the star, down the lead just short of the origin
+    expect(pathLength - bulbCount * bulbSpacing).toBeGreaterThan(0)
+    expect(pathLength - bulbCount * bulbSpacing).toBeLessThan(leadLength)
+  })
+  test('the star leads the string out of the origin up to the top of the tree by the beat the tune crowns it on, waits there through the chorus and is pulled back into the origin, the string coming out bit by bit behind it', () => {
+    const [windFrom, windTo] = lightsTiming.winding
+    const [rewindFrom, rewindTo] = lightsTiming.rewinding
+    expect(headDistance(windFrom)).toBe(0)
+    expect(headDistance(windTo)).toBeCloseTo(pathLength, 9)
+    expect(headDistance(lightsTiming.glowing)).toBeCloseTo(pathLength, 9)
+    expect(headDistance(rewindFrom)).toBeCloseTo(pathLength, 9)
+    expect(headDistance(rewindTo)).toBeCloseTo(0, 9)
+    for (let seconds = windFrom; seconds < windTo; seconds += 0.05) {
+      expect(headDistance(seconds + 0.05)).toBeGreaterThan(headDistance(seconds))
+    }
+    for (const behind of [0.5, 3, pathLength - 0.1]) {
+      expect(headDistance(emergence(behind))).toBeCloseTo(behind, 6)
+    }
+    // the tune crowns the tree on “jin-gle all the way”, lights it all up on its long last note and the string goes back in as it ends
+    const notes = jingleBellsTune.map(({at}) => at)
+    expect(notes.some(at => Math.abs(at - windTo) < 1e-9)).toBe(true)
+    expect(notes.at(-1)).toBeCloseTo(lightsTiming.glowing, 9)
+    const last = jingleBellsTune.at(-1)!
+    expect(last.at + last.length).toBeCloseTo(rewindFrom, 9)
+  })
+  test('the tree stands round the portal, turning only once the star crowns it, and keeps its foot clear of a floor however high it lies', () => {
+    expect(treeSpin(lightsTiming.winding[1])).toBe(0)
+    expect(treeSpin(lightsTiming.rewinding[0])).toBeGreaterThan(0)
+    for (const level of [-2.05, floor, -1.1, -0.6]) {
+      const lift = treeLift(level)
+      expect(lightTree.base + lift).toBeGreaterThanOrEqual(level + lightTree.clearance - 1e-9)
+      for (let along = leadLength; along <= pathLength; along += 0.1) {
+        for (const spin of [0, 1, 2.5]) {
+          const [side, up, out] = stringPoint(along, spin, level)
+          // round the tree’s axis, within its foot’s radius, and between its foot and the star
+          expect(Math.hypot(side, out - lightTree.axis)).toBeLessThanOrEqual(lightTree.radius + 1e-3)
+          expect(up).toBeGreaterThanOrEqual(level + lightTree.clearance - 1e-3)
+        }
+      }
+    }
+    // The origin stays where it is: the lead is plugged into it whatever the tree does.
+    expect(stringPoint(0, 2, -0.6)).toEqual([0, 0, 0])
+  })
+  test('throws its sparks off the string where it lies and drops them no lower than the floor, and tells where it reaches, never below the floor', () => {
+    for (const spark of lightsSparks) {
+      expect(spark.delay).toBeGreaterThanOrEqual(0)
+      expect(spark.life).toBeGreaterThan(0)
+      for (const share of [0, 0.5, 1]) {
+        const [, up] = sparkOffset(spark, spark.life * share, floor)
+        expect(up).toBeGreaterThanOrEqual(floor)
+      }
+    }
+    const extent = effect.extent(floor)
+    expect(extent.length).toBeGreaterThan(100)
+    expect(Math.min(...extent.map(([, up]) => up))).toBeGreaterThanOrEqual(floor)
+    // the star at the top of the tree, the tree’s widest turn and the sparks at the end of their flights
+    const box = [0, 1, 2].map(axis => [Math.min(...extent.map(point => point[axis])), Math.max(...extent.map(point => point[axis]))])
+    const points = [stringPoint(pathLength, 0, floor), ...[0, 1, 2, 3].map(spin => stringPoint(leadLength + 0.2, spin, floor)), ...lightsSparks.map(spark => sparkOffset(spark, spark.life, floor))]
+    for (const point of points) {
+      for (const [axis, value] of point.entries()) {
+        expect(value).toBeGreaterThanOrEqual(box[axis][0] - 1e-9)
+        expect(value).toBeLessThanOrEqual(box[axis][1] + 1e-9)
+      }
     }
   })
 })
