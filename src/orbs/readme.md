@@ -12,7 +12,7 @@ To add an orb, give it a folder with its class `<Id>Orb.ts`, its glass material 
 
 ## Frost Orb
 
-The Frost Orb holds a snow globe whose crystal and ice cap roll with the glass while its snow keeps falling toward the floor. It casts Blizzard and asks for a recognizable portrait caught in a winter storm. Without AI, Blizzard itself is rendered into the portrait: its icy gradient map and its hoarfrost, at the moment the frost’s breathing reaches farthest. The result wears either the snow-capped `glacier` frame or the chiseled `frost` frame, is printed on `diamond-dust`, whose crushed glass glitters like hoarfrost, and emerges in a burst of snow, mist and ice shards. `?item=prop-orb-frost` puts it on a pedestal in the Sandbox.
+The Frost Orb holds a snow globe whose crystal and ice cap roll with the glass while its snow keeps falling toward the floor. It casts Blizzard and asks for a recognizable portrait caught in a winter storm. Without AI, Blizzard itself is rendered into the portrait: its icy gradient map and its hoarfrost, at the moment the frost’s breathing reaches farthest. The result wears either the snow-capped `glacier` frame or the chiseled `frost` frame and emerges in a burst of snow, mist and ice shards. Its `snow-crust` finish raises the snow already in the picture into a powdery relief. Little plates of ice glint on those pale marks as the player moves. `?item=prop-orb-frost` puts it on a pedestal in the Sandbox.
 
 ## Christmas Orb
 

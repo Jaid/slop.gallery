@@ -1,6 +1,6 @@
 import hsl from 'okhsl'
 
-/** the colors of the Frost Orb’s winter, shared by its glass, its mood and the Glacier frame, as packed sRGB */
+/** the colors of the Frost Orb’s winter, shared by its glass, mood, snow crust and the Glacier frame, as packed sRGB */
 export const frostColors = {
   /** fresh snow and the faces of ice crystals catching the light */
   snow: hsl.integer(240, 45, 98),
