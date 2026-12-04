@@ -3,7 +3,7 @@ import type {Portrait, PortraitRatio, Vec3} from '../../src/lib/gallery/types.ts
 
 import {describe, expect, test} from 'bun:test'
 
-import {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
+import {frameBack, frameDetail, frameTriangleBudget, maximumFrameDetail, maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
 import {classicFrame, frames, portraitFrame} from '../../src/frames/index.ts'
 import {choiceFrames, pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import {frameIds, readFrame} from '../../src/frames/lib/frameParameter.ts'
@@ -41,13 +41,16 @@ describe('frames', () => {
     const frame = portraitFrame('louis')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))
   })
-  test('fast and heavy graphics give frames their budget, cinematic graphics four times as many', () => {
+  test('fast and heavy graphics give frames their budget, cinematic graphics 64 times as many, which frames cut their ornaments only four times finer for', () => {
     expect(graphicsProfiles.fast.frameTriangles).toBe(frameTriangleBudget)
     expect(graphicsProfiles.heavy.frameTriangles).toBe(frameTriangleBudget)
-    expect(graphicsProfiles.cinematic.frameTriangles).toBe(frameTriangleBudget * 4)
+    expect(graphicsProfiles.cinematic.frameTriangles).toBe(frameTriangleBudget * 64)
     expect(frameDetail(frameTriangleBudget)).toBe(1)
     expect(frameDetail(frameTriangleBudget * 4)).toBe(2)
+    expect(frameDetail(frameTriangleBudget * 64)).toBe(maximumFrameDetail)
+    expect(maximumFrameDetail).toBe(4)
   })
+  // Cinematic graphics’ geometry of the finest frames at every size takes a few seconds.
   for (const [id, frame] of entries) {
     test(`${id} stays within every graphics mode’s budget and its envelope at every size, takes the same room in each and spends no triangle on a face without area`, () => {
       expect(frame.reach).toBeGreaterThan(0)
@@ -89,7 +92,7 @@ describe('frames', () => {
           }
         }
       }
-    })
+    }, 60_000)
   }
   test('every frame leaves the image in sight up to its moulding’s sight edge, a little less of it from closer by', () => {
     for (const [, frame] of entries) {
