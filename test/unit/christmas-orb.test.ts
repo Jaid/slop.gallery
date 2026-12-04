@@ -8,17 +8,17 @@ import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
 import {branchReach, firDistance, firTiers, hangingClearance, nestledSink, snowHeight, snowMound, treeLayout, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
+import {gingerbreadDancers, gingerbreadDone, gingerbreadGumdrops, gingerbreadOffset, gingerbreadPieces, hopAt, jig, landsAt} from '../../src/party_effects/gingerbread/flights.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
-import {tinselPieces} from '../../src/party_effects/tinsel/flights.ts'
 
 type Point = readonly [number, number, number]
 const length = ([x, y, z]: Point) => Math.hypot(x, y, z)
 describe('Christmas Orb', () => {
-  test('offers each of its frames across seeds and brings tinsel, gold foil and a garland of lights', () => {
+  test('offers each of its frames across seeds and brings the gingerbread jig, gold foil and a garland of lights', () => {
     const ingredients = Array.from({length: 32}, (_, seed) => christmasOrb.ingredient(seed))
     const rolled = ingredients.flatMap(({contributions}) => contributions.filter(part => part.kind === 'frame').map(part => part.frame))
     expect(new Set(rolled)).toEqual(new Set(christmasOrb.frame))
-    expect(christmasOrb.partyEffect(3)).toBe('tinsel')
+    expect(christmasOrb.partyEffect(3)).toBe('gingerbread')
     expect(christmasOrb.canvasMaterial).toBe('isogilt')
     expect(moods[christmasOrb.mood].screen).toBeInstanceOf(GarlandLights)
     expect(randomOrbs).toContain(christmasOrb)
@@ -116,19 +116,55 @@ describe('Garland frame', () => {
     }
   })
 })
-describe('tinsel', () => {
-  test('stages all four kinds in one draw and keeps the portal open until the last piece is gone', () => {
-    const effect = partyEffects.tinsel
+describe('gingerbread jig', () => {
+  test('stages all five kinds in one draw and keeps the portal open until the last crumb is gone', () => {
+    const effect = partyEffects.gingerbread
     const sprites = effect.createSprites()
     try {
-      expect(new Set(tinselPieces.map(piece => piece.kind))).toEqual(new Set([0, 1, 2, 3]))
-      expect(sprites.count).toBe(tinselPieces.length)
-      expect(effect.duration).toBeGreaterThanOrEqual(Math.max(...tinselPieces.map(({delay, life}) => delay + life)))
+      expect(new Set(gingerbreadPieces.map(piece => piece.kind))).toEqual(new Set([0, 1, 2, 3, 4]))
+      expect(gingerbreadPieces.filter(piece => piece.kind === 4)).toHaveLength(gingerbreadDancers.length * 6)
+      expect(sprites.count).toBe(gingerbreadPieces.length)
+      expect(effect.duration).toBe(gingerbreadDone)
+      expect(effect.duration).toBeGreaterThanOrEqual(Math.max(...gingerbreadPieces.map(({delay, life}) => delay + life)))
       for (const [, up] of effect.extent(-1.5)) {
         expect(up).toBeGreaterThanOrEqual(-1.5)
       }
     } finally {
       sprites.dispose()
+    }
+  })
+  test('lands every dancer and gumdrop on its spot on the floor, in wings clear of the ground a fusion’s result comes down on, before the jig begins', () => {
+    const floor = -1.7
+    for (const dancer of gingerbreadDancers) {
+      expect(landsAt(dancer)).toBeLessThan(jig.start)
+      expect(Math.abs(dancer.spot[0])).toBeGreaterThanOrEqual(0.9)
+      const [along, up, out] = gingerbreadOffset(dancer, dancer.flight, floor)
+      expect(along).toBeCloseTo(dancer.spot[0], 9)
+      expect(up).toBeCloseTo(floor + dancer.size / 2, 9)
+      expect(out).toBeCloseTo(dancer.spot[1], 9)
+    }
+    for (const gumdrop of gingerbreadGumdrops) {
+      const [, up] = gingerbreadOffset(gumdrop, gumdrop.flight, floor)
+      expect(up).toBeCloseTo(floor + gumdrop.size * 0.24, 9)
+    }
+    // Three dancers in each wing, and none in the middle.
+    expect(gingerbreadDancers.filter(dancer => dancer.spot[0] < 0)).toHaveLength(3)
+    expect(gingerbreadDancers.filter(dancer => dancer.spot[0] > 0)).toHaveLength(3)
+  })
+  test('hops its dancers in turn down the line and settles them into their pose by the jig’s end', () => {
+    const halfway = jig.start + jig.beat / 2
+    const hopping = gingerbreadDancers.find(dancer => dancer.beat === 0)!
+    const waiting = gingerbreadDancers.find(dancer => dancer.beat === 0.5)!
+    expect(hopAt(hopping, halfway)).toBeGreaterThan(0.04)
+    expect(hopAt(waiting, halfway)).toBeCloseTo(0, 9)
+    const end = jig.start + jig.beats * jig.beat
+    for (const dancer of gingerbreadDancers) {
+      expect(hopAt(dancer, end)).toBeCloseTo(0, 9)
+      expect(hopAt(dancer, end + jig.beat)).toBe(0)
+      const [along, up, out] = gingerbreadOffset(dancer, end - dancer.delay, -1.7)
+      expect(along).toBeCloseTo(dancer.spot[0], 9)
+      expect(out).toBeCloseTo(dancer.spot[1], 9)
+      expect(up).toBeCloseTo(-1.7 + dancer.size / 2, 5)
     }
   })
 })
