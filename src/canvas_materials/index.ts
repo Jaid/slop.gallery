@@ -6,6 +6,7 @@ import BarytaCanvasMaterial from './baryta/BarytaCanvasMaterial.ts'
 import CraquelureCanvasMaterial from './craquelure/CraquelureCanvasMaterial.ts'
 import DiamondDustCanvasMaterial from './diamond-dust/DiamondDustCanvasMaterial.ts'
 import EctoplasmCanvasMaterial from './ectoplasm/EctoplasmCanvasMaterial.ts'
+import FirnCanvasMaterial from './firn/FirnCanvasMaterial.ts'
 import GuillocheCanvasMaterial from './guilloche/GuillocheCanvasMaterial.ts'
 import ImpastoCanvasMaterial from './impasto/ImpastoCanvasMaterial.ts'
 import IntaglioRareCanvasMaterial from './intaglio-rare/IntaglioRareCanvasMaterial.ts'
@@ -48,6 +49,7 @@ export const canvasMaterials = {
   linseed: new LinseedCanvasMaterial,
   ectoplasm: new EctoplasmCanvasMaterial,
   'spirit-plate': new SpiritPlateCanvasMaterial,
+  firn: new FirnCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'
