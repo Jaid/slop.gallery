@@ -1,3 +1,4 @@
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -8,8 +9,10 @@ import paintSnowCrust, {crystalPitch, snowHeight} from './paintSnowCrust.ts'
 
 /** The Frost Orb’s finish: the snow in the picture stands in relief, crusted with tiny mirrors of ice. */
 export default class SnowCrustCanvasMaterial extends CanvasMaterial {
+  /** the share of possible crystal sites filled on the whitest snow, 0 to 1 */
   readonly density = 0.76
   override readonly description = 'A powdery relief of the snow in the print, with clear hexagonal ice plates that flash in the light. Dark and warmly colored ink stays matte.'
+  /** how deep the snow is embossed, against its full height */
   readonly relief = 1
   override readonly strength = 0.7
   override readonly title = 'Snow crust'
@@ -31,11 +34,11 @@ export default class SnowCrustCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface) {
+  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
     paintSnowCrust(material, surface, {
-      density: this.density,
-      relief: this.relief,
-      scale: this.scale,
+      density: fields.of('density'),
+      relief: fields.of('relief'),
+      scale: fields.of('scale'),
     })
   }
 }
