@@ -15,18 +15,27 @@ import BanquetSettings from '../../src/rooms/banquet/components/BanquetSettings/
 import {banquetSettings} from '../../src/rooms/banquet/settings.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
+const rimPadding = 0.045
 describe('the Banquet table', () => {
-  test('the seed deals one matching service and different dishes, with a pumpkin, clear of the edges and each other', async () => {
+  test('the seed deals one matching service, with a pumpkin and a plate inside each equal rectangle of a shared stretch', async () => {
     const counts = new Set<number>
     const menus = new Set<string>
     const china = new Set<string>
     const served = new Set<string>
     const xSpots = new Set<number>
-    const zSpots = new Set<number>
+    const spotsAlongCell = new Set<number>
+    const spanShares: Array<number> = []
+    const spanCenters: Array<number> = []
     const turns = new Set<number>
     for (let seed = 0; seed < 128; seed++) {
       const service = await banquetSettings(seed)
-      const {plate, settings} = service
+      const {plate, settings, zSpan: [startZ, endZ]} = service
+      const spanLength = endZ - startZ
+      const cellLength = spanLength / settings.length
+      spanShares.push(spanLength / banquetTable.length)
+      spanCenters.push((startZ + endZ) / 2 - banquet.center[1])
+      expect(startZ).toBeGreaterThanOrEqual(banquet.center[1] - banquetTable.length / 2 - 1e-9)
+      expect(endZ).toBeLessThanOrEqual(banquet.center[1] + banquetTable.length / 2 + 1e-9)
       if (seed === 0 || seed === 106) {
         expect(await banquetSettings(seed)).toEqual(service)
       }
@@ -42,24 +51,26 @@ describe('the Banquet table', () => {
       for (const [i, {dish, dishPosition, plateId, position: [x, y, z], rotation}] of settings.entries()) {
         served.add(dish.id)
         xSpots.add(x)
-        zSpots.add(z)
+        const along = z - (startZ + i * cellLength)
+        spotsAlongCell.add(Math.round(1000 * along / cellLength))
         turns.add(rotation[1])
         expect(steeredOrb(plateId)).toBeUndefined()
         expect(steeredOrb(dish.propId)).toBe(dish.id === 'pumpkin' ? halloweenOrb : undefined)
         expect(y).toBe(banquetTable.height)
         expect(dishPosition).toEqual([x, y + plate.wellHeight, z])
-        expect(Math.abs(x - banquet.center[0]) + plate.radius).toBeLessThan(banquetTable.width / 2 - 0.02)
-        expect(Math.abs(z - banquet.center[1]) + plate.radius).toBeLessThan(banquetTable.length / 2 - 0.02)
-        for (const {position: [ox, , oz]} of settings.slice(0, i)) {
-          expect(Math.hypot(x - ox, z - oz)).toBeGreaterThan(2 * plate.radius)
-        }
+        const across = banquetTable.width / 2 - Math.abs(x - banquet.center[0])
+        expect(Math.min(across, along, cellLength - along) - plate.radius).toBeGreaterThanOrEqual(rimPadding - 1e-9)
       }
     }
     expect(counts).toEqual(new Set([5, 6, 7, 8]))
+    expect(Math.min(...spanShares)).toBeWithin(0.5 - 1e-9, 0.55)
+    expect(Math.max(...spanShares)).toBeWithin(0.95, 1 + 1e-9)
+    expect(Math.min(...spanCenters)).toBeLessThan(-0.1)
+    expect(Math.max(...spanCenters)).toBeGreaterThan(0.1)
     expect(china).toEqual(new Set(plateIds))
     expect(served).toEqual(new Set(dishIds))
     // Not fixed place cards with only the menu shuffled.
-    for (const choices of [menus, xSpots, zSpots, turns]) {
+    for (const choices of [menus, xSpots, spotsAlongCell, turns]) {
       expect(choices.size).toBeGreaterThan(64)
     }
   })
@@ -68,6 +79,8 @@ describe('the Banquet table', () => {
       const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
       const plates = await Promise.all(plateIds.map(async id => {
         const plate = await loadPlate(id)
+        // Even eight settings on half the tabletop must leave room to roll a position in both directions.
+        expect(2 * (plate.radius + rimPadding)).toBeLessThan(Math.min(banquetTable.width, banquetTable.length / 2 / 8))
         const model = plate.createModel(curveDetail)
         const meshes = model.parts.map(({geometry, material}) => new Mesh(geometry, material))
         const surface = (x: number, z: number) => {
