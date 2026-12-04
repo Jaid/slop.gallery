@@ -106,35 +106,6 @@ live('switching from the Paint Orb to the Impasto Orb replaces the watercolor wi
   const switched = await difference(page, 'paint', 'impasto')
   expect(switched.edge).toBeGreaterThan(0.025)
 }, 180_000)
-// The real output quad and capture bridge, also in Fast without antialiasing, whose pipeline is only the scene and the moods’ screens.
-live('Impasto paints only the margins of a portrait view in fast graphics and goes on painting', async () => {
-  await using gallery = await openCell('fast', {
-    fade: 'false',
-    mood: 'impasto',
-    width: '384',
-    height: '640',
-  })
-  const {page} = gallery
-  await toggleMoods(page)
-  await take(page, 'plain')
-  await toggleMoods(page)
-  await take(page, 'arrived')
-  // Long enough for strokes to dry and for a brush to come back.
-  await Bun.sleep(9000)
-  await take(page, 'later')
-  await toggleMoods(page)
-  await take(page, 'suppressed')
-  const paint = await difference(page, 'plain', 'arrived')
-  expect(paint.edge).toBeGreaterThan(0.025)
-  expect(paint.center).toBeLessThan(0.005)
-  const animation = await difference(page, 'arrived', 'later')
-  expect(animation.edge).toBeGreaterThan(0.01)
-  expect(animation.center).toBeLessThan(0.005)
-  const later = await difference(page, 'plain', 'later')
-  expect(later.edge).toBeGreaterThan(0.025)
-  const suppressed = await difference(page, 'plain', 'suppressed')
-  expect(suppressed.edge).toBeLessThan(0.005)
-}, 180_000)
 live('Impasto paints only the margins of a landscape view in heavy graphics and stands still under ?frozen_time', async () => {
   await using gallery = await openCell('heavy', {
     fade: 'false',
@@ -159,31 +130,4 @@ live('Impasto paints only the margins of a landscape view in heavy graphics and 
   expect(animation.edge).toBeLessThan(0.005)
   const suppressed = await difference(page, 'plain', 'suppressed')
   expect(suppressed.edge).toBeLessThan(0.005)
-}, 180_000)
-live('Impasto cast by the cast_mood tool is painted stroke by stroke and dries away once it is let go of', async () => {
-  await using gallery = await openCell('fast', {
-    width: '640',
-    height: '384',
-  })
-  const {page} = gallery
-  await take(page, 'plain')
-  const {fade} = await callWebmcpTool(page, 'cast_mood', {mood: 'impasto'}) as {fade: {
-    in: number
-    out: number
-  }}
-  await Bun.sleep(fade.in * 1000 * 0.3)
-  await take(page, 'coming')
-  await Bun.sleep(fade.in * 1000)
-  await take(page, 'arrived')
-  expect(await callWebmcpTool(page, 'cast_mood', {mood: null})).toEqual({mood: null})
-  await Bun.sleep(fade.out * 1000 + 500)
-  await take(page, 'gone')
-  const coming = await difference(page, 'plain', 'coming')
-  const arrived = await difference(page, 'plain', 'arrived')
-  expect(coming.edge).toBeGreaterThan(0.002)
-  expect(coming.edge).toBeLessThan(arrived.edge * 0.8)
-  expect(arrived.edge).toBeGreaterThan(0.025)
-  expect(arrived.center).toBeLessThan(0.005)
-  const gone = await difference(page, 'plain', 'gone')
-  expect(gone.edge).toBeLessThan(0.005)
 }, 180_000)

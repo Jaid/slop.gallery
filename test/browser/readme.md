@@ -101,31 +101,13 @@ Also checks live switching in the lit Fast and Heavy Studio without reloading. T
 
 `bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
 
-## Antechamber keyboard traversal
-
-```sh
-bun run build && LIVE_TEST=true bun test ./test/antechamber.live.test.ts
-```
-
-Walks from the solar hall up its flight to the landing, back down, through both arches of the dome into the lunar hall and onto Moonfall’s upper flight. Checks the grounded player and actual tread heights in the mounted gallery. `LIVE_TARGET` can point to an existing build.
-
-## Oculus keyboard traversal
-
-```sh
-BROWSER=/path/to/chromium bun run test:live:oculus
-```
-
-This builds the gallery and opens a private headless browser. The test walks the production player through the sloped Moonfall connection in both directions, up the east two-flight switchback and down the west one, including both lateral landing turns. It checks grounded feet at each destination and rejects browser errors. It uses fast graphics; the geometry and colliders are shared with heavy mode.
-
-To reuse the build in `dist`, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/oculus.live.test.ts`; `LIVE_TARGET` points it at another one.
-
 ## Spawning in every room
 
 ```sh
 BROWSER=/path/to/chromium bun run test:live:spawn
 ```
 
-This builds the gallery and starts it once in every room with `?room`, each in a private headless browser without input. Every room streams in after the page, bringing its floors, so the physics waits for them; once none is loading anymore, the player has to stand grounded at the room’s spawn. It caught the physics hold reaching the scene too late, which let the player fall through the floors of a start room that had not mounted yet. `LIVE_TARGET` reuses a build like for the Oculus test.
+This builds the gallery and starts it once in every room with `?room`, each in a private headless browser without input. Every room streams in after the page, bringing its floors, so the physics waits for them; once none is loading anymore, the player has to stand grounded at the room’s spawn. It caught the physics hold reaching the scene too late, which let the player fall through the floors of a start room that had not mounted yet. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/spawn.live.test.ts`; `LIVE_TARGET` selects a build directory other than `dist`.
 
 ## World reach
 
@@ -133,7 +115,7 @@ This builds the gallery and starts it once in every room with `?room`, each in a
 BROWSER=/path/to/chromium bun run test:live:world-reach
 ```
 
-This builds the gallery and opens it with every `?world_reach`: `all`, `room` from the Lobby, the Forge, the Oculus and the Bastion, and `neighbors` from the Lobby, Moonfall and the Lodge. Through the `analyze_world` WebMCP tool it checks that no mesh or light of a room out of reach is in the scene, that every lamp of a room in reach and none of the others exists, that only the works hanging in rooms in reach mounted, that exactly the rooms in reach mounted (`snapshot().mountedRooms`) and only their chunks downloaded, even once the player flies into a room out of reach, that `dump_portrait_slots` and the pause menu’s collection list only the slots and works in reach and that only their images downloaded, that the player stands at the spawn reached out from and that the page logs no new warnings. The pause map must show only rooms in reach on the player’s floor, the collection’s works and the arrow at the player’s world coordinates. `LIVE_TARGET` reuses a build like for the Oculus test.
+This builds the gallery and opens it with every `?world_reach`: `all`, `room` from the Lobby, the Forge, the Oculus and the Bastion, and `neighbors` from the Lobby, Moonfall and the Lodge. Through the `analyze_world` WebMCP tool it checks that no mesh or light of a room out of reach is in the scene, that every lamp of a room in reach and none of the others exists, that only the works hanging in rooms in reach mounted, that exactly the rooms in reach mounted (`snapshot().mountedRooms`) and only their chunks downloaded, even once the player flies into a room out of reach, that `dump_portrait_slots` and the pause menu’s collection list only the slots and works in reach and that only their images downloaded, that the player stands at the spawn reached out from and that the page logs no new warnings. The pause map must show only rooms in reach on the player’s floor, the collection’s works and the arrow at the player’s world coordinates. `LIVE_TARGET` can point to an existing build.
 
 ## Sun-tight rooms
 
@@ -141,15 +123,7 @@ This builds the gallery and opens it with every `?world_reach`: `all`, `room` fr
 BROWSER=/path/to/chromium bun run test:live:sun-tight
 ```
 
-This builds the gallery, opens it in the first room with `sunTight` and casts rays toward the sun of every lighting preset from points 75 cm apart throughout the sun-tight spaces (`sunTightSpaces` in `src/lib/gallery/sun.ts`). The shadow cache lets whatever changes wholly inside them leave the sun’s map alone, which only holds while the room’s shell stops every ray, so the rays only count the casters that stay in the map: neither those wholly inside, nor cutout, see-through or shader-moved ones. They cull faces as three’s shadow pass draws them. Every ray has to hit one. A failure lists where the sun gets in, like through a new opening in a ceiling: close it, or drop the room’s `sunTight`. `LIVE_TARGET` reuses a build like for the Oculus test.
-
-## Next-load graphics preset
-
-```sh
-BROWSER=/path/to/chromium bun run test:live:graphics-quality
-```
-
-In the paused Cell, the menu selection survives closing and reopening the menu, but the shadow-casting moon does not appear until the page reloads in Heavy. The test also changes an explicit `?graphics` override, checks the resulting scene and verifies that the URL keeps its other parameters and fragment without overwriting the saved preset.
+This builds the gallery, opens it in the first room with `sunTight` and casts rays toward the sun of every lighting preset from points 75 cm apart throughout the sun-tight spaces (`sunTightSpaces` in `src/lib/gallery/sun.ts`). The shadow cache lets whatever changes wholly inside them leave the sun’s map alone, which only holds while the room’s shell stops every ray, so the rays only count the casters that stay in the map: neither those wholly inside, nor cutout, see-through or shader-moved ones. They cull faces as three’s shadow pass draws them. Every ray has to hit one. A failure lists where the sun gets in, like through a new opening in a ceiling: close it, or drop the room’s `sunTight`. `LIVE_TARGET` can point to an existing build.
 
 ## Intro → frozen pause
 
@@ -167,7 +141,7 @@ To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/in
 BROWSER=/path/to/chromium bun run test:live:mood-vignette
 ```
 
-This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
+Both tests use the capture bridge facing a papered wall of the Cell with antialiasing off. In Fast graphics, switching from Paint to Impasto changes the edges but not the center. In Heavy graphics, Impasto paints the margins of a landscape view, stays still under `?frozen_time` and disappears when N suppresses the moods.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
 
