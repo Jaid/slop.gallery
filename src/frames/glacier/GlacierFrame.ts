@@ -10,11 +10,12 @@ import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {frostColors} from '#src/lib/materials/frostColors.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, ornament, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface, viewBelow} from '../lib/materials/frameAttributes.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
+import {triangles} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 
@@ -53,10 +54,12 @@ const icicles = {
   spacing: 0.028,
   limit: 72,
   longest: 0.076,
-  /** how many sides they have and how many rings of them run down each */
-  sides: 6,
-  rings: 5,
 }
+/** how finely an icicle is made within {@link frameTriangleBudget}, finest first: how many sides it has and how many rings of them run down it */
+const icicleDetails = [[12, 16], [10, 14], [10, 12], [8, 12], [8, 10], [7, 8], [6, 6], [6, 5]] as const
+type IcicleDetail = typeof icicleDetails[number]
+/** How many triangles an icicle takes at the detail given: two a side between its rings, and a fan closing either end. */
+const icicleTriangles = ([sides, rings]: IcicleDetail) => sides * rings * 2
 /** deterministic pseudo-random fractions */
 const hash = (index: number, seed: number) => {
   const value = Math.sin(index * 127.1 + seed * 311.7) * 43_758.5453
@@ -96,8 +99,7 @@ function snowHeap(length: number, foot: number) {
   return ornament(geometry, {kind: 1})
 }
 /** An icicle of `length` hanging from its root at the origin down along −y, `radius` thick there, its surface rippled in rings where its meltwater froze. */
-function icicleGeometry(length: number, radius: number, seed: number) {
-  const {rings, sides} = icicles
+function icicleGeometry(length: number, radius: number, seed: number, [sides, rings]: IcicleDetail) {
   const rows = Array.from({length: rings}, (_, ring): Array<LatticePoint> => {
     const t = ring / rings
     // Thick at its root, narrowing fast, then tapering slowly to its point, with ripples down it.
@@ -129,12 +131,12 @@ export default class GlacierFrame extends PortraitFrame {
   override readonly tint = hsl.integer(232, 70, 62)
   override readonly title = 'Glacier ice'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const span = width + profile.reach * 2
     const hanging = Math.min(icicles.limit, Math.max(3, Math.floor((span - 0.06) / icicles.spacing)))
-    const hung = Array.from({length: hanging}, (_, index) => -span / 2 + 0.03 + (span - 0.06) * (index + 0.5) / hanging + (hash(index, 1) - 0.5) * 0.012)
+    const spots = Array.from({length: hanging}, (_, index) => -span / 2 + 0.03 + (span - 0.06) * (index + 0.5) / hanging + (hash(index, 1) - 0.5) * 0.012)
       // in clusters, with gaps between them where none formed
       .filter(x => Math.sin(x * 11.3 + 0.8) > -0.7)
       .map((x, index) => {
@@ -146,13 +148,27 @@ export default class GlacierFrame extends PortraitFrame {
         const radius = 0.0045 + length * 0.15 + hash(index, 3) * 0.002
         // its front, rippled out a little, no nearer the viewer than the frame’s front
         const z = Math.min(icicles.front + hash(index, 4) * 0.004, -0.0185 - radius * 1.15)
-        const geometry = icicleGeometry(length, radius, hash(index, 5) * 6)
-        geometry.translate(x, -halfHeight - icicles.root, z)
-        return geometry
+        return {
+          length,
+          radius,
+          seed: hash(index, 5) * 6,
+          x,
+          z,
+        }
       })
+    const moulding = sweepProfile(profile, halfWidth, halfHeight)
+    const heap = snowHeap(span - 0.012, halfHeight + snowCap.foot)
+    const fixed = moulding.values().reduce((sum, part) => sum + triangles(part), 0) + triangles(heap)
+    // The finest icicles the triangles left allow, the same ones hanging at every budget.
+    const detail = icicleDetails.find(candidate => spots.length * icicleTriangles(candidate) <= budget - fixed) ?? icicleDetails.at(-1)!
+    const hung = spots.map(({length, radius, seed, x, z}) => {
+      const geometry = icicleGeometry(length, radius, seed, detail)
+      geometry.translate(x, -halfHeight - icicles.root, z)
+      return geometry
+    })
     return assembleFrame([
-      ...sweepProfile(profile, halfWidth, halfHeight),
-      [snow, snowHeap(span - 0.012, halfHeight + snowCap.foot)],
+      ...moulding,
+      [snow, heap],
       [icicle, mergeGeometries(hung)],
     ])
   }

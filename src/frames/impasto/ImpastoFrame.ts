@@ -35,7 +35,7 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .arc(cushion.edge, -0.058, 0.38, {steps: 7})
   .line(cushion.edge, frameBack)
   .line(-0.005, frameBack, {material: back})
-/** the thick dabs of paint the knife set down on the crown, slanting all the same way: how far out, how long, wide and high each is, how far apart they lie, how far they slant off the member and how many triangles round and up each takes */
+/** the thick dabs of paint the knife set down on the crown, slanting all the same way: how far out, how long, wide and high each is, how far apart they lie and how far they slant off the member */
 const dab = {
   reach: 0.047,
   length: 0.062,
@@ -44,7 +44,6 @@ const dab = {
   spacing: 0.075,
   inset: 0.035,
   slant: 0.62,
-  segments: [8, 3] as const,
   /** how far its foot is sunk into the crust */
   sink: 0.0035,
   /** the largest a dab is scaled to, of its own size */
@@ -52,8 +51,11 @@ const dab = {
   /** how far a dab strays from the row along the member, as a share of the spacing, and across it, in meters */
   stray: [0.3, 0.011] as const,
 }
-/** the triangles of one dab: two per segment of its dome, but one at its pole */
-const dabTriangles = dab.segments[0] * (dab.segments[1] * 2 - 1)
+/** how finely a dab is made within {@link frameTriangleBudget}, finest first: segments round its dome and up it */
+const dabDetails = [[26, 9], [22, 8], [20, 7], [18, 6], [16, 5], [14, 5], [12, 4], [10, 4], [8, 3]] as const
+type DabDetail = typeof dabDetails[number]
+/** the triangles of one dab at the detail given: two per segment of its dome, but one at its pole */
+const dabTriangles = ([round, rows]: DabDetail) => round * (rows * 2 - 1)
 /**
  * the knife strokes the crust is laid in: the cells they start in along the frame and across its profile, in meters, the middle share of its cell a stroke starts in, how far they slant off running along it, the way the dabs do, and how much either way, how long and how wide they are
  * A stroke stays within its cell and the next along and across, which is all a point needs to look at: it slants forward and up out of the middle of its cell, never so far as two cells on.
@@ -99,8 +101,8 @@ function faceAt(r: number) {
 /**
  * A dab of heavy paint the knife set down and drew off, its middle at the origin, running along +x: a low mound planed flat across its top by the blade, tilting up toward where it lifted off, where the paint heaped into a lip. Its kind is the index of its paint in {@link impastoOrder}.
  */
-function knifeDab(paint: number) {
-  const dome = new SphereGeometry(1, dab.segments[0], dab.segments[1], 0, Math.PI * 2, 0, Math.PI / 2)
+function knifeDab(paint: number, [round, rows]: DabDetail) {
+  const dome = new SphereGeometry(1, round, rows, 0, Math.PI * 2, 0, Math.PI / 2)
   // The dome rises along y; tipped forward, it rises toward the viewer.
   dome.rotateX(Math.PI / 2)
   const position = dome.getAttribute('position')
@@ -133,9 +135,9 @@ function familyPaint(isWarm: Node<'bool'>, random: Float) {
   const index = random.mul(families.cool.length).floor()
   return select(isWarm, swatch(families.warm, index), swatch(families.cool, index))
 }
-/** How high a dab of its own size stands over its foot, its lip included. */
+/** How high a dab of its own size stands over its foot, its lip included, of the finest dab made, which stands as high as any. */
 function dabHeight() {
-  const geometry = knifeDab(0)
+  const geometry = knifeDab(0, dabDetails[0])
   geometry.computeBoundingBox()
   const height = geometry.boundingBox!.max.z
   geometry.dispose()
@@ -199,17 +201,20 @@ export default class ImpastoFrame extends PortraitFrame {
   override readonly tint = hsl.integer(223, 32, 44)
   override readonly title = 'Impasto'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const moulding = withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight)
-    // As many dabs as the triangles the moulding leaves.
-    const left = frameTriangleBudget - moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    const mouldingTriangles = moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    // As many dabs as the plainest ones leave room for in the frame’s own budget.
+    const plainest = dabDetails.at(-1)!
     const spots = along(halfWidth, halfHeight, dab.reach, faceAt(dab.reach) - dab.sink, {
       spacing: dab.spacing,
       inset: dab.inset,
-      limit: Math.floor(left / dabTriangles),
+      limit: Math.floor((frameTriangleBudget - mouldingTriangles) / dabTriangles(plainest)),
     })
+    // Then the finest dabs the triangles left allow.
+    const detail = dabDetails.find(candidate => spots.length * dabTriangles(candidate) <= budget - mouldingTriangles) ?? plainest
     // The paints follow each other round the frame, every dab slanting the same way, each a size of its own, a little askew and strayed from the row, sitting on the crust where it strayed to.
     const spacing = spots.length > 1 ? Math.hypot(spots[1].position[0] - spots[0].position[0], spots[1].position[1] - spots[0].position[1]) : 0
     const byPaint = Map.groupBy(spots.map((spot, index) => {
@@ -225,7 +230,7 @@ export default class ImpastoFrame extends PortraitFrame {
         scale: dab.scale - scatter(index + 0.5) * 0.3,
       }
     }), (_, index) => index % impastoOrder.length)
-    return assembleFrame([...moulding, ...[...byPaint].map(([paint, placements]) => [crust, place(knifeDab(paint), placements)] as const)])
+    return assembleFrame([...moulding, ...[...byPaint].map(([paint, placements]) => [crust, place(knifeDab(paint, detail), placements)] as const)])
   }
 
   protected override createMaterials() {

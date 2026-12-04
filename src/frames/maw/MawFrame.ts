@@ -1,10 +1,12 @@
+import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {Placement} from '../lib/frameGeometry.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {atan, attribute, cameraPosition, color, float, Fn, hash, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, positionGeometry, positionLocal, select, time, uv, vec2, vec3, vec4} from 'three/tsl'
-import {BufferGeometry, Float32BufferAttribute, MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
+import {MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 
+import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
 import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
@@ -41,12 +43,11 @@ const profile = FrameProfile.from([-0.005, imageDepth], mouth)
   .arc(0.112, -0.07, 0.35, {steps: 5})
   .line(0.112, frameBack)
   .line(-0.005, frameBack)
-/** the teeth standing in the gum: where they root, how far they lean in over the work at rest, how many triangles each takes and how far apart they stand at least, and the shapes of the incisors and of the longer, pointed fangs between them */
+/** the teeth standing in the gum: where they root, how far they lean in over the work at rest and how far apart they stand at least, and the shapes of the incisors and of the longer, pointed fangs between them */
 const teeth = {
   reach: 0.007,
   root: -0.041,
   lean: 0.9,
-  triangles: 6,
   spacing: 0.024,
   inset: 0.03,
   incisor: {
@@ -62,37 +63,35 @@ const teeth = {
   /** every how many teeth along a member one is a fang */
   fangEvery: 6,
 } as const
+/** how finely a tooth is made within {@link frameTriangleBudget}, finest first: points round its crown and rings from its root to its edge */
+const toothDetails = [[16, 5], [12, 4], [12, 3], [8, 3], [8, 2], [12, 1], [8, 1], [4, 1]] as const
+type ToothDetail = typeof toothDetails[number]
+/** How many triangles a tooth takes at the detail given: two a point round it between its rings, and a fan closing its edge. */
+const toothTriangles = ([around, rings]: ToothDetail) => around * (rings * 2 + 1)
 /**
- * A tooth standing in the gum at the origin of the top member, a chisel of six triangles: a crown `width` wide narrowing to its edge, `tip` of the width to either side of its middle, `length` long, leaning in over the work toward −y and toward the viewer, its root sunk into the gum. Its kind tells the member it stands on, and whether it is a fang, so its shader can find its root again.
+ * A tooth standing in the gum at the origin of the top member: a rounded crown `width` wide at its root, half as thick as it is wide, narrowing along its rings to its edge, `tip` of the width to either side of its middle and a hair thick there, `length` long, leaning in over the work toward −y and toward the viewer, its root sunk into the gum and open there. Its cross-section is a superellipse, flat-faced in front and behind and round at its sides, and its edge lies a little toward its face, as a chisel’s does; a fang’s edge is all but a point. Its kind tells the member it stands on, and whether it is a fang, so its shader can find its root again.
  */
-function tooth({width, length, tip}: ToothShape, kind: number) {
+function tooth({width, length, tip}: ToothShape, kind: number, [around, rings]: ToothDetail) {
   const axis = new Vector3(0, -Math.cos(teeth.lean), Math.sin(teeth.lean))
   const face = new Vector3(0, Math.sin(teeth.lean), Math.cos(teeth.lean))
   const thickness = width * 0.5
-  const root = axis.clone().multiplyScalar(-0.25 * length)
-  const corner = (x: number, side: number) => root.clone().add(new Vector3(x, 0, 0)).addScaledVector(face, side * thickness / 2)
-  const edge = (x: number) => axis.clone().multiplyScalar(length).add(new Vector3(x, 0, 0)).addScaledVector(face, thickness * 0.1)
-  const points = [corner(-width / 2, 1), corner(width / 2, 1), corner(-width / 2, -1), corner(width / 2, -1), edge(-width * tip), edge(width * tip)]
-  const middle = points.reduce((sum, point) => sum.add(point), new Vector3).divideScalar(points.length)
-  const index: Array<number> = []
-  // The front, the back and both sides, each turned to face away from the tooth’s middle; the root stays open in the gum.
-  for (const triangle of [[0, 1, 5], [0, 5, 4], [3, 2, 4], [3, 4, 5], [2, 0, 4], [1, 3, 5]]) {
-    const [a, b, c] = triangle.map(at => points[at])
-    const normal = b.clone().sub(a).cross(c.clone().sub(a))
-    const out = a.clone().add(b).add(c).divideScalar(3).sub(middle)
-    index.push(...normal.dot(out) < 0 ? [triangle[0], triangle[2], triangle[1]] : triangle)
-  }
-  // Every corner shaded as if the crown were round about its axis, bulging toward the viewer, so the wedge reads as a tooth.
-  const tipPoint = axis.clone().multiplyScalar(length)
-  const normals = index.flatMap(at => {
-    const point = points[at]
-    const share = Math.min(1, Math.max(0, point.clone().sub(root).dot(axis) / tipPoint.clone().sub(root).dot(axis)))
-    const onAxis = root.clone().lerp(tipPoint, share)
-    return point.clone().sub(onAxis).normalize().addScaledVector(face, 0.6).addScaledVector(axis, share * 0.5).normalize().toArray()
+  const edgeHalf = 0.0004
+  const rows = Array.from({length: rings + 1}, (_, ring): Array<LatticePoint> => {
+    const share = ring / rings
+    const center = axis.clone().multiplyScalar(length * (-0.25 + 1.25 * share)).addScaledVector(face, thickness * 0.1 * share)
+    const halfWidth = width / 2 * (1 - (1 - 2 * tip) * share ** 1.3)
+    const halfThick = (thickness / 2 - edgeHalf) * (1 - share) ** 0.75 + edgeHalf
+    return Array.from({length: around}, (_ignored, column): LatticePoint => {
+      const angle = -column / around * Math.PI * 2
+      const [cosine, sine] = [Math.cos(angle), Math.sin(angle)]
+      const point = center.clone()
+      point.x += Math.sign(cosine) * Math.abs(cosine) ** (2 / 3) * halfWidth
+      point.addScaledVector(face, Math.sign(sine) * Math.abs(sine) ** (2 / 3) * halfThick)
+      return {position: [point.x, point.y, point.z]}
+    })
   })
-  const geometry = new BufferGeometry
-  geometry.setAttribute('position', new Float32BufferAttribute(index.flatMap(at => points[at].toArray()), 3))
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
+  const tipPoint = axis.clone().multiplyScalar(length).addScaledVector(face, thickness * 0.1).addScaledVector(axis, 0.0005)
+  const geometry = latticeGeometry(rows, {end: {position: [tipPoint.x, tipPoint.y, tipPoint.z]}})
   return ornament(geometry, {kind})
 }
 /** The member a tooth stands on, from its kind, and whether it is a fang. */
@@ -153,25 +152,28 @@ export default class MawFrame extends PortraitFrame {
   override readonly tint = hsl.integer(22, 67, 36)
   override readonly title = 'Maw'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const moulding = sweepProfile(profile, halfWidth, halfHeight)
-    // As many teeth as the triangles the moulding leaves.
-    const left = frameTriangleBudget - moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    const mouldingTriangles = moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    // As many teeth as the plainest ones leave room for in the frame’s own budget.
+    const plainest = toothDetails.at(-1)!
     const spots = along(halfWidth, halfHeight, teeth.reach, teeth.root, {
       spacing: teeth.spacing,
       inset: teeth.inset,
-      limit: Math.floor(left / teeth.triangles),
+      limit: Math.floor((frameTriangleBudget - mouldingTriangles) / toothTriangles(plainest)),
     })
+    // Then the finest teeth the triangles left allow.
+    const detail = toothDetails.find(candidate => spots.length * toothTriangles(candidate) <= budget - mouldingTriangles) ?? plainest
     const byMember = Map.groupBy(spots, ({angle = 0}) => Math.round(-angle / (Math.PI / 2)))
     const parts = [...byMember].flatMap(([member, own]) => {
       const isFang = (index: number) => index % teeth.fangEvery === Math.floor(teeth.fangEvery / 2)
       const fangs: Array<Placement> = own.filter((_, index) => isFang(index))
       const incisors: Array<Placement> = own.filter((_, index) => !isFang(index))
       return [
-        [enamel, incisors.length > 0 ? place(tooth(teeth.incisor, member), incisors) : undefined] as const,
-        [enamel, fangs.length > 0 ? place(tooth(teeth.fang, member + 4), fangs) : undefined] as const,
+        [enamel, incisors.length > 0 ? place(tooth(teeth.incisor, member, detail), incisors) : undefined] as const,
+        [enamel, fangs.length > 0 ? place(tooth(teeth.fang, member + 4, detail), fangs) : undefined] as const,
       ]
     })
     return assembleFrame([...moulding, ...parts])
