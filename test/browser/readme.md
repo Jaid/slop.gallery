@@ -75,6 +75,8 @@ bun test/browser/run.ts partyEffectSounds.ts
 
 This standalone fixture renders every effect’s sound offline together with the portal’s boom as the result flips out, heard from 4 m in front of the portal, and checks for nonfinite samples, an effect falling silent once the boom has rung out, headroom and a silent tail. It does not play audio or touch the page.
 
+For the Christmas carillon, `bun test/browser/run.ts carillon.ts --standalone` checks that the bells actually draw where the notes sound, remain within the film’s framing and leave no pixels before or after their cue, including at a turned site on the floor. It also checks the bell faces, ribbon and snow crystals draw in a single call.
+
 For the formats a work’s image is exported in from the pause menu’s collection:
 
 ```sh
