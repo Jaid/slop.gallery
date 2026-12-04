@@ -1,7 +1,7 @@
 import hsl from 'okhsl'
 import {atan, float, select, smoothstep, vec2} from 'three/tsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {legible} from '../lib/materials/carving.ts'
@@ -49,10 +49,10 @@ export default class CofferFrame extends PortraitFrame {
   override readonly tint = hsl.integer(56, 48, 18)
   override readonly title = 'Walnut coffer'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 16, {kind: 1})
+    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 36 * frameDetail(budget), {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [metal, place(boss, corners(halfWidth, halfHeight, 0.0475, frieze))],

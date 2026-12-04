@@ -98,20 +98,36 @@ const relief = (x: number, y: number, isJaw: boolean) => {
     - arch * smooth(-0.1, -0.17, y)
     - pits(x, y)
 }
-/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
-export function skull(height: number) {
+/** The values with `detail` − 1 more spread evenly between each two of them, so a sheet cut that much finer samples the same outlines and relief. */
+const subdivided = (values: ReadonlyArray<number>, detail: number) => {
+  const result: Array<number> = []
+  for (const [index, value] of values.entries()) {
+    result.push(value)
+    if (index === values.length - 1) {
+      break
+    }
+    const next = values[index + 1]
+    for (let step = 1; step < detail; step++) {
+      result.push(value + (next - value) * step / detail)
+    }
+  }
+  return result
+}
+/** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns, each row and column cut into `detail` pieces: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
+export function skull(height: number, detail = 1) {
   return {
-    cranium: skullSheet(crown, height, false),
-    mandible: skullSheet(jaw, height, true),
+    cranium: skullSheet(crown, height, false, detail),
+    mandible: skullSheet(jaw, height, true, detail),
   }
 }
 
 /**
  * One piece of a skull as a sheet over its front, `height` meters from crown to chin: rows down it and columns across, round over the cheeks and the temples into its edge, which sinks below its foot. The rows narrow to the outline in `parts.width`; how far forward every point comes is the middle’s depth rounded off toward the edge, with the features of {@link relief} on it.
  */
-function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean) {
+function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean, detail: number) {
   const position: Array<number> = []
-  const {rows, columns} = parts
+  const rows = subdivided(parts.rows, detail)
+  const columns = subdivided(parts.columns, detail)
   for (const [row, t] of rows.entries()) {
     const halfWidth = sample(parts.width, t)
     const depth = sample(parts.depth, t)

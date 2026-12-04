@@ -6,7 +6,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {acanthus, band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
@@ -83,10 +83,10 @@ export default class BleedingFrame extends PortraitFrame {
   override readonly tint = hsl.integer(74, 71, 35)
   override readonly title = 'Bleeding gilt'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 16, {kind: 1})
+    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 36 * frameDetail(budget), {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [0, place(boss, corners(halfWidth, halfHeight, rosette.r, rosette.z))],

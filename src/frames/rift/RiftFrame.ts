@@ -6,12 +6,12 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {aroundLoop, aroundOpening, frameSurface, viewBelow} from '../lib/materials/frameAttributes.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import {turned} from '../lib/ornaments.ts'
+import {boundedSmoothPath, turned} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 
@@ -71,8 +71,10 @@ const scatter = (index: number, salt: number) => {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43_758.5453
   return value - Math.floor(value)
 }
-/** A drip, which leaves the fluid thick, thins to a neck and swells into a drop at its end; its own v runs along it. */
-const drip = () => turned([[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]], 7, {
+/** the outline of a drip, which leaves the fluid thick, thins to a neck and swells into a drop at its end, as how far out from its axis and how far along it */
+const dripOutline = [[0.0175, 0], [0.015, 0.01], [0.0095, 0.024], [0.0056, 0.036], [0.0062, 0.044], [0.0106, 0.051], [0.01, 0.059], [0, 0.065]] as const
+/** A drip of the outline smoothed into itself, made `detail` times as finely as within {@link frameTriangleBudget}; its own v runs along it. */
+const drip = (detail: number) => turned(boundedSmoothPath(dripOutline.map(([radius, height]) => [height, radius] as const), 2 * detail).map(([height, radius]) => [radius, height] as const), 16 * detail, {
   kind: 1,
   ownUv: true,
 })
@@ -92,9 +94,10 @@ export default class RiftFrame extends PortraitFrame {
   override readonly tint = hsl.integer(156, 89, 75)
   override readonly title = 'Ectoplasm rift'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const count = Math.min(drips.most, Math.max(2, Math.floor(width / drips.spacing)))
     const spots = Array.from({length: count}, (_, index) => {
       const x = (index + 0.5 + (scatter(index, 1) - 0.5) * 0.6) / count * (width + drips.r) - (width + drips.r) / 2
@@ -114,8 +117,8 @@ export default class RiftFrame extends PortraitFrame {
     }))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [fluid, place(drip(), spots)],
-      [fluid, place(drip(), sight)],
+      [fluid, place(drip(detail), spots)],
+      [fluid, place(drip(detail), sight)],
     ])
   }
 

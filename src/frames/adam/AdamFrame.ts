@@ -1,7 +1,7 @@
 import hsl from 'okhsl'
 import {atan, clamp, float, max, select, smoothstep, vec2, vec3} from 'three/tsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
@@ -37,7 +37,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(0.108, frameBack)
   .line(-0.005, frameBack)
 const pateraRadius = 0.021
-const patera = () => turned([[pateraRadius, 0], [pateraRadius * 0.95, 0.003], [pateraRadius * 0.8, 0.005], [pateraRadius * 0.45, 0.006], [pateraRadius * 0.3, 0.008], [0, 0.009]], 20, {kind: 1})
+const patera = (detail: number) => turned([[pateraRadius, 0], [pateraRadius * 0.95, 0.003], [pateraRadius * 0.8, 0.005], [pateraRadius * 0.45, 0.006], [pateraRadius * 0.3, 0.008], [0, 0.009]], 40 * detail, {kind: 1})
 
 /** The Antechamber’s: a neoclassical Adam frame, white mouldings and dentils round a frieze of Wedgwood blue hung with white husk swags, a fluted patera on every corner and middle. */
 export default class AdamFrame extends PortraitFrame {
@@ -48,14 +48,14 @@ export default class AdamFrame extends PortraitFrame {
   override readonly tint = hsl.integer(247, 22, 71)
   override readonly title = 'Adam jasperware'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (frieze.from + frieze.to) / 2
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [white, place(patera(), corners(halfWidth, halfHeight, middle, frieze.z))],
-      [white, place(patera(), middles(halfWidth, halfHeight, middle, frieze.z, {scale: [1.25, 0.85, 1]}))],
+      [white, place(patera(frameDetail(budget)), corners(halfWidth, halfHeight, middle, frieze.z))],
+      [white, place(patera(frameDetail(budget)), middles(halfWidth, halfHeight, middle, frieze.z, {scale: [1.25, 0.85, 1]}))],
     ])
   }
 
