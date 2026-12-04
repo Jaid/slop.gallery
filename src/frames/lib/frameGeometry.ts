@@ -90,6 +90,8 @@ export type Placement = {
   /** a turn about x before the turn about z, which tips an ornament lying flat up toward the viewer */
   tilt?: number
 }
+type FrameParts = ReadonlyArray<readonly [material: number, geometry: BufferGeometry | null | undefined]>
+
 /**
  * Sweeps the profile round an opening of `halfWidth` × `halfHeight` meters around the frame’s middle, the four members meeting in miters at the corners, and closes the opening’s back with a board. Each run of the profile goes to the group of its material.
  *
@@ -207,7 +209,6 @@ export function ornament(geometry: BufferGeometry, {kind = 0, cavity, ownUv = fa
   }
   return part
 }
-
 /** Copies the ornament, which faces +z with its middle at the origin, to every placement. The original is disposed. */
 export function place(part: BufferGeometry, placements: ReadonlyArray<Placement>) {
   const copies = placements.map(({position, angle = 0, scale = 1, tilt = 0}) => {
@@ -241,6 +242,7 @@ export function corners(halfWidth: number, halfHeight: number, reach: number, z:
     angle: -index * Math.PI / 2,
   }))
 }
+
 /** the middles of the four members, `reach` meters out past the opening, each turned to face outward like the top one */
 export function middles(halfWidth: number, halfHeight: number, reach: number, z: number, extra: Omit<Placement, 'angle' | 'position'> = {}): Array<Placement> {
   return members.map(({out}, index) => ({
@@ -304,13 +306,15 @@ export function unburied(part: BufferGeometry, parts: Iterable<BufferGeometry>) 
   })
 }
 
-/**
- * Merges a frame’s parts into one geometry with a group per material, in the order of the materials, skipping those without any part. All parts must come from {@link sweepProfile} or {@link ornament}, which gives them the same attributes. What of the ornaments the mouldings bury is left out, see {@link unburied}. The parts are disposed.
- */
-export function assembleFrame(parts: ReadonlyArray<readonly [material: number, geometry: BufferGeometry | null | undefined]>) {
-  const given = parts.filter((part): part is readonly [number, BufferGeometry] => Boolean(part[1]))
-  const mouldings = given.map(([, geometry]) => geometry).filter(geometry => sweeps.has(geometry))
-  const shown = given.map(([material, geometry]) => [material, unburied(geometry, mouldings)] as const)
+/** Assembles a static frame, trimming its ornaments against the swept mouldings before joining the visible faces. */
+export function assembleFrame(parts: FrameParts) {
+  const mouldings = parts.flatMap(([, part]) => (part && sweeps.has(part) ? [part] : []))
+  return joinFrame(parts.map(([material, geometry]) => [material, geometry && unburied(geometry, mouldings)]))
+}
+
+/** Merges owned parts into one geometry with one group per material, without cutting away faces. Use directly for a moulding already cut to shape, or when a vertex shader moves the ornaments: their sunken edges can turn into sight. All parts must share the non-indexed layout and attributes of {@link sweepProfile} and {@link ornament}. */
+export function joinFrame(parts: FrameParts) {
+  const shown = parts.filter((part): part is readonly [number, BufferGeometry] => Boolean(part[1]))
   // A part buried altogether leaves nothing to merge.
   const byMaterial = Map.groupBy(shown.filter(([, geometry]) => geometry.getAttribute('position').count > 0), ([material]) => material)
   const materials = byMaterial.keys().toArray().toSorted((a, b) => a - b)

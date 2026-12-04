@@ -7,8 +7,8 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
-import {assembleFrame, corners, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import {corners, joinFrame, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
 import {fittedPeriod, frameSurface} from '../lib/materials/frameAttributes.ts'
@@ -107,12 +107,12 @@ export default class OssuaryFrame extends PortraitFrame {
   override readonly tint = hsl.integer(91, 35, 77)
   override readonly title = 'Watching skulls'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const spots = corners(halfWidth, halfHeight, head.reach, head.foot).map(upright)
-    const {cranium, mandible} = skull(head.height)
-    return assembleFrame([
+    const {cranium, mandible} = skull(head.height, 2 * frameDetail(budget, 3))
+    return joinFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [skulls, place(cranium, spots)],
       [skulls, place(mandible, spots)],
