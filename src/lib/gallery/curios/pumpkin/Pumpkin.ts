@@ -1,12 +1,13 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
 
 import {banquet, banquetTable} from '../../banquet.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 /** how many ribs run round it, from stem to blossom end */
@@ -58,7 +59,7 @@ export default class Pumpkin extends Curio {
   readonly room = 'banquet'
   override readonly rotation: Vec3 = [0, 0.4, 0]
   // a squat drum rounded off all round, as high as the tops of its ribs round the hollow, and the stem standing up out of it
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.08,
     height: 0.232,
     kind: 'cylinder',
@@ -99,7 +100,7 @@ export default class Pumpkin extends Curio {
         return {position: [bendX + ridged * Math.sin(u), foot + stemHeight * t, bendZ + ridged * Math.cos(u)]}
       })
     }), {start: {position: [0.022, foot + stemHeight + 0.001, 0.006]}})
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'pumpkin-rind',
         geometry: body,

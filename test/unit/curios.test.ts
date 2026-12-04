@@ -1,5 +1,5 @@
-import type {CurioShape} from '../../src/lib/gallery/curios/base/Curio.ts'
 import type {Curio} from '../../src/lib/gallery/curios/index.ts'
+import type {PickupShape} from '../../src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../src/lib/gallery/types.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
@@ -44,7 +44,7 @@ const signedVolume = (geometry: BufferGeometry) => {
 }
 const sizeOf = (geometry: BufferGeometry) => boundsOf(geometry).getSize(new Vector3)
 /** how far the shape reaches from its middle along its own axes */
-const halfOf = (shape: CurioShape): Vec3 => {
+const halfOf = (shape: PickupShape): Vec3 => {
   switch (shape.kind) {
     case 'ball': {
       return [shape.radius, shape.radius, shape.radius]
