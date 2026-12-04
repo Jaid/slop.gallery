@@ -25,9 +25,9 @@ import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const entries: Array<[string, PortraitFrame]> = Object.entries(frames)
 /** every size a work can come in: each slot ratio at each slot area, and imported images at both of the crop’s limits and square at each slot area, which rooms take their portrait areas from */
-const sizes = [
-  ...Object.keys(portraitRatios).flatMap(ratio => slotAreas.map(area => slotFrame(ratio as PortraitRatio, area))),
-  ...slotAreas.flatMap(area => [[2, 1], [1, 2], [1, 1]].map(([width, height]) => imageSize(width, height, area))),
+const sizesAt = (area: number) => [
+  ...Object.keys(portraitRatios).map(ratio => slotFrame(ratio as PortraitRatio, area)),
+  ...[[2, 1], [1, 2], [1, 1]].map(([width, height]) => imageSize(width, height, area)),
 ]
 /** the triangles frames may take in each graphics mode, fewest first */
 const budgets = [...new Set(Object.values(graphicsProfiles).map(profile => profile.frameTriangles))].toSorted((a, b) => a - b)
@@ -41,21 +41,22 @@ describe('frames', () => {
     const frame = portraitFrame('louis')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))
   })
-  test('fast and heavy graphics give frames their budget, cinematic graphics four times as many', () => {
+  test('fast and heavy graphics give frames their budget, Cinematic allows 64 times as many without requiring that much tessellation', () => {
     expect(graphicsProfiles.fast.frameTriangles).toBe(frameTriangleBudget)
     expect(graphicsProfiles.heavy.frameTriangles).toBe(frameTriangleBudget)
-    expect(graphicsProfiles.cinematic.frameTriangles).toBe(frameTriangleBudget * 4)
+    expect(graphicsProfiles.cinematic.frameTriangles).toBe(frameTriangleBudget * 64)
     expect(frameDetail(frameTriangleBudget)).toBe(1)
-    expect(frameDetail(frameTriangleBudget * 4)).toBe(2)
+    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles)).toBe(2)
+    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles, 8)).toBe(8)
   })
   for (const [id, frame] of entries) {
-    test(`${id} stays within every graphics mode’s budget and its envelope at every size, takes the same room in each and spends no triangle on a face without area`, () => {
+    test.each(slotAreas)(`${id} at %i square centimeters stays within every graphics mode’s budget and envelope across aspect ratios, with no collapsed faces`, area => {
       expect(frame.reach).toBeGreaterThan(0)
       expect(frame.reach).toBeLessThanOrEqual(maximumFrameReach)
       expect(frame.imageDepth).toBeGreaterThan(frameBack)
       expect(frame.imageDepth).toBeLessThan(frame.front)
       const materials = frame.materials
-      for (const {width, height} of sizes) {
+      for (const {width, height} of sizesAt(area)) {
         const boxes = budgets.map(budget => {
           const geometry = frame.createGeometry(width, height, budget)
           try {
@@ -92,6 +93,7 @@ describe('frames', () => {
     })
   }
   test('every frame leaves the image in sight up to its moulding’s sight edge, a little less of it from closer by', () => {
+    const sizes = slotAreas.flatMap(sizesAt)
     for (const [, frame] of entries) {
       for (const {width, height} of sizes) {
         const [far, near] = [frame.opening(width, height, 50), frame.opening(width, height, 0.5)]

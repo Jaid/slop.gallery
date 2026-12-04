@@ -5,7 +5,7 @@ import type {Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {float, max, smoothstep, vec2} from 'three/tsl'
 
-import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget, ornamentBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, beadAndReel, carvingByPiece, legible, repeatPhase, ribbon} from '../lib/materials/carving.ts'
@@ -195,7 +195,7 @@ export default class FlorentineFrame extends PortraitFrame {
       runs = leafRuns(halfWidth, halfHeight, spacing)
     }
     // Then the finest leaves the triangles left allow.
-    const left = budget - mouldingTriangles - fixedTriangles(detail)
+    const left = ornamentBudget(budget) - mouldingTriangles - fixedTriangles(detail)
     const finest = leafDetails.map(([along, around]): LeafDetail => [along * detail, around * detail]).find(candidate => runs.length * leafTriangles(candidate) <= left) ?? plainest
     return assembleFrame([
       ...moulding,

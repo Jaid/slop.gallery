@@ -5,7 +5,7 @@ import {describe, expect, test} from 'bun:test'
 
 import {PlaneGeometry} from 'three/webgpu'
 
-import {assembleFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
+import {assembleFrame, joinFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
 import FrameProfile from '../../src/frames/lib/FrameProfile.ts'
 import {block, dome, relief, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
@@ -191,6 +191,15 @@ describe('what a moulding buries', () => {
     expect(ornamentTriangles(bar(), place(plaque(), [{position: [0, halfHeight + 0.02, 0.02]}]))).toBe(whole - 2 - 2 * 8)
     expect(triangles(sunkRod())).toBe(2 * 6 * 2)
     expect(ornamentTriangles(bar(), sunkRod())).toBe(2 * 4 * 2)
+  })
+  test('a frame can join a moving ornament without trimming the skirt its vertex shader can turn into sight', () => {
+    const frame = joinFrame([...sweepProfile(bar(), halfWidth, halfHeight), [1, cube(0.005)]])
+    try {
+      expect(frame.groups.map(group => group.materialIndex)).toEqual([0, 1])
+      expect(frame.groups[1].count).toBe(12 * 3)
+    } finally {
+      frame.dispose()
+    }
   })
   test('a frame can drop what its moulding buries before it counts what is left', () => {
     const moulding = sweepProfile(bar(), halfWidth, halfHeight)
