@@ -2,7 +2,7 @@ import {expect, test} from 'bun:test'
 
 import {closestRatio, imageModelRatios, ratioAspect, requestedRatio} from '../../src/lib/ai/imageRatios.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
-import {portraitRatioIds} from '../../src/lib/gallery/types.ts'
+import {portraitRatioIds} from '../../src/lib/placement/portraitSlots.ts'
 
 test('the default image model has known ratios', () => {
   expect(Object.hasOwn(imageModelRatios, readAiSettings().image_model)).toBe(true)

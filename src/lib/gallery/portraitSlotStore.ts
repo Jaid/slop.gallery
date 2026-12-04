@@ -7,9 +7,8 @@ import {create} from 'zustand'
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 import world from '#src/worlds/current.ts'
 
-import {asPortrait, slotArea, slotAreas, slotFrame, slotPlacard} from '../placement/portraitSlots.ts'
+import {asPortrait, portraitRatioIds, slotArea, slotAreas, slotFrame, slotPlacard} from '../placement/portraitSlots.ts'
 import {wallPosition} from '../placement/wallGeometry.ts'
-import {portraitRatioIds} from './types.ts'
 
 const flagsSchema = optis({
   defaults: {

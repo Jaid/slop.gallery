@@ -3,6 +3,7 @@ import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Orb} from '#src/orbs/index.ts'
+import type {portraitRatioIds} from '../placement/portraitSlots.ts'
 import type {PlacementIssue} from '../placement/wallGeometry.ts'
 import type {ItemIngredient} from './fusion/FusionRecipe.ts'
 import type {PlacardSide} from './portraitLabel.ts'
@@ -75,8 +76,7 @@ export type FusionRemains = {
   /** where it enters the world, in the portal’s middle */
   position: MathVec3
 }
-/** the aspect ratios of default works and their slots, from tallest to widest as the slot editor cycles through them */
-export const portraitRatioIds = ['9:16', '3:4', '1:1', '4:3', '16:9'] as const
+/** the aspect ratios of default works and their slots, as width:height */
 export type PortraitRatio = typeof portraitRatioIds[number]
 /** a default work of the world, before it hangs in a portrait slot */
 export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {

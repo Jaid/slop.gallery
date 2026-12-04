@@ -1,7 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
-import {portraitRatioIds} from '../../src/lib/gallery/types.ts'
-import {asPortrait, portraitRatios, slotArea, slotAreas, slotFrame, slotPlacard} from '../../src/lib/placement/portraitSlots.ts'
+import {asPortrait, portraitRatioIds, portraitRatios, slotArea, slotAreas, slotFrame, slotPlacard} from '../../src/lib/placement/portraitSlots.ts'
 import {placementIssue} from '../../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {galleryPlacement} from './fixtures/gallery.ts'
@@ -9,8 +8,11 @@ import {galleryPlacement} from './fixtures/gallery.ts'
 const slots = slopGallery.portraitSlots()
 const occupied = slots.map(asPortrait)
 describe('portrait slots', () => {
+  test('ratios run from tallest to widest, as the slot editor cycles through them', () => {
+    const aspects = portraitRatioIds.map(ratio => portraitRatios[ratio])
+    expect(aspects).toEqual(aspects.toSorted((a, b) => a - b))
+  })
   test('frames keep their ratio and area at every size', () => {
-    expect(portraitRatioIds).toEqual(['9:16', '3:4', '1:1', '4:3', '16:9'])
     for (const ratio of portraitRatioIds) {
       const [w, h] = ratio.split(':').map(Number)
       for (const area of slotAreas) {

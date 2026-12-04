@@ -1,6 +1,9 @@
 import type {PlacardSide} from '../gallery/portraitLabel.ts'
 import type {Portrait, PortraitRatio, PortraitSlot} from '../gallery/types.ts'
 
+/** the aspect ratios of default works and their slots, from tallest to widest as the slot editor cycles through them */
+export const portraitRatioIds = ['9:16', '3:4', '1:1', '4:3', '16:9'] as const
+
 /** width per height of each slot ratio */
 export const portraitRatios: Record<PortraitRatio, number> = {
   '1:1': 1,
