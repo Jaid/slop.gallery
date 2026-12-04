@@ -8,17 +8,15 @@ import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
 import {branchReach, firDistance, firTiers, hangingClearance, nestledSink, snowHeight, snowMound, treeLayout, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
-import {partyEffects} from '../../src/party_effects/index.ts'
-import {tinselPieces} from '../../src/party_effects/tinsel/flights.ts'
 
 type Point = readonly [number, number, number]
 const length = ([x, y, z]: Point) => Math.hypot(x, y, z)
 describe('Christmas Orb', () => {
-  test('offers each of its frames across seeds and brings tinsel, gold foil and a garland of lights', () => {
+  test('offers each of its frames across seeds and brings a carillon, gold foil and a garland of lights', () => {
     const ingredients = Array.from({length: 32}, (_, seed) => christmasOrb.ingredient(seed))
     const rolled = ingredients.flatMap(({contributions}) => contributions.filter(part => part.kind === 'frame').map(part => part.frame))
     expect(new Set(rolled)).toEqual(new Set(christmasOrb.frame))
-    expect(christmasOrb.partyEffect(3)).toBe('tinsel')
+    expect(christmasOrb.partyEffect(3)).toBe('carillon')
     expect(christmasOrb.canvasMaterial).toBe('isogilt')
     expect(moods[christmasOrb.mood].screen).toBeInstanceOf(GarlandLights)
     expect(randomOrbs).toContain(christmasOrb)
@@ -113,22 +111,6 @@ describe('Garland frame', () => {
           geometry.dispose()
         }
       }
-    }
-  })
-})
-describe('tinsel', () => {
-  test('stages all four kinds in one draw and keeps the portal open until the last piece is gone', () => {
-    const effect = partyEffects.tinsel
-    const sprites = effect.createSprites()
-    try {
-      expect(new Set(tinselPieces.map(piece => piece.kind))).toEqual(new Set([0, 1, 2, 3]))
-      expect(sprites.count).toBe(tinselPieces.length)
-      expect(effect.duration).toBeGreaterThanOrEqual(Math.max(...tinselPieces.map(({delay, life}) => delay + life)))
-      for (const [, up] of effect.extent(-1.5)) {
-        expect(up).toBeGreaterThanOrEqual(-1.5)
-      }
-    } finally {
-      sprites.dispose()
     }
   })
 })

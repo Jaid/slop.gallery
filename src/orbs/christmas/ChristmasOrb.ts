@@ -6,7 +6,7 @@ import PromptOrb from '../base/PromptOrb.ts'
 import FirTreeOrbMaterial from './FirTreeOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
-/** Christmas Eve in a glass bauble: a little fir tree in the snow, wound with fairy lights, hung with baubles and crowned with a golden star, presents under it and snow drifting down round it. It dresses a work up for Christmas, warm and festive, puts it on gold foil, and tinsel, stars and baubles burst out of the portal with a jingle of sleigh bells as the result flips out. */
+/** Christmas Eve in a glass bauble: a little fir tree in the snow, wound with fairy lights, hung with baubles and crowned with a golden star, presents under it and snow drifting down round it. It dresses a work up for Christmas, warm and festive, puts it on gold foil, and sends a choir of handbells out of the portal to play a carol as the result flips out. */
 export default class ChristmasOrb extends PromptOrb {
   readonly adjectives = [
     // mood
@@ -36,7 +36,7 @@ export default class ChristmasOrb extends PromptOrb {
   readonly color = christmasColors.red
   /** Its traits are all of one Christmas, so a prompt asks for every one it names. */
   override readonly conjunction = 'and'
-  override readonly effect = 'tinsel'
+  override readonly effect = 'carillon'
   readonly frame = ['garland', 'velvet'] as const
   readonly id = 'christmas'
   readonly mood = 'christmas'

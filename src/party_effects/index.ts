@@ -1,24 +1,24 @@
 import BatsEffect from './bats/BatsEffect.ts'
 import BlizzardEffect from './blizzard/BlizzardEffect.ts'
 import BloodEffect from './blood/BloodEffect.ts'
+import CarillonEffect from './carillon/CarillonEffect.ts'
 import EyesEffect from './eyes/EyesEffect.ts'
 import GhostsEffect from './ghosts/GhostsEffect.ts'
 import SmearsEffect from './smears/SmearsEffect.ts'
 import StrokesEffect from './strokes/StrokesEffect.ts'
 import TendrilsEffect from './tendrils/TendrilsEffect.ts'
-import TinselEffect from './tinsel/TinselEffect.ts'
 
 /** every party effect there is by its id */
 export const partyEffects = {
   bats: new BatsEffect,
   blizzard: new BlizzardEffect,
   blood: new BloodEffect,
+  carillon: new CarillonEffect,
   eyes: new EyesEffect,
   ghosts: new GhostsEffect,
   smears: new SmearsEffect,
   strokes: new StrokesEffect,
   tendrils: new TendrilsEffect,
-  tinsel: new TinselEffect,
 } as const
 
 /** the id of one of the party effects */
