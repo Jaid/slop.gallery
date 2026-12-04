@@ -19,6 +19,7 @@ import PrismSweepCanvasMaterial from './prism-sweep/PrismSweepCanvasMaterial.ts'
 import RagCanvasMaterial from './rag/RagCanvasMaterial.ts'
 import RepousseCanvasMaterial from './repousse/RepousseCanvasMaterial.ts'
 import SilverplateCanvasMaterial from './silverplate/SilverplateCanvasMaterial.ts'
+import SnowCrustCanvasMaterial from './snow-crust/SnowCrustCanvasMaterial.ts'
 import SpiritPlateCanvasMaterial from './spirit-plate/SpiritPlateCanvasMaterial.ts'
 import TrichromeCanvasMaterial from './trichrome/TrichromeCanvasMaterial.ts'
 import VerdigrisCanvasMaterial from './verdigris/VerdigrisCanvasMaterial.ts'
@@ -48,6 +49,7 @@ export const canvasMaterials = {
   linseed: new LinseedCanvasMaterial,
   ectoplasm: new EctoplasmCanvasMaterial,
   'spirit-plate': new SpiritPlateCanvasMaterial,
+  'snow-crust': new SnowCrustCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'

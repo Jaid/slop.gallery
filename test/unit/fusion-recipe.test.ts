@@ -11,7 +11,7 @@ import {pickCanvasMaterial} from '../../src/canvas_materials/lib/canvasMaterialC
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {moods} from '../../src/moods/index.ts'
-import {impastoOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
+import {frostOrb, impastoOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -284,8 +284,9 @@ describe('fusion recipe', () => {
       expect(recipe.latches).toEqual(['charge', 'glass'])
     })
   }
-  test('Impasto always pours linseed; Spook picks one plate per game and Transparent preserves the incoming finish', () => {
+  test('Frost and Impasto always give their own finishes; Spook picks one plate per game and Transparent preserves the incoming finish', () => {
     for (const [seed, plate] of [[0, 'ectoplasm'], [1, 'spirit-plate'], [3, 'ectoplasm'], [1, 'spirit-plate']] as const) {
+      expect(orbFinish(frostOrb, seed)).toBe('snow-crust')
       expect(orbFinish(impastoOrb, seed)).toBe('linseed')
       expect(orbFinish(spookOrb, seed)).toBe(plate)
       expect(orbFinish(transparentOrb, seed)).toBe('linen')

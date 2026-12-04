@@ -175,7 +175,7 @@ const bridge: WebmcpBridge = {
     done: false,
     orb,
     frame: 'glacier',
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'snow-crust',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',
