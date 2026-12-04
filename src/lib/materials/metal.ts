@@ -1,9 +1,8 @@
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
-
 import BrushedMetalMaterial from './BrushedMetalMaterial.ts'
+import {getStudioEnvironment} from './studioEnvironment.ts'
 
 /** the softly lit studio the shared steel reflects, which other steel lying about the gallery borrows too, never disposing it */
-export const studioEnvironment = new StudioEnvironment
+export const studioEnvironment = getStudioEnvironment()
 /**
  * Shared satin steel for the Lobby bench frames (including their screws), the Oculus handrail/posts/end caps and Knottingham’s nameplate supports in heavy mode.
  *

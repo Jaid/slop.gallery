@@ -2,6 +2,7 @@ import {expect, test} from 'bun:test'
 
 import {salonStone, salonStoneId} from '../../src/lib/gallery/salonStone.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
+import {getStudioEnvironment} from '../../src/lib/materials/studioEnvironment.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
 import {createStone, stones} from '../../src/stones/index.ts'
 import {readStone} from '../../src/stones/lib/forcedStone.ts'
@@ -18,6 +19,22 @@ test('every stone id has a material of its own, in the order of the ids', () => 
     names.add(material.name)
   }
   expect(names.size).toBe(stoneIds.length)
+})
+test('the polished stones borrow one reflection texture and do not release it with the cut', () => {
+  const environment = getStudioEnvironment()
+  let disposals = 0
+  const onDispose = () => disposals++
+  environment.addEventListener('dispose', onDispose)
+  try {
+    for (const Stone of [stones.lapis, stones.malachite, stones.obsidian]) {
+      const material = new Stone
+      expect(material.envMap).toBe(environment)
+      material.dispose()
+    }
+    expect(disposals).toBe(0)
+  } finally {
+    environment.removeEventListener('dispose', onDispose)
+  }
 })
 test('the seed rolls the Salon’s stone, with the sawn stone as the seed-zero default', () => {
   expect(stoneIds[0]).toBe('sawn')

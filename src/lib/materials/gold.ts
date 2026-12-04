@@ -1,6 +1,5 @@
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
-
 import GoldMaterial from './GoldMaterial.ts'
+import {getStudioEnvironment} from './studioEnvironment.ts'
 
 /**
  * The one gold material of the gallery, shared by every gilt and golden mesh: the Moonfall stanchions and crater trim, the Salon’s gilt rails, the Lobby’s alcove lamp hoods and the golden props.
@@ -10,7 +9,7 @@ import GoldMaterial from './GoldMaterial.ts'
  * Sharing one instance lets all of them reuse a single compiled pipeline. It lives as long as the page and is never disposed, so props that remount on a new game do not compile it again.
  */
 const gold = new GoldMaterial({
-  environment: new StudioEnvironment,
+  environment: getStudioEnvironment(),
   environmentIntensity: 0.45,
 })
 
