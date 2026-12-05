@@ -7,11 +7,28 @@ import MaterialOutputsNode from '../rendering/MaterialOutputsNode.ts'
 import {lightIndoors} from './lights/index.ts'
 import {studioEnvironment} from './studio.ts'
 
-const {brass, forgedSteel, gold, wroughtIron} = finishes
+const {brass, bronze, forgedSteel, gold, wroughtIron} = finishes
 
 /** The finishes the gallery’s metals wear: the package’s, and the variants of them some of its pieces need. */
 export const metalFinishes = {
   ...finishes,
+  /** the dark bronze of the bands round Moonfall’s meteorite, mottled by a darker patina, see `ArmillaryRingMaterial` */
+  armillaryBronze: {
+    ...bronze,
+    title: 'Armillary bronze',
+    color: 0x49_39_27,
+    roughness: 0.34,
+    reflections: 0.6,
+    patina: {
+      color: 0x2D_2C_27,
+      coverage: 0.5,
+      metalness: 1,
+      roughness: 0.5,
+      scale: 11,
+      softness: 0.3,
+    },
+    grain: undefined,
+  },
   /** the knight’s steel, kept up better than the hatchet’s: only a few clouds of patina */
   armorSteel: {
     ...forgedSteel,
@@ -37,6 +54,18 @@ export const metalFinishes = {
   guillocheGold: {
     ...gold,
     title: 'Guilloché gold',
+  },
+  /** nickel-iron as it shows where a meteorite is cut and polished, bright and faintly cool, which the meteorites etch and crust over, see `MeteoriteMaterial` */
+  meteoricIron: {
+    title: 'Meteoric iron',
+    color: 0xC9_CD_CF,
+    roughness: 0.32,
+    reflections: 0.8,
+    grain: {
+      depth: 0,
+      frequency: [400, 400, 400],
+      roughness: 0.04,
+    },
   },
   /** the painted green-black iron of the Lobby balcony’s fanlights, which the paint keeps from rusting */
   balconyIron: {
