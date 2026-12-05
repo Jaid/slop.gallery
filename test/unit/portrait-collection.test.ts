@@ -66,6 +66,8 @@ const stubCanvas = () => {
   }
   const decode = mock(async (_image: Blob) => bitmap)
   const drawn: Array<{
+    /** the arguments after the image: where it is drawn, and before that, the part of it drawn */
+    area: Array<number>
     height: number
     image: unknown
     width: number
@@ -87,8 +89,9 @@ const stubCanvas = () => {
       }
       getContext() {
         return {
-          drawImage: (image: unknown) => drawn.push({
+          drawImage: (image: unknown, ...area: Array<number>) => drawn.push({
             image,
+            area,
             width: this.width,
             height: this.height,
           }),
@@ -117,7 +120,7 @@ afterEach(() => {
   Object.assign(usePortraitSpectation.getInitialState(), {id: null})
 })
 describe('portrait collection', () => {
-  test('shows every work in the world in the shape of its frame, as a button to show it up close, named after it once interacted with', () => {
+  test('shows every work in the world as a square button that shows it up close, named after it once interacted with', () => {
     const portraits = initial.portraits.map((portrait, index) => ({
       ...portrait,
       interacted: index % 2 === 0,
@@ -128,7 +131,8 @@ describe('portrait collection', () => {
     expect(html.match(/<li\b/gu)).toHaveLength(portraits.length)
     for (const portrait of portraits) {
       const work = itemOf(html, portrait.id)
-      expect(work).toContain(`aspect-ratio:${portrait.width} / ${portrait.height}`)
+      // The cell makes it a square, whatever the shape of its frame.
+      expect(work).not.toContain('style=')
       expect(work).toContain(`aria-label="${portrait.interacted ? portrait.title : 'Untouched work'}"`)
       // None shows up close before the player clicks one.
       expect(work).toContain('aria-pressed="false"')
@@ -419,7 +423,7 @@ describe('portrait export', () => {
   })
 })
 describe('artwork thumbnails', () => {
-  test('draws a thumbnail from the artwork as the world already decoded it, without decoding its image again', async () => {
+  test('draws a square thumbnail of the middle of the artwork as the world already decoded it, without decoding its image again', async () => {
     const {decode, drawn, encoded, restore} = stubCanvas()
     try {
       const decoded = {
@@ -431,8 +435,9 @@ describe('artwork thumbnails', () => {
       expect(decode).not.toHaveBeenCalled()
       expect(drawn).toEqual([{
         image: decoded,
+        area: [512, 0, 2048, 2048, 0, 0, thumbnailSize, thumbnailSize],
         width: thumbnailSize,
-        height: Math.round(thumbnailSize * 2048 / 3072),
+        height: thumbnailSize,
       }])
       expect(encoded).toHaveLength(1)
     } finally {
@@ -448,8 +453,9 @@ describe('artwork thumbnails', () => {
       expect(decode).toHaveBeenCalledWith(source)
       expect(drawn).toEqual([{
         image: bitmap,
+        area: [768, 0, 1536, 1536, 0, 0, thumbnailSize, thumbnailSize],
         width: thumbnailSize,
-        height: thumbnailSize / 2,
+        height: thumbnailSize,
       }])
       expect(bitmap.close).toHaveBeenCalledTimes(1)
     } finally {
