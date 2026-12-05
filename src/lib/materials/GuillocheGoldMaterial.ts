@@ -1,15 +1,12 @@
 import type {MetalGraph} from 'metal-materials'
-import type {Node} from 'three/webgpu'
 
-import MetalMaterial from 'metal-materials'
-import {atan, materialReference, max, normalGeometry, positionLocal, vec2} from 'three/tsl'
+import MetalMaterial, {materialProperty} from 'metal-materials'
+import {atan, max, normalGeometry, positionLocal, vec2} from 'three/tsl'
 
 import lightSwitch from '../gallery/lightSwitch.ts'
 import {heightNormal, inside, line, visibleDetail} from './filters.ts'
 import {metalFinishes, withMetalOutputs} from './metals.ts'
 import {studioEnvironment} from './studio.ts'
-
-type Float = Node<'float'>
 
 /** how far apart the engine-turned grooves run */
 const pitch = 0.0011
@@ -33,7 +30,7 @@ function engraving(graph: MetalGraph) {
   const footprint = p.x.fwidth().max(p.y.fwidth())
   const turned = ringA.add(ringB).mul(visibleDetail(footprint, pitch))
   // The buttons stand evenly round the plate’s middle, the first on top (see `switchButtonY`), so the nearest one follows from the height.
-  const buttons = materialReference('buttons', 'float') as unknown as Float
+  const buttons = materialProperty('buttons', 'float')
   const middle = buttons.sub(1).mul(0.5)
   const nearest = middle.sub(p.y.div(lightSwitch.buttonSpacing)).round().clamp(0, buttons.sub(1))
   const nearButton = p.sub(vec2(0, middle.sub(nearest).mul(lightSwitch.buttonSpacing))).length()
