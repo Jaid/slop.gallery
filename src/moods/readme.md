@@ -2,7 +2,7 @@
 
 A mood (`base/Mood.ts`) is a spell over the whole world while something casts it. Every mood lives in a folder of its own, `src/moods/<id>`, with whatever only it needs, like its ambience, and `index.ts` holds one of each by its id, which is how everything else refers to them: rooms name `mood: 'bastion'`, orbs `mood: 'horror'`, and `?mood` takes any of the ids.
 
-A mood contributes any of five kinds of transformation, all optional, all fading in and out together at the mood’s strength:
+A mood contributes any of four kinds of transformation, all optional, all fading in and out together at the mood’s strength:
 
 | Kind | Members | Where it applies |
 | --- | --- | --- |
@@ -10,7 +10,6 @@ A mood contributes any of five kinds of transformation, all optional, all fading
 | Screen | `screen` | A `MoodScreen` (`base/MoodScreen.ts`) of the mood’s own, a shader drawn over the finished frame in display space, like the Atelier’s vignette of brush strokes. `src/lib/rendering/moodScreens.ts` builds every mood’s screen into the render pipeline once, after the gradient maps and before the dither, and runs each only while its mood shows, so a mood coming over the world compiles nothing. It takes the frame’s color in display space and returns it with the screen drawn over; the frame’s alpha stays as it is. Screens show in every graphics mode; `?show_wireframe` replaces the pipeline and shows none. |
 | Ambience | `ambience` | A centered `AmbienceLoop` class, made anew each time the mood begins, on the effects master. |
 | Sound transformer | `transformer` | A `SoundTransformer` in `SoundEngine.transformers`, which every sound of the world passes through, like a room’s `reverberation`. |
-| View | `fov` | Degrees the player’s own view gets wider by, or narrower where negative. `lib/MoodLens.ts` adds them to the camera’s field of view only while the view is drawn, each frame and every capture of one, so the zoom, V-viewing and the world tuning never see them; zooming in gives them up along the way, and a camera taken from the player, like V-viewing’s or the intro’s, keeps its own. Captures fly the player itself (`slopGallery.fly`), so a camera bookmark’s and a film recipe’s field of view widen like any player’s view. `?fov` (the captures’ `--fov`) keeps the widening off: nothing but the player’s zoom and V-viewing changes that field of view. |
 
 Two things cast moods, both asked for by `#component/Moods` every frame:
 

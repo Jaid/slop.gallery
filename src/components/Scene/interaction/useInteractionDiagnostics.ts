@@ -90,7 +90,7 @@ export default function useInteractionDiagnostics(camera: RootState['camera'], r
           position,
           rotation: rotation && turned.setFromEuler(new Euler(...rotation, 'YXZ')).toArray(),
         })
-        // The flight let go of the zoom, so this is the view’s own field of view, which the moods still widen while it is drawn.
+        // The flight let go of the zoom, so this is the view’s own field of view.
         if (fov !== undefined && camera instanceof PerspectiveCamera) {
           camera.fov = fov
           camera.updateProjectionMatrix()
