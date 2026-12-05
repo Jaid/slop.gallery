@@ -16,6 +16,7 @@ import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {avatarTransitions} from '#src/lib/gallery/fusion/avatarTransitions.ts'
 import {climaxMoment, confluence, impact, reboundTrail, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
@@ -451,6 +452,7 @@ export default class PortalShow {
     if (turn !== this.shown) {
       // A new image can only surface.
       this.shown = turn
+      core.uniforms.avatarTransition.value = turn === 'result' ? avatarTransitions.stir : this.fusion.avatarTransition
       surfacing.value = 1
     } else if (image.clarity !== clarity.value) {
       // Which way it was headed stays while it rests.

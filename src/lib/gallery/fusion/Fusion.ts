@@ -7,7 +7,9 @@ import type {IngredientLatch} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
+import {environmentSeed} from '../../gameSeed.ts'
 import worldClock from '../../worldClock.ts'
+import {rollAvatarTransition} from './avatarTransitions.ts'
 import {fusionTiming, nextTurn} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
@@ -73,6 +75,10 @@ let opened = 0
  * Its own clock is the world’s (`worldClock`), which the renderer follows too, like both follow the virtual clock of the film script: it stands still while the world is frozen, so the fusion goes on right where it stood, while the image model keeps working.
  */
 export default class Fusion {
+  /** unique among the fusions of the page */
+  readonly id = ++opened
+  /** One transition for all ingredient appearances, including images added after the portal opened. */
+  readonly avatarTransition = rollAvatarTransition(environmentSeed, this.id)
   /** seconds into the fusion that the player broke it off, by jumping into its portal */
   canceledAt?: number
   /** whether the portal has closed and the fusion is over */
@@ -80,8 +86,6 @@ export default class Fusion {
   /** seconds into the fusion that the result flipped out of the portal */
   emergedAt?: number
   readonly frame: PortalFrame
-  /** unique among the fusions of the page */
-  readonly id = ++opened
   outcome?: FusionOutcome
   /** the fused image, once it is in, or the hung portrait’s own where nothing was contributed to fuse it with */
   result?: Blob | string

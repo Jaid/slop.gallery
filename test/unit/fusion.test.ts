@@ -4,12 +4,14 @@ import {describe, expect, test} from 'bun:test'
 
 import {Quaternion, Vector3} from 'three/webgpu'
 
+import {avatarTransitions, rollAvatarTransition} from '../../src/lib/gallery/fusion/avatarTransitions.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, orbitSpeed, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
 
@@ -452,6 +454,19 @@ describe('fusion', () => {
     afterglow: 0.03,
     fizzle: 0.04,
   }
+  test('each opening rolls one avatar transition for all its turns, including a late ingredient photo', () => {
+    // Even repeated fusions of the same ingredients can show all four transitions; captures with the same seed and opening order replay them.
+    const rolls = Array.from({length: 32}, (_, index) => rollAvatarTransition(7, index + 1))
+    expect(new Set(rolls)).toEqual(new Set(Object.values(avatarTransitions)))
+    const fusion = new Fusion(spec(), {frame})
+    const transition = rollAvatarTransition(environmentSeed, fusion.id)
+    expect(fusion.avatarTransition).toBe(transition)
+    fusion.addImage('photo.jxl')
+    expect(fusion.avatarTransition).toBe(transition)
+    fusion.cancel()
+    expect(fusion.avatarTransition).toBe(transition)
+    fusion.abort()
+  })
   test('a result waits for the minimum, holds its image ready and lets go of it once the portal closes', async () => {
     let released = 0
     let closed = 0
