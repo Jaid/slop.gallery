@@ -158,25 +158,8 @@ test('zoom sweeps use the transition duration and reversals fade the previous so
   sound.zoomTransition(false, false, 0)
   expect(sources).toHaveLength(4)
 })
-test('held zoom has one quiet bed, follows zoom amount, and stops on release', () => {
-  const {sound, context, sources, gains} = setup()
-  for (let i = 1; i <= 100; i++) {
-    sound.setZoom(i / 100)
-  }
-  expect(sources).toHaveLength(2)
-  expect(sources[0].stop).not.toHaveBeenCalled()
-  expect(gains[engineGains].gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 0, 0.025)
-  sound.zoomTransition(true, false, 0)
-  expect(gains[engineGains].gain.setTargetAtTime).toHaveBeenLastCalledWith(1.35, 0, 0.025)
-  context.currentTime = 1
-  sound.setZoom(0)
-  expect(sources[0].stop).toHaveBeenLastCalledWith(1.06)
-  sound.setZoom(0)
-  expect(sources[0].stop).toHaveBeenCalledTimes(1)
-})
-test('muting and cleanup stop sustained and transitioning sounds without queuing muted actions', () => {
+test('muting and cleanup stop transitioning sounds without queuing muted actions', () => {
   const {sound, sources} = setup()
-  sound.setZoom(1)
   sound.zoomTransition(true, false, 0.2)
   sound.viewTransition(true)
   const count = sources.length
@@ -184,7 +167,6 @@ test('muting and cleanup stop sustained and transitioning sounds without queuing
   for (const source of sources) {
     expect(source.stop).toHaveBeenCalled()
   }
-  sound.setZoom(1)
   sound.zoomTransition(false, false, 0.2)
   sound.viewTransition(false)
   sound.step('generic', 9, false)
@@ -193,11 +175,13 @@ test('muting and cleanup stop sustained and transitioning sounds without queuing
   expect(sources).toHaveLength(count)
   sound.mute(false)
   expect(sources).toHaveLength(count)
-  sound.setZoom(1)
+  sound.zoomTransition(false, false, 0.2)
   expect(sources).toHaveLength(count + 2)
+  const sweep = sources.at(-1)!
+  const scheduled = sweep.stop.mock.calls.length
   sound.stopPlayerSounds()
   sound.stopPlayerSounds()
-  expect(sources.at(-1)!.stop).toHaveBeenCalledTimes(1)
+  expect(sweep.stop).toHaveBeenCalledTimes(scheduled + 1)
 })
 test('viewing mode reversal cancels its delayed voices and completed nodes disconnect', () => {
   const {sound, sources, gains, filters} = setup()

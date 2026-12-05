@@ -12,13 +12,12 @@ Player effects use Web Audio synthesis only: no recordings, downloads, generated
 | SFX-34 | Extended Zoom Retract | Extended zoom retracts, including its automatic return to casual while moving. |
 | SFX-35 | Viewing Mode Enter | Portrait or Knottingham V-inspection begins or resumes. |
 | SFX-36 | Viewing Mode Leave | V-inspection is released, including target removal. |
-| SFX-37 | Zoom Focus | A quiet two-tone layer sustained while zoomed. |
 
-All seven are part of the catalog in `soundEffects.ts`, next to the 14 interface effects and the three switch sounds of `switchSoundEffects.ts` (see [Switches and arrivals](#switches-and-arrivals)). The held zoom layer’s recipe lasts a finite 1.2 seconds; gameplay holds it until released. New cues never renumber existing catalog IDs.
+All six are part of the catalog in `soundEffects.ts`, next to the 14 interface effects and the three switch sounds of `switchSoundEffects.ts` (see [Switches and arrivals](#switches-and-arrivals)). Holding a zoom sounds nothing; only its transitions do. New cues never renumber existing catalog IDs, and a removed cue’s ID stays unused.
 
 Zoom sweeps follow `ego-player`'s actual FOV transition direction and duration. Extended transitions use the extended family, including direct returns to normal FOV. Instant transitions produce no sweep. Reversing replaces the previous sweep with a short fade instead of stacking sounds. Explicit camera handoff, teleport and unmount release zoom audio without fabricating another transition.
 
-`onZoomChange` continues driving the app's visual effects independently of sound settings. It also controls the quiet held-zoom layer's gain; extended zoom makes that layer slightly stronger. There is one sustained playback per zoom session, not a source allocated every frame.
+`onZoomChange` only drives the app's visual effects, independently of sound settings.
 
 ## Movement
 
@@ -114,4 +113,4 @@ Run `bun test ./test/unit/sound-engine.test.ts ./test/unit/sound-effects.test.ts
 
 `bun test/browser/run.ts fusionSound.ts` renders a fusion that succeeds after the image model took 6.5 s and one that fails after 1 s offline, driven by the portal’s own envelope every 50 ms, heard from 4 m away, and checks for silence, headroom and a silent tail; called with `{listen: true}`, it also returns both as WAVs.
 
-With the usual development server and existing debug browser running, `bun test/browser/run.ts playerAudio.ts` renders silent offline buffers. It checks all seven cues, speed/crouch/impact-dependent output, headroom, silent tails, held-zoom cancellation and mid-transition reversal. It does not play audio, simulate input, navigate, focus or resize the user's browser. `soundEffectCatalog.ts` is a standalone fixture that renders every catalog recipe the same way and checks for silence, headroom and silent tails. This checks synthesis and lifecycle behavior, not subjective in-game loudness or timbre.
+With the usual development server and existing debug browser running, `bun test/browser/run.ts playerAudio.ts` renders silent offline buffers. It checks all six cues, speed/crouch/impact-dependent output, headroom, silent tails and mid-transition reversal. It does not play audio, simulate input, navigate, focus or resize the user's browser. `soundEffectCatalog.ts` is a standalone fixture that renders every catalog recipe the same way and checks for silence, headroom and silent tails. This checks synthesis and lifecycle behavior, not subjective in-game loudness or timbre.

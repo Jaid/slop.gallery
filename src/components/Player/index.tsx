@@ -9,7 +9,7 @@ import EgoPlayer, {defaultEgoOptions} from 'ego-player'
 import {useEffect, useRef, useState} from 'react'
 import {Euler, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
-import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomChange, onPlayerZoomTransition} from '#src/lib/audio/playerAudio.ts'
+import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomTransition} from '#src/lib/audio/playerAudio.ts'
 import {isDevelopmentMode} from '#src/lib/developmentMode.ts'
 import {bodyPose, cameraPose, dropPortrait, flingPlayer, galleryEvents, markPortraitInteracted, narrate, setCameraFocused, useGallery, wallRebound} from '#src/lib/gallery.ts'
 import {flyMode} from '#src/lib/gallery/flyMode.ts'
@@ -20,6 +20,7 @@ import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {playerCollisionGroups} from '#src/lib/physics/collisionGroups.ts'
 import PlayerGrace from '#src/lib/physics/PlayerGrace.ts'
 import {pageFov} from '#src/lib/rendering/fov.ts'
+import {setPlayerZoom} from '#src/lib/rendering/playerView.ts'
 import {playerTelemetry} from '#src/lib/telemetry/index.ts'
 import {playerDumpHandler, playerDumps, snapshotPlayerDump} from '#src/lib/telemetry/recordPlayerDump.ts'
 import world from '#src/worlds/current.ts'
@@ -198,5 +199,5 @@ export default function Player() {
       }
     }
   }
-  return <EgoPlayer cameraEnabled={enabled} collisionGroups={playerCollisionGroups} enabled={enabled} fallbackPosition={world.spawnInReach.position} flying={flying} input={input} pitch={initial.pitch} pointerLock={pointerLock} position={initial.position} yaw={initial.yaw} ref={player} onDump={playerDumpHandler} onImpact={onImpact} onInteract={onInteract} onLand={onPlayerLand} onStep={onPlayerStep} onUpdate={onUpdate} onZoomChange={onPlayerZoomChange} onZoomTransition={onPlayerZoomTransition} />
+  return <EgoPlayer cameraEnabled={enabled} collisionGroups={playerCollisionGroups} enabled={enabled} fallbackPosition={world.spawnInReach.position} flying={flying} input={input} pitch={initial.pitch} pointerLock={pointerLock} position={initial.position} yaw={initial.yaw} ref={player} onDump={playerDumpHandler} onImpact={onImpact} onInteract={onInteract} onLand={onPlayerLand} onStep={onPlayerStep} onUpdate={onUpdate} onZoomChange={setPlayerZoom} onZoomTransition={onPlayerZoomTransition} />
 }
