@@ -97,6 +97,12 @@ export default class PlacedRoom<Kind extends Room = Room> {
     }
   }
 
+  /** the spaces beyond the room’s air that the sun’s shadow map covers as well, in world meters */
+  get sunCoveredAir() {
+    const offset = new Vector3(...this.origin)
+    return this.room.sunCoveredAir.map(box => box.clone().translate(offset))
+  }
+
   get sunlit() {
     return this.room.sunlit
   }

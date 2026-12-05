@@ -9,6 +9,8 @@ import lobbyVault from './lobbyVault.ts'
 export type SunlitRoom = {
   /** the room’s air in world meters */
   readonly air: ReadonlyArray<Box3>
+  /** spaces beyond its air, in world meters, that the shadow map covers as well */
+  readonly sunCoveredAir?: ReadonlyArray<Box3>
   /** whether the sun may reach into it anywhere */
   readonly sunlit: boolean
 }
@@ -32,14 +34,14 @@ const sunTightClearance = 0.35
 /** texels along each axis of the sun’s shadow map in heavy graphics */
 export const sunShadowMapSize = 4096
 
-/** Every point the sun’s shadow map has to cover: the corners of the air of every room within the sun’s reach, from below its floor to over its ceiling or vault. */
+/** Every point the sun’s shadow map has to cover: the corners of the air of every room within the sun’s reach and of the spaces beyond it that the map covers as well, from below its floor to over its ceiling or vault. */
 export function sunlitPoints(rooms: Iterable<SunlitRoom>): Array<Vec3> {
   const points: Array<Vec3> = []
   for (const room of rooms) {
     if (!room.sunlit) {
       continue
     }
-    for (const {min, max} of room.air) {
+    for (const {min, max} of [...room.air, ...room.sunCoveredAir ?? []]) {
       for (const x of [min.x - 0.5, max.x + 0.5]) {
         for (const z of [min.z - 0.5, max.z + 0.5]) {
           for (const y of [min.y - 1, max.y + 0.5]) {
