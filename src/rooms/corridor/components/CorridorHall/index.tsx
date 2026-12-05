@@ -39,7 +39,7 @@ const roofPlanks: PlankLayout = {
     seam: hsl.integer(54, 36, 16),
   },
 }
-/** Old, dark-oiled oak for the frames, rails, casing and benches, which stands out from the plaster. */
+/** Old, dark-oiled oak for the frames, rails and casing, which stands out from the plaster. */
 const frameOak = {
   heartwood: [hsl.integer(53, 48, 27), hsl.integer(59, 52, 43)],
   latewood: hsl.integer(49, 44, 15),

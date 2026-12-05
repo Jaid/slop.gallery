@@ -11,7 +11,7 @@ type Axis = 0 | 1 | 2
 /** a box from its smallest corner to its largest, in the hall’s coordinates: x off its middle, y over its floor and z along it in world meters */
 type Extent = readonly [min: readonly [number, number, number], max: readonly [number, number, number]]
 
-const {centerX, floorY, northZ, southZ, frameZs, frameDepth, post, plinth, tieBeam, wallPlate, brace, roof, ridge, kingPost, purlin, skirting, chairRail, windowCasing, gable, bench, bays, faceX} = corridorHall
+const {centerX, floorY, northZ, southZ, frameZs, frameDepth, post, plinth, tieBeam, wallPlate, brace, roof, ridge, kingPost, purlin, skirting, chairRail, windowCasing, gable, faceX} = corridorHall
 const slope = corridorHallRoofSlope
 /** the roof’s pitch, from the level */
 const pitch = Math.atan(slope)
@@ -120,7 +120,7 @@ function rafter(z: number) {
 /**
  * The long hall’s timber frame and its roof, in world meters, see {@link corridorHall}.
  *
- * `timber` holds every oak piece with its grain baked in for `GrainedWoodMaterial`: the frames’ plinths, posts, tie beams, arched braces, king posts and principal rafters, the wall plates, purlins and ridge beam along the hall, the skirting and chair rails along its walls, the casing round the Lodge’s window and the two benches. `boarding` is the roof between the wall plates and the gables at both ends above the elbows’ lower ceilings; both collide as they are.
+ * `timber` holds every oak piece with its grain baked in for `GrainedWoodMaterial`: the frames’ plinths, posts, tie beams, arched braces, king posts and principal rafters, the wall plates, purlins and ridge beam along the hall, the skirting and chair rails along its walls and the casing round the Lodge’s window. `boarding` is the roof between the wall plates and the gables at both ends above the elbows’ lower ceilings; both collide as they are.
  */
 export default class CorridorHallGeometry {
   readonly boarding: BufferGeometry
@@ -181,17 +181,6 @@ export default class CorridorHallGeometry {
       // Down past the opening’s foot, so it closes the opening under the stool.
       timber([[faceX - sill, windowBottom - sillHeight, windowNorth - width - 0.04], [faceX, stool, windowSouth + width + 0.04]], 2),
     )
-    // A plank bench on two slab ends with a stretcher between them, against either wall in the middle bay.
-    const [benchNorth, benchSouth] = bays[bench.bay]
-    const benchZ = (benchNorth + benchSouth) / 2
-    const benchFront = faceX - bench.depth
-    const legZ = bench.length / 2 - 0.22
-    const benchParts = [
-      timber([[benchFront, bench.seat - bench.plank, benchZ - bench.length / 2], [faceX - 0.01, bench.seat, benchZ + bench.length / 2]], 2),
-      ...[-1, 1].map(side => timber([[benchFront + 0.04, 0, benchZ + side * legZ - bench.leg / 2], [faceX - 0.03, bench.seat - bench.plank, benchZ + side * legZ + bench.leg / 2]], 1)),
-      timber([[(benchFront + faceX) / 2 - 0.03, 0.12, benchZ - legZ], [(benchFront + faceX) / 2 + 0.03, 0.19, benchZ + legZ]], 2),
-    ]
-    timbers.push(...benchParts.flatMap(bothSides))
     this.timber = placed(timbers)!
     // The boarding from wall back to wall back over the plates, from the crown down to them; its underside is the hall’s ceiling. Its slopes run on 1 cm into the plates, so its underside shares no face with theirs.
     const seat = wallPlate.top - 0.01

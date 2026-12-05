@@ -44,7 +44,7 @@ const bays: ReadonlyArray<Stretch> = frameZs.slice(1).map((south, i) => [frameZs
 /**
  * The long hall of the Corridor as a timber-framed gallery under its own pitched roof, south of the elbow round the Lodge’s bay to the elbow toward the flight up to the Sienna.
  *
- * Heavy oak frames divide it into eleven bays: a post against either wall standing on a plinth, a tie beam across on top of them with an arched brace springing from each post, but in the frames at either end, which stand open to the elbows, and a king post up to the ridge between two principal rafters. Wall plates run along both walls on the tie beams, purlins and the ridge beam carry the boarded roof between the frames. Between the posts the walls are wainscoted in boards up to a chair rail and plastered above it, and a lantern hangs from the ridge in the middle of every bay. A runner lies down the middle of the oak floor, and a bench stands against either wall in the middle bay.
+ * Heavy oak frames divide it into eleven bays: a post against either wall standing on a plinth, a tie beam across on top of them with an arched brace springing from each post, but in the frames at either end, which stand open to the elbows, and a king post up to the ridge between two principal rafters. Wall plates run along both walls on the tie beams, purlins and the ridge beam carry the boarded roof between the frames. Between the posts the walls are wainscoted in boards up to a chair rail and plastered above it, and a lantern hangs from the ridge in the middle of every bay. A runner lies down the middle of the oak floor.
  *
  * Every height is over the hall’s floor and every x off its middle, positive toward the Lodge in the east; z runs down the hall in world meters.
  */
@@ -140,15 +140,6 @@ const corridorHall = {
     width: 1.3,
     thickness: 0.016,
     margin: 0.75,
-  },
-  /** the bench against either wall in the middle bay: its length, depth from the wall’s face and the height of its seat */
-  bench: {
-    bay: 5,
-    length: 2.3,
-    depth: 0.42,
-    seat: 0.46,
-    plank: 0.06,
-    leg: 0.07,
   },
   /** the lantern in the middle of every bay, hung from the ridge beam: the height of its light over the floor */
   lantern: {

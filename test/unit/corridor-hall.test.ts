@@ -104,10 +104,10 @@ describe('the Corridor’s long hall', () => {
       }
     }
   })
-  test('keeps a clear walk down its middle and its sides, between the posts, the benches and the walls', () => {
+  test('keeps a clear walk down its middle and its sides, between the posts and the walls', () => {
     for (let z = northZ - 0.5; z < southZ + 0.5; z += 0.1) {
       for (const height of [0.1, 0.9, 1.8]) {
-        // Across the walk, 2.4 m wide: past the plinths and the benches.
+        // Across the walk, 2.4 m wide: past the plinths.
         const origin = new Vector3(centerX - 1.2, floorY + height, z)
         expect(firstHit(origin, new Vector3(1, 0, 0), 2.4)).toBeUndefined()
       }
