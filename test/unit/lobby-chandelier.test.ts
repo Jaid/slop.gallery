@@ -20,8 +20,8 @@ const rate = 60
 const projectileRadius = 0.14
 const [upper, lower] = lobbyChandelier.tiers
 /**
- * Hangs one chandelier from its boss under the Lobby’s vault, as `LobbyChandelier` does, lets it come to rest and throws a ball of `mass` at the speed the player throws it with, level along −z, from 3 m away at `[x, y]` off the hub, then follows it for `seconds`.
- * Tells how far the hub swings out at most, how much lower than at rest it ever hangs, how far its boss end strays from the boss, how fast it turns about its rod at most, how long a swing back and forth takes, when it last swung out more than 1.5 cm and whether it ever touches the vault.
+ * Hangs one chandelier from its boss under the Lobby’s vault, as `LobbyChandelier` does, puts it to sleep after its first step like `SwingingFixture` does, waits two seconds and throws a ball of `mass` at the speed the player throws it with, level along −z, from 3 m away at `[x, y]` off the hub, then follows it for `seconds`.
+ * Tells whether it still sleeps when the throw comes, whether anything woke it and whether it ever fell asleep again once woken, how far the hub swings out at most, how much lower than at rest it ever hangs, how far its boss end strays from the boss, how fast it turns about its rod at most, how long a swing back and forth takes, when it last swung out more than 1.5 cm and whether it ever touches the vault.
  */
 function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90) {
   const world = new RAPIER.World({
@@ -52,6 +52,9 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
     world.createCollider(RAPIER.ColliderDesc.convexHull(hull)!.setMass(physics.ringMass).setRestitution(0.15), body)
   }
   world.createImpulseJoint(RAPIER.JointData.spherical(new Vector3, new Vector3(0, geometry.pivot, 0)), anchor, body, true)
+  // The joint wakes it in the first step.
+  world.step()
+  body.sleep()
   const offset = () => Math.hypot(body.translation().x, body.translation().z)
   let touchedVault = false
   const step = () => {
@@ -67,6 +70,7 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
       step()
     }
     const rest = {
+      asleep: body.isSleeping(),
       offset: offset(),
       y: body.translation().y,
     }
@@ -77,12 +81,19 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
     let drift = 0
     let spin = 0
     let settled = 0
+    let woke = false
+    let sleptAgain = false
     const crossings: Array<number> = []
     let previous = 0
     const pin = new Vector3
     const turn = new Quaternion
     for (let i = 1; i <= rate * seconds; i++) {
       step()
+      if (woke) {
+        sleptAgain ||= body.isSleeping()
+      } else {
+        woke = !body.isSleeping()
+      }
       const p = body.translation()
       const q = body.rotation()
       peak = Math.max(peak, offset())
@@ -102,6 +113,8 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
     const swings = crossings.slice(0, 9)
     return {
       rest,
+      woke,
+      sleptAgain,
       peak,
       lowest,
       drift,
@@ -117,7 +130,8 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
 describe('the Lobby’s swinging chandeliers', () => {
   const ring: readonly [number, number] = [lower.radius, lower.y + 0.08]
   const orb = simulate(2, ring)
-  test('hang still under their bosses, swinging about the middle of each, clear of the vault over them', () => {
+  test('hang still under their bosses, asleep, swinging about the middle of each, clear of the vault over them', () => {
+    expect(orb.rest.asleep).toBe(true)
     expect(orb.rest.offset).toBeLessThan(0.001)
     expect(Math.abs(orb.rest.y - lobbyChandeliers.y)).toBeLessThan(0.001)
     expect(orb.touchedVault).toBe(false)
@@ -144,9 +158,15 @@ describe('the Lobby’s swinging chandeliers', () => {
     expect(square.spin).toBeLessThan(0.01)
     expect(square.touchedVault).toBe(false)
   })
-  test('an orb thrown at the crown’s candles swings it too, and a miss does not swing it at all', () => {
+  test('an orb thrown at the crown’s candles swings it too, and a miss does not swing it at all, leaving it asleep', () => {
     expect(simulate(2, [upper.radius, upper.y + 0.26], 10).peak).toBeGreaterThan(0.05)
-    expect(simulate(5, [lower.radius + 0.6, lower.y], 10).peak).toBeLessThan(0.001)
+    const miss = simulate(5, [lower.radius + 0.6, lower.y], 10)
+    expect(miss.peak).toBeLessThan(0.001)
+    expect(miss.woke).toBe(false)
+  })
+  test('the first strike wakes one, and it never falls asleep again, even once it has settled', () => {
+    expect(orb.woke).toBe(true)
+    expect(orb.sleptAgain).toBe(false)
   })
 })
 describe('the Lobby chandeliers’ colliders', () => {
