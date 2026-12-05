@@ -12,6 +12,7 @@ import ForgeMood from './forge/ForgeMood.ts'
 import FrostMood from './frost/FrostMood.ts'
 import FusionMood from './fusion/FusionMood.ts'
 import HalloweenMood from './halloween/HalloweenMood.ts'
+import HallwayMood from './hallway/HallwayMood.ts'
 import HorrorMood from './horror/HorrorMood.ts'
 import ImpastoMood from './impasto/ImpastoMood.ts'
 import LobbyMood from './lobby/LobbyMood.ts'
@@ -37,6 +38,7 @@ export const moods = {
   frost: new FrostMood,
   fusion: new FusionMood,
   halloween: new HalloweenMood,
+  hallway: new HallwayMood,
   horror: new HorrorMood,
   impasto: new ImpastoMood,
   lobby: new LobbyMood,

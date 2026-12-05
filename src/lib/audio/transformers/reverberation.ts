@@ -96,6 +96,16 @@ export default function reverberation(room: Reverberation): SoundTransformer {
   }
 }
 
+/**
+ * Puts a loop in a room of its own between its `level` and the output, since a mood’s loop plays on the effects master past the acoustics of the listener’s room, like a fusion’s portal brings its own: its dry sound with the reverberation of `room` mixed under it.
+ * Returns the last node before the output, which is what a loop’s `route` returns.
+ */
+export function inRoom(level: AudioNode, context: BaseAudioContext, room: Reverberation): AudioNode {
+  const outlet = new GainNode(context)
+  reverberation(room)(context, level, outlet)
+  return outlet
+}
+
 /** a seeded generator of values in −1–1 */
 function seededRandom(seed: number) {
   let state = seed >>> 0

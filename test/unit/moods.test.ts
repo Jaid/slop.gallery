@@ -14,7 +14,7 @@ import {applyLightLevels, lightTint, noTint} from '../../src/lib/rendering/light
 import castMood from '../../src/lib/webmcp/castMood.ts'
 import Mood from '../../src/moods/base/Mood.ts'
 import MoodScreen from '../../src/moods/base/MoodScreen.ts'
-import RoomMood, {roomMoodFade} from '../../src/moods/base/RoomMood.ts'
+import RoomMood, {roomMoodFade, roomMusicFade} from '../../src/moods/base/RoomMood.ts'
 import {moods, moodScreens} from '../../src/moods/index.ts'
 import {forcedMood, readMood} from '../../src/moods/lib/forcedMood.ts'
 import MoodMixer, {moodFade, noMood} from '../../src/moods/lib/MoodMixer.ts'
@@ -90,6 +90,10 @@ class TestMood extends Mood {
     } as unknown as new () => AmbienceLoop
   }
 }
+/** a room’s mood with music, which comes and goes at a pace of its own */
+class MusicMood extends TestMood {
+  override readonly ambienceFade = roomMusicFade
+}
 /** an engine that only records the shares the moods’ transformers take */
 const engine = () => ({
   transformers: {
@@ -162,6 +166,57 @@ describe('mood mixer', () => {
     expect(mixer.amountOf(slow)).toBeCloseTo(0.5, 1)
     run(mixer, cast(next), 0.5 + step * 2)
     expect(mixer.moods).toEqual([next])
+  })
+  test('a room’s music comes up barely audible for its first 3 s and in full after 6, while the room’s acoustics follow at once, and rings out after them', () => {
+    const mixer = new MoodMixer
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    run(mixer, inRoom(room), roomMoodFade.in, audio)
+    expect(share(audio, room)).toBe(1)
+    expect(mixer.amountOf(room)).toBe(1)
+    const [loop] = room.loops
+    expect(loop.levels.at(-1)).toBeLessThan(0.001)
+    run(mixer, inRoom(room), 3 - roomMoodFade.in, audio)
+    // About −30 dB.
+    expect(loop.levels.at(-1)).toBeLessThan(0.035)
+    run(mixer, inRoom(room), 3, audio)
+    expect(loop.levels.at(-1)).toBeCloseTo(1, 6)
+    // Leaving, the acoustics go at the room’s pace, and the mood holds on until its music has rung out too.
+    run(mixer, noMood, roomMoodFade.out + step, audio)
+    expect(share(audio, room)).toBe(0)
+    expect(mixer.amountOf(room)).toBe(0)
+    expect(mixer.moods).toEqual([room])
+    expect(loop.stopped).toBe(0)
+    run(mixer, noMood, 3 - roomMoodFade.out, audio)
+    expect(loop.levels.at(-1)).toBeLessThan(0.035)
+    run(mixer, noMood, 3 + step * 2, audio)
+    expect(mixer.moods).toEqual([])
+    expect(loop.stopped).toBe(1)
+  })
+  test('passing through a room with music hardly brings it up, and stepping back in picks it up where it was', () => {
+    const mixer = new MoodMixer
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    run(mixer, inRoom(room), 2, audio)
+    const [loop] = room.loops
+    // About −48 dB at most.
+    expect(Math.max(...loop.levels)).toBeLessThan(0.005)
+    run(mixer, noMood, 1, audio)
+    run(mixer, inRoom(room), 1, audio)
+    expect(room.loops).toEqual([loop])
+    expect(loop.stopped).toBe(0)
+  })
+  test('without fading, a room’s music cuts in and out with the room’s acoustics', () => {
+    const mixer = new MoodMixer({fade: false})
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    mixer.update(inRoom(room), step, audio)
+    const [loop] = room.loops
+    expect(loop.levels.at(-1)).toBe(1)
+    expect(share(audio, room)).toBe(1)
+    mixer.update(noMood, step, audio)
+    expect(loop.stopped).toBe(1)
+    expect(mixer.moods).toEqual([])
   })
   test('a light with userData.untinted keeps its color through the mood', () => {
     const mixer = new MoodMixer
@@ -518,7 +573,11 @@ describe('moods', () => {
     }
     const castOver = new Set(['fusion', ...orbs.flatMap(orb => orb.mood ?? [])])
     expect(Object.keys(moods).toSorted()).toEqual([...named, ...castOver].toSorted())
-    expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['bastion'])
+    // Rooms with music let it come up slowly, apart from their acoustics.
+    expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['antechamber', 'bastion', 'hallway', 'lobby'])
+    const withMusic = roomMoods.filter(mood => mood.ambienceFade)
+    expect(withMusic.map(mood => mood.id)).toEqual(['antechamber', 'hallway', 'lobby'])
+    expect(new Set(withMusic.map(mood => mood.ambienceFade))).toEqual(new Set([roomMusicFade]))
     // The Corridor shares the Lodge’s, which holds on through the doorway between them.
     expect(slopGallery.room('corridor').mood).toBe('lodge')
   })

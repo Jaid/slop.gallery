@@ -22,17 +22,25 @@ export type MoodFade = {
   out: number
 }
 
+/** how a mood’s loop comes and goes when it keeps a pace of its own, apart from the rest of the mood, like a room’s music: seconds in and out, and how loud it sounds along the way */
+export type AmbienceFade = MoodFade & {
+  /** how loud the loop sounds, 0–1, at a share (0–1) of its way in, which it retraces on its way out */
+  level: (progress: number) => number
+}
+
 /** a loop a mood sounds, which takes no options */
 export type MoodAmbience = new () => AmbienceLoop
 
 /**
- * A spell over the whole world while something casts it, like a held prop that carries it, a fusion in progress or the room the listener is in, made of whatever it contributes, all fading in and out together: color filters (a gradient map over the finished frame and tints of the lights), a screen shader (drawn over the finished frame, like a vignette), an ambience (a loop sounding centered) and a sound transformer (which every sound of the world passes through).
+ * A spell over the whole world while something casts it, like a held prop that carries it, a fusion in progress or the room the listener is in, made of whatever it contributes, all fading in and out together, unless its ambience keeps a pace of its own: color filters (a gradient map over the finished frame and tints of the lights), a screen shader (drawn over the finished frame, like a vignette), an ambience (a loop sounding centered) and a sound transformer (which every sound of the world passes through).
  * Moods stack: several may show at once, like a room’s and that of the orb held in it, the filters of each over those of the moods beneath, their screens over all filters in the same order, the transformers one after the other.
  * Colors are packed sRGB.
  */
 export default abstract class Mood {
   /** the loop that sounds while the mood holds, made anew each time it begins */
   readonly ambience?: MoodAmbience
+  /** how the loop comes and goes, if at a pace of its own instead of along with the rest of the mood; the mood holds on until its loop is gone, too */
+  readonly ambienceFade?: AmbienceFade
   /** how fast the mood comes and goes, if not at the mixer’s usual pace */
   readonly fade?: MoodFade
   /** ambient, hemisphere and directional lights: the fill and the sun */
