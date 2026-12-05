@@ -13,6 +13,7 @@ import LobbyChandelierGeometry from '#src/lib/gallery/LobbyChandelierGeometry.ts
 import lobbyVault, {lobbyChandeliers} from '#src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision} from '#src/lib/gallery/LobbyVaultGeometry.ts'
 import CandleFlameMaterial from '#src/lib/materials/CandleFlameMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import VaultGlassMaterial from '#src/lib/materials/VaultGlassMaterial.ts'
 import {graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
@@ -36,13 +37,6 @@ export default function LobbyVault({cladding, lamps, plaster, stone}: {
     metalness: 0.5,
     roughness: 0.5,
   }), []))
-  // Water-gilt ornament: on the vault, polished metal would mirror its dark surroundings and turn black, so the leaf keeps a
-  // little body color and catches the room’s own light.
-  const gilt = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(80, 68, 71),
-    metalness: 0.55,
-    roughness: 0.34,
-  }), []))
   // Cast conservatory glass like the floor’s, divided into the same panes as the bars in front of it.
   const glass = useDisposable(useMemo(() => new VaultGlassMaterial({
     heavy: isHeavy,
@@ -57,7 +51,7 @@ export default function LobbyVault({cladding, lamps, plaster, stone}: {
     <mesh castShadow geometry={geometry.clad} material={cladding} name='lobby-vault-north-lunette' receiveShadow />
     <mesh castShadow geometry={geometry.southLunette} material={plaster} name='lobby-vault-south-lunette' receiveShadow />
     <mesh castShadow geometry={geometry.stone} material={stone} name='lobby-vault-stone' receiveShadow />
-    <mesh castShadow geometry={geometry.gold} material={gilt} name='lobby-vault-gilding' receiveShadow />
+    <mesh castShadow geometry={geometry.gold} material={metal(metalFinishes.gold)} name='lobby-vault-gilding' receiveShadow />
     <mesh castShadow geometry={geometry.bars} material={bars} name='lobby-vault-glazing-bars' />
     {/* The glass lets the sun through: it casts no shadow, only its bars and tracery do. */}
     <mesh castShadow={false} geometry={geometry.glass} material={glass} name='lobby-vault-glass' />

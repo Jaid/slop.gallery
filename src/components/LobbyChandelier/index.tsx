@@ -6,7 +6,7 @@ import {BallCollider, CapsuleCollider, ConvexHullCollider, CylinderCollider} fro
 import SwingingFixture from '#component/SwingingFixture'
 import {lobbyChandelierStemRadius} from '#src/lib/gallery/LobbyChandelierGeometry.ts'
 import {lobbyChandeliers} from '#src/lib/gallery/lobbyVault.ts'
-import gold from '#src/lib/materials/gold.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {lobbyChandelierPhysics as physics} from '#src/lib/physics/lobbyChandelier.ts'
 
 /**
@@ -21,7 +21,7 @@ export default function LobbyChandelier({candles, flames, geometry, lamp}: {
   lamp: string
 }) {
   return <>
-    <mesh geometry={geometry.mount} material={gold} name='lobby-chandelier-boss' />
+    <mesh geometry={geometry.mount} material={metal(metalFinishes.gold)} name='lobby-chandelier-boss' />
     <SwingingFixture angularDamping={physics.angularDamping} lamp={lamp} light={[0, lobbyChandeliers.lightY - lobbyChandeliers.y, 0]} linearDamping={physics.linearDamping} pivot={[0, geometry.pivot, 0]}>
       <CylinderCollider args={[geometry.stem.halfHeight, lobbyChandelierStemRadius]} mass={physics.stemMass} position={[0, geometry.stem.y, 0]} />
       {geometry.orbs.map(({radius, y}) => <BallCollider key={y} args={[radius]} mass={physics.orbMass} position={[0, y, 0]} />)}
@@ -30,7 +30,7 @@ export default function LobbyChandelier({candles, flames, geometry, lamp}: {
       <ConvexHullCollider args={[geometry.pendantCollider]} mass={physics.pendantMass} />
       {geometry.armColliders.map((vertices, i) => <ConvexHullCollider key={i} args={[vertices]} mass={physics.armMass} restitution={0.15} />)}
       {geometry.ringColliders.map((vertices, i) => <ConvexHullCollider key={`ring-${i}`} args={[vertices]} mass={physics.ringMass} restitution={0.15} />)}
-      <mesh geometry={geometry.gilt} material={gold} name='lobby-chandelier-gilt' />
+      <mesh geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='lobby-chandelier-gilt' />
       <mesh geometry={geometry.candles} material={candles} name='lobby-chandelier-candles' />
       <mesh geometry={geometry.flames} material={flames} name='lobby-chandelier-flames' renderOrder={1} />
     </SwingingFixture>

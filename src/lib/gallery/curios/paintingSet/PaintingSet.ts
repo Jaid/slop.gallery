@@ -10,10 +10,9 @@ import {attribute, float, mix, positionGeometry, vec3} from 'three/tsl'
 import {Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Path, Shape, TorusGeometry, Vector3} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import BrushedMetalMaterial from '#src/lib/materials/BrushedMetalMaterial.ts'
 import {inside} from '#src/lib/materials/filters.ts'
 import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 
 import {dropTriangles, mergeParts} from '../../../geometry.ts'
@@ -686,7 +685,7 @@ export default class PaintingSet extends Curio {
       {
         name: 'painting-set-metal',
         geometry: mergeParts([...fittings(), ...brushes.map(({metal}) => metal), ...knife.metal]),
-        material: new BrushedMetalMaterial({environment: studioEnvironment}),
+        material: createMetal(metalFinishes.steel),
       },
       {
         name: 'painting-set-paint',

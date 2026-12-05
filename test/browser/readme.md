@@ -28,13 +28,13 @@ bun test/browser/run.ts canvasMaterials.ts --standalone
 
 This detached fixture renders dark, ice blue, ochre and white swatches through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink. Moving the key light from one side to the other must change the glints on ice blue and white more than on dark or warm ink.
 
-For the shared satin stainless steel on the Lobby benches, Oculus railings and Knottingham nameplate supports:
+For the satin stainless steel finish of `metal-materials` on the Lobby benches, Oculus railings and Knottingham nameplate supports:
 
 ```sh
 bun test/browser/run.ts brushedMetal.ts --standalone
 ```
 
-This detached HDR fixture uses the real frame, bent rail and sign geometry with UVs removed, in 24 views/scales and without scene lights or a scene environment. It rejects non-finite pixels, black sectors, overly bright broad reflections and missing light/dark structure. It also compares ordinary and rotated instanced supports and checks that moving a support does not move its local grain. The shader uses a static procedural studio environment, not live reflections. Knottingham keeps its existing flat-color support fallback in fast graphics; the benches and Oculus railings use the shared steel in both modes.
+This detached HDR fixture uses the real frame, bent rail and sign geometry with UVs removed, in 24 views/scales and without scene lights or a scene environment. It rejects non-finite pixels, black sectors, overly bright broad reflections and missing light/dark structure. It also compares ordinary and rotated instanced supports and checks that moving a support does not move its local grain. The shader, which every metal finish shares, uses a static procedural studio environment, not live reflections. Knottingham keeps its existing flat-color support fallback in fast graphics; the benches and Oculus railings use the shared steel in both modes.
 For the gallery’s point light shadow filters (heavy’s 4 and cinematic’s 16 lookups instead of three’s 5):
 
 ```sh

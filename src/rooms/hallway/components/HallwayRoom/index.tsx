@@ -10,6 +10,7 @@ import Box from '#src/components/Scene/primitives.tsx'
 import SolidBox from '#src/components/Scene/SolidBox.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '#src/lib/materials/PlankFloorMaterial.ts'
 
 const {headroom} = hallwayFlights[0]
@@ -51,7 +52,7 @@ export default function HallwayRoom({stone}: {stone: Texture}) {
       {Object.entries(hallwayLights).map(([id, position]) => <group key={id} name={`hallway-${id}-opal`} position={position}>
         {/* Stepped escutcheon and an opal button, the eight facets picking up the lantern in the solar hall. */}
         <mesh position-y={0.25}><cylinderGeometry args={[0.4, 0.35, 0.09, 8]} /><meshStandardNodeMaterial color={hsl.integer(47, 42, 24)} roughness={0.42} /></mesh>
-        <mesh position-y={0.19}><cylinderGeometry args={[0.27, 0.26, 0.04, 32]} /><meshStandardNodeMaterial color={hsl.integer(73, 48, 61)} metalness={0.5} roughness={0.36} /></mesh>
+        <mesh material={metal(metalFinishes.brass)} position-y={0.19}><cylinderGeometry args={[0.27, 0.26, 0.04, 32]} /></mesh>
         <mesh position-y={0.17} scale={[0.25, 0.12, 0.25]}><sphereGeometry args={[1, 24, 12]} /><meshStandardNodeMaterial color={hsl.integer(86, 66, 94)} emissive={hsl.integer(77, 87, 91)} emissiveIntensity={1.2} roughness={0.32} /></mesh>
       </group>)}
     </group>

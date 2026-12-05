@@ -1,11 +1,11 @@
 import type {Node} from 'three/webgpu'
 
+import {finishes} from 'metal-materials'
 import hsl from 'okhsl'
 import {atan, attribute, color, cos, float, floor, fract, hash, max, mix, normalView, positionViewDirection, select, sqrt, uv, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, insideBy, visibleDetail} from './filters.ts'
-import {goldReflectance} from './GoldMaterial.ts'
 
 type Float = Node<'float'>
 type Vector = Node<'vec2'>
@@ -102,7 +102,7 @@ export default class ShellInlayMaterial extends MeshPhysicalNodeMaterial {
     const tone = seed.add(facing.mul(0.7)).mul(Math.PI * 2)
     const iridescent = vec3(cos(tone), cos(tone.sub(2.1)), cos(tone.sub(4.2))).mul(0.5).add(0.5)
     const pearl = mix(color(pearlColor), iridescent, 0.2).mul(seed.mul(0.1).add(0.92)).mul(radius.div(rim).min(1).mul(-0.14).add(1)).mul(ribCrest.mul(0.06).add(0.94))
-    const albedo = mix(mix(color(lacquerColor), vec3(...goldReflectance), gilt), pearl, shell)
+    const albedo = mix(mix(color(lacquerColor), vec3(...finishes.gold.color), gilt), pearl, shell)
     this.colorNode = albedo
     if (bounce) {
       // The gilt is a metal, which scatters nothing; the nacre sends back a pale sheen of its own colors toward grazing views.

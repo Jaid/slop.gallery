@@ -6,7 +6,7 @@ import {ExtrudeGeometry, MeshStandardNodeMaterial, Shape} from 'three/webgpu'
 
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, inside, visibleDetail} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish, {DishModel} from '../base/Dish.ts'
 

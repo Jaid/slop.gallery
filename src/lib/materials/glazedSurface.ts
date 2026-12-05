@@ -1,6 +1,6 @@
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
-import {studioEnvironment} from './metal.ts'
+import {studioEnvironment} from './studio.ts'
 
 /** Softbox reflections keep the glazes readable even with the Banquet’s LED panes switched off. */
 export const glazedSurface = (roughness: number, vertexColors = false) => new MeshStandardNodeMaterial({

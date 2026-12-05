@@ -16,7 +16,7 @@ import {Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasic
 import InteractiveObject from '#component/InteractiveObject'
 import KnotLabelFace, {KnotLabelFaces} from '#component/KnotLabelFace'
 import GrabbableProp, {propObjects} from '#src/components/Scene/GrabbableProp.tsx'
-import metal from '#src/lib/materials/metal.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import InstancedPropVisuals from '#src/lib/physics/InstancedPropVisuals.ts'
 import {fitCanvasTextureResolution, graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import useLoadingElementTexture, {rasterizeFace} from '#src/lib/useLoadingElementTexture.ts'
@@ -47,7 +47,7 @@ export default function KnotLabels({signs, ratings, action = 'Listen', onActivat
   const atlasRows = Math.ceil(signs.length / labelAtlasColumns)
   // Only the flat fallback is owned here; the reflective steel is shared for the page lifetime.
   const flatSupportMaterial = useDisposable(useMemo(() => new MeshBasicNodeMaterial({color: hsl.integer(238, 9, 67)}), []))
-  const supportMaterial = isHeavy ? metal : flatSupportMaterial
+  const supportMaterial = isHeavy ? metal(metalFinishes.steel) : flatSupportMaterial
   const resources = useDisposable(useMemo(() => {
     const offsets = new Float32Array(signs.length * 2)
     for (let index = 0; index < signs.length; index++) {

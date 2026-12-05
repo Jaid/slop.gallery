@@ -13,6 +13,7 @@ import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeili
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
 import {IndoorLightsNode, reachesIndoors} from '../../src/lib/materials/lights/index.ts'
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
+import {indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import PlankMaterial from '../../src/lib/materials/PlankMaterial.ts'
 import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
@@ -26,7 +27,9 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
     const lightsNodes = new Set(all.map(material => (material as NodeMaterial).lightsNode))
     expect(lightsNodes.size).toBe(1)
     expect([...lightsNodes][0]).toBeInstanceOf(IndoorLightsNode)
-    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, materials.rug, materials.iron]) {
+    // The iron of the fireguard and the hatchet’s hook is the page’s, lit like the rest.
+    expect(indoorMetal(metalFinishes.wroughtIron).lightsNode).toBe([...lightsNodes][0])
+    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, materials.rug, indoorMetal(metalFinishes.wroughtIron)]) {
       expect(material.colorNode).not.toBeNull()
       expect(material.normalNode).not.toBeNull()
     }

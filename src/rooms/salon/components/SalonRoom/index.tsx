@@ -24,7 +24,7 @@ import {salonStone} from '#src/lib/gallery/salonStone.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import CrownGlassMaterial from '#src/lib/materials/CrownGlassMaterial.ts'
 import FauxMarbleMaterial, {gialloAntico, portoro} from '#src/lib/materials/FauxMarbleMaterial.ts'
-import gold from '#src/lib/materials/gold.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import ShellInlayMaterial from '#src/lib/materials/ShellInlayMaterial.ts'
 import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '#src/lib/materials/TerrazzoFloorMaterial.ts'
 import VaultGlassMaterial from '#src/lib/materials/VaultGlassMaterial.ts'
@@ -72,7 +72,7 @@ export default function SalonRoom({glass, stone, wood}: {
       <RoomFloor glass={glass} materials={floor} room={room} stone={stone} wood={wood} />
       <Lantern />
     </group>
-    {salonWalls.map(wall => <WallDressing key={wall.id} fields={fields} gilt={gold} socle={socle} wall={wall} />)}
+    {salonWalls.map(wall => <WallDressing key={wall.id} fields={fields} gilt={metal(metalFinishes.gold)} socle={socle} wall={wall} />)}
     <SalonOttoman />
     <SculptureSocket />
   </group>
@@ -127,7 +127,7 @@ function Lantern() {
     </RigidBody>
     <mesh castShadow geometry={geometry.stucco} material={stucco} name='salon-ceiling' receiveShadow />
     <mesh castShadow geometry={geometry.sails} material={shells} name='salon-dome' receiveShadow />
-    <mesh castShadow geometry={geometry.gilt} material={gold} name='salon-lantern-gilding' receiveShadow />
+    <mesh castShadow geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='salon-lantern-gilding' receiveShadow />
     <mesh castShadow geometry={geometry.bronze} material={bronze} name='salon-lantern-bronze' receiveShadow />
     {/* The glass lets the sun through: it casts no shadow, only its bars do. */}
     <mesh castShadow={false} geometry={geometry.windowGlass} material={windowGlass} name='salon-lantern-windows' />

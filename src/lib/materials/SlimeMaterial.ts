@@ -3,7 +3,7 @@ import type {OkhslTuple} from 'okhsl'
 import hsl from 'okhsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import {studioEnvironment} from './metal.ts'
+import {studioEnvironment} from './studio.ts'
 
 /** the slime’s green and the darker green it glows in, in OkHSL: hue in degrees, saturation and lightness in percent */
 export const slimeColors = {

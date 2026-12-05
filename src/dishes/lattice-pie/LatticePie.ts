@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish, {DishModel} from '../base/Dish.ts'
 import ovenGlaze from '../lib/ovenGlaze.ts'

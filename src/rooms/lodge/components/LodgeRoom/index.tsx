@@ -14,6 +14,7 @@ import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeOutline} from '#src/lib/gallery/lodge.ts'
 import lodgeInterior from '#src/lib/gallery/lodgeInterior/layout.ts'
 import useLodgeFloor from '#src/lib/gallery/useLodgeFloor.ts'
+import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 const {fireplace} = lodgeInterior
 /** Interior face of the room walls, measured from the room’s center. */
@@ -64,10 +65,10 @@ export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
         <Box material={materials.soot} name='lodge-firebox-back' position={[0, (hearth.size[1] + fireplace.opening) / 2, -fireplace.back - 0.02]} size={[fireplace.openingHalfWidth * 2, fireplace.opening - hearth.size[1], 0.04]} />
       </RigidBody>
       <LodgeFire />
-      <LodgeFireGuard material={materials.iron} />
+      <LodgeFireGuard material={indoorMetal(metalFinishes.wroughtIron)} />
     </group>
     <LodgeFurnishings materials={materials} />
-    <LodgeHatchetHook material={materials.iron} />
+    <LodgeHatchetHook material={indoorMetal(metalFinishes.wroughtIron)} />
   </group>
 }
 

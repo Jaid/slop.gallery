@@ -6,7 +6,7 @@ import {useMemo} from 'react'
 
 import RoomFloor from '#component/RoomFloor'
 import {floorTile} from '#src/lib/gallery/floors.ts'
-import PolishedBrassMaterial from '#src/lib/materials/PolishedBrassMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {TravertineFloorMaterial} from '#src/lib/materials/travertine/index.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
@@ -25,11 +25,10 @@ export default function LobbyFloor({room, ...props}: {
     tile: floorTile,
     reflections: mirrorReflections,
   }), [room]))
-  const inlay = useDisposable(useMemo(() => new PolishedBrassMaterial, []))
   const materials = useMemo(() => ({
     slab,
-    inlay,
+    inlay: metal(metalFinishes.inlayBrass),
     reflection: slab.reflectionTarget ?? undefined,
-  }), [inlay, slab])
+  }), [slab])
   return <RoomFloor {...props} materials={materials} room={room} />
 }

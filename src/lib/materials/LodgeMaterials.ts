@@ -12,7 +12,6 @@ import LodgeTimberMaterial from './LodgeTimberMaterial.ts'
 import LogWallMaterial from './LogWallMaterial.ts'
 import PlankMaterial from './PlankMaterial.ts'
 import RugMaterial from './RugMaterial.ts'
-import WroughtIronMaterial from './WroughtIronMaterial.ts'
 
 /** Narrow tongue-and-groove boards between the beams, darkened by decades of wood smoke. */
 const ceilingPlanks: PlankOptions = {
@@ -35,7 +34,6 @@ const ceilingPlanks: PlankOptions = {
 /** Every surface of the Lodge interior but its floor, which mirrors the room by the graphics mode (see `useLodgeFloor`), created once and disposed together. */
 export default class LodgeMaterials {
   readonly ceiling = new PlankMaterial(ceilingPlanks)
-  readonly iron = new WroughtIronMaterial
   readonly leather = new LeatherMaterial
   readonly logWall = new LogWallMaterial({floorY: lodge.floorY})
   readonly rug = new RugMaterial(lodgeInterior.rug.size)

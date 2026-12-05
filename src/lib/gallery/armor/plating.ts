@@ -6,13 +6,13 @@ import {BufferGeometry, Float32BufferAttribute, Quaternion, SphereGeometry, Vect
 
 import latticeGeometry from '../curios/lattice.ts'
 
-/** the attribute `ForgedSteelMaterial` reads where a point of its steel lies: how far in a hole, and how freshly polished */
+/** the attribute a metal reads as its mask (see `MetalMaterial`), where a point of its steel lies: how far in a hole, and how freshly polished */
 export const steelMask = {
   name: 'steelMask',
   size: 2,
 } as const
 
-/** what a plate’s steel looks like, see `ForgedSteelMaterial` */
+/** what a plate’s steel looks like, see `steelMask` */
 export type Finish = {
   /** how far it lies in a hole through the steel, showing only the dark inside */
   hole?: number

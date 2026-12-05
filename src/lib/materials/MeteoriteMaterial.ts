@@ -1,6 +1,5 @@
 import type {Node} from 'three/webgpu'
 
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
 import hsl from 'okhsl'
 import {color, float, luminance, max, mix, mx_noise_float, mx_worley_noise_float, mx_worley_noise_vec2, positionGeometry, select, vec2, vec3} from 'three/tsl'
 import {Color, MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
@@ -8,6 +7,7 @@ import {Color, MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 import {meteoriteCut} from '../gallery/moonfall/MeteoriteGeometry.ts'
 import MaterialOutputsNode from '../rendering/MaterialOutputsNode.ts'
 import {heightNormal, visibleDetail} from './filters.ts'
+import {studioEnvironment} from './studio.ts'
 
 type Float = Node<'float'>
 
@@ -20,11 +20,9 @@ const spacing = 0.026
  * An iron meteorite for `meteoriteGeometry` of the same `radius`: a dark fusion crust pitted all over with regmaglypts, rusty in their hollows and rubbed back to bare iron on the ridges between them, sawn open on one side into a polished, etched face that shows its Widmanstätten pattern.
  *
  * On the cut, the octahedron’s planes cross in three directions 60° apart. Kamacite bars of each direction grow through some grains and not others; where two cross, one runs on and interrupts the other, edged with bright taenite, and dull plessite fills what is left.
- * Its own studio reflection keeps the iron from mirroring the dark room as a black blot, like the gunmetal’s.
+ * The gallery’s studio reflection keeps the iron from mirroring the dark room as a black blot, like the metals’.
  */
 export default class MeteoriteMaterial extends MeshPhysicalNodeMaterial {
-  private readonly studio = new StudioEnvironment
-
   constructor(radius: number) {
     super({
       metalness: 1,
@@ -33,7 +31,7 @@ export default class MeteoriteMaterial extends MeshPhysicalNodeMaterial {
       clearcoatRoughness: 0.15,
     })
     this.name = 'Iron meteorite'
-    this.envMap = this.studio
+    this.envMap = studioEnvironment
     const p = positionGeometry
     const onCut = p.dot(vec3(...meteoriteCut.normal)).greaterThan(meteoriteCut.depth * radius - 0.002)
     const footprint = max(p.x.fwidth(), p.y.fwidth()).max(p.z.fwidth())
@@ -93,10 +91,5 @@ export default class MeteoriteMaterial extends MeshPhysicalNodeMaterial {
     this.normalNode = heightNormal(select(onCut, edge.mul(0.00004).mul(detail), crustRelief))
     // The screen-space reflections weigh what they add by metalness alone, which would mirror the room as brightly in the black crust as in polished iron.
     this.mrtNode = new MaterialOutputsNode({metalrough: vec2(luminance(reflectance).mul(metalness), roughness)})
-  }
-
-  override dispose() {
-    this.studio.dispose()
-    super.dispose()
   }
 }

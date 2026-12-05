@@ -1,10 +1,10 @@
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
 import hsl from 'okhsl'
 import {atan, color, exp, float, max, mix, mx_noise_float, positionGeometry, uniform, vec2} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {armillaryBand} from '../gallery/moonfall/ArmillaryBandGeometry.ts'
 import {heightNormal, inside, line, visibleDetail} from './filters.ts'
+import {studioEnvironment} from './studio.ts'
 
 /**
  * A ring of the orbital sculpture as an engraved armillary band of `armillaryBandGeometry`: dark bronze, its outer and inner faces graduated in degrees like an astronomical instrument, with longer ticks every 5° and 10°, a mark every 30° and a rule along either side of the scale.
@@ -12,8 +12,6 @@ import {heightNormal, inside, line, visibleDetail} from './filters.ts'
  * The engraving is filled with a luminous inlay in the ring’s `hue`, which flares in a comet’s tail behind the bead the way the glowing tube did; the narrow edges glow faintly too, so the ring still draws its circle in the dark room. `phaseAt` places the bead every frame, from 0 to 1 round the ring from +x. The degrees are laid out in meters of arc, so the lines keep their width on every ring.
  */
 export default class ArmillaryRingMaterial extends MeshStandardNodeMaterial {
-  private readonly studio = new StudioEnvironment
-
   constructor(radius: number, hue: number, phaseAt: () => number) {
     super({
       metalness: 1,
@@ -21,7 +19,7 @@ export default class ArmillaryRingMaterial extends MeshStandardNodeMaterial {
       envMapIntensity: 0.6,
     })
     this.name = 'Armillary band'
-    this.envMap = this.studio
+    this.envMap = studioEnvironment
     const p = positionGeometry
     const turn = atan(p.y, p.x).div(Math.PI * 2).fract()
     const phase = uniform(0).onRenderUpdate(phaseAt)
@@ -46,10 +44,5 @@ export default class ArmillaryRingMaterial extends MeshStandardNodeMaterial {
     this.roughnessNode = float(0.34).add(patina.mul(0.16)).add(shown.mul(0.3))
     this.emissiveNode = color(hue).mul(shown.mul(glow).mul(3.2).add(broad.oneMinus().mul(glow).mul(1.1)))
     this.normalNode = heightNormal(inlay.mul(-0.00025))
-  }
-
-  override dispose() {
-    this.studio.dispose()
-    super.dispose()
   }
 }

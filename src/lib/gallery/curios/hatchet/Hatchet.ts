@@ -6,11 +6,11 @@ import hsl from 'okhsl'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
 import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 import {samplesWithin} from '../../../geometry.ts'
+import {steelMask} from '../../armor/plating.ts'
 import lodge from '../../lodge.ts'
 import {lodgeHatchetHook} from '../../lodgeInterior/layout.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
@@ -106,7 +106,7 @@ function headGeometry() {
   }
   const geometry = new BufferGeometry
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('steelMask', new Float32BufferAttribute(masks, 2))
+  geometry.setAttribute(steelMask.name, new Float32BufferAttribute(masks, steelMask.size))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   return geometry
@@ -194,7 +194,7 @@ export default class Hatchet extends Curio {
       {
         name: 'hatchet-steel',
         geometry: headGeometry(),
-        material: new ForgedSteelMaterial({environment: studioEnvironment}),
+        material: createMetal(metalFinishes.forgedSteel, {mask: steelMask.name}),
       },
       {
         name: 'hatchet-haft',

@@ -9,6 +9,7 @@ import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {moonfallTheme} from '#src/lib/gallery/moonfall/palette.ts'
 import {stairBlocks, stairRailGeometry, stairRoofs, stairTurn} from '#src/lib/gallery/staircase.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 
 export default function GalleryStairs() {
   const turnResource = useDisposable(useMemo(() => {
@@ -25,26 +26,29 @@ export default function GalleryStairs() {
         color: moonfallTheme.stairwayCeiling,
         roughness: 0.9,
       },
-      ...(['inner', 'outer'] as const).map(side => ({
-        name: `handrail-${side}`,
-        geometry: stairRailGeometry(side),
-        color: hsl.integer(79, 48, 60),
-        roughness: 0.45,
-      })),
     ].map(part => ({
       ...part,
       collision: colliderGeometry(part.geometry),
     }))
+    const rails = (['inner', 'outer'] as const).map(side => {
+      const geometry = stairRailGeometry(side)
+      return {
+        name: `handrail-${side}`,
+        geometry,
+        collision: colliderGeometry(geometry),
+      }
+    })
     return {
       parts,
+      rails,
       dispose() {
-        for (const part of parts) {
+        for (const part of [...parts, ...rails]) {
           part.geometry.dispose()
         }
       },
     }
   }, []))
-  const {parts: turn} = turnResource
+  const {parts: turn, rails} = turnResource
   // Moonfall’s fence and walls take in the stairway, so Moonfall owns its steps too.
   return <StaticBatch name='moonfall-stairway' userData={{room: 'moonfall'}}>
     <RigidBody colliders={false} type='fixed'>
@@ -57,8 +61,12 @@ export default function GalleryStairs() {
       {turn.map(part => <group key={part.name}>
         <MeshSurfaceCollider args={part.collision} />
         <mesh castShadow geometry={part.geometry} name={`stairway-round-${part.name}`} receiveShadow>
-          <meshStandardNodeMaterial color={part.color} envMapIntensity={part.name.startsWith('handrail') ? 1 : 0} metalness={part.name.startsWith('handrail') ? 0.65 : 0} roughness={part.roughness} />
+          <meshStandardNodeMaterial color={part.color} envMapIntensity={0} roughness={part.roughness} />
         </mesh>
+      </group>)}
+      {rails.map(rail => <group key={rail.name}>
+        <MeshSurfaceCollider args={rail.collision} />
+        <mesh castShadow geometry={rail.geometry} material={metal(metalFinishes.brass)} name={`stairway-round-${rail.name}`} receiveShadow />
       </group>)}
     </RigidBody>
     {stairBlocks.filter(block => block.tread).map(({position, size, top, direction}, i) => <mesh key={i} position={[position[0] - direction * (size[0] / 2 - 0.035), top + 0.004, position[2]]}>

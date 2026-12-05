@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 
-import {studioEnvironment} from '../../../materials/metal.ts'
+import {studioEnvironment} from '../../../materials/studio.ts'
 import {machineBody} from '../../alchemy/alchemyMachine.ts'
 import Curio from '../base/Curio.ts'
 import BowlerGeometry from './BowlerGeometry.ts'

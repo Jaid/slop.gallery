@@ -1,6 +1,5 @@
 import {describe, expect, test} from 'bun:test'
 
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
 import {MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 
 import {moonfallCrater} from '../../src/lib/gallery/moonfall/config.ts'
@@ -10,38 +9,8 @@ import RopeRing from '../../src/lib/gallery/railings/RopeRing.ts'
 import {finial, stanchionHeight} from '../../src/lib/gallery/railings/stanchion.ts'
 import StanchionRingGeometry, {stanchionProfile} from '../../src/lib/gallery/railings/StanchionRingGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
-import gold from '../../src/lib/materials/gold.ts'
-import GoldMaterial, {goldReflectance} from '../../src/lib/materials/GoldMaterial.ts'
 import VelvetRopeMaterial from '../../src/lib/materials/VelvetRopeMaterial.ts'
 
-describe('gold', () => {
-  test('is a lacquered, fully metallic and procedurally varied physical material', () => {
-    const material = new GoldMaterial
-    try {
-      expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
-      expect(material.metalness).toBe(1)
-      expect(material.clearcoat).toBeGreaterThan(0)
-      expect(material.colorNode).not.toBeNull()
-      expect(material.roughnessNode).not.toBeNull()
-      expect(material.clearcoatRoughnessNode).not.toBeNull()
-      expect(material.envMap).toBeNull()
-    } finally {
-      material.dispose()
-    }
-  })
-  test('reflects warm gold: strongest in red, weakest in blue', () => {
-    const [red, green, blue] = goldReflectance
-    expect(red).toBeLessThanOrEqual(1)
-    expect(blue).toBeGreaterThanOrEqual(0)
-    expect(green).toBeLessThan(red)
-    expect(blue).toBeLessThan(green)
-  })
-  test('the gallery shares one instance that mirrors its own studio', () => {
-    expect(gold).toBeInstanceOf(GoldMaterial)
-    expect(gold.envMap).toBeInstanceOf(StudioEnvironment)
-    expect(gold.envMapIntensity).toBeGreaterThan(0)
-  })
-})
 describe('the stanchion barrier', () => {
   test('its rope is braided garnet velvet', () => {
     const velvet = new VelvetRopeMaterial(moonfallRope(0))

@@ -7,10 +7,8 @@ import hsl from 'okhsl'
 import {Color, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import BrassMaterial from '#src/lib/materials/BrassMaterial.ts'
-import BrushedMetalMaterial from '#src/lib/materials/BrushedMetalMaterial.ts'
 import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 import {oilPaints} from '#src/lib/materials/oilPaints.ts'
 
@@ -190,12 +188,12 @@ export default class PaletteKnife extends Curio {
       {
         name: 'palette-knife-brass',
         geometry: ferruleGeometry(),
-        material: new BrassMaterial,
+        material: createMetal(metalFinishes.brass),
       },
       {
         name: 'palette-knife-steel',
         geometry: bladeGeometry(),
-        material: new BrushedMetalMaterial({environment: studioEnvironment}),
+        material: createMetal(metalFinishes.steel),
       },
       {
         name: 'palette-knife-paint',

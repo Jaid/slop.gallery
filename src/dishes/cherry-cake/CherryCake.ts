@@ -6,7 +6,7 @@ import {Color, MeshStandardNodeMaterial, QuadraticBezierCurve3, TubeGeometry, Ve
 
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, line} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish, {DishModel} from '../base/Dish.ts'
 import roundBase from '../lib/roundBase.ts'

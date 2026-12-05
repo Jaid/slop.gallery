@@ -9,7 +9,7 @@ import {useMemo} from 'react'
 import SwingingFixture from '#component/SwingingFixture'
 import ChandelierGeometry from '#src/lib/gallery/ChandelierGeometry.ts'
 import CandleFlameMaterial from '#src/lib/materials/CandleFlameMaterial.ts'
-import HammeredBrassMaterial from '#src/lib/materials/HammeredBrassMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {chandelierCanopyTop, chandelierLampY, chandelierPhysics, chandelierRod, chandelierStemCenter, chandelierStemHalfHeight} from '#src/lib/physics/chandelier.ts'
 
 /**
@@ -23,7 +23,7 @@ export default function Chandelier({lamp, rod = 0}: {
   rod?: number
 }) {
   const pivot: Vec3 = rod > 0 ? [0, chandelierCanopyTop + rod, 0] : chandelierPhysics.anchor
-  const brass = useDisposable(useMemo(() => new HammeredBrassMaterial, []))
+  const brass = metal(metalFinishes.antiqueBrass)
   const flame = useDisposable(useMemo(() => new CandleFlameMaterial, []))
   const geometry = useDisposable(useMemo(() => new ChandelierGeometry({rod}), [rod]))
   return <group name={lamp} position={[0, chandelierPhysics.height, 0]}>

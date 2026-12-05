@@ -2,7 +2,7 @@ import {attribute, float, max, mx_noise_float, positionLocal} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 /** A bead of honey, freckled fruit skin and blistered choux have very different highlights even in the same mesh. */
 export default class FoodMaterial extends MeshStandardNodeMaterial {

@@ -9,6 +9,7 @@ import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 
 import BalconyIronwork from './BalconyIronwork.ts'
 import BalconyMasonry from './BalconyMasonry.ts'
@@ -30,7 +31,7 @@ export default function LobbyBalcony({stone}: {stone: Material}) {
     <mesh castShadow geometry={masonry.deck} material={paving} name='balcony-deck' receiveShadow />
     <mesh castShadow geometry={masonry.carving} material={stone} name='balcony-masonry' receiveShadow />
     <mesh castShadow geometry={masonry.fillets} name='balcony-panel-beads' receiveShadow><meshStandardNodeMaterial color={hsl.integer(159, 16, 81)} roughness={0.79} /></mesh>
-    <mesh castShadow geometry={rail.iron} name='balcony-fanlights' receiveShadow><meshStandardNodeMaterial color={hsl.integer(168, 17, 25)} metalness={0.48} roughness={0.49} /></mesh>
-    <mesh castShadow geometry={rail.bronze} name='balcony-handrail' receiveShadow><meshStandardNodeMaterial color={hsl.integer(71, 48, 61)} metalness={0.62} roughness={0.35} /></mesh>
+    <mesh castShadow geometry={rail.iron} material={metal(metalFinishes.balconyIron)} name='balcony-fanlights' receiveShadow />
+    <mesh castShadow geometry={rail.bronze} material={metal(metalFinishes.bronze)} name='balcony-handrail' receiveShadow />
   </RigidBody>
 }

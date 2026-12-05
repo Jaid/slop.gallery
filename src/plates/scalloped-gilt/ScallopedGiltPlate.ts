@@ -1,11 +1,11 @@
+import {finishes} from 'metal-materials'
 import {atan, attribute, color, float, mix, positionLocal, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import latticeGeometry, {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {inside, line} from '#src/lib/materials/filters.ts'
-import {goldReflectance} from '#src/lib/materials/GoldMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Plate from '../base/Plate.ts'
 
@@ -56,7 +56,7 @@ function porcelainMaterial() {
   const swags = line(r.sub(0.204).sub(wave), 0.00055).max(line(r.sub(0.204).add(wave), 0.00055))
   const gold = swags.max(line(r.sub(0.194), 0.0008)).max(line(r.sub(0.215), 0.0013)).max(line(r.sub(0.178), 0.0007))
   material.name = 'Banquet porcelain'
-  material.colorNode = mix(mix(color(0xFF_F4_DE), color(0x23_55_62), band), vec3(...goldReflectance), gold)
+  material.colorNode = mix(mix(color(0xFF_F4_DE), color(0x23_55_62), band), vec3(...finishes.gold.color), gold)
   material.metalnessNode = gold.mul(0.78)
   material.roughnessNode = mix(float(0.26), float(0.21), gold)
   return material

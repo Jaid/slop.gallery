@@ -8,7 +8,7 @@ import {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {roundedBox} from '#src/lib/gallery/lodgeInterior/place.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish, {DishModel} from '../base/Dish.ts'
 import {coloredLattice, linearColor} from '../lib/pigment.ts'

@@ -11,7 +11,7 @@ import MarbleFountainSpray from '#src/fountains/marble/MarbleFountainSpray.ts'
 import MarbleFountainStoneMaterial from '#src/fountains/marble/MarbleFountainStoneMaterial.ts'
 import MarbleFountainWaterMaterial from '#src/fountains/marble/MarbleFountainWaterMaterial.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
-import gold from '#src/lib/materials/gold.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
 /** The marble fountain’s model: its carved stone with its collider, its gilt fittings, its pools, its falling water and its spray. */
@@ -36,7 +36,7 @@ export default function MarbleFountainModel({id, position}: FountainModelProps) 
       <MeshSurfaceCollider args={collision} />
       <mesh castShadow geometry={geometry.stone} material={marble} name='fountain-carved-marble' receiveShadow />
       {/* The shared gold lives for the page, like on the chandeliers; it is borrowed, not disposed here. */}
-      <mesh castShadow geometry={geometry.gilt} material={gold} name='fountain-gilt-fittings' receiveShadow />
+      <mesh castShadow geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='fountain-gilt-fittings' receiveShadow />
     </RigidBody>
     {/*
       The pools (transparent to three.js as soon as they transmit), the falling water and the spray all sort among the transparent parts, by the middles of their bounds, which stand one above the other: they would swap places whenever the camera tips across level.

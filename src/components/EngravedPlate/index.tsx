@@ -6,8 +6,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 import EngravedPlateFace from '#component/EngravedPlateFace'
 import engravedPlate from '#src/lib/gallery/engravedPlate.ts'
-import BrassMaterial from '#src/lib/materials/BrassMaterial.ts'
 import EngravedBrassMaterial from '#src/lib/materials/EngravedBrassMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import useLoadingElementTexture from '#src/lib/useLoadingElementTexture.ts'
 
@@ -28,7 +28,9 @@ export default function EngravedPlate({byline, heading, ...group}: Omit<ThreeEle
     mipmaps,
     render: () => <EngravedPlateFace byline={byline} heading={heading} />,
   }), [byline, heading, height, width]))
-  const material = useDisposable(useMemo(() => (lettering ? new EngravedBrassMaterial(lettering) : new BrassMaterial), [lettering]))
+  const engraved = useDisposable(useMemo(() => (lettering ? new EngravedBrassMaterial(lettering) : undefined), [lettering]))
+  // The plain brass is the page’s, borrowed until the lettering is there.
+  const material = engraved ?? metal(metalFinishes.engravedBrass)
   const geometry = useDisposable(useMemo(() => new RoundedBoxGeometry(...size, 2, radius), []))
   return <group {...group}>
     <mesh castShadow geometry={geometry} material={material} name='engraved-plate' position={[0, 0, size[2] / 2]} receiveShadow />

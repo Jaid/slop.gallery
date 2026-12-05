@@ -6,8 +6,7 @@ import {DEGREES_TO_RADIANS as degree} from 'math'
 import {DoubleSide, Vector3} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 import {mergeParts} from '../../../geometry.ts'
 import {rivetHeads, sheetGeometry, smoothstep, steelMask} from '../../armor/plating.ts'
@@ -113,7 +112,7 @@ function outward(surface: (round: number, down: number) => Vec3, round: number, 
   const along = at(round, down + step).sub(at(round, down - step))
   return along.cross(across).normalize()
 }
-/** A hole through the visor, from `thetas[0]` to its last and `phis[0]` to its last, as the dark inside a hair over the steel, see `ForgedSteelMaterial`. */
+/** A hole through the visor, from `thetas[0]` to its last and `phis[0]` to its last, as the dark inside a hair over the steel, see `steelMask`. */
 function opening(thetas: ReadonlyArray<number>, phis: ReadonlyArray<number>) {
   return sheetGeometry(phis.map(phi => thetas.map((theta): LatticePoint => {
     const point = new Vector3(...shell(theta, phi))
@@ -189,12 +188,11 @@ export default class Helmet extends Curio {
       }
     })
     const steel = mergeParts([shellGeometry, gorgetGeometry, ...sight, ...breathHoles, ...rivetHeads(skullRivets, 0.0068), ...rivetHeads(gorgetRivets, 0.0045)])
-    const material = new ForgedSteelMaterial({
-      environment: studioEnvironment,
-      patina: 0.15,
-    })
     // Seen from below, the gorget and the shell show their insides.
-    material.side = DoubleSide
+    const material = createMetal(metalFinishes.armorSteel, {
+      mask: steelMask.name,
+      side: DoubleSide,
+    })
     return new PickupModel([
       {
         name: 'helmet-steel',

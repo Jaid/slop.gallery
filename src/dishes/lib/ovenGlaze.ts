@@ -2,7 +2,7 @@ import {color, float, mix, mx_noise_float, normalGeometry, positionGeometry, vec
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 /** Larger islands of browning over little crisp blisters, on both the basted skin and the egg-washed pastry. */
 export default function ovenGlaze(gold: number, toast: number, roughness: number) {

@@ -8,7 +8,7 @@ import {useMemo} from 'react'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import CellDoorGeometry from '#src/lib/gallery/CellDoorGeometry.ts'
-import PolishedBrassMaterial from '#src/lib/materials/PolishedBrassMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 
 /** how thick the door stands for the player to bump into, out of the wall’s center line */
 const colliderDepth = 0.09
@@ -20,7 +20,6 @@ export default function CellDoor({hole, surfaces, wall}: {
   wall: Wall
 }) {
   const geometry = useDisposable(useMemo(() => new CellDoorGeometry(hole), [hole]))
-  const brass = useDisposable(useMemo(() => new PolishedBrassMaterial, []))
   // The trim’s black lacquer, rubbed to a satin finish: the gloss of the trim would mirror the chandelier’s flames across the leaves in a dazzling spot.
   const lacquer = useDisposable(useMemo(() => new MeshPhysicalNodeMaterial({
     clearcoat: 0.7,
@@ -38,7 +37,7 @@ export default function CellDoor({hole, surfaces, wall}: {
       </RigidBody>
       <mesh castShadow geometry={geometry.lacquer} material={lacquer} name='cell-door-lacquer' receiveShadow />
       <mesh castShadow geometry={geometry.velvet} material={surfaces.velvet} name='cell-door-velvet' receiveShadow />
-      <mesh castShadow geometry={geometry.brass} material={brass} name='cell-door-brass' receiveShadow />
+      <mesh castShadow geometry={geometry.brass} material={metal(metalFinishes.brass)} name='cell-door-brass' receiveShadow />
     </group>
   </group>
 }
