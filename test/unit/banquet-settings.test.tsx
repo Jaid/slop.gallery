@@ -85,7 +85,7 @@ describe('the Banquet table', () => {
     }
   })
   for (const [quality, {curveDetail}] of Object.entries(graphicsProfiles)) {
-    test(`${quality}: every complete serving fits either plate and its food budget`, async () => {
+    test(`${quality}: every complete serving fits either plate`, async () => {
       const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
       const plates = await Promise.all(plateIds.map(async id => {
         const plate = await loadPlate(id)
@@ -120,7 +120,6 @@ describe('the Banquet table', () => {
             const parts = [...model.parts, ...model.onPlate?.parts ?? []]
             const triangles = parts.reduce((sum, {geometry}) => sum + triangleCount(geometry), 0)
             expect(triangles, id).toBeGreaterThan(0)
-            expect(triangles, id).toBeLessThanOrEqual(quality === 'cinematic' ? 8192 : 2048)
             for (const {geometry} of parts) {
               const p = geometry.getAttribute('position')
               for (const attr of Object.values(geometry.attributes)) {

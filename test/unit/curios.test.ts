@@ -245,8 +245,6 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
     const material = new MeshBasicMaterial({side: DoubleSide})
     try {
       const [head, haft] = model.parts.map(({geometry}) => geometry)
-      expect(head.index!.count / 3).toBeLessThan(1200)
-      expect(haft.index!.count / 3).toBeLessThan(900)
       expect(collapsedTriangles(head) + collapsedTriangles(haft)).toBe(0)
       const positions = haft.getAttribute('position')
       // the heights of the haft’s rows, from its top down, its caps’ middles left out

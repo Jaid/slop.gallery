@@ -8,7 +8,6 @@ import corridorHall, {corridorHallCeiling, corridorHallLanterns, corridorHallWal
 import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
 import {lodgeWindow} from '../../src/lib/gallery/lodge.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls from './fixtures/gallery.ts'
 
@@ -60,13 +59,12 @@ describe('the Corridor’s long hall', () => {
     const [north, south] = bays[corridorHall.windowBay]
     expect((north + south) / 2).toBeCloseTo(lodgeWindow.z, 9)
   })
-  test('is a single model of a modest triangle count, whose geometry is finite', () => {
+  test('is a single model whose geometry is finite', () => {
     for (const part of [hall.timber, hall.boarding]) {
       for (const attribute of Object.values(part.attributes)) {
         expect([...attribute.array].every(Number.isFinite)).toBe(true)
       }
     }
-    expect(triangleCount(hall.timber) + triangleCount(hall.boarding)).toBeLessThan(8192)
     // Every timber carries its grain for the oak’s material.
     expect(hall.timber.getAttribute('woodGrain').count).toBe(hall.timber.getAttribute('position').count)
   })

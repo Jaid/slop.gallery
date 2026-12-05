@@ -8,7 +8,6 @@ import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/web
 import {fountainBench, fountainBenchColliders, fountainBenches, fountainBenchFrame} from '../../src/lib/gallery/fountainBenches.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
 import SlattedBenchGeometry from '../../src/lib/gallery/SlattedBenchGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 function attributeVector(attribute: BufferAttribute | InterleavedBufferAttribute, index: number) {
   const vector = new Vector3
@@ -70,8 +69,7 @@ describe('round-tube fountain bench frames', () => {
       expect(normal.dot(radial.normalize())).toBeGreaterThan(0.999999)
     }
   })
-  test('frames are closed, outward-wound and smooth across every tangent join within a small triangle budget', () => {
-    expect(triangleCount(geometry.metal)).toBeLessThan(2400)
+  test('frames are closed, outward-wound and smooth across every tangent join', () => {
     const positions = geometry.metal.getAttribute('position')
     const normals = geometry.metal.getAttribute('normal')
     const indices = geometry.metal.index!

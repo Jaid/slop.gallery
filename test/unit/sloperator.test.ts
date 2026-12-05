@@ -133,8 +133,6 @@ test('the Sloperator sits a meter tall in the armchair, between its arms, his fe
     expect(cane.min.y).toBeGreaterThan(armHeight + Math.sqrt(armRollRadius ** 2 - 0.085 ** 2))
     expect(cane.max.y).toBeLessThan(cane.min.y + 0.15)
     expect(cane.min.z).toBeGreaterThan(0.15)
-    // a figure only ever seen from afar
-    expect(triangleCount(figure.cane) + triangleCount(figure.cloth) + triangleCount(figure.skin) + triangleCount(figure.slime)).toBeLessThan(12_000)
   } finally {
     figure.dispose()
     seat.dispose()

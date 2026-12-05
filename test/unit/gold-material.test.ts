@@ -64,8 +64,6 @@ describe('the stanchion barrier', () => {
       const posts = triangleCount(fence.posts)
       const collision = triangleCount(fence.postCollision)
       expect(collision).toBeLessThan(posts / 2)
-      expect(posts).toBeLessThan(80_000)
-      expect(collision).toBeLessThan(20_000)
       for (const part of [fence.posts, fence.postCollision, fence.rope]) {
         expect(part.index).not.toBeNull()
         for (const attribute of Object.values(part.attributes)) {

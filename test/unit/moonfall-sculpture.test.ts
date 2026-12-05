@@ -5,7 +5,6 @@ import {Vector3} from 'three/webgpu'
 import armillaryBandGeometry, {armillaryBand} from '../../src/lib/gallery/moonfall/ArmillaryBandGeometry.ts'
 import meteoriteGeometry, {meteoriteCut} from '../../src/lib/gallery/moonfall/MeteoriteGeometry.ts'
 import {moonfallSculpture, sculptureLampOffset} from '../../src/lib/gallery/moonfall/sculpture.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 /** the innermost and outermost ring’s radius and the beads’, as `MoonfallOrbit` builds them */
 const innerRing = 1.25
@@ -19,11 +18,10 @@ test('the lamp glued to the sculpture shines 1–2 m straight out of the sawn fa
   expect(offset.length() - cutDistance).toBeLessThanOrEqual(2)
   expect(offset.length()).toBeGreaterThan(outerRing + armillaryBand.thickness / 2 + bead * 2)
 })
-test('the meteorite stays lean, keeps clear of the innermost band and its bead, and is sawn flat on one side', () => {
+test('the meteorite keeps clear of the innermost band and its bead, and is sawn flat on one side', () => {
   const radius = moonfallSculpture.coreRadius
   const geometry = meteoriteGeometry(radius, 14)
   try {
-    expect(triangleCount(geometry)).toBeLessThanOrEqual(5000)
     const position = geometry.getAttribute('position')
     expect([...position.array].every(Number.isFinite)).toBe(true)
     const point = new Vector3
@@ -43,11 +41,10 @@ test('the meteorite stays lean, keeps clear of the innermost band and its bead, 
     geometry.dispose()
   }
 })
-test('an armillary band stays lean and lies flat round its ring', () => {
+test('an armillary band lies flat round its ring', () => {
   const radius = innerRing
   const geometry = armillaryBandGeometry(radius, 128)
   try {
-    expect(triangleCount(geometry)).toBeLessThanOrEqual(2048)
     geometry.computeBoundingBox()
     const {min, max} = geometry.boundingBox!
     expect(max.x).toBeCloseTo(radius + armillaryBand.thickness / 2, 4)

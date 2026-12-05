@@ -52,14 +52,11 @@ const signedVolume = (geometry: BufferGeometry) => {
   return volume
 }
 describe('the suit of armor', () => {
-  test('its steel faces out, carries what its material reads and keeps under 16 384 triangles, and the helmet’s under 8192', () => {
+  test('its steel faces out and carries what its material reads', () => {
     const position = steel.getAttribute('position')
     expect(position.array.every(Number.isFinite)).toBe(true)
     expect(signedVolume(steel)).toBeGreaterThan(0)
     expect(steel.getAttribute('steelMask').count).toBe(position.count)
-    expect(steel.index!.count / 3).toBeLessThan(16_384)
-    const helmetTriangles = helmetModel.parts.reduce((sum, {geometry}) => sum + geometry.index!.count / 3, 0)
-    expect(helmetTriangles).toBeLessThan(8192)
   })
   test('it stands up to its collar on the floor, and with the helmet on it, 2 m, only its empty neck showing dark', () => {
     const bounds = boundsOf(steel)

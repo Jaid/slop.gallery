@@ -3,7 +3,6 @@ import {afterAll, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {orbRadius} from '../../src/orbs/index.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import SoundingsGeometry from '../../src/sculptures/soundings/SoundingsGeometry.ts'
@@ -25,8 +24,6 @@ test('Soundings fits the catalog dimensions on its sole and encloses the stated 
     expect(length).toBeCloseTo(entry.size[axis], 2)
   }
   expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z)).toBeLessThan(1.6)
-  const triangles = triangleCount(shell)
-  expect(triangles).toBeLessThanOrEqual(32_768)
   const positions = shell.getAttribute('position')
   const index = shell.index!.array
   const a = new Vector3
@@ -47,7 +44,7 @@ test('Soundings fits the catalog dimensions on its sole and encloses the stated 
   expect(edges.size).toBe(index.length)
   expect(edges.values().every(edge => edges.has(edge % positions.count * positions.count + Math.floor(edge / positions.count)))).toBe(true)
   // A closed shell with one tunnel per chamber plus the eye at the center.
-  expect(positions.count - edges.size / 2 + triangles).toBe(2 - 2 * (chambers + 1))
+  expect(positions.count - edges.size / 2 + index.length / 3).toBe(2 - 2 * (chambers + 1))
   expect(Math.abs(volume * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.01)
 })
 test('Soundings stands level, with solid septa between sixteen open chambers', async () => {

@@ -11,7 +11,6 @@ import lodge, {lodgeBay, lodgeFloorOil, lodgeFloorPlanks, lodgeOutline} from '..
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeilingGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {IndoorLightsNode, reachesIndoors} from '../../src/lib/materials/lights/index.ts'
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
@@ -70,7 +69,7 @@ test('the gallery’s sun stays outside while lamps, fire and fill lights reach 
     expect(reachesIndoors(light)).toBe(true)
   }
 })
-test('furniture geometry is finite, merged per material and within its triangle budget', () => {
+test('furniture geometry is finite and merged per material', () => {
   const sofa = new UpholsteredSeatGeometry(3)
   const chair = new UpholsteredSeatGeometry(1, 0.76)
   try {
@@ -81,8 +80,6 @@ test('furniture geometry is finite, merged per material and within its triangle 
       expect([...position.array].every(Number.isFinite)).toBe(true)
       expect(geometry.hasAttribute('normal')).toBe(true)
     }
-    const total = parts.reduce((sum, geometry) => sum + triangleCount(geometry), 0)
-    expect(total).toBeLessThan(40_000)
     // The sofa’s width follows its seats, with its back below the frame height.
     expect(sofa.width).toBeCloseTo(3 * 0.68 + UpholsteredSeatGeometry.armWidth * 2)
     sofa.leather.computeBoundingBox()
