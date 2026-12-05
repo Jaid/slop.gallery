@@ -17,7 +17,6 @@ import {readRatio} from '../../src/lib/rendering/ratio.ts'
 import {readScale, readWarmupScale} from '../../src/lib/rendering/scale.ts'
 import {readShowWireframe} from '../../src/lib/rendering/showWireframe.ts'
 import {readWireframeHighlight} from '../../src/lib/rendering/wireframeHighlight.ts'
-import {readRoomAnnouncements} from '../../src/lib/roomAnnouncements.ts'
 import {readDumpScreenshot} from '../../src/lib/telemetry/dumpScreenshot.ts'
 import {readTelemetry} from '../../src/lib/telemetry/telemetryParameter.ts'
 
@@ -181,14 +180,6 @@ describe('URL options', () => {
     }
     for (const search of ['', 'https://slop.gallery/', '?intro_narration=false', '?intro_narration=0', '?intro_narration=maybe', '?intro_narration=TRUE']) {
       expect(readIntroNarration(search)).toBe(false)
-    }
-  })
-  test('only ?room_announcements=false or 0 hides the room titles', () => {
-    for (const search of ['?room_announcements=false', '?room_announcements=0']) {
-      expect(readRoomAnnouncements(search)).toBe(false)
-    }
-    for (const search of ['', '?room_announcements', '?room_announcements=true', '?room_announcements=maybe']) {
-      expect(readRoomAnnouncements(search)).toBe(true)
     }
   })
   test('only ?fade=false or 0 cuts instead of fading', () => {

@@ -7,11 +7,9 @@ import ArtworkOverlay from '#component/ArtworkOverlay'
 import InteractionHint from '#component/InteractionHint'
 import {NarrationIndicatorStack} from '#component/NarrationIndicator'
 import NarrationSubtitles from '#component/NarrationSubtitles'
-import RoomAnnouncement from '#component/RoomAnnouncement'
 import {narrator} from '#src/lib/audio/narration.ts'
 import crosshair from '#src/lib/crosshair.ts'
 import {useGallery} from '#src/lib/gallery.ts'
-import {isAnnouncingRooms} from '#src/lib/roomAnnouncements.ts'
 
 export default function Hud() {
   const locked = useGallery(s => s.locked)
@@ -31,7 +29,6 @@ export default function Hud() {
     <Branch if={showCrosshair} then={AimDot} />
     <Branch if={subtitled}><NarrationSubtitles key={subtitled?.instanceId} narration={subtitled!} /></Branch>
     <Branch if={artwork && !subtitled}><ArtworkOverlay portrait={artwork!} /></Branch>
-    <Branch if={isAnnouncingRooms} then={RoomAnnouncement} />
     <InteractionHint />
     <NarrationIndicatorStack narrations={indicated} />
   </Branch>

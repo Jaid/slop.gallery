@@ -45,7 +45,6 @@ import {readScale, readWarmupScale} from './rendering/scale.ts'
 import {readShowWireframe} from './rendering/showWireframe.ts'
 import {readFastStreamBudget, readStreamBudget} from './rendering/streamBudget.ts'
 import {readWireframeHighlight} from './rendering/wireframeHighlight.ts'
-import {readRoomAnnouncements} from './roomAnnouncements.ts'
 import {readDumpScreenshot} from './telemetry/dumpScreenshot.ts'
 import {readTelemetry} from './telemetry/telemetryParameter.ts'
 import {readWorldTuning} from './worldTuning/worldTuningParameter.ts'
@@ -100,7 +99,6 @@ const readers: Record<string, Reader> = {
   portraits: readPortraitCount,
   ratio: readRatio,
   room: readRoom,
-  room_announcements: readRoomAnnouncements,
   room_depth: input => readRoomSize(input).depth,
   room_height: input => readRoomSize(input).height,
   room_width: input => readRoomSize(input).width,
