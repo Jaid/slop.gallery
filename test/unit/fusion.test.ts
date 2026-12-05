@@ -4,12 +4,14 @@ import {describe, expect, test} from 'bun:test'
 
 import {Quaternion, Vector3} from 'three/webgpu'
 
+import {avatarTransitions, rollAvatarTransition} from '../../src/lib/gallery/fusion/avatarTransitions.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, orbitSpeed, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
 
@@ -443,6 +445,11 @@ const spec = () => ({
   effects: [],
 })
 describe('fusion', () => {
+  test('the seeded avatar roll can pick any of the four motifs for different fusions in one game', () => {
+    const rolls = Array.from({length: 32}, (_, index) => rollAvatarTransition(0, index + 1))
+    expect(new Set(rolls)).toEqual(new Set(Object.values(avatarTransitions)))
+    expect(rolls[0]).toBe(rollAvatarTransition(0, 1))
+  })
   const timing = {
     intro: 0.08,
     lull: 0.04,
@@ -464,7 +471,12 @@ describe('fusion', () => {
       }),
       onClose: () => closed++,
     })
+    const transition = fusion.avatarTransition
+    expect(transition).toBe(rollAvatarTransition(environmentSeed, fusion.id))
+    fusion.addImage('late-photo.jxl')
+    expect(fusion.avatarTransition).toBe(transition)
     await fusion.succeed(new Blob(['result']))
+    expect(fusion.avatarTransition).toBe(transition)
     expect(fusion.elapsed()).toBeGreaterThanOrEqual(timing.minimum + timing.climax)
     fusion.emerge()
     fusion.finish()
@@ -473,6 +485,7 @@ describe('fusion', () => {
     expect(fusion.closed).toBe(true)
     expect(closed).toBe(1)
     expect(released).toBe(1)
+    expect(fusion.avatarTransition).toBe(transition)
   })
   test('an effect that goes on longer than the afterglow keeps the portal open until it is over', async () => {
     const plain = new Fusion(spec(), {
@@ -560,11 +573,13 @@ describe('fusion', () => {
       frame,
       timing,
     })
+    const transition = fusion.avatarTransition
     const first = firstTurn(timing)
     await new Promise(resolve => setTimeout(resolve, (first + timing.image * 1.4) * 1000))
     expect(fusion.cancel()).toBe(true)
     expect(fusion.signal.aborted).toBe(true)
     expect(fusion.canceledAt).toBeGreaterThan(first + timing.image)
+    expect(fusion.avatarTransition).toBe(transition)
     expect(fusion.outcome?.kind).toBe('failure')
     expect(fusion.outcome!.at).toBeCloseTo(first + timing.image * Math.ceil((fusion.canceledAt! - first) / timing.image), 9)
     expect(fusion.outcome!.at).toBeLessThan(timing.minimum)

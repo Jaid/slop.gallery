@@ -16,6 +16,7 @@ import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {avatarTransitions} from '#src/lib/gallery/fusion/avatarTransitions.ts'
 import {climaxMoment, confluence, impact, reboundTrail, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
@@ -436,6 +437,8 @@ export default class PortalShow {
   /** Shows the image or the result the envelope asks for, once its image is decoded. */
   private show(image: ReturnType<typeof portalEnvelope>['image']) {
     const {core} = this.visuals
+    // Only the ingredient avatars use the roll; the result keeps its vortex and marbled confluence.
+    core.uniforms.avatarTransition.value = image && 'index' in image ? this.fusion.avatarTransition : avatarTransitions.vortex
     const source = image && ('result' in image ? this.fusion.result : this.fusion.spec.images[image.index])
     const texture = source === undefined ? undefined : this.image(source)
     if (!image || !texture) {
