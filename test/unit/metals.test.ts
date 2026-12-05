@@ -3,8 +3,12 @@ import type {MetalFinish} from 'metal-materials'
 import {describe, expect, test} from 'bun:test'
 
 import MetalMaterial from 'metal-materials'
+import {float} from 'three/tsl'
 import {DoubleSide, MeshPhysicalNodeMaterial} from 'three/webgpu'
 
+import FrameMetalMaterial, {blackIron, brass} from '../../src/frames/lib/materials/FrameMetalMaterial.ts'
+import GiltMaterial from '../../src/frames/lib/materials/GiltMaterial.ts'
+import ArmillaryRingMaterial from '../../src/lib/materials/ArmillaryRingMaterial.ts'
 import guillocheGold from '../../src/lib/materials/guilloche.ts'
 import metal, {createMetal, indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import {studioEnvironment} from '../../src/lib/materials/studio.ts'
@@ -86,5 +90,42 @@ describe('the gallery’s metals', () => {
     expect(guillocheGold(3).buttons).toBe(3)
     expect(guillocheGold(3).customProgramCacheKey()).toBe(guillocheGold(2).customProgramCacheKey())
     expect(guillocheGold(2).customProgramCacheKey()).not.toBe(metal(metalFinishes.gold).customProgramCacheKey())
+  })
+  test('the three armillary bands share one program, each with its own radius, hue and bead', () => {
+    const bands = [new ArmillaryRingMaterial(1.25, 0x80_C0_FF), new ArmillaryRingMaterial(1.51, 0xE0_C0_70)]
+    try {
+      expect(bands[0].customProgramCacheKey()).toBe(bands[1].customProgramCacheKey())
+      bands[1].turnBead(0.25)
+      expect([bands[1].armillary.x, bands[1].armillary.y]).toEqual([1.51, 0.25])
+      expect(bands[0].armillary.y).toBe(0)
+      expect(bands[0].inlayColor.equals(bands[1].inlayColor)).toBe(false)
+    } finally {
+      for (const band of bands) {
+        band.dispose()
+      }
+    }
+  })
+  test('frame metals and gilding without relief share one program, whatever their finish', () => {
+    const plain = [new GiltMaterial, new GiltMaterial({
+      leafColor: [0.94, 0.69, 0.34],
+      roughness: {
+        burnished: 0.19,
+        matte: 0.34,
+      },
+    }), new FrameMetalMaterial({metal: brass}), new FrameMetalMaterial({metal: blackIron})]
+    const carved = new GiltMaterial({relief: {
+      depth: 0.002,
+      height: () => float(0.001),
+    }})
+    try {
+      const programs = new Set(plain.map(material => material.customProgramCacheKey()))
+      expect(programs.size).toBe(1)
+      expect(carved.customProgramCacheKey()).not.toBe(plain[0].customProgramCacheKey())
+      expect(plain[1].metalMasking.x).toBeCloseTo(0.15)
+    } finally {
+      for (const material of [...plain, carved]) {
+        material.dispose()
+      }
+    }
   })
 })

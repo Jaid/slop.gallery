@@ -1,13 +1,14 @@
 import type {FrameSurface} from './frameAttributes.ts'
+import type {MetalFinish} from 'metal-materials'
 import type {Node} from 'three/webgpu'
 
+import MetalMaterial from 'metal-materials'
 import hsl from 'okhsl'
-import {color, float, max, mix, mx_noise_float} from 'three/tsl'
-import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
+import {heightNormal} from '#src/lib/materials/filters.ts'
 
 import {frameSurface as readSurface} from './frameAttributes.ts'
+import frameMetalGraph, {createFrameMetalGraph} from './frameMetalGraph.ts'
 import frameStudio from './frameStudio.ts'
 
 /** what a metal looks like */
@@ -75,37 +76,63 @@ export type FrameMetalOptions = {
   metal: Metal
 }
 
-/**
- * Metal for frames: wholly metallic, so a lamp’s color can’t flatten it into paint, rubbed bright on its ridges and dull in its hollows, where any patina gathers. It mirrors the frames’ dim studio.
- */
-export default class FrameMetalMaterial extends MeshPhysicalNodeMaterial {
-  constructor({finish, metal}: FrameMetalOptions) {
-    super({
+/** A metal of frames as a finish of the gallery’s shared metal: rubbed bright on its ridges and in patches, dull in its hollows, where any patina gathers instead. */
+export function frameMetalFinish({bright, dull, patina, roughness, texture}: Metal): MetalFinish {
+  return {
+    title: 'Frame metal',
+    color: bright,
+    roughness,
+    polish: 0.06,
+    reflections: 1,
+    wear: {
+      amount: 0.7,
+      color: dull,
+      roughness: 0.05,
+      scale: 11,
+    },
+    grain: texture ? {
+      depth: texture,
+      frequency: texture > 0.0001 ? [140, 140, 140] : [600, 600, 600],
+      roughness: 0,
+    } : undefined,
+    grime: patina ? {
+      amount: patina.amount,
+      color: patina.color,
+      roughness: 0.8,
+    } : {
+      amount: 0.7,
+      color: dull,
       metalness: 1,
-      roughness: metal.roughness,
-      envMap: frameStudio,
-    })
+      roughness: roughness + 0.15,
+    },
+  }
+}
+
+/**
+ * Metal for frames, a metal of the gallery’s shared kind (see {@link frameMetalFinish}): wholly metallic, so a lamp’s color can’t flatten it into paint, rubbed bright on its ridges and dull in its hollows, where any patina gathers. It mirrors the frames’ dim studio.
+ *
+ * Without a pattern of its own, it shares its pipeline with every other frame metal and the gilding without relief.
+ */
+export default class FrameMetalMaterial extends MetalMaterial {
+  constructor({finish, metal}: FrameMetalOptions) {
     const surface = readSurface()
-    const p = surface.position
-    const footprint = max(p.x.fwidth(), p.y.fwidth()).max(p.z.fwidth())
     const custom = finish?.(surface)
-    const ridge = surface.cavity.mul(-1).smoothstep(0, 0.7)
-    const hollow = surface.cavity.smoothstep(0.1, 0.8).max(custom?.hollow ?? float(0))
-    const patches = mx_noise_float(p.mul(11).add(surface.piece.mul(4))).mul(0.5).add(0.5)
-    const brightness = (custom?.brightness ?? float(1)).mul(patches.mul(0.3).add(0.55).add(ridge.mul(0.3)).sub(hollow.mul(0.35)).clamp(0, 1))
-    let metalColor: Node<'vec3'> = mix(color(metal.dull), color(metal.bright), brightness)
-    let metalness: Float = float(1)
-    let roughness: Float = float(metal.roughness).add(hollow.mul(0.15)).sub(ridge.mul(0.06)).add(custom?.roughness ?? float(0))
-    if (metal.patina) {
-      const crust = hollow.mul(mx_noise_float(p.mul(70)).mul(0.5).add(0.5).smoothstep(0.3, 0.7)).mul(metal.patina.amount)
-      metalColor = mix(metalColor, color(metal.patina.color), crust)
-      metalness = metalness.sub(crust)
-      roughness = mix(roughness, float(0.8), crust)
+    super(frameMetalFinish(metal), {
+      environment: frameStudio,
+      graph: custom?.hollow ? createFrameMetalGraph(surface.cavity, custom.hollow) : frameMetalGraph(),
+    })
+    if (!custom) {
+      return
     }
-    const grain = metal.texture ? mx_noise_float(p.mul(metal.texture > 0.0001 ? 140 : 600)).mul(metal.texture).mul(visibleDetail(footprint, metal.texture > 0.0001 ? 0.01 : 0.003)) : float(0)
-    this.colorNode = metalColor
-    this.metalnessNode = metalness
-    this.roughnessNode = roughness
-    this.normalNode = heightNormal(grain.add(custom?.height ?? float(0)))
+    const {graph} = this
+    if (custom.brightness) {
+      this.colorNode = graph.reflectance.mul(custom.brightness)
+    }
+    if (custom.roughness) {
+      this.roughnessNode = graph.roughness.add(custom.roughness)
+    }
+    if (custom.height) {
+      this.normalNode = heightNormal(graph.relief.add(custom.height))
+    }
   }
 }
