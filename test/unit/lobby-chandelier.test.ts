@@ -1,12 +1,13 @@
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {Quaternion, Vector3} from 'three/webgpu'
+import {Object3D, Quaternion, Vector3} from 'three/webgpu'
 
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierStemRadius} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
 import {lobbyChandeliers} from '../../src/lib/gallery/lobbyVault.ts'
 import {lobbyVaultCollision} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
 import {lobbyChandelierPhysics as physics} from '../../src/lib/physics/lobbyChandelier.ts'
+import RestlessBody from '../../src/lib/physics/RestlessBody.ts'
 import {throwSpeedFor} from '../../src/lib/physics/throwMotion.ts'
 
 await RAPIER.init()
@@ -20,10 +21,10 @@ const rate = 60
 const projectileRadius = 0.14
 const [upper, lower] = lobbyChandelier.tiers
 /**
- * Hangs one chandelier from its boss under the Lobby’s vault, as `LobbyChandelier` does, puts it to sleep after its first step like `SwingingFixture` does, waits two seconds and throws a ball of `mass` at the speed the player throws it with, level along −z, from 3 m away at `[x, y]` off the hub, then follows it for `seconds`.
- * Tells whether it still sleeps when the throw comes, whether anything woke it and whether it ever fell asleep again once woken, how far the hub swings out at most, how much lower than at rest it ever hangs, how far its boss end strays from the boss, how fast it turns about its rod at most, how long a swing back and forth takes, when it last swung out more than 1.5 cm and whether it ever touches the vault.
+ * Hangs one chandelier from its boss under the Lobby’s vault, as `LobbyChandelier` does, lays it to rest after its first step like `useRestlessBody` does, waits two seconds and throws a ball of `mass` at the speed the player throws it with, level along −z, from 3 m away at `[x, y]` off the hub, then follows it for `seconds`, laying it to rest again `restAt` seconds after the throw, if given, as when its room drops out of the rooms the player’s whereabouts keep on.
+ * Tells whether it still sleeps when the throw comes, whether anything woke it and whether it ever fell asleep again once woken before it was laid to rest again, whether it slept on from the step after that and how far from its rest pose it ended up, how far the hub swings out at most, how much lower than at rest it ever hangs, how far its boss end strays from the boss, how fast it turns about its rod at most, how long a swing back and forth takes, when it last swung out more than 1.5 cm and whether it ever touches the vault.
  */
-function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90) {
+function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90, restAt?: number) {
   const world = new RAPIER.World({
     x: 0,
     y: -9.81,
@@ -52,13 +53,15 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
     world.createCollider(RAPIER.ColliderDesc.convexHull(hull)!.setMass(physics.ringMass).setRestitution(0.15), body)
   }
   world.createImpulseJoint(RAPIER.JointData.spherical(new Vector3, new Vector3(0, geometry.pivot, 0)), anchor, body, true)
+  const restless = new RestlessBody(body, new Object3D)
   // The joint wakes it in the first step.
   world.step()
-  body.sleep()
+  restless.layToRest()
   const offset = () => Math.hypot(body.translation().x, body.translation().z)
   let touchedVault = false
   const step = () => {
     world.step()
+    restless.afterStep()
     world.contactPairsWith(vault, other => {
       world.contactPair(vault, other, manifold => {
         touchedVault ||= other.parent()?.handle === body.handle && manifold.numContacts() > 0
@@ -83,12 +86,20 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
     let settled = 0
     let woke = false
     let sleptAgain = false
+    let restedAsleep = restAt === undefined ? undefined : true
     const crossings: Array<number> = []
     let previous = 0
     const pin = new Vector3
     const turn = new Quaternion
     for (let i = 1; i <= rate * seconds; i++) {
+      if (restAt !== undefined && i === Math.round(rate * restAt)) {
+        restless.layToRest()
+      }
       step()
+      if (restAt !== undefined && i >= rate * restAt) {
+        restedAsleep &&= body.isSleeping()
+        continue
+      }
       if (woke) {
         sleptAgain ||= body.isSleeping()
       } else {
@@ -115,6 +126,12 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
       rest,
       woke,
       sleptAgain,
+      restedAsleep,
+      /** how far it ended up from where it was made to hang, in position and in turn */
+      strayed: {
+        distance: Math.hypot(body.translation().x, body.translation().y - hub, body.translation().z),
+        angle: turn.set(body.rotation().x, body.rotation().y, body.rotation().z, body.rotation().w).angleTo(new Quaternion),
+      },
       peak,
       lowest,
       drift,
@@ -124,6 +141,7 @@ function simulate(mass: number, [x, y]: readonly [number, number], seconds = 90)
       touchedVault,
     }
   } finally {
+    restless.dispose()
     world.free()
   }
 }
@@ -167,6 +185,16 @@ describe('the Lobby’s swinging chandeliers', () => {
   test('the first strike wakes one, and it never falls asleep again, even once it has settled', () => {
     expect(orb.woke).toBe(true)
     expect(orb.sleptAgain).toBe(false)
+  })
+  test('laid to rest mid-swing, as when its room drops out of view, one sleeps from the next step on, hanging right where it was made to, its colliders under the vault and all', () => {
+    // A second after the throw, it swings at its farthest.
+    const laid = simulate(5, ring, 4, 1)
+    expect(laid.woke).toBe(true)
+    expect(laid.peak).toBeGreaterThan(0.1)
+    expect(laid.restedAsleep).toBe(true)
+    // Only the ball, still bouncing off it in the step it settles in, nudges it a millimeter or two; on its own it ends up right there.
+    expect(laid.strayed.distance).toBeLessThan(0.005)
+    expect(laid.strayed.angle).toBeLessThan(0.002)
   })
 })
 describe('the Lobby chandeliers’ colliders', () => {

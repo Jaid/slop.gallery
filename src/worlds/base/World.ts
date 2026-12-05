@@ -139,6 +139,11 @@ export default abstract class World<Kind extends Room = Room> {
     return covers(this.defaultRoom) ? this.spawn : this.room(origin).spawn
   }
 
+  /** The ids of the rooms whatever the world keeps on around a player in the fences with the ids goes by, like the player’s whereabouts, beyond which restless bodies are laid to rest (see `RestlessBody`), or undefined for every room, the default. */
+  activeRooms(_whereabouts: ReadonlyArray<string>): ReadonlyArray<string> | undefined {
+    return undefined
+  }
+
   /** The ambient sound with the id `ambience` within the room `room`, as an ambience emitter of its kind takes it: under its global id, from its point in world meters, in the rooms it is heard in. */
   ambience(room: Kind['id'], ambience: string) {
     const id = this.room(room).room.globalId(ambience)
