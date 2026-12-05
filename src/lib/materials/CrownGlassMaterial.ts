@@ -1,4 +1,4 @@
-import type {TransmittingEmission} from '../rendering/AlbedoRenderPipeline.ts'
+import type {TransmittingEmission} from '../rendering/Sightline.ts'
 import type {ClearGlassOptions} from './ClearGlassMaterial.ts'
 import type {ColorRepresentation, Node} from 'three/webgpu'
 

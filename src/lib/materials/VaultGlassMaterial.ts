@@ -1,4 +1,4 @@
-import type {TransmittingEmission} from '../rendering/AlbedoRenderPipeline.ts'
+import type {TransmittingEmission} from '../rendering/Sightline.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'

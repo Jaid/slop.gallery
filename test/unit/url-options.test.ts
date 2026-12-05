@@ -9,7 +9,6 @@ import {includesResult, readDownload, readWebhook, readWebhookEndpoint} from '..
 import {readPaused} from '../../src/lib/pauseMenu.ts'
 import {readShowColliders} from '../../src/lib/physics/colliderDisplay.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
-import {readAlbedo} from '../../src/lib/rendering/albedo.ts'
 import {getAntiAliasing, readAntiAliasing} from '../../src/lib/rendering/antiAliasing.ts'
 import {pageFov, readFov} from '../../src/lib/rendering/fov.ts'
 import {readNear} from '../../src/lib/rendering/near.ts'
@@ -152,13 +151,6 @@ describe('URL options', () => {
     expect(readShowWireframe('?show_wireframe=250')).toBe(250)
     for (const search of ['', '?show_wireframe=false', '?show_wireframe=0', '?show_wireframe=0.5', '?show_wireframe=-50', '?show_wireframe=thin']) {
       expect(readShowWireframe(search)).toBe(false)
-    }
-  })
-  test('?albedo is enabled by a bare or true flag only', () => {
-    expect(readAlbedo('?albedo')).toBe(true)
-    expect(readAlbedo('?albedo=true')).toBe(true)
-    for (const search of ['', '?albedo=false', '?albedo=1', '?show_albedo=true']) {
-      expect(readAlbedo(search)).toBe(false)
     }
   })
   test('?anti_aliasing accepts traa and false only', () => {

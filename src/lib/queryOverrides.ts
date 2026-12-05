@@ -33,7 +33,6 @@ import {readPaused} from './pauseMenu.ts'
 import {readShowColliders} from './physics/colliderDisplay.ts'
 import {readKnotRotation} from './physics/rotatingKnots.ts'
 import {readShowSticky} from './placement/showSticky.ts'
-import {readAlbedo} from './rendering/albedo.ts'
 import {readAntiAliasing} from './rendering/antiAliasing.ts'
 import {readFov} from './rendering/fov.ts'
 import {readGraphicsOverride} from './rendering/graphicsPreference.ts'
@@ -65,7 +64,6 @@ const readers: Record<string, Reader> = {
     const key = readAiSettings(input).openrouter_key
     return typeof key === 'string' ? 'redacted' : key
   },
-  albedo: readAlbedo,
   anti_aliasing: readAntiAliasing,
   audio: readAudio,
   canvas_material: input => readCanvasMaterialParameters(input).canvas_material,

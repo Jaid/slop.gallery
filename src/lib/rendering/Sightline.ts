@@ -1,7 +1,9 @@
-import type {TransmittingEmission} from './AlbedoRenderPipeline.ts'
 import type {Camera, Intersection, Material, Object3D} from 'three/webgpu'
 
 import {Mesh, Raycaster, Vector2} from 'three/webgpu'
+
+/** A material whose emission is the view through it rather than light of its own, like glass that refracts its backdrop itself, which a {@link Sightline} looks through. */
+export type TransmittingEmission = {readonly emissionIsTransmission: true}
 
 /** how much nearer than what is aimed at something has to lie to stand in front of it, in meters, so nothing it touches hides it */
 const margin = 0.01
