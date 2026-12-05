@@ -81,7 +81,7 @@ export default class CasingFrame extends PortraitFrame {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (profile.reach - 0.005) / 2
-    const rosette = turned([[0.036, 0], [0.036, 0.0025], [0.031, 0.004], [0.027, 0.0025], [0.023, 0.0025], [0.02, 0.0055], [0.015, 0.0065], [0.011, 0.004], [0.007, 0.0065], [0.003, 0.009], [0, rosetteHeight]], 16, {kind: 2})
+    const rosette = turned([[0.036, 0], [0.036, 0.0025], [0.031, 0.004], [0.027, 0.0025], [0.023, 0.0025], [0.02, 0.0055], [0.015, 0.0065], [0.011, 0.004], [0.007, 0.0065], [0.003, 0.009], [0, rosetteHeight]], 32, {kind: 2})
     return assembleFrame([
       ...withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight),
       [0, place(block(cornerBlock.size, cornerBlock.size, cornerBlock.front - cornerBlock.back, {kind: 1}), corners(halfWidth, halfHeight, middle, cornerBlock.back))],

@@ -37,7 +37,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(0.108, frameBack)
   .line(-0.005, frameBack)
 const pateraRadius = 0.021
-const patera = () => turned([[pateraRadius, 0], [pateraRadius * 0.95, 0.003], [pateraRadius * 0.8, 0.005], [pateraRadius * 0.45, 0.006], [pateraRadius * 0.3, 0.008], [0, 0.009]], 20, {kind: 1})
+const patera = () => turned([[pateraRadius, 0], [pateraRadius * 0.95, 0.003], [pateraRadius * 0.8, 0.005], [pateraRadius * 0.45, 0.006], [pateraRadius * 0.3, 0.008], [0, 0.009]], 36, {kind: 1})
 
 /** The Antechamber’s: a neoclassical Adam frame, white mouldings and dentils round a frieze of Wedgwood blue hung with white husk swags, a fluted patera on every corner and middle. */
 export default class AdamFrame extends PortraitFrame {

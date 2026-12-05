@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -32,10 +32,10 @@ const rows = {
 /** a round of vertebrae at the sight edge, two swelling rows of long bones and a roll of finger bones down to the wall, each sunk into the ash between them */
 const profile = FrameProfile.from([-0.005, imageDepth], bone)
   .line(-0.005, -0.05)
-  .arc(rows.vertebrae[1], -0.05, 0.5, {steps: 8})
-  .arc(rows.inner[1], -0.05, 0.42, {steps: 10})
-  .arc(rows.outer[1], -0.05, 0.42, {steps: 10})
-  .arc(rows.fingers[1], -0.074, 0.3, {steps: 6})
+  .arc(rows.vertebrae[1], -0.05, 0.5, {steps: 16})
+  .arc(rows.inner[1], -0.05, 0.42, {steps: 20})
+  .arc(rows.outer[1], -0.05, 0.42, {steps: 20})
+  .arc(rows.fingers[1], -0.074, 0.3, {steps: 12})
   .line(rows.fingers[1], frameBack)
   .line(-0.005, frameBack)
 /** the skulls on the corners: how far out past the opening their middles sit on both members, where their feet rest and how tall they are from crown to chin */
@@ -107,11 +107,11 @@ export default class OssuaryFrame extends PortraitFrame {
   override readonly tint = hsl.integer(91, 35, 77)
   override readonly title = 'Watching skulls'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const spots = corners(halfWidth, halfHeight, head.reach, head.foot).map(upright)
-    const {cranium, mandible} = skull(head.height)
+    const {cranium, mandible} = skull(head.height, frameDetail(budget))
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [skulls, place(cranium, spots)],

@@ -50,10 +50,11 @@ const parts = {
 }
 /** how long a brush is at its nominal size, from which the brushes along each member stretch to fit it */
 const brushLength = 0.3
-/** how many sides a brush has round */
+/** how many sides a brush has round at least, which lays the brushes out, and how many it may have, finest first, as the triangles left allow */
 const sides = 6
-/** the triangles a brush takes */
-const brushTriangles = (outline.length - 1) * sides * 2
+const roundings = [24, 18, 14, 12, 10, 8, sides] as const
+/** The triangles a brush with `round` sides takes. */
+const brushTriangles = (round: number) => (outline.length - 1) * round * 2
 /** the two lanes the brushes lie in side by side, out past the opening in the tray */
 const lanes = [0.02, 0.046] as const
 /** how much thicker than a real brush of its length every brush is, so it still reads from across the room, and how much thicker at most once long brushes thicken further */
@@ -71,13 +72,13 @@ const scatter = (seed: number) => {
   return value - Math.floor(value)
 }
 /**
- * A brush `length` long lying along +x, its middle at the origin, its tip toward +x, flat, a filbert or round by `shape`: its uv keeps going round it and along its outline. Its kind is its number round the frame, so every brush can tell itself apart.
+ * A brush `length` long lying along +x, its middle at the origin, its tip toward +x, flat, a filbert or round by `shape`, `round` sides round: its uv keeps going round it and along its outline. Its kind is its number round the frame, so every brush can tell itself apart.
  */
-function brush(length: number, shape: number, kind: number) {
+function brush(length: number, shape: number, kind: number, round: number) {
   const scale = length / brushLength
   // Longer brushes are a little thicker too, though not as much longer.
   const thickness = brushGirth(length)
-  const lathe = new LatheGeometry(outline.map(([radius, along]) => new Vector2(radius * thickness, along * scale)), sides)
+  const lathe = new LatheGeometry(outline.map(([radius, along]) => new Vector2(radius * thickness, along * scale)), round)
   const position = lathe.getAttribute('position')
   const start = outline[parts.ferrule * (outline.length - 1)][1] * scale
   for (let index = 0; index < position.count; index++) {
@@ -110,12 +111,13 @@ export default class BrushesFrame extends PortraitFrame {
   override readonly tint = hsl.integer(61, 48, 36)
   override readonly title = 'Brushes'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const moulding = withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight)
-    const left = frameTriangleBudget - moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
-    const limit = Math.floor(left / brushTriangles)
+    const mouldingTriangles = moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    // As many brushes as the plainest leave room for in the frame’s own budget, then the roundest the triangles left allow.
+    const limit = Math.floor((frameTriangleBudget - mouldingTriangles) / brushTriangles(sides))
     // Each lane of each member, from miter to miter, holds as many brushes as fit at the shortest length, fewer and longer ones where the triangles run out.
     const runs = lanes.flatMap((lane, row) => [width, height, width, height].map((side, member) => ({
       lane,
@@ -125,6 +127,8 @@ export default class BrushesFrame extends PortraitFrame {
     })))
     const total = runs.reduce((sum, {length}) => sum + length, 0)
     const longest = Math.max(shortest, total / Math.max(limit, runs.length))
+    const brushCount = runs.reduce((sum, {length}) => sum + Math.max(1, Math.floor(length / longest)), 0)
+    const round = roundings.find(candidate => brushCount * brushTriangles(candidate) <= budget - mouldingTriangles) ?? sides
     let number = 0
     const placed = runs.flatMap(({lane, row, member, length}) => {
       const count = Math.max(1, Math.floor(length / longest))
@@ -140,7 +144,7 @@ export default class BrushesFrame extends PortraitFrame {
         const along = -length / 2 + share * (index + 0.5) + (scatter(seed + 0.3) - 0.5) * (share - own) * 0.95
         const aside = (scatter(seed + 0.6) - 0.5) * 0.006
         const flipped = (index + member + row) % 2 === 1
-        const geometry = brush(own, Math.floor(scatter(seed + 0.9) * 3), seed)
+        const geometry = brush(own, Math.floor(scatter(seed + 0.9) * 3), seed, round)
         return place(geometry, [{
           position: [out[0] * (distance + aside) + run[0] * along, out[1] * (distance + aside) + run[1] * along, floor.z + 0.0056 * brushGirth(own)],
           angle: angle + (flipped ? Math.PI : 0) + (scatter(seed + 1.2) - 0.5) * 0.04,

@@ -27,6 +27,7 @@ const profile = FrameProfile.from([-0.005, imageDepth - 0.002], lining)
   .line(0.044, frameBack)
   .line(-0.005, frameBack)
 const screw = () => dome(0.0045, 0.0018, {
+  segments: 16,
   rings: 2,
   kind: 2,
 })

@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import {heightNormal, insideBy, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {repeat} from '#src/lib/materials/sdf.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -16,7 +16,7 @@ import {band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.
 import {backSurface, galleryLabel, hangingWire, scribble, waxSeal} from '../lib/materials/frameBacks.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
-import {relief} from '../lib/ornaments.ts'
+import {sheet} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 
@@ -39,20 +39,39 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .line(0.094, -0.072)
   .line(0.094, frameBack)
   .line(-0.005, frameBack, {material: back})
-/** half the reach of a cartouche from the corner it sits on */
+/** half the reach of a cartouche from the corner it sits on, how far out past the opening its middle lies on both members, and how far it swells out of the rolls */
 const cartoucheSize = 0.034
-/** where the cartouches’ backs lie, sunk into the rolls, and how far they stand out from there */
-const cartoucheBack = -0.046
-const cartoucheDepth = 0.014
-/** An auricular cartouche for the corners: a fleshy lump with lobes curling out from it, fattest toward the outside of the corner, as points counterclockwise round its middle. */
-function cartouche() {
-  const count = 22
-  return Array.from({length: count}, (_, index): readonly [number, number] => {
-    const angle = index / count * Math.PI * 2
-    const outward = Math.cos(angle - Math.PI / 4) * 0.5 + 0.5
-    const bulges = Math.sin(angle * 3 + 0.6) * 0.18 + Math.sin(angle * 5 + 1.9) * 0.1
-    const radius = cartoucheSize * (0.55 + outward * 0.4 + bulges)
-    return [Math.cos(angle) * radius, Math.sin(angle) * radius]
+const cartoucheReach = 0.05
+const cartoucheDepth = 0.012
+/** the rolls under a point near the top right corner, from the middle of the cartouche there, with their crease filled in, for the cartouche to lie over them as one lump */
+const underCartouche = (x: number, y: number) => Math.max(...[-0.012, 0, 0.012].map(offset => profile.heightAt(Math.max(x, y) + cartoucheReach + offset)))
+/** how far out from its middle the cartouche’s edge lies at the angle: fattest toward the outside of the corner, bulging into lobes */
+const cartoucheRadius = (angle: number) => cartoucheSize * (0.55 + (Math.cos(angle - Math.PI / 4) * 0.5 + 0.5) * 0.4 + Math.sin(angle * 3 + 0.6) * 0.18 + Math.sin(angle * 5 + 1.9) * 0.1)
+/**
+ * An auricular cartouche for the top right corner: a fleshy lump swelling out of the rolls, its lobes curling out from its middle and folding over each other, creased between them, its edge melting down into the rolls, `detail` times as fine as within {@link frameTriangleBudget}. Its `uv` are its own meters from its middle, which its shading curls round.
+ */
+function cartouche(detail: number) {
+  const around = 48 * detail
+  const rings = 8 * detail
+  return sheet(around, rings + 1, (column, row) => {
+    const angle = column / around * Math.PI * 2
+    const share = Math.min(1, row / rings)
+    // The folds wind round from its middle, so the lobes seem to curl.
+    const twist = angle + share * 1.4
+    const radius = cartoucheRadius(angle) * share
+    const [x, y] = [Math.cos(angle) * radius, Math.sin(angle) * radius]
+    const rest = underCartouche(x, y)
+    if (row === rings + 1) {
+      return [x, y, profile.heightAt(Math.max(x, y) + cartoucheReach) - 0.002]
+    }
+    const swell = (1 - share ** 2.2) ** 0.7
+    const folds = 0.18 * Math.sin(twist * 3 + 0.6) * Math.sin(Math.PI * share) + 0.1 * Math.sin(twist * 5 - share * 6 + 1.9) * share
+    return [x, y, rest + cartoucheDepth * Math.max(0.05, swell * (0.85 + folds))]
+  }, {
+    kind: 1,
+    ownUv: false,
+    pole: true,
+    wrap: true,
   })
 }
 /**
@@ -82,21 +101,18 @@ function cartoucheLobes(surface: FrameSurface): Float {
 /** The Vesper’s: a Dutch auricular frame in gilt, its mouldings melting into lobes like the folds of an ear, a fleshy cartouche on every corner. */
 export default class AuricularFrame extends PortraitFrame {
   override readonly description = 'The old masters’ strangest fashion, in the manner of the Lutmas of Amsterdam: an auricular frame in water gilding, its two rolls melting into lumps and folds like the cartilage of an ear or wax gone soft in the sun, creased deep and dark between them, with a fleshy cartouche curling over every corner. Its back is old pine riddled with worm holes, sealed in red wax by a collector, a torn label and a lot number chalked on at an auction.'
-  override readonly front = Math.max(profile.front, cartoucheBack + cartoucheDepth)
+  override readonly front = profile.front + cartoucheDepth * 1.2
   override readonly imageDepth = imageDepth
   override readonly reach = profile.reach
   override readonly tint = hsl.integer(77, 69, 61)
   override readonly title = 'Auricular gilt'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     return assembleFrame([
       ...withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight),
-      [0, place(relief(cartouche(), cartoucheDepth, {
-        bevel: 0.006,
-        kind: 1,
-      }), corners(halfWidth, halfHeight, 0.05, cartoucheBack))],
+      [0, place(cartouche(frameDetail(budget)), corners(halfWidth, halfHeight, cartoucheReach, 0))],
     ])
   }
 

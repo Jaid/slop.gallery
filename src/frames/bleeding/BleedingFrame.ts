@@ -86,7 +86,7 @@ export default class BleedingFrame extends PortraitFrame {
   override createGeometry(width: number, height: number) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 16, {kind: 1})
+    const boss = turned([[0.024, 0], [0.024, 0.004], [0.019, 0.008], [0.016, 0.007], [0.012, 0.011], [0.007, 0.012], [0.004, 0.016], [0, 0.017]], 32, {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [0, place(boss, corners(halfWidth, halfHeight, rosette.r, rosette.z))],

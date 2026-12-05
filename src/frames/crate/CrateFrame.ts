@@ -178,7 +178,7 @@ export default class CrateFrame extends PortraitFrame {
       [cardboard, place(relief(front, thickness, {kind: 1}), corners(halfWidth, halfHeight, reach, face.z))],
       ...lips.map(({position, size}) => [cardboard, place(block(size[0], size[1], lipDepth + thickness, {kind: 1}), [{position}])] as const),
       [iron, place(dome(0.0035, 0.0012, {
-        segments: 6,
+        segments: 10,
         rings: 2,
         kind: 2,
       }), nails)],
