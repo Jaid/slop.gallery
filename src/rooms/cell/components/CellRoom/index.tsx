@@ -65,7 +65,7 @@ const polish: ArenaPolish = {
 }
 const slabThickness = varnishedFloorSlab
 const circleSegments = 96
-/** the Banquet’s LED panel in the middle of the vestibule’s ceiling and the lamp under it, which flickers and dies with it */
+/** the Banquet’s LED panel in the middle of the vestibule’s ceiling and the lamp under it, which goes out for good with it */
 const led = vestibule && {
   lamps: [{
     id: cell.room.globalId('led'),
