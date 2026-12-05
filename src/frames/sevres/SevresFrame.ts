@@ -62,7 +62,7 @@ const mount = {
 const reserveHeight = 0.026
 /** An ormolu palmette for the corners, a fan of five lobes spreading up the diagonal from a round foot, as points counterclockwise. */
 function palmette() {
-  const count = 20
+  const count = 60
   return Array.from({length: count}, (_, index): readonly [number, number] => {
     const angle = index / count * Math.PI * 2
     const toward = Math.cos(angle - Math.PI / 4)

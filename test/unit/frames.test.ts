@@ -33,6 +33,20 @@ describe('frames', () => {
     expect(frameIds[0]).toBe('classic')
     expect(frames.classic).toBe(classicFrame)
   })
+  test('the frames retouched for the raised budget spend more than the old 2048 triangles on their ornaments and cut them finer still in cinematic graphics', () => {
+    for (const id of ['brushes', 'flesh', 'glacier', 'impasto', 'maw', 'ossuary', 'palette', 'rift', 'seance', 'twig'] as const) {
+      const counts = budgets.map(budget => {
+        const geometry = frames[id].createGeometry(1.2, 0.9, budget)
+        try {
+          return geometry.getAttribute('position').count / 3
+        } finally {
+          geometry.dispose()
+        }
+      })
+      expect(counts[0]).toBeGreaterThan(2048)
+      expect(counts[1]).toBeGreaterThan(counts[0])
+    }
+  })
   test('Louis uses burnished-only reflections', () => {
     const frame = portraitFrame('louis')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))

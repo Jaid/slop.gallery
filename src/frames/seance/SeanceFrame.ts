@@ -6,7 +6,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -68,15 +68,18 @@ export default class SeanceFrame extends PortraitFrame {
   override readonly tint = hsl.integer(162, 32, 16)
   override readonly title = 'Séance'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const middle = (inscription.from + inscription.to) / 2
-    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 12, {kind: 1})
-    const sphere = turned(Array.from({length: 9}, (_, index) => {
-      const angle = -Math.PI / 2 + index / 8 * Math.PI
-      return [index === 0 || index === 8 ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
-    }), 14, {kind: 2})
+    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 24 * detail, {kind: 1})
+    // The ball’s outline, from its underside over its crown in pieces `detail` times as fine as within the frame’s own budget.
+    const outlinePieces = 16 * detail
+    const sphere = turned(Array.from({length: outlinePieces + 1}, (_, index) => {
+      const angle = -Math.PI / 2 + index / outlinePieces * Math.PI
+      return [index === 0 || index === outlinePieces ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
+    }), 28 * detail, {kind: 2})
     const spots = corners(halfWidth, halfHeight, middle, inscription.z)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),

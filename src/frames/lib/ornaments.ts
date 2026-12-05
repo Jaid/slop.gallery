@@ -155,6 +155,18 @@ export function smoothPath(points: ReadonlyArray<PlanePoint>, steps: number): Ar
   }
   return result
 }
+/** `value` kept between `a` and `b`, whichever is the smaller. */
+const within = (value: number, a: number, b: number) => Math.min(Math.max(value, Math.min(a, b)), Math.max(a, b))
+/**
+ * Points along a smooth curve through the control points like {@link smoothPath}, `steps` pieces between each two, but with every piece kept in the box its two control points span: an outline smoothed this way runs no thicker and no longer than drawn, where a plain spline bulges past a long piece’s ends. For the outlines of turned and lathed ornaments, whose points are their length along and their radius out.
+ */
+export function boundedSmoothPath(points: ReadonlyArray<PlanePoint>, steps: number): Array<PlanePoint> {
+  return smoothPath(points, steps).map(([x, y], index) => {
+    const [ax, ay] = points[Math.min(points.length - 2, Math.floor(index / steps))]
+    const [bx, by] = points[Math.min(points.length - 1, Math.floor(index / steps) + 1)]
+    return [within(x, ax, bx), within(y, ay, by)] as const
+  })
+}
 
 /** Points along a spiral round `center`, from the angle `from` to `to` in radians, its radius easing exponentially from `start` to `end`, in `steps` pieces. */
 export function spiralPath(center: PlanePoint, from: number, to: number, start: number, end: number, steps: number): Array<PlanePoint> {

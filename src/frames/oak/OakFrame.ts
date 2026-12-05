@@ -30,8 +30,8 @@ function bracketOutline() {
   const half = 0.016
   const spade = 0.024
   /** a half disc of the spade round the arm’s end, from angle `from` to `to` */
-  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: 7}, (_, index) => {
-    const angle = from + (to - from) * index / 6
+  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: 15}, (_, index) => {
+    const angle = from + (to - from) * index / 14
     return [x + Math.cos(angle) * spade, y + Math.sin(angle) * spade] as const
   })
   return [

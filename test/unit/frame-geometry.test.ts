@@ -7,7 +7,7 @@ import {PlaneGeometry} from 'three/webgpu'
 
 import {assembleFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
 import FrameProfile from '../../src/frames/lib/FrameProfile.ts'
-import {block, dome, relief, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
+import {block, boundedSmoothPath, dome, relief, sheet, smoothPath, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const halfWidth = 0.6
@@ -112,6 +112,28 @@ describe('ornaments', () => {
     const leaf = sheet(6, 2, (column, row) => [column * 0.01, (row - 1) * 0.004 * Math.sin(Math.PI * column / 6), 0.002])
     expect(triangles(leaf)).toBe(6 * 2 * 2 - 4)
     expect(collapsedTriangles(leaf)).toBe(0)
+  })
+  test('a bounded smooth path runs through its control points and no piece of it strays past the box its two span, where a plain one bulges out of a long piece', () => {
+    // A turned outline as length along and radius out: a short rise, a long swell and a fall back.
+    const controls = [[0, 0], [0.004, 0.0036], [0.12, 0.0056], [0.196, 0.0036]] as const
+    const steps = 4
+    const path = boundedSmoothPath(controls, steps)
+    expect(path).toHaveLength((controls.length - 1) * steps + 1)
+    for (const [index, [x, y]] of path.entries()) {
+      const piece = Math.min(controls.length - 2, Math.floor(index / steps))
+      const [a, b] = [controls[piece], controls[piece + 1]]
+      expect(x).toBeGreaterThanOrEqual(Math.min(a[0], b[0]) - 1e-12)
+      expect(x).toBeLessThanOrEqual(Math.max(a[0], b[0]) + 1e-12)
+      expect(y).toBeGreaterThanOrEqual(Math.min(a[1], b[1]) - 1e-12)
+      expect(y).toBeLessThanOrEqual(Math.max(a[1], b[1]) + 1e-12)
+    }
+    for (const [index, [x, y]] of controls.entries()) {
+      expect(path[index * steps][0]).toBeCloseTo(x, 12)
+      expect(path[index * steps][1]).toBeCloseTo(y, 12)
+    }
+    // The plain spline swells past every radius the outline was drawn with.
+    expect(Math.max(...smoothPath(controls, steps).map(([, y]) => y))).toBeGreaterThan(0.0056)
+    expect(Math.max(...path.map(([, y]) => y))).toBeCloseTo(0.0056, 12)
   })
   test('a rod tapering to nothing closes its ends without collapsed triangles', () => {
     const rod = tube([[0, 0], [0.01, 0], [0.02, 0], [0.03, 0]], t => 0.003 * Math.sin(Math.PI * t), () => 0, {sides: 4})

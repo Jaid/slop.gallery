@@ -4,10 +4,11 @@ import {CylinderGeometry, MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, ornament, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
+import {triangles} from '../lib/ornaments.ts'
 
 const imageDepth = -0.066
 const birch = 0
@@ -21,9 +22,16 @@ const profile = FrameProfile.from([-0.005, imageDepth], birch)
   .line(-0.005, frameBack)
 /** how far the branches run on past the corners where they cross */
 const overhang = 0.075
+/** how finely a branch is made within {@link frameTriangleBudget}, finest first: its sides round it and the longest piece of it along it, in meters */
+const branchDetails = [[24, 0.03], [20, 0.04], [18, 0.05], [16, 0.06], [14, 0.08], [12, 0.1], [10, 0.14]] as const
+type BranchDetail = typeof branchDetails[number]
+/** How many pieces a branch of `length` is cut into along it at the detail given. */
+const branchPieces = (length: number, [, piece]: BranchDetail) => Math.max(1, Math.ceil(length / piece))
+/** How many triangles a branch of `length` takes at the detail given: two a side and piece down its length, and a fan closing either end. */
+const branchTriangles = (length: number, detail: BranchDetail) => detail[0] * (2 * branchPieces(length, detail) + 2)
 /** A branch along x of `length`, thicker at one end, bowing gently and wandering a little, its bark mapped round and along it. */
-function branch(length: number, radius: number, seed: number) {
-  const cylinder = new CylinderGeometry(radius * 0.82, radius, length, 9, 6)
+function branch(length: number, radius: number, seed: number, detail: BranchDetail) {
+  const cylinder = new CylinderGeometry(radius * 0.82, radius, length, detail[0], branchPieces(length, detail))
   cylinder.rotateZ(Math.PI / 2)
   const position = cylinder.getAttribute('position')
   for (let index = 0; index < position.count; index++) {
@@ -54,16 +62,21 @@ export default class TwigFrame extends PortraitFrame {
   override readonly tint = hsl.integer(68, 23, 40)
   override readonly title = 'Adirondack twig'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const inner = 0.032
     const radius = 0.015
+    const moulding = sweepProfile(profile, halfWidth, halfHeight)
+    const mouldingTriangles = moulding.values().reduce((sum, part) => sum + triangles(part), 0)
+    const lengths = [width, height].map(side => side + (inner + overhang) * 2)
+    // The finest branches the triangles left allow, the same four branches at every budget.
+    const detail = branchDetails.find(candidate => lengths.reduce((sum, length) => sum + 2 * branchTriangles(length, candidate), 0) <= budget - mouldingTriangles) ?? branchDetails.at(-1)!
     // The rails lie on the panel; the stiles cross over them in front.
-    const rail = (seed: number) => branch(width + (inner + overhang) * 2, radius, seed)
-    const stile = (seed: number) => branch(height + (inner + overhang) * 2, radius * 0.92, seed)
+    const rail = (seed: number) => branch(lengths[0], radius, seed, detail)
+    const stile = (seed: number) => branch(lengths[1], radius * 0.92, seed, detail)
     return assembleFrame([
-      ...sweepProfile(profile, halfWidth, halfHeight),
+      ...moulding,
       [bark, place(rail(1), [{position: [0, halfHeight + inner, -0.068 + radius]}])],
       [bark, place(rail(2.6), [{
         position: [0, -halfHeight - inner, -0.068 + radius],

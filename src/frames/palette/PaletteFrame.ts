@@ -16,6 +16,7 @@ import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
 import {backSurface, hangingWire} from '../lib/materials/frameBacks.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
+import {boundedSmoothPath} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 type Vec3 = Node<'vec3'>
@@ -37,17 +38,19 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .arc(0.104, -0.058, 0.45, {steps: 6})
   .line(0.104, frameBack)
   .line(-0.005, frameBack, {material: back})
-/** the dollops of paint squeezed out in a row round the outer part of the face, as on a palette: how far out, how large, how far apart and how many triangles each takes */
+/** the dollops of paint squeezed out in a row round the outer part of the face, as on a palette: how far out, how large and how far apart */
 const dollop = {
   reach: 0.074,
   radius: 0.0145,
   height: 0.0105,
   spacing: 0.09,
   inset: 0.05,
-  segments: 9,
 }
-/** the triangles of one dollop: its outline’s five runs, two per segment each */
-const dollopTriangles = 5 * 2 * dollop.segments
+/** how finely a dollop is made within {@link frameTriangleBudget}, finest first: segments round it and pieces between every two points of its outline */
+const dollopDetails = [[24, 3], [20, 3], [18, 2], [15, 2], [12, 2], [15, 1], [12, 1], [9, 1]] as const
+type DollopDetail = typeof dollopDetails[number]
+/** the triangles of one dollop at the detail given: its outline’s five runs, two per segment each, but one per segment where it closes on its axis */
+const dollopTriangles = ([segments, steps]: DollopDetail) => segments * (5 * steps * 2 - 1)
 /**
  * The two layers of knife smears: the old ones, dried long ago, muddied with earth and white, and the newer ones over them, some of which the unseen knife comes back to. Each starts one smear in every stretch of the face `cell` long; every smear stays within its stretch and the next, so a point only needs to look at its own stretch and the two beside it.
  */
@@ -79,9 +82,9 @@ const scatter = (seed: number) => {
 /**
  * A dollop of paint squeezed out of its tube onto the palette, its middle at the origin: a lumpy mound that ends in a soft peak pulled over to one side as the tube was lifted off, and ridged round where it coiled out. Its kind is the index of its paint in {@link paintOrder}.
  */
-function squeezed(paint: number) {
-  const outline = [[1, 0], [0.97, 0.3], [0.8, 0.62], [0.5, 0.86], [0.2, 0.98], [0, 1]].map(([radius, height]) => new Vector2(radius * dollop.radius, height * dollop.height))
-  const lathe = new LatheGeometry(outline, dollop.segments)
+function squeezed(paint: number, [segments, steps]: DollopDetail) {
+  const outline = boundedSmoothPath([[0, 1], [0.3, 0.97], [0.62, 0.8], [0.86, 0.5], [0.98, 0.2], [1, 0]], steps).map(([height, radius]) => new Vector2(radius * dollop.radius, height * dollop.height))
+  const lathe = new LatheGeometry(outline, segments)
   // A lathe turns about y; tipped forward, its axis points at the viewer.
   lathe.rotateX(Math.PI / 2)
   const position = lathe.getAttribute('position')
@@ -169,24 +172,27 @@ export default class PaletteFrame extends PortraitFrame {
   override readonly tint = hsl.integer(54, 48, 39)
   override readonly title = 'Palette'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const moulding = withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight)
-    // As many dollops as the triangles the moulding leaves.
-    const left = frameTriangleBudget - moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    const mouldingTriangles = moulding.values().reduce((sum, part) => sum + part.getAttribute('position').count / 3, 0)
+    // As many dollops as the plainest ones leave room for in the frame’s own budget.
+    const plainest = dollopDetails.at(-1)!
     const spots = along(halfWidth, halfHeight, dollop.reach, faceAt(dollop.reach) - 0.0012, {
       spacing: dollop.spacing,
       inset: dollop.inset,
-      limit: Math.floor(left / dollopTriangles),
+      limit: Math.floor((frameTriangleBudget - mouldingTriangles) / dollopTriangles(plainest)),
     })
+    // Then the finest dollops the triangles left allow.
+    const detail = dollopDetails.find(candidate => spots.length * dollopTriangles(candidate) <= budget - mouldingTriangles) ?? plainest
     // The paints follow each other round the frame in the order they are squeezed out, every dollop a size and a turn of its own.
     const byPaint = Map.groupBy(spots.map((spot, index): Placement => ({
       ...spot,
       angle: (spot.angle ?? 0) + scatter(index) * Math.PI * 2,
       scale: 0.75 + scatter(index + 0.5) * 0.45,
     })), (_, index) => index % paintOrder.length)
-    return assembleFrame([...moulding, ...[...byPaint].map(([paint, placements]) => [palette, place(squeezed(paint), placements)] as const)])
+    return assembleFrame([...moulding, ...[...byPaint].map(([paint, placements]) => [palette, place(squeezed(paint, detail), placements)] as const)])
   }
 
   protected override createMaterials() {
