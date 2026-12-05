@@ -2,24 +2,25 @@ import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {atan, clamp, color, float, max, mix, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
+import {clamp, color, float, max, mix, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import {band, beadAndReel, legible, repeatPhase} from '../lib/materials/carving.ts'
+import {band, beadAndReel, carvingByPiece, legible, repeatPhase} from '../lib/materials/carving.ts'
 import {frameSurface as readSurface} from '../lib/materials/frameAttributes.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
-import {relief} from '../lib/ornaments.ts'
+import {barbizonCartouches} from './cartouches.ts'
 
 type Float = Node<'float'>
 
 const imageDepth = -0.074
 const gilt = 0
 const linen = 1
+const reliefDepth = 0.006
 /** a gilt fillet at the sight edge, a linen liner, a beaded gilt slip, a deep cove rising to a torus of leaves and berries, and a cove falling to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.068)
@@ -48,77 +49,50 @@ function leafAndBerry(surface: FrameSurface, t: Float) {
   const berry = (dx: number, dy: number) => clamp(float(1).sub(vec2(phase.sub(0.88 + dx).mul(9), t.sub(0.5 + dy).mul(9)).length()), 0, 1).sqrt()
   return max(leaf.add(midrib), max(berry(0, 0.16), max(berry(0.05, -0.08), berry(-0.04, -0.14))))
 }
-/** A C-scroll cartouche for the top right corner, a pair of scrolls curling away from the miter with a cusp between them. */
-function cartoucheOutline() {
-  const points: Array<readonly [number, number]> = []
-  const count = 15
-  for (let index = 0; index < count; index++) {
-    const t = index / (count - 1)
-    const angle = Math.PI * (-0.05 + 1.1 * t)
-    // A lobed rim that bulges at either scroll and dips at the cusp on the diagonal.
-    const radius = 0.034 + 0.012 * Math.sin(Math.PI * 2 * t) ** 2 - 0.008 * Math.exp(-((t - 0.5) ** 2) / 0.004)
-    points.push([Math.cos(angle) * radius * 0.82 + Math.SQRT1_2 * 0.006, Math.sin(angle) * radius])
-  }
-  // Turned to fan over the diagonal toward the outside.
-  return points.map(([x, y]) => [x * Math.SQRT1_2 - y * Math.SQRT1_2 + 0.004, x * Math.SQRT1_2 + y * Math.SQRT1_2 + 0.004] as const).toReversed()
-}
-/** an oval medallion with a scroll at either end, for the middle of every member */
-function medallionOutline() {
-  const points: Array<readonly [number, number]> = []
-  const count = 14
-  for (let index = 0; index < count; index++) {
-    const angle = Math.PI * 2 * index / count
-    const lobe = 1 + 0.25 * Math.cos(angle * 2) ** 8
-    points.push([Math.cos(angle) * 0.04 * lobe, Math.sin(angle) * 0.022])
-  }
-  return points
-}
 /** The Salon’s: a heavy Barbizon frame, a deep gilt cove rising to a torus of leaves and berries round a linen liner, C-scroll cartouches on its corners and medallions in its middles. */
 export default class BarbizonFrame extends PortraitFrame {
-  override readonly description = 'The frame the Salon’s jury expected: a heavy Barbizon moulding in water gilding, a deep cove rising to a torus of laurel leaves and berries, C-scroll cartouches over the corners and scrolled medallions in the middles, round a liner of unbleached linen and a beaded slip.'
-  override readonly front = profile.front + 0.012
+  override readonly description = 'The frame the Salon’s jury expected: a heavy Barbizon moulding in water gilding, a deep cove rising to a torus of laurel leaves and berries, twin C-scrolls cupping a raised acanthus crest over each corner and scrolled, fluted medallions in the middles, round a liner of unbleached linen and a beaded slip.'
+  override readonly front = profile.front
   override readonly imageDepth = imageDepth
   override readonly reach = profile.reach
   override readonly tint = hsl.integer(76, 64, 64)
   override readonly title = 'Barbizon cartouche'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const cartouches = barbizonCartouches(profile, frameDetail(budget))
+    const cornerSpots = corners(halfWidth, halfHeight, 0, 0)
+    const middleSpots = middles(halfWidth, halfHeight, 0, 0)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [gilt, place(relief(cartoucheOutline(), 0.012, {
-        bevel: 0.004,
-        kind: 1,
-      }), corners(halfWidth, halfHeight, 0.085, -0.03))],
-      [gilt, place(relief(medallionOutline(), 0.01, {
-        bevel: 0.004,
-        kind: 2,
-      }), middles(halfWidth, halfHeight, 0.106, -0.02))],
+      ...cartouches.corners.map(part => [gilt, place(part, cornerSpots)] as const),
+      ...cartouches.middles.map(part => [gilt, place(part, middleSpots)] as const),
     ])
   }
 
   protected override createMaterials() {
     return [
       new GiltMaterial({
+        burnishedReflections: true,
         grime: 0.65,
         roughness: {
-          burnished: 0.22,
+          burnished: 0.24,
           matte: 0.34,
         },
         relief: {
-          depth: 0.006,
-          height: surface => {
-            const slip = band(surface, 0.034, 0.042)
-            const leaves = band(surface, torus.from, torus.to)
-            // Filter for the narrow reels and leaf ribs, which disappear into a pixel before the whole motif does.
-            const members = legible(surface, beadAndReel(repeatPhase(surface, 0.014, 0.038), slip.t), 0.002).mul(slip.inside).mul(0.002)
-              .add(legible(surface, leafAndBerry(surface, leaves.t), 0.003).mul(leaves.inside).mul(0.004))
-            // The ornaments’ scrolls: ribs curling round their middles.
-            const p = vec2(surface.along, surface.across)
-            const curl = atan(p.y, p.x).mul(5).add(p.length().mul(160)).sin().mul(0.5).add(0.5)
-            return select(surface.isOrnament.greaterThan(0.5), legible(surface, curl, 0.006).mul(0.004), members)
-          },
+          depth: reliefDepth,
+          height: surface => carvingByPiece(surface, {
+            // The cartouches get their relief and cavity shading from the carving itself.
+            others: () => float(reliefDepth / 2),
+            members: footprint => {
+              const slip = band(surface, 0.034, 0.042)
+              const leaves = band(surface, torus.from, torus.to)
+              // Fine reels and ribs disappear into a pixel before the whole motif does.
+              return legible(surface, beadAndReel(repeatPhase(surface, 0.014, 0.038), slip.t), 0.002, footprint).mul(slip.inside).mul(0.002)
+                .add(legible(surface, leafAndBerry(surface, leaves.t), 0.003, footprint).mul(leaves.inside).mul(0.004))
+            },
+          }),
         },
       }),
       new LinenMaterial,

@@ -232,3 +232,10 @@ export function relief(points: ReadonlyArray<readonly [number, number]>, depth: 
   }
   return ornament(extrusion, options)
 }
+
+/** Repeat counts on two neighboring members, used also on their opposite members. Each keeps at least one repeat; `capacity` is the maximum sum of the two counts and must be at least two. */
+export function pairedRepeats(width: number, height: number, pitch: number, capacity: number): readonly [number, number] {
+  // Leave one spare repeat in case the shorter member needs rounding up to one.
+  const step = Math.max(pitch, (width + height) / (capacity - 1))
+  return [Math.max(1, Math.floor(width / step)), Math.max(1, Math.floor(height / step))]
+}

@@ -1,109 +1,94 @@
-import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
-import type {Node} from 'three/webgpu'
-
 import hsl from 'okhsl'
-import {float, max, smoothstep} from 'three/tsl'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
-import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
+import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import {assembleFrame, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import {legible, repeatPhase} from '../lib/materials/carving.ts'
 import FrameWoodMaterial, {pine, walnut} from '../lib/materials/FrameWoodMaterial.ts'
-
-// The picture lies under the lowest layer, which reaches in over its edge.
-type Float = Node<'float'>
+import {pairedRepeats, triangles} from '../lib/ornaments.ts'
+import {chippedStrip, endTriangles, trianglesPerRepeat} from './chips.ts'
 
 const imageDepth = -0.089
 const dark = 0
 const light = 1
-/** the layers of the stack from the wall up: how far in each one reaches, alternating dark and light woods */
+const base = -0.087
+/** Four diminishing layers, alternating walnut and pine. Both arrises of each strip are cut by hand. */
 const layers = [
   {
-    from: 0,
+    from: 0.004,
     to: 0.106,
-    z: -0.083,
+    z: -0.082,
   },
   {
-    from: 0.012,
+    from: 0.017,
     to: 0.094,
-    z: -0.071,
+    z: -0.07,
   },
   {
-    from: 0.024,
+    from: 0.03,
     to: 0.082,
-    z: -0.059,
+    z: -0.058,
   },
   {
-    from: 0.036,
+    from: 0.042,
     to: 0.07,
-    z: -0.047,
+    z: -0.046,
   },
 ] as const
-/** strips of cigar-box wood stacked into a pyramid, each smaller than the one under it, so every layer shows a ledge of its own */
-function stack() {
-  const tone = (index: number) => (index % 2 === 0 ? dark : light)
-  const profile = FrameProfile.from([-0.005, imageDepth], dark)
-    .line(-0.005, layers[0].z)
-  // Up the inside of the pyramid, a ledge of each layer and the riser of the next, across its crown, and down its outside the same way.
-  for (let index = 0; index < layers.length - 1; index++) {
-    profile.line(layers[index + 1].from, layers[index].z, {material: tone(index)})
-      .line(layers[index + 1].from, layers[index + 1].z, {material: tone(index + 1)})
-  }
-  const crown = layers.length - 1
-  profile.line(layers[crown].to, layers[crown].z, {material: tone(crown)})
-  for (let index = layers.length - 2; index >= 0; index--) {
-    profile.line(layers[index + 1].to, layers[index].z, {material: tone(index + 1)})
-      .line(layers[index].to, layers[index].z, {material: tone(index)})
-  }
-  return profile.line(layers[0].to, frameBack, {material: dark}).line(-0.005, frameBack)
-}
-const profile = stack()
-/** Chip carving along the edges of every layer: V notches cut side by side into its arrises, as a hobo’s pocketknife cut them. */
-function notches(surface: FrameSurface) {
-  let height: Float = float(0)
-  for (const layer of layers) {
-    for (const edge of [layer.from, layer.to]) {
-      const near = smoothstep(0.009, 0.001, surface.reach.sub(edge).abs())
-      const phase = repeatPhase(surface, 0.014, edge)
-      const vee = phase.sub(0.5).abs().mul(2)
-      height = max(height, near.mul(vee.oneMinus()))
-    }
-  }
-  return legible(surface, height, 0.006).mul(-0.006)
-}
+const backing = FrameProfile.from([-0.005, imageDepth], dark)
+  .line(-0.005, base)
+  .line(layers[0].to, base)
+  .line(layers[0].to, frameBack)
+  .line(-0.005, frameBack)
 
-/** The Lodge’s: tramp art, a pyramid of cigar-box strips stacked in alternating woods, every edge chip-carved with notches. */
+/** The Lodge’s tramp art: a pyramid of cigar-box strips stacked in alternating woods and chip-carved with knife cuts. */
 export default class TrampFrame extends PortraitFrame {
-  override readonly description = 'Tramp art, whittled by the fire: strips of cigar-box wood stacked into a pyramid of four layers, alternating dark walnut and pale pine, every edge of every layer chip-carved with V notches by a pocketknife, so the whole frame bristles like a pinecone.'
-  override readonly front = profile.front
+  override readonly description = 'Tramp art, whittled by the fire: strips of cigar-box wood stacked into a pyramid of four layers, alternating dark walnut and pale pine. A pocketknife cut a row of deep V notches along both edges of every strip, leaving a sliver of uncut wood at each miter.'
+  override readonly front = layers.at(-1)!.z
   override readonly imageDepth = imageDepth
   override readonly impactSound = 'hardwood'
-  override readonly reach = profile.reach
+  override readonly reach = backing.reach
   override readonly tint = hsl.integer(71, 45, 48)
   override readonly title = 'Tramp art'
 
   override createGeometry(width: number, height: number) {
-    return assembleFrame([...sweepProfile(profile, width / 2, height / 2)])
+    const halfWidth = width / 2
+    const halfHeight = height / 2
+    const moulding = sweepProfile(backing, halfWidth, halfHeight)
+    const left = frameTriangleBudget - moulding.values().reduce((sum, part) => sum + triangles(part), 0) - 4 * layers.length * endTriangles
+    const [horizontal, vertical] = pairedRepeats(width, height, 0.036, Math.floor(left / (2 * layers.length * trianglesPerRepeat)))
+    const [top, right, bottom, leftSide] = middles(halfWidth, halfHeight, 0, 0)
+    return assembleFrame([
+      ...moulding,
+      ...layers.flatMap((layer, tier) => {
+        const floor = layers[tier - 1]?.z ?? base
+        const material = tier % 2 === 0 ? dark : light
+        return [
+          [material, place(chippedStrip(halfWidth, layer, floor, horizontal, tier), [top, bottom])],
+          [material, place(chippedStrip(halfHeight, layer, floor, vertical, tier), [right, leftSide])],
+        ] as const
+      }),
+    ])
   }
 
   protected override createMaterials() {
-    return [
+    const materials = [
       new FrameWoodMaterial({
         timber: walnut,
-        gloss: 0.2,
-        roughness: 0.55,
-        relief: notches,
+        roughness: 0.74,
       }),
       new FrameWoodMaterial({
         timber: {
           ...pine,
           knots: 0,
         },
-        gloss: 0.2,
-        roughness: 0.55,
+        roughness: 0.77,
         stain: hsl.integer(70, 55, 76),
-        relief: notches,
       }),
     ]
+    // Unfinished wood in the cuts should scatter the light, not flash like a polished bevel.
+    for (const material of materials) {
+      material.specularIntensity = 0.35
+    }
+    return materials
   }
 }
