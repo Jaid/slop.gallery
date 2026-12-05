@@ -54,6 +54,15 @@ The Lobby (`lobby`), the Hallway (`hallway`) and the Antechamber (`antechamber`)
 - The Hallway’s elevator bossa (`hallway/ElevatorBossaAmbience.ts`): an electric piano laying ninth chords on a bossa nova’s rhythm at 126 BPM, a bass between root and fifth, a shaker, a rim click and a soft kick, and a vibraphone playing one of two licks over every two bars more often than not, in a small, dry lounge.
 - The Antechamber’s daisy steps (`antechamber/DaisyStepsAmbience.ts`): a marimba taking the stairs at 100 BPM, flight after flight up F major pentatonic, mostly two steps up and one back in a skipping rhythm, a low note on the landing and a glockenspiel glinting above it, sometimes straight up, sometimes back down, over two chords held softly.
 
+## Moods ahead of their orbs
+
+The moods of four orbs to come only sound so far, cast over the world by `?mood` and `cast_mood` until their orb, look and frames follow:
+
+- Pachincore (`pachincore/FeverAmbience.ts`): a pachinko machine playing spin after spin to a eurobeat of square waves at 156 BPM in D major pentatonic, its reels ticking and stopping with a bell each, most spins a miss with two sorry notes, some a reach with a siren and a drum roll, and of those some a jackpot with a run up the scale, a trill and balls showering into the tray.
+- Millennium (`millennium/SaveRoomAmbience.ts`): a save room of the late nineties, an arpeggio of glassy keys round four chords in A minor at 66 BPM over a held bass and a soft chord, a slow melody sung over every other round, through the soft highs and close hall of a console’s sound chip (`millennium/consoleOutput.ts`).
+- Scribble (`scribble/RecorderAmbience.ts`): a child practicing “Ode to Joy” on a school recorder, a little flat and never quite in time, hesitating, covering the wrong hole, breaking into a squeak and starting the bar over, while somebody colors something in with a crayon.
+- Supersampling (`supersampling/ConvergeAmbience.ts`): picture after picture rendered sample by sample, each beginning as grain, a hiss and fireflies under a chord whose tones are all a little off, clearing while they glide into pure intervals, until it stands clean with a glint, before the next one on another root.
+
 ## Atelier
 
 The Paint Orb (`paint`) casts Tide Lines (`paint/TideLines.ts`). A wet brush lays translucent washes in the corners of the view. Pigment gathers at their rims, and fresh water keeps blooming through them while the mood holds. The middle stays clear. The sound is the Atelier’s brushwork, palette scrapes and taps against the glass jar.

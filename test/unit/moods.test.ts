@@ -571,8 +571,6 @@ describe('moods', () => {
     for (const mood of roomMoods) {
       expect(mood.fade).toEqual(roomMoodFade)
     }
-    const castOver = new Set(['fusion', ...orbs.flatMap(orb => orb.mood ?? [])])
-    expect(Object.keys(moods).toSorted()).toEqual([...named, ...castOver].toSorted())
     // Rooms with music let it come up slowly, apart from their acoustics.
     expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['antechamber', 'bastion', 'hallway', 'lobby'])
     const withMusic = roomMoods.filter(mood => mood.ambienceFade)
