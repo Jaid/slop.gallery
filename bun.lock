@@ -30,6 +30,7 @@
         "make-seed": "workspace:*",
         "math": "0.1.0",
         "media-encoding": "workspace:*",
+        "metal-materials": "workspace:*",
         "minimatch": "11.0.10",
         "mount-root": "0.5.0",
         "okhsl": "0.2.0",
@@ -241,6 +242,13 @@
     "packages/media-encoding": {
       "name": "media-encoding",
       "version": "0.1.0",
+    },
+    "packages/metal-materials": {
+      "name": "metal-materials",
+      "version": "0.1.0",
+      "peerDependencies": {
+        "three": "^0.187.0",
+      },
     },
     "packages/procedural-audio": {
       "name": "procedural-audio",
@@ -1670,6 +1678,8 @@
     "merge2": ["merge2@1.4.1", "", {}, "sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg=="],
 
     "meshoptimizer": ["meshoptimizer@1.1.1", "", {}, "sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g=="],
+
+    "metal-materials": ["metal-materials@workspace:packages/metal-materials"],
 
     "micromark": ["micromark@4.0.3", "", { "dependencies": { "@types/debug": "^4.0.0", "debug": "^4.0.0", "decode-named-character-reference": "^1.0.0", "devlop": "^1.0.0", "micromark-core-commonmark": "^2.0.0", "micromark-factory-space": "^2.0.0", "micromark-util-character": "^2.0.0", "micromark-util-chunked": "^2.0.0", "micromark-util-combine-extensions": "^2.0.0", "micromark-util-decode-numeric-character-reference": "^2.0.0", "micromark-util-edit-map": "^1.0.0", "micromark-util-encode": "^2.0.0", "micromark-util-normalize-identifier": "^2.0.0", "micromark-util-resolve-all": "^2.0.0", "micromark-util-sanitize-uri": "^2.0.0", "micromark-util-subtokenize": "^2.0.0", "micromark-util-symbol": "^2.0.0", "micromark-util-types": "^2.0.0" } }, "sha512-oGYfQzHSG5dOMovQcJ3fyTmZlWAWpi0XA0sJwJs+i6OT88o1+Jtw/8z0CmdowSLxGhhFK89rQ/oXph/wN02PNw=="],
 
