@@ -10,8 +10,8 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 
 /** the world height of each shared mirror plane, facing up on floors and down in Moonfall */
 const heights = {
+  corridor: slopGallery.room('corridor').floorY,
   ground: 0,
-  lodge: slopGallery.room('lodge').floorY,
   moonfall: slopGallery.room('moonfall').floorY + ceilingMirrorY,
 } satisfies Record<ReflectionGroup, number>
 

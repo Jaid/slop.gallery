@@ -5,8 +5,6 @@ import {afterAll, describe, expect, test} from 'bun:test'
 import {AmbientLight, DirectionalLight, DoubleSide, HemisphereLight, Material, Mesh, MeshBasicMaterial, PointLight, Raycaster, Vector3} from 'three/webgpu'
 
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
-import {bastionApproach} from '../../src/lib/gallery/bastion.ts'
-import {corridorPassage} from '../../src/lib/gallery/corridor.ts'
 import lodge, {lodgeBay, lodgeFloorOil, lodgeFloorPlanks, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeilingGeometry.ts'
@@ -17,7 +15,6 @@ import {indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import PlankMaterial from '../../src/lib/materials/PlankMaterial.ts'
 import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
-import slopGallery from '../../src/worlds/gallery/index.ts'
 
 test('every Lodge material is lit only by indoor lights and builds its surface nodes', () => {
   const materials = new LodgeMaterials
@@ -38,32 +35,27 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
     materials.dispose()
   }
 })
-test('the Lodge’s oiled planks faintly mirror the room in heavy mode through fully rough boards, keep their matte boards in fast mode, and every floor of them lies in the plane the gallery mirrors for the Lodge', () => {
-  const heavy = new PlankFloorMaterial(lodgeFloorPlanks, true, lodgeFloorOil)
-  const fast = new PlankFloorMaterial(lodgeFloorPlanks, false, lodgeFloorOil)
+test('the Lodge’s oiled planks mirror the room faintly through fully rough boards where a floor study asks for the mirror, and otherwise keep their matte boards, like every floor of them in the gallery, where neither the Lodge nor the knight’s alley looking in selects a mirror', () => {
+  const mirrored = new PlankFloorMaterial(lodgeFloorPlanks, true, lodgeFloorOil)
+  const matte = new PlankFloorMaterial(lodgeFloorPlanks, false, lodgeFloorOil)
   try {
-    expect(heavy.reflectionTarget).not.toBeNull()
-    expect(fast.reflection).toBeNull()
-    expect(fast.reflectionTarget).toBeNull()
-    expect(heavy.roughness).toBe(1)
-    expect(fast.roughness).toBe(0.62)
-    for (const material of [heavy, fast]) {
+    expect(mirrored.reflectionTarget).not.toBeNull()
+    expect(matte.reflection).toBeNull()
+    expect(matte.reflectionTarget).toBeNull()
+    expect(mirrored.roughness).toBe(1)
+    expect(matte.roughness).toBe(0.62)
+    for (const material of [mirrored, matte]) {
       expect(material.envMapIntensity).toBe(0.25)
     }
     expect(lodgeFloorOil.reflection.strength).toBeLessThanOrEqual(0.1)
-    expect(heavy.reflectionBlur.value).toBeGreaterThan(0)
+    expect(mirrored.reflectionBlur.value).toBeGreaterThan(0)
   } finally {
-    heavy.dispose()
-    fast.dispose()
+    mirrored.dispose()
+    matte.dispose()
   }
-  const plane = slopGallery.room('lodge').floorY
-  expect(plane).toBe(lodge.floorY)
-  // the room’s slab, the threshold in the Corridor’s doorway and the Bastion’s timber transition
-  for (const floorY of [lodge.floorY, corridorPassage.floorY, bastionApproach.floorY]) {
-    expect(Math.abs(floorY - plane)).toBeLessThan(0.01)
-  }
-  for (const fences of [['lodge'], ['corridor', 'corridor-seeing_lodge_floor'], ['bastion', 'bastion-seeing_lodge_floor']]) {
-    expect(reflectionGroup(fences)).toBe('lodge')
+  // the room and the Bastion’s knight’s alley, which looks in through its east window
+  for (const fences of [['lodge'], ['bastion', 'bastion-knight_alley']]) {
+    expect(reflectionGroup(fences)).toBeUndefined()
   }
 })
 test('the gallery’s sun stays outside while lamps, fire and fill lights reach indoors', () => {

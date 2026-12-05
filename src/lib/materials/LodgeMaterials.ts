@@ -31,7 +31,7 @@ const ceilingPlanks: PlankOptions = {
     seam: hsl.integer(58, 37, 6),
   },
 }
-/** Every surface of the Lodge interior but its floor, which mirrors the room by the graphics mode (see `useLodgeFloor`), created once and disposed together. */
+/** Every surface of the Lodge interior but its floor (see `useLodgeFloor`), created once and disposed together. */
 export default class LodgeMaterials {
   readonly ceiling = new PlankMaterial(ceilingPlanks)
   readonly leather = new LeatherMaterial

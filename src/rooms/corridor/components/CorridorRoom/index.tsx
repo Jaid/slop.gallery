@@ -27,7 +27,7 @@ export default function CorridorRoom({lining, wood}: {
   const timber = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial(lodgeTimber(wood))), [wood]))
   // The landing is laid with the Sienna’s boards, running on from its vestibule up to the stairs’ head tread.
   const landing = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(undefined, false)), []))
-  // Everywhere else, from the Lodge’s threshold round to the foot of the flight, the oak runs down the hall, mirroring faintly in heavy mode like the Lodge’s planks, which lie at the same height.
+  // Everywhere else, from the Lodge’s threshold round to the foot of the flight, the oak runs down the hall, oiled like the Lodge’s planks, though only the oak mirrors faintly in heavy mode.
   const floor = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(corridorFloorPlanks, mirrorReflections, lodgeFloorOil)), []))
   const reflection = floor.reflectionTarget
   return <group name='corridor-room'>

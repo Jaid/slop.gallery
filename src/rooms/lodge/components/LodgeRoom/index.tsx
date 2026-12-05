@@ -1,7 +1,6 @@
 import type LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 
 import {ConvexHullCollider, RigidBody} from '@react-three/rapier'
-import Branch from 'branch-component'
 import {Shape, Vector2} from 'three/webgpu'
 
 import LodgeCeiling from '#component/LodgeCeiling'
@@ -37,7 +36,7 @@ const floorHulls = slabHulls(plan, -floorSlab.depth, 0)
 const ceilingHulls = slabHulls(plan, lodge.height, lodge.height + ceilingSlab.depth)
 
 /**
- * The Lodge: log walls with chinking and a half-octagon bay to the north, an oiled wide-plank oak floor that faintly mirrors the room in heavy mode, a smoke-darkened board ceiling on hewn beams and a fieldstone fireplace, furnished around the hearth.
+ * The Lodge: log walls with chinking and a half-octagon bay to the north, an oiled wide-plank oak floor, a smoke-darkened board ceiling on hewn beams and a fieldstone fireplace, furnished around the hearth.
  *
  * The walls themselves are drawn by `WallSurface` with `materials.logWall`; this adds everything inside them.
  */
@@ -72,13 +71,10 @@ export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
   </group>
 }
 
-/** The slab under the room and its bay, in the room’s frame, with the planks’ mirror where they have one. */
+/** The slab under the room and its bay, in the room’s frame. */
 function Floor() {
   const floor = useLodgeFloor()
-  const reflection = floor.reflectionTarget
   return <mesh castShadow material={floor} name='lodge-floor' position={[0, -floorSlab.depth, 0]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
     <extrudeGeometry args={[planShape, floorSlab]} />
-    {/* The slab is extruded up its z axis, which its top faces along. */}
-    <Branch if={reflection}><primitive object={reflection!} position-z={floorSlab.depth} /></Branch>
   </mesh>
 }

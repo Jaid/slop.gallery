@@ -7,8 +7,8 @@ import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 import {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
 import {hallLanternId} from '#src/rooms/corridor/lamps.ts'
 
-/** the gallery’s horizontal mirror planes: the ground floor, the Lodge’s planks and Moonfall’s ceiling */
-export type ReflectionGroup = 'ground' | 'lodge' | 'moonfall'
+/** the gallery’s horizontal mirror planes: the Corridor’s oak, the ground floor and Moonfall’s ceiling */
+export type ReflectionGroup = 'corridor' | 'ground' | 'moonfall'
 /** the ids of other rooms’ objects by the room they belong to: per room, the id or ids within it */
 export type ForeignIds = Partial<Record<RoomId, ReadonlyArray<string> | string>>
 /** the id of a fence of the gallery: a room’s, which is the room’s id, or the global id of one of its other fences, like a part of a room */
@@ -165,16 +165,12 @@ const activations = {
   corridor: {
     // The Sienna’s boards on the landing are the Sienna’s, so the Vesper lies beyond sight from the flight’s head down.
     rooms: ['sienna', 'lodge', 'bastion'],
-    // The long hall’s oiled oak and the Lodge’s planks lie at the same height and mirror alike.
-    reflectionGroup: 'lodge',
+    // The long hall’s oiled oak, while the Lodge’s planks at the same height mirror nothing.
+    reflectionGroup: 'corridor',
     visibleLamps: {
       sienna: 'chandelier',
       lodge: 'fire',
     },
-  },
-  // The Lodge’s planks show through its doorway from the Corridor, which the Corridor’s own already mirrors alike.
-  'corridor-seeing_lodge_floor': {
-    reflectionGroup: 'lodge',
   },
   oculus: {
     rooms: ['lobby', 'exhibition', 'bastion', 'salon', 'forge', 'moonfall', 'banquet', 'hallway'],
@@ -223,7 +219,6 @@ const activations = {
   },
   lodge: {
     rooms: ['bastion', 'corridor', 'oculus'],
-    reflectionGroup: 'lodge',
     visibleLamps: {
       // Through its west window, the hall’s bays round it, the window’s own in the middle.
       corridor: [0, 1, 2].map(hallLanternId),
@@ -235,10 +230,6 @@ const activations = {
     visibleLamps: {
       lodge: 'fire',
     },
-  },
-  // The Lodge’s planks show down the approach, through the Lodge’s east doorway, and through its east window, and no other floor that mirrors does.
-  'bastion-seeing_lodge_floor': {
-    reflectionGroup: 'lodge',
   },
 } satisfies Partial<Record<FenceId, Activation>> & Record<RoomId, Activation>
 /** the ids of the fences that keep something on */

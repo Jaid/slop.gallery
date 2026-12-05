@@ -30,7 +30,7 @@ export default function BastionRoom({material, wood}: {
 }) {
   const lining = useDisposable(useMemo(() => lightIndoors(new LodgeWoodMaterial), []))
   const timber = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial(lodgeTimber(wood))), [wood]))
-  // The Lodge’s plank floor, continued board for board into the timber transition, its mirror too.
+  // The Lodge’s plank floor, continued board for board into the timber transition.
   const floor = useLodgeFloor()
   return <group name='bastion-room'>
     <CoveredPassage hollow={climbMouthHollow} material={material} mounts={elbowMounts} passage={climbMouth} />
