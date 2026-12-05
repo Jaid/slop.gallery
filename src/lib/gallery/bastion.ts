@@ -1,7 +1,6 @@
+import type {PavingPool, PavingRise} from '../materials/PuddledCastleStoneMaterial.ts'
 import type {RouteOpening, RouteOutline} from './passages/RoutedPassage.ts'
 import type {Vec3} from './types.ts'
-
-import {mulberry32} from 'math/random'
 
 import {corniceBands, openingCasingFronts, vaultShellThickness, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {easedRampGradient} from './easedRamp.ts'
@@ -325,29 +324,31 @@ const landingOutline: RouteOutline = {
     [linkWestX, runLeftZ],
   ],
 }
-/** A broken edge round the point in plan: `corners` corners, unevenly spaced and at uneven distances about `radius` out, where flags broke off or held. */
-function brokenRing([x, z]: readonly [number, number], radius: number, corners: number, seed: number) {
-  const state = mulberry32.create(seed)
-  const random = () => mulberry32.sample(state)
-  return Array.from({length: corners}, (_, corner) => {
-    const angle = (corner + (random() - 0.5) * 0.6) / corners * Math.PI * 2
-    const out = radius * (0.95 + random() * 0.1)
-    return [x + Math.cos(angle) * out, z + Math.sin(angle) * out] as const
-  })
-}
-const craterRadius = 1.6
-/** on the connecting tunnel’s axis, as close to its doorway as the broken edge, at most 5% further out than `craterRadius`, stays 10 cm short of the doorway’s line */
-const craterCenter: Vec3 = [linkX, platformY, runLeftZ - craterRadius * 1.05 - 0.1]
 /**
- * The crater broken into the landing’s paving right in front of the connecting tunnel’s doorway, where whatever rolls down the tunnel comes out onto the landing. The paving breaks along `outline`, about `radius` meters round its middle; the flags inside it tip into the crater, their broken ends hanging over the rubble under the paving, which sinks toward its middle, `depth` meters under the floor: too high a step for an orb that fell in to roll back out, low enough for a player to step out.
- * Walking round it, the S bend leaves room south of it.
+ * Where the landing’s paving sank lowest, right in front of the connecting tunnel’s doorway, on its axis: its flags settled round `center` in plan, `depth` meters deeper in its middle than `radius` meters out, so the water standing in puddles round the apse gathers there in a broad pool (see `PuddledCastleStoneMaterial`), which whatever rolls down the tunnel rolls out into.
+ * The paving sank too little to show in its shape, only in the water, and too little to stop anything rolling across it.
  */
-export const bastionCrater = {
-  center: craterCenter,
-  radius: craterRadius,
-  depth: 0.35,
-  outline: brokenRing([craterCenter[0], craterCenter[2]], craterRadius, 23, 4243),
+export const bastionPool: PavingPool = {
+  center: [linkX, runLeftZ - 2.2],
+  radius: 2.5,
+  depth: 0.024,
 }
+const gate = apseOpenings.find(({name}) => name === 'gate')!
+/** Where the gate in the apse’s crown comes through the curve’s wall, at the jamb on the side of `side` along the curve’s left wall’s center line. */
+const gateJamb = (side: number) => apseOpeningPoint({
+  arc: gate.arc,
+  angle: gate.back.angle + side * gate.back.width / 2 / crown.radius,
+}, bastionClearance)
+/**
+ * Where the curve’s paving was laid higher along its doorways onto floors at its own level, `height` meters higher there than `reach` meters out, so the water round the apse and in the pool keeps clear of them (see `PuddledCastleStoneMaterial`): along the gate in the apse’s crown, from jamb to jamb where it comes through the curve’s wall, whose floor runs on onto the platform, and along the link’s doorway on the landing, whose paving falls away from it toward the link’s middle.
+ * Like the pool, they show only in the water.
+ */
+export const bastionDoorwayRises: ReadonlyArray<PavingRise> = ([[gateJamb(-1), gateJamb(1)], [[linkWestX, runLeftZ], [linkEastX, runLeftZ]]] as const).map(([from, to]) => ({
+  from,
+  to,
+  reach: 1,
+  height: 0.04,
+}))
 /** where the run passes the end of the blind branch beside the Lodge, climbing toward the Lodge’s floor, which the branch’s end lies level with */
 const spurStation = route.at(route.project(lodgeSpurX, runLeftZ)!.along)
 export const bastionCurve = new RoutedPassage('curve', 'bastion', route, width, {
@@ -374,7 +375,6 @@ export const bastionCurve = new RoutedPassage('curve', 'bastion', route, width, 
     casing: false,
   }],
   outlines: [outline, landingOutline],
-  pits: [bastionCrater.outline],
 })
 /** From the curve west to the Lodge’s east wall, where it turns into the Lodge’s timber. */
 export const bastionApproach = new Passage('approach', 'bastion', [[approachX, lodge.tunnelZ], [lodge.center[0] + lodge.size[0] / 2, lodge.tunnelZ]], lodge.floorY, width, approachHeight)

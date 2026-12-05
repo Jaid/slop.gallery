@@ -1,0 +1,138 @@
+import type {Vec3} from '../../src/lib/gallery/types.ts'
+
+import {expect, test} from 'bun:test'
+
+import {Mesh, MeshBasicNodeMaterial, Raycaster, Vector3} from 'three/webgpu'
+
+import {apseOpeningPoint, apseOpenings, bastionApproach, bastionClearance, bastionCurve, bastionDoorwayRises, bastionLinkStart, bastionLinkWidth, bastionMouth, bastionPool} from '../../src/lib/gallery/bastion.ts'
+import {bastionLink} from '../../src/lib/gallery/bastionNetwork.ts'
+import RouteVaultGeometry from '../../src/lib/gallery/passages/RouteVaultGeometry.ts'
+import CastleStoneMaterial from '../../src/lib/materials/CastleStoneMaterial.ts'
+import PuddledCastleStoneMaterial from '../../src/lib/materials/PuddledCastleStoneMaterial.ts'
+import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
+import slopGallery from '../../src/worlds/gallery/index.ts'
+
+/** where a body standing on the floor at the height reaches above it: its feet, its middle, its eyes and its head in a jump */
+const body = (x: number, y: number, z: number) => [0.05, 0.9, 1.75, 2.7].map((height): Vec3 => [x, y + height, z])
+const floorY = slopGallery.room('bastion').floorY
+test('the pool lies on the landing in front of the link’s doorway, on its axis, where the curve’s paving runs level and unbroken', () => {
+  const [poolX, poolZ] = bastionPool.center
+  const [doorwayX, doorwayZ] = bastionLinkStart.point
+  expect(poolX).toBe(doorwayX)
+  expect(poolZ).toBeLessThan(doorwayZ)
+  expect(bastionPool.depth).toBeGreaterThan(0)
+  expect(bastionCurve.pits).toEqual([])
+  const paving = new RouteVaultGeometry(bastionCurve)
+  const material = new MeshBasicNodeMaterial
+  try {
+    const mesh = new Mesh(paving.paving, material)
+    const ray = new Raycaster
+    // Straight down onto the floor all over the pool, within the curve’s walls, the paving lies at the Bastion’s floor.
+    let floor = 0
+    for (let dx = -bastionPool.radius; dx <= bastionPool.radius; dx += 0.2) {
+      for (let dz = -bastionPool.radius; dz <= bastionPool.radius; dz += 0.2) {
+        const [x, z] = [poolX + dx, poolZ + dz]
+        if (Math.hypot(dx, dz) > bastionPool.radius || !bastionCurve.stationAt(x, z) || bastionCurve.route.at(bastionCurve.stationAt(x, z)!.along).y > floorY) {
+          continue
+        }
+        ray.set(new Vector3(x, floorY + 1, z), new Vector3(0, -1, 0))
+        expect(ray.intersectObject(mesh)[0]?.point.y).toBeCloseTo(floorY, 6)
+        floor++
+      }
+    }
+    expect(floor).toBeGreaterThan(150)
+  } finally {
+    paving.dispose()
+    material.dispose()
+  }
+})
+test('the curve’s paving rises along its doorways onto floors at its own level, so the water keeps clear of them: along the gate in the apse’s crown, jamb to jamb, and along the link’s doorway on the landing', () => {
+  const [gateRise, linkRise] = bastionDoorwayRises
+  const middle = ({from, to}: typeof gateRise) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const
+  const length = ({from, to}: typeof gateRise) => Math.hypot(to[0] - from[0], to[1] - from[1])
+  // on the curve’s left wall, where the gate comes through it, a chord of the wall’s arc as wide as the gate there
+  const gate = apseOpenings.find(({name}) => name === 'gate')!
+  const [gateX, gateZ] = apseOpeningPoint({
+    arc: gate.arc,
+    angle: gate.back.angle,
+  }, bastionClearance)
+  expect(middle(gateRise)[0]).toBeCloseTo(gateX, 6)
+  expect(Math.abs(middle(gateRise)[1] - gateZ)).toBeLessThan(0.1)
+  expect(length(gateRise)).toBeGreaterThan(gate.back.width)
+  expect(length(gateRise)).toBeLessThan(gate.back.width * 1.05)
+  // along the landing’s wall, the link’s doorway from wall to wall
+  const [doorwayX, doorwayZ] = bastionLinkStart.point
+  expect(middle(linkRise)[0]).toBeCloseTo(doorwayX, 9)
+  expect(linkRise.from[1]).toBe(doorwayZ)
+  expect(linkRise.to[1]).toBe(doorwayZ)
+  expect(length(linkRise)).toBeCloseTo(bastionLinkWidth, 9)
+  for (const rise of bastionDoorwayRises) {
+    expect(rise.height).toBeGreaterThan(bastionPool.depth)
+  }
+})
+test('the gallery’s bastion-seeing_puddles fences the mouth, the curve, the approach and the link’s run back onto the landing, and gives the puddles the shared mirror there', () => {
+  const fence = slopGallery.geofences.get('bastion-seeing_puddles')!
+  const bastion = slopGallery.room('bastion').fence
+  // all the way from the doorway in the Oculus’ east wall, down the mouth and round the curve, up its climb and down the approach to the Lodge’s east doorway
+  for (const [x, z] of bastionMouth.path) {
+    for (const position of body(x, bastionMouth.floorY, z)) {
+      expect(fence.contains(position)).toBe(true)
+    }
+  }
+  let inside = 0
+  for (let along = 0.05; along < bastionCurve.route.length; along += 0.1) {
+    const {point: [x, z], y} = bastionCurve.route.at(along)
+    for (const position of body(x, y, z)) {
+      const fences = slopGallery.geofences.getMatches(position)
+      expect(fences).toContain('bastion-seeing_puddles')
+      expect(reflectionGroup(fences)).toBe('bastion')
+      inside++
+    }
+  }
+  expect(inside).toBeGreaterThan(1700)
+  const [[fromX, approachZ], [toX]] = bastionApproach.path
+  for (let x = fromX - 0.05; x > toX; x -= 0.3) {
+    expect(reflectionGroup(slopGallery.geofences.getMatches([x, bastionApproach.floorY + 0.9, approachZ]))).toBe('bastion')
+  }
+  // a few meters into the link, but not along its strip south of the Lodge
+  const link = bastionLink.route
+  const {point: [linkX, linkZ], y: linkY} = link.at(2)
+  expect(fence.contains([linkX, linkY + 0.9, linkZ])).toBe(true)
+  const {point: [stripX, stripZ], y: stripY} = link.at(link.pieces[2].from + 2)
+  expect(fence.contains([stripX, stripY + 0.9, stripZ])).toBe(false)
+  // Its boxes are the Bastion’s own, so the Bastion’s fence holds all of it.
+  for (const box of fence.boxes) {
+    expect(bastion.boxes).toContainEqual(box)
+  }
+})
+test('puddled castle stone mirrors the passage through the shared reflection in heavy only, at the level it was laid at, and shades its dry stone like the castle stone', () => {
+  const heavy = new PuddledCastleStoneMaterial({
+    level: floorY,
+    pools: [bastionPool],
+    rises: bastionDoorwayRises,
+  })
+  const fast = new PuddledCastleStoneMaterial({
+    level: floorY,
+    reflections: false,
+  })
+  const dry = new CastleStoneMaterial
+  try {
+    expect(heavy.reflection!.reflector.bounces).toBe(false)
+    expect(heavy.outputNode).not.toBeNull()
+    expect(fast.reflection).toBeNull()
+    expect(fast.reflectionTarget).toBeNull()
+    expect(fast.outputNode).toBeNull()
+    for (const material of [heavy, fast]) {
+      expect(material.level).toBe(floorY)
+      expect(material.colorNode).not.toBeNull()
+      expect(material.roughnessNode).not.toBeNull()
+      expect(material.normalNode).not.toBeNull()
+      expect(material.metalness).toBe(0)
+      expect(material.envMapIntensity).toBe(dry.envMapIntensity)
+    }
+  } finally {
+    heavy.dispose()
+    fast.dispose()
+    dry.dispose()
+  }
+})

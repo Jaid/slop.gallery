@@ -21,7 +21,7 @@ import PipeGeometry from '../../src/lib/gallery/alchemy/PipeGeometry.ts'
 import SinkGeometry from '../../src/lib/gallery/alchemy/SinkGeometry.ts'
 import WorkbenchGeometry from '../../src/lib/gallery/alchemy/WorkbenchGeometry.ts'
 import {colliderGeometry, createArchitectureGeometry, wallFace} from '../../src/lib/gallery/architecture.ts'
-import {bastionCrater} from '../../src/lib/gallery/bastion.ts'
+import {bastionLinkStart, bastionPool} from '../../src/lib/gallery/bastion.ts'
 import {bastionLinkGate} from '../../src/lib/gallery/bastionNetwork.ts'
 import {cistern, cisternChannel, cisternDomeHeight, cisternFloorHeight, cisternInflow, cisternShotLanding} from '../../src/lib/gallery/cistern/cistern.ts'
 import CisternGeometry from '../../src/lib/gallery/cistern/CisternGeometry.ts'
@@ -68,6 +68,10 @@ const wallById = (id: string) => walls.find(wall => wall.id === id)!
 const [benchX, benchZ] = workbench.center
 const [sinkX, sinkY, sinkZ] = alchemySink.center
 const [bodyX, bodyZ] = machineBody.center
+/** where the link opens onto the Bastion’s landing, on the line of its doorway, and how high the landing lies */
+const {point: [, doorwayZ], y: doorwayY} = bastionLinkStart
+/** an orb lying in the pool on the Bastion’s landing, in front of the link’s doorway */
+const inPool: Vec3 = [bastionPool.center[0], doorwayY + orbRadius, bastionPool.center[1]]
 const northZ = forge.center[1] - forge.size[1] / 2
 const roomAt = (position: Vec3) => slopGallery.roomAt(position)?.id
 /** where the orb is after every step before it passes the face of the cistern’s wall behind the window */
@@ -441,7 +445,7 @@ describe('the alchemy machine’s holder', () => {
       arrive()
       place(first, [forge.center[0], orbRadius, forge.center[1]])
       arrive()
-      place(first, [bastionCrater.center[0], bastionCrater.center[1] - 0.2, bastionCrater.center[2]])
+      place(first, inPool)
       arrive()
       place(first, inLobby)
       useGallery.setState({held: first})
@@ -715,7 +719,7 @@ describe('the alchemy machine’s orbs', () => {
     expect(orbAround([], roomAt)).toBe(false)
     expect(orbAround([[orb, cannonLaunch.position]], roomAt)).toBe(true)
     expect(orbAround([[`${orb}-holder-3`, [holderSpot[0], holderSpot[1] + orbSeat, holderSpot[2]]]], roomAt)).toBe(true)
-    expect(orbAround([['prop-orb-spook', [bastionCrater.center[0], bastionCrater.center[1] - 0.2, bastionCrater.center[2]]]], roomAt)).toBe(true)
+    expect(orbAround([['prop-orb-spook', inPool]], roomAt)).toBe(true)
     expect(orbAround([['prop-orb-horror', [-14, 1, -4]]], roomAt)).toBe(false)
     expect(orbAround([['prop-sculpture', [forge.center[0], 1, forge.center[1]]]], roomAt)).toBe(false)
   })
@@ -760,7 +764,7 @@ describe('the alchemy machine’s orbs', () => {
     expect([0, 0.49, 0.5, 0.99].map(random => flavoredOrb([['prop-pumpkin', inForge], ['prop-hatchet', inForge]], roomAt, random))).toEqual([halloweenOrb, halloweenOrb, horrorOrb, horrorOrb])
     expect(flavorCandidates([['prop-pumpkin', inLobby], ['prop-plain', inForge], ['prop-pumpkinseed', inForge], [halloweenOrb.propId, inForge]], roomAt)).toEqual([transparentOrb])
   })
-  test('scattered cannon shots pass the arch and the window untouched, come down into the cistern’s channel and ride it round without leaving its groove, out through the culvert and on down the Bastion to its crater, never dragged across the welded surfaces', () => {
+  test('scattered cannon shots pass the arch and the window untouched, come down into the cistern’s channel and ride it round without leaving its groove, out through the culvert and on down the Bastion and the link out onto its landing, never dragged across the welded surfaces', () => {
     const colliders = forgeAndBastionColliders()
     const state = mulberry32.create(7)
     const scatter = (size: number) => (mulberry32.sample(state) * 2 - 1) * size
@@ -774,7 +778,7 @@ describe('the alchemy machine’s orbs', () => {
     const lipZ = climbCulvert.z + wallFace + cisternChannel.lip
     const exitSpeeds: Array<number> = []
     let through = 0
-    let caught = 0
+    let landed = 0
     /** steps an orb rolled at a good pace, and of those, how many it moved much less than its velocity says */
     let rolling = 0
     let dragged = 0
@@ -794,6 +798,7 @@ describe('the alchemy machine’s orbs', () => {
         let strayed = 0
         let exited = false
         let atGate: number | undefined
+        let onLanding = false
         let previousZ = Infinity
         let previous = body.translation()
         for (let step = 0; step < 60 * 60; step++) {
@@ -827,6 +832,10 @@ describe('the alchemy machine’s orbs', () => {
           if (position.y < -3 && previousZ > gateZ && position.z <= gateZ && atGate === undefined) {
             atGate = position.x
           }
+          // Down the link, it rolls out of its doorway onto the landing, into the pool in front of it.
+          if (atGate !== undefined && position.z < doorwayZ && Math.abs(position.y - (doorwayY + orbRadius)) < 0.05) {
+            onLanding = true
+          }
           previousZ = position.z
         }
         expect(untouched).toBe(true)
@@ -837,10 +846,7 @@ describe('the alchemy machine’s orbs', () => {
         }
         through++
         expect(Math.abs(atGate - hatchX)).toBeLessThan(hatch.width / 2 - orbRadius / 2)
-        const {x: endX, y: endY, z: endZ} = body.translation()
-        if (Math.hypot(endX - bastionCrater.center[0], endZ - bastionCrater.center[2]) < bastionCrater.radius * 1.05 && endY < bastionCrater.center[1]) {
-          caught++
-        }
+        landed += Number(onLanding)
       } finally {
         world.free()
       }
@@ -849,7 +855,7 @@ describe('the alchemy machine’s orbs', () => {
     expect(Math.min(...exitSpeeds)).toBeGreaterThan(2)
     expect(Math.max(...exitSpeeds)).toBeLessThan(5)
     expect(through).toBeGreaterThanOrEqual(shots * 0.9)
-    expect(caught).toBeGreaterThanOrEqual(through * 0.8)
+    expect(landed).toBeGreaterThanOrEqual(through * 0.8)
     // but where they strike something
     expect(dragged / rolling).toBeLessThan(0.02)
   }, 120_000)

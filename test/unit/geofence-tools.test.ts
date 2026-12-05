@@ -65,7 +65,7 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
   expect(boxes('exhibition')).toHaveLength(3)
   expect(boxes('corridor')).toHaveLength(52)
   // its other fences: the Lobby’s parts from the slab up like the Lobby, the stairway beyond Moonfall’s hall at every height, the parts of the Bastion in the Bastion’s own boxes around them, and the Corridor’s hall abreast of the Lodge’s window between heights
-  expect(dump.slice(slopGallery.rooms.length).map(({id}) => id)).toEqual(['lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'corridor-window'])
+  expect(dump.slice(slopGallery.rooms.length).map(({id}) => id)).toEqual(['lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'corridor-window'])
   expect(boxes('lobby-north')).toEqual([{
     x: -8,
     x2: 8,

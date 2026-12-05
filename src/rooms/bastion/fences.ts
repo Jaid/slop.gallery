@@ -1,8 +1,8 @@
 import {Geofence} from 'geofency'
 import {Box3} from 'three/webgpu'
 
-import {apseOpeningPoint, apseOpenings, bastionCurve, bastionOrigin} from '#src/lib/gallery/bastion.ts'
-import {bastionNetwork, lodgeSpur} from '#src/lib/gallery/bastionNetwork.ts'
+import {apseOpeningPoint, apseOpenings, bastionApproach, bastionCurve, bastionMouth, bastionOrigin} from '#src/lib/gallery/bastion.ts'
+import {bastionLink, bastionNetwork, lodgeSpur} from '#src/lib/gallery/bastionNetwork.ts'
 import {cisternAir} from '#src/lib/gallery/cistern/cistern.ts'
 
 import chunkBoxes from '../lib/chunkBoxes.ts'
@@ -16,6 +16,10 @@ const passages = chunkBoxes(bastionNetwork.filter(passage => passage !== lodgeSp
 const alley = chunkBoxes(lodgeSpur.chunks(slack), bastionOrigin)
 const cistern = chunkBoxes([cisternAir], bastionOrigin)
 export const bastionAir = [...passages, ...alley, ...cistern]
+/** where the link’s first corner ends and its strip south of the Lodge begins, in the museum’s meters */
+const [linkStripX] = bastionLink.route.at(bastionLink.route.pieces[2].from).point
+/** The mouth, the curve and the approach, which looks back down the climb onto the landing, and the link’s run south from the landing with the corner after it, which looks back onto the landing too. */
+const puddleView = chunkBoxes([...[bastionMouth, bastionCurve, bastionApproach].flatMap(passage => passage.chunks(slack)), ...bastionLink.chunks(slack).filter(({max}) => max[0] > linkStripX + 1e-6)], bastionOrigin)
 /** From a meter under the floor to half a meter over the vault, keeping stacked passages apart. */
 const fenceBox = (box: Box3) => ({
   ...footprint([box]),
@@ -33,6 +37,8 @@ const fences = {
     min,
     max: [max[0], max[1], Math.min(max[2], gateZ)] as const,
   })), bastionOrigin).map(fenceBox)),
+  /** Wherever the puddles show that stand on the curve’s paving where it lies level round the Oculus’ apse, and the pool on its landing: all the way from the doorway in the Oculus’ east wall, down the mouth and the curve and up its climb, to the Lodge’s east doorway, and the link from its doorway in the landing to the end of its first corner, beyond which it loses sight of them. */
+  seeing_puddles: new Geofence(puddleView.map(fenceBox)),
 } satisfies Record<string, Geofence>
 
 export const bastionFence = new Geofence([...passages.map(fenceBox), ...fences.knight_alley.boxes, ...fences.cistern.boxes])

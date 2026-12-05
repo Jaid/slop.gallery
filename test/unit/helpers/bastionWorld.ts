@@ -6,7 +6,6 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import {ExtrudeGeometry, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../../src/lib/gallery/architecture.ts'
-import {bastionCrater} from '../../../src/lib/gallery/bastion.ts'
 import {bastionLinkGate, bastionNetwork, climbMouthHollow, lodgeSpurArmor, lodgeSpurGrille} from '../../../src/lib/gallery/bastionNetwork.ts'
 import CisternGeometry, {cisternWindowGeometry} from '../../../src/lib/gallery/cistern/CisternGeometry.ts'
 import InflowGeometry from '../../../src/lib/gallery/cistern/InflowGeometry.ts'
@@ -26,7 +25,6 @@ import {suitOfArmor, suitOfArmorBoxes, suitOfArmorShoulders} from '../../../src/
 import {weldedSurfaceSkin} from '../../../src/lib/physics/weldedSurface.ts'
 import {orbMass} from '../../../src/orbs/index.ts'
 import walls from '../fixtures/gallery.ts'
-import {bastionCraterGeometry} from './bastionCrater.ts'
 
 type Shape = {
   /** giving nothing back, its restitution 0 by the Min rule */
@@ -37,7 +35,7 @@ type Shape = {
   translation?: Vec3
   triangles: [Float32Array, Uint32Array]
 }
-/** The Bastion’s walls, passages, the hollow in its western mouth, its gate and crater, the barred window at the end of its blind branch and the Lodge’s window onto the branch, as the game builds their colliders; the suit of armor in front of the barred window is a body of its own, see `addArmor`. */
+/** The Bastion’s walls, passages, the hollow in its western mouth, its gate, the barred window at the end of its blind branch and the Lodge’s window onto the branch, as the game builds their colliders; the suit of armor in front of the barred window is a body of its own, see `addArmor`. */
 export function bastionColliders() {
   const colliders = new Colliders
   colliders.walls(['bastion'])
@@ -85,9 +83,6 @@ export function bastionColliders() {
     colliders.surface(part, true)
   }
   lodgeWindow.dispose()
-  for (const part of [bastionCraterGeometry.flags, bastionCraterGeometry.rubble, bastionCraterGeometry.shards]) {
-    colliders.surface(part, true, bastionCrater.center)
-  }
   return colliders
 }
 

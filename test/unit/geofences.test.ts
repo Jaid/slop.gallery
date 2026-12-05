@@ -137,7 +137,7 @@ class FencedWorld extends World<Cell> {
 test('a room’s other fences come after the rooms’, under the room’s global ids, where the world places the room, and never stand in for a room', () => {
   expect(knottingham.geofences.keys().toArray()).toEqual(['arena'])
   expect(sandbox.geofences.keys().toArray()).toEqual(['cell'])
-  expect(slopGallery.geofences.keys().toArray()).toEqual([...slopGallery.rooms.map(room => room.id), 'lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'corridor-window'])
+  expect(slopGallery.geofences.keys().toArray()).toEqual([...slopGallery.rooms.map(room => room.id), 'lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'corridor-window'])
   // a fence reaching beyond the Cell and one far outside of it
   const corner = new Geofence([{
     x: 0,
@@ -201,8 +201,8 @@ test('the gallery’s bastion-knight_alley fences the Bastion’s blind branch b
   expect(endZ).toBe(lodgeSpurEnd.center[2])
   expect(fence.contains([endX, endY, endZ + 0.01])).toBe(true)
   expect(fence.contains([endX, endY, endZ - 0.01])).toBe(false)
-  // Behind it, the run climbs to the Lodge.
-  expect(slopGallery.geofences.getMatches([endX, endY, endZ - 1])).toEqual(['bastion'])
+  // Behind it, the run climbs to the Lodge, looking back onto the puddles round the apse.
+  expect(slopGallery.geofences.getMatches([endX, endY, endZ - 1])).toEqual(['bastion', 'bastion-seeing_puddles'])
   // neither its walls’ far sides, nor the Lodge behind its side window, nor the Forge’s vestibule over its vault, nor the ground under it
   for (const side of [-1, 1]) {
     expect(fence.contains([endX + side * (width / 2 + 0.01), endY, endZ + 2])).toBe(false)
@@ -426,11 +426,11 @@ test('the gallery’s bastion-gate fences the Bastion’s curve behind the gate 
       return x >= cx - 1e-9 && x2 <= cx2 + 1e-9 && y >= cy - 1e-9 && y2 <= cy2 + 1e-9 && z >= cz - 1e-9 && z2 <= cz2 + 1e-9
     })).toBe(true)
   }
-  // behind the gate and both windows, where they look out over the platform
+  // behind the gate and both windows, where they look out over the platform, and onto the puddles round them too
   const platformY = oculusPlatform.position[1] + oculusPlatform.size[1] / 2
   for (const opening of apseOpenings) {
     const [x, z] = apseOpeningPoint(opening, 1.2)
-    expect(slopGallery.geofences.getMatches([x, platformY + 0.9, z])).toEqual(['bastion', 'bastion-gate'])
+    expect(slopGallery.geofences.getMatches([x, platformY + 0.9, z])).toEqual(['bastion', 'bastion-gate', 'bastion-seeing_puddles'])
   }
   // neither the apse in front of the gate, nor the floor under the curve, nor anything over its vault
   const behindGateZ = gateZ - 2

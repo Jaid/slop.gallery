@@ -92,7 +92,7 @@ const route = new PassageRoute([startX, startZ], heading, y, height, [
   },
 ])
 /**
- * How steeply the tunnel’s paving falls from both walls toward its middle: 1 in 20, gentler than the climb’s, so the sill it leaves along the doorway at the landing only slows orbs coming out of it into the crater instead of stopping them short of it.
+ * How steeply the tunnel’s paving falls from both walls toward its middle: 1 in 20, gentler than the climb’s, so the sill it leaves along the doorway at the landing only slows orbs coming out of it onto the landing instead of stopping them in the doorway.
  */
 export const bastionLinkCrossfall = 1 / 20
 const lodgeSpurAlong = route.project(lodgeSpurX, bastionLinkStripZ)!.along
