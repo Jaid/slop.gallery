@@ -67,10 +67,7 @@ describe('H key', () => {
   beforeEach(() => {
     Object.assign(globalThis, {HTMLElement: ElementDouble})
     crosshair.set(false)
-    useGallery.setState({
-      locked: true,
-      dragging: false,
-    })
+    useGallery.setState({locked: true})
   })
   afterEach(() => {
     Object.assign(globalThis, {HTMLElement: previousHTMLElement})
@@ -89,12 +86,7 @@ describe('H key', () => {
   test('is ignored outside of play, with modifiers, on key repeat and in text fields', () => {
     useGallery.setState({locked: false})
     press()
-    useGallery.setState({
-      locked: true,
-      dragging: true,
-    })
-    press()
-    useGallery.setState({dragging: false})
+    useGallery.setState({locked: true})
     press({repeat: true})
     press({ctrlKey: true})
     press({altKey: true})

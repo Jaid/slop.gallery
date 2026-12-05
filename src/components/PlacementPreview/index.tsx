@@ -1,4 +1,4 @@
-import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
+import type {Portrait} from '#src/lib/gallery.ts'
 
 import {useFrame} from '@react-three/fiber'
 import Branch from 'branch-component'
@@ -6,23 +6,18 @@ import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 
 import PortraitLabel from '#component/PortraitLabel'
+import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 import useArtworkTexture from '#src/lib/useArtworkTexture.ts'
 
 import PreviewVisual, {previewColors, previewOpacity} from './PreviewVisual.ts'
 
-export default function PlacementPreview({width, height, frame, source, title, creator, year, pending}: {
-  creator?: string
-  /** the frame the work hangs in, whose image and front the preview lies just in front of */
-  frame: PortraitFrame
-  height: number
-  pending?: boolean
-  source?: Blob | string
-  title?: string
-  width: number
-  year?: number
+/** Where the work the player holds would hang, just in front of the image and front of its frame. */
+export default function PlacementPreview({portrait: {creator, frame: frameId, height, pending, source, title, width, year}}: {
+  portrait: Portrait
 }) {
+  const frame = portraitFrame(frameId)
   const {texture} = useArtworkTexture(source)
   // A spot that would take the work shows green even out of reach, only faded.
   const fits = useGallery(s => s.placement?.fits === true)

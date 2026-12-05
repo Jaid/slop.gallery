@@ -1,14 +1,13 @@
-import type {Placement} from '#src/lib/gallery.ts'
 import type {InteractionFrameRefs} from './types.ts'
 import type {RootState} from '@react-three/fiber'
 
 import {useFrame} from '@react-three/fiber'
 import {useEffect, useRef} from 'react'
+import {Vector2} from 'three/webgpu'
 
 import {readIntroNarration} from '#src/lib/audio/intro.ts'
-import {bodyPose, cameraPose, dragPose, narrate, useGallery} from '#src/lib/gallery.ts'
+import {bodyPose, cameraPose, narrate, useGallery} from '#src/lib/gallery.ts'
 import {probeGeofences, startGeofences} from '#src/lib/gallery/geofences.ts'
-import {importPreviewPlacement} from '#src/lib/gallery/ImageImporter.ts'
 import {interactiveObjects} from '#src/lib/gallery/interactiveObjects.ts'
 import {orbitables} from '#src/lib/gallery/orbitables.ts'
 import {isPortraitLabelHit} from '#src/lib/gallery/portraitLabel.ts'
@@ -21,8 +20,9 @@ import {describeTarget} from './describeTarget.ts'
 
 // The welcome narration only plays with `?intro_narration`.
 const introNarration = readIntroNarration()
-export default function useInteractionFrame(camera: RootState['camera'], renderer: RootState['renderer'], {
-  cursor,
+/** the middle of the view, which the player aims through */
+const viewCenter = new Vector2
+export default function useInteractionFrame(camera: RootState['camera'], {
   direction,
   firstPose,
   ghost,
@@ -56,64 +56,48 @@ export default function useInteractionFrame(camera: RootState['camera'], rendere
     if (probing.current) {
       probeGeofences(bodyPose.place, bodyPose.velocity)
     }
-    cursor.current.set(0, 0)
-    if (dragPose.active) {
-      const bounds = renderer.domElement.getBoundingClientRect()
-      cursor.current.set((dragPose.x - bounds.left) / bounds.width * 2 - 1, -((dragPose.y - bounds.top) / bounds.height) * 2 + 1)
-    }
-    ray.current.setFromCamera(cursor.current, camera)
+    ray.current.setFromCamera(viewCenter, camera)
     ray.current.far = 9
-    if (!dragPose.active) {
-      let closest = world.wallDistance(cameraPose.position, cameraPose.direction)
-      let active: string | null = null
-      let activeLabel: string | null = null
-      for (const [id, object] of [...portraitObjects, ...propObjects, ...interactiveObjects, ...orbitables]) {
-        if (id === s.held || !object.group.visible) {
-          continue
-        }
-        const portrait = s.portraits.find(candidate => candidate.id === id)
-        // Whatever orbits a fusion’s portal is out of reach.
-        if (portrait?.reserved || portrait?.fusing || propObjects.get(id)?.seized()) {
-          continue
-        }
-        const hits = ray.current.intersectObject(object.group, true)
-        if (!(hits[0] && hits[0].distance < closest)) {
-          continue
-        }
-        closest = hits[0].distance
-        active = id
-        activeLabel = s.locked && portrait?.hung && isPortraitLabelHit(hits[0].object, object.group) ? id : null
+    let closest = world.wallDistance(cameraPose.position, cameraPose.direction)
+    let active: string | null = null
+    let activeLabel: string | null = null
+    for (const [id, object] of [...portraitObjects, ...propObjects, ...interactiveObjects, ...orbitables]) {
+      if (id === s.held || !object.group.visible) {
+        continue
       }
-      if (active !== s.active || activeLabel !== s.activeLabel) {
-        useGallery.setState({
-          active,
-          activeLabel,
-        })
+      const portrait = s.portraits.find(candidate => candidate.id === id)
+      // Whatever orbits a fusion’s portal is out of reach.
+      if (portrait?.reserved || portrait?.fusing || propObjects.get(id)?.seized()) {
+        continue
       }
-    } else if (s.activeLabel) {
-      useGallery.setState({activeLabel: null})
+      const hits = ray.current.intersectObject(object.group, true)
+      if (!(hits[0] && hits[0].distance < closest)) {
+        continue
+      }
+      closest = hits[0].distance
+      active = id
+      activeLabel = s.locked && portrait?.hung && isPortraitLabelHit(hits[0].object, object.group) ? id : null
+    }
+    if (active !== s.active || activeLabel !== s.activeLabel) {
+      useGallery.setState({
+        active,
+        activeLabel,
+      })
     }
     updateHint()
     if (!ghost.current) {
       return
     }
     const portrait = s.portraits.find(candidate => candidate.id === s.held)
-    if (!portrait && !dragPose.active) {
+    if (!portrait) {
       ghost.current.visible = false
       placement.current = null
       return
     }
-    const origin = ray.current.ray.origin.toArray()
-    const rayDirection = ray.current.ray.direction.toArray()
-    let candidate: Placement | null
-    if (portrait) {
-      candidate = world.placement.findPlacement(origin, rayDirection, portrait.width, portrait.height, s.portraits, {
-        ignoreId: portrait.id,
-        placard: world.placement.placardOf(portrait),
-      })
-    } else {
-      candidate = importPreviewPlacement(origin, rayDirection, s.room, s.portraits)
-    }
+    const candidate = world.placement.findPlacement(ray.current.ray.origin.toArray(), ray.current.ray.direction.toArray(), portrait.width, portrait.height, s.portraits, {
+      ignoreId: portrait.id,
+      placard: world.placement.placardOf(portrait),
+    })
     placement.current = candidate
     if (candidate?.valid !== s.placement?.valid || candidate?.fits !== s.placement?.fits || candidate?.inReach !== s.placement?.inReach || candidate?.reason !== s.placement?.reason || candidate?.wallId !== s.placement?.wallId || candidate?.placard !== s.placement?.placard || !candidate && s.placement) {
       useGallery.setState({placement: candidate})
@@ -130,7 +114,7 @@ export default function useInteractionFrame(camera: RootState['camera'], rendere
 function updateHint() {
   const s = useGallery.getState()
   const now = performance.now() / 1000
-  if (!s.locked || s.dragging || cameraPose.focused || s.held) {
+  if (!s.locked || cameraPose.focused || s.held) {
     interactionHint.update(null, now, true)
     return
   }

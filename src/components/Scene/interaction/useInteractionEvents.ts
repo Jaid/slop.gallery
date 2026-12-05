@@ -3,7 +3,6 @@ import type {FirstPose, MutableRef} from './types.ts'
 import type {RootState} from '@react-three/fiber'
 
 import {useEffect} from 'react'
-import {Raycaster, Vector2} from 'three/webgpu'
 
 import {enterGallery, galleryEvents, isTextInput, useGallery} from '#src/lib/gallery.ts'
 import pauseMenu from '#src/lib/pauseMenu.ts'
@@ -86,16 +85,6 @@ export default function useInteractionEvents({
       }
     }
     const onView = (event: Event) => teleportToPortrait(camera, (event as CustomEvent<string>).detail)
-    const importTarget = (x: number, y: number) => {
-      const bounds = renderer.domElement.getBoundingClientRect()
-      const cursor = new Vector2((x - bounds.left) / bounds.width * 2 - 1, -((y - bounds.top) / bounds.height) * 2 + 1)
-      const dropRay = new Raycaster
-      dropRay.setFromCamera(cursor, camera)
-      return {
-        origin: dropRay.ray.origin.toArray(),
-        direction: dropRay.ray.direction.toArray(),
-      }
-    }
     const context = (event: Event) => event.preventDefault()
     const blur = () => {
       grabbing.cancel()
@@ -108,7 +97,6 @@ export default function useInteractionEvents({
     window.addEventListener('blur', blur)
     renderer.domElement.addEventListener('contextmenu', context)
     galleryEvents.addEventListener('view', onView)
-    useGallery.setState({importTarget})
     galleryEvents.addEventListener('cancel-interaction', grabbing.cancel)
     return () => {
       grabbing.cancel()
@@ -119,9 +107,6 @@ export default function useInteractionEvents({
       window.removeEventListener('blur', blur)
       renderer.domElement.removeEventListener('contextmenu', context)
       galleryEvents.removeEventListener('view', onView)
-      if (useGallery.getState().importTarget === importTarget) {
-        useGallery.setState({importTarget: null})
-      }
       galleryEvents.removeEventListener('cancel-interaction', grabbing.cancel)
     }
   }, [camera, controls, firstPose, placement, renderer])

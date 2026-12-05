@@ -1,4 +1,4 @@
-import type {FusionRemains, NarrationState, Placement, Portrait, Vec3} from './types.ts'
+import type {FusionRemains, NarrationState, Placement, Portrait} from './types.ts'
 
 import {create} from 'zustand'
 
@@ -21,16 +21,8 @@ type State = {
   commit: (portraits: Array<Portrait>) => void
   /** the ids of the props fusions used up, like orbs, which have left the world for good */
   consumed: ReadonlyArray<string>
-  dragging: boolean
   held: string | null
-  importFiles: ((files: Array<File>, target?: {
-    direction: Vec3
-    origin: Vec3
-  }) => Promise<void>) | null
-  importTarget: ((x: number, y: number) => {
-    direction: Vec3
-    origin: Vec3
-  }) | null
+  importFiles: ((files: Array<File>) => Promise<void>) | null
   inspecting: string | null
   locked: boolean
   /** Read-only projection for telemetry; the shared narrator owns playback and UI state. */
@@ -60,7 +52,6 @@ export const useGallery = create<State>((set, get) => ({
   remains: [],
   locked: false,
   ready: false,
-  dragging: false,
   inspecting: null,
   notice: '',
   room: world.defaultRoom,
@@ -74,7 +65,6 @@ export const useGallery = create<State>((set, get) => ({
   narration: null,
   revision: 0,
   importFiles: null,
-  importTarget: null,
   update: (id, patch) => set(s => {
     const portraits = s.portraits.map(p => (p.id === id ? {
       ...p,
