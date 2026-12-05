@@ -330,6 +330,8 @@ await film({
 
 20 seconds AV1 + Opus to out/fusion/*.webm
 
+The avatar transition is rolled once per fusion, from the environment seed and the order in which the fusion opened. For the first fusion in a fresh page: `--seed 0` shows the original Vortex, `--seed 1` shows Shards, `--seed 2` shows Iris and `--seed 6` shows Loom. The motif applies to each ingredient; the result’s own reveal and marbling are unchanged.
+
 ```TypeScript
 import renderFusion from './scripts/renderFusion.ts'
 

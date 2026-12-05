@@ -1,9 +1,11 @@
 import type {Node, TextureNode} from 'three/webgpu'
 
-import {atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, Fn, If, int, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
+import avatarSurface from './avatarSurface.ts'
+import {avatarTransitions} from './avatarTransitions.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
@@ -11,12 +13,6 @@ const reach = 3.2
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
 blank.needsUpdate = true
-/** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
-const bell = (distance: Node<'float'>, size: number) => {
-  const scaled = distance.div(size)
-  return exp(scaled.mul(scaled).negate())
-}
-
 /** the colors a portal glows in */
 export type PortalPalette = {
   /** the deep middle of the disc */
@@ -29,7 +25,7 @@ export type PortalPalette = {
 
 /**
  * The glowing heart of a fusion: a disc of swirling energy that always faces the camera, so it reads as a ball from every side, with a hot, wobbling rim, a corona of rays, the shockwaves it sends out and the view around it bent toward it like light around a star.
- * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there.
+ * Filling it, each ingredient surfaces and sinks in the same motif, under a shimmering lens that bulges like the inside of a ball.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
  */
@@ -41,6 +37,8 @@ export default class PortalCore extends Group {
   readonly uniforms = {
     /** width divided by height of the shown image */
     aspect: uniform(1),
+    /** the motif every ingredient uses, chosen by the fusion at opening */
+    avatarTransition: uniform(avatarTransitions.vortex, 'int'),
     /** how clearly the image shows, from 0, lost in the vortex, to 1 */
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
@@ -50,6 +48,8 @@ export default class PortalCore extends Group {
     crystal: uniform(0),
     /** how many of the ingredients’ images the confluence marbles */
     ingredientCount: uniform(2),
+    /** whether the image is an ingredient, rather than the result */
+    ingredient: uniform(false),
     /** how strongly the confluence shows, 0–1 */
     marble: uniform(0),
     /** how strongly the whole portal glows, about 1 while it brews */
@@ -78,7 +78,7 @@ export default class PortalCore extends Group {
   constructor() {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flash, lens, phase, pulse, pulseStrength, radius, rim, surfacing, swirl} = this.uniforms
+    const {aspect, avatarTransition, clarity, clock, core, crystal, energy, flash, ingredient, ingredientCount, lens, marble, phase, pulse, pulseStrength, radius, rim, surfacing, swirl} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -99,59 +99,65 @@ export default class PortalCore extends Group {
     // Dark and deep in the middle, where the images surface; the swirl burns brightest toward the rim.
     const bright = vortex.pow(1.6).mul(smoothstep(0, 1, rho).mul(0.75).add(0.25))
     const swirlColor = mix(core, swirl, bright).mul(energy.mul(0.9).add(0.25)).add(swirl.mul(bright.pow(3)).mul(energy).mul(1.2))
-    // The image: covering the disc, its shorter side spanning it and the rest cut off. It bulges like the inside of a ball, ever more squeezed, dragged along by the vortex, rippling and split into its colors toward the rim.
-    const unclear = float(1).sub(clarity)
-    const half = vec2(aspect, 1).div(aspect.min(1)).mul(1.04)
-    const outward = rho.min(1).toVar('portalOutward')
-    const rimward = outward.pow(3)
-    const bulged = p.mul(rimward.mul(0.2).add(0.8))
-    // While it is half there, it is stirred like paint: the stirring winds it up around its middle, ever tighter, one way round as it sinks and the other as it surfaces, so its streaks gather into the picture.
-    const stir = unclear.pow(1.3).mul(2.6).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1))
-    const bend = stir.add(sin(clock.mul(1.7).add(rho.mul(5))).mul(0.06)).sub(rimward.mul(sin(clock.mul(1.3)).mul(0.08).add(0.3)))
-    const turned = rotate(bulged, bend) as unknown as Node<'vec2'>
-    const ripple = vec2(sin(turned.y.mul(8).add(clock.mul(3.1))), sin(turned.x.mul(7).sub(clock.mul(2.7)))).mul(outward.mul(outward).mul(0.04).add(0.018))
-    /** where the point lay before the stirring, which carries the image and what is poured into it along */
-    const still = rotate(p, stir) as unknown as Node<'vec2'>
-    // The stirring also draws it out along its turn: fine rings of it slip past one another, until the picture is streaks of its own colors.
-    const heading = still.div(max(rho, 0.001)).mul(0.6)
-    const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4)
-    const imageUV = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).div(half.mul(2)).add(0.5).toVar('portalImageUV')
-    const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007)).mul(outward.mul(outward).mul(1.6).add(0.4))
-    const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
-    // The confluence: every ingredient’s image pours into arms of the vortex of its own and marbles into the others, until the image crystallizes out of the mix from the middle outward behind a glowing front.
-    const {crystal, ingredientCount, marble} = this.uniforms
-    const warp = mx_fractal_noise_float(vec3(swirlPoint.mul(1.4), clock.mul(0.9)), 3).mul(2.6)
-    const stirred = swirled.add(warp).toVar('portalStirred')
-    let total: Node<'float'> = float(0.0001)
-    let strongest: Node<'float'> = float(0)
-    let mixed: Node<'vec3'> = vec3(0)
-    for (const [index, image] of this.ingredients.entries()) {
-      // Two arms each, so they alternate around the vortex.
-      const arm = cos(stirred.mul(2).sub(float(Math.PI * 2 * index).div(ingredientCount)))
-      const weight = exp(arm.sub(1).mul(5)).mul(step(index + 0.5, ingredientCount))
-      mixed = mixed.add(sampled(image).mul(weight))
-      total = total.add(weight)
-      strongest = max(strongest, weight)
-    }
-    const marbled = mixed.div(total)
-    // Where two arms meet, a vein of the swirl glows between them.
-    const vein = smoothstep(0.8, 0.5, strongest.div(total)).mul(marble)
-    const outsideCrystal = smoothstep(crystal.sub(0.07), crystal.add(0.07), rho)
-    const picture = mix(sampled(this.image), marbled.add(swirl.mul(vein).mul(1.6)), marble.mul(outsideCrystal))
-    const crystalFront = exp(rho.sub(crystal).abs().mul(-28)).mul(marble).mul(smoothstep(1.15, 0.95, crystal))
-    const shimmer = sin(p.x.mul(7.2).add(p.y.mul(5.4)).sub(clock.mul(5))).mul(0.2).add(sin(rho.mul(14).sub(clock.mul(7))).mul(0.08)).add(1.12)
-    const framed = smoothstep(0, 0.02, imageUV.x).mul(smoothstep(1, 0.98, imageUV.x)).mul(smoothstep(0, 0.02, imageUV.y)).mul(smoothstep(1, 0.98, imageUV.y))
-    // The vortex is poured into the image in drops, which the stirring winds up along with it into ever finer veins, until all of it is vortex.
-    const pour = mx_noise_float(vec3(still.mul(2), clock.mul(0.12))).mul(0.34).add(mx_noise_float(vec3(still.mul(5), clock.mul(0.12).add(3.7))).mul(0.16)).add(0.5)
-    const gap = unclear.mul(1.45).sub(0.2).sub(pour.mul(1.05))
-    // Veins too fine to tell apart blend.
-    const soft = fwidth(gap).add(0.07)
-    const surfaced = smoothstep(soft, soft.negate(), gap)
-    // The drops have milky edges, which the image darkens toward, and its colors deepen while it is stirred.
-    const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed)
-    const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3)))
-    const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).toVar('portalShown')
-    const discColor = mix(swirlColor, vivid.mul(shimmer).add(swirl.mul(0.06)), shown).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    const discColor = Fn(() => {
+      const color = swirlColor.toVar()
+      // Both conditions are uniform across the draw, so texture sampling and antialiasing derivatives stay valid inside them.
+      If(clarity.greaterThan(0), () => {
+        const hidden = float(1).sub(clarity).toVar()
+        const surface = avatarSurface({
+          angle,
+          clarity,
+          clock,
+          hidden,
+          point: p,
+          radius: rho,
+          rim: rim.rgb,
+          surfacing,
+          swirl: swirl.rgb,
+        }, select(ingredient, avatarTransition, int(avatarTransitions.vortex)))
+        // All motifs are seen through the same lens: the shorter side of the image spans the disc and the rest is cropped.
+        const half = vec2(aspect, 1).div(aspect.min(1)).mul(1.04)
+        const outward = rho.min(1).toVar('portalOutward')
+        const rimward = outward.pow(3)
+        const bulged = surface.point.mul(rimward.mul(0.2).add(0.8))
+        const bend = sin(clock.mul(1.7).add(rho.mul(5))).mul(0.06).sub(rimward.mul(sin(clock.mul(1.3)).mul(0.08).add(0.3)))
+        const turned = rotate(bulged, bend) as unknown as Node<'vec2'>
+        const ripple = vec2(sin(turned.y.mul(8).add(clock.mul(3.1))), sin(turned.x.mul(7).sub(clock.mul(2.7)))).mul(outward.pow2().mul(0.04).add(0.018))
+        const imageUV = (rotate(turned.add(ripple), surface.slip) as unknown as Node<'vec2'>).div(half.mul(2)).add(0.5).toVar('portalImageUV')
+        const split = p.div(rho.max(0.001)).mul(hidden.mul(0.02).add(0.007)).mul(outward.pow2().mul(1.6).add(0.4))
+        const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
+        const picture = sampled(this.image).toVar()
+        const crystalFront = float(0).toVar()
+        // Only the result’s confluence needs the other image samples.
+        If(marble.greaterThan(0), () => {
+          const warp = mx_fractal_noise_float(vec3(swirlPoint.mul(1.4), clock.mul(0.9)), 3).mul(2.6)
+          const stirred = swirled.add(warp).toVar('portalStirred')
+          let total: Node<'float'> = float(0.0001)
+          let strongest: Node<'float'> = float(0)
+          let mixed: Node<'vec3'> = vec3(0)
+          for (const [index, image] of this.ingredients.entries()) {
+            // Two arms each, so they alternate around the vortex.
+            const arm = cos(stirred.mul(2).sub(float(Math.PI * 2 * index).div(ingredientCount)))
+            const weight = exp(arm.sub(1).mul(5)).mul(step(index + 0.5, ingredientCount))
+            mixed = mixed.add(sampled(image).mul(weight))
+            total = total.add(weight)
+            strongest = max(strongest, weight)
+          }
+          // A vein of the swirl glows between the arms. The result crystallizes outward behind a bright front.
+          const vein = smoothstep(0.8, 0.5, strongest.div(total)).mul(marble)
+          const marbled = mixed.div(total).add(swirl.mul(vein).mul(1.6))
+          const outsideCrystal = smoothstep(crystal.sub(0.07), crystal.add(0.07), rho)
+          picture.assign(mix(picture, marbled, marble.mul(outsideCrystal)))
+          crystalFront.assign(exp(rho.sub(crystal).abs().mul(-28)).mul(marble).mul(smoothstep(1.15, 0.95, crystal)))
+        })
+        const shimmer = sin(p.x.mul(7.2).add(p.y.mul(5.4)).sub(clock.mul(5))).mul(0.2).add(sin(rho.mul(14).sub(clock.mul(7))).mul(0.08)).add(1.12)
+        const framed = smoothstep(0, 0.02, imageUV.x).mul(smoothstep(1, 0.98, imageUV.x)).mul(smoothstep(0, 0.02, imageUV.y)).mul(smoothstep(1, 0.98, imageUV.y))
+        const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, hidden).mul(0.4).add(1)).max(0).mul(surface.shade)
+        const shown = surface.reveal.mul(framed).mul(smoothstep(1, 0.8, rho))
+        color.assign(mix(color, vivid.mul(shimmer).add(swirl.mul(0.06)), shown).add(surface.light.mul(energy.min(1.4)).mul(framed)).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2)))
+      })
+      return color
+    })()
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))

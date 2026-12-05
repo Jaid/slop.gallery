@@ -4,12 +4,14 @@ import {describe, expect, test} from 'bun:test'
 
 import {Quaternion, Vector3} from 'three/webgpu'
 
+import {avatarTransitions, pickAvatarTransition} from '../../src/lib/gallery/fusion/avatarTransitions.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, orbitSpeed, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
 
@@ -452,6 +454,30 @@ describe('fusion', () => {
     afterglow: 0.03,
     fizzle: 0.04,
   }
+  test('the seeded rolls use the original motif and all three alternatives', () => {
+    const ids = Array.from({length: 32}, (_, index) => index + 1)
+    const rolls = (seed: number) => ids.map(id => pickAvatarTransition(seed, id))
+    const original = rolls(0)
+    const used = new Set(original)
+    expect(used.size).toBe(4)
+    expect(used).toEqual(new Set(Object.values(avatarTransitions)))
+    expect(rolls(1)).not.toEqual(original)
+    expect(rolls(0)).toEqual(original)
+  })
+  test('an avatar motif stays with its fusion through late ingredients and a fizzle', async () => {
+    const fusion = new Fusion(spec(), {
+      frame,
+      timing,
+    })
+    const picked = pickAvatarTransition(environmentSeed, fusion.id)
+    expect(fusion.avatarTransition).toBe(picked)
+    fusion.addImage('partner.jxl')
+    expect(fusion.spec.images).toEqual(['work.jxl', 'partner.jxl'])
+    expect(fusion.avatarTransition).toBe(picked)
+    expect(fusion.cancel()).toBe(true)
+    await fusion.fail()
+    expect(fusion.avatarTransition).toBe(picked)
+  })
   test('a result waits for the minimum, holds its image ready and lets go of it once the portal closes', async () => {
     let released = 0
     let closed = 0
@@ -464,6 +490,7 @@ describe('fusion', () => {
       }),
       onClose: () => closed++,
     })
+    const motif = fusion.avatarTransition
     await fusion.succeed(new Blob(['result']))
     expect(fusion.elapsed()).toBeGreaterThanOrEqual(timing.minimum + timing.climax)
     fusion.emerge()
@@ -473,6 +500,7 @@ describe('fusion', () => {
     expect(fusion.closed).toBe(true)
     expect(closed).toBe(1)
     expect(released).toBe(1)
+    expect(fusion.avatarTransition).toBe(motif)
   })
   test('an effect that goes on longer than the afterglow keeps the portal open until it is over', async () => {
     const plain = new Fusion(spec(), {
