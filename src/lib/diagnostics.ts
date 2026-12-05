@@ -56,6 +56,17 @@ export type GalleryDiagnostics = {
   }>
   ready: boolean
   registered: number
+  /** every body that never falls asleep by itself, like a swinging fixture, see `RestlessBody` */
+  restless: Array<{
+    position: {
+      x: number
+      y: number
+      z: number
+    }
+    /** the id of the room it belongs to, by which it is laid to rest, or undefined for none */
+    room?: string
+    sleeping: boolean
+  }>
   room: string
   rotation: EulerTuple
   /** the environment seed in effect, after the `?seed` override */
