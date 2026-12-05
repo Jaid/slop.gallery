@@ -11,6 +11,7 @@ import PortraitTooltip from '#component/PortraitTooltip'
 
 import {ArtworkThumbnails, makeThumbnail, thumbnailSize} from '../../src/lib/artworkThumbnails.ts'
 import {cameraPose} from '../../src/lib/gallery/actions.ts'
+import {useCollectionArrivals} from '../../src/lib/gallery/collectionArrivals.ts'
 import {copyPortrait, portraitFileName, portraitImage} from '../../src/lib/gallery/portraitExport.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {usePortraitSpectation} from '../../src/lib/gallery/portraitSpectation.ts'
@@ -178,6 +179,51 @@ describe('portrait collection', () => {
     } finally {
       cameraPose.position = previous
       portraitObjects.delete(ids[3])
+    }
+  })
+  test('the works brought in under this pause menu lead it in the order they came, after a square for each file still dragged in or decoded, wherever they wait', () => {
+    const previous = cameraPose.position
+    const portraits: Array<Portrait> = samplePortraits.slice(0, 4).map((portrait, index) => ({
+      ...portrait,
+      hung: false,
+      position: [index * 5, 0, 0],
+    }))
+    const ids = portraits.map(portrait => portrait.id)
+    const arrivals = useCollectionArrivals.getInitialState()
+    try {
+      cameraPose.position = [0, 0, 0]
+      // the farthest work brought in last, one still decoding before the nearer one of the import before, and one that left meanwhile
+      Object.assign(arrivals, {
+        dragged: 2,
+        places: [{
+          id: ids[3],
+          key: 'latest',
+        }, {
+          key: 'decoding',
+        }, {
+          id: ids[2],
+          key: 'earlier',
+        }, {
+          id: 'used-up',
+          key: 'gone',
+        }],
+      })
+      const html = render(portraits)
+      expect(html.match(/<li\b/gu)).toHaveLength(7)
+      const order = html.matchAll(/data-portrait="([^"]+)"|data-testid="arriving-work"/gu).map(([attribute, id]) => (attribute.startsWith('data-testid') ? 'arriving' : id)).toArray()
+      expect(order).toEqual(['arriving', 'arriving', ids[3], 'arriving', ids[2], ids[0], ids[1]])
+      // Dragging into an empty collection makes room instead of telling it is empty.
+      Object.assign(arrivals, {
+        dragged: 1,
+        places: [],
+      })
+      expect(render([])).toContain('data-testid="arriving-work"')
+    } finally {
+      cameraPose.position = previous
+      Object.assign(arrivals, {
+        dragged: 0,
+        places: [],
+      })
     }
   })
   test('includes works that arrived since, loose, reserved or imported', () => {

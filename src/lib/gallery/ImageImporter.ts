@@ -8,6 +8,7 @@ import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
 import {defaultPortraitArea} from '../placement/portraitSlots.ts'
 import worldClock from '../worldClock.ts'
 import {arrivalFrame, bodyPose, cameraPose, loadBlob, newPortrait, notify, playSound} from './actions.ts'
+import {expectArrivals} from './collectionArrivals.ts'
 import decodeImport from './decodeImport.ts'
 import {maximumArtworkEdge, maximumImportFiles, maximumPortraits} from './imagePolicy.ts'
 import {useGallery} from './store.ts'
@@ -192,9 +193,11 @@ export default class ImageImporter {
     this.disposed = true
   }
 
-  /** Brings in up to 12 works, each standing at the player’s feet (see {@link atFeet}). Under the pause menu, they go straight into the collection, already known to the player, who brought them in, and wait there once the game resumes. */
+  /** Brings in up to 12 works, each standing at the player’s feet (see {@link atFeet}). Under the pause menu, they go straight into the collection, already known to the player, who brought them in, leading it until the menu closes (see `collectionArrivals.ts`), and wait there once the game resumes. */
   import(files: Array<File>) {
     const collecting = worldClock.frozen
+    const accepted = files.slice(0, maximumImportFiles)
+    const places = collecting ? expectArrivals(accepted.length) : []
     // Capture the drop location before decoding; walking must not move an in-flight import.
     const pose = {
       position: [...cameraPose.position] as Vec3,
@@ -207,11 +210,11 @@ export default class ImageImporter {
     // A work takes the portrait area of the room the player is in.
     const area = world.portraitArea(undefined, useGallery.getState().room)
     this.queue = this.queue.catch(() => {}).then(async () => {
-      if (this.disposed) {
-        return
-      }
       let drops = 0
-      for (const file of files.slice(0, maximumImportFiles)) {
+      for (const [index, file] of accepted.entries()) {
+        if (this.disposed) {
+          break
+        }
         try {
           if (useGallery.getState().portraits.length >= maximumPortraits) {
             throw new Error('The collection is full. Remove a work to make room.')
@@ -230,11 +233,16 @@ export default class ImageImporter {
           // Where it lands decides its frame, which may be another room’s than the player’s, through a doorway.
           p.frame = arrivalFrame(p.position, pose.position, p.id)
           useGallery.getState().add(p)
+          places.at(index)?.(p.id)
           this.arrive()
           this.onImport(p)
         } catch (error) {
           notify(Error.isError(error) ? `${file.name}: ${error.message}` : 'That file could not be imported.')
         }
+      }
+      // Those that never arrived give up their places.
+      for (const place of places) {
+        place()
       }
     })
     return this.queue

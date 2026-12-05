@@ -3,6 +3,7 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 
 import {bodyPose, cameraPose, flyPlayer, galleryEvents, isTextInput, viewPortrait} from '../../src/lib/gallery/actions.ts'
+import {forgetArrivals, useCollectionArrivals} from '../../src/lib/gallery/collectionArrivals.ts'
 import {flyMode} from '../../src/lib/gallery/flyMode.ts'
 import ImageImporter from '../../src/lib/gallery/ImageImporter.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
@@ -80,21 +81,29 @@ test('imported images stand at the player’s feet, each further out, and go int
       expect(arrived.position[1]).toBeLessThan(2)
     }
     expect(second.position[2]).toBeLessThan(first.position[2])
-    // under the pause menu: into the collection, known already, at the feet too
+    expect(useCollectionArrivals.getState().places).toEqual([])
+    // under the pause menu: into the collection, known already, at the feet too, leading the collection in the order of the files that made it
     useGallery.setState({portraits: []})
     const release = worldClock.freeze()
     try {
-      const [collected] = await arrivals([file()], [4, 2.5, -24], [0, 0, -1])
-      expect(collected.hung).toBe(false)
-      expect(collected.interacted).toBe(true)
-      expect(collected.position[2]).toBeLessThan(-24)
-      expect(collected.position[2]).toBeGreaterThan(-25)
+      const broken = new File(['pixels'], 'broken.bmp', {type: 'image/bmp'})
+      const collected = await arrivals([file(), broken, file()], [4, 2.5, -24], [0, 0, -1])
+      expect(collected).toHaveLength(2)
+      for (const arrived of collected) {
+        expect(arrived.hung).toBe(false)
+        expect(arrived.interacted).toBe(true)
+        expect(arrived.position[2]).toBeLessThan(-24)
+        expect(arrived.position[2]).toBeGreaterThan(-25)
+      }
+      expect(useCollectionArrivals.getState().places.map(place => place.id)).toEqual(collected.map(portrait => portrait.id))
     } finally {
       release()
+      forgetArrivals()
     }
     const [unfrozen] = await arrivals([file()], [4, 2.5, -24], [0, 0, -1])
     expect(unfrozen.hung).toBe(false)
     expect(unfrozen.interacted).toBeUndefined()
+    expect(useCollectionArrivals.getState().places).toEqual([])
   } finally {
     importer.dispose()
     bodyPose.center = poses.center
