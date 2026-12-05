@@ -56,12 +56,52 @@ class Wind extends AmbienceLoop {
     this.swell(from, 2, 0.01, 600, {vibrato: [4.5, 5]})
   }
 
+  /** A breath of `duration` seconds at `time`. */
+  sigh(time: number, duration: number) {
+    this.burst(time, duration, 0.02, 600, 1, duration / 2)
+  }
+
   times(rate: number, from: number, until: number) {
     return [...this.scatter(rate, from, until)]
   }
 
   varied(range: Range) {
     return this.vary(range)
+  }
+}
+/** a loop of held notes and a voice of its own making */
+class Choir extends AmbienceLoop {
+  constructor() {
+    super({
+      id: 'choir',
+      title: 'Choir',
+    })
+  }
+
+  protected override schedule(from: number) {
+    this.swell(from, 1, 0.02, 440, {
+      attack: 0.05,
+      release: 0.2,
+    })
+    // Let go of before it has risen: it holds from the end of its attack.
+    this.swell(from, 0.1, 0.02, 660, {
+      attack: 0.05,
+      release: 1,
+    })
+    const buzz = new OscillatorNode(this.context, {
+      type: 'sawtooth',
+      frequency: 120,
+    })
+    const formant = new BiquadFilterNode(this.context, {
+      type: 'bandpass',
+      frequency: 700,
+      Q: 6,
+    })
+    buzz.connect(formant)
+    this.play(buzz, from, 0.5, 0.03, {
+      attack: 0.02,
+      through: formant,
+    })
   }
 }
 class Spring extends AmbienceEmitter {
@@ -145,6 +185,48 @@ test('every one-shot releases its nodes when it ends', () => {
     shot.dispatchEvent(new Event('ended'))
     expect(shot.disconnect).toHaveBeenCalled()
   }
+})
+test('a held one-shot keeps its volume until its release', () => {
+  const choir = new Choir
+  choir.start(output())
+  const [, , held, short] = fixture.gains
+  expect(held.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.02, 0.05)
+  expect(held.gain.setValueAtTime.mock.calls).toEqual([[0, 0], [0.02, 0.8]])
+  expect(held.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.00001, 1)
+  expect(short.gain.setValueAtTime.mock.calls).toEqual([[0, 0], [0.02, 0.05]])
+  // Without a release, a one-shot dies away right after its attack.
+  const wind = new Wind
+  wind.start(output())
+  const swell = fixture.gains.at(-1)!
+  expect(swell.gain.setValueAtTime.mock.calls).toEqual([[0, 0]])
+})
+test('a one-shot of a subclass’s own sounds through the loop and is released when it ends', () => {
+  const choir = new Choir
+  choir.start(output())
+  const [, bus, , , envelope] = fixture.gains
+  const buzz = fixture.sources.find(source => source.type === 'sawtooth')!
+  const formant = fixture.filters.find(filter => filter.frequency.value === 700)!
+  expect(buzz.connect).toHaveBeenCalledWith(formant)
+  expect(formant.connect).toHaveBeenCalledWith(envelope)
+  expect(envelope.connect).toHaveBeenCalledWith(bus)
+  expect(envelope.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.03, 0.02)
+  expect(buzz.start).toHaveBeenCalledWith(0)
+  expect(buzz.stop).toHaveBeenCalledWith(0.51)
+  buzz.dispatchEvent(new Event('ended'))
+  expect(buzz.disconnect).toHaveBeenCalled()
+  expect(formant.disconnect).toHaveBeenCalled()
+  expect(envelope.disconnect).toHaveBeenCalled()
+})
+test('a burst that outlasts the shared noise goes round it instead of running out', () => {
+  const wind = new Wind
+  wind.start(output())
+  const count = fixture.sources.length
+  wind.sigh(1, 4)
+  wind.sigh(1, 9)
+  const [short, long] = fixture.sources.slice(count)
+  expect(short.loop).toBe(false)
+  expect(long.loop).toBe(true)
+  expect(long.stop).toHaveBeenCalledWith(10.01)
 })
 test('stopping fades out, stops what loops and lets go of the output once it has rung out', () => {
   const wind = new Wind

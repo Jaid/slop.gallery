@@ -33,6 +33,8 @@ export type SwellOptions = {
   attack?: number
   /** the pitch it glides to by its end */
   endFrequency?: number
+  /** seconds before its end from which it dies away, holding its volume until then, like a held note; by default it dies away right after its attack */
+  release?: number
   type?: OscillatorType
   /** how fast (per second) and how far (in hertz) the pitch wavers */
   vibrato?: readonly [rate: number, depth: number]
@@ -43,6 +45,17 @@ export type AmbienceLoopOptions = {
   id: string
   title: string
 }
+/** how a source that a subclass {@link AmbienceLoop.play}s rises, dies away and reaches the loop */
+export type PlayOptions = {
+  /** seconds it takes to rise to full volume, by default 4 ms */
+  attack?: number
+  /** where in its buffer a buffer source starts */
+  offset?: number
+  /** seconds before its end from which it dies away, holding its volume until then, like a held note; by default it dies away right after its attack */
+  release?: number
+  /** the node the source reaches the envelope through, such as a filter or the last of a chain of them, by default the source itself */
+  through?: AudioNode
+}
 type Graph = {
   bus: GainNode
   context: BaseAudioContext
@@ -52,13 +65,6 @@ type Graph = {
   scheduledUntil: number
   sources: Set<AudioScheduledSourceNode>
   timer: ReturnType<typeof setInterval>
-}
-type EnvelopeOptions = {
-  attack?: number
-  /** where in its buffer a buffer source starts */
-  offset?: number
-  /** the node the source reaches the envelope through, such as a filter */
-  through?: AudioNode
 }
 
 /** how far ahead one-shots are scheduled, in seconds */
@@ -88,6 +94,11 @@ export default abstract class AmbienceLoop {
     return []
   }
 
+  /** the context the loop sounds in while it plays, for the nodes of a one-shot of a subclass’s own; see {@link play} */
+  protected get context() {
+    return this.graph!.context
+  }
+
   get playing() {
     return Boolean(this.graph)
   }
@@ -102,6 +113,8 @@ export default abstract class AmbienceLoop {
     const graph = this.graph!
     const source = graph.context.createBufferSource()
     source.buffer = whiteNoise(graph.context)
+    // A burst that outlasts the shared noise goes round it, which has no audible seam.
+    source.loop = duration > loopLength
     const filter = new BiquadFilterNode(graph.context, {
       type: 'bandpass',
       frequency,
@@ -110,7 +123,7 @@ export default abstract class AmbienceLoop {
     source.connect(filter)
     this.envelope(graph, source, start, duration, volume, {
       attack,
-      offset: Math.random() * (loopLength - duration),
+      offset: Math.random() * Math.max(0, loopLength - duration),
       through: filter,
     })
   }
@@ -122,6 +135,14 @@ export default abstract class AmbienceLoop {
     oscillator.frequency.setValueAtTime(frequency, start)
     oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration)
     this.envelope(graph, oscillator, start, duration, volume)
+  }
+
+  /**
+   * A one-shot of a subclass’s own making, like a tone through formants or one oscillator modulating another: `source`, built in the loop’s {@link context}, sounds from `start` for `duration` seconds, rising to `volume` and dying away like every other one-shot, and is released once it has ended along with the node it sounds `through`.
+   * Whatever else it is made of, like a modulator, the subclass starts and stops itself.
+   */
+  protected play(source: AudioScheduledSourceNode, start: number, duration: number, volume: number, options?: PlayOptions) {
+    this.envelope(this.graph!, source, start, duration, volume, options)
   }
 
   /** Connects the loop’s level to the output, returning the last node before it. A plain loop goes straight through, centered. */
@@ -193,8 +214,8 @@ export default abstract class AmbienceLoop {
     atContextTime(graph.context, now + fade + lookahead + 0.1, () => graph.outlet.disconnect())
   }
 
-  /** A voice that rises slowly and dies away while gliding from `frequency` to its `endFrequency`, like a moan or a hoot. */
-  protected swell(start: number, duration: number, volume: number, frequency: number, {attack = duration / 3, endFrequency = frequency, type = 'sine', vibrato}: SwellOptions = {}) {
+  /** A voice that rises slowly and dies away while gliding from `frequency` to its `endFrequency`, like a moan or a hoot, or holds on until its `release`, like a whistled note. */
+  protected swell(start: number, duration: number, volume: number, frequency: number, {attack = duration / 3, endFrequency = frequency, release, type = 'sine', vibrato}: SwellOptions = {}) {
     const graph = this.graph!
     const oscillator = new OscillatorNode(graph.context, {type})
     oscillator.frequency.setValueAtTime(frequency, start)
@@ -211,7 +232,10 @@ export default abstract class AmbienceLoop {
       wobble.start(start)
       wobble.stop(start + duration + 0.01)
     }
-    this.envelope(graph, oscillator, start, duration, volume, {attack})
+    this.envelope(graph, oscillator, start, duration, volume, {
+      attack,
+      release,
+    })
   }
 
   /** a random value within `range` */
@@ -219,13 +243,17 @@ export default abstract class AmbienceLoop {
     return range[0] + Math.random() * (range[1] - range[0])
   }
 
-  private envelope(graph: Graph, source: AudioScheduledSourceNode, start: number, duration: number, volume: number, {attack = 0.004, offset, through = source}: EnvelopeOptions = {}) {
+  private envelope(graph: Graph, source: AudioScheduledSourceNode, start: number, duration: number, volume: number, {attack = 0.004, offset, release, through = source}: PlayOptions = {}) {
     const envelope = graph.context.createGain()
     envelope.gain.value = 0
     envelope.gain.setValueAtTime(0, start)
     // capped so ticks shorter than the attack still decay instead of the fade-out being scheduled before the fade-in
     const rise = Math.min(attack, duration * 0.8)
     envelope.gain.linearRampToValueAtTime(volume, start + rise)
+    if (release !== undefined) {
+      // Held at its volume until it is let go of, never before it has risen.
+      envelope.gain.setValueAtTime(volume, Math.max(start + rise, start + duration - release))
+    }
     envelope.gain.exponentialRampToValueAtTime(silence, start + duration)
     through.connect(envelope).connect(graph.bus)
     source.addEventListener('ended', () => {

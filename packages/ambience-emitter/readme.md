@@ -82,7 +82,32 @@ Subclasses override what it is made of:
 - `tones`: held oscillators, optionally doubled `beat` hertz higher so the two beat against each other, with the same `sway`.
 - `schedule(from, until)`: called for one window of the context’s time after the other, a quarter of a second ahead, to place the one-shots that fall into it.
 
-Within `schedule`, `scatter(rate, from, until)` yields random times averaging `rate` per second, a Poisson process, which has no memory, so windows need no shared state. `vary(range)` is a random value within a range. The one-shots are `chirp` (a sine sweeping as it decays, like a drop), `burst` (band-passed noise, like a crackle, or a breath with a long attack) and `swell` (a tone that rises slowly and dies away while gliding, optionally with vibrato, like a moan or a whistle).
+Within `schedule`, `scatter(rate, from, until)` yields random times averaging `rate` per second, a Poisson process, which has no memory, so windows need no shared state. `vary(range)` is a random value within a range. The one-shots are `chirp` (a sine sweeping as it decays, like a drop), `burst` (band-passed noise, like a crackle, or a breath with a long attack) and `swell` (a tone that rises slowly and dies away while gliding, optionally with vibrato, like a moan or a whistle). A swell with a `release` holds its volume until that many seconds before its end instead, like a held note.
+
+Whatever those three can’t do, a subclass builds itself: `play(source, start, duration, volume, options)` sounds any source made in the loop’s `context` through the same envelope, optionally `through` nodes of its own, and releases it once it has ended.
+
+```typescript
+class Murmur extends AmbienceLoop {
+  /** A syllable behind a wall: a buzz heard only through one formant. */
+  private syllable(time: number) {
+    const buzz = new OscillatorNode(this.context, {
+      type: 'sawtooth',
+      frequency: 120,
+    })
+    const formant = new BiquadFilterNode(this.context, {
+      type: 'bandpass',
+      frequency: 700,
+      Q: 6,
+    })
+    buzz.connect(formant)
+    this.play(buzz, time, 0.25, 0.02, {
+      attack: 0.04,
+      release: 0.08,
+      through: formant,
+    })
+  }
+}
+```
 
 ## AmbienceEmitter
 
