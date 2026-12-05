@@ -33,7 +33,7 @@ export function readPortraitCount(input: URL | string = typeof location === 'und
 const portraitCount = readPortraitCount()
 /**
  * The default works hung in the slots, each in a slot of its ratio, the free ones of higher priority first and among equal ones drawn by the environment `seed`. A work takes the size of its slot and its own roll of the slot’s frames, so the same work hangs larger or smaller, and in another frame, from one seed to the next.
- * Where a ratio has fewer slots than works, the seed also draws which of its works hang; the rest stay in the catalog. Works whose ratio has no slot at all are an error.
+ * Where a ratio has fewer slots than works, the seed also draws which of its works hang; the rest stay in the catalog, like every work of a ratio without a slot.
  * A requested count draws a subset or fills spare matching slots with shuffled copies after every distinct work that fits has hung.
  */
 export function hangDefaultWorks(slots: ReadonlyArray<PortraitSlot>, artworks: ReadonlyArray<Artwork>, seed: number, count?: number): Array<Portrait> {
@@ -48,9 +48,6 @@ export function hangDefaultWorks(slots: ReadonlyArray<PortraitSlot>, artworks: R
   // Per ratio, the works the seed draws first, as many as it has slots.
   const drawn = new Set(worksByRatio.entries().flatMap(([ratio, works]) => {
     const slotCount = capacity.get(ratio)?.length ?? 0
-    if (slotCount === 0) {
-      throw new Error(`No ${ratio} portrait slot is left for ${works[0].id}.`)
-    }
     return works.length <= slotCount ? works : works.toSorted((a, b) => workOrder.get(a)! - workOrder.get(b)!).slice(0, slotCount)
   }))
   const originals = artworks.filter(artwork => drawn.has(artwork))

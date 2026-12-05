@@ -1,6 +1,6 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
-// Placed with the slot editor, then tidied to symmetric spacing and moved with the walls as the Cell changed size, now 18 × 10 m under 4 m walls, each wall’s slots numbered from left to right as seen from the room: a square work between two wide ones on each side wall, all centered on one line, two smaller landscape ones either side of the arch on the north wall, centered a little lower, and on the south wall a large square one between two portrait ones and two narrow ones at the ends, as far apart as each other and standing on one line 1.1 m over the floor. Only the square and landscape ones take default works, as the catalog has no others.
+// Placed with the slot editor, then tidied to symmetric spacing and moved with the walls as the Cell changed size, now 18 × 10 m under 4 m walls, each wall’s slots numbered from left to right as seen from the room: a square work between two wide ones on each side wall, all centered on one line, two smaller landscape ones either side of the arch on the north wall, centered a little lower, and on the south wall a large square one between two portrait ones and two narrow ones at the ends, as far apart as each other and standing on one line 1.1 m over the floor. Each takes a default work of its ratio while one is left, of which the portrait and narrow ones have none yet.
 export default {
   north_0: {
     wallId: 'north',

@@ -1,0 +1,18 @@
+import type Portfolio from './base/Portfolio.ts'
+
+import legacy from './legacy/index.ts'
+import slopGallery from './slop_gallery/index.ts'
+
+/** every portfolio by its id, which is its folder’s name */
+export const portfolios = {
+  legacy,
+  slop_gallery: slopGallery,
+} as const satisfies Record<string, Portfolio>
+
+/** every portfolio, in the order of {@link portfolios}, which is the order a world that picks them all lists their works in */
+export const allPortfolios: ReadonlyArray<Portfolio> = Object.values(portfolios)
+
+/** every work of every portfolio, for whatever takes any of them, like scripts and checks */
+export const allArtworks = allPortfolios.flatMap(portfolio => portfolio.artworks)
+
+export type {ArtworkMeta, default as Portfolio} from './base/Portfolio.ts'

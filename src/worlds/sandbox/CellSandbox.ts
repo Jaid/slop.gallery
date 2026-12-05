@@ -1,5 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
-import type {PortraitSlot} from '#src/lib/gallery/types.ts'
+import type {Artwork, PortraitSlot} from '#src/lib/gallery/types.ts'
 import type {Orb} from '#src/orbs/index.ts'
 import type {SkyboxId} from '#src/rooms/index.ts'
 import type {TurntableRequest} from './turntable.ts'
@@ -11,7 +11,6 @@ import {defaultPortraitArea, portraitRatios} from '#src/lib/placement/portraitSl
 import {orbs} from '#src/orbs/index.ts'
 import Cell from '#src/rooms/cell/Cell.ts'
 import CellLayout from '#src/rooms/cell/CellLayout.ts'
-import artworks from '#src/worlds/gallery/artworks.ts'
 
 import Sandbox from './base/Sandbox.ts'
 import {readItems} from './items.ts'
@@ -57,8 +56,8 @@ function resolveItems(ids: ReadonlyArray<string>): ReadonlyArray<SandboxItem> {
     }
   })
 }
-/** The turntable’s work: the artwork of the catalog with the requested id, the catalog’s first for none, or the image at the requested URL, or an error for anything else. */
-function resolveTurntable({area = defaultPortraitArea, artwork, aspect}: TurntableRequest): SandboxTurntable {
+/** The turntable’s work: the one of the default works with the requested id, their first for none, or the image at the requested URL, or an error for anything else. */
+function resolveTurntable({area = defaultPortraitArea, artwork, aspect}: TurntableRequest, artworks: ReadonlyArray<Artwork>): SandboxTurntable {
   const work = artwork ? artworks.find(entry => entry.id === artwork) : artworks[0]
   const materials = readCanvasMaterialParameters()
   if (work) {
@@ -82,7 +81,7 @@ function resolveTurntable({area = defaultPortraitArea, artwork, aspect}: Turntab
   }
 }
 
-/** The Sandbox as it opens by default: the Cell, with a few of the gallery’s default works on its walls and nothing else but the items the URL puts on pedestals beyond its north wall and the work it may float and turn in front of the east wall. */
+/** The Sandbox as it opens by default: the Cell, with a few default works on its walls and nothing else but the items the URL puts on pedestals beyond its north wall and the work it may float and turn in front of the east wall. */
 export default class CellSandbox extends Sandbox<Cell> {
   override readonly defaultRoom = 'cell'
   /** what stands on the Cell’s pedestals, one each, in their order: the items `?item` names */
@@ -99,7 +98,7 @@ export default class CellSandbox extends Sandbox<Cell> {
     const items = resolveItems(itemIds)
     super(new Cell(new CellLayout(items.length)))
     this.items = items
-    this.turntable = turntable && resolveTurntable(turntable)
+    this.turntable = turntable && resolveTurntable(turntable, this.artworks)
   }
 
   /** Every portrait slot of the Cell but the one the turntable takes the place of, while it turns. */

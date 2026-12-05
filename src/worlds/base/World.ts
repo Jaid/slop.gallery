@@ -6,6 +6,7 @@ import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {WorldRoom} from '#src/lib/webmcp/analyzeWorld.ts'
 import type {GeofenceDump, KnotDump} from '#src/lib/webmcp/tools.ts'
 import type TuningModule from '#src/lib/worldTuning/base/TuningModule.ts'
+import type {Portfolio} from '#src/portfolios/index.ts'
 import type {GroundSurface, Room, SkyboxId} from '#src/rooms/index.ts'
 import type {WorldId, WorldInfo} from '../index.ts'
 import type {PlacedLamp} from './PlacedRoom.ts'
@@ -60,8 +61,6 @@ const round = (value: number) => Math.round(value * 1e4) / 1e4 + 0
 export default abstract class World<Kind extends Room = Room> {
   /** how far ambient occlusion reaches around contacts, relative to the default */
   readonly ambientOcclusionThickness: number = 1
-  /** the default works of the world before they hang in its portrait slots */
-  abstract readonly artworks: ReadonlyArray<Artwork>
   /** the id of the room visitors start in, at its default spawn */
   abstract readonly defaultRoom: Kind['id']
   readonly enterLabel: string
@@ -76,6 +75,8 @@ export default abstract class World<Kind extends Room = Room> {
   readonly narratesIntroduction: boolean = false
   /** where artworks hang and land */
   abstract readonly placement: PlacementSpace
+  /** the portfolios the world takes its default works from, see {@link artworks} */
+  abstract readonly portfolios: ReadonlyArray<Portfolio>
   /** every room of the world, placed, in the order their fences are checked */
   readonly rooms: ReadonlyArray<PlacedRoom<Kind>>
   /** everything the world renders: its rooms, its lighting and its props */
@@ -90,6 +91,7 @@ export default abstract class World<Kind extends Room = Room> {
   readonly walls: ReadonlyArray<Wall>
   private readonly byId: ReadonlyMap<Kind['id'], PlacedRoom<Kind>>
   private pageReach: WorldReach | undefined = undefined
+  private portfolioWorks: ReadonlyArray<Artwork> | undefined = undefined
   private roomFences: ReadonlyMap<string, ReadonlyArray<string>> | undefined = undefined
   private wallIndex: ReadonlyMap<string, Wall> | undefined = undefined
 
@@ -109,6 +111,12 @@ export default abstract class World<Kind extends Room = Room> {
       throw new Error('Every fence of a world needs an id of its own, which is no room’s.')
     }
     this.walls = miterCorners(this.rooms.flatMap(room => room.walls()))
+  }
+
+  /** The default works of the world before they hang in its portrait slots: those of its portfolios, in their order. Those without a slot of their ratio stay in the catalog. */
+  get artworks(): ReadonlyArray<Artwork> {
+    this.portfolioWorks ??= this.portfolios.flatMap(portfolio => portfolio.artworks)
+    return this.portfolioWorks
   }
 
   /**

@@ -111,11 +111,11 @@ class FencedCell extends Cell {
 }
 /** A world of a single Cell with other fences beside its own, placed at the origin. */
 class FencedWorld extends World<Cell> {
-  override readonly artworks = []
   override readonly defaultRoom = 'cell'
   override readonly id = 'sandbox'
   override readonly Minimap = sandbox.Minimap
   override readonly placement = sandbox.placement
+  override readonly portfolios = []
   override readonly Scene = sandbox.Scene
 
   constructor(fences: Record<string, Geofence>, origin: Vec3 = [0, 0, 0]) {

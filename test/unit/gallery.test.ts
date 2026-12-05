@@ -1,7 +1,6 @@
 import type {Portrait} from '../../src/lib/gallery/types.ts'
 
 import {beforeEach, describe, expect, test} from 'bun:test'
-import {sep} from 'node:path'
 
 import {dropPortrait} from '../../src/lib/gallery/actions.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
@@ -11,7 +10,6 @@ import {siennaVestibule} from '../../src/lib/gallery/sienna.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {defaultPortraitArea, slotAreas} from '../../src/lib/placement/portraitSlots.ts'
 import {placementIssue, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls, {galleryPlacement, insideGallery, roomAt, rooms} from './fixtures/gallery.ts'
 import samplePortraits from './fixtures/portraits.ts'
@@ -286,22 +284,5 @@ describe('collection changes', () => {
       ...p,
       id: 'overflow',
     })).toThrow()
-  })
-})
-describe('default artworks', () => {
-  test('every artwork imports an image and maybe a narration named after its unique ID', async () => {
-    const ids = new Set(artworks.map(artwork => artwork.id))
-    expect(ids.size).toBe(artworks.length)
-    for (const {id, source, narration} of artworks) {
-      expect(id).toMatch(/^[a-z]+(?:-[a-z]+)*$/)
-      // Bun imports them as their files, which the build names by their content.
-      expect(source).toEndWith(`${sep}${id}.jxl`)
-      expect(await Bun.file(source).exists()).toBe(true)
-      if (!narration) {
-        continue
-      }
-      expect(narration.audio).toEndWith(`${sep}${id}.opus`)
-      expect(await Bun.file(narration.audio).exists()).toBe(true)
-    }
   })
 })

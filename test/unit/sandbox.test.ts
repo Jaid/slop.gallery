@@ -25,7 +25,6 @@ import CellLayout from '../../src/rooms/cell/CellLayout.ts'
 import cellMap from '../../src/rooms/cell/map.ts'
 import RoomMap from '../../src/rooms/lib/RoomMap.ts'
 import {sandboxBaseboardHeight} from '../../src/rooms/lib/sandboxFinish.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
 import {readWorld} from '../../src/worlds/index.ts'
 import CellSandbox from '../../src/worlds/sandbox/CellSandbox.ts'
 import {readItems} from '../../src/worlds/sandbox/items.ts'
@@ -113,9 +112,9 @@ describe('?turntable', () => {
       area: undefined,
     })
     expect(sandbox.turntable).toEqual({
-      id: artworks[0].id,
-      source: artworks[0].source,
-      aspect: portraitRatios[artworks[0].ratio],
+      id: plain.artworks[0].id,
+      source: plain.artworks[0].source,
+      aspect: portraitRatios[plain.artworks[0].ratio],
       area: defaultPortraitArea,
     })
     expect(sandbox.portraitSlots().map(entry => entry.id)).not.toContain(slot.id)

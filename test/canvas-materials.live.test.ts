@@ -22,7 +22,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
     warmup_scale: 'false',
     frozen_time: '3',
   })
-  await using image = serveFile('assets/avatar.jxl')
+  await using image = serveFile('src/portfolios/slop_gallery/artworks/sloperator/image.jxl')
   await using gallery = await openHeadlessGallery(setup, {cacheDir: 'node_modules/.vite-canvas-materials'})
   const {page} = gallery
   const errors: Array<string> = []

@@ -6,7 +6,7 @@ import {knots} from 'knot-materials'
 
 import {cacheControl, edgeCacheControl, hashedFileName, immutableExtensions} from '../../src/lib/vite/immutableHeadersPlugin.ts'
 import {outputListFile} from '../../src/lib/vite/outputListPlugin.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
+import {allArtworks} from '../../src/portfolios/index.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {defaultWorld, worldIds, worlds} from '../../src/worlds/index.ts'
 import worldModules from '../../src/worlds/modules.ts'
@@ -57,7 +57,7 @@ for (const name of ['main', 'sub', 'react', 'three', 'rapier', 'vendor', 'world-
 }
 /** the chunks of the modules the page waits for, by world */
 const worldChunks = new Map(worldIds.map(id => [id, worldModules[id].map(module => chunkOf(module).fileName)]))
-for (const {id, source, narration} of artworks) {
+for (const {id, source, narration} of allArtworks) {
   for (const file of [source, narration]) {
     if (typeof file === 'string' && !assetOf(file)) {
       fail(`The build is missing the ${id} artwork’s ${fromRoot(file)}.`)

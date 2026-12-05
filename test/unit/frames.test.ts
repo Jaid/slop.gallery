@@ -15,7 +15,6 @@ import {portraitRatioIds, slotAreas, slotFrame} from '../../src/lib/placement/po
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import MaterialOutputsNode from '../../src/lib/rendering/MaterialOutputsNode.ts'
 import {orbs} from '../../src/orbs/index.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
@@ -169,7 +168,7 @@ describe('room frames', () => {
     }
     const slots = slopGallery.portraitSlots()
     for (const seed of seeds.slice(0, 4)) {
-      for (const portrait of hangDefaultWorks(slots, artworks, seed)) {
+      for (const portrait of hangDefaultWorks(slots, slopGallery.artworks, seed)) {
         const room = slopGallery.roomById(slopGallery.walls.find(wall => wall.id === portrait.wallId)!.room)!
         expect(portrait.frame).toBe(room.frame(seed, portrait.id))
         expect(portrait.frame).toBe(room.room.frame && pickFrame(seed, room.room.frame, portrait.id))
@@ -184,7 +183,7 @@ describe('room frames', () => {
         expect(room.frame(0, `work-${index}`)).toBe(choiceFrames(room.room.frame!)[0])
       }
     }
-    for (const portrait of hangDefaultWorks(slopGallery.portraitSlots(), artworks, 0)) {
+    for (const portrait of hangDefaultWorks(slopGallery.portraitSlots(), slopGallery.artworks, 0)) {
       const room = slopGallery.roomById(slopGallery.walls.find(wall => wall.id === portrait.wallId)!.room)!
       expect(portrait.frame).toBe(room.room.frame && choiceFrames(room.room.frame)[0])
     }

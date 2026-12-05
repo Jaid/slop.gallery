@@ -11,7 +11,6 @@ import {callWebmcpTool} from 'capture-session/script'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import {outputListFile} from '../src/lib/vite/outputListPlugin.ts'
-import artworks from '../src/worlds/gallery/artworks.ts'
 import slopGallery from '../src/worlds/gallery/index.ts'
 
 type Visit = {
@@ -58,7 +57,7 @@ const requestedFiles = (page: Page) => page.evaluate(() => performance.getEntrie
 test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach mounts the start room, its neighbors or every room, and nothing else', async () => {
   const {assets, chunks} = await Bun.file(outputListFile).json() as OutputList
   /** the file of each default work’s image, by the work’s id */
-  const images = new Map(artworks.map(({id, source}) => [id, assets.find(asset => typeof source === 'string' && asset.originalFileNames.includes(relative(process.cwd(), source).replaceAll('\\', '/')))!.fileName]))
+  const images = new Map(slopGallery.artworks.map(({id, source}) => [id, assets.find(asset => typeof source === 'string' && asset.originalFileNames.includes(relative(process.cwd(), source).replaceAll('\\', '/')))!.fileName]))
   const roomChunks = slopGallery.rooms.map(({id}) => [id, chunks.find(chunk => chunk.facadeModule === `src/rooms/${id}/components/${id[0].toUpperCase()}${id.slice(1)}Room/index.tsx`)!.fileName] as const)
   const visits: ReadonlyArray<Visit> = [
     {mode: 'all'},

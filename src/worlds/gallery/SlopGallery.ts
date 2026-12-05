@@ -11,6 +11,7 @@ import {lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
+import {allPortfolios} from '#src/portfolios/index.ts'
 import Antechamber from '#src/rooms/antechamber/Antechamber.ts'
 import Banquet from '#src/rooms/banquet/Banquet.ts'
 import Bastion from '#src/rooms/bastion/Bastion.ts'
@@ -29,7 +30,6 @@ import Vesper from '#src/rooms/vesper/Vesper.ts'
 import World from '../base/World.ts'
 import {worlds} from '../index.ts'
 import {audibleFences, enabledRooms, litFences} from './activations.ts'
-import artworks from './artworks.ts'
 import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
@@ -64,7 +64,6 @@ const scene = lazy(() => import('#component/GalleryScene'))
 
 /** The museum: its upper floor of galleries around the Lobby, and the lower floor around Moonfall and the Oculus below. */
 export default class SlopGallery extends World<GalleryRoom> {
-  override readonly artworks = artworks
   override readonly defaultRoom = 'lobby'
   override readonly id = 'gallery'
   /** Round the Lobby’s fountain, past its benches and looking down on its basin, starting from the south-east between two benches, the fountain in focus. Eyes 4 m up drop the entering player 2.4 m onto the floor. */
@@ -79,6 +78,7 @@ export default class SlopGallery extends World<GalleryRoom> {
   override readonly Minimap = minimap
   override readonly narratesIntroduction = true
   override readonly placement: GalleryPlacementSpace
+  override readonly portfolios = allPortfolios
   override readonly Scene = scene
   /** the sun, the lamps and the fill on top of the lighting preset */
   override readonly tuning = [lightingTuning]
