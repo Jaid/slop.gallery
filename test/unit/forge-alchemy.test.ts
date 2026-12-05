@@ -47,8 +47,16 @@ import walls, {floorHeight, insideGallery} from './fixtures/gallery.ts'
 import {addOrb, forgeAndBastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 
 await RAPIER.init()
-const service = await banquetSettings(0)
-const {dish: pumpkin, dishPosition: pumpkinPosition} = service.settings.find(({dish}) => dish.id === 'pumpkin')!
+// The Banquet leaves the pumpkin out of some deals, so take it from the first that serves it.
+const {dish: pumpkin, dishPosition: pumpkinPosition} = await (async () => {
+  for (let seed = 0; ; seed++) {
+    const {settings} = await banquetSettings(seed)
+    const setting = settings.find(({dish}) => dish.id === 'pumpkin')
+    if (setting) {
+      return setting
+    }
+  }
+})()
 const bench = new WorkbenchGeometry
 const sink = new SinkGeometry
 afterAll(() => {

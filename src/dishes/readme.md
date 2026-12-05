@@ -4,7 +4,7 @@ A dish is one pickup, not a plate setting. Its folder and registry key are its I
 
 Parts that belong together travel together: the grapes are one bunch, the pancakes one stack. If liquid should stay behind, give the model an `onPlate` model in the same frame. It counts against the food budget, but draws with the china and has no separate collider. The dish and the plate own independent Rapier bodies.
 
-The [Banquet deal](../rooms/banquet/settings.ts) reserves one random setting for `prop-pumpkin`, the existing pickup that steers the Forge to the Halloween Orb. All other food is ordinary; no dish or plate needs to know about the Forge.
+The [Banquet deal](../rooms/banquet/settings.ts) serves 5–10 different dishes in random order, so any dish may be missing from a game. That includes `prop-pumpkin`, which steers the Forge to the Halloween Orb, but the deal treats it like all other food; no dish or plate needs to know about the Forge.
 
 ## Menu
 

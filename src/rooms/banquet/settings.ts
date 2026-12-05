@@ -9,13 +9,12 @@ const edgePadding = 0.045
 
 export type BanquetService = Awaited<ReturnType<typeof banquetSettings>>
 
-/** Deal a service without replacement, reserving one random setting for the pumpkin so the Halloween Orb is attainable in every game. No mesh or physics world is needed to place it. */
+/** Deal a service of 5–10 dishes without replacement, in random order along the table. No mesh or physics world is needed to place it. */
 export async function banquetSettings(seed: number) {
   const random = environmentRandom(seed).makeChild(['banquet', 'table'])
-  const count = random.makeChild('count').rollInteger(5, 8)
+  const count = random.makeChild('count').rollInteger(5, 10)
   const china = isDefaultSeed(seed) ? plateIds[0] : random.makeChild('china').rollItem(plateIds)
-  const courses = random.makeChild('dishes').pick(dishIds.filter(id => id !== 'pumpkin'), count - 1)
-  const menu = random.makeChild('order').shuffle([...courses, 'pumpkin'] as const)
+  const menu = random.makeChild('menu').shuffle(dishIds, count)
   const [plate, dishes] = await Promise.all([loadPlate(china), Promise.all(menu.map(loadDish))])
   // Slide a stretch of half to all of the tabletop along its length, then divide it into equal, full-width place settings.
   const halfLength = banquetTable.length / 2

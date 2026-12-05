@@ -17,11 +17,13 @@ import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const rimPadding = 0.045
 describe('the Banquet table', () => {
-  test('the seed deals one matching service, with a pumpkin and a plate inside each equal rectangle of a shared stretch', async () => {
+  test('the seed deals one matching service, with a dish and a plate inside each equal rectangle of a shared stretch', async () => {
     const counts = new Set<number>
     const menus = new Set<string>
     const china = new Set<string>
     const served = new Set<string>
+    const pumpkinSeats = new Set<number>
+    let pumpkinlessDeals = 0
     const xSpots = new Set<number>
     const spotsAlongCell = new Set<number>
     const spanShares: Array<number> = []
@@ -45,7 +47,12 @@ describe('the Banquet table', () => {
       china.add(plate.id)
       const uniqueDishes = new Set(ids)
       expect(uniqueDishes.size).toBe(settings.length)
-      expect(ids).toContain('pumpkin')
+      const pumpkinSeat = ids.indexOf('pumpkin')
+      if (pumpkinSeat === -1) {
+        pumpkinlessDeals++
+      } else {
+        pumpkinSeats.add(pumpkinSeat)
+      }
       const propIds = new Set(settings.flatMap(({dish, plateId}) => [dish.propId, plateId]))
       expect(propIds.size).toBe(2 * settings.length)
       for (const [i, {dish, dishPosition, plateId, position: [x, y, z], rotation}] of settings.entries()) {
@@ -62,7 +69,10 @@ describe('the Banquet table', () => {
         expect(Math.min(across, along, cellLength - along) - plate.radius).toBeGreaterThanOrEqual(rimPadding - 1e-9)
       }
     }
-    expect(counts).toEqual(new Set([5, 6, 7, 8]))
+    expect(counts).toEqual(new Set([5, 6, 7, 8, 9, 10]))
+    // The pumpkin is ordinary food: missing from some deals and served at any place in the others.
+    expect(pumpkinlessDeals).toBeWithin(16, 112)
+    expect(pumpkinSeats).toEqual(new Set(Array.from({length: 10}, (_, seat) => seat)))
     expect(Math.min(...spanShares)).toBeWithin(0.5 - 1e-9, 0.55)
     expect(Math.max(...spanShares)).toBeWithin(0.95, 1 + 1e-9)
     expect(Math.min(...spanCenters)).toBeLessThan(-0.1)
@@ -79,8 +89,8 @@ describe('the Banquet table', () => {
       const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
       const plates = await Promise.all(plateIds.map(async id => {
         const plate = await loadPlate(id)
-        // Even eight settings on half the tabletop must leave room to roll a position in both directions.
-        expect(2 * (plate.radius + rimPadding)).toBeLessThan(Math.min(banquetTable.width, banquetTable.length / 2 / 8))
+        // Even ten settings on half the tabletop must leave room to roll a position in both directions.
+        expect(2 * (plate.radius + rimPadding)).toBeLessThan(Math.min(banquetTable.width, banquetTable.length / 2 / 10))
         const model = plate.createModel(curveDetail)
         const meshes = model.parts.map(({geometry, material}) => new Mesh(geometry, material))
         const surface = (x: number, z: number) => {
@@ -142,7 +152,7 @@ describe('the Banquet table', () => {
   }
   test('food and china register separately, settle on one another and leave no invisible support after a pickup', async () => {
     // These two deals cover both services and all the dishes in the real Fiber/Rapier mount.
-    for (const seed of [2, 104]) {
+    for (const seed of [13, 100]) {
       const service = await banquetSettings(seed)
       await using mounted = await mountPhysics(<>
         <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable
