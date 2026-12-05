@@ -10,9 +10,11 @@ import LimestoneMaterial from '#src/lib/materials/LimestoneMaterial.ts'
 import LobbyFountain from '#src/rooms/lobby/components/LobbyFountain/index.tsx'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import {chandelierLamps} from '../../lamps.ts'
 import LobbyBalcony from '../LobbyBalcony/index.tsx'
 
 const room = slopGallery.room('lobby')
+const lamps = chandelierLamps.map(id => room.room.globalId(id))
 
 /** The Lobby has no flat ceiling: its glazed vault rises above two stories, lit by its chandeliers and the sun. */
 export default function LobbyRoom({cladding, glass, plaster, stone, wood}: Omit<Parameters<typeof LobbyFloor>[0], 'room'> & {
@@ -25,7 +27,7 @@ export default function LobbyRoom({cladding, glass, plaster, stone, wood}: Omit<
   return <>
     <group name='lobby-room' position={[room.center[0], 0, room.center[1]]}>
       <LobbyFloor glass={glass} room={room} stone={stone} wood={wood} />
-      <LobbyVault cladding={cladding} plaster={plaster} stone={limestone} />
+      <LobbyVault cladding={cladding} lamps={lamps} plaster={plaster} stone={limestone} />
     </group>
     <LobbyBalcony stone={limestone} />
     <LobbyFountain />

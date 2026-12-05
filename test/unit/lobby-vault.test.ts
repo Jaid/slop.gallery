@@ -173,8 +173,10 @@ describe('the Lobby’s chandeliers', () => {
     for (let i = 1; i < offsets.length; i++) {
       expect(offsets[i] - offsets[i - 1]).toBeGreaterThan(reach * 2 + 2)
     }
-    // The boss meets the spine’s soffit.
-    expect(chandelier.gilt.boundingBox!.max.y).toBeCloseTo(lobbyChandeliers.anchorY - lobbyChandeliers.y, 6)
+    // The boss meets the spine’s soffit, and the rod swings about the middle of it.
+    expect(chandelier.mount.boundingBox!.max.y).toBeCloseTo(lobbyChandeliers.anchorY - lobbyChandeliers.y, 6)
+    expect(chandelier.gilt.boundingBox!.max.y).toBeCloseTo(chandelier.pivot, 6)
+    expect(chandelier.mount.boundingBox!.min.y).toBeLessThan(chandelier.pivot)
     expect(chandelier.gilt.boundingBox!.min.y).toBeCloseTo(lobbyChandelierBottom, 6)
   })
 })
