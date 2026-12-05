@@ -8,15 +8,17 @@ import moonfallWallLeds, {wallLedHousing} from '#src/lib/gallery/moonfall/fixtur
 import {moonfallTheme} from '#src/lib/gallery/moonfall/palette.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import MoonRocks from '../MoonRocks/index.tsx'
 import CeilingMirror from './CeilingMirror.tsx'
 
 const room = slopGallery.room('moonfall')
 
-/** Moonfall’s crater, ceiling, wall lights and orbit. */
+/** Moonfall’s crater with the moon rocks lying in it, ceiling, wall lights and orbit. */
 export default function MoonfallRoom() {
   const [width, depth] = room.size
   return <group name='moonfall-room' position={[room.center[0], room.floorY, room.center[1]]}>
     <MoonfallCrater />
+    <MoonRocks />
     <RigidBody colliders={false} type='fixed'>
       <CuboidCollider args={[width / 2, ceilingSlab.thickness / 2, depth / 2]} position={[0, ceilingSlab.center, 0]} />
       <Box color={moonfallTheme.ceiling} envMapIntensity={0} name='moonfall-ceiling' position={[0, ceilingSlab.center, 0]} size={[width, ceilingSlab.thickness, depth]} />
