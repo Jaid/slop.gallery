@@ -11,6 +11,7 @@ import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {floorThickness, onFloorRectangle} from '../../src/lib/gallery/floors.ts'
 import {hallwayFloors, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
 import {ceilingMirrorY, ceilingSlab, moonfallHeight} from '../../src/lib/gallery/moonfall/config.ts'
@@ -111,9 +112,11 @@ describe('the Antechamber’s halls', () => {
         expect(wall.center[0] + Math.cos(wall.rotation) * end * wall.width / 2).toBeGreaterThanOrEqual(moonfallEastX - 1e-9)
       }
     }
-    // Every tread down is as deep as every other, and the turn lies between both flights without another riser.
+    // Every tread down is as deep as every other, as are the landings behind the hall’s doorway and before Moonfall’s, and the turn lies between both flights without another riser.
     expect(lower.run).toBeCloseTo(upper.run, 9)
     expect(lower.rise).toBeCloseTo(upper.rise, 9)
+    expect(upper.entryLanding).toBeCloseTo(upper.run, 9)
+    expect(lower.exitLanding).toBeCloseTo(upper.run, 9)
     expect(stairTurn.top).toBe(upper.end[1])
     expect(lower.start[1]).toBe(upper.end[1])
   })
@@ -213,16 +216,22 @@ describe('the Antechamber’s halls', () => {
   })
 })
 describe('the flight up out of the solar hall', () => {
-  test('climbs as steep as the stairs down to Moonfall, its roof as high over it as theirs, to a landing halfway up to a floor clear of the ground floor’s ceilings', () => {
+  test('climbs as steep as the stairs down to Moonfall, 20 cm risers on 40 cm treads, its roof as high over it as theirs, to a landing a riser past halfway up to the lowest floor clear of the ground floor’s ceilings', () => {
     const [upper] = stairFlights
+    expect(antechamberStairs.rise).toBeCloseTo(0.2, 9)
+    expect(antechamberStairs.run).toBeCloseTo(0.4, 9)
     expect(antechamberStairs.rise).toBeCloseTo(upper.rise, 9)
     expect(antechamberStairs.run).toBeCloseTo(upper.run, 9)
     expect(antechamberStairs.end).toEqual([solarHall.center[0], 0, solarHall.center[1] + solarHall.size[1] / 2])
     expect(antechamberStairs.headroom).toBe(stairHeadroom)
     expect(landing.floorY).toBe(antechamberStairs.start[1])
     expect(landing.center[1] - landing.size[1] / 2).toBeCloseTo(antechamberStairs.start[2], 9)
-    // Twice as high, a floor’s slab would clear the ground floor’s ceilings, whose slabs reach 5.87 m.
-    expect(2 * landing.floorY - floorThickness).toBeGreaterThan(5.87)
+    // The floor above lies a whole number of risers up, the fewest whose slab clears the ground floor’s ceilings, which reach 5.87 m, and the landing a riser past halfway.
+    const risers = Math.round(lobbyBalcony.floorY / antechamberStairs.rise)
+    expect(risers * antechamberStairs.rise).toBeCloseTo(lobbyBalcony.floorY, 9)
+    expect(lobbyBalcony.floorY - floorThickness).toBeGreaterThan(5.87)
+    expect(lobbyBalcony.floorY - antechamberStairs.rise - floorThickness).toBeLessThan(5.87)
+    expect(antechamberStairs.count).toBe((risers + 1) / 2)
   })
   test('its blocks and its walls stand on Moonfall’s ceiling without reaching under the ground floor’s slab, the walls closing every tread’s edge', () => {
     for (const block of antechamberStairBlocks) {

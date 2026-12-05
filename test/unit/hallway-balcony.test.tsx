@@ -6,7 +6,7 @@ import {Ray} from '@dimforge/rapier3d-compat'
 import {Box3, MeshBasicMaterial, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
 
 import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.tsx'
-import {antechamberStairs, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberStairs, antechamberZ, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
 import {antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
 import antechamberDome from '../../src/lib/gallery/antechamberDomeShape.ts'
 import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayOrigin, hallwayStairs, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
@@ -34,9 +34,14 @@ test('both upper flights climb on from the lower passage at the solar flight’s
     expect(flight.end[1]).toBe(landing.floorY)
     expect(flight.end[2]).toBe(landing.center[1] - landing.size[1] / 2)
     expect(flight.start[1]).toBe(deckY)
-    expect(flight.count).toBe(antechamberStairs.count)
+    // A riser short of the solar flight, it is as long, with a landing a tread deep at its foot.
+    expect(flight.count).toBe(upperStoryRiserCount - antechamberStairs.count)
+    expect(flight.count).toBe(antechamberStairs.count - 1)
     expect(flight.rise).toBeCloseTo(antechamberStairs.rise, 9)
     expect(flight.run).toBeCloseTo(antechamberStairs.run, 9)
+    expect(flight.length).toBeCloseTo(antechamberStairs.length, 9)
+    expect(flight.entryLanding).toBe(0)
+    expect(flight.exitLanding).toBeCloseTo(antechamberStairs.run, 9)
     // Its head lies south of both halls, whose ceilings would cut into any flight climbing over them.
     for (const hall of [stairHalls.east, stairHalls.west]) {
       expect(flight.start[2]).toBeGreaterThanOrEqual(hall.center[1] + hall.size[1] / 2)

@@ -33,12 +33,16 @@ export const antechamberArch = {
   height: 3.5,
 } as const
 
-/** how high each riser of the Antechamber’s stairs is, down to Moonfall as well as up: 44 of them span the 8 m down */
-export const antechamberRiser = -lowerGallery.floorY / 44
+/** how many risers of the Antechamber’s stairs span the 8 m down to Moonfall */
+export const antechamberRiserCount = 40
+/** how high each riser of the Antechamber’s stairs is, down to Moonfall as well as up: 20 cm */
+export const antechamberRiser = -lowerGallery.floorY / antechamberRiserCount
 /** how deep each tread of the Antechamber’s stairs is, down to Moonfall as well as up */
-export const antechamberTread = 9.2 / 22
-/** how many risers the flight out of the solar hall climbs: half of the 34 up to a floor clear of the ground floor’s ceilings, whose slabs reach 5.87 m */
-const riseCount = 17
+export const antechamberTread = 0.4
+/** how many risers climb to the floor above, the Lobby balcony’s and the Hallway’s upper story: 31, the fewest that raise its slab clear of the ground floor’s ceilings, whose slabs reach 5.87 m */
+export const upperStoryRiserCount = 31
+/** how many of them the flight out of the solar hall climbs, to a landing a riser past halfway up */
+const riseCount = 16
 const [riseX, hallZ] = stairHalls.west.center
 const riseFootZ = hallZ + hallSide / 2
 const riseHeadZ = riseFootZ + riseCount * antechamberTread

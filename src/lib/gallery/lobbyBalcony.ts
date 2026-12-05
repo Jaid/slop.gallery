@@ -1,7 +1,7 @@
 import type {FloorPolygon} from './floorPolygons.ts'
 import type {Vec3} from './types.ts'
 
-import {antechamberStairs} from './antechamber.ts'
+import {antechamberRiser, upperStoryRiserCount} from './antechamber.ts'
 import {wallFace, wallTop} from './architectureDimensions.ts'
 import {insidePolygon} from './floorPolygons.ts'
 import lobby from './lobby.ts'
@@ -27,7 +27,7 @@ const edge = [[innerX, northZ], [innerX, innerZ - chamfer], [innerX - chamfer, i
  * The picture gallery round three sides of the Lobby, in museum meters: a walk 3 m wide down either long side, joined along the south wall over the Antechamber doorway with clipped corners, and open to the north wall, where both walks end under the rose. Two meters of it overhang the ground floor; the third pushes its picture walls out over the rooms beside the Lobby.
  */
 export const lobbyBalcony = {
-  floorY: 2 * antechamberStairs.start[1],
+  floorY: upperStoryRiserCount * antechamberRiser,
   soffitY: wallTop,
   skirting: 0.18,
   /** the guard along the inner edge: how far in from it its rails run and how high its handrail stands */

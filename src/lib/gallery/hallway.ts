@@ -1,7 +1,7 @@
 import type {FloorRectangle} from './floors.ts'
 import type {Vec3} from './types.ts'
 
-import {antechamberStairs as lower} from './antechamber.ts'
+import {antechamberTread, antechamberStairs as lower, upperStoryRiserCount} from './antechamber.ts'
 import {floorRectangle, floorThickness, onFloorRectangle} from './floors.ts'
 import lobby from './lobby.ts'
 import {lobbyBalcony} from './lobbyBalcony.ts'
@@ -32,13 +32,17 @@ const westFlightX = west + width / 2
 const southZ = turnZ + width
 /** Where both upper flights come up level with the balcony, in line with the south walls of the halls, which the upper story crosses on to the arches. */
 const headZ = lower.end[2]
+/** how many risers the upper flights climb from the landing to the balcony: the rest of the way up, a riser fewer than the solar flight’s */
+const upperCount = upperStoryRiserCount - lower.count
+/** how deep the landing at the foot of either upper flight is, which takes up the tread it climbs fewer than the solar flight, as long as it */
+const footLanding = lower.length - upperCount * antechamberTread
 /**
- * The upper flights, each the same as the solar flight: one climbs north from the end of the lower passage straight to the east leg; the other climbs north from the west end of the landing, back past the solar flight, into the room over the solar hall.
+ * The upper flights, each as steep and as long as the solar flight, starting a landing in from its foot: one climbs north from the end of the lower passage straight to the east leg; the other climbs north from the west end of the landing, back past the solar flight, into the room over the solar hall.
  * The halls fill the ground story right behind the Lobby’s south wall, too high for a flight to pass over, so the upper story crosses them level and the flights climb behind them.
  */
 export const hallwayStairs = {
-  east: new StairFlight('east', [doorX, floorY, headZ], [doorX, landingY, turnZ], width, lower.count, 0, 0, 'hallway'),
-  west: new StairFlight('west', [westFlightX, floorY, headZ], [westFlightX, landingY, turnZ], width, lower.count, 0, 0, 'hallway'),
+  east: new StairFlight('east', [doorX, floorY, headZ], [doorX, landingY, turnZ], width, upperCount, 0, footLanding, 'hallway'),
+  west: new StairFlight('west', [westFlightX, floorY, headZ], [westFlightX, landingY, turnZ], width, upperCount, 0, footLanding, 'hallway'),
 }
 export const hallwayFlights = Object.values(hallwayStairs)
 /** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, and on the balcony’s the east leg over the lunar hall and the room over the solar hall, which the west flight comes up into and the west arch opens out of. */
