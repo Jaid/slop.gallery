@@ -31,12 +31,6 @@ export default function LobbyVault({cladding, lamps, plaster, stone}: {
   stone: Material
 }) {
   const geometry = useDisposable(useMemo(() => new LobbyVaultGeometry(curveDetail), []))
-  // Painted bronze glazing bars, as on the Vesper’s and the Salon’s lanterns.
-  const bars = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(72, 31, 33),
-    metalness: 0.5,
-    roughness: 0.5,
-  }), []))
   // Cast conservatory glass like the floor’s, divided into the same panes as the bars in front of it.
   const glass = useDisposable(useMemo(() => new VaultGlassMaterial({
     heavy: isHeavy,
@@ -52,7 +46,7 @@ export default function LobbyVault({cladding, lamps, plaster, stone}: {
     <mesh castShadow geometry={geometry.southLunette} material={plaster} name='lobby-vault-south-lunette' receiveShadow />
     <mesh castShadow geometry={geometry.stone} material={stone} name='lobby-vault-stone' receiveShadow />
     <mesh castShadow geometry={geometry.gold} material={metal(metalFinishes.gold)} name='lobby-vault-gilding' receiveShadow />
-    <mesh castShadow geometry={geometry.bars} material={bars} name='lobby-vault-glazing-bars' />
+    <mesh castShadow geometry={geometry.bars} material={metal(metalFinishes.glazingBronze)} name='lobby-vault-glazing-bars' />
     {/* The glass lets the sun through: it casts no shadow, only its bars and tracery do. */}
     <mesh castShadow={false} geometry={geometry.glass} material={glass} name='lobby-vault-glass' />
     <mesh castShadow={false} geometry={geometry.roseGlass} material={glass} name='lobby-vault-rose-window' />

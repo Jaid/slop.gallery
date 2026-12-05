@@ -39,6 +39,37 @@ export const metalFinishes = {
       freckles: 0.15,
     },
   },
+  /** bronze glazing bars darkened by a century of weather to a brown patina, rubbed back to the metal in places: the Lobby vault’s, the Salon lantern’s and the Vesper’s */
+  glazingBronze: {
+    ...bronze,
+    title: 'Patinated bronze',
+    roughness: 0.32,
+    patina: {
+      color: 0x5B_4A_35,
+      coverage: 0.8,
+      freckles: 0.1,
+      metalness: 0.55,
+      opacity: 0.9,
+      roughness: 0.55,
+      scale: 2.5,
+      softness: 0.15,
+    },
+  },
+  /** bronze gone over to green verdigris almost everywhere, like the Vesper’s bridge between its lanterns */
+  verdigrisBronze: {
+    ...bronze,
+    title: 'Verdigris bronze',
+    roughness: 0.3,
+    patina: {
+      color: 0x40_5B_51,
+      coverage: 0.95,
+      freckles: 0.05,
+      metalness: 0.15,
+      roughness: 0.6,
+      scale: 2.5,
+      softness: 0.12,
+    },
+  },
   /** brass brushed to a satin along x, for engraved plates: the floor they face mirrors in it only as a soft glow behind the lettering */
   engravedBrass: {
     ...brass,

@@ -6,13 +6,12 @@ import {useMemo} from 'react'
 
 import RoomFloor from '#component/RoomFloor'
 import {floorTile} from '#src/lib/gallery/floors.ts'
-import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {TravertineFloorMaterial} from '#src/lib/materials/travertine/index.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 const {mirrorReflections} = graphicsProfile
 
-/** The Lobby’s floor: polished travertine tiles between the seams, framed by bright brass inlays; reflective in heavy mode. */
+/** The Lobby’s floor: polished travertine tiles between the seams, framed by the gallery’s inlaid brass like every stone floor; reflective in heavy mode. */
 export default function LobbyFloor({room, ...props}: {
   glass: Material
   room: FloorRoom
@@ -27,7 +26,6 @@ export default function LobbyFloor({room, ...props}: {
   }), [room]))
   const materials = useMemo(() => ({
     slab,
-    inlay: metal(metalFinishes.inlayBrass),
     reflection: slab.reflectionTarget ?? undefined,
   }), [slab])
   return <RoomFloor {...props} materials={materials} room={room} />

@@ -2,7 +2,6 @@ import {RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import vesperCeiling from '#src/lib/gallery/vesperCeiling.ts'
@@ -28,12 +27,6 @@ export default function VesperCeiling({size}: {
     heavy: isHeavy,
     roughness: 0.86,
   }), []))
-  // Painted bronze glazing bars, as on the Lobby vault and the Salon’s lantern.
-  const bronze = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(72, 31, 33),
-    metalness: 0.5,
-    roughness: 0.5,
-  }), []))
   // The Lobby vault’s cast glass, divided into the same panes as the bars in front of it.
   const glass = useDisposable(useMemo(() => new VaultGlassMaterial({
     heavy: isHeavy,
@@ -46,8 +39,8 @@ export default function VesperCeiling({size}: {
     </RigidBody>
     <mesh castShadow geometry={geometry.plaster} material={plaster} name='vesper-ceiling-plaster' receiveShadow />
     <mesh castShadow geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='vesper-ceiling-gilding' receiveShadow />
-    <mesh castShadow geometry={geometry.bars} material={bronze} name='vesper-lantern-bars' />
-    <mesh castShadow geometry={geometry.bridge} name='vesper-lantern-bridge' receiveShadow><meshStandardNodeMaterial color={hsl.integer(170, 28, 36)} metalness={0.58} roughness={0.4} /></mesh>
+    <mesh castShadow geometry={geometry.bars} material={metal(metalFinishes.glazingBronze)} name='vesper-lantern-bars' />
+    <mesh castShadow geometry={geometry.bridge} material={metal(metalFinishes.verdigrisBronze)} name='vesper-lantern-bridge' receiveShadow />
     {/* The glass lets the sun through: only the framing and the bridge cast shadows. */}
     <mesh castShadow={false} geometry={geometry.glass} material={glass} name='vesper-lantern-glass' />
   </group>

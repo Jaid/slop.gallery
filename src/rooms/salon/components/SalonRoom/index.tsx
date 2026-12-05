@@ -6,7 +6,7 @@ import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {positionWorld, vec3} from 'three/tsl'
-import {Color, MeshStandardNodeMaterial} from 'three/webgpu'
+import {Color} from 'three/webgpu'
 
 import EngravedPlate from '#component/EngravedPlate'
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
@@ -95,12 +95,6 @@ function Lantern() {
     heavy: isHeavy,
     lines: shellFilletLines(),
   }), []))
-  // Patinated bronze glazing bars, as on the Vesper’s lantern.
-  const bronze = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(72, 31, 33),
-    metalness: 0.5,
-    roughness: 0.5,
-  }), []))
   // Old drawn glass in the windows, faintly rippled and a little dusty along the sills; the fast one is the lantern’s.
   const windowGlass = useDisposable(useMemo(() => (isHeavy ? new CrownGlassMaterial({
     name: 'salon-window-glass-heavy',
@@ -128,7 +122,7 @@ function Lantern() {
     <mesh castShadow geometry={geometry.stucco} material={stucco} name='salon-ceiling' receiveShadow />
     <mesh castShadow geometry={geometry.sails} material={shells} name='salon-dome' receiveShadow />
     <mesh castShadow geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='salon-lantern-gilding' receiveShadow />
-    <mesh castShadow geometry={geometry.bronze} material={bronze} name='salon-lantern-bronze' receiveShadow />
+    <mesh castShadow geometry={geometry.bronze} material={metal(metalFinishes.glazingBronze)} name='salon-lantern-bronze' receiveShadow />
     {/* The glass lets the sun through: it casts no shadow, only its bars do. */}
     <mesh castShadow={false} geometry={geometry.windowGlass} material={windowGlass} name='salon-lantern-windows' />
     <mesh castShadow={false} geometry={geometry.lanternGlass} material={lanternGlass} name='salon-lantern-glass' />
