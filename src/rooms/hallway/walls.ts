@@ -8,7 +8,7 @@ import {stairThickness} from '#src/lib/gallery/stairs/StairFlight.ts'
 import {localWalls} from '../lib/walls.ts'
 
 const [ox, floorY, oz] = hallwayOrigin
-const {east, eastInner, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
+const {east, eastFlightWest, eastInner, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
 const landingY = hallwayFloors.landing.floorY
 /** A wall along its local x from one corner to the next; the inside is on the right when walking it on the map. */
 const wall = (x: number, z: number, x2: number, z2: number, y = floorY, options?: Partial<RoomWall>): RoomWall => ({
@@ -29,15 +29,16 @@ export default {
   // The lower passage behind the dome, open where both upper flights leave it and arched where the solar flight comes up.
   landing_north: wall(westFlightEast, turn, landingEast, turn, landingY, {holes: {antechamber: door(antechamberStairs.start[0], westFlightEast, landingEast)}}),
   landing_west: wall(west, south, west, turn, landingY),
-  back_north: wall(landingEast, turn, eastInner, turn, landingY),
+  back_north: wall(landingEast, turn, eastFlightWest, turn, landingY),
   back_east: wall(east, turn, east, south, landingY),
   south: wall(east, south, west, south, landingY),
   ...localWalls('hallway', hallwayOrigin, Object.values(hallwayStairs).flatMap(flight => solarFlightWalls(flight, stairThickness + flight.rise))),
-  // The east leg straight on from the head of its flight to the Lobby.
+  // The room over the lunar hall, which the east flight comes up into at its south-east corner, with the east arch in the middle of its north wall.
   east: wall(east, north, east, head),
+  east_south: wall(eastFlightWest, head, eastInner, head),
   east_inner: wall(eastInner, head, eastInner, north),
   north_east: wall(eastInner, north, east, north, floorY, {holes: {lobby: door(ox, eastInner, east)}}),
-  // The room over the solar hall, which the west flight comes up into at its south-west corner, with the west arch at the east end of its north wall.
+  // The room over the solar hall, which the west flight comes up into at its south-west corner, with the west arch as far in from its inner wall as the east arch from the other room’s.
   west: wall(west, head, west, north),
   north_west: wall(west, north, westInner, north, floorY, {holes: {lobby: door(-ox, west, westInner)}}),
   west_inner: wall(westInner, north, westInner, head),

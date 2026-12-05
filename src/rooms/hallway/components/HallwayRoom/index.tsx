@@ -18,14 +18,14 @@ const {back, east, west} = hallwayFloors
 const [backLampX] = hallwayLights.back
 /** where the ribs cross the runs, in museum meters along them, each run’s lamp in the middle of a bay */
 const ribs = [
-  // three bays down the east leg and across the room over the solar hall, which are just as long
+  // three bays across both rooms over the halls, which are just as long
   ...[east, west].flatMap(floor => [1 / 3, 2 / 3].map(t => ({
     floor,
     at: hallwayOrigin[2] + t * floor.size[1],
     across: false,
   }))),
   // Along the lower passage, whose ribs run across it: where it leaves the landing and where it turns into the east flight, which lie as far either side of its middle lamp, and halfway to them from it.
-  ...[hallwayEdges.landingEast, hallwayEdges.eastInner].flatMap(x => [x, (x + backLampX + hallwayOrigin[0]) / 2]).map(at => ({
+  ...[hallwayEdges.landingEast, hallwayEdges.eastFlightWest].flatMap(x => [x, (x + backLampX + hallwayOrigin[0]) / 2]).map(at => ({
     floor: back,
     at,
     across: true,

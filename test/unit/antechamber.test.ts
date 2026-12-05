@@ -185,7 +185,7 @@ describe('the Antechamber’s halls', () => {
         if (crossing > wallTop) {
           expect(crossing).toBeLessThan(lobbyVault.crownY)
           overWall++
-          // Above the ground story the cornice, upper wall and lunette are solid apart from the Hallway’s two arches. A ray through either has to descend through the floor of a Hallway leg or strike its side wall before it can reach the lunar stair.
+          // Above the ground story the cornice, upper wall and lunette are solid apart from the Hallway’s two arches. A ray through either has to descend through the floor of a room of the Hallway or strike its side wall before it can reach the lunar stair.
           const x = eye[0] + t * (target[0] - eye[0])
           if (upperDoors.some(door => insideOpening(door, -x, crossing - upperWall.center[1]))) {
             throughUpperArch++

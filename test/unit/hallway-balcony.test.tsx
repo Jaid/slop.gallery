@@ -9,9 +9,11 @@ import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.ts
 import {antechamberStairs, antechamberZ, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
 import {antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
 import antechamberDome from '../../src/lib/gallery/antechamberDomeShape.ts'
+import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
+import {insidePolygon} from '../../src/lib/gallery/floorPolygons.ts'
 import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayOrigin, hallwayStairs, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
-import {lobbyBalcony, lobbyBalconyRayDistance} from '../../src/lib/gallery/lobbyBalcony.ts'
+import {balconyEdge, lobbyBalcony, lobbyBalconyRayDistance, onLobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '../../src/lib/gallery/lobbyVault.ts'
 import {roomContaining} from '../../src/lib/gallery/roomVisibility.ts'
 import {stairThickness} from '../../src/lib/gallery/stairs/StairFlight.ts'
@@ -28,7 +30,7 @@ const {back, east, landing, west} = hallwayFloors
 const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
 /** the middle of either side walk */
 const walkX = (innerX + outerX) / 2
-test('both upper flights climb on from the lower passage at the solar flight’s grade, behind the halls, and come up on legs above, not inside, them', () => {
+test('both upper flights climb on from the lower passage at the solar flight’s grade, behind the halls, and come up into rooms above, not inside, them', () => {
   for (const flight of hallwayFlights) {
     expect(flight.end[1]).toBe(antechamberStairs.start[1])
     expect(flight.end[1]).toBe(landing.floorY)
@@ -48,7 +50,10 @@ test('both upper flights climb on from the lower passage at the solar flight’s
     }
   }
   expect(back.floorY).toBe(landing.floorY)
-  expect(hallwayStairs.east.start[0]).toBe(doorX)
+  // The east flight climbs from the east end of the lower passage along the outer wall.
+  expect(hallwayStairs.east.start[0] + hallwayStairs.east.width / 2).toBeCloseTo(hallwayEdges.east, 9)
+  expect(hallwayStairs.east.start[0] - hallwayStairs.east.width / 2).toBeCloseTo(hallwayEdges.eastFlightWest, 9)
+  expect(back.center[0] + back.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
   for (const hall of [stairHalls.east, stairHalls.west]) {
     const [x, z] = hall.center
     for (const [y, id, floor] of [[1.6, 'antechamber', 0], [deckY + 1.6, 'hallway', deckY]] as const) {
@@ -105,7 +110,8 @@ test('the lower passage runs behind the dome at the landing’s height, from the
   for (const [edge, expected] of [[left, hallwayEdges.west], [top, doorZ], [right, hallwayEdges.westInner], [bottom, hallwayStairs.west.start[2]]]) {
     expect(edge).toBeCloseTo(expected, 9)
   }
-  // The arch stands at the room’s north-east corner, the same distance in from its inner wall as the east arch from the east leg’s.
+  // The east arch stands in the middle of the north wall of the room over the lunar hall, and the west arch the same distance in from the inner wall of the room over the solar hall.
+  expect(doorX).toBeCloseTo(east.center[0], 9)
   expect(right + doorX).toBeCloseTo(east.size[0] / 2, 9)
   for (let x = left + 0.3; x < right; x += 0.5) {
     for (let z = top + 0.3; z < bottom; z += 0.5) {
@@ -115,6 +121,21 @@ test('the lower passage runs behind the dome at the landing’s height, from the
     }
   }
   expect(gallery.floorHeight([doorX, deckY + 1.6, east.center[1]])).toBeCloseTo(deckY, 9)
+})
+test('both rooms over the halls reach in to the dome, their inner walls back to back with its side walls', () => {
+  for (const [side, sign] of [['east', 1], ['west', -1]] as const) {
+    const dome = gallery.wall(`antechamber-${side}`)!
+    const inner = gallery.wall(`hallway-${side}_inner`)!
+    expect(Math.cos(inner.rotation - dome.rotation)).toBeCloseTo(-1, 9)
+    expect(sign * (inner.center[0] - dome.center[0])).toBeCloseTo(2 * wallFace, 9)
+    expect(inner.center[2] - inner.width / 2).toBeGreaterThanOrEqual(dome.center[2] - dome.width / 2 - 1e-9)
+    expect(inner.center[2] + inner.width / 2).toBeLessThanOrEqual(dome.center[2] + dome.width / 2 + 1e-9)
+    const floor = hallwayFloors[side]
+    expect(floor.center[0] - sign * floor.size[0] / 2).toBeCloseTo(inner.center[0], 9)
+    // Right in front of the inner wall, the room; right behind both walls, the dome.
+    expect(roomContaining([inner.center[0] + sign * 0.2, deckY + 1.6, floor.center[1]])).toBe('hallway')
+    expect(roomContaining([dome.center[0] - sign * 0.2, deckY + 1.6, floor.center[1]])).toBe('antechamber')
+  }
 })
 test('the Hallway keeps low enough behind the dome that the midday sun still reaches the lower ring of its windows over it, down to their sills', () => {
   const {springY, windows: [lower]} = antechamberDome
@@ -157,9 +178,14 @@ test('both upper arches cut both walls at the same place and open directly onto 
       expect(wallPosition(wall, hole.u, deckY, 0)[0]).toBeCloseTo(sign * doorX, 9)
     }
     expect([front.profile, front.width, front.height, front.rise]).toEqual([behind.profile, behind.width, behind.height, behind.rise])
-    // Both jambs stand on the deck, well clear of its guard.
-    expect(doorX - front.width / 2).toBeGreaterThan(innerX + lobbyBalcony.guard.inset + 0.3)
-    expect(doorX + front.width / 2).toBeLessThan(outerX)
+    // Both jambs stand on the deck inside the picture walls, and it runs on for at least 1.5 m in front of the whole arch, well clear of its guard.
+    expect(doorX + front.width / 2).toBeLessThan(lobbyBalcony.upperFace)
+    const clear = balconyEdge(lobbyBalcony.guard.inset + 0.3)
+    for (const across of [-1, 0, 1]) {
+      const x = sign * (doorX + across * front.width / 2)
+      expect(onLobbyBalcony(x, doorZ - 1.5)).toBe(true)
+      expect(insidePolygon(clear, x, doorZ - 1.5)).toBe(false)
+    }
     for (const way of [-1, 1]) {
       const point: Vec3 = [sign * doorX, deckY + 1.6, doorZ + way * 0.01]
       expect(gallery.floorHeight(point)).toBeCloseTo(deckY, 9)
