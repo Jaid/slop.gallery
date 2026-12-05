@@ -18,7 +18,7 @@ export const metalFinishes = {
     title: 'Polished forged steel',
     patina: {
       ...forgedSteel.patina,
-      coverage: 0.15,
+      coverage: 0.08,
       freckles: 0.15,
     },
   },

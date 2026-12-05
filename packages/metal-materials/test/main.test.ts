@@ -2,9 +2,10 @@ import type {MetalFinish} from '../src/main.ts'
 
 import {expect, test} from 'bun:test'
 
-import {DataTexture, Vector4} from 'three/webgpu'
+import {float} from 'three/tsl'
+import {Color, DataTexture, Vector4} from 'three/webgpu'
 
-import MetalMaterial, {finishes, metalGraph} from '../src/main.ts'
+import MetalMaterial, {createMetalGraph, finishes, materialProperty, metalGraph} from '../src/main.ts'
 
 const presets = Object.values(finishes) as Array<MetalFinish>
 test('every finish shares one graph and one program key', () => {
@@ -28,7 +29,7 @@ test('a new finish only writes uniforms', () => {
   expect(material.name).toBe('Hammered antique brass')
   expect(material.finish).toBe(finishes.antiqueBrass)
   expect(material.metalRelief).toEqual(new Vector4(0, 95, 0.00035, 0.1))
-  expect(material.metalPatina.x).toBe(0.35)
+  expect(material.metalPatina.x).toBe(0.2)
   expect(material.patinaColor.getHex()).toBe(0x3D_5C_4D)
   expect(material.metalColor.getHex()).toBe(0xBE_93_4C)
 })
@@ -66,4 +67,36 @@ test('the environment is borrowed', () => {
   expect(material.envMap).toBe(environment)
   material.dispose()
   expect(disposals).toBe(0)
+})
+test('a graph of its own masks the metal by any nodes, and the finish tells how it takes the mask', () => {
+  const graph = createMetalGraph({
+    grime: float(1),
+    polish: float(0),
+  })
+  const material = new MetalMaterial({
+    ...finishes.bronze,
+    polish: 0.2,
+    grime: {
+      amount: 0.6,
+      color: 0x40_5B_51,
+      roughness: 0.8,
+    },
+  }, {graph})
+  const other = new MetalMaterial(finishes.gold, {graph})
+  expect(material.graph).toBe(graph)
+  expect(material.colorNode).toBe(graph.reflectance)
+  expect(material.customProgramCacheKey()).toBe(other.customProgramCacheKey())
+  const plain = new MetalMaterial(finishes.bronze)
+  expect(material.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey())
+  expect(material.metalMasking).toEqual(new Vector4(0.2, 0.6, 0.8, 0))
+  expect(material.grimeColor.getHex()).toBe(0x40_5B_51)
+  // Without grime, the deposits are switched off, and polish takes its default.
+  expect([other.metalMasking.x, other.metalMasking.y]).toEqual([0.14, 0])
+})
+test('a material property reads every material’s own value, and a neutral one for materials without it', () => {
+  const node = materialProperty('tint', 'color') as unknown as {getValueFromReference: (object: object | null) => unknown}
+  const tint = new Color(0xFF_00_00)
+  expect(node.getValueFromReference({tint})).toBe(tint)
+  expect(node.getValueFromReference({})).toEqual(new Color)
+  expect(node.getValueFromReference(null)).toEqual(new Color)
 })

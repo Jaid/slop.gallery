@@ -72,7 +72,7 @@ export const antiqueBrass = {
   },
   patina: {
     color: 0x3D_5C_4D,
-    coverage: 0.35,
+    coverage: 0.2,
     freckles: 0.2,
     metalness: 0.2,
     opacity: 0.65,
@@ -89,7 +89,7 @@ export const bronze = {
   roughness: 0.26,
   patina: {
     color: 0x85_63_39,
-    coverage: 0.55,
+    coverage: 0.31,
     metalness: 1,
     opacity: 0.7,
     roughness: 0.42,
@@ -111,7 +111,7 @@ export const gunmetal = {
   reflections: 1,
   patina: {
     color: 0x3F_44_4C,
-    coverage: 0.5,
+    coverage: 0.28,
     metalness: 1,
     opacity: 0.7,
     roughness: 0.34,
@@ -133,7 +133,7 @@ export const forgedSteel = {
   reflections: 0.55,
   patina: {
     color: 0x3A_3D_40,
-    coverage: 0.6,
+    coverage: 0.34,
     freckles: 0.5,
     metalness: 1,
     opacity: 0.6,
@@ -157,7 +157,7 @@ export const wroughtIron = {
   reflections: 0.6,
   patina: {
     color: 0x4A_2D_1C,
-    coverage: 0.3,
+    coverage: 0.17,
     metalness: 0.4,
     opacity: 0.5,
     roughness: 0.7,

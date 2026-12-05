@@ -18,6 +18,15 @@ export type MetalFinish = {
     /** how much rougher the streaks make the polish */
     roughness: number
   }
+  /** what gathers in the hollows a mask tells of, like dirt and old size in carving, verdigris on bronze or rust in pits */
+  grime?: {
+    /** how thickly it gathers in the deepest hollows, up to 1 */
+    amount: number
+    color: MetalTint
+    /** how much of it is metal, 0 by default */
+    metalness?: number
+    roughness: number
+  }
   /** the dimples of a hammered sheet */
   hammer?: {
     /** how deep the dimples are, in meters */
@@ -40,7 +49,7 @@ export type MetalFinish = {
   patina?: {
     /** the patina’s color, its reflectance where it is metal */
     color: MetalTint
-    /** how much of the metal it covers, from nothing at 0 to most of it at 1 */
+    /** how much of the metal it covers, from nothing at 0 to all of it at 1 */
     coverage: number
     /** how many fine freckles of it sprinkle the metal between its clouds, from none at 0 */
     freckles?: number
@@ -54,6 +63,8 @@ export type MetalFinish = {
     /** how gradually its clouds fade out at their edges, 0.06 by default */
     softness?: number
   }
+  /** how much smoother the points a mask tells are polished are, like burnished ridges, 0.14 by default */
+  polish?: number
   /** how strongly it reflects its environment, 0.5 by default */
   reflections?: number
   /** how blurry its reflections are, from a mirror at 0 to matte at 1 */

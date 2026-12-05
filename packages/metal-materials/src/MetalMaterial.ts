@@ -9,6 +9,8 @@ import metalGraph from './metalGraph.ts'
 export type MetalMaterialOptions = {
   /** what it reflects instead of the scene’s environment, like a softly lit studio whose softboxes draw long, crisp highlights along rails; the material borrows it and never disposes it */
   environment?: Texture | null
+  /** the graph to run, built by `createMetalGraph` from a mask of nodes of its own, like a geometry’s attributes; build it once and hand it to every material that shares it */
+  graph?: MetalGraph
   /** the name of a vec2 attribute of the geometry telling how deep in a hole through the metal a point lies, which shows dark scale instead, and how freshly honed or polished it is, which keeps it bright and free of patina */
   mask?: string
 }
@@ -33,8 +35,10 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
   readonly graph: MetalGraph
 
   // The uniforms, as objects: three tells materials apart by whether their numbers are 0, which would split finishes into builds of their own.
+  readonly grimeColor = new Color
   readonly metalColor = new Color
   readonly metalGrain = new Vector4
+  readonly metalMasking = new Vector4
   readonly metalPatina = new Vector4
   readonly metalRelief = new Vector4
   readonly metalSurface = new Vector4
@@ -43,9 +47,9 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
   readonly patinaSurface = new Vector4
   readonly wearColor = new Color
   #finish: MetalFinish
-  constructor(finish: MetalFinish, {environment = null, mask}: MetalMaterialOptions = {}) {
+  constructor(finish: MetalFinish, {environment = null, graph, mask}: MetalMaterialOptions = {}) {
     super()
-    this.graph = metalGraph(mask)
+    this.graph = graph ?? metalGraph(mask)
     this.envMap = environment
     this.colorNode = this.graph.reflectance
     this.metalnessNode = this.graph.metalness
@@ -64,7 +68,7 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
 
   set finish(finish: MetalFinish) {
     this.#finish = finish
-    const {grain, hammer, lacquer, patina, wear} = finish
+    const {grain, grime, hammer, lacquer, patina, wear} = finish
     this.name = finish.title
     this.envMapIntensity = finish.reflections ?? 0.5
     setTint(this.metalColor, finish.color)
@@ -77,6 +81,8 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
     this.patinaSurface.set(patina?.roughness ?? finish.roughness, patina?.metalness ?? 1, patina?.opacity ?? 1, 0)
     this.metalGrain.set(...grain?.frequency ?? [0, 0, 0], grain?.depth ?? 0)
     this.metalRelief.set(grain?.roughness ?? 0, hammer?.scale ?? 0, hammer?.depth ?? 0, hammer?.roughness ?? 0)
+    setTint(this.grimeColor, grime?.color ?? finish.color)
+    this.metalMasking.set(finish.polish ?? 0.14, grime?.amount ?? 0, grime?.roughness ?? finish.roughness, grime?.metalness ?? 0)
   }
 
   static override get type() {

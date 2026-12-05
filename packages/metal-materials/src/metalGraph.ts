@@ -1,8 +1,8 @@
 import type {Node} from 'three/webgpu'
 
 import {attribute, color, float, Fn, If, luminance, max, mix, mx_fractal_noise_float, mx_noise_float, mx_worley_noise_float, positionLocal, vec2} from 'three/tsl'
-import {Color, MaterialReferenceNode, Vector4} from 'three/webgpu'
 
+import materialProperty from './materialProperty.ts'
 import {heightNormal, visibleDetail} from './relief.ts'
 
 /** The nodes every {@link MetalMaterial} built on the same graph shares, which subclasses can build on. */
@@ -10,6 +10,8 @@ export type MetalGraph = {
   /** how strong the lacquer is */
   clearcoat: Float
   clearcoatRoughness: Float
+  /** how much of what gathers in hollows covers the point, from 0 to 1 */
+  grime: Float
   metalness: Float
   /** the weight for screen-space reflections and the roughness to blur them by: the reflectance where it is metal, so a dark metal doesn’t mirror its surroundings as brightly as gold */
   metalrough: Node<'vec2'>
@@ -24,31 +26,20 @@ export type MetalGraph = {
   /** how worn the point is, from 0 to 1 */
   wear: Float
 }
-/** how deep the hole and how polished a point is, from an attribute of the geometry */
+/** What the geometry knows about a point of the metal, each from 0 to 1. Every part is optional. */
 export type MetalMask = {
-  hole: Float
-  polish: Float
+  /** how deep in a hollow it lies, where dirt, verdigris or rust gathers, see `MetalFinish.grime` */
+  grime?: Float
+  /** how deep in a hole through the metal it lies, which shows dark, unlit scale instead */
+  hole?: Float
+  /** how freshly honed or polished it is, like a ridge rubbed bright or the bevel of an edge, which keeps it bright and free of patina and relief, see `MetalFinish.polish` */
+  polish?: Float
 }
 type Float = Node<'float'>
 
 type Vec3 = Node<'vec3'>
 
-type Vec4 = Node<'vec4'>
-
 const unit = (node: Float) => node.mul(0.5).add(0.5)
-/**
- * A uniform the material being drawn holds, or a neutral value for a material without it: three builds a material’s color node into its shadow pass too, to read its alpha, where the material drawn is the pass’ own.
- */
-class FinishReferenceNode extends MaterialReferenceNode {
-  constructor(property: string, type: string, private readonly fallback: Color | Vector4) {
-    super(property, type)
-  }
-
-  getValueFromReference(object = this.reference) {
-    return (object as Record<string, unknown> | null)?.[this.property] ?? this.fallback
-  }
-}
-const reference = <Kind extends 'color' | 'vec4'>(name: string, type: Kind) => new FinishReferenceNode(name, type, type === 'color' ? new Color : new Vector4) as unknown as Kind extends 'color' ? Vec3 : Vec4
 /** What a feature adds, built only on materials whose `enabled` uniform is above 0: every material running the graph takes the same branch, so finishes without the feature pay nothing for it, and derivatives stay valid. */
 const feature = (enabled: Float, build: () => Float) => Fn(() => {
   const value = float(0).toVar()
@@ -61,24 +52,27 @@ const feature = (enabled: Float, build: () => Float) => Fn(() => {
 /**
  * Builds the graph of a metal from the material properties named in {@link MetalMaterial}, which every material running it fills from its finish.
  *
- * With a `mask`, a point in a hole through the metal shows dark, unlit scale instead, and a polished one stays bright and free of patina.
+ * A `mask` tells it where the geometry has holes, hollows and polished points.
  */
-export function createMetalGraph(mask?: MetalMask): MetalGraph {
-  const base = reference('metalColor', 'color')
-  const worn = reference('wearColor', 'color')
-  const patinaColor = reference('patinaColor', 'color')
-  const surface = reference('metalSurface', 'vec4')
-  const wearing = reference('metalWear', 'vec4')
-  const patina = reference('metalPatina', 'vec4')
-  const patinaSurface = reference('patinaSurface', 'vec4')
-  const grain = reference('metalGrain', 'vec4')
-  const relief = reference('metalRelief', 'vec4')
+export function createMetalGraph(mask: MetalMask = {}): MetalGraph {
+  const base = materialProperty('metalColor', 'color')
+  const worn = materialProperty('wearColor', 'color')
+  const patinaColor = materialProperty('patinaColor', 'color')
+  const grimeColor = materialProperty('grimeColor', 'color')
+  const surface = materialProperty('metalSurface', 'vec4')
+  const wearing = materialProperty('metalWear', 'vec4')
+  const patina = materialProperty('metalPatina', 'vec4')
+  const patinaSurface = materialProperty('patinaSurface', 'vec4')
+  const grain = materialProperty('metalGrain', 'vec4')
+  const relief = materialProperty('metalRelief', 'vec4')
+  const masking = materialProperty('metalMasking', 'vec4')
   const p = positionLocal
   const footprint = max(p.x.fwidth(), p.y.fwidth(), p.z.fwidth()).max(1e-6).toVar('metalFootprint')
   const wear = feature(wearing.x, () => unit(mx_fractal_noise_float(p.mul(wearing.y), 3)).smoothstep(0.42, 0.82).mul(wearing.x)).toVar('metalWearing')
   let covered: Float = feature(patina.x, () => {
     const cloud = unit(mx_fractal_noise_float(p.mul(patina.y).add(17.3), 4, 2.1, 0.5))
-    const edge = mix(float(0.84), float(0.48), patina.x)
+    // From the clouds’ rarest highs at 0 to below their lowest lows at 1.
+    const edge = mix(float(0.84), float(0.2), patina.x)
     const clouds = cloud.smoothstep(edge.sub(patina.z), edge.add(patina.z))
     const freckles = mx_noise_float(p.mul(patina.y.mul(12)).add(5.1)).smoothstep(0.55, 0.8).mul(patina.w)
     return clouds.add(freckles).clamp(0, 1).mul(patinaSurface.z)
@@ -92,19 +86,27 @@ export function createMetalGraph(mask?: MetalMask): MetalGraph {
   let height = streaks.mul(grain.w).add(dimples.mul(relief.z))
   let reflectance = mix(base, worn, wear)
   let roughness = surface.x.add(wear.mul(wearing.z)).add(streaks.mul(relief.x)).add(dimples.mul(relief.w))
-  if (mask) {
-    const {polish} = mask
+  const {grime: hollow, hole, polish} = mask
+  if (polish) {
     covered = covered.mul(polish.oneMinus())
     reflectance = reflectance.mul(polish.mul(0.12).add(0.9))
-    roughness = roughness.sub(polish.mul(0.14))
+    roughness = roughness.sub(polish.mul(masking.x))
     height = height.mul(polish.oneMinus())
   }
   const coverage = covered.toVar('metalPatinaCoverage')
   reflectance = mix(reflectance, patinaColor, coverage)
   let metalness: Float = mix(surface.y, patinaSurface.y, coverage)
   roughness = mix(roughness, patinaSurface.x, coverage)
-  if (mask) {
-    const {hole} = mask
+  let gathered: Float = float(0)
+  if (hollow) {
+    // Deposits gather in patches, thicker in some hollows than in others.
+    const deposit = feature(masking.y, () => hollow.mul(masking.y).mul(unit(mx_noise_float(p.mul(70).add(3.3))).smoothstep(0.15, 0.75).mul(0.6).add(0.4)).clamp(0, 1)).toVar('metalGrime')
+    reflectance = mix(reflectance, grimeColor, deposit)
+    metalness = mix(metalness, masking.w, deposit)
+    roughness = mix(roughness, masking.z, deposit)
+    gathered = deposit
+  }
+  if (hole) {
     reflectance = mix(reflectance, color(0x0B_09_08), hole)
     metalness = metalness.mul(hole.oneMinus())
     roughness = mix(roughness, float(0.95), hole)
@@ -117,6 +119,7 @@ export function createMetalGraph(mask?: MetalMask): MetalGraph {
   return {
     clearcoat: surface.z,
     clearcoatRoughness: surface.w.add(film.mul(0.05)).add(wear.mul(0.05)),
+    grime: gathered,
     metalness: finalMetalness,
     metalrough: vec2(luminance(finalReflectance).mul(finalMetalness), finalRoughness),
     normal: heightNormal(height),

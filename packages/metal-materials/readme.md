@@ -43,22 +43,54 @@ Colors are sRGB hex numbers or linear RGB triples, like measured reflectances. T
 | --- | --- |
 | `color`, `roughness`, `metalness`, `reflections` | the base metal: reflectance, blur, how much is bare metal and how strongly it reflects its environment |
 | `wear` | broad, soft patches where the polish has dulled |
-| `patina` | clouds of another surface, like verdigris, rust or oxide, with optional freckles |
+| `patina` | clouds of another surface, like verdigris, rust or oxide, with optional freckles; `coverage` 1 covers all of it unless a wide `softness` leaves its edges thin |
 | `grain` | stretched streaks, like brushing, turning rings or a casting’s grain |
 | `hammer` | dimples of a hammered sheet |
 | `lacquer` | a clear coat with a crisp glint |
+| `polish` | how much smoother a mask’s polished points are, like burnished ridges |
+| `grime` | what gathers in a mask’s hollows: dirt and old size in carving, verdigris on bronze, rust in pits |
 
 Features a finish leaves out cost nothing: the graph skips them in uniform branches, which every pixel of a draw takes alike.
+
+## Masks
+
+What the geometry knows about a point goes into a mask, each part from 0 to 1: `hole` shows dark, unlit scale, like a visor’s slits, `polish` keeps a point bright, smooth and free of patina, like a rubbed ridge or a honed edge, and `grime` gathers the finish’s grime, like a carving’s hollows. The finish tells how the metal takes them (`polish`, `grime`).
+
+- `mask: 'steelMask'` reads hole and polish from a `vec2` attribute of that name. Every metal reading the same attribute shares one graph.
+- `graph: createMetalGraph({polish, grime, hole})` takes any nodes, like a frame’s cavity attribute or a die texture. Build it once and hand it to every material that should share it.
+
+```typescript
+const frameGraph = createMetalGraph({
+  polish: cavity.negate().smoothstep(0.15, 0.7),
+  grime: cavity.smoothstep(0.1, 0.8),
+})
+const gilt = new MetalMaterial({...finishes.gold, grime: {amount: 0.5, color: 0x5A_33_10, roughness: 0.55}}, {graph: frameGraph})
+```
 
 ## What still splits pipelines
 
 Three compiles one pipeline per distinct shader, so anything that changes the shader’s text splits them:
 
-- `mask`: a geometry attribute (`vec2`: how deep in a hole, how polished) that shows dark scale in holes, like a visor’s slits, and keeps polished edges bright. Every metal reading the same attribute shares one graph.
+- each graph: the plain one, one per mask attribute and every graph built by `createMetalGraph`
 - what three itself varies per object, like lighting, shadow receiving, instancing or `side`
 - anything that replaces one of the material’s nodes, like a subclass adding an engraving
 
-Build on the shared nodes in `material.graph` (`reflectance`, `roughness`, `relief`, `metalness`, …) to extend a metal, and assign the same node objects to every instance of your subclass, so they share their build too.
+Build on the shared nodes in `material.graph` (`reflectance`, `roughness`, `relief`, `metalness`, …) to extend a metal, and assign the same node objects to every instance of your subclass, so they share their build too. Values that differ between instances go into material properties read by `materialProperty`:
+
+```typescript
+class EngravedRing extends MetalMaterial {
+  readonly ring = new Vector4
+
+  constructor(radius: number) {
+    super(finishes.bronze)
+    this.ring.x = radius
+    shared ??= engrave(this.graph, materialProperty('ring', 'vec4'))
+    this.normalNode = shared.normal
+  }
+}
+```
+
+`materialProperty(name, type)` reads the property of whatever material is being drawn, and a neutral value for one without it, like the shadow pass’ own material. Keep such values in objects (`Color`, `Vector4`): three tells materials apart by whether their numbers are 0, so a number crossing 0 rebuilds the material.
 
 ## Environment
 
