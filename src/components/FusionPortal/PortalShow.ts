@@ -48,6 +48,8 @@ const lightBoost = {
   upTo: 60,
 }
 const middle = new Vector3
+/** where a trail has its head this frame */
+const trailHead = new Vector3
 const seen = new Vector3
 /** how far around the portal the climax’s warp drags the room in, in meters, less than the intro’s, so its pull stays clear of the screen’s edges */
 const reboundReach = 3.2
@@ -207,8 +209,8 @@ export default class PortalShow {
       tether.uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
     }
     for (const [index, trail] of visuals.trails.entries()) {
-      const head = this.satellites.centers[index]
-      // Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
+      // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
+      const head = this.satellites.middle(index, trailHead)
       const blazing = head && introTrail(index, elapsed, timing)
       trail.uniforms.energy.value = blazing ? blazing.energy : 0
       if (!head || !blazing) {

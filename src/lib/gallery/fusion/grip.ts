@@ -85,6 +85,13 @@ export function gripOf(object: Object3D, volume: GripVolume, from: Vector3, out:
   return out
 }
 
+/** The middle of `object`’s `volume` in the world, which lies inside it even where the object’s own middle doesn’t, like a work’s in front of its image: where a trail streaming from it has its head. */
+export function gripMiddle(object: Object3D, volume: GripVolume, out: Vector3) {
+  // Something moved it since it was last drawn.
+  object.updateWorldMatrix(true, false)
+  return volume.box.getCenter(out).applyMatrix4(object.matrixWorld)
+}
+
 /** The volume of what `object` draws, in its own space: the box around its meshes and the sphere around that box’s middle that holds them, which is the object itself for a ball, like an orb. */
 export function meshGripVolume(object: Object3D): GripVolume {
   object.updateWorldMatrix(true, true)

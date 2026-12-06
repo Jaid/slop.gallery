@@ -10,7 +10,7 @@ import {Box3, Matrix4, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
-import {gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
+import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import {handBack} from '#src/lib/gallery/fusion/handBack.ts'
 import {emberRhythm} from '#src/lib/gallery/fusion/intro.ts'
 import {fizzleRelease, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
@@ -132,8 +132,8 @@ export default class Satellites {
 
   /** Where a tether from `from` grips the satellite of orbit `index` as it is this frame, see {@link gripOf}, or nothing while it isn’t held or the line misses it. */
   grip(index: number, from: Vector3) {
-    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
-    if (!satellite || satellite.released !== undefined || satellite.consumed) {
+    const satellite = this.held(index)
+    if (!satellite) {
       return
     }
     this.grips[index] ??= {
@@ -144,6 +144,12 @@ export default class Satellites {
       volume: satellite.volume,
     }
     return gripOf(satellite.group, satellite.volume, from, this.grips[index])
+  }
+
+  /** The middle of what a tether grips of the satellite of orbit `index` as it is this frame, in the world, see {@link gripMiddle}, or nothing while it isn’t held. */
+  middle(index: number, out: Vector3) {
+    const satellite = this.held(index)
+    return satellite && gripMiddle(satellite.group, satellite.volume, out)
   }
 
   /** Moves every satellite to where it is `elapsed` seconds into the fusion and hands back those whose time has come. */
@@ -215,6 +221,12 @@ export default class Satellites {
     if (portraitObjects.get(satellite.id)?.group === satellite.group) {
       handBack(satellite.body, satellite.group, velocity, spin)
     }
+  }
+
+  /** the satellite of orbit `index` while the portal still holds it */
+  private held(index: number) {
+    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
+    return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
   }
 
   /** Knocks the satellite out from the portal and shakes it, `since` seconds after the player broke the fusion off, which dies down within a second. */

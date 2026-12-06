@@ -11,6 +11,7 @@ const breadth = 0.78
 /** its strands’ colors: sapphire, coral and gold */
 const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
 const toHead = new Vector3
+const upward = new Vector3(0, 1, 0)
 /** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
 const bell = (distance: Node<'float'>, size: Node<'float'> | number) => {
   const scaled = distance.div(size)
@@ -36,6 +37,8 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     energy: uniform(0),
     /** how many radians of the orbit it covers behind its head */
     length: uniform(0),
+    /** how many meters higher than the orbit its head lies, which it lets go of toward its tail */
+    lift: uniform(0),
     /** out of the wall */
     normal: uniform(new Vector3(0, 0, 1)),
     /** how far out on the orbit it lies, 1 on it and 0 in the portal’s middle */
@@ -62,7 +65,7 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     material.mrtNode = new TransparentSpriteOutputsNode
     super(new PlaneGeometry(1, 1, 128, 1), material)
     this.name = 'fusion-orbit-trail'
-    const {across, along, angle, center, clock, energy, length, normal, reach, rim, swirl, tangent, tilt, width} = this.uniforms
+    const {across, along, angle, center, clock, energy, length, lift, normal, reach, rim, swirl, tangent, tilt, width} = this.uniforms
     // A uniform rather than a constant, so every trail shares one pipeline.
     const offset = uniform(seed)
     // 0 at its tail, 1 at its head
@@ -71,7 +74,8 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     const up = vec3(0, 1, 0)
     /** the point of the orbit at `turn` radians, like `orbitPoint` */
     const point = (turn: Node<'float'>) => center.add(tangent.mul(along.mul(cos(turn))).add(normal.mul(across.mul(sin(turn)))).sub(up.mul(tilt.mul(sin(turn)))).mul(reach))
-    const base = point(theta)
+    // Its head lies exactly where it was laid, off the orbit as far as that is.
+    const base = point(theta).add(up.mul(lift.mul(share.pow2())))
     const direction = tangent.mul(along.mul(sin(theta)).negate()).add(normal.mul(across.mul(cos(theta)))).sub(up.mul(tilt.mul(cos(theta)))).normalize()
     // Across the trail, so that its front faces the camera.
     const side = cross(cameraPosition.sub(base), direction).normalize()
@@ -130,7 +134,7 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     this.material.dispose()
   }
 
-  /** Lays it on the orbit of `frame`, its head where `head` is and `reach` times as far out from the portal’s middle. */
+  /** Lays it on the orbit of `frame`, its head where `head` is and `reach` times as far out from the portal’s middle, as high above or below its orbit as `head` lies until `reach` lets go of that. */
   follow({center, normal, orbit, tangent}: PortalFrame, head: Vector3, reach: number) {
     const {uniforms} = this
     uniforms.along.value = orbit.along
@@ -142,7 +146,10 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     toHead.subVectors(head, uniforms.center.value)
     const x = toHead.dot(uniforms.tangent.value) / orbit.along
     const z = toHead.dot(uniforms.normal.value) / orbit.across
+    const out = Math.hypot(x, z)
     uniforms.angle.value = Math.atan2(z, x)
-    uniforms.reach.value = Math.hypot(x, z) * reach
+    uniforms.reach.value = out * reach
+    // Along the wall and out of it, its head lies where `head` does; the orbit passes it as high as its tilt says, which `head` need not.
+    uniforms.lift.value = (toHead.dot(upward) + orbit.tilt * z) * reach
   }
 }
