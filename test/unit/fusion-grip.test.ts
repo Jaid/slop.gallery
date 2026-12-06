@@ -1,0 +1,67 @@
+import type {Grip} from '../../src/lib/gallery/fusion/grip.ts'
+
+import {describe, expect, test} from 'bun:test'
+
+import {Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, Plane, Vector3} from 'three/webgpu'
+
+import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
+import {portraitFrame} from '../../src/frames/index.ts'
+import {gripOf, meshGripVolume, portraitGripVolume} from '../../src/lib/gallery/fusion/grip.ts'
+
+const portal = new Vector3(4, 2, 1.57)
+const blank = (volume: Grip['volume']): Grip => ({
+  entry: new Plane,
+  knot: new Vector3,
+  toLocal: new Matrix4,
+  unit: 1,
+  volume,
+})
+/** where the point lies in the space of what the grip holds */
+const local = (grip: Grip, point: Vector3) => point.clone().applyMatrix4(grip.toLocal)
+describe('tether grip', () => {
+  test('knots a work between its backing board and its recessed image, entering it from whichever face looks toward the portal, even at a glance', () => {
+    const frame = portraitFrame('classic')
+    const volume = portraitGripVolume(0.9, 0.7, frame)
+    const work = new Group
+    work.position.set(2.67, 2.04, 1.54)
+    work.scale.setScalar(0.44)
+    const grip = blank(volume)
+    const faces = new Set<number>
+    // Every way it turns while it whirls, its image toward the portal, away from it and edge on.
+    for (let yaw = 0; yaw < Math.PI * 2; yaw += 0.05) {
+      work.rotation.set(0.1, yaw, 0.05)
+      expect(gripOf(work, volume, portal, grip)).toBe(grip)
+      const knot = local(grip, grip.knot)
+      expect(knot.z).toBeGreaterThan(frameBack)
+      expect(knot.z).toBeLessThan(frame.imageDepth)
+      // The work’s own middle lies in front of its image, which the knot never does.
+      expect(frame.imageDepth).toBeLessThan(0)
+      // The face it enters through faces the portal.
+      expect(grip.entry.distanceToPoint(local(grip, portal))).toBeGreaterThan(0)
+      faces.add(grip.entry.normal.z)
+      expect(grip.unit).toBeCloseTo(0.44, 9)
+    }
+    // through the backing board, through the image and through the sides at a glance
+    expect(faces).toEqual(new Set([-1, 1, 0]))
+  })
+  test('knots an orb in its middle, entering it on the portal’s side', () => {
+    const orb = new Group
+    orb.add(new Mesh(new IcosahedronGeometry(0.14, 18), new MeshBasicMaterial))
+    orb.position.set(5.3, 1.99, 1.59)
+    orb.rotation.set(0.7, 0.4, 0.2)
+    const volume = meshGripVolume(orb)
+    expect(volume.sphere?.radius).toBeCloseTo(0.14, 6)
+    const grip = blank(volume)
+    expect(gripOf(orb, volume, portal, grip)).toBe(grip)
+    expect(grip.knot.distanceTo(orb.position)).toBeLessThan(1e-9)
+    const toward = portal.clone().sub(orb.position).normalize()
+    // tangent to the orb where the line from the portal meets it
+    expect(grip.entry.distanceToPoint(local(grip, orb.position))).toBeCloseTo(-0.14, 6)
+    expect(grip.entry.distanceToPoint(local(grip, orb.position.clone().addScaledVector(toward, 0.14)))).toBeCloseTo(0, 6)
+  })
+  test('grips nothing that draws nothing', () => {
+    const empty = new Group
+    const volume = meshGripVolume(empty)
+    expect(gripOf(empty, volume, portal, blank(volume))).toBeUndefined()
+  })
+})

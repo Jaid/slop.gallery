@@ -189,19 +189,22 @@ export default class PortalShow {
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
     for (const [index, tether] of visuals.tethers.entries()) {
-      const from = this.satellites.centers[index]
-      const held = from && introTether(index, elapsed, timing)
+      const center = this.satellites.centers[index]
+      const held = center && introTether(index, elapsed, timing)
       tether.uniforms.energy.value = held ? held.glow : 0
       if (!held) {
         continue
       }
+      // Its knot sits inside the satellite rather than at its middle, which a work has in front of its image.
+      const grip = this.satellites.grip(index, middle)
+      tether.grip(grip)
       tether.uniforms.clock.value = elapsed
       tether.uniforms.flow.value = held.flow
       tether.uniforms.knot.value = held.knot
       tether.uniforms.slack.value = held.slack
       tether.uniforms.width.value = held.width
       tether.uniforms.to.value.copy(middle)
-      tether.uniforms.from.value.lerpVectors(middle, from, held.reach)
+      tether.uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
     }
     const climax = this.climax()
     for (const [index, trail] of visuals.trails.entries()) {
