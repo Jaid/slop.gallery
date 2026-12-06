@@ -1,0 +1,27 @@
+{
+  "name": "babel-plugin-bake-okhsl",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Babel plugin that replaces okhsl integer colors known at build time with their packed sRGB values",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/rolldown-plugin-bake-okhsl/packages/babel-plugin-bake-okhsl"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "bun test --max-concurrency 1 ./test"
+  },
+  "dependencies": {
+    "@babel/helper-plugin-utils": "8.1.5"
+  },
+  "peerDependencies": {
+    "okhsl": "^0.2.0",
+    "@babel/core": "^8.1.5"
+  }
+}
