@@ -210,10 +210,13 @@ test('the crossing runs west from the north end of the corner platform at its he
   }
   expect(roomContaining([x, deckY + 1.6, z])).toBe('hallway')
   expect(gallery.roomAt([x, antechamberStairs.floorAt(x, z)! + 1.6, z])?.id).toBe('antechamber')
-  // An alcove 3.6 m wide and 2.3 m deep opens off the south side of its level run, its west side 2.2 m west of the run’s middle, as high, its back wall within the north walls of the lower passage and the east flight’s lower half, the back of its plaster behind their faces.
+  // An alcove 4 m wide and 2.3 m deep opens off the south side of its level run, its east side 1.4 m east of the run’s middle, as high, its back wall within the north walls of the lower passage and the east flight’s lower half, the back of its plaster behind their faces.
   expect(alcove.floorY).toBe(crossing.floorY)
-  expect(alcove.center[0] - alcove.size[0] / 2).toBeCloseTo(crossing.center[0] - 2.2, 9)
-  expect(alcove.size).toEqual([expect.closeTo(3.6, 9), expect.closeTo(2.3, 9)])
+  expect(alcove.center[0] + alcove.size[0] / 2).toBeCloseTo(crossing.center[0] + 1.4, 9)
+  expect(alcove.size).toEqual([expect.closeTo(4, 9), expect.closeTo(2.3, 9)])
+  // A stretch of the crossing’s south wall stays on either side of it.
+  expect(alcove.center[0] - alcove.size[0] / 2).toBeGreaterThan(crossing.center[0] - crossing.size[0] / 2 + 0.5)
+  expect(alcove.center[0] + alcove.size[0] / 2).toBeLessThan(crossing.center[0] + crossing.size[0] / 2 - 0.5)
   expect(alcove.center[1] - alcove.size[1] / 2).toBeCloseTo(crossing.center[1] + crossing.size[1] / 2, 9)
   for (const id of ['back_north', 'stairs_east_lower_north']) {
     const wall = gallery.wall(`hallway-${id}`)!
