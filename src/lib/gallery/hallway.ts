@@ -64,6 +64,11 @@ const crossingHeadX = -inner
 const crossingFootX = crossingHeadX + halfCount * antechamberTread
 /** the west side of the landing at the head of the crossing */
 const crossingWest = crossingHeadX - width
+/** how wide the alcove off the south side of the crossing’s level run is, in the middle of the run */
+const alcoveWidth = 4.4
+const alcoveX = (crossingFootX + eastFlightWest) / 2
+/** The alcove reaches south from the crossing until its back wall stands back to back with the north walls of the lower passage and the east flight’s lower half. */
+const alcoveSouthZ = turnZ - 2 * wallFace
 /**
  * The upper flights, as steep as the solar flight. The west flight climbs north from the west end of the landing, back past the solar flight, into the room over the solar hall. The east flight climbs in two halves: east along the lower passage to a platform in the corner at its east end, which reaches on north along the outer wall, and from there on north into the room over the lunar hall.
  * The halls fill the ground story right behind the Lobby’s south wall, so a flight climbs over one only near the top, where it stays clear of the hall’s ceiling, see {@link hallwayStairBlocks}: the east flight’s upper half comes up over the south end of the lunar hall.
@@ -103,7 +108,7 @@ export function hallwayStairWallDepth(flight: StairFlight) {
   })
   return Math.min(stairThickness + flight.rise, ...lows.map(low => low - hallRoofY))
 }
-/** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, the corner platform between both halves of the east flight and the crossing west from it, and on the balcony’s a room over either hall, which a flight comes up into at its south-west or south-east corner and an arch opens out of, and the landing at the head of the crossing, which reaches north over the solar flight into the room over the solar hall. */
+/** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, the corner platform between both halves of the east flight and the crossing west from it with an alcove off its south side, and on the balcony’s a room over either hall, which a flight comes up into at its south-west or south-east corner and an arch opens out of, and the landing at the head of the crossing, which reaches north over the solar flight into the room over the solar hall. */
 export const hallwayFloors = {
   landing: {
     ...floorRectangle(west, turnZ, landingEast, southZ),
@@ -122,6 +127,11 @@ export const hallwayFloors = {
   },
   crossing: {
     ...floorRectangle(crossingFootX, crossingNorthZ, eastFlightWest, crossingSouthZ),
+    floorY: cornerY,
+    thickness: stairThickness,
+  },
+  alcove: {
+    ...floorRectangle(alcoveX - alcoveWidth / 2, crossingSouthZ, alcoveX + alcoveWidth / 2, alcoveSouthZ),
     floorY: cornerY,
     thickness: stairThickness,
   },
@@ -171,6 +181,10 @@ export const hallwayEdges = {
   crossingFoot: crossingFootX,
   /** the west side of the landing at the head of the crossing */
   crossingWest,
+  /** the sides of the alcove off the crossing and its back */
+  alcoveWest: alcoveX - alcoveWidth / 2,
+  alcoveEast: alcoveX + alcoveWidth / 2,
+  alcoveSouth: alcoveSouthZ,
   turn: turnZ,
   south: southZ,
 }

@@ -7,7 +7,7 @@ import solarFlightWalls from '#src/lib/gallery/stairs/solarFlightWalls.ts'
 import {localWalls} from '../lib/walls.ts'
 
 const [ox, floorY, oz] = hallwayOrigin
-const {cornerNorth, crossingFoot, crossingSouth, crossingWest, east, eastFlightWest, eastFoot, eastInner, eastSouth, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
+const {alcoveEast, alcoveSouth, alcoveWest, cornerNorth, crossingFoot, crossingSouth, crossingWest, east, eastFlightWest, eastFoot, eastInner, eastSouth, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
 const landingY = hallwayFloors.landing.floorY
 const cornerY = hallwayFloors.corner.floorY
 /** A wall along its local x from one corner to the next; the inside is on the right when walking it on the map. */
@@ -37,7 +37,12 @@ export default {
   corner_west: wall(eastFlightWest, turn, eastFlightWest, crossingSouth, cornerY),
   // The crossing west from the platform behind the dome, up its flight to the landing at its head, which turns north into the room over the solar hall.
   crossing_north: wall(crossingFoot, cornerNorth, eastFlightWest, cornerNorth, cornerY),
-  crossing_south: wall(eastFlightWest, crossingSouth, crossingFoot, crossingSouth, cornerY),
+  crossing_south_east: wall(eastFlightWest, crossingSouth, alcoveEast, crossingSouth, cornerY),
+  crossing_south_west: wall(alcoveWest, crossingSouth, crossingFoot, crossingSouth, cornerY),
+  // The alcove off the middle of the crossing’s level run.
+  alcove_east: wall(alcoveEast, crossingSouth, alcoveEast, alcoveSouth, cornerY),
+  alcove_south: wall(alcoveEast, alcoveSouth, alcoveWest, alcoveSouth, cornerY),
+  alcove_west: wall(alcoveWest, alcoveSouth, alcoveWest, crossingSouth, cornerY),
   crossing_head_south: wall(westInner, crossingSouth, crossingWest, crossingSouth),
   crossing_head_west: wall(crossingWest, crossingSouth, crossingWest, head),
   ...localWalls('hallway', hallwayOrigin, Object.values(hallwayStairs).flatMap(flight => solarFlightWalls(flight, hallwayStairWallDepth(flight)))),

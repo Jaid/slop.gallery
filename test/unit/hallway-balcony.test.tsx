@@ -28,7 +28,7 @@ import gallery from '../../src/worlds/gallery/index.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const [doorX, deckY, doorZ] = hallwayOrigin
-const {back, corner: platform, crossing, crossingHead, east, landing, west} = hallwayFloors
+const {alcove, back, corner: platform, crossing, crossingHead, east, landing, west} = hallwayFloors
 const {eastLower, eastUpper} = hallwayStairs
 const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
 /** the middle of either side walk */
@@ -210,6 +210,16 @@ test('the crossing runs west from the north end of the corner platform at its he
   }
   expect(roomContaining([x, deckY + 1.6, z])).toBe('hallway')
   expect(gallery.roomAt([x, antechamberStairs.floorAt(x, z)! + 1.6, z])?.id).toBe('antechamber')
+  // An alcove opens off the south side of the middle of its level run, as high, back to back with the north walls of the lower passage and the east flight’s lower half.
+  expect(alcove.floorY).toBe(crossing.floorY)
+  expect(alcove.center[0]).toBeCloseTo(crossing.center[0], 9)
+  expect(alcove.size[0]).toBeLessThan(crossing.size[0])
+  expect(alcove.center[1] - alcove.size[1] / 2).toBeCloseTo(crossing.center[1] + crossing.size[1] / 2, 9)
+  for (const id of ['back_north', 'stairs_east_lower_north']) {
+    const wall = gallery.wall(`hallway-${id}`)!
+    expect(wall.center[2] - (alcove.center[1] + alcove.size[1] / 2)).toBeCloseTo(2 * wallFace, 9)
+  }
+  expect(roomContaining([alcove.center[0], alcove.floorY + 1.6, alcove.center[1]])).toBe('hallway')
   // Its slab clears the solar flight’s roof.
   const along = antechamberStairs.start[2] - (crossingHead.center[1] + crossingHead.size[1] / 2)
   expect(deckY - crossingHead.thickness).toBeGreaterThan(antechamberStairs.start[1] + antechamberStairs.grade * along + antechamberStairs.headroom + stairRoofThickness / 2)
@@ -353,7 +363,7 @@ describe('the Hallway and the balcony as mounted', () => {
     z: dz,
   }), reach, true)?.timeOfImpact
   test('every tread and level run has its advertised floor height, a collider underfoot and a roof overhead', () => {
-    const points: Array<Vec3> = [landing, back, platform, crossing, crossingHead, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
+    const points: Array<Vec3> = [landing, back, platform, crossing, alcove, crossingHead, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
     points.push(...hallwayFlights.flatMap(flight => flight.blocks.map(({position: [x, , z], top}): Vec3 => [x, top, z])))
     for (const [x, floor, z] of points) {
       const point: Vec3 = [x, floor + 1.6, z]
