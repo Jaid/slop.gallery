@@ -3,6 +3,7 @@ import type {Vec3} from 'math'
 
 import {RelationalGeofence} from 'geofency'
 
+import {antechamberRiser} from '#src/lib/gallery/antechamber.ts'
 import lobby from '#src/lib/gallery/lobby.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import lobbyVault, {shoulder} from '#src/lib/gallery/lobbyVault.ts'
@@ -16,6 +17,7 @@ import lamps from './lamps.ts'
 import map from './map.svg?raw'
 import slots from './slots.ts'
 import spawns from './spawns.ts'
+import upperMap from './upperMap.svg?raw'
 import walls from './walls.ts'
 
 const size = [lobby.width, lobby.southZ - lobby.northZ] as const
@@ -52,6 +54,11 @@ export default class Lobby extends Room {
       slots,
       walls,
       map,
+      // The balcony shows on the upper floor, from half a riser under its deck on.
+      upperMap: {
+        from: lobbyBalcony.floorY - antechamberRiser / 2,
+        map: upperMap,
+      },
     })
   }
 

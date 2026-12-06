@@ -1,13 +1,13 @@
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type PlacedRoom from '../base/PlacedRoom.ts'
 import type {PlacedLamp} from '../base/PlacedRoom.ts'
-import type {RoomPlacement} from '../base/World.ts'
+import type {MapFloor, RoomPlacement} from '../base/World.ts'
 
 import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
-import {lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
@@ -62,7 +62,7 @@ const lobbyRecovery: Vec3 = [0, 1, 4]
 const minimap = lazy(() => import('#component/GalleryMinimap'))
 const scene = lazy(() => import('#component/GalleryScene'))
 
-/** The museum: its upper floor of galleries around the Lobby, and the lower floor around Moonfall and the Oculus below. */
+/** The museum: its base floor of galleries around the Lobby, the upper floor of the Lobby’s balcony and the Hallway’s rooms over the Antechamber’s halls above, and the lower floor around Moonfall and the Oculus below. */
 export default class SlopGallery extends World<GalleryRoom> {
   override readonly defaultRoom = 'lobby'
   override readonly id = 'gallery'
@@ -129,8 +129,10 @@ export default class SlopGallery extends World<GalleryRoom> {
     return enabledRooms(this.fencesIn(room))
   }
 
+  /** The floor the room’s main floor lies on: under the ground, on it, or as high as the Lobby’s balcony, like the Hallway’s rooms over the Antechamber’s halls. */
   override roomTagline(room: PlacedRoom<GalleryRoom>) {
-    return room.floorY < 0 ? 'lower floor room' : 'upper floor room'
+    const floor: MapFloor = room.floorY < 0 ? 'lower' : (room.floorY < lobbyBalcony.floorY ? 'base' : 'upper')
+    return `${floor} floor room`
   }
 
   /** `sky` is the procedural sky in every weather: the lighting preset only repaints its uniforms, so switching presets never recompiles it. */

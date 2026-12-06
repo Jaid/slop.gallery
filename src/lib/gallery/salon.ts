@@ -24,7 +24,7 @@ const salon = {
   size: readonly [number, number]
 }
 
-/** The 18 cm ceiling slab every upper-floor room gets at 5.78 m. */
+/** The 18 cm ceiling slab every room on the base floor gets at 5.78 m. */
 export const salonCeiling = {
   y: 5.78,
   thickness: 0.18,

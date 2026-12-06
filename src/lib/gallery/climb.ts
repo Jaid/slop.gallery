@@ -28,7 +28,7 @@ const westWallX = oculus.center[0] - oculus.size[0] / 2
 const forgeWestX = forge.center[0] - forge.size[0] / 2
 /** where the approach ends at the west arch of the Forge’s round vestibule: on the plane touching the vestibule’s wall at the arch’s middle */
 const vestibuleWestX = forgeVestibule.center[0] - forgeVestibule.radius
-/** the Forge’s floor, on the upper floor */
+/** the Forge’s floor, on the base floor */
 const forgeFloorY = 0
 /** where the hairpin tops out: the run north from it eases up by half a meter more to the Forge’s floor, a fall gentle enough to walk without noticing, which keeps orbs rolling on down it */
 const hairpinTopY = forgeFloorY - 0.5
@@ -203,7 +203,7 @@ export const climbPassages = [climbMouth, climbHairpin, climbRun, climbApproach]
 
 /** how far along the hairpin the apex of its turn lies, halfway round it */
 const apex = legLength + Math.PI * turnRadius / 2
-/** the apex of the hairpin’s turn, halfway up its climb, where the map cuts the Bastion in two: from there on to the Forge, it shows the climb on the upper floor */
+/** the apex of the hairpin’s turn, halfway up its climb, where the map cuts the Bastion in two: from there on to the Forge, it shows the climb on the base floor */
 export const climbApex = route.at(apex)
 /** The flat ceiling of the elbow at the foot of the hairpin. */
 const elbowAnchor: Vec3 = [-29.116, climbMouth.floorY + climbMouth.height, -23.899]

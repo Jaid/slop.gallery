@@ -27,9 +27,18 @@ import WorldReach, {readWorldReach} from './WorldReach.ts'
 /** a room and the world position of its origin */
 export type RoomPlacement<Kind extends Room = Room> = readonly [room: Kind, origin: Vec3]
 
+/** a floor of a world’s map: the lower one under the ground, the base one on it or the upper one above it */
+export type MapFloor = 'base' | 'lower' | 'upper'
+/** what each floor of a world’s map is called */
+export const mapFloorTitles = {
+  lower: 'Lower',
+  base: 'Base',
+  upper: 'Upper',
+} as const satisfies Record<MapFloor, string>
 /** Live state supplied by the pause menu to a world’s lazy map. The scene updates the pose in place, even when the menu doesn’t rerender. */
 export type MinimapProps = {
-  lower: boolean
+  /** the floor of the map to show, the one the player is on, see {@link World.mapFloor} */
+  floor: MapFloor
   portraits: ReadonlyArray<Portrait>
   pose: MinimapPose
   room: string
@@ -69,7 +78,7 @@ export default abstract class World<Kind extends Room = Room> {
   abstract readonly id: WorldId
   /** where the camera circles behind the first menu until the player first enters, there and then taking over the camera’s pose, or undefined for none, the default */
   readonly introOrbit: IntroOrbit | undefined = undefined
-  /** the map of one floor of the world, its lower floors or its upper ones, of which the pause menu shows the one the player is on, see {@link isLowerFloor} */
+  /** the map of one floor of the world, of which the pause menu shows the one the player is on, see {@link mapFloor} */
   abstract readonly Minimap: ComponentType<MinimapProps>
   /** whether the welcome narration may play once the player first looks around */
   readonly narratesIntroduction: boolean = false
@@ -242,18 +251,6 @@ export default abstract class World<Kind extends Room = Room> {
     return this.roomById(room)?.groundSurface(position) ?? 'generic'
   }
 
-  /**
-   * Whether a position in the room shows on the lower floor of the map: by the room’s floor, unless the floor under it lies in the part of the room that climbs to the floor above; a position outside of every room counts by its own height.
-   * A world whose rooms all lie on the ground has no lower floor.
-   */
-  isLowerFloor(room: PlacedRoom<Kind> | undefined, position: Vec3) {
-    if (!room) {
-      return position[1] < 0
-    }
-    const {floorY, origin, upperMap} = room
-    return floorY < 0 && !(upperMap && upperMap.map.frames(position[0] - origin[0], position[2] - origin[2]) && this.floorHeight(position) >= floorY + upperMap.from)
-  }
-
   /** The fences the player must be in one of, see {@link fencesIn}, for the lamp to shine, or undefined for everywhere, the default. */
   lampFences(_lamp: PlacedLamp): ReadonlyArray<string> | undefined {
     return undefined
@@ -262,6 +259,19 @@ export default abstract class World<Kind extends Room = Room> {
   /** Every lamp of the world with its global id in world meters, room by room, those of rooms out of {@link reach} too. */
   lamps() {
     return this.rooms.flatMap(room => room.lamps())
+  }
+
+  /**
+   * The floor of the map a position in the room shows on: the room’s own, see {@link PlacedRoom.mapFloor}, unless the floor under it lies in the part of the room that climbs to the floor above, which shows there; a position outside of every room counts by its own height.
+   * A world whose rooms all lie on the ground and climb nowhere only has the base floor.
+   */
+  mapFloor(room: PlacedRoom<Kind> | undefined, position: Vec3): MapFloor {
+    if (!room) {
+      return position[1] < 0 ? 'lower' : 'base'
+    }
+    const {floorY, origin, upperMap} = room
+    const climbs = upperMap !== undefined && upperMap.map.frames(position[0] - origin[0], position[2] - origin[2]) && this.floorHeight(position) >= floorY + upperMap.from
+    return climbs ? room.upperMapFloor : room.mapFloor
   }
 
   /** How opaque the drawing of a room is on the map while the player is in the room with the id `current`: faint for every room and a little stronger for the player’s own. */

@@ -80,7 +80,7 @@ const view = (position: Vector3, target: Vector3) => {
   return frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
 }
 describe('the Salon', () => {
-  test('sits north of the Banquet on the upper floor, beside the Lobby extension and above no lower room', () => {
+  test('sits north of the Banquet on the base floor, beside the Lobby extension and above no lower room', () => {
     const banquet = rooms.find(candidate => candidate.id === 'banquet')!
     expect(room.floorY).toBe(0)
     expect(room.center[0]).toBe(banquet.center[0])

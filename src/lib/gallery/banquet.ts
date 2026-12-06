@@ -16,7 +16,7 @@ export const banquet = {
   size: [12, 8 - salonSouthZ],
   height: 5.8,
 } as const satisfies FloorRectangle & {height: number}
-/** Underside of the 18 cm ceiling slab every upper-floor room gets 2 cm below its height, at 5.78 m in the Banquet. */
+/** Underside of the 18 cm ceiling slab every room on the base floor gets 2 cm below its height, at 5.78 m in the Banquet. */
 export const banquetCeilingUnderside = banquet.height - 0.02 - 0.18 / 2
 
 /** Three Knottingham LED panes down the room’s middle, gathered 5 m apart around its center. */

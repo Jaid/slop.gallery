@@ -78,11 +78,12 @@ test('both upper flights climb on from the lower passage at the solar flight’s
       expect(gallery.roomAt(point)?.id).toBe(id)
       expect(roomContaining(point)).toBe(id)
       expect(gallery.floorHeight(point)).toBeCloseTo(floor, 9)
-      expect(gallery.isLowerFloor(gallery.room(id), point)).toBe(false)
+      // The rooms over the halls show on the map’s upper floor over the halls on its base floor.
+      expect(gallery.mapFloor(gallery.room(id), point)).toBe(id === 'hallway' ? 'upper' : 'base')
     }
   }
   expect(deckY - east.thickness).toBeGreaterThan(stairHallHeight)
-  expect(gallery.isLowerFloor(gallery.room('hallway'), [doorX, deckY + 0.05, doorZ + 0.01])).toBe(false)
+  expect(gallery.mapFloor(gallery.room('hallway'), [doorX, deckY + 0.05, doorZ + 0.01])).toBe('upper')
 })
 test('the west flight climbs back past the solar flight along the Sienna, its outer wall backing onto the Sienna’s; the solar flight is the Antechamber’s all the way up, and only the landing at the head of the crossing reaches over it', () => {
   const {west: flight} = hallwayStairs

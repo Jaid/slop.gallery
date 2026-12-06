@@ -189,8 +189,8 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
         z: matrix.f,
       }
     })
-    const lower = slopGallery.isLowerFloor(slopGallery.roomById(snapshot.room), snapshot.camera)
-    const onFloor = slopGallery.rooms.filter(candidate => expected.covers(candidate.id) && (lower ? candidate.floorY < 0 : candidate.floorY >= 0 || candidate.upperMap))
+    const floor = slopGallery.mapFloor(slopGallery.roomById(snapshot.room), snapshot.camera)
+    const onFloor = slopGallery.rooms.filter(candidate => expected.covers(candidate.id) && candidate.mapDrawings.some(drawing => drawing.floor === floor))
     expect(map.rooms, label).toEqual(onFloor.map(candidate => candidate.id))
     expect(map.works.toSorted(), label).toEqual(listed.toSorted())
     expect(map.x, label).toBeCloseTo(x, 1)

@@ -36,7 +36,7 @@ describe('oculus and connecting tunnel', () => {
     expect(insideGallery([east + 0.01, floorY + 1.6, z])).toBe(false)
     expect(oculusCeiling.reduce((sum, slab) => sum + slab.size[0] * slab.size[1], 0)).toBe(oculus.size[0] * oculus.size[1] - lobby.opening.size[0] * lobby.opening.size[1])
   })
-  test('lower walls meet the ceiling underside without coplanar faces in the upper floor', () => {
+  test('lower walls meet the ceiling underside without coplanar faces in the base floor', () => {
     const ceilingBottom = oculus.ceiling.topY - oculus.ceiling.thickness
     expect(oculus.ceiling.topY).toBe(-floorThickness)
     const material = new MeshBasicMaterial

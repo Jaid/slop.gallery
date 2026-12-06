@@ -15,9 +15,9 @@ const [frameX, frameZ, frameWidth, frameDepth] = room.map!.placedFrame(room.cent
 const margin = 1
 const viewBox = [frameX - margin, frameZ - margin, frameWidth + margin * 2, frameDepth + margin * 2].join(' ')
 
-/** The floor plan of the Sandbox’s room, the Cell or the Studio, with the player on it, on the map’s upper side only, as the Sandbox has a single floor. */
-export default function SandboxMinimap({lower, pose}: Pick<MinimapProps, 'lower' | 'pose'>) {
-  return <Branch not={lower}><RoomPlan pose={pose} /></Branch>
+/** The floor plan of the Sandbox’s room, the Cell or the Studio, with the player on it, on the map’s base floor only, as the Sandbox has a single floor. */
+export default function SandboxMinimap({floor, pose}: Pick<MinimapProps, 'floor' | 'pose'>) {
+  return <Branch if={floor === 'base'}><RoomPlan pose={pose} /></Branch>
 }
 
 function RoomPlan({pose}: {pose: MinimapPose}) {
