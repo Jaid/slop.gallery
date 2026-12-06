@@ -42,7 +42,7 @@ test('the player starts in the fences its place lies in without crossing any, in
   })
   expect(room()).toBe('forge')
   startGeofences(places.run)
-  expect(fences()).toEqual(['bastion'])
+  expect(fences()).toEqual(['bastion', 'bastion-seeing_climb_puddles'])
   expect(room()).toBe('bastion')
   startGeofences(places.alley)
   expect(fences()).toEqual(['bastion', 'bastion-knight_alley'])
@@ -107,7 +107,7 @@ test('the player’s room is the first room whose fence holds its place and stay
   probeGeofences(places.vesper, still)
   expect(room()).toBe('vesper')
   probeGeofences(places.run, still)
-  expect(fences()).toEqual(['bastion'])
+  expect(fences()).toEqual(['bastion', 'bastion-seeing_climb_puddles'])
   expect(room()).toBe('bastion')
   // In a fence that is no room’s, the player stays in the room around it.
   probeGeofences(places.alley, still)

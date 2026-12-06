@@ -40,7 +40,7 @@ test('a player in a room may be in the room’s fence and in every other fence s
   expect(slopGallery.fencesIn('lobby')).toEqual(['lobby', 'lobby-north', 'lobby-middle', 'lobby-south'])
   expect(slopGallery.fencesIn('moonfall')).toEqual(['moonfall', 'moonfall-stairs'])
   expect(slopGallery.fencesIn('corridor')).toEqual(['corridor', 'corridor-window'])
-  for (const fence of ['bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles']) {
+  for (const fence of ['bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'bastion-seeing_climb_puddles']) {
     expect(slopGallery.fencesIn('bastion')).toContain(fence)
   }
   // The rooms beside the Lobby only share the planes of its walls with its parts, and of whatever the fences of the rooms under it share with them, the Lobby is the player’s room, which the world checks first.
@@ -84,6 +84,8 @@ test('whatever any of the fences the player is in keeps on is on', () => {
   expect(reflectionGroup(['bastion'])).toBeUndefined()
   expect(reflectionGroup(['bastion', 'bastion-gate', 'bastion-seeing_puddles'])).toBe('bastion')
   expect(reflectionGroup(['bastion', 'bastion-knight_alley'])).toBeUndefined()
+  // The puddles on the approach to the Forge lie level with the ground floor.
+  expect(reflectionGroup(['bastion', 'bastion-seeing_climb_puddles'])).toBe('ground')
   // The Corridor’s oak mirrors, the Lodge’s planks don’t.
   expect(reflectionGroup(['corridor'])).toBe('corridor')
   expect(reflectionGroup(['corridor', 'corridor-window'])).toBe('corridor')

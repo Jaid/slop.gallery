@@ -1,9 +1,11 @@
+import {defaultEgoOptions} from 'ego-player/motor'
 import {Geofence} from 'geofency'
 import {Box3} from 'three/webgpu'
 
 import {apseOpeningPoint, apseOpenings, bastionApproach, bastionCurve, bastionMouth, bastionOrigin} from '#src/lib/gallery/bastion.ts'
 import {bastionLink, bastionNetwork, lodgeSpur} from '#src/lib/gallery/bastionNetwork.ts'
 import {cisternAir} from '#src/lib/gallery/cistern/cistern.ts'
+import {climbApproach, climbHairpin, climbRun} from '#src/lib/gallery/climb.ts'
 
 import chunkBoxes from '../lib/chunkBoxes.ts'
 import footprint from '../lib/footprint.ts'
@@ -20,6 +22,10 @@ export const bastionAir = [...passages, ...alley, ...cistern]
 const [linkStripX] = bastionLink.route.at(bastionLink.route.pieces[2].from).point
 /** The mouth, the curve and the approach, which looks back down the climb onto the landing, and the link’s run south from the landing with the corner after it, which looks back onto the landing too. */
 const puddleView = chunkBoxes([...[bastionMouth, bastionCurve, bastionApproach].flatMap(passage => passage.chunks(slack)), ...bastionLink.chunks(slack).filter(({max}) => max[0] > linkStripX + 1e-6)], bastionOrigin)
+/** the height of the approach to the Forge, which lies level all along */
+const approachY = climbApproach.route.end.y
+/** The approach to the Forge, the run, which looks straight up onto it, and the top of the hairpin, as far down as an eye still rises over the approach’s floor up the run. */
+const climbPuddleView = chunkBoxes([...[climbApproach, climbRun].flatMap(passage => passage.chunks(slack)), ...climbHairpin.chunks(slack).filter(({min}) => min[1] + defaultEgoOptions.eyeHeight > approachY)], bastionOrigin)
 /** From a meter under the floor to half a meter over the vault, keeping stacked passages apart. */
 const fenceBox = (box: Box3) => ({
   ...footprint([box]),
@@ -39,6 +45,8 @@ const fences = {
   })), bastionOrigin).map(fenceBox)),
   /** Wherever the puddles show that stand on the curve’s paving where it lies level round the Oculus’ apse, and the pool on its landing: all the way from the doorway in the Oculus’ east wall, down the mouth and the curve and up its climb, to the Lodge’s east doorway, and the link from its doorway in the landing to the end of its first corner, beyond which it loses sight of them. */
   seeing_puddles: new Geofence(puddleView.map(fenceBox)),
+  /** Wherever the puddles show that stand on the approach to the Forge round the drain the cistern spills into: on the approach and up the run and the top of the hairpin below it, which look straight up the run onto it. */
+  seeing_climb_puddles: new Geofence(climbPuddleView.map(fenceBox)),
 } satisfies Record<string, Geofence>
 
 export const bastionFence = new Geofence([...passages.map(fenceBox), ...fences.knight_alley.boxes, ...fences.cistern.boxes])

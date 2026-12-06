@@ -7,7 +7,7 @@ import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 import {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
 import {hallLanternId} from '#src/rooms/corridor/lamps.ts'
 
-/** the gallery’s horizontal mirror planes: the Bastion’s puddles, the Corridor’s oak, the ground floor and Moonfall’s ceiling */
+/** the gallery’s horizontal mirror planes: the Bastion’s puddles round its curve, the Corridor’s oak, the ground floor, which the puddles on the Bastion’s approach to the Forge lie level with, and Moonfall’s ceiling */
 export type ReflectionGroup = 'bastion' | 'corridor' | 'ground' | 'moonfall'
 /** the ids of other rooms’ objects by the room they belong to: per room, the id or ids within it */
 export type ForeignIds = Partial<Record<RoomId, ReadonlyArray<string> | string>>
@@ -234,6 +234,10 @@ const activations = {
   // The puddles round the curve and the pool on its landing show from every passage that looks onto them, and no other floor that mirrors does.
   'bastion-seeing_puddles': {
     reflectionGroup: 'bastion',
+  },
+  // The puddles on the approach to the Forge lie level with the Forge’s floor, so they share the ground floor’s mirror with the vestibule’s floor beyond them.
+  'bastion-seeing_climb_puddles': {
+    reflectionGroup: 'ground',
   },
 } satisfies Partial<Record<FenceId, Activation>> & Record<RoomId, Activation>
 /** the ids of the fences that keep something on */

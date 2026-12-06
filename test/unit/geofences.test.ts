@@ -137,7 +137,7 @@ class FencedWorld extends World<Cell> {
 test('a room’s other fences come after the rooms’, under the room’s global ids, where the world places the room, and never stand in for a room', () => {
   expect(knottingham.geofences.keys().toArray()).toEqual(['arena'])
   expect(sandbox.geofences.keys().toArray()).toEqual(['cell'])
-  expect(slopGallery.geofences.keys().toArray()).toEqual([...slopGallery.rooms.map(room => room.id), 'lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'corridor-window'])
+  expect(slopGallery.geofences.keys().toArray()).toEqual([...slopGallery.rooms.map(room => room.id), 'lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'bastion-seeing_climb_puddles', 'corridor-window'])
   // a fence reaching beyond the Cell and one far outside of it
   const corner = new Geofence([{
     x: 0,

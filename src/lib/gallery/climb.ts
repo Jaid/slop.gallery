@@ -1,3 +1,4 @@
+import type {PavingPool, PavingRise} from '../materials/PuddledCastleStoneMaterial.ts'
 import type {RouteCrossfall, RouteOutline} from './passages/RoutedPassage.ts'
 import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
@@ -165,6 +166,32 @@ export const climbApproach = new RoutedPassage('climb_approach', 'bastion', appr
     casing: false,
   }],
 })
+/**
+ * Where the approach’s paving sank lowest, so the water the culvert spills, splashing out of the drain for centuries, stands in two pools on it (see `PuddledCastleStoneMaterial`): round the drain, on its axis a meter off the north wall’s center line, and on in a shallower hollow where the turn ends, on the strip’s axis, which reaches out toward the vestibule.
+ * Its flags settled too little to show in their shape, only in the water, and too little to stop anything rolling across them.
+ */
+export const climbApproachPools: ReadonlyArray<PavingPool> = [
+  {
+    center: [climbDrain.center[0], northWallZ + 1],
+    radius: 2.8,
+    depth: 0.022,
+  },
+  {
+    center: [turnX, stripZ],
+    radius: 2.1,
+    depth: 0.017,
+  },
+]
+/**
+ * Where the approach’s paving was laid higher along where it meets other floors at its own level, `height` meters higher there than `reach` meters out, so the water keeps clear of them (see `PuddledCastleStoneMaterial`): along the vestibule’s west arch, whose floor runs on under it to where the approach ends, and across the run’s end, whose paving eases down from there.
+ * Like the pools, they show only in the water.
+ */
+export const climbApproachRises: ReadonlyArray<PavingRise> = ([[[vestibuleWestX, stripZ - width / 2], [vestibuleWestX, stripZ + width / 2]], [[eastLegX - width / 2, approachZ], [eastLegX + width / 2, approachZ]]] as const).map(([from, to]) => ({
+  from,
+  to,
+  reach: 1,
+  height: 0.04,
+}))
 /** The approach’s section as an arch: as wide as the approach and as high as its vault’s crown, the west arch of the Forge’s vestibule opens as one. */
 export const climbArch = {
   width,
