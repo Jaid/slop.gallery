@@ -206,3 +206,25 @@ test('the environment’s seed and a mesh’s own add up as it is drawn, whole n
   // Large seeds still turn by the golden ratio’s fraction, without losing it to float precision.
   expect(seedTurn(65_536) + seedTurn(1)).toBeCloseTo(seedTurn(65_537) + (seedTurn(65_536) + seedTurn(1) >= 1 ? 1 : 0), 6)
 })
+test('the baked grain reads its piece’s seed flat, exactly as the corners hold it, so no pixel floors into the neighboring piece', () => {
+  const interpolations: Array<unknown> = []
+  const seen = new Set<unknown>
+  const visit = (node: unknown) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) {
+      return
+    }
+    seen.add(node)
+    const varying = node as {
+      interpolationType?: unknown
+      isVaryingNode?: boolean
+    }
+    if (varying.isVaryingNode) {
+      interpolations.push(varying.interpolationType)
+    }
+    for (const value of Object.values(node)) {
+      visit(value)
+    }
+  }
+  visit(attributeGrain().piece)
+  expect(interpolations).toEqual(['flat'])
+})

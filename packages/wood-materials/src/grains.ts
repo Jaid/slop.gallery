@@ -2,17 +2,19 @@ import type {WoodGrain} from './woodGraph.ts'
 import type {Object3D} from 'three/webgpu'
 
 import {materialProperty} from 'material-graph-kit'
-import {attribute, hash, normalGeometry, positionGeometry, select, uniform, vec3} from 'three/tsl'
+import {attribute, hash, normalGeometry, positionGeometry, select, uniform, varying, vec3} from 'three/tsl'
 
 /**
  * The grain the geometry bakes into the vec3 attribute `name`, piece by piece: meters along the fibers, meters across them and a seed of the piece, so stiles, rails, boards and legs each show their own grain direction and no two pieces share the same figure.
  */
 export function attributeGrain(name = 'woodGrain'): WoodGrain {
   const grain = attribute<'vec3'>(name, 'vec3')
+  // Every corner of a piece holds the same seed, but interpolating it can still land a hair off, like 4.9999995 for 5, which the floor would turn into another piece wherever the GPU rounds that way, a different patchwork with every jittered frame. Flat, the fragment gets a corner’s seed exactly.
+  const seed = varying(grain.z, `${name}Seed`).setInterpolation('flat', 'either')
   return {
     along: grain.x,
     across: grain.y,
-    piece: hash(grain.z.mul(977).floor().abs().add(104_729)),
+    piece: hash(seed.mul(977).floor().abs().add(104_729)),
   }
 }
 
