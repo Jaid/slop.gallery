@@ -210,14 +210,16 @@ test('the crossing runs west from the north end of the corner platform at its he
   }
   expect(roomContaining([x, deckY + 1.6, z])).toBe('hallway')
   expect(gallery.roomAt([x, antechamberStairs.floorAt(x, z)! + 1.6, z])?.id).toBe('antechamber')
-  // An alcove opens off the south side of the middle of its level run, as high, back to back with the north walls of the lower passage and the east flight’s lower half.
+  // An alcove 3 m wide and 2.3 m deep opens off the south side of the middle of its level run, as high, its back wall within the north walls of the lower passage and the east flight’s lower half, the back of its plaster behind their faces.
   expect(alcove.floorY).toBe(crossing.floorY)
   expect(alcove.center[0]).toBeCloseTo(crossing.center[0], 9)
-  expect(alcove.size[0]).toBeLessThan(crossing.size[0])
+  expect(alcove.size).toEqual([expect.closeTo(3, 9), expect.closeTo(2.3, 9)])
   expect(alcove.center[1] - alcove.size[1] / 2).toBeCloseTo(crossing.center[1] + crossing.size[1] / 2, 9)
   for (const id of ['back_north', 'stairs_east_lower_north']) {
     const wall = gallery.wall(`hallway-${id}`)!
-    expect(wall.center[2] - (alcove.center[1] + alcove.size[1] / 2)).toBeCloseTo(2 * wallFace, 9)
+    const alcoveBack = alcove.center[1] + alcove.size[1] / 2
+    expect(alcoveBack + wallFace).toBeLessThan(wall.center[2] + wallFace)
+    expect(alcoveBack).toBeGreaterThanOrEqual(wall.center[2] - 2 * wallFace - 1e-9)
   }
   expect(roomContaining([alcove.center[0], alcove.floorY + 1.6, alcove.center[1]])).toBe('hallway')
   // Its slab clears the solar flight’s roof.
