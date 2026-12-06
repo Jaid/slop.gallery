@@ -7,7 +7,7 @@ import type {WorldRoom} from '#src/lib/webmcp/analyzeWorld.ts'
 import type {GeofenceDump, KnotDump} from '#src/lib/webmcp/tools.ts'
 import type TuningModule from '#src/lib/worldTuning/base/TuningModule.ts'
 import type {Portfolio} from '#src/portfolios/index.ts'
-import type {GroundSurface, Room, SkyboxId} from '#src/rooms/index.ts'
+import type {GroundSurface, Room, RoomMap, SkyboxId} from '#src/rooms/index.ts'
 import type {WorldId, WorldInfo} from '../index.ts'
 import type {PlacedLamp} from './PlacedRoom.ts'
 import type {Geofence} from 'geofency'
@@ -35,6 +35,13 @@ export const mapFloorTitles = {
   base: 'Base',
   upper: 'Upper',
 } as const satisfies Record<MapFloor, string>
+/** the floor of the map above another one, which a room on it climbs to, see {@link Room.upperMap} */
+const floorAbove = (floor: MapFloor): MapFloor => {
+  if (floor === 'upper') {
+    throw new Error('No floor of the map lies above the upper one.')
+  }
+  return floor === 'lower' ? 'base' : 'upper'
+}
 /** Live state supplied by the pause menu to a world’s lazy map. The scene updates the pose in place, even when the menu doesn’t rerender. */
 export type MinimapProps = {
   /** the floor of the map to show, the one the player is on, see {@link World.mapFloor} */
@@ -94,6 +101,8 @@ export default abstract class World<Kind extends Room = Room> {
   readonly title: string
   /** the modules of the world tuning only this world has, like the gallery’s lighting, which the panel shows after the view, none by default */
   readonly tuning: ReadonlyArray<TuningModule> = []
+  /** the height from which on a room’s main floor, or a position outside of every room, lies on the upper floor of the map, never by default */
+  readonly upperFloorY: number = Number.POSITIVE_INFINITY
   /** the URL of the image behind the loading spinner */
   readonly wallpaper: string
   /** every wall of every room in world meters, room by room, their trim mitered where two walls meet in an inside corner */
@@ -251,6 +260,14 @@ export default abstract class World<Kind extends Room = Room> {
     return this.roomById(room)?.groundSurface(position) ?? 'generic'
   }
 
+  /** The floor of the map a height lies on: the lower one under the ground, the upper one from {@link upperFloorY} on, otherwise the base one. */
+  heightFloor(y: number): MapFloor {
+    if (y < 0) {
+      return 'lower'
+    }
+    return y >= this.upperFloorY ? 'upper' : 'base'
+  }
+
   /** The fences the player must be in one of, see {@link fencesIn}, for the lamp to shine, or undefined for everywhere, the default. */
   lampFences(_lamp: PlacedLamp): ReadonlyArray<string> | undefined {
     return undefined
@@ -261,17 +278,37 @@ export default abstract class World<Kind extends Room = Room> {
     return this.rooms.flatMap(room => room.lamps())
   }
 
+  /** The room’s drawings on the map, each on its floor, relative to its origin, to place at its center: its floor plan on {@link roomFloor} and the part of it that climbs to the floor above there. */
+  mapDrawings(room: PlacedRoom<Kind>): Array<{
+    floor: MapFloor
+    map: RoomMap
+  }> {
+    const {map, upperMap} = room
+    const floor = this.roomFloor(room)
+    return [
+      ...map ? [{
+        floor,
+        map,
+      }] : [],
+      ...upperMap ? [{
+        floor: floorAbove(floor),
+        map: upperMap.map,
+      }] : [],
+    ]
+  }
+
   /**
-   * The floor of the map a position in the room shows on: the room’s own, see {@link PlacedRoom.mapFloor}, unless the floor under it lies in the part of the room that climbs to the floor above, which shows there; a position outside of every room counts by its own height.
+   * The floor of the map a position in the room shows on: the room’s own, see {@link roomFloor}, unless the floor under it lies in the part of the room that climbs to the floor above, which shows there; a position outside of every room counts by its own height.
    * A world whose rooms all lie on the ground and climb nowhere only has the base floor.
    */
   mapFloor(room: PlacedRoom<Kind> | undefined, position: Vec3): MapFloor {
     if (!room) {
-      return position[1] < 0 ? 'lower' : 'base'
+      return this.heightFloor(position[1])
     }
     const {floorY, origin, upperMap} = room
+    const floor = this.roomFloor(room)
     const climbs = upperMap !== undefined && upperMap.map.frames(position[0] - origin[0], position[2] - origin[2]) && this.floorHeight(position) >= floorY + upperMap.from
-    return climbs ? room.upperMapFloor : room.mapFloor
+    return climbs ? floorAbove(floor) : floor
   }
 
   /** How opaque the drawing of a room is on the map while the player is in the room with the id `current`: faint for every room and a little stronger for the player’s own. */
@@ -331,6 +368,11 @@ export default abstract class World<Kind extends Room = Room> {
   /** The placed room with the id, or undefined for an id the world doesn’t know, like one from a URL. */
   roomById(id: string) {
     return this.byId.get(id)
+  }
+
+  /** The floor of the map the room’s floor plan shows on, by the height of its main floor: the lower one under the ground, the upper one from {@link upperFloorY} on, otherwise the base one. */
+  roomFloor(room: PlacedRoom<Kind>) {
+    return this.heightFloor(room.floorY)
   }
 
   /** What the pause menu shows below the title of the room the player is in. */

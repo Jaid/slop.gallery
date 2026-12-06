@@ -13,11 +13,10 @@ import floorBox from '../lib/floorBox.ts'
 import footprint from '../lib/footprint.ts'
 import cameras from './cameras.ts'
 import map from './map.svg?raw'
-import upperMap from './upperMap.svg?raw'
 import walls from './walls.ts'
 
 const [ox, oy, oz] = hallwayOrigin
-const {back, corner} = hallwayFloors
+const {back} = hallwayFloors
 const air = [
   ...Object.values(hallwayFloors).map(({center: [x, z], size, floorY}) => floorBox(size, floorY - oy, hallwayFlights[0].headroom, [x - ox, z - oz])),
   ...hallwayFlights.flatMap(flight => chunkBoxes(flight.chunks(0.3), hallwayOrigin)),
@@ -52,11 +51,6 @@ export default class Hallway extends Room {
       }])),
       skybox: 'sky',
       map,
-      // From the corner platform’s height on, halfway up from the lower passage to the balcony, the Hallway shows on the upper floor with the balcony: from half a riser under the platform on, so the west flight changes floors where it comes up level with it.
-      upperMap: {
-        from: corner.floorY - hallwayStairs.west.rise / 2 - oy,
-        map: upperMap,
-      },
       walls,
     })
   }

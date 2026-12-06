@@ -122,12 +122,12 @@ test('the room the player stands in shows a little stronger than the others', ()
     expect(room.opacity(room.id)).toBe(current.opacity(initial.room))
   }
 })
-test('works hanging on the Lobby balcony’s picture walls and the Hallway’s walls from the corner platform’s height on show on the upper floor', () => {
+test('works hanging on the Lobby balcony’s picture walls and anywhere in the Hallway show on the upper floor', () => {
   for (const [wallId, position, floor] of [
     ['lobby-east', [7.85, 1.8, 0], 'base'],
     ['lobby-upper_east', [8.85, 7.8, -12], 'upper'],
     ['lobby-upper_south', [-3, 7.8, 7.85], 'upper'],
-    ['hallway-back_north', [-1.3, 4.6, 21.55], 'base'],
+    ['hallway-back_north', [-1.3, 4.6, 21.55], 'upper'],
     ['hallway-alcove_south', [2, 6.2, 21.15], 'upper'],
     ['hallway-west', [-11.8, 7.8, 11.5], 'upper'],
   ] as const) {
@@ -197,11 +197,10 @@ test('the Bastion shows on the lower floor up to the apex of its western hairpin
   }
   expect(positionFloor('bastion', eye(slopGallery.room('bastion').spawn.position))).toBe('lower')
 })
-test('the upper floor shows the Lobby’s balcony and the Hallway from the corner platform’s height on, over both rooms’ drawings on the base floor', () => {
+test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on the base floor, and the Hallway', () => {
   expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway'])
-  for (const id of ['lobby', 'hallway']) {
-    expect(minimapRooms.filter(room => room.id === id).map(room => room.floor)).toEqual(['base', 'upper'])
-  }
+  expect(minimapRooms.filter(room => room.id === 'lobby').map(room => room.floor)).toEqual(['base', 'upper'])
+  expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper'])
   // The Lobby’s floor, under the balcony too, and the balcony’s walks.
   const {floorY: deckY, innerX, innerZ, outerX} = lobbyBalcony
   const walkX = (innerX + outerX) / 2
@@ -219,21 +218,21 @@ test('the upper floor shows the Lobby’s balcony and the Hallway from the corne
   // Flying over the nave as high as the balcony stays over the base floor.
   expect(positionFloor('lobby', eye([0, deckY, -12]))).toBe('base')
 })
-test('the Hallway shows on the base floor along the landing and the lower passage and up both flights to the corner platform’s height, and on the upper floor from there on, while the solar flight under the landing at the crossing’s head stays on the base floor', () => {
-  const {alcove, back, corner, crossing, crossingHead, east, landing, west} = hallwayFloors
-  for (const [part, floor] of [[landing, 'base'], [back, 'base'], [corner, 'upper'], [crossing, 'upper'], [alcove, 'upper'], [crossingHead, 'upper'], [east, 'upper'], [west, 'upper']] as const) {
+test('the Hallway shows on the upper floor all the way down to the landing at the head of the solar flight, which stays on the base floor up to its last tread and under the landing at the crossing’s head', () => {
+  for (const part of Object.values(hallwayFloors)) {
     const at = eye([part.center[0], part.floorY, part.center[1]])
     expect(slopGallery.roomAt(at)?.id).toBe('hallway')
-    expect(positionFloor('hallway', at)).toBe(floor)
+    expect(positionFloor('hallway', at)).toBe('upper')
   }
-  // Every flight changes floors where it comes up level with the corner platform.
   for (const flight of hallwayFlights) {
     for (const {position: [x, , z], top} of flight.blocks) {
-      expect(positionFloor('hallway', eye([x, top, z]))).toBe(top < corner.floorY - 1e-9 ? 'base' : 'upper')
+      expect(positionFloor('hallway', eye([x, top, z]))).toBe('upper')
     }
   }
   for (const {position: [x, , z], top} of antechamberStairs.blocks) {
-    expect(positionFloor('antechamber', eye([x, top, z]))).toBe('base')
+    const at = eye([x, top, z])
+    expect(slopGallery.roomAt(at)?.id).toBe('antechamber')
+    expect(positionFloor('antechamber', at)).toBe('base')
   }
 })
 test('portrait markers take their length and depth from the framed work hanging, with a readable thickness out of its back', () => {

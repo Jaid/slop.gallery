@@ -44,7 +44,7 @@ export function minimapPortrait(portrait: Portrait) {
 /** The floor plans in this page’s reach, including the part on the floor above where a room climbs there, each on its floor, all placed in world meters like the markers. */
 export const minimapRooms = slopGallery.rooms.filter(room => slopGallery.reach.covers(room.id)).flatMap(room => {
   const {id, center: [x, z]} = room
-  return room.mapDrawings.map(({floor, map}) => ({
+  return slopGallery.mapDrawings(room).map(({floor, map}) => ({
     id,
     floor,
     frame: map.placedFrame([x, z]),

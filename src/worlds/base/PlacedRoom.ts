@@ -1,8 +1,7 @@
 import type {CameraBookmark, PortraitSlot, SpawnBookmark} from '#src/lib/gallery/types.ts'
 import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {RoomAmbience} from '#src/rooms/base/Room.ts'
-import type {Lamp, Room, RoomMap, RoomSpawn} from '#src/rooms/index.ts'
-import type {MapFloor} from './World.ts'
+import type {Lamp, Room, RoomSpawn} from '#src/rooms/index.ts'
 import type {Geofence} from 'geofency'
 import type {Vec3} from 'math'
 
@@ -71,29 +70,6 @@ export default class PlacedRoom<Kind extends Room = Room> {
     return this.room.map
   }
 
-  /** The room’s drawings on the map, each on its floor, relative to its origin, to place at {@link center}: its floor plan on {@link mapFloor} and the part of it that climbs to the floor above on {@link upperMapFloor}. */
-  get mapDrawings(): Array<{
-    floor: MapFloor
-    map: RoomMap
-  }> {
-    const {map, upperMap} = this.room
-    return [
-      ...map ? [{
-        floor: this.mapFloor,
-        map,
-      }] : [],
-      ...upperMap ? [{
-        floor: this.upperMapFloor,
-        map: upperMap.map,
-      }] : [],
-    ]
-  }
-
-  /** the floor of the map the room’s floor plan shows on: the lower one for a room under the ground, otherwise the base one */
-  get mapFloor(): MapFloor {
-    return this.floorY < 0 ? 'lower' : 'base'
-  }
-
   /** the id of the mood that holds while the listener is in the room, or undefined for none */
   get mood() {
     return this.room.mood
@@ -142,11 +118,6 @@ export default class PlacedRoom<Kind extends Room = Room> {
   /** the part of the room’s floor plan on the floor above, relative to its origin, if the room climbs there; place it at {@link center} */
   get upperMap() {
     return this.room.upperMap
-  }
-
-  /** the floor above the room’s own on the map, see {@link mapFloor}, which the part of it that climbs there shows on */
-  get upperMapFloor(): MapFloor {
-    return this.floorY < 0 ? 'base' : 'upper'
   }
 
   get volumetricSun() {
