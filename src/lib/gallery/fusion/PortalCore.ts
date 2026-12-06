@@ -4,6 +4,7 @@ import {asin, atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix,
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
+import {coolingLength, dissolveGrowth, dissolveStart, shockwaveSpeed} from './beat.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
@@ -41,6 +42,8 @@ export default class PortalCore extends Group {
   readonly uniforms = {
     /** width divided by height of the shown image */
     aspect: uniform(1),
+    /** how white-hot the image burns, 0–1 */
+    burn: uniform(0),
     /** how clearly the image shows, from 0, lost in the vortex, to 1 */
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
@@ -56,6 +59,8 @@ export default class PortalCore extends Group {
     energy: uniform(0),
     /** a white blaze over the middle, for the moment the result flips out */
     flash: uniform(0),
+    /** how far the rim flares up thick and white-hot, 0–1 */
+    flare: uniform(0),
     /** how strongly it bends the view around it, 0–1 */
     lens: uniform(1),
     /** how far the vortex has turned, in radians */
@@ -64,6 +69,8 @@ export default class PortalCore extends Group {
     pulse: uniform(10),
     /** how bright that shockwave is */
     pulseStrength: uniform(0),
+    /** whether that shockwave is a beat’s, which leaves the rim thinner and cools from white light to the swirl’s color as it widens and dissolves in the air, 0–1 */
+    pulseBeat: uniform(0),
     /** the disc’s radius in meters; 0 hides the portal */
     radius: uniform(0),
     rim: uniform(new Color),
@@ -71,7 +78,13 @@ export default class PortalCore extends Group {
     surfacing: uniform(1),
     /** 1 while the disc shows the result, which comes and goes spherized instead of stirred */
     spherical: uniform(0),
+    /** how far the image and the view bent around the disc split into their colors, 0–1 */
+    split: uniform(0),
     swirl: uniform(new Color),
+    /** radians the image has whipped ahead of where it was stirred to, along with the vortex, which the phase carries */
+    twist: uniform(0),
+    /** how far the image is magnified, as a share */
+    zoom: uniform(0),
   }
 
   private readonly disc: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
@@ -80,7 +93,7 @@ export default class PortalCore extends Group {
   constructor() {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flash, lens, phase, pulse, pulseStrength, radius, rim, spherical, surfacing, swirl} = this.uniforms
+    const {aspect, burn, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, spherical, split: splitting, surfacing, swirl, twist, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -110,12 +123,14 @@ export default class PortalCore extends Group {
     // The result is spherized while it is half there: wrapped round a ball, its middle blown up and its edges squeezed toward the rim, the more the less clear it is, until it unrolls flat.
     const spherize = unclear.pow(1.2).mul(spherical)
     const wrapped = mix(rho, asin(outward).mul(2 / Math.PI), spherize).pow(spherize.mul(3.5).add(1))
-    const spherized = mix(p, p.div(max(rho, 0.001)).mul(wrapped), spherical)
+    // Magnified, an ingredient’s image punches in.
+    const spherized = mix(p.div(zoom.add(1)), p.div(max(rho, 0.001)).mul(wrapped), spherical)
     const bulged = spherized.mul(rimward.mul(0.2).add(0.8))
     // While an ingredient’s image is half there, it is stirred like paint: the stirring winds it up around its middle, ever tighter, one way round as it sinks and the other as it surfaces, so its streaks gather into the picture.
     const stir = unclear.pow(1.3).mul(2.6).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1)).mul(stirring)
     const bend = stir.add(sin(clock.mul(1.7).add(rho.mul(5))).mul(0.06)).sub(rimward.mul(sin(clock.mul(1.3)).mul(0.08).add(0.3)))
-    const turned = rotate(bulged, bend) as unknown as Node<'vec2'>
+    // Whipping ahead along with the vortex, it turns the same way.
+    const turned = rotate(bulged, bend.sub(twist)) as unknown as Node<'vec2'>
     const ripple = vec2(sin(turned.y.mul(8).add(clock.mul(3.1))), sin(turned.x.mul(7).sub(clock.mul(2.7)))).mul(outward.mul(outward).mul(0.04).add(0.018))
     /** where the point lay before the stirring, which carries the image and what is poured into it along */
     const still = rotate(p, stir) as unknown as Node<'vec2'>
@@ -123,7 +138,7 @@ export default class PortalCore extends Group {
     const heading = still.div(max(rho, 0.001)).mul(0.6)
     const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4).mul(stirring)
     const imageUV = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).div(half.mul(2)).add(0.5).toVar('portalImageUV')
-    const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007)).mul(outward.mul(outward).mul(1.6).add(0.4))
+    const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007).add(splitting.mul(0.07))).mul(outward.mul(outward).mul(1.6).add(0.4))
     const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
     // The confluence: every ingredient’s image pours into arms of the vortex of its own and marbles into the others, until the image crystallizes out of the mix from the middle outward behind a glowing front.
     const {crystal, ingredientCount, marble} = this.uniforms
@@ -165,14 +180,20 @@ export default class PortalCore extends Group {
     const limb = rho.div(max(ballRim, 0.05)).min(1)
     const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
     const ballGlow = rim.mul(bell(rho.sub(ballRim), 0.04)).mul(spherize).mul(energy.min(1.5)).mul(framed)
-    const discColor = mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    // Burning white-hot, it outshines its colors.
+    const burned = vivid.mul(burn.mul(1.5).add(1)).add(mix(rim, vec3(1), 0.6).mul(burn.mul(1.4)))
+    const discColor = mix(swirlColor, burned.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))
     const middleUV = middle.xy.div(middle.w).mul(vec2(0.5, -0.5)).add(0.5)
     const bent = rotate(screenUV.sub(middleUV), float(0.8).div(rho.mul(rho).add(0.25)).mul(energy)) as unknown as Node<'vec2'>
     const lensing = float(1).sub(float(0.55).mul(energy.min(1.2)).div(rho.mul(rho).add(0.15)))
-    const lensed = (viewportSharedTexture(middleUV.add(bent.mul(lensing)).clamp(0, 1)) as unknown as Node<'vec4'>).rgb
+    const lensUV = middleUV.add(bent.mul(lensing)).toVar('portalLensUV')
+    const view = viewportSharedTexture(lensUV.clamp(0, 1))
+    // Only this node copies the view each render; the split colors read its copy instead of copying it again.
+    const apart = screenUV.sub(middleUV).mul(splitting.mul(0.16))
+    const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
     this.disc = new Mesh(geometry, this.material({
       color: mix(lensed, discColor, discAlpha.div(max(discAlpha, lensAlpha).max(0.001))),
@@ -183,16 +204,22 @@ export default class PortalCore extends Group {
     // The rim ripples with noise; the corona’s rays turn with the vortex.
     const outside = rho.sub(1).max(0)
     const edge = rho.sub(float(1).add(mx_noise_float(vec3(cos(angle).mul(2.2), sin(angle).mul(2.2), clock.mul(1.1))).mul(0.045))).abs()
-    const ring = exp(edge.mul(-26)).add(exp(edge.mul(-7)).mul(0.35))
+    // Flaring, it burns thick and white-hot.
+    const ring = exp(edge.mul(mix(-26, -13, flare))).add(exp(edge.mul(mix(-7, -5, flare))).mul(0.35)).mul(flare.mul(1.8).add(1))
     const rays = mx_noise_float(vec3(cos(swirled).mul(3), sin(swirled).mul(3), clock.mul(0.5))).mul(0.5).add(0.5)
     const halo = exp(outside.mul(-2.6)).mul(rays.mul(0.6).add(0.4)).mul(smoothstep(0.85, 1.05, rho))
-    const front = float(1).add(pulse.mul(3.4))
-    const wave = exp(rho.sub(front).abs().mul(-9)).mul(pulseStrength).mul(float(1).sub(pulse.div(0.65)).clamp(0, 1))
+    // A beat’s shockwave leaves the rim thinner, widens as it runs out and fades all the more, by the square root of how much wider it has grown since, so its energy dissolves in the air, and it cools from white light, the rim’s, to the swirl’s color.
+    const front = float(1).add(pulse.mul(shockwaveSpeed))
+    const start = mix(float(1), float(dissolveStart), pulseBeat)
+    const widening = start.add(pulse.mul(dissolveGrowth).mul(pulseBeat))
+    const dying = float(1).sub(pulse.div(0.65)).clamp(0, 1)
+    const cooled = mix(rim, swirl, smoothstep(0.03, coolingLength, pulse).mul(pulseBeat))
+    const wave = cooled.mul(exp(rho.sub(front).abs().mul(-9).div(widening))).mul(dying).div(widening.div(start).sqrt()).mul(pulseStrength)
     const blaze = exp(rho.mul(-2.4)).mul(flash).mul(3)
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.
     const bounds = smoothstep(reach, reach * 0.7, rho)
     this.glow = new Mesh(geometry, this.material({
-      color: rim.mul(ring.mul(energy).mul(2.4).add(wave.mul(3))).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds),
+      color: rim.mul(ring.mul(energy).mul(2.4)).add(wave.mul(3)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds),
       opacity: float(1),
       position: corner,
       additive: true,

@@ -39,7 +39,7 @@ export const fusionTiming: FusionTiming = {
 /** how many turns of the images the intro may show, one for each ingredient, at most four, which the turns after it count on from */
 export const introTurns = 4
 /** the share of an image’s turn it takes to surface from the swirl, and again to sink back into it */
-const surfacing = 0.24
+export const surfacingShare = 0.24
 
 /** How clearly an image whose turn lasts from `from` to `to` seconds shows `elapsed` seconds in, from 0, lost in the swirl, to 1. */
 export function clarityBetween(elapsed: number, from: number, to: number) {
@@ -47,7 +47,7 @@ export function clarityBetween(elapsed: number, from: number, to: number) {
   if (progress < 0 || progress > 1) {
     return 0
   }
-  return Math.min(clamp(progress / surfacing, 0, 1), clamp((1 - progress) / surfacing, 0, 1))
+  return Math.min(clamp(progress / surfacingShare, 0, 1), clamp((1 - progress) / surfacingShare, 0, 1))
 }
 
 /** seconds into a fusion that the images start taking turns, once the intro and the lull are over */

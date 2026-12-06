@@ -16,6 +16,7 @@ import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
@@ -178,9 +179,13 @@ export default class PortalShow {
     uniforms.flash.value = envelope.flash
     uniforms.pulse.value = envelope.pulse
     uniforms.pulseStrength.value = envelope.pulseStrength
-    uniforms.phase.value = this.phase
+    uniforms.pulseBeat.value = envelope.beatPulse ?? 0
+    uniforms.flare.value = envelope.flare ?? 0
+    uniforms.split.value = envelope.split ?? 0
+    // Whipping ahead, the vortex is where it would be once more as soon as its whole turn is done.
+    uniforms.phase.value = this.phase + (envelope.twist ?? 0)
     uniforms.clock.value = elapsed
-    this.show(envelope.image)
+    this.show(envelope)
     const sparks = visuals.sparks.uniforms
     sparks.radius.value = frame.radius
     sparks.clock.value = elapsed
@@ -221,7 +226,7 @@ export default class PortalShow {
       trail.uniforms.length.value = blazing.length
       trail.uniforms.width.value = blazing.width
     }
-    this.rebound(moment)
+    this.rebound(moment, elapsed)
     this.impact(moment, elapsed, camera)
     this.light.intensity = envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)
     this.strike(elapsed)
@@ -367,16 +372,19 @@ export default class PortalShow {
     return sound
   }
 
-  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out. */
-  private rebound(moment: ClimaxMoment) {
-    const state = reboundWarp(moment)
+  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion. */
+  private rebound(moment: ClimaxMoment, elapsed: number) {
+    const {fusion: {outcome, timing}, visuals} = this
+    const rebound = reboundWarp(moment)
+    // A beat’s ripple rides the disc’s shockwave, so it goes by the disc as it is this frame.
+    const state = rebound ?? turnWarp(elapsed, timing, outcome?.at, visuals.core.uniforms.radius.value)
     if (!state) {
       return
     }
-    const {warp} = this.visuals
+    const {warp} = visuals
     warp.visible = true
     const {uniforms} = warp
-    uniforms.reach.value = reboundReach
+    uniforms.reach.value = rebound ? reboundReach : beatReach
     uniforms.chroma.value = state.chroma
     uniforms.darkness.value = state.darkness
     uniforms.front.value = state.front
@@ -428,9 +436,14 @@ export default class PortalShow {
     return mesh
   }
 
-  /** Shows the image or the result the envelope asks for, once its image is decoded. */
-  private show(image: ReturnType<typeof portalEnvelope>['image']) {
+  /** Shows the image or the result the envelope asks for, once its image is decoded, burned, magnified or whipped around as it says. */
+  private show({burn, image, twist, zoom}: PortalEnvelope) {
     const {core} = this.visuals
+    // Only an ingredient’s image is burned, magnified or whipped around on the beat; the result has its own ways.
+    const turning = image !== undefined && !('result' in image)
+    core.uniforms.burn.value = turning ? burn ?? 0 : 0
+    core.uniforms.zoom.value = turning ? zoom ?? 0 : 0
+    core.uniforms.twist.value = turning ? twist ?? 0 : 0
     const source = image && ('result' in image ? this.fusion.result : this.fusion.spec.images[image.index])
     const texture = source === undefined ? undefined : this.image(source)
     if (!image || !texture) {
