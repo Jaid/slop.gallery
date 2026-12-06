@@ -27,6 +27,8 @@ export const stairHalls = {
 } as const satisfies Record<string, FloorRectangle>
 /** how high the flat ceilings of the halls hang, their walls stopping 30 cm short of them */
 export const stairHallHeight = 4.6
+/** how thick the slab of either hall’s ceiling is, around its height */
+export const stairHallCeilingThickness = 0.18
 /** the arch from the dome into either hall, which the flight up is as wide as */
 export const antechamberArch = {
   width: 2.8,

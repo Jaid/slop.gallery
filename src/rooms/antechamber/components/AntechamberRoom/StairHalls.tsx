@@ -11,7 +11,7 @@ import {Shape} from 'three/webgpu'
 import SolarStairFlight from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {antechamberStairBlocks, antechamberStairs, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
+import {antechamberStairBlocks, antechamberStairs, stairHallCeilingThickness, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import PlanarMirrorMaterial from '#src/lib/materials/PlanarMirrorMaterial.ts'
@@ -43,9 +43,9 @@ export default function StairHalls({stone}: {stone: Texture}) {
     {Object.entries(stairHalls).map(([id, {center: [x, z], size: [w, d]}]) => <group key={id} position={[x, 0, z]}>
       <RigidBody colliders={false} type='fixed'>
         <CuboidCollider args={[w / 2, floorThickness / 2, d / 2]} position={[0, -floorThickness / 2, 0]} />
-        <CuboidCollider args={[w / 2, 0.09, d / 2]} position={[0, stairHallHeight, 0]} />
+        <CuboidCollider args={[w / 2, stairHallCeilingThickness / 2, d / 2]} position={[0, stairHallHeight, 0]} />
         <Box color={hsl.integer(90, 33, 89)} map={stone} position={[0, -floorThickness / 2, 0]} size={[w, floorThickness, d]} />
-        <Box color={hsl.integer(85, 30, 87)} position={[0, stairHallHeight, 0]} size={[w, 0.18, d]} />
+        <Box color={hsl.integer(85, 30, 87)} position={[0, stairHallHeight, 0]} size={[w, stairHallCeilingThickness, d]} />
       </RigidBody>
       <Lantern />
       <PavementBorder width={w} />

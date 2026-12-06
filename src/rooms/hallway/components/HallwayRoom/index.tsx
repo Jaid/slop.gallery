@@ -9,7 +9,7 @@ import SolarStairFlight, {stairCeiling, stairRoofThickness} from '#component/Sol
 import Box from '#src/components/Scene/primitives.tsx'
 import SolidBox from '#src/components/Scene/SolidBox.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
+import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairBlocks} from '#src/lib/gallery/hallway.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import PlankFloorMaterial, {siennaFloorPlanks} from '#src/lib/materials/PlankFloorMaterial.ts'
 
@@ -18,7 +18,7 @@ const {back, east, west} = hallwayFloors
 const [backLampX] = hallwayLights.back
 /** where the ribs cross the runs, in museum meters along them, each run’s lamp in the middle of a bay */
 const ribs = [
-  // three bays across both rooms over the halls, which are just as long
+  // three bays across either room over a hall
   ...[east, west].flatMap(floor => [1 / 3, 2 / 3].map(t => ({
     floor,
     at: hallwayOrigin[2] + t * floor.size[1],
@@ -39,7 +39,7 @@ export default function HallwayRoom({stone}: {stone: Texture}) {
     axis: 'z',
   }, false), []))
   return <StaticBatch name='hallway-room'>
-    {hallwayFlights.map(flight => <SolarStairFlight key={flight.id} flight={flight} stone={stone} />)}
+    {hallwayFlights.map(flight => <SolarStairFlight key={flight.id} blocks={hallwayStairBlocks(flight)} flight={flight} stone={stone} />)}
     <RigidBody colliders={false} type='fixed'>
       {Object.entries(hallwayFloors).map(([id, {center: [x, z], size: [w, d], floorY, thickness}]) => <group key={id}>
         <SolidBox material={oak} name={`hallway-${id}-floor`} position={[x, floorY - thickness / 2, z]} size={[w, thickness, d]} />
