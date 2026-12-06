@@ -16,7 +16,7 @@ import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
-import {climaxMoment, confluence, impact, reboundTrail, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
+import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/intro.ts'
@@ -206,19 +206,10 @@ export default class PortalShow {
       tether.uniforms.to.value.copy(middle)
       tether.uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
     }
-    const climax = this.climax()
     for (const [index, trail] of visuals.trails.entries()) {
       const head = this.satellites.centers[index]
-      // The intro’s trail of silk, or the comet trail the climax winds into the portal.
-      const intro = head && introTrail(index, elapsed, timing)
-      const spiraling = head && !intro && climax ? reboundTrail(moment, orbitAngle(0, elapsed, climax) - orbitAngle(0, climax.at, climax)) : undefined
-      const blazing = intro ? {
-        ...intro,
-        spiral: 0,
-      } : spiraling && {
-        ...spiraling,
-        reach: 1,
-      }
+      // Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
+      const blazing = head && introTrail(index, elapsed, timing)
       trail.uniforms.energy.value = blazing ? blazing.energy : 0
       if (!head || !blazing) {
         continue
@@ -226,7 +217,6 @@ export default class PortalShow {
       trail.follow(frame, head, blazing.reach)
       trail.uniforms.clock.value = elapsed
       trail.uniforms.length.value = blazing.length
-      trail.uniforms.spiral.value = blazing.spiral
       trail.uniforms.width.value = blazing.width
     }
     this.rebound(moment)

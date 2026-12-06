@@ -47,7 +47,7 @@ export function paletteOf(color?: number): PortalPalette {
 }
 
 /**
- * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the motes and a tether for each of the two things orbiting it, or the intro and the climax, the warp and a trail of silk for each. All but the tethers and the trails stand at the portal’s middle; those lay themselves out in the world.
+ * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the motes and a tether and a trail of silk for each of the two things orbiting it, or the intro and the climax, the warp. All but the tethers and the trails stand at the portal’s middle; those lay themselves out in the world.
  * At radius 0 and without energy, nothing shows, but every part still draws, which lets their pipelines compile behind the loading screen.
  * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
  */
