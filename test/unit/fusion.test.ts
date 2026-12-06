@@ -379,7 +379,7 @@ describe('intro', () => {
     expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(orbitSpeed * 4)
     expect(Math.abs(introOrbitRate(just, fusionTiming) - orbitSpeed)).toBeLessThan(0.3)
   })
-  test('the ring of silk’s landing knocks everything out along the wall, from where it drifts back into its orbit', () => {
+  test('the ring of silk’s landing knocks everything far out along the wall, from where it slowly drifts back into its orbit', () => {
     const center = new Vector3(...frame.center)
     const normal = new Vector3(...frame.normal)
     const along = (point: Vector3) => {
@@ -387,12 +387,15 @@ describe('intro', () => {
       return offset.addScaledVector(normal, -offset.dot(normal)).length()
     }
     for (const satellite of satellites) {
-      const knocked = satellitePose(frame, fusionTiming, satellite, end + 0.15, undefined, pose()).position
-      const orbiting = orbitPoint(frame, orbitAngle(satellite.phase, end + 0.15), 1, new Vector3)
-      expect(along(knocked)).toBeGreaterThan(along(orbiting) * 1.4)
+      const knocked = satellitePose(frame, fusionTiming, satellite, end + 0.25, undefined, pose()).position
+      const orbiting = orbitPoint(frame, orbitAngle(satellite.phase, end + 0.25), 1, new Vector3)
+      expect(along(knocked)).toBeGreaterThan(along(orbiting) * 1.7)
       // never toward the wall or away from it
       expect(wallSide(knocked)).toBeCloseTo(wallSide(orbiting), 9)
-      for (const elapsed of [end + 1.5, end + 3]) {
+      // still well out a second and a half later, as the images start taking their turns
+      const drifting = satellitePose(frame, fusionTiming, satellite, end + 1.5, undefined, pose()).position
+      expect(along(drifting)).toBeGreaterThan(along(orbitPoint(frame, orbitAngle(satellite.phase, end + 1.5), 1, new Vector3)) * 1.25)
+      for (const elapsed of [end + 3, end + 4.5]) {
         expect(satellitePose(frame, fusionTiming, satellite, elapsed, undefined, pose()).position.distanceTo(orbitPoint(frame, orbitAngle(satellite.phase, elapsed), 1, new Vector3))).toBeLessThan(1e-9)
       }
     }

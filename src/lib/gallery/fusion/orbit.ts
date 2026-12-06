@@ -20,11 +20,11 @@ export const tumbleSpeed = 1.9
 /** how far the tethers pull the satellites in while the intro whirls them, as a share of the orbit */
 const tightened = 0.1
 /** how far out along the wall the ring of silk’s landing knocks the satellites at most, as a share of their distance from the portal’s middle */
-const knockReach = 0.5
+const knockReach = 0.8
 /** seconds after the landing that the knock has flung them out furthest */
-const knockPeak = 0.15
-/** seconds after the landing from which they are back in their orbit, the lull’s */
-const knockBack = 1.5
+const knockPeak = 0.25
+/** seconds after the landing from which they are back in their orbit, two pulses, as the first image’s turn ends */
+const knockBack = 3
 
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {
@@ -76,13 +76,16 @@ const from: SatellitePose = {
   scale: 1,
 }
 
-/** How far out along the wall the ring of silk’s landing as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, they drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
+/** How far out along the wall the ring of silk’s landing as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, braking as they fly, they slowly drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
 export function landingKnock(elapsed: number, {intro}: Pick<FusionTiming, 'intro'>) {
   const after = elapsed - intro
   if (after <= 0 || after >= knockBack) {
     return 0
   }
-  return knockReach * after / knockPeak * Math.exp(1 - after / knockPeak) * (1 - (after / knockBack) ** 4)
+  if (after < knockPeak) {
+    return knockReach * (1 - (1 - after / knockPeak) ** 3)
+  }
+  return knockReach * (1 - fade((after - knockPeak) / (knockBack - knockPeak)))
 }
 
 /** The orbit angle `elapsed` seconds into a fusion, speeding up through a climax that starts `at` seconds in. */
