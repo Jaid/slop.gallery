@@ -8,14 +8,15 @@ import {stairThickness} from '#src/lib/gallery/stairs/StairFlight.ts'
 import {localWalls} from '../lib/walls.ts'
 
 const [ox, floorY, oz] = hallwayOrigin
-const {east, eastFlightWest, eastInner, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
+const {east, eastFlightWest, eastFoot, eastHead, eastInner, head, landingEast, north, south, turn, west, westFlightEast, westInner} = hallwayEdges
 const landingY = hallwayFloors.landing.floorY
+const cornerY = hallwayFloors.corner.floorY
 /** A wall along its local x from one corner to the next; the inside is on the right when walking it on the map. */
 const wall = (x: number, z: number, x2: number, z2: number, y = floorY, options?: Partial<RoomWall>): RoomWall => ({
   center: [(x + x2) / 2 - ox, y - floorY, (z + z2) / 2 - oz],
   rotation: Math.atan2(z - z2, x2 - x),
   width: Math.hypot(x2 - x, z2 - z),
-  height: hallwayStairs.east.headroom - 0.3,
+  height: hallwayStairs.west.headroom - 0.3,
   cornice: false,
   ...options,
 })
@@ -29,12 +30,15 @@ export default {
   // The lower passage behind the dome, open where both upper flights leave it and arched where the solar flight comes up.
   landing_north: wall(westFlightEast, turn, landingEast, turn, landingY, {holes: {antechamber: door(antechamberStairs.start[0], westFlightEast, landingEast)}}),
   landing_west: wall(west, south, west, turn, landingY),
-  back_north: wall(landingEast, turn, eastFlightWest, turn, landingY),
-  back_east: wall(east, turn, east, south, landingY),
-  south: wall(east, south, west, south, landingY),
+  back_north: wall(landingEast, turn, eastFoot, turn, landingY),
+  south: wall(eastFoot, south, west, south, landingY),
+  // The square platform at the east end of the passage, open toward both halves of the east flight.
+  corner_east: wall(east, turn, east, south, cornerY),
+  corner_south: wall(east, south, eastFlightWest, south, cornerY),
   ...localWalls('hallway', hallwayOrigin, Object.values(hallwayStairs).flatMap(flight => solarFlightWalls(flight, stairThickness + flight.rise))),
-  // The room over the lunar hall, which the east flight comes up into at its south-east corner, with the east arch in the middle of its north wall.
-  east: wall(east, north, east, head),
+  // The room over the lunar hall, which the run from the head of the east flight leads into at its south-east corner, with the east arch in the middle of its north wall.
+  east: wall(east, north, east, eastHead),
+  east_head_west: wall(eastFlightWest, eastHead, eastFlightWest, head),
   east_south: wall(eastFlightWest, head, eastInner, head),
   east_inner: wall(eastInner, head, eastInner, north),
   north_east: wall(eastInner, north, east, north, floorY, {holes: {lobby: door(ox, eastInner, east)}}),

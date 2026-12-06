@@ -26,34 +26,53 @@ import gallery from '../../src/worlds/gallery/index.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const [doorX, deckY, doorZ] = hallwayOrigin
-const {back, east, landing, west} = hallwayFloors
+const {back, corner: platform, east, eastHead, landing, west} = hallwayFloors
+const {eastLower, eastUpper} = hallwayStairs
 const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
 /** the middle of either side walk */
 const walkX = (innerX + outerX) / 2
-test('both upper flights climb on from the lower passage at the solar flight’s grade, behind the halls, and come up into rooms above, not inside, them', () => {
-  for (const flight of hallwayFlights) {
-    expect(flight.end[1]).toBe(antechamberStairs.start[1])
-    expect(flight.end[1]).toBe(landing.floorY)
-    expect(flight.end[2]).toBe(landing.center[1] - landing.size[1] / 2)
-    expect(flight.start[1]).toBe(deckY)
-    // A riser short of the solar flight, it is as long, with a landing a tread deep at its foot.
-    expect(flight.count).toBe(upperStoryRiserCount - antechamberStairs.count)
-    expect(flight.count).toBe(antechamberStairs.count - 1)
-    expect(flight.rise).toBeCloseTo(antechamberStairs.rise, 9)
-    expect(flight.run).toBeCloseTo(antechamberStairs.run, 9)
-    expect(flight.length).toBeCloseTo(antechamberStairs.length, 9)
-    expect(flight.entryLanding).toBe(0)
-    expect(flight.exitLanding).toBeCloseTo(antechamberStairs.run, 9)
+test('both upper flights climb on from the lower passage at the solar flight’s grade, a riser more than it, behind the halls, and come up into rooms above, not inside, them', () => {
+  const {west: flight} = hallwayStairs
+  expect(flight.end[1]).toBe(antechamberStairs.start[1])
+  expect(flight.end[1]).toBe(landing.floorY)
+  expect(flight.end[2]).toBe(landing.center[1] - landing.size[1] / 2)
+  expect(flight.start[1]).toBe(deckY)
+  // A riser more than the solar flight and just as long, which ends on a landing a tread deep at its head instead.
+  expect(flight.count).toBe(upperStoryRiserCount - antechamberStairs.count)
+  expect(flight.count).toBe(antechamberStairs.count + 1)
+  expect(flight.length).toBeCloseTo(antechamberStairs.length, 9)
+  expect([flight.entryLanding, flight.exitLanding]).toEqual([0, 0])
+  expect(antechamberStairs.entryLanding).toBeCloseTo(antechamberStairs.run, 9)
+  expect(antechamberStairs.exitLanding).toBe(0)
+  // The east flight climbs as many risers in two halves: east along the lower passage from its floor to a square platform at its east end, and from there north along the outer wall to the balcony’s height.
+  expect(eastLower.count + eastUpper.count).toBe(flight.count)
+  expect(eastLower.count).toBe(eastUpper.count)
+  expect(eastLower.end[1]).toBe(back.floorY)
+  expect(eastLower.end[0]).toBeCloseTo(back.center[0] + back.size[0] / 2, 9)
+  expect(eastLower.end[2]).toBeCloseTo(back.center[1], 9)
+  expect(eastLower.width).toBeCloseTo(back.size[1], 9)
+  expect(eastLower.start[0]).toBeCloseTo(platform.center[0] - platform.size[0] / 2, 9)
+  expect(eastLower.start[1]).toBe(platform.floorY)
+  expect(platform.size[0]).toBeCloseTo(platform.size[1], 9)
+  expect(platform.center[0] + platform.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
+  expect(platform.center[1]).toBeCloseTo(back.center[1], 9)
+  expect(eastUpper.end).toEqual([platform.center[0], platform.floorY, hallwayEdges.turn])
+  expect(eastUpper.width).toBeCloseTo(platform.size[0], 9)
+  expect(eastUpper.start[1]).toBe(deckY)
+  expect(eastUpper.start[2]).toBeCloseTo(eastHead.center[1] + eastHead.size[1] / 2, 9)
+  // A level run at the balcony’s height leads on from its head into the room over the lunar hall.
+  expect(eastHead.floorY).toBe(deckY)
+  expect(eastHead.center[1] - eastHead.size[1] / 2).toBeCloseTo(east.center[1] + east.size[1] / 2, 9)
+  expect(eastHead.center[0] + eastHead.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
+  for (const stairs of hallwayFlights) {
+    expect(stairs.rise).toBeCloseTo(antechamberStairs.rise, 9)
+    expect(stairs.run).toBeCloseTo(antechamberStairs.run, 9)
     // Its head lies south of both halls, whose ceilings would cut into any flight climbing over them.
     for (const hall of [stairHalls.east, stairHalls.west]) {
-      expect(flight.start[2]).toBeGreaterThanOrEqual(hall.center[1] + hall.size[1] / 2)
+      expect(stairs.start[2]).toBeGreaterThanOrEqual(hall.center[1] + hall.size[1] / 2)
     }
   }
   expect(back.floorY).toBe(landing.floorY)
-  // The east flight climbs from the east end of the lower passage along the outer wall.
-  expect(hallwayStairs.east.start[0] + hallwayStairs.east.width / 2).toBeCloseTo(hallwayEdges.east, 9)
-  expect(hallwayStairs.east.start[0] - hallwayStairs.east.width / 2).toBeCloseTo(hallwayEdges.eastFlightWest, 9)
-  expect(back.center[0] + back.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
   for (const hall of [stairHalls.east, stairHalls.west]) {
     const [x, z] = hall.center
     for (const [y, id, floor] of [[1.6, 'antechamber', 0], [deckY + 1.6, 'hallway', deckY]] as const) {
@@ -100,7 +119,7 @@ test('the west flight climbs back past the solar flight along the Sienna, its ou
   }
 })
 test('the lower passage runs behind the dome at the landing’s height, from the foot of the west flight to the foot of the east flight, and the west flight comes up into a room over the solar hall, which the west arch opens out of', () => {
-  for (let x = hallwayEdges.west + 0.3; x < hallwayEdges.east; x += 0.5) {
+  for (let x = hallwayEdges.west + 0.3; x < eastLower.end[0]; x += 0.5) {
     const point: Vec3 = [x, landing.floorY + 1.6, back.center[1]]
     expect(gallery.floorHeight(point)).toBeCloseTo(landing.floorY, 9)
     expect(gallery.roomAt(point)?.id).toBe('hallway')
@@ -260,7 +279,7 @@ describe('the Hallway and the balcony as mounted', () => {
     z: dz,
   }), reach, true)?.timeOfImpact
   test('every tread and level run has its advertised floor height, a collider underfoot and a roof overhead', () => {
-    const points: Array<Vec3> = [landing, back, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
+    const points: Array<Vec3> = [landing, back, platform, eastHead, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
     points.push(...hallwayFlights.flatMap(flight => flight.blocks.map(({position: [x, , z], top}): Vec3 => [x, top, z])))
     for (const [x, floor, z] of points) {
       const point: Vec3 = [x, floor + 1.6, z]
@@ -269,7 +288,7 @@ describe('the Hallway and the balcony as mounted', () => {
       expect(ray(point, [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
       expect(ray(point, [0, 1, 0], hallwayFlights[0].headroom)).toBeGreaterThan(1.6)
     }
-    expect(hallwayUpperFloors).toEqual([east, west])
+    expect(hallwayUpperFloors).toEqual([eastHead, east, west])
   })
   test('the deck carries a visitor down both walks to the north wall and along the south walk round the clipped corners, but not across the north end; under it the old floor and doors remain usable', () => {
     for (const side of [-1, 1]) {

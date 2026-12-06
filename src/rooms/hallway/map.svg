@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-18.555 0 20.95 16.3" fill="#fff">
-  <!-- From the landing at the south-west, where the solar flight comes up, back north up the west flight along the Sienna into the room over the solar hall and out to the Lobby, or east behind the dome and up the east flight into the room over the lunar hall and out to the Lobby's other corner. Both rooms reach in to the dome's side walls. -->
+  <!-- From the landing at the south-west, where the solar flight comes up, back north up the west flight along the Sienna into the room over the solar hall and out to the Lobby, or east behind the dome and up the east flight, along the passage to a platform in its corner and north from there, on into the room over the lunar hall and out to the Lobby's other corner. Both rooms reach in to the dome's side walls. -->
   <path d="M -2.095 0.3 H -0.97 V 0 H 0.97 V 0.3 H 2.095 V 15.9 H -18.2525 V 0.3 H -14.18 V 0 H -12.24 V 0.3 H -11.115 V 6.7 H -16.0525 V 13.7 H -14.575 V 13.4 H -12.635 V 13.7 H -0.105 V 6.7 Z"/>
-  <path fill="#ccc" d="M -0.105 7 H 2.095 V 13 H -0.105 Z M -18.2525 7 H -16.0525 V 13 H -18.2525 Z"/>
+  <path fill="#ccc" d="M -3.605 13.7 H -0.405 V 15.9 H -3.605 Z M -0.105 10.2 H 2.095 V 13.4 H -0.105 Z M -18.2525 7 H -16.0525 V 13.4 H -18.2525 Z"/>
 </svg>

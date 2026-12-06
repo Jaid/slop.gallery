@@ -29,10 +29,10 @@ export default class Hallway extends Room {
     floor: box.min.y - 0.2,
   })))
   override readonly id = 'hallway'
-  // At the foot of the east flight, looking up it into the room over the lunar hall.
+  // A step short of the foot of the east flight, looking up its lower half to the corner platform.
   override readonly spawn = {
-    position: [hallwayStairs.east.start[0] - ox, back.floorY - oy + 0.04, back.center[1] - oz],
-    yaw: 0,
+    position: [hallwayStairs.eastLower.end[0] - 1 - ox, back.floorY - oy + 0.04, back.center[1] - oz],
+    yaw: -Math.PI / 2,
     pitch: 0,
   } satisfies RoomSpawn
 

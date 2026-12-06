@@ -24,8 +24,8 @@ const ribs = [
     at: hallwayOrigin[2] + t * floor.size[1],
     across: false,
   }))),
-  // Along the lower passage, whose ribs run across it: where it leaves the landing and where it turns into the east flight, which lie as far either side of its middle lamp, and halfway to them from it.
-  ...[hallwayEdges.landingEast, hallwayEdges.eastFlightWest].flatMap(x => [x, (x + backLampX + hallwayOrigin[0]) / 2]).map(at => ({
+  // Along the lower passage, whose ribs run across it: where it leaves the landing and where the east flight climbs on from it, which lie as far either side of its middle lamp, and halfway to them from it.
+  ...[hallwayEdges.landingEast, hallwayEdges.eastFoot].flatMap(x => [x, (x + backLampX + hallwayOrigin[0]) / 2]).map(at => ({
     floor: back,
     at,
     across: true,

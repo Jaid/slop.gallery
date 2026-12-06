@@ -216,7 +216,7 @@ describe('the Antechamber’s halls', () => {
   })
 })
 describe('the flight up out of the solar hall', () => {
-  test('climbs as steep as the stairs down to Moonfall, 20 cm risers on 40 cm treads, its roof as high over it as theirs, to a landing a riser past halfway up to the lowest floor clear of the ground floor’s ceilings', () => {
+  test('climbs as steep as the stairs down to Moonfall, 20 cm risers on 40 cm treads, its roof as high over it as theirs, to a landing a riser short of halfway up to the lowest floor clear of the ground floor’s ceilings', () => {
     const [upper] = stairFlights
     expect(antechamberStairs.rise).toBeCloseTo(0.2, 9)
     expect(antechamberStairs.run).toBeCloseTo(0.4, 9)
@@ -226,12 +226,12 @@ describe('the flight up out of the solar hall', () => {
     expect(antechamberStairs.headroom).toBe(stairHeadroom)
     expect(landing.floorY).toBe(antechamberStairs.start[1])
     expect(landing.center[1] - landing.size[1] / 2).toBeCloseTo(antechamberStairs.start[2], 9)
-    // The floor above lies a whole number of risers up, the fewest whose slab clears the ground floor’s ceilings, which reach 5.87 m, and the landing a riser past halfway.
+    // The floor above lies a whole number of risers up, the fewest whose slab clears the ground floor’s ceilings, which reach 5.87 m, and the landing a riser short of halfway.
     const risers = Math.round(lobbyBalcony.floorY / antechamberStairs.rise)
     expect(risers * antechamberStairs.rise).toBeCloseTo(lobbyBalcony.floorY, 9)
     expect(lobbyBalcony.floorY - floorThickness).toBeGreaterThan(5.87)
     expect(lobbyBalcony.floorY - antechamberStairs.rise - floorThickness).toBeLessThan(5.87)
-    expect(antechamberStairs.count).toBe((risers + 1) / 2)
+    expect(antechamberStairs.count).toBe((risers - 1) / 2)
   })
   test('its blocks and its walls stand on Moonfall’s ceiling without reaching under the ground floor’s slab, the walls closing every tread’s edge', () => {
     for (const block of antechamberStairBlocks) {
