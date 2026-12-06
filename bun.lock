@@ -64,6 +64,7 @@
         "vite-plugin-rapier": "workspace:*",
         "voice-sample-store": "workspace:*",
         "webgpu-capture-bridge": "workspace:*",
+        "wood-materials": "workspace:*",
         "zustand": "5.1.0",
       },
       "devDependencies": {
@@ -722,6 +723,17 @@
         "@react-three/tsl",
         "react",
       ],
+    },
+    "packages/wood-materials": {
+      "name": "wood-materials",
+      "version": "0.1.0",
+      "dependencies": {
+        "material-graph-kit": "workspace:*",
+        "okhsl": "0.2.0",
+      },
+      "peerDependencies": {
+        "three": "^0.187.0",
+      },
     },
   },
   "patchedDependencies": {
@@ -2233,6 +2245,8 @@
     "webmcp-types": ["webmcp-types@0.2.1", "", {}, "sha512-KhOslVjfP4Oy8QvRPrsSppxiBTs3NyLU2qFPR/IWdwtsxol/o5eOj5TZQf+DXLwmz1bTQ7AliRBAVxZS0MrJWg=="],
 
     "which": ["which@2.0.2", "", { "dependencies": { "isexe": "^2.0.0" }, "bin": { "node-which": "./bin/node-which" } }, "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA=="],
+
+    "wood-materials": ["wood-materials@workspace:packages/wood-materials"],
 
     "word-wrap": ["word-wrap@1.2.5", "", {}, "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA=="],
 
