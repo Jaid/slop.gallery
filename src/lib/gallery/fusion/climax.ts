@@ -71,11 +71,11 @@ export function reboundTrail({progress}: ClimaxMoment, sweep: number) {
   }
 }
 
-/** Marbled confluence: how strongly the ingredients’ images marble together in the disc and how far out the result has crystallized out of them, in radii of the disc. Over the first half of the climax they pour in and stir, then the result grows out of the middle, and it has filled the disc by the time it flips out. */
+/** Marbled confluence: how strongly the ingredients’ images marble together in the disc, how clearly it shows, swelling out of the middle spherized like the result (see `PortalCore`), and how far out the result has crystallized out of them, in radii of the disc. Over the first half of the climax they pour in and stir, then the result grows out of the middle, and it has filled the disc by the time it flips out. */
 export function confluence({after, progress}: ClimaxMoment) {
   if (progress !== undefined) {
     return {
-      clarity: fade(clamp(progress / 0.18, 0, 1)),
+      clarity: fade(clamp(progress / 0.3, 0, 1)),
       crystal: 1.2 * fade(clamp((progress - 0.45) / 0.5, 0, 1)) ** 1.4,
       marble: fade(clamp(progress / 0.18, 0, 1)),
     }

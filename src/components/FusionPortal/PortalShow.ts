@@ -449,8 +449,10 @@ export default class PortalShow {
       core.image.value = texture
       core.uniforms.aspect.value = texture.image.width / Math.max(1, texture.image.height)
     }
-    const {clarity, surfacing} = core.uniforms
+    const {clarity, spherical, surfacing} = core.uniforms
     const turn = 'result' in image ? 'result' : image.turn
+    // The result comes and goes spherized, so it never looks like just another of the images.
+    spherical.value = Number(turn === 'result')
     if (turn !== this.shown) {
       // A new image can only surface.
       this.shown = turn

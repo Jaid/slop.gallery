@@ -1,6 +1,6 @@
 import type {Node, TextureNode} from 'three/webgpu'
 
-import {atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {asin, atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
@@ -29,7 +29,7 @@ export type PortalPalette = {
 
 /**
  * The glowing heart of a fusion: a disc of swirling energy that always faces the camera, so it reads as a ball from every side, with a hot, wobbling rim, a corona of rays, the shockwaves it sends out and the view around it bent toward it like light around a star.
- * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there.
+ * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
  */
@@ -69,6 +69,8 @@ export default class PortalCore extends Group {
     rim: uniform(new Color),
     /** 1 while the image surfaces, 0 while it sinks back, which sets the way it is stirred */
     surfacing: uniform(1),
+    /** 1 while the disc shows the result, which comes and goes spherized instead of stirred */
+    spherical: uniform(0),
     swirl: uniform(new Color),
   }
 
@@ -78,7 +80,7 @@ export default class PortalCore extends Group {
   constructor() {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flash, lens, phase, pulse, pulseStrength, radius, rim, surfacing, swirl} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flash, lens, phase, pulse, pulseStrength, radius, rim, spherical, surfacing, swirl} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -101,12 +103,17 @@ export default class PortalCore extends Group {
     const swirlColor = mix(core, swirl, bright).mul(energy.mul(0.9).add(0.25)).add(swirl.mul(bright.pow(3)).mul(energy).mul(1.2))
     // The image: covering the disc, its shorter side spanning it and the rest cut off. It bulges like the inside of a ball, ever more squeezed, dragged along by the vortex, rippling and split into its colors toward the rim.
     const unclear = float(1).sub(clarity)
+    const stirring = float(1).sub(spherical)
     const half = vec2(aspect, 1).div(aspect.min(1)).mul(1.04)
     const outward = rho.min(1).toVar('portalOutward')
     const rimward = outward.pow(3)
-    const bulged = p.mul(rimward.mul(0.2).add(0.8))
-    // While it is half there, it is stirred like paint: the stirring winds it up around its middle, ever tighter, one way round as it sinks and the other as it surfaces, so its streaks gather into the picture.
-    const stir = unclear.pow(1.3).mul(2.6).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1))
+    // The result is spherized while it is half there: wrapped round a ball, its middle blown up and its edges squeezed toward the rim, the more the less clear it is, until it unrolls flat.
+    const spherize = unclear.pow(1.2).mul(spherical)
+    const wrapped = mix(rho, asin(outward).mul(2 / Math.PI), spherize).pow(spherize.mul(3.5).add(1))
+    const spherized = mix(p, p.div(max(rho, 0.001)).mul(wrapped), spherical)
+    const bulged = spherized.mul(rimward.mul(0.2).add(0.8))
+    // While an ingredient’s image is half there, it is stirred like paint: the stirring winds it up around its middle, ever tighter, one way round as it sinks and the other as it surfaces, so its streaks gather into the picture.
+    const stir = unclear.pow(1.3).mul(2.6).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1)).mul(stirring)
     const bend = stir.add(sin(clock.mul(1.7).add(rho.mul(5))).mul(0.06)).sub(rimward.mul(sin(clock.mul(1.3)).mul(0.08).add(0.3)))
     const turned = rotate(bulged, bend) as unknown as Node<'vec2'>
     const ripple = vec2(sin(turned.y.mul(8).add(clock.mul(3.1))), sin(turned.x.mul(7).sub(clock.mul(2.7)))).mul(outward.mul(outward).mul(0.04).add(0.018))
@@ -114,7 +121,7 @@ export default class PortalCore extends Group {
     const still = rotate(p, stir) as unknown as Node<'vec2'>
     // The stirring also draws it out along its turn: fine rings of it slip past one another, until the picture is streaks of its own colors.
     const heading = still.div(max(rho, 0.001)).mul(0.6)
-    const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4)
+    const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4).mul(stirring)
     const imageUV = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).div(half.mul(2)).add(0.5).toVar('portalImageUV')
     const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007)).mul(outward.mul(outward).mul(1.6).add(0.4))
     const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
@@ -146,12 +153,19 @@ export default class PortalCore extends Group {
     const gap = unclear.mul(1.45).sub(0.2).sub(pour.mul(1.05))
     // Veins too fine to tell apart blend.
     const soft = fwidth(gap).add(0.07)
-    const surfaced = smoothstep(soft, soft.negate(), gap)
+    // The result’s ball swells out of the middle as it comes clear, its rim soft.
+    const ballRim = clarity.mul(1.35).sub(0.15)
+    const swollen = smoothstep(ballRim.add(0.12), ballRim.sub(0.12), rho)
+    const surfaced = mix(smoothstep(soft, soft.negate(), gap), swollen, spherical)
     // The drops have milky edges, which the image darkens toward, and its colors deepen while it is stirred.
-    const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed)
-    const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3)))
+    const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed).mul(stirring)
+    const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
     const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).toVar('portalShown')
-    const discColor = mix(swirlColor, vivid.mul(shimmer).add(swirl.mul(0.06)), shown).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    // The ball darkens toward its rim, which glows, while it is round.
+    const limb = rho.div(max(ballRim, 0.05)).min(1)
+    const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
+    const ballGlow = rim.mul(bell(rho.sub(ballRim), 0.04)).mul(spherize).mul(energy.min(1.5)).mul(framed)
+    const discColor = mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))
