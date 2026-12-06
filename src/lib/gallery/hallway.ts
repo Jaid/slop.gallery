@@ -54,14 +54,26 @@ const eastFootX = eastFlightWest - halfCount * antechamberTread
 const cornerY = landingY + halfCount * rise
 /** where the east flight’s upper half leaves the corner platform, which reaches north from the lower passage along the outer wall to its foot */
 const cornerNorthZ = eastSouthZ + halfCount * antechamberTread
+/** The crossing runs west at the corner platform’s height from its north end, right behind the dome’s south wall, to a flight up onto a landing reaching north into the room over the solar hall. */
+const crossingNorthZ = cornerNorthZ
+const crossingSouthZ = crossingNorthZ + width
+const crossingZ = (crossingNorthZ + crossingSouthZ) / 2
+/** where the crossing’s flight comes up onto the landing at its head, in line with the inner wall of the room over the solar hall */
+const crossingHeadX = -inner
+/** where the crossing’s flight leaves its level run */
+const crossingFootX = crossingHeadX + halfCount * antechamberTread
+/** the west side of the landing at the head of the crossing */
+const crossingWest = crossingHeadX - width
 /**
  * The upper flights, as steep as the solar flight. The west flight climbs north from the west end of the landing, back past the solar flight, into the room over the solar hall. The east flight climbs in two halves: east along the lower passage to a platform in the corner at its east end, which reaches on north along the outer wall, and from there on north into the room over the lunar hall.
  * The halls fill the ground story right behind the Lobby’s south wall, so a flight climbs over one only near the top, where it stays clear of the hall’s ceiling, see {@link hallwayStairBlocks}: the east flight’s upper half comes up over the south end of the lunar hall.
+ * From the corner platform, the crossing’s flight climbs the other half again, west behind the dome, its head at a 90° corner of the crossing.
  */
 export const hallwayStairs = {
   eastLower: new StairFlight('east_lower', [eastFlightWest, cornerY, passageZ], [eastFootX, landingY, passageZ], width, halfCount, 0, 0, 'hallway'),
   eastUpper: new StairFlight('east_upper', [eastFlightX, floorY, eastSouthZ], [eastFlightX, cornerY, cornerNorthZ], width, halfCount, 0, 0, 'hallway'),
   west: new StairFlight('west', [westFlightX, floorY, headZ], [westFlightX, landingY, turnZ], width, upperCount, 0, 0, 'hallway'),
+  crossing: new StairFlight('crossing', [crossingHeadX, floorY, crossingZ], [crossingFootX, cornerY, crossingZ], width, halfCount, 0, 0, 'hallway'),
 }
 export const hallwayFlights = Object.values(hallwayStairs)
 /** the top of the halls’ ceiling slabs */
@@ -91,7 +103,7 @@ export function hallwayStairWallDepth(flight: StairFlight) {
   })
   return Math.min(stairThickness + flight.rise, ...lows.map(low => low - hallRoofY))
 }
-/** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, the corner platform between both halves of the east flight, and on the balcony’s a room over either hall, which a flight comes up into at its south-west or south-east corner and an arch opens out of. */
+/** The level parts, with disjoint interiors: on the landing’s story the landing and the lower passage behind the dome, the corner platform between both halves of the east flight and the crossing west from it, and on the balcony’s a room over either hall, which a flight comes up into at its south-west or south-east corner and an arch opens out of, and the landing at the head of the crossing, which reaches north over the solar flight into the room over the solar hall. */
 export const hallwayFloors = {
   landing: {
     ...floorRectangle(west, turnZ, landingEast, southZ),
@@ -108,6 +120,16 @@ export const hallwayFloors = {
     floorY: cornerY,
     thickness: stairThickness,
   },
+  crossing: {
+    ...floorRectangle(crossingFootX, crossingNorthZ, eastFlightWest, crossingSouthZ),
+    floorY: cornerY,
+    thickness: stairThickness,
+  },
+  crossingHead: {
+    ...floorRectangle(crossingWest, headZ, crossingHeadX, crossingSouthZ),
+    floorY,
+    thickness: floorThickness,
+  },
   east: {
     ...floorRectangle(inner, north, east, eastSouthZ),
     floorY,
@@ -123,7 +145,7 @@ export const hallwayFloors = {
   thickness: number
 }>
 /** The level parts on the Lobby balcony’s story, which ring hollow underfoot. */
-export const hallwayUpperFloors = [hallwayFloors.east, hallwayFloors.west]
+export const hallwayUpperFloors = [hallwayFloors.crossingHead, hallwayFloors.east, hallwayFloors.west]
 /** All the wall corners in plan, in museum meters. */
 export const hallwayEdges = {
   west,
@@ -141,20 +163,28 @@ export const hallwayEdges = {
   /** the south end of the room over the lunar hall, where the east flight comes up into it */
   eastSouth: eastSouthZ,
   head: headZ,
-  /** the north end of the corner platform, where the east flight’s upper half leaves it */
+  /** the north end of the corner platform, where the east flight’s upper half leaves it, and the north side of the crossing */
   cornerNorth: cornerNorthZ,
+  /** the south side of the crossing and of the landing at its head */
+  crossingSouth: crossingSouthZ,
+  /** where the crossing’s flight leaves its level run */
+  crossingFoot: crossingFootX,
+  /** the west side of the landing at the head of the crossing */
+  crossingWest,
   turn: turnZ,
   south: southZ,
 }
 const lampY = lower.headroom - 0.38
 const lowerLampY = landingY - floorY + lampY
-/** The opal ceiling lights, relative to the room’s origin: two along the lower passage, at the head of the solar flight and in the middle of the passage on to the east flight, one in the middle of the corner platform and one in the middle of either room over a hall. */
+/** The opal ceiling lights, relative to the room’s origin: two along the lower passage, at the head of the solar flight and in the middle of the passage on to the east flight, one in the middle of the corner platform, one in the middle of either room over a hall, and one over each level part of the crossing. */
 export const hallwayLights = {
   landing: [solarX - doorX, lowerLampY, passageZ - north],
   back: [(landingEast + eastFootX) / 2 - doorX, lowerLampY, passageZ - north],
   elbow: [eastFlightX - doorX, cornerY - floorY + lampY, (cornerNorthZ + southZ) / 2 - north],
   east: [(inner + east) / 2 - doorX, lampY, (eastSouthZ - north) / 2],
   west: [(west - inner) / 2 - doorX, lampY, (headZ - north) / 2],
+  crossing: [(crossingFootX + eastFlightWest) / 2 - doorX, cornerY - floorY + lampY, crossingZ - north],
+  crossing_head: [(crossingWest + crossingHeadX) / 2 - doorX, lampY, (headZ + crossingSouthZ) / 2 - north],
 } satisfies Record<string, Vec3>
 
 const levels = Object.values(hallwayFloors)
