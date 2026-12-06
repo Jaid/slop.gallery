@@ -143,6 +143,12 @@ describe('round-tube fountain bench frames', () => {
       material.dispose()
     }
   })
+  test('every bench adds a whole seed of its own to its wood’s figure, from the one material all four share', () => {
+    const seeds = fountainBenches.map(({woodSeed}) => woodSeed)
+    const distinct = new Set(seeds)
+    expect(distinct.size).toBe(fountainBenches.length)
+    expect(seeds.every(seed => Number.isInteger(seed))).toBe(true)
+  })
   test('a bench’s mass is shared between its yew battens and the steel of its two frames like their materials, the battens most of it', () => {
     const {frame, seat} = fountainBenchColliders()
     const frames = frame.reduce((sum, {mass}) => sum + mass, 0)

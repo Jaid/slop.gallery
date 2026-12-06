@@ -27,11 +27,13 @@ export const fountainBenchFrame = {
 /** which side of the fountain each bench stands on, in the order of {@link fountainBenches} */
 const benchSides = ['south', 'east', 'north', 'west'] as const
 
-/** One bench on each side of the fountain, facing it, each a body of its own, named after its side. */
+/** One bench on each side of the fountain, facing it, each a body of its own, named after its side, with a seed of its own for its wood’s figure. */
 export const fountainBenches = benchSides.map((side, i) => {
   const angle = i * Math.PI / 2
   return {
     name: `lobby-bench-${side}`,
+    /** what its yew adds to the environment’s seed, so each bench shows a figure of its own from the one material, see `userData.woodSeed` in `wood-materials` */
+    woodSeed: i,
     position: [lobbyFountainSpot[0] + Math.sin(angle) * fountainBench.radius, lobbyFountainSpot[1], lobbyFountainSpot[2] + Math.cos(angle) * fountainBench.radius] as Vec3,
     rotation: [0, angle, 0] as Vec3,
   }
