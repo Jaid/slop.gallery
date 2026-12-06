@@ -3,14 +3,14 @@ import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
-import hsl from 'okhsl'
 import {Color, ExtrudeGeometry, Shape} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 import {oilPaints} from '#src/lib/materials/oilPaints.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {mergeParts} from '../../../geometry.ts'
 import {forgeTable, paletteTable} from '../../forge.ts'
@@ -180,10 +180,7 @@ export default class PaletteKnife extends Curio {
       {
         name: 'palette-knife-wood',
         geometry: handleGeometry(),
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(49, 67, 40), hsl.integer(53, 67, 55)],
-          latewood: hsl.integer(46, 70, 24),
-        }, {roughness: 0.4}),
+        material: new WoodMaterial(woodFinishes.knifeHandle),
       },
       {
         name: 'palette-knife-brass',

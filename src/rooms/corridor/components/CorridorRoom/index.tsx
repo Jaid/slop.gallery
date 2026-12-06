@@ -7,7 +7,7 @@ import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import CorridorStairs from '#component/CorridorStairs'
 import CoveredPassage from '#component/CoveredPassage'
-import corridor, {corridorFloorPlanks, corridorLanding, corridorLandingPaving, corridorPassage, corridorPaving, corridorUnlined} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorFloorboards, corridorLanding, corridorLandingPaving, corridorPassage, corridorPaving, corridorUnlined} from '#src/lib/gallery/corridor.ts'
 import {lodgeFloorOil} from '#src/lib/gallery/lodge.ts'
 import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
@@ -28,7 +28,7 @@ export default function CorridorRoom({lining, wood}: {
   // The landing is laid with the Sienna’s boards, running on from its vestibule up to the stairs’ head tread.
   const landing = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(undefined, false)), []))
   // Everywhere else, from the Lodge’s threshold round to the foot of the flight, the oak runs down the hall, oiled like the Lodge’s planks, though only the oak mirrors faintly in heavy mode.
-  const floor = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(corridorFloorPlanks, mirrorReflections, lodgeFloorOil)), []))
+  const floor = useDisposable(useMemo(() => lightIndoors(new PlankFloorMaterial(corridorFloorboards, mirrorReflections, lodgeFloorOil)), []))
   const reflection = floor.reflectionTarget
   return <group name='corridor-room'>
     <CoveredPassage material={lining} passage={corridorPassage} paving={corridorPaving} pavingMaterial={floor} timber={timber} unlined={corridorUnlined} />

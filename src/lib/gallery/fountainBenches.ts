@@ -9,7 +9,7 @@ export const fountainBench = {
   radius: 4,
   slats: 6,
   slatGap: 0.025,
-  /** how thick the teak battens are */
+  /** how thick the yew battens are */
   thickness: 0.085,
   /** how heavy a whole bench is, in kilograms */
   mass: 130,
@@ -37,8 +37,8 @@ export const fountainBenches = benchSides.map((side, i) => {
   }
 })
 
-/** teak and steel, in kg/m³, and the wall of the frame’s tube, in meters, which share a bench’s mass between its battens and its frames */
-const teak = 630
+/** yew and steel, in kg/m³, and the wall of the frame’s tube, in meters, which share a bench’s mass between its battens and its frames */
+const yew = 670
 const steel = 7850
 const tubeWall = 0.003
 /** how many straight pieces a collider follows each bend of a frame’s tube along, which keeps it within 3 mm of the tube */
@@ -54,7 +54,7 @@ export type FrameRun = {
 }
 
 /**
- * A bench’s colliders in its frame, on the floor under its middle, and how heavy each is, in kilograms: its battens as one slab under the seat and each frame’s tube in straight runs along its centerline, sharing the bench’s mass like the teak in the battens and the steel in the tubes would. The legs run straight up from the floor; the bends follow the tube in a few pieces each.
+ * A bench’s colliders in its frame, on the floor under its middle, and how heavy each is, in kilograms: its battens as one slab under the seat and each frame’s tube in straight runs along its centerline, sharing the bench’s mass like the yew in the battens and the steel in the tubes would. The legs run straight up from the floor; the bends follow the tube in a few pieces each.
  */
 export function fountainBenchColliders() {
   const {depth, height, slatGap, slats, thickness, width} = fountainBench
@@ -87,7 +87,7 @@ export function fountainBenchColliders() {
   const lengthOf = ({from, to}: Omit<FrameRun, 'mass'>) => Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
   /** how heavy a meter of the tube and the battens are, before they are scaled to the bench’s mass */
   const tubeMass = 2 * Math.PI * radius * tubeWall * steel
-  const battens = width * thickness * (depth + slatGap - slats * slatGap) * teak
+  const battens = width * thickness * (depth + slatGap - slats * slatGap) * yew
   const scale = fountainBench.mass / (battens + runs.reduce((sum, run) => sum + lengthOf(run) * tubeMass, 0))
   return {
     seat: {

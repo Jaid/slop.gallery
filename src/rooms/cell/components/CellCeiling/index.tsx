@@ -11,8 +11,8 @@ import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import CellCeilingGeometry, {cellCeilingSlab, cellOculus, cellRidge} from '#src/lib/gallery/CellCeilingGeometry.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import ClearGlassMaterial from '#src/lib/materials/ClearGlassMaterial.ts'
-import JoineryWoodMaterial from '#src/lib/materials/JoineryWoodMaterial.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
+import {createJoinery} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import sandbox from '#src/worlds/sandbox/cell.ts'
 
@@ -43,7 +43,7 @@ export default function CellCeiling({beams}: {
     roughness: 0.88,
   }), []))
   // The beams’ walnut, its grain running level along the gables, from the hall’s north wall to its south wall.
-  const gableWood = useDisposable(useMemo(() => new JoineryWoodMaterial({grain: 'z'}), []))
+  const gableWood = useDisposable(useMemo(() => createJoinery('z'), []))
   const glass = useDisposable(useMemo(() => {
     const material = new ClearGlassMaterial({
       name: 'cell-skylight-glass',

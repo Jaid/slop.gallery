@@ -131,7 +131,7 @@ describe('the curios', () => {
     expect(stem.boundingBox!.min.y).toBeLessThan(size.y - 0.02)
     model.dispose()
     const axe = hatchet.createModel()
-    expect(axe.parts.map(({material}) => material.name)).toEqual(['Forged steel', ''])
+    expect(axe.parts.map(({material}) => material.name)).toEqual(['Forged steel', 'Ash haft'])
     expect(axe.parts[1].geometry.hasAttribute('woodGrain')).toBe(true)
     expect(sizeOf(axe.parts[0].geometry).y).toBeGreaterThan(0.24)
     axe.dispose()

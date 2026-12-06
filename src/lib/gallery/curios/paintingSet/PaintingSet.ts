@@ -8,12 +8,13 @@ import {DEGREES_TO_RADIANS as degree} from 'math'
 import hsl from 'okhsl'
 import {attribute, float, mix, positionGeometry, vec3} from 'three/tsl'
 import {Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Path, Shape, TorusGeometry, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {inside} from '#src/lib/materials/filters.ts'
-import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {dropTriangles, mergeParts} from '../../../geometry.ts'
 import {forgeTable, painterTable} from '../../forge.ts'
@@ -663,19 +664,13 @@ export default class PaintingSet extends Curio {
         name: 'painting-set-wood',
         geometry: woodwork(),
         // stained walnut, so the pale palette stands out against it
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(48, 54, 18), hsl.integer(53, 53, 29)],
-          latewood: hsl.integer(48, 49, 12),
-        }, {roughness: 0.45}),
+        material: new WoodMaterial(woodFinishes.paintingBox),
       },
       {
         name: 'painting-set-palette',
         geometry: paletteBoard(),
         // pale beech
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(71, 47, 73), hsl.integer(74, 52, 83)],
-          latewood: hsl.integer(67, 46, 63),
-        }, {roughness: 0.55}),
+        material: new WoodMaterial(woodFinishes.palette),
       },
       {
         name: 'painting-set-finish',

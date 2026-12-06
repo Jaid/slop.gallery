@@ -2,12 +2,13 @@ import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
+import {ebony} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, legible, repeatPhase} from '../lib/materials/carving.ts'
-import FrameWoodMaterial, {ebony} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 
 type Float = Node<'float'>
 
@@ -50,7 +51,7 @@ export default class RippleFrame extends PortraitFrame {
       gloss: 0.9,
       roughness: 0.35,
       grime: 0.2,
-      relief: surface => {
+      carving: surface => {
         const sight = band(surface, -0.005, 0.006)
         const torus = band(surface, 0.05, 0.066)
         const flat = band(surface, 0.069, 0.092)

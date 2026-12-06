@@ -3,12 +3,13 @@ import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {float, max, smoothstep} from 'three/tsl'
+import {pine, walnut} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {legible, repeatPhase} from '../lib/materials/carving.ts'
-import FrameWoodMaterial, {pine, walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 
 // The picture lies under the lowest layer, which reaches in over its edge.
 type Float = Node<'float'>
@@ -92,7 +93,7 @@ export default class TrampFrame extends PortraitFrame {
         timber: walnut,
         gloss: 0.2,
         roughness: 0.55,
-        relief: notches,
+        carving: notches,
       }),
       new FrameWoodMaterial({
         timber: {
@@ -102,7 +103,7 @@ export default class TrampFrame extends PortraitFrame {
         gloss: 0.2,
         roughness: 0.55,
         stain: hsl.integer(70, 55, 76),
-        relief: notches,
+        carving: notches,
       }),
     ]
   }

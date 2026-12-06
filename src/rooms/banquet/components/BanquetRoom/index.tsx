@@ -16,6 +16,7 @@ import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import {banquetLedSlots, banquetLightTemperatures, banquetTable} from '#src/lib/gallery/banquet.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 import BanquetSettings from '#src/rooms/banquet/components/BanquetSettings/index.tsx'
 import lamps from '#src/rooms/banquet/lamps.ts'
 import {banquetSettings} from '#src/rooms/banquet/settings.ts'
@@ -43,11 +44,6 @@ const balanced = (value: number, reference: number) => {
   return result.multiplyScalar(luminance(new Color(reference)) / luminance(result))
 }
 const {white} = banquetLightTemperatures
-/** the long farmhouse table’s lacquered chestnut-brown pine */
-const tableWood = {
-  heartwood: [hsl.integer(44, 66, 16), hsl.integer(48, 70, 32)],
-  latewood: hsl.integer(44, 56, 12),
-} as const
 const temperatures = mapValues(banquetLightTemperatures, ({light, surface}): CeilingLedColor => ({
   light: balanced(light, white.light),
   surface: balanced(surface, white.surface),
@@ -62,7 +58,7 @@ export default function BanquetRoom({glass, stone, wood}: Omit<Parameters<typeof
       </RigidBody>
       <Box color={hsl.integer(93, 24, 88)} position={[0, room.height - 0.02, 0]} size={[width, 0.18, depth]} />
       <BanquetFloor glass={glass} room={room} stone={stone} wood={wood} />
-      <PlankTable colors={tableWood} name='banquet-table' roughness={0.4} seed={2117} table={banquetTable} />
+      <PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} />
     </group>
     <BanquetSettings service={service} />
     <BanquetLights />

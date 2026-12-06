@@ -143,7 +143,7 @@ describe('round-tube fountain bench frames', () => {
       material.dispose()
     }
   })
-  test('a bench’s mass is shared between its teak battens and the steel of its two frames like their materials, the battens most of it', () => {
+  test('a bench’s mass is shared between its yew battens and the steel of its two frames like their materials, the battens most of it', () => {
     const {frame, seat} = fountainBenchColliders()
     const frames = frame.reduce((sum, {mass}) => sum + mass, 0)
     expect(seat.mass + frames).toBeCloseTo(fountainBench.mass, 6)

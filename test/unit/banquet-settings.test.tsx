@@ -8,6 +8,7 @@ import {dishIds, loadDish} from '../../src/dishes/index.ts'
 import {steeredOrb} from '../../src/lib/gallery/alchemy/steering.ts'
 import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
+import {woodFinishes} from '../../src/lib/materials/woods.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import {halloweenOrb} from '../../src/orbs/index.ts'
 import {loadPlate, plateIds} from '../../src/plates/index.ts'
@@ -154,12 +155,7 @@ describe('the Banquet table', () => {
     for (const seed of [13, 100]) {
       const service = await banquetSettings(seed)
       await using mounted = await mountPhysics(<>
-        <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable
-          colors={{
-            heartwood: [0x55_33_11, 0x77_44_22],
-            latewood: 0x44_22_00,
-          }} name='banquet-table' roughness={0.4} seed={2117} table={banquetTable}
-        /></group>
+        <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} /></group>
         <BanquetSettings service={service} />
       </>)
       const step = (frames: number) => {

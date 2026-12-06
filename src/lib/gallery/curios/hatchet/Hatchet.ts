@@ -2,12 +2,12 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 
-import hsl from 'okhsl'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {samplesWithin} from '../../../geometry.ts'
 import {steelMask} from '../../armor/plating.ts'
@@ -199,10 +199,7 @@ export default class Hatchet extends Curio {
       {
         name: 'hatchet-haft',
         geometry: haftGeometry(),
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(60, 50, 34), hsl.integer(67, 50, 55)],
-          latewood: hsl.integer(57, 45, 21),
-        }, {roughness: 0.57}),
+        material: new WoodMaterial(woodFinishes.hatchetHaft),
       },
     ])
   }

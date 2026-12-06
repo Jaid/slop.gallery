@@ -120,7 +120,7 @@ function rafter(z: number) {
 /**
  * The long hall’s timber frame and its roof, in world meters, see {@link corridorHall}.
  *
- * `timber` holds every oak piece with its grain baked in for `GrainedWoodMaterial`: the frames’ plinths, posts, tie beams, arched braces, king posts and principal rafters, the wall plates, purlins and ridge beam along the hall, the skirting and chair rails along its walls and the casing round the Lodge’s window. `boarding` is the roof between the wall plates and the gables at both ends above the elbows’ lower ceilings; both collide as they are.
+ * `timber` holds every oak piece with its grain baked in for `WoodMaterial`: the frames’ plinths, posts, tie beams, arched braces, king posts and principal rafters, the wall plates, purlins and ridge beam along the hall, the skirting and chair rails along its walls and the casing round the Lodge’s window. `boarding` is the roof between the wall plates and the gables at both ends above the elbows’ lower ceilings; both collide as they are.
  */
 export default class CorridorHallGeometry {
   readonly boarding: BufferGeometry

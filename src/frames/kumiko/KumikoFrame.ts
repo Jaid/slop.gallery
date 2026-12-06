@@ -2,13 +2,14 @@ import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 
 import hsl from 'okhsl'
 import {abs, float, max, min, select, smoothstep} from 'three/tsl'
+import {hinoki} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
 import {fittedPeriod} from '../lib/materials/frameAttributes.ts'
-import FrameWoodMaterial, {hinoki} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 
 const imageDepth = -0.058
 /** the band of lattice, set into a shallow recess */
@@ -74,7 +75,7 @@ export default class KumikoFrame extends PortraitFrame {
         roughness: 0.6,
         grime: 0.2,
         // The slats stand 4 mm proud of the dark ground in the band, which shows between them in shadow.
-        relief: surface => asanoha(surface).mul(inBand(surface)).mul(0.004),
+        carving: surface => asanoha(surface).mul(inBand(surface)).mul(0.004),
         shade: surface => float(1).sub(asanoha(surface).oneMinus().mul(inBand(surface)).mul(0.88)),
       }),
     ]

@@ -1,10 +1,11 @@
 import {expect, test} from 'bun:test'
 
 import {FrontSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import mainEntrance from '../../src/lib/gallery/entrance.ts'
 import EntranceGeometry from '../../src/lib/gallery/EntranceGeometry.ts'
-import WalnutMaterial from '../../src/lib/materials/WalnutMaterial.ts'
+import {woodFinishes} from '../../src/lib/materials/woods.ts'
 import walls from './fixtures/gallery.ts'
 
 const withEntrance = (check: (geometry: EntranceGeometry) => void) => {
@@ -28,7 +29,8 @@ test('every walnut piece carries finite grain coordinates', () => {
     }
     expect(seeds.size).toBeGreaterThan(20)
   })
-  const material = new WalnutMaterial
+  const material = new WoodMaterial(woodFinishes.entranceWalnut)
+  expect(material.colorNode).not.toBeNull()
   material.dispose()
 })
 test('the leaves are closed: no view through the joinery reaches the wall', () => {

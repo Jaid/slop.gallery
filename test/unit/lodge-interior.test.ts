@@ -3,9 +3,10 @@ import type {NodeMaterial} from 'three/webgpu'
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import {AmbientLight, DirectionalLight, DoubleSide, HemisphereLight, Material, Mesh, MeshBasicMaterial, PointLight, Raycaster, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
-import lodge, {lodgeBay, lodgeFloorOil, lodgeFloorPlanks, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
+import lodge, {lodgeBay, lodgeFloorboards, lodgeFloorOil, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeilingGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
@@ -13,7 +14,6 @@ import {IndoorLightsNode, reachesIndoors} from '../../src/lib/materials/lights/i
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
 import {indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
-import PlankMaterial from '../../src/lib/materials/PlankMaterial.ts'
 import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
 
 test('every Lodge material is lit only by indoor lights and builds its surface nodes', () => {
@@ -30,20 +30,20 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
       expect(material.colorNode).not.toBeNull()
       expect(material.normalNode).not.toBeNull()
     }
-    expect(materials.ceiling).toBeInstanceOf(PlankMaterial)
+    expect(materials.ceiling).toBeInstanceOf(WoodMaterial)
   } finally {
     materials.dispose()
   }
 })
 test('the Lodge’s oiled planks mirror the room faintly through fully rough boards where a floor study asks for the mirror, and otherwise keep their matte boards, like every floor of them in the gallery, where neither the Lodge nor the knight’s alley looking in selects a mirror', () => {
-  const mirrored = new PlankFloorMaterial(lodgeFloorPlanks, true, lodgeFloorOil)
-  const matte = new PlankFloorMaterial(lodgeFloorPlanks, false, lodgeFloorOil)
+  const mirrored = new PlankFloorMaterial(lodgeFloorboards, true, lodgeFloorOil)
+  const matte = new PlankFloorMaterial(lodgeFloorboards, false, lodgeFloorOil)
   try {
     expect(mirrored.reflectionTarget).not.toBeNull()
     expect(matte.reflection).toBeNull()
     expect(matte.reflectionTarget).toBeNull()
     expect(mirrored.roughness).toBe(1)
-    expect(matte.roughness).toBe(0.62)
+    expect(matte.roughness).toBe(0.6)
     for (const material of [mirrored, matte]) {
       expect(material.envMapIntensity).toBe(0.25)
     }

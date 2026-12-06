@@ -11,7 +11,8 @@ import SolidBox from '#src/components/Scene/SolidBox.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairBlocks} from '#src/lib/gallery/hallway.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
-import PlankFloorMaterial, {siennaFloorPlanks} from '#src/lib/materials/PlankFloorMaterial.ts'
+import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
+import {siennaFloorboards} from '#src/lib/materials/woods.ts'
 
 const {headroom} = hallwayFlights[0]
 const {back, east, west} = hallwayFloors
@@ -35,8 +36,11 @@ const ribs = [
 /** The level runs meet at their corners without a wall, lip or overlapping slab, all floored in the Sienna’s oak. The flights and all the floors are in the museum’s frame. */
 export default function HallwayRoom({stone}: {stone: Texture}) {
   const oak = useDisposable(useMemo(() => new PlankFloorMaterial({
-    ...siennaFloorPlanks,
-    axis: 'z',
+    ...siennaFloorboards,
+    layout: {
+      ...siennaFloorboards.layout,
+      axis: 'z',
+    },
   }, false), []))
   return <StaticBatch name='hallway-room'>
     {hallwayFlights.map(flight => <SolarStairFlight key={flight.id} blocks={hallwayStairBlocks(flight)} flight={flight} stone={stone} />)}
