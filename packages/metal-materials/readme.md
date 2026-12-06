@@ -75,7 +75,7 @@ Three compiles one pipeline per distinct shader, so anything that changes the sh
 - what three itself varies per object, like lighting, shadow receiving, instancing or `side`
 - anything that replaces one of the material’s nodes, like a subclass adding an engraving
 
-Build on the shared nodes in `material.graph` (`reflectance`, `roughness`, `relief`, `metalness`, …) to extend a metal, and assign the same node objects to every instance of your subclass, so they share their build too. Values that differ between instances go into material properties read by `materialProperty`:
+Build on the shared nodes in `material.graph` (`reflectance`, `roughness`, `relief`, `metalness`, …) to extend a metal, and assign the same node objects to every instance of your subclass, so they share their build too. Values that differ between instances go into material properties read by `materialProperty` from `material-graph-kit`:
 
 ```typescript
 class EngravedRing extends MetalMaterial {
@@ -98,4 +98,4 @@ The material borrows `environment` and never disposes it. A softly lit studio, l
 
 ## Helpers
 
-`heightNormal(height)` turns a procedural height in meters into a view-space normal by Mikkelsen’s surface gradient, without UVs. `visibleDetail(footprint, size)` is 1 while features of `size` meters span several pixels and fades to 0 before they could alias.
+`material-graph-kit` holds what the graph is built with and what extending it takes: `materialProperty`, `feature` (uniform branches), `heightNormal` and `visibleDetail`.

@@ -1,9 +1,7 @@
 import type {Node} from 'three/webgpu'
 
-import {attribute, color, float, Fn, If, luminance, max, mix, mx_fractal_noise_float, mx_noise_float, mx_worley_noise_float, positionLocal, vec2} from 'three/tsl'
-
-import materialProperty from './materialProperty.ts'
-import {heightNormal, visibleDetail} from './relief.ts'
+import {feature, heightNormal, materialProperty, visibleDetail} from 'material-graph-kit'
+import {attribute, color, float, luminance, max, mix, mx_fractal_noise_float, mx_noise_float, mx_worley_noise_float, positionLocal, vec2} from 'three/tsl'
 
 /** The nodes every {@link MetalMaterial} built on the same graph shares, which subclasses can build on. */
 export type MetalGraph = {
@@ -40,14 +38,6 @@ type Float = Node<'float'>
 type Vec3 = Node<'vec3'>
 
 const unit = (node: Float) => node.mul(0.5).add(0.5)
-/** What a feature adds, built only on materials whose `enabled` uniform is above 0: every material running the graph takes the same branch, so finishes without the feature pay nothing for it, and derivatives stay valid. */
-const feature = (enabled: Float, build: () => Float) => Fn(() => {
-  const value = float(0).toVar()
-  If(enabled.greaterThan(0), () => {
-    value.assign(build())
-  })
-  return value
-})()
 
 /**
  * Builds the graph of a metal from the material properties named in {@link MetalMaterial}, which every material running it fills from its finish.

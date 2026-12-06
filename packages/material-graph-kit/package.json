@@ -1,0 +1,31 @@
+{
+  "name": "material-graph-kit",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Helpers for Three.js/TSL materials whose instances share one node graph: per-material uniforms, feature branches and procedural relief",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/material-graph-kit"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts",
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "bun test ./test"
+  },
+  "peerDependencies": {
+    "three": "^0.187.0"
+  },
+  "files": [
+    "src",
+    "readme.md",
+    "license.txt"
+  ],
+  "sideEffects": false,
+  "types": "./src/main.ts"
+}

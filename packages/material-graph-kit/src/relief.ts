@@ -11,16 +11,16 @@ export const visibleDetail = (footprint: Float, size: Float | number) => {
 }
 
 /**
- * View-space normal of a surface displaced by a procedural `height` in meters.
+ * View-space normal of a surface displaced by a procedural `height` in meters, tilting `normal`, the surface’s own view-space normal by default, or one already tilted, like by an analytic bevel.
  *
  * The built-in `bumpMap` differentiates by re-sampling textures at offset UVs, so procedural heights come out flat. This uses Mikkelsen’s surface gradient with the screen-space derivatives of the height instead, which works for any node, needs neither UVs nor tangents and scales with the true surface size.
  */
-export const heightNormal = (height: Float) => {
+export const heightNormal = (height: Float, normal: Node<'vec3'> = normalView) => {
   const sigmaX = positionView.dFdx()
   const sigmaY = positionView.dFdy()
-  const r1 = sigmaY.cross(normalView)
-  const r2 = normalView.cross(sigmaX)
+  const r1 = sigmaY.cross(normal)
+  const r2 = normal.cross(sigmaX)
   const determinant = sigmaX.dot(r1).mul(faceDirection)
   const gradient = determinant.sign().mul(height.dFdx().mul(r1).add(height.dFdy().mul(r2)))
-  return determinant.abs().mul(normalView).sub(gradient).normalize()
+  return determinant.abs().mul(normal).sub(gradient).normalize()
 }

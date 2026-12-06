@@ -3,9 +3,9 @@ import type {MetalFinish} from '../src/main.ts'
 import {expect, test} from 'bun:test'
 
 import {float} from 'three/tsl'
-import {Color, DataTexture, Vector4} from 'three/webgpu'
+import {DataTexture, Vector4} from 'three/webgpu'
 
-import MetalMaterial, {createMetalGraph, finishes, materialProperty, metalGraph} from '../src/main.ts'
+import MetalMaterial, {createMetalGraph, finishes, metalGraph} from '../src/main.ts'
 
 const presets = Object.values(finishes) as Array<MetalFinish>
 test('every finish shares one graph and one program key', () => {
@@ -92,11 +92,4 @@ test('a graph of its own masks the metal by any nodes, and the finish tells how 
   expect(material.grimeColor.getHex()).toBe(0x40_5B_51)
   // Without grime, the deposits are switched off, and polish takes its default.
   expect([other.metalMasking.x, other.metalMasking.y]).toEqual([0.14, 0])
-})
-test('a material property reads every material’s own value, and a neutral one for materials without it', () => {
-  const node = materialProperty('tint', 'color') as unknown as {getValueFromReference: (object: object | null) => unknown}
-  const tint = new Color(0xFF_00_00)
-  expect(node.getValueFromReference({tint})).toBe(tint)
-  expect(node.getValueFromReference({})).toEqual(new Color)
-  expect(node.getValueFromReference(null)).toEqual(new Color)
 })

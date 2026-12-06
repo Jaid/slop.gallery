@@ -28,6 +28,7 @@
         "geofency": "workspace:*",
         "knot-materials": "workspace:*",
         "make-seed": "workspace:*",
+        "material-graph-kit": "workspace:*",
         "math": "0.1.0",
         "media-encoding": "workspace:*",
         "metal-materials": "workspace:*",
@@ -240,6 +241,13 @@
       "name": "make-seed",
       "version": "0.1.0",
     },
+    "packages/material-graph-kit": {
+      "name": "material-graph-kit",
+      "version": "0.1.0",
+      "peerDependencies": {
+        "three": "^0.187.0",
+      },
+    },
     "packages/media-encoding": {
       "name": "media-encoding",
       "version": "0.1.0",
@@ -247,6 +255,9 @@
     "packages/metal-materials": {
       "name": "metal-materials",
       "version": "0.1.0",
+      "dependencies": {
+        "material-graph-kit": "workspace:*",
+      },
       "peerDependencies": {
         "three": "^0.187.0",
       },
@@ -1670,6 +1681,8 @@
     "markdown-map": ["markdown-map@0.3.0", "", { "dependencies": { "flatten-string": "^0.2.0" } }, "sha512-xaD95xOxmTR/GkEqWT/y/zJ7lZ6NtpmTForpZejZsGOJTJyvv4u2Tj4i6PBifFWLpgjlK7gFkbm4RXjKnB9wHQ=="],
 
     "markdown-table": ["markdown-table@3.1.0", "", {}, "sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw=="],
+
+    "material-graph-kit": ["material-graph-kit@workspace:packages/material-graph-kit"],
 
     "math": ["math@0.1.0", "", {}, "sha512-hq5KkLblFiR8OO8ZYqPK02mBqrXuxJ6hwvhL3ZM9OFkAR82/20n4H768SWl4yVVrufh8VijEm42D4V9N8hDa2g=="],
 

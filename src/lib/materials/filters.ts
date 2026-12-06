@@ -4,7 +4,7 @@ import {cameraViewMatrix, clamp, float, modelViewMatrix, normalView, uv, vec2, v
 
 type Float = Node<'float'>
 
-export {heightNormal, visibleDetail} from 'metal-materials'
+export {heightNormal, visibleDetail} from 'material-graph-kit'
 
 /** Pixel-filtered coverage of the region where the signed distance `d` (meters) is negative. */
 export const inside = (d: Float) => clamp(float(0.5).sub(d.div(d.fwidth().max(0.00001))), 0, 1)

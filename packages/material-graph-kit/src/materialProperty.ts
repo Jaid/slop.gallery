@@ -25,7 +25,7 @@ const neutral = (type: PropertyType) => {
   }
 }
 /**
- * A uniform read from the property `name` of whatever material is being drawn, so materials of one class can share one graph and one pipeline while each draws with values of its own, which may change at any time without compiling anything.
+ * A uniform read from the property `name` of whatever material is being drawn, so materials of one class can share one graph and one pipeline while each draws with values of its own, which may change at any time without compiling anything. A dotted name, like `wood.light`, reads a property of an object the material holds, so a group of uniforms can live on any material.
  *
  * Unlike three’s `materialReference`, it reads a neutral value (black, zero) for a material without the property: three builds a material’s color node into its shadow pass too, where the material being drawn is the pass’ own.
  *
@@ -45,6 +45,10 @@ class MaterialPropertyNode extends MaterialReferenceNode {
   }
 
   getValueFromReference(object = this.reference) {
-    return (object as Record<string, unknown> | null)?.[this.property] ?? this.fallback
+    let value: unknown = object
+    for (const key of this.properties) {
+      value = (value as Record<string, unknown> | null | undefined)?.[key]
+    }
+    return value ?? this.fallback
   }
 }

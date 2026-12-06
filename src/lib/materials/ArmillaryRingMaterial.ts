@@ -1,6 +1,7 @@
 import type {MetalGraph} from 'metal-materials'
 
-import MetalMaterial, {materialProperty} from 'metal-materials'
+import {materialProperty} from 'material-graph-kit'
+import MetalMaterial from 'metal-materials'
 import {atan, exp, float, max, mix, positionLocal, vec2} from 'three/tsl'
 import {Color, Vector4} from 'three/webgpu'
 

@@ -18,6 +18,9 @@
   "scripts": {
     "test": "bun test ./test"
   },
+  "dependencies": {
+    "material-graph-kit": "workspace:*"
+  },
   "peerDependencies": {
     "three": "^0.187.0"
   },
