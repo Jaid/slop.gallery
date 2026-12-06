@@ -11,6 +11,7 @@ import Room from '../base/Room.ts'
 import chunkBoxes from '../lib/chunkBoxes.ts'
 import floorBox from '../lib/floorBox.ts'
 import footprint from '../lib/footprint.ts'
+import cameras from './cameras.ts'
 import map from './map.svg?raw'
 import walls from './walls.ts'
 
@@ -41,6 +42,7 @@ export default class Hallway extends Room {
       title: 'Hallway',
       mood: 'hallway',
       frame: 'casing',
+      cameras,
       lamps: Object.fromEntries(Object.entries(hallwayLights).map(([id, position]) => [id, {
         position,
         tint: hsl.integer(77, 87, 91),
