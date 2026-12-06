@@ -1,6 +1,9 @@
+import type {Canvas} from '../../src/canvas_materials/lib/canvasMaterialParameters.ts'
+
 import {expect, test} from 'bun:test'
 
 import defaultPortraits, {hangDefaultWorks, readPortraitCount} from '../../src/lib/gallery/defaultPortraits.ts'
+import Portfolio from '../../src/portfolios/base/Portfolio.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
 
@@ -69,6 +72,54 @@ test('?portraits caps the selection or repeats works in spare matching slots', (
     expect(hangDefaultWorks(slots, artworks, 7, count)).toEqual(portraits)
   }
   expect(hangDefaultWorks([], [], 7, 100)).toEqual([])
+})
+test('a work hangs on its own canvas material unless ?canvas_material puts every work on another, which leaves its values for shader parameters behind', () => {
+  const meta = {
+    title: 'Test Work',
+    creator: 'Tester',
+    description: 'Only here to be tested.',
+    source: 'image.jxl',
+    ratio: '1:1',
+  } as const
+  const {artworks: works} = new Portfolio({
+    tiled: {
+      ...meta,
+      canvasMaterial: 'azulejo',
+      canvasParameters: {scale: 2},
+    },
+    flat: meta,
+  })
+  const own: Array<Canvas> = [{
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  }, {}]
+  const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  try {
+    const cases: ReadonlyArray<[string, Array<Canvas>]> = [
+      ['', own],
+      ['canvas_material=velvet', own],
+      ['new_canvas_material=linen', own],
+      ['canvas_material=azulejo', [own[0], {canvasMaterial: 'azulejo'}]],
+      ['canvas_material=linen', [{canvasMaterial: 'linen'}, {canvasMaterial: 'linen'}]],
+    ]
+    for (const [query, expected] of cases) {
+      Object.defineProperty(globalThis, 'location', {
+        configurable: true,
+        value: new URL(`https://slop.gallery/?${query}`),
+      })
+      const portraits = hangDefaultWorks(slots, works, 1)
+      expect(portraits.map(({canvasMaterial, canvasParameters}): Canvas => ({
+        canvasMaterial,
+        canvasParameters,
+      }))).toEqual(expected)
+    }
+  } finally {
+    if (location) {
+      Object.defineProperty(globalThis, 'location', location)
+    } else {
+      Reflect.deleteProperty(globalThis, 'location')
+    }
+  }
 })
 test('only a nonnegative integer overrides the default portrait count', () => {
   for (const search of ['', '?portraits', '?portraits=-1', '?portraits=2.5', '?portraits=false']) {

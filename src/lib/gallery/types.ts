@@ -78,8 +78,8 @@ export type FusionRemains = {
 }
 /** the aspect ratios of default works and their slots, as width:height */
 export type PortraitRatio = typeof portraitRatioIds[number]
-/** a default work of the world, before it hangs in a portrait slot */
-export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
+/** a default work of the world, before it hangs in a portrait slot, on its own canvas material unless `?canvas_material` puts it on another */
+export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
   ratio: PortraitRatio
   source: string
 }

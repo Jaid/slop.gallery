@@ -1,4 +1,4 @@
-import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {Canvas} from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import type {Artwork, PortraitSlot} from '#src/lib/gallery/types.ts'
 import type {Orb} from '#src/orbs/index.ts'
 import type {SkyboxId} from '#src/rooms/index.ts'
@@ -6,7 +6,7 @@ import type {TurntableRequest} from './turntable.ts'
 
 import {lazy} from 'react'
 
-import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
+import readCanvasMaterialParameters, {forceCanvas} from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {defaultPortraitArea, portraitRatios} from '#src/lib/placement/portraitSlots.ts'
 import {orbs} from '#src/orbs/index.ts'
 import Cell from '#src/rooms/cell/Cell.ts'
@@ -24,13 +24,12 @@ export type SandboxItem = {
   id: string
   orb: Orb
 }
-/** the work floating and turning in front of the Cell’s east wall, see {@link readTurntable} */
-export type SandboxTurntable = {
+/** the work floating and turning in front of the Cell’s east wall, see {@link readTurntable}, on the canvas a hung work of it would be on */
+export type SandboxTurntable = Canvas & {
   /** the frame area in cm² */
   area: number
   /** how many times as wide as high it is, or undefined for its image’s own aspect */
   aspect: number | undefined
-  canvasMaterial?: CanvasMaterialId
   /** the artwork’s id, or the image’s URL, which its roll of the Cell’s frames is drawn for */
   id: string
   /** the URL of its image */
@@ -56,14 +55,14 @@ function resolveItems(ids: ReadonlyArray<string>): ReadonlyArray<SandboxItem> {
     }
   })
 }
-/** The turntable’s work: the one of the default works with the requested id, their first for none, or the image at the requested URL, or an error for anything else. */
+/** The turntable’s work: the one of the default works with the requested id, their first for none, on its own canvas material unless `?canvas_material` puts it on another, or the image at the requested URL, on the canvas material of `?new_canvas_material` if any, or an error for anything else. */
 function resolveTurntable({area = defaultPortraitArea, artwork, aspect}: TurntableRequest, artworks: ReadonlyArray<Artwork>): SandboxTurntable {
   const work = artwork ? artworks.find(entry => entry.id === artwork) : artworks[0]
   const materials = readCanvasMaterialParameters()
   if (work) {
     return {
       area,
-      canvasMaterial: materials.canvas_material,
+      ...forceCanvas(work, materials.canvas_material),
       aspect: aspect ?? portraitRatios[work.ratio],
       id: work.id,
       source: work.source,
