@@ -26,7 +26,7 @@ import gallery from '../../src/worlds/gallery/index.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const [doorX, deckY, doorZ] = hallwayOrigin
-const {back, corner: platform, east, eastHead, landing, west} = hallwayFloors
+const {back, corner: platform, east, landing, west} = hallwayFloors
 const {eastLower, eastUpper} = hallwayStairs
 const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
 /** the middle of either side walk */
@@ -44,7 +44,7 @@ test('both upper flights climb on from the lower passage at the solar flight’s
   expect([flight.entryLanding, flight.exitLanding]).toEqual([0, 0])
   expect(antechamberStairs.entryLanding).toBeCloseTo(antechamberStairs.run, 9)
   expect(antechamberStairs.exitLanding).toBe(0)
-  // The east flight climbs as many risers in two halves: east along the lower passage from its floor to a square platform at its east end, and from there north along the outer wall to the balcony’s height.
+  // The east flight climbs as many risers in two halves: east along the lower passage from its floor to a platform in the corner at its east end, and from the platform’s north end, along the outer wall, up into the room over the lunar hall.
   expect(eastLower.count + eastUpper.count).toBe(flight.count)
   expect(eastLower.count).toBe(eastUpper.count)
   expect(eastLower.end[1]).toBe(back.floorY)
@@ -53,17 +53,14 @@ test('both upper flights climb on from the lower passage at the solar flight’s
   expect(eastLower.width).toBeCloseTo(back.size[1], 9)
   expect(eastLower.start[0]).toBeCloseTo(platform.center[0] - platform.size[0] / 2, 9)
   expect(eastLower.start[1]).toBe(platform.floorY)
-  expect(platform.size[0]).toBeCloseTo(platform.size[1], 9)
   expect(platform.center[0] + platform.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
-  expect(platform.center[1]).toBeCloseTo(back.center[1], 9)
-  expect(eastUpper.end).toEqual([platform.center[0], platform.floorY, hallwayEdges.turn])
+  expect(platform.center[1] + platform.size[1] / 2).toBeCloseTo(hallwayEdges.south, 9)
+  // longer along the outer wall than the passage is wide
+  expect(platform.size[1]).toBeGreaterThan(back.size[1])
+  expect(eastUpper.end).toEqual([platform.center[0], platform.floorY, platform.center[1] - platform.size[1] / 2])
   expect(eastUpper.width).toBeCloseTo(platform.size[0], 9)
-  expect(eastUpper.start[1]).toBe(deckY)
-  expect(eastUpper.start[2]).toBeCloseTo(eastHead.center[1] + eastHead.size[1] / 2, 9)
-  // A level run at the balcony’s height leads on from its head into the room over the lunar hall.
-  expect(eastHead.floorY).toBe(deckY)
-  expect(eastHead.center[1] - eastHead.size[1] / 2).toBeCloseTo(east.center[1] + east.size[1] / 2, 9)
-  expect(eastHead.center[0] + eastHead.size[0] / 2).toBeCloseTo(hallwayEdges.east, 9)
+  expect(eastUpper.start).toEqual([platform.center[0], deckY, east.center[1] + east.size[1] / 2])
+  expect(east.center[0] + east.size[0] / 2).toBeCloseTo(eastUpper.start[0] + eastUpper.width / 2, 9)
   for (const stairs of hallwayFlights) {
     expect(stairs.rise).toBeCloseTo(antechamberStairs.rise, 9)
     expect(stairs.run).toBeCloseTo(antechamberStairs.run, 9)
@@ -279,7 +276,7 @@ describe('the Hallway and the balcony as mounted', () => {
     z: dz,
   }), reach, true)?.timeOfImpact
   test('every tread and level run has its advertised floor height, a collider underfoot and a roof overhead', () => {
-    const points: Array<Vec3> = [landing, back, platform, eastHead, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
+    const points: Array<Vec3> = [landing, back, platform, east, west].map(({center: [x, z], floorY}) => [x, floorY, z])
     points.push(...hallwayFlights.flatMap(flight => flight.blocks.map(({position: [x, , z], top}): Vec3 => [x, top, z])))
     for (const [x, floor, z] of points) {
       const point: Vec3 = [x, floor + 1.6, z]
@@ -288,7 +285,7 @@ describe('the Hallway and the balcony as mounted', () => {
       expect(ray(point, [0, -1, 0], 2)).toBeCloseTo(1.6, 5)
       expect(ray(point, [0, 1, 0], hallwayFlights[0].headroom)).toBeGreaterThan(1.6)
     }
-    expect(hallwayUpperFloors).toEqual([eastHead, east, west])
+    expect(hallwayUpperFloors).toEqual([east, west])
   })
   test('the deck carries a visitor down both walks to the north wall and along the south walk round the clipped corners, but not across the north end; under it the old floor and doors remain usable', () => {
     for (const side of [-1, 1]) {
