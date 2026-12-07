@@ -93,7 +93,7 @@ A recipe is a JSON array of keyframes, ordered by time:
             ${Object.keys(tweens).join(', ')}
   wireframe input for the app’s set_wireframe WebMCP tool, in effect from this keyframe on. See below
   tools     the app’s WebMCP tools to run once right before the first frame at or after this keyframe, by name with their input, in order, like
-            {"throw_prop": {"prop": "prop-orb-spook", "portrait": "goose"}}; their results go to stderr, the first ${logLength} characters of each
+            {"throw_prop": {"prop": "prop-orb-spook", "portrait": "sloperator"}}; their results go to stderr, the first ${logLength} characters of each
 
 Each property animates on its own track, so a keyframe only affects the properties it sets. Before its first keyframe and after its last, a property holds still; properties no keyframe sets stay at the player spawn’s camera.
 By default a clip lasts until the last keyframe, which is not rendered itself: 1 second at 60 fps is 60 frames, and a recipe that ends where it starts loops seamlessly.

@@ -82,21 +82,21 @@ describe('?turntable', () => {
       aspect: undefined,
       area: undefined,
     })
-    expect(readTurntable('?turntable=%20dog%20&turntable_ratio=3:2&turntable_area=30000')).toEqual({
-      artwork: 'dog',
+    expect(readTurntable('?turntable=%20warm-and-alive%20&turntable_ratio=3:2&turntable_area=30000')).toEqual({
+      artwork: 'warm-and-alive',
       aspect: 1.5,
       area: 30_000,
     })
-    expect(readTurntable('?turntable=dog&turntable_ratio=0.75')?.aspect).toBe(0.75)
+    expect(readTurntable('?turntable=warm-and-alive&turntable_ratio=0.75')?.aspect).toBe(0.75)
     for (const ratio of ['3:0', '-1', 'wide', '1:2:3']) {
-      expect(readTurntable(`?turntable=dog&turntable_ratio=${ratio}`)?.aspect).toBeUndefined()
+      expect(readTurntable(`?turntable=warm-and-alive&turntable_ratio=${ratio}`)?.aspect).toBeUndefined()
     }
-    expect(readTurntable('?turntable=dog&turntable_area=-5')?.area).toBeUndefined()
+    expect(readTurntable('?turntable=warm-and-alive&turntable_area=-5')?.area).toBeUndefined()
   })
   test('opens the Sandbox and shows among the query overrides as given', () => {
-    expect(readWorld('http://localhost/?turntable=dog')).toBe('sandbox')
-    expect(readQueryOverrides('http://localhost/?turntable=dog&turntable_ratio=16:9&turntable_area=7500')).toEqual({
-      turntable: 'dog',
+    expect(readWorld('http://localhost/?turntable=warm-and-alive')).toBe('sandbox')
+    expect(readQueryOverrides('http://localhost/?turntable=warm-and-alive&turntable_ratio=16:9&turntable_area=7500')).toEqual({
+      turntable: 'warm-and-alive',
       turntable_ratio: 16 / 9,
       turntable_area: 7500,
     })
@@ -119,13 +119,13 @@ describe('?turntable', () => {
     })
     expect(sandbox.portraitSlots().map(entry => entry.id)).not.toContain(slot.id)
     expect(sandbox.portraitSlots()).toHaveLength(plain.portraitSlots().length - 1)
-    const dog = new CellSandbox([], {
-      artwork: 'dog',
+    const named = new CellSandbox([], {
+      artwork: 'warm-and-alive',
       aspect: 1.5,
       area: 7500,
     })
-    expect(dog.turntable).toMatchObject({
-      id: 'dog',
+    expect(named.turntable).toMatchObject({
+      id: 'warm-and-alive',
       aspect: 1.5,
       area: 7500,
     })
