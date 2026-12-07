@@ -1,7 +1,7 @@
 import type Portfolio from './base/Portfolio.ts'
 
 import historyOfGenerativeAi from './history_of_generative_ai/index.ts'
-import internetPopculture from './internet_popculture/index.ts'
+import internetCulture from './internet_culture/index.ts'
 import italianBrainrot from './italian_brainrot/index.ts'
 import legacy from './legacy/index.ts'
 import slopGallery from './slop_gallery/index.ts'
@@ -11,7 +11,7 @@ export const portfolios = {
   legacy,
   slop_gallery: slopGallery,
   italian_brainrot: italianBrainrot,
-  internet_popculture: internetPopculture,
+  internet_culture: internetCulture,
   history_of_generative_ai: historyOfGenerativeAi,
 } as const satisfies Record<string, Portfolio>
 
