@@ -1,13 +1,19 @@
 import type {PortalFrame} from './portalFrame.ts'
 import type {Node} from 'three/webgpu'
 
-import {cameraPosition, cos, cross, exp, float, fract, mix, mx_noise_float, positionGeometry, sin, smoothstep, uniform, uv, vec3} from 'three/tsl'
+import {cameraPosition, cos, cross, exp, float, fract, mix, mx_noise_float, positionGeometry, sin, smoothstep, uniform, uv, varying, vec3} from 'three/tsl'
 import {AdditiveBlending, Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 
 /** how wide the ribbon its strands coil within is at a width of 1, in meters */
 const breadth = 0.78
+/** how close it may come to folding over itself, as a share of the width at which its inner edge would double back */
+const foldMargin = 0.8
+/** how far behind its head it glows in from nothing, in meters, which stays inside an orb its head streams out of, so even a flat work it streams out of edge-on shows no end cut across its glow */
+const headFade = 0.1
+/** how far apart along the orbit it measures how fast it turns, in radians */
+const turnStep = 0.01
 /** its strands’ colors: sapphire, coral and gold */
 const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
 const toHead = new Vector3
@@ -74,14 +80,24 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     const up = vec3(0, 1, 0)
     /** the point of the orbit at `turn` radians, like `orbitPoint` */
     const point = (turn: Node<'float'>) => center.add(tangent.mul(along.mul(cos(turn))).add(normal.mul(across.mul(sin(turn)))).sub(up.mul(tilt.mul(sin(turn)))).mul(reach))
+    /** which way the orbit runs at `turn` radians, per radian */
+    const heading = (turn: Node<'float'>) => tangent.mul(along.mul(sin(turn)).negate()).add(normal.mul(across.mul(cos(turn)))).sub(up.mul(tilt.mul(cos(turn)))).mul(reach)
+    /** across the trail at `turn` radians, where it passes `at`, so that its front faces the camera */
+    const sideAt = (turn: Node<'float'>, at: Node<'vec3'>) => cross(cameraPosition.sub(at), heading(turn)).normalize()
     // Its head lies exactly where it was laid, off the orbit as far as that is.
     const base = point(theta).add(up.mul(lift.mul(share.pow2())))
-    const direction = tangent.mul(along.mul(sin(theta)).negate()).add(normal.mul(across.mul(cos(theta)))).sub(up.mul(tilt.mul(cos(theta)))).normalize()
-    // Across the trail, so that its front faces the camera.
-    const side = cross(cameraPosition.sub(base), direction).normalize()
+    const side = sideAt(theta, base)
+    // Where it bends tighter as seen than it is wide, like its ends seen from above or all of it as the ring falls in, its inner edge would double back past its middle and smear its glow into sheets with straight edges. It narrows there instead: along the image, its side may turn no faster than it runs on.
+    const onward = cross(side, cameraPosition.sub(base).normalize())
+    const swing = sideAt(theta.add(turnStep), point(theta.add(turnStep))).sub(sideAt(theta.sub(turnStep), point(theta.sub(turnStep)))).div(2 * turnStep).dot(onward).abs()
+    const unfolded = heading(theta).dot(onward).mul(2 * foldMargin).div(swing.max(1e-4)).max(1e-5)
     // It thins toward its tail.
-    const thickness = width.mul(share.mul(0.65).add(0.35))
-    material.positionNode = base.add(side.mul(positionGeometry.y.mul(thickness).mul(breadth)))
+    const wanted = width.mul(share.mul(0.65).add(0.35)).mul(breadth)
+    // Narrowed smoothly, so it keeps its width wherever it bends gently.
+    const span = wanted.div(wanted.div(unfolded).pow(4).add(1).pow(0.25))
+    material.positionNode = base.add(side.mul(positionGeometry.y.mul(span)))
+    // about how many meters behind its head it lies
+    const behind = varying(float(1).sub(share).mul(length).mul(heading(theta).length()))
     const lengthwise = uv().x
     /** across the ribbon, from −0.5 to 0.5 */
     const fiber = uv().y.sub(0.5)
@@ -123,10 +139,12 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     const core = bell(fiber, 0.048).mul(1.4).add(bell(fiber, 0.152).mul(0.45))
     const heat = lengthwise.pow(1.6)
     const ember = mix(swirl, rim, heat).add(vec3(heat.pow(4).mul(0.8))).mul(core).mul(fray).mul(heat.mul(0.85).add(0.15)).mul(smoothstep(0, 0.12, lengthwise)).mul(energy).mul(0.176)
-    material.colorNode = braid.mul(glow).mul(lengthwise.mul(0.62).add(0.38)).mul(smoothstep(0, 0.09, lengthwise)).add(ember)
+    material.colorNode = braid.mul(glow).mul(lengthwise.mul(0.62).add(0.38)).mul(smoothstep(0, 0.09, lengthwise)).add(ember).mul(smoothstep(0, headFade, behind))
     material.opacityNode = float(1)
     // The vertex shader lays out the ribbon, so the source quad’s bounds say nothing.
     this.frustumCulled = false
+    // Right before the portal’s warp, at -1, which bends it along with the room and what it holds instead of cutting it where they stand unbent.
+    this.renderOrder = -2
   }
 
   dispose() {

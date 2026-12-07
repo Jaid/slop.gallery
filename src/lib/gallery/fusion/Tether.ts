@@ -128,6 +128,8 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
     material.opacityNode = float(1)
     // The vertex shader lays out the ribbon, so the source quad’s bounds say nothing.
     this.frustumCulled = false
+    // Right before the portal’s warp, at -1, which bends it along with the room and what it holds instead of cutting it where they stand unbent.
+    this.renderOrder = -2
   }
 
   dispose() {
