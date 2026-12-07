@@ -6,7 +6,7 @@ import {readCanvasParameters} from '#src/canvas_materials/lib/shaderParameters.t
 import transcriptFor from '#src/lib/audio/transcript.ts'
 
 /** a default work as the `meta.ts` in its folder tells it, the folder’s name being its id */
-export type ArtworkMeta = Omit<Artwork, 'id' | 'narration'> & {
+export type ArtworkMeta = Omit<Artwork, 'id' | 'narration' | 'portfolioTitle'> & {
   /** its recording of its title and description, `narration.opus` beside it */
   narration?: {
     audio: string
@@ -16,9 +16,10 @@ export type ArtworkMeta = Omit<Artwork, 'id' | 'narration'> & {
 }
 
 /** The work the `meta.ts` in the folder `id` tells: its narration timed by the characters of what it reads, and the values it sets for shader parameters checked against its canvas material. Throws for values without a canvas material, for one its canvas material has no shader parameter for and for one out of its range. */
-function artworkOf(id: string, {canvasParameters, narration, ...meta}: ArtworkMeta): Artwork {
+function artworkOf(id: string, {canvasParameters, narration, ...meta}: ArtworkMeta, portfolioTitle: string): Artwork {
   const artwork: Artwork = {
     id,
+    portfolioTitle,
     ...meta,
   }
   if (canvasParameters) {
@@ -50,7 +51,7 @@ export default class Portfolio {
   readonly artworks: ReadonlyArray<Artwork>
 
   /** @param works what the `meta.ts` of each work tells, by its id */
-  constructor(works: Record<string, ArtworkMeta>) {
-    this.artworks = Object.entries(works).map(([id, meta]) => artworkOf(id, meta))
+  constructor(readonly title: string, works: Record<string, ArtworkMeta>) {
+    this.artworks = Object.entries(works).map(([id, meta]) => artworkOf(id, meta, title))
   }
 }

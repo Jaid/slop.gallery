@@ -153,7 +153,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   expect(await spectating(page)).toBeNull()
   expect(await page.$('[data-testid="minimap"]')).not.toBeNull()
   await countFrames(page)
-  // A work the player hasn’t interacted with yet: a faint model, and nothing told but its room.
+  // A work the player hasn’t interacted with yet: a faint model, with just its portfolio and room as clues.
   await spectate(page, untouched.id)
   expect(await spectating(page)).toBe(untouched.id)
   expect(await page.$('[data-testid="minimap"]')).toBeNull()
@@ -162,6 +162,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   const secret = await textOf(page, spectation)
   expect(secret).toContain('Untouched work')
   expect(secret).not.toContain(untouched.title!)
+  expect(await page.$$eval(`${spectation} dt`, terms => terms.map(term => term.textContent))).toEqual(['Portfolio', 'Room'])
   expect(await textOf(page, '[data-testid="portrait-room"]')).not.toBe('')
   expect(await page.$eval(`${collection} [data-portrait="${untouched.id}"]`, element => element.getAttribute('aria-pressed'))).toBe('true')
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="portrait-viewer"] canvas')!).opacity === '0.25')
@@ -173,7 +174,11 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   // A default work has no year, which goes untold.
   expect(told).not.toContain('Undated')
   expect(await textOf(page, '[data-testid="portrait-size"]')).toBe(`${Math.round(known!.width * 100)}\u{202F}cm × ${Math.round(known!.height * 100)}\u{202F}cm`)
-  expect(await textOf(page, '[data-testid="portrait-room"]')).not.toBe('')
+  const terms = await page.$$eval(`${spectation} dt`, elements => elements.map(term => term.textContent))
+  for (const term of ['Portfolio', 'Finish', 'Frame']) {
+    expect(terms).toContain(term)
+  }
+  expect(terms).not.toContain('Room')
   expect(await page.$eval(stage, element => element.getAttribute('aria-label'))).toContain(known!.title!)
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="portrait-viewer"] canvas')!).opacity === '1')
   // Its canvas covers the whole screen, its drawing buffer in device pixels, lets the pointer through and shows a picture on the stage.

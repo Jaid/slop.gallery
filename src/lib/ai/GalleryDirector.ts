@@ -420,7 +420,7 @@ export default class GalleryDirector {
     const fusedAt = new Date
     // A new portrait, unless it is the hung portrait itself.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'narration', 'title']),
+      ...omit(released, ['creator', 'description', 'narration', 'portfolioTitle', 'title']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),

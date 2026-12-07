@@ -41,6 +41,8 @@ export type Portrait = {
   narration?: Narration
   orientation?: MathQuat
   pending?: boolean
+  /** the title of the portfolio this work comes from; imports and fusion results have none */
+  portfolioTitle?: string
   position: MathVec3
   reserved?: boolean
   rotation: number
@@ -79,7 +81,7 @@ export type FusionRemains = {
 /** the aspect ratios of default works and their slots, as width:height */
 export type PortraitRatio = typeof portraitRatioIds[number]
 /** a default work of the world, before it hangs in a portrait slot, on its own canvas material unless `?canvas_material` puts it on another */
-export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
+export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'portfolioTitle' | 'title'>> & {
   ratio: PortraitRatio
   source: string
 }

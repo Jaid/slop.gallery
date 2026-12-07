@@ -6,6 +6,8 @@ import {upperFirst} from 'es-toolkit'
 import {useEffect, useSyncExternalStore} from 'react'
 
 import PortraitViewer from '#component/PortraitViewer'
+import {canvasMaterials} from '#src/canvas_materials/index.ts'
+import {portraitFrame} from '#src/frames/index.ts'
 import {isTextInput} from '#src/lib/gallery.ts'
 import portraitRoom from '#src/lib/gallery/portraitRoom.ts'
 import {usePortraitSpectation} from '#src/lib/gallery/portraitSpectation.ts'
@@ -26,8 +28,8 @@ const close = () => {
 const sizeOf = ({width, height}: Portrait) => `${Math.round(width * 100)} cm × ${Math.round(height * 100)} cm`
 
 /**
- * A work of the collection up close, in place of the pause menu’s map and its main column: above, the work as the object it is in the world, to turn around, see `PortraitViewer`, and below what the gallery tells about it, its title, description, creator and year, as far as anyone told, its size and the room it is in right now, which follows a loose work around.
- * A work the player hasn’t interacted with yet shows faint and keeps all of that to itself but its room, like it has no tooltip in the collection.
+ * A work of the collection up close in place of the pause menu’s map and main column. An untouched work shows faint and reveals only its portfolio and current room.
+ * Once the player interacts with it, the room clue gives way to the work’s size, finish, frame and whatever the gallery knows of its title, description, creator and year.
  * The Escape key or another click on the work in the collection brings the map back.
  */
 export default function PortraitSpectation({className, portrait: p}: {
@@ -35,9 +37,6 @@ export default function PortraitSpectation({className, portrait: p}: {
   portrait: Portrait
 }) {
   const known = Boolean(p.interacted)
-  // The body of a loose work moves without telling anyone wherever the world still runs behind the menu, like while it isn’t ready, and whatever moves it from outside, like a tool, doesn’t tell either.
-  const roomTitle = () => portraitRoom(p)?.title
-  const room = useSyncExternalStore(subscribeToFrames, roomTitle, roomTitle)
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       // A menu open above it takes the key for itself. A tooltip goes along with the view.
@@ -57,14 +56,23 @@ export default function PortraitSpectation({className, portrait: p}: {
       {/* A work without a title shows no heading, which still names the view for assistive technology. */}
       <h1 id='menu-title' aria-label={known && !p.title ? 'Untitled work' : undefined}><Branch if={known} then={p.title} else='Untouched work' /></h1>
       <dl className={css.facts}>
-        <Branch if={known}>
+        <div><dt>Portfolio</dt><dd>{p.portfolioTitle ?? 'None'}</dd></div>
+        <Branch if={known} else={<RoomFact portrait={p} />}>
           <Branch if={p.creator}><div><dt>Creator</dt><dd>{p.creator}</dd></div></Branch>
           <Branch if={p.year !== undefined}><div><dt>Year</dt><dd>{p.year}</dd></div></Branch>
           <div><dt>Size</dt><dd data-testid='portrait-size'>{sizeOf(p)}</dd></div>
+          <div><dt>Finish</dt><dd>{p.canvasMaterial ? canvasMaterials[p.canvasMaterial].title : 'Flat'}</dd></div>
+          <div><dt>Frame</dt><dd>{portraitFrame(p.frame).title}</dd></div>
         </Branch>
-        <div><dt>Room</dt><dd data-testid='portrait-room'>{room ?? 'Between rooms'}</dd></div>
       </dl>
       <Branch if={known} else={<p className={css.secret}>Find it in the gallery and listen to it, grab it or view it up close to learn what there is to know about it.</p>}><Branch if={p.description}><p className={css.description}>{p.description}</p></Branch></Branch>
     </div>
   </article>
+}
+
+/** A clue to finding an untouched work. A loose work can move behind the menu without updating its stored position. */
+function RoomFact({portrait}: {portrait: Portrait}) {
+  const roomTitle = () => portraitRoom(portrait)?.title
+  const room = useSyncExternalStore(subscribeToFrames, roomTitle, roomTitle)
+  return <div><dt>Room</dt><dd data-testid='portrait-room'>{room ?? 'Between rooms'}</dd></div>
 }

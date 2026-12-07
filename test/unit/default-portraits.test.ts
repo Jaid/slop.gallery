@@ -64,7 +64,9 @@ test('?portraits caps the selection or repeats works in spare matching slots', (
     expect(ids.size).toBe(portraits.length)
     const occupied = portraits.map(portrait => {
       const slot = compatible.find(candidate => candidate.wallId === portrait.wallId && candidate.position.every((value, axis) => value === portrait.position[axis]))!
-      expect(slot.ratio).toBe(artworks.find(work => work.source === portrait.source)!.ratio)
+      const artwork = artworks.find(work => work.source === portrait.source)!
+      expect(slot.ratio).toBe(artwork.ratio)
+      expect(portrait.portfolioTitle).toBe(artwork.portfolioTitle)
       return slot.id
     })
     const spots = new Set(occupied)
@@ -81,7 +83,7 @@ test('a work hangs on its own canvas material unless ?canvas_material puts every
     source: 'image.jxl',
     ratio: '1:1',
   } as const
-  const {artworks: works} = new Portfolio({
+  const {artworks: works} = new Portfolio('Test Portfolio', {
     tiled: {
       ...meta,
       canvasMaterial: 'azulejo',

@@ -178,9 +178,12 @@ describe('the pause menu with a work up close', () => {
   })
 })
 describe('a work up close', () => {
-  test('tells its title, description, creator, year, size and room once the player has interacted with it', () => {
+  test('tells its portfolio, plate, size, finish and frame but not its room once the player has interacted with it', () => {
     const html = renderSpectation({
       ...goose,
+      portfolioTitle: 'Internet Culture',
+      canvasMaterial: 'prism-sweep',
+      frame: 'deco',
       interacted: true,
       year: 1924,
       width: 2.121,
@@ -193,7 +196,10 @@ describe('a work up close', () => {
     expect(html).toContain('<dt>Year</dt><dd>1924</dd>')
     // The size of its image in whole centimeters, width first.
     expect(textOf(html, 'portrait-size')).toBe('212\u{202F}cm × 141\u{202F}cm')
-    expect(textOf(html, 'portrait-room')).toBe('Lobby')
+    expect(html).toContain('<dt>Portfolio</dt><dd>Internet Culture</dd>')
+    expect(html).toContain('<dt>Finish</dt><dd>Prism sweep</dd>')
+    expect(html).toContain('<dt>Frame</dt><dd>Art Deco ziggurat</dd>')
+    expect(html).not.toContain('<dt>Room</dt>')
     // Its model stands above all of that, named after it, at full strength.
     expect(html.indexOf('data-testid="portrait-viewer"')).toBeLessThan(html.indexOf('id="menu-title"'))
     expect(html).toContain(`aria-label="“${goose.title}” in its frame"`)
@@ -210,7 +216,7 @@ describe('a work up close', () => {
       year: 0,
     })).toContain('<dt>Year</dt><dd>0</dd>')
   })
-  test('a work nobody told anything about, like an import without a flavor text, tells only its size and room under an empty heading that still names it', () => {
+  test('an import without flavor text or custom materials shows no portfolio, a flat finish and the default frame', () => {
     const {creator, description, title, ...untold} = goose
     const html = renderSpectation({
       ...untold,
@@ -223,21 +229,27 @@ describe('a work up close', () => {
       expect(html).not.toContain(value)
     }
     expect(textOf(html, 'portrait-size')).not.toBe('')
-    expect(textOf(html, 'portrait-room')).toBe('Lobby')
+    expect(html).toContain('<dt>Portfolio</dt><dd>None</dd>')
+    expect(html).toContain('<dt>Finish</dt><dd>Flat</dd>')
+    expect(html).toContain('<dt>Frame</dt><dd>Classic gilt</dd>')
   })
-  test('a work the player hasn’t interacted with yet shows faint and keeps everything but its room to itself', () => {
+  test('a work the player hasn’t interacted with yet shows faint and reveals only its portfolio and room', () => {
     const known = renderSpectation({
       ...goose,
       interacted: true,
     })
-    const html = renderSpectation(goose)
+    const html = renderSpectation({
+      ...goose,
+      portfolioTitle: 'History of Generative AI',
+    })
     expect(html).toContain('data-interacted="false"')
     expect(html).toContain('<h1 id="menu-title">Untouched work</h1>')
     expect(html).toContain('aria-label="An untouched work in its frame"')
-    for (const secret of [goose.title, goose.description, goose.creator, 'Creator', 'Year', 'Undated', 'Size']) {
+    for (const secret of [goose.title, goose.description, goose.creator, 'Creator', 'Year', 'Undated', 'Size', '<dt>Finish</dt>', '<dt>Frame</dt>']) {
       expect(html).not.toContain(secret)
     }
     expect(html).not.toContain('data-testid="portrait-size"')
+    expect(html).toContain('<dt>Portfolio</dt><dd>History of Generative AI</dd>')
     expect(textOf(html, 'portrait-room')).toBe('Lobby')
     // Only the untouched work’s stage carries the class that fades its model.
     expect(stageClasses(html)).toHaveLength(stageClasses(known).length + 1)

@@ -38,6 +38,7 @@ beforeEach(() => {
     portraits: original.portraits.slice(0, 2).map((p, i) => ({
       ...p,
       id: i ? 'b' : 'a',
+      portfolioTitle: 'Test Portfolio',
       source: i ? b : a,
       hung: !i,
       wallId: i ? undefined : p.wallId,
@@ -439,7 +440,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
     hung: false,
   })
   // A new work, which tells nothing of what the hung portrait was called or told until its flavor text is written, only the year it was made in.
-  for (const key of ['title', 'creator', 'description', 'narration'] as const) {
+  for (const key of ['title', 'creator', 'description', 'narration', 'portfolioTitle'] as const) {
     expect(portraits[0][key]).toBeUndefined()
   }
   const now = new Date
@@ -1020,6 +1021,7 @@ for (const ai of [false, true]) {
         title: before.title,
         creator: before.creator,
         description: before.description,
+        portfolioTitle: before.portfolioTitle,
         narration: {audio: '/narration.opus'},
         hung: false,
         fusing: false,

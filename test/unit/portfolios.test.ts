@@ -36,7 +36,7 @@ test('every work lives in its portfolio’s folder named after its ID, with its 
   }
 })
 test('a work’s meta may name the canvas material its image is on, with values for its shader parameters that must fit it', () => {
-  const {artworks: [tiled, linen, empty]} = new Portfolio({
+  const {artworks: [tiled, linen, empty]} = new Portfolio('Test Portfolio', {
     tiled: {
       ...meta,
       canvasMaterial: 'azulejo',
@@ -54,17 +54,19 @@ test('a work’s meta may name the canvas material its image is on, with values 
   })
   expect(tiled).toEqual({
     id: 'tiled',
+    portfolioTitle: 'Test Portfolio',
     ...meta,
     canvasMaterial: 'azulejo',
     canvasParameters: {scale: 2},
   })
   expect(linen).toEqual({
     id: 'linen',
+    portfolioTitle: 'Test Portfolio',
     ...meta,
     canvasMaterial: 'linen',
   })
   expect(empty).not.toHaveProperty('canvasParameters')
-  const portfolio = (canvas: Pick<ArtworkMeta, 'canvasMaterial' | 'canvasParameters'>) => () => new Portfolio({
+  const portfolio = (canvas: Pick<ArtworkMeta, 'canvasMaterial' | 'canvasParameters'>) => () => new Portfolio('Test Portfolio', {
     fixture: {
       ...meta,
       ...canvas,
