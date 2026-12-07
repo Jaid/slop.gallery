@@ -1,13 +1,16 @@
 import type {Node, TextureNode} from 'three/webgpu'
 
-import {asin, atan, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {asin, atan, cameraFar, cameraNear, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
+import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import {coolingLength, dissolveGrowth, dissolveStart, shockwaveSpeed} from './beat.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
+/** how far in front of the portal something has to stand to hide it entirely, in meters, so whatever passes through its plane fades in front of it instead of cutting a hard line */
+const hiddenOver = 0.04
 /** what the portal shows before any ingredient’s image is ready, in the same color space as the artworks, which share its shader */
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
@@ -197,7 +200,7 @@ export default class PortalCore extends Group {
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
     this.disc = new Mesh(geometry, this.material({
       color: mix(lensed, discColor, discAlpha.div(max(discAlpha, lensAlpha).max(0.001))),
-      opacity: max(discAlpha, lensAlpha),
+      opacity: max(discAlpha, lensAlpha).mul(this.unhidden()),
       position: corner,
     }))
     this.disc.name = 'fusion-portal-disc'
@@ -219,7 +222,7 @@ export default class PortalCore extends Group {
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.
     const bounds = smoothstep(reach, reach * 0.7, rho)
     this.glow = new Mesh(geometry, this.material({
-      color: rim.mul(ring.mul(energy).mul(2.4)).add(wave.mul(3)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds),
+      color: rim.mul(ring.mul(energy).mul(2.4)).add(wave.mul(3)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden()),
       opacity: float(1),
       position: corner,
       additive: true,
@@ -248,6 +251,8 @@ export default class PortalCore extends Group {
   }) {
     const material = new MeshBasicNodeMaterial({
       transparent: true,
+      // It hides behind what stands in front of it by itself, see `unhidden`.
+      depthTest: false,
       depthWrite: false,
       fog: false,
       toneMapped: false,
@@ -262,5 +267,14 @@ export default class PortalCore extends Group {
     // Energy has no surface: the normal and motion of what is behind stay for the ambient occlusion and the temporal antialiasing.
     material.mrtNode = new TransparentSpriteOutputsNode
     return material
+  }
+
+  /**
+   * How much of a quad of it shows past what stands in front of it, 0–1: through a fusion’s warp, the room shows where the warp bent it, so it hides behind what stands in front of it where that shows rather than where it stands unbent, which would cut it in the shape of things that aren’t there.
+   * Each quad reads the depth anew as it draws, so a quad drawn later is also hidden by what wrote depth in between, like a glass orb passing in front.
+   */
+  private unhidden() {
+    const backdrop = perspectiveDepthToViewZ(viewportDepthTexture(warpedScreenUV().uv), cameraNear, cameraFar)
+    return smoothstep(0, hiddenOver, positionView.z.sub(backdrop))
   }
 }

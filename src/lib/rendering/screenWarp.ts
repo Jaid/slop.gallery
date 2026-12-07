@@ -1,4 +1,4 @@
-import type {Camera, Node} from 'three/webgpu'
+import type {Camera, Node, NodeFrame} from 'three/webgpu'
 
 import {abs, exp, float, fract, max, rotate, screenUV, select, uniform, vec2} from 'three/tsl'
 import {Vector2, Vector3} from 'three/webgpu'
@@ -49,32 +49,36 @@ export function mirrored(point: Node<'vec2'>) {
 const seen = new Vector3
 
 /**
- * Where, in UV, the view each pixel shows through `camera` comes from, through the warp drawn this frame: `screenUV` wherever it doesn’t bend the view, and everywhere while no warp draws in front of the camera, which `bending` tells, 1 or 0.
+ * Where, in UV, the view each pixel shows through `camera`, or whichever camera renders, comes from, through the warp drawn this frame: `screenUV` wherever it doesn’t bend the view, and everywhere while no warp draws in front of the camera, which `bending` tells, 1 or 0.
  * The warp spans the camera’s right and up, so it lies parallel to the image, where the projection scales evenly.
  */
-export function warpedScreenUV(camera: Camera) {
+export function warpedScreenUV(camera?: Camera) {
   const center = uniform(new Vector2(0.5, 0.5))
   const scale = uniform(new Vector2(1, 1))
-  const look = () => {
+  const look = (frame: NodeFrame) => {
     const {middle, reach} = screenWarp
-    seen.copy(middle).applyMatrix4(camera.matrixWorldInverse)
-    const depth = -seen.z
-    if (reach <= 0 || depth <= 1e-3) {
+    const viewer = camera ?? frame.camera
+    if (!viewer || reach <= 0) {
       return 0
     }
-    const [sx, , , , , sy] = camera.projectionMatrix.elements
-    seen.applyMatrix4(camera.projectionMatrix)
+    seen.copy(middle).applyMatrix4(viewer.matrixWorldInverse)
+    const depth = -seen.z
+    if (depth <= 1e-3) {
+      return 0
+    }
+    const [sx, , , , , sy] = viewer.projectionMatrix.elements
+    seen.applyMatrix4(viewer.projectionMatrix)
     center.value.set(seen.x * 0.5 + 0.5, 0.5 - seen.y * 0.5)
     scale.value.set(sx * reach / depth / 2, -sy * reach / depth / 2)
     return 1
   }
   // Whichever of them updates first looks where the warp is this frame.
-  center.onRenderUpdate(() => {
-    look()
+  center.onRenderUpdate(frame => {
+    look(frame)
     return center.value
   })
-  scale.onRenderUpdate(() => {
-    look()
+  scale.onRenderUpdate(frame => {
+    look(frame)
     return scale.value
   })
   const bending = uniform(0).onRenderUpdate(look)
