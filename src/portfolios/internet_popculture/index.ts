@@ -1,0 +1,8 @@
+import Portfolio from '../base/Portfolio.ts'
+import clickbaitTree from './artworks/clickbait-tree/meta.ts'
+import datBoi from './artworks/dat-boi/meta.ts'
+
+export default new Portfolio({
+  'clickbait-tree': clickbaitTree,
+  'dat-boi': datBoi,
+})
