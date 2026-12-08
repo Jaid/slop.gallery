@@ -440,12 +440,11 @@ export default class PortalShow {
     return mesh
   }
 
-  /** Shows the image or the result the envelope asks for, once its image is decoded, burned, magnified or whipped around as it says. */
-  private show({burn, image, twist, zoom}: PortalEnvelope) {
+  /** Shows the image or the result the envelope asks for, once its image is decoded, magnified or whipped around as it says. */
+  private show({image, twist, zoom}: PortalEnvelope) {
     const {core} = this.visuals
-    // Only an ingredient’s image is burned, magnified or whipped around on the beat; the result has its own ways.
+    // Only an ingredient’s image is magnified or whipped around on the beat; the result has its own ways.
     const turning = image !== undefined && !('result' in image)
-    core.uniforms.burn.value = turning ? burn ?? 0 : 0
     core.uniforms.zoom.value = turning ? zoom ?? 0 : 0
     core.uniforms.twist.value = turning ? twist ?? 0 : 0
     const source = image && ('result' in image ? this.fusion.result : this.fusion.spec.images[image.index])

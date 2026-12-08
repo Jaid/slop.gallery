@@ -4,7 +4,7 @@ import type {FusionTiming} from './timing.ts'
 
 import {clamp, fade} from 'math'
 
-import {burnAt, sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
+import {sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
 import feel from './feel.ts'
 import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, release, ringFall, whirl, whirling} from './intro.ts'
 import {clarityBetween, firstTurn, imageAt, imageBeat, surfacingShare} from './timing.ts'
@@ -23,8 +23,6 @@ export type PortalImage = {
 export type PortalEnvelope = {
   /** whether the latest shockwave is a beat’s, which leaves the rim thinner and cools from white light to the fusion’s color as it widens and dissolves in the air, 0–1 */
   beatPulse?: number
-  /** how white-hot the image burns as it surfaces on a beat, 0–1 */
-  burn?: number
   /** seconds since the latest burst of sparks, and how bright it is */
   burst: number
   burstStrength: number
@@ -105,10 +103,9 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   const surfacing = imageBeat(elapsed, timing)
   // The image whips on its own beat; an image whose beat falls on the outcome or after it never surfaces, so the one before stays, which whipped on the last beat before the outcome.
   const ownBeat = surfacing < until ? surfacing : surfacing - (Math.floor((surfacing - until) / timing.image) + 1) * timing.image
-  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces burned white-hot and magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors, each as hard as the feel has it.
+  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors, each as hard as the feel has it.
   const calm: PortalEnvelope = {
     beatPulse: 1,
-    burn: burnAt(beat) * feel.burn,
     burst: 10,
     burstStrength: 0,
     embers: 0,
@@ -290,8 +287,8 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     light: brewingLight * energy + 130 * Math.exp(-after * 3.5),
   }
 }
-/** The envelope without how its image burns and is magnified on a beat, for another image. */
-function withoutImage({burn: _burn, zoom: _zoom, ...envelope}: PortalEnvelope): PortalEnvelope {
+/** The envelope without how its image is magnified on a beat, for another image. */
+function withoutImage({zoom: _zoom, ...envelope}: PortalEnvelope): PortalEnvelope {
   return envelope
 }
 /**

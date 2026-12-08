@@ -50,8 +50,6 @@ export default class PortalCore extends Group {
   readonly uniforms = {
     /** width divided by height of the shown image */
     aspect: uniform(1),
-    /** how white-hot the image burns, 0–1 */
-    burn: uniform(0),
     /** how clearly the image shows, from 0, lost in the vortex, to 1 */
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
@@ -105,7 +103,7 @@ export default class PortalCore extends Group {
   constructor() {
     super()
     this.name = 'fusion-portal'
-    const {aspect, burn, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, zoom} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -194,9 +192,7 @@ export default class PortalCore extends Group {
     const limb = rho.div(max(ballRim, 0.05)).min(1)
     const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
     const ballGlow = rim.mul(bell(rho.sub(ballRim), 0.04)).mul(spherize).mul(energy.min(1.5)).mul(framed)
-    // Burning white-hot, it outshines its colors.
-    const burned = vivid.mul(burn.mul(1.5).add(1)).add(mix(rim, vec3(1), 0.6).mul(burn.mul(1.4)))
-    const discColor = mix(swirlColor, burned.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    const discColor = mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))

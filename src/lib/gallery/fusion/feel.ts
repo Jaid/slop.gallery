@@ -3,8 +3,6 @@
  * The game only reads it, wherever it draws the fusion; the fusion editor turns its knobs live.
  */
 const feel = {
-  /** how white-hot each new image of the brewing portal burns as it surfaces on its beat, as a share of `burnAt` */
-  burn: 0,
   /** how far each new image is magnified as it punches in on its beat, as a share of `zoomAt` */
   zoom: 3,
   /** radians each new image and the vortex whip around after a beat; the image surfaces turned back by all of it and lands upright */

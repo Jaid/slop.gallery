@@ -18,7 +18,7 @@ export const dissolveGrowth = 6.5
 
 /** seconds after a beat over which the swirl and the surfacing image whip around, {@link feel}’s `whip`; any faster for a whole turn, and the vortex’s three arms would turn over half their spacing between two frames at 30 fps and seem to turn back */
 const twistLength = 0.7
-/** seconds after a beat over which the next image cools from white-hot and settles from magnified */
+/** seconds after a beat over which the next image settles from magnified */
 const settleLength = 0.35
 /** seconds after a beat over which the ripple of bent space runs out, fading over the last third of them */
 const rippleLength = 0.9
@@ -54,11 +54,6 @@ export function whippedAt(elapsed: number, timing: Pick<FusionTiming, 'image' | 
   }
   const beats = timing.image > 0 ? Math.round((elapsed - since - firstTurn(timing)) / timing.image) : 0
   return whip * (beats + whipping(since))
-}
-
-/** How white-hot the next image is `since` seconds after a beat, 0–1. */
-export function burnAt(since: number) {
-  return since < settleLength * 2 ? Math.exp(-since * 5) * (1 - fade(clamp(since / settleLength - 1, 0, 1))) : 0
 }
 
 /** How far the next image is magnified `since` seconds after a beat, as a share: 0.35 on the beat, slightly below 0 as it overshoots, 0 once it has settled. */
