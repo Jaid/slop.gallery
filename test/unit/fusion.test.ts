@@ -193,7 +193,9 @@ describe('timeline', () => {
       const beat = first + turn * image
       // The landing’s blaze still dies away under the first.
       expect(light(beat + 1e-6)).toBeCloseTo(peak, 0)
-      expect(light(beat + 0.01)).toBeGreaterThan(light(beat - 0.01) * 1.5)
+      // It flares up to the feel’s beat light, clearly out of whatever it was just before, even ahead of the first beat, where it has not sagged yet.
+      expect(light(beat + 0.01)).toBeCloseTo(feel.beatLight, -1)
+      expect(light(beat + 0.01)).toBeGreaterThan(light(beat - 0.01) * 1.25)
       expect(light(beat + image - 0.05)).toBeLessThan(light(beat + 0.2))
     }
     const success = {

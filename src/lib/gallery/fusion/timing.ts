@@ -39,7 +39,7 @@ export const fusionTiming: FusionTiming = {
   lull: lullDuration,
   image: fusionPulse,
   imageLead: 0.1,
-  imageFadeout: surfacingShare * fusionPulse,
+  imageFadeout: 0.67,
   imageGap: 0,
   minimum: introDuration + lullDuration + minimumTurns * fusionPulse,
   climax: fusionPulse,
