@@ -4,8 +4,6 @@ import image from './image.jxl' with {distance: '3', format: 'jxl', maximumLong:
 
 export default {
   title: 'Warm and Alive',
-  creator: 'Michelangallo',
-  description: 'A colossal sun of a rooster descends from the heavens to bestow the spark of life upon the smallest of his kind. The chick is still deciding whether it wants it.',
   source: image,
   ratio: '16:9',
 } satisfies ArtworkMeta
