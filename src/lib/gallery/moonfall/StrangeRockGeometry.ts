@@ -7,12 +7,12 @@ import {IcosahedronGeometry, Vector3} from 'three/webgpu'
 /** the points of a ball of radius 1 and the triangles between them, by detail, which every rock of that detail is pushed out of: welding its points takes longer than everything else about a rock */
 const balls = new Map<number, BufferGeometry>
 /**
- * A moon rock of the `form`, in its own frame, lying on the ground at y = 0: the points of a ball pushed out to where the form’s surface lies, so its triangles are about as large all over.
+ * A strange rock of the `form`, in its own frame, lying on the ground at y = 0: the points of a ball pushed out to where the form’s surface lies, so its triangles are about as large all over.
  * Its stone, the Salon’s, reads nothing but where its points lie. It still carries the ball’s `uv`, so its attributes are those of the Salon’s socket, whose pipelines it then shares.
  *
  * It has 20 × (10 × `detail`)² triangles: 2000 at the base detail.
  */
-export default function moonRockGeometry(form: RockForm, detail = 1) {
+export default function strangeRockGeometry(form: RockForm, detail = 1) {
   const geometry = ball(detail).clone()
   const position = geometry.getAttribute('position')
   const point = new Vector3

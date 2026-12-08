@@ -6,13 +6,13 @@ import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {moonfallCrater} from '#src/lib/gallery/moonfall/config.ts'
 import {craterSurface} from '#src/lib/gallery/moonfall/CraterSurface.ts'
 import {ejectaBlocks} from '#src/lib/gallery/moonfall/ejecta.ts'
-import MoonRock from '#src/lib/gallery/moonfall/MoonRock.ts'
 import RockForm from '#src/lib/gallery/moonfall/RockForm.ts'
+import StrangeRock from '#src/lib/gallery/moonfall/StrangeRock.ts'
 import {weldedSurfaceSkin} from '#src/lib/physics/weldedSurface.ts'
 
-/** a moon rock where it lies when a game begins, in the crater’s own frame: its foot’s place and its turn, as Euler angles */
-export type LyingRock = Pick<Lie, 'position' | 'rotation'> & {rock: MoonRock}
-/** a part of the crater a moon rock may lie in: a ring round its middle from `from` to `to` meters out, and how likely a rock lies in it compared with the others */
+/** a strange rock where it lies when a game begins, in the crater’s own frame: its foot’s place and its turn, as Euler angles */
+export type LyingRock = Pick<Lie, 'position' | 'rotation'> & {rock: StrangeRock}
+/** a part of the crater a strange rock may lie in: a ring round its middle from `from` to `to` meters out, and how likely a rock lies in it compared with the others */
 type Zone = {
   from: number
   to: number
@@ -66,11 +66,11 @@ const blocks = ejectaBlocks.map(({position, scale, size}) => ({
 const spots = new Map<Zone, ReadonlyArray<readonly [x: number, z: number]>>
 
 /**
- * The moon rocks lying loose in Moonfall’s crater in the environment of `seed`: how many, between the fewest and the most of `moonfallCrater.rocks`, the form of each and where each lies, in the crater’s own frame.
+ * The strange rocks lying loose in Moonfall’s crater in the environment of `seed`: how many, between the fewest and the most of `moonfallCrater.rocks`, the form of each and where each lies, in the crater’s own frame.
  *
  * Every rock is laid on the crater’s ground as it is collided with, along the ground’s slope, on the middle of one of its gentler, larger triangles, where the ground is even enough to bear it, clear of the ejecta blocks and of the other rocks. The first always lies on the shelf inside the crater’s edge, where whoever walks round the rope sees it; each of the others rolls for its part of the crater, which the large ones seldom find a place in but on the shelf.
  */
-export default function moonRocks(seed: number): ReadonlyArray<LyingRock> {
+export default function strangeRocks(seed: number): ReadonlyArray<LyingRock> {
   const random = environmentRandom(seed).makeChild(['moonfall', 'rocks'])
   const [fewest, most] = moonfallCrater.rocks
   const count = random.makeChild('count').rollInteger(fewest, most)
@@ -87,11 +87,11 @@ export default function moonRocks(seed: number): ReadonlyArray<LyingRock> {
       lie = lieAt(x, z, form, yaw, lying)
     }
     if (!lie) {
-      throw new Error('The crater has no room left for another moon rock.')
+      throw new Error('The crater has no room left for another strange rock.')
     }
     lying.push(lie)
     return {
-      rock: new MoonRock(index + 1, form),
+      rock: new StrangeRock(index + 1, form),
       position: lie.position,
       rotation: lie.rotation,
     }

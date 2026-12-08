@@ -7,11 +7,11 @@ import Pickup from '#component/Pickup'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
-import moonRocks from '../../rocks.ts'
+import strangeRocks from '../../rocks.ts'
 
-/** The moon rocks lying loose in the crater, as this game’s seed deals them, each to pick up and throw. In the crater’s own frame, like the crater. */
-export default function MoonRocks() {
-  const rocks = useMemo(() => moonRocks(environmentSeed), [])
+/** The strange rocks lying loose in the crater, as this game’s seed deals them, each to pick up and throw. In the crater’s own frame, like the crater. */
+export default function StrangeRocks() {
+  const rocks = useMemo(() => strangeRocks(environmentSeed), [])
   return rocks.map(lying => <Rock key={lying.rock.id} {...lying} />)
 }
 

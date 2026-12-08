@@ -13,19 +13,19 @@ import salonStoneMaterial from '../../src/lib/gallery/salonStoneMaterial.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
-import moonRocks from '../../src/rooms/moonfall/rocks.ts'
+import strangeRocks from '../../src/rooms/moonfall/rocks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
 
 await RAPIER.init()
 const room = slopGallery.room('moonfall')
-describe('the moon rocks', () => {
+describe('the strange rocks', () => {
   test('the seed deals a few rocks of forms of their own, each lying in the crater, the first on the shelf inside its edge', () => {
     const counts = new Set<number>
     for (let seed = 0; seed < 64; seed++) {
-      const deal = moonRocks(seed)
+      const deal = strangeRocks(seed)
       if (seed % 16 === 0) {
-        expect(moonRocks(seed)).toEqual(deal)
+        expect(strangeRocks(seed)).toEqual(deal)
       }
       counts.add(deal.length)
       const ids = new Set(deal.map(({rock}) => rock.propId))
@@ -44,7 +44,7 @@ describe('the moon rocks', () => {
   })
   for (const [quality, {curveDetail}] of Object.entries(graphicsProfiles)) {
     test(`${quality}: every rock fits a dish’s triangle budget, its reach and its body, which weighs what it does`, () => {
-      for (const {rock} of moonRocks(7)) {
+      for (const {rock} of strangeRocks(7)) {
         const model = rock.createModel(curveDetail)
         try {
           const [{geometry}] = model.parts
@@ -71,7 +71,7 @@ describe('the moon rocks', () => {
   test('every rock is of the Salon’s stone, the very material of the sculpture’s socket, with the socket’s attributes, so it draws with the socket’s pipelines', () => {
     const socket = new CrumbledStoneGeometry(salonSculptureSocket.size)
     try {
-      for (const {rock} of moonRocks(3)) {
+      for (const {rock} of strangeRocks(3)) {
         const model = rock.createModel()
         const [{geometry, material}] = model.parts
         expect(material).toBe(salonStoneMaterial())
@@ -101,7 +101,7 @@ describe('the moon rocks', () => {
           for (const args of parts) {
             world.createCollider(RAPIER.ColliderDesc.trimesh(...args, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setContactSkin(weldedSurfaceSkin))
           }
-          const deal = moonRocks(seed)
+          const deal = strangeRocks(seed)
           const bodies = deal.map(({position, rock, rotation}) => {
             const turn = new Quaternion
             turn.setFromEuler(new Euler(...rotation))
