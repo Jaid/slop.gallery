@@ -24,7 +24,7 @@ const feel = {
   /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc per second, the beats’ ripple of bent space riding it */
   shockwaveSpeed: 5.1,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
-  size: 1.5,
+  size: 1,
   /** how fast the vortex and the rays around the rim turn from the ring of silk’s landing on, as a share */
   spin: 1,
   /** how bright the portal’s light shines on the room, as a share */

@@ -11,7 +11,7 @@ import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
-import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
+import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
@@ -728,8 +728,8 @@ describe('breaking off', () => {
     // Standing right under a portal at its highest, the head just reaches it; jumping, the body does from the side too.
     expect(body([x, 0.85, z])).toBe(true)
     expect(body([x, y - 1, z])).toBe(true)
-    expect(body([x + 0.7, y, z])).toBe(true)
-    expect(body([x + 0.75, y, z])).toBe(false)
+    expect(body([x + portalRadius + 0.28, y, z])).toBe(true)
+    expect(body([x + portalRadius + 0.33, y, z])).toBe(false)
     expect(body([x, y - 1.6, z])).toBe(false)
     expect(body([x, y - 1, z + 1])).toBe(false)
   })

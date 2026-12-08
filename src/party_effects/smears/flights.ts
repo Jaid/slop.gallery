@@ -1,6 +1,7 @@
 import type {ImpastoPaint} from '#src/lib/materials/impastoPaints.ts'
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {portalRadius} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {impastoIndex} from '#src/lib/materials/impastoPaints.ts'
 
 /** a smear of heavy paint that an unseen palette knife slaps into the air around its origin and drags out away from it */
@@ -66,11 +67,15 @@ const goldenRatio = (Math.sqrt(5) - 1) / 2
 /** deterministic, evenly spread pseudo-random fractions */
 const sequence = (index: number, seed: number) => (index * goldenRatio + seed) % 1
 const between = (index: number, seed: number, low: number, high: number) => low + sequence(index, seed) * (high - low)
-/** the rings of smears around the origin, from the one hugging its rim outward, like the petals of a sunflower: how many smears, how far out the knife sets down and lifts off, how far out of the wall’s plane, how wide the knife is, how far its path leans and where around the first sets down, in turns */
+/** how far out from the origin the knife lifts off the outermost smear, in meters, which keeps the smears above the floor under a portal at its usual height */
+const outermost = 1.28
+/** The distance from the origin, in meters, `share` of the way from the portal’s rim out to {@link outermost}, so the rings hug the rim whatever its size and stay above the floor. */
+const outward = (share: number) => portalRadius + share * (outermost - portalRadius)
+/** the rings of smears around the origin, from the one hugging its rim outward, like the petals of a sunflower: how many smears, how far out the knife sets down and lifts off, as shares of the way from the portal’s rim out to {@link outermost}, how far out of the wall’s plane, how wide the knife is, how far its path leans and where around the first sets down, in turns */
 const rings = [
   {
     count: 10,
-    reach: [0.62, 1.02],
+    reach: [0.27, 0.7],
     out: 0.07,
     width: 0.19,
     slant: 0.32,
@@ -78,7 +83,7 @@ const rings = [
   },
   {
     count: 10,
-    reach: [0.86, 1.24],
+    reach: [0.51, 0.95],
     out: 0.16,
     width: 0.22,
     slant: 0.24,
@@ -86,7 +91,7 @@ const rings = [
   },
   {
     count: 8,
-    reach: [1.02, 1.28],
+    reach: [0.7, 1],
     out: 0.27,
     width: 0.15,
     slant: 0.18,
@@ -120,12 +125,13 @@ export const knifeSmears: ReadonlyArray<KnifeSmear> = rings.flatMap((ring, ringI
     const order = before + index
     const [paint, folded = paint] = loads[order % loads.length]
     const phase = sequence(order * 19, 0.41)
+    const [start, end] = ring.reach.map(outward)
     return {
       ring: ringIndex,
       delay: 0.04 + order * pace + between(order, 0.23, 0, 0.025),
       duration: between(order * 3, 0.61, 0.1, 0.16),
       angle: (index / ring.count + ring.offset + between(order * 5, 0.17, -0.025, 0.025)) * Math.PI * 2,
-      reach: [ring.reach[0] * between(order * 11, 0.83, 0.96, 1.04), ring.reach[1] * between(order * 13, 0.39, 0.96, 1.04)],
+      reach: [start * between(order * 11, 0.83, 0.96, 1.04), end * between(order * 13, 0.39, 0.96, 1.04)],
       slant: ring.slant * between(order * 7, 0.57, 0.75, 1.25),
       bend: between(order * 23, 0.47, 0.01, 0.045),
       out: ring.out + between(order * 29, 0.11, 0, 0.02),
