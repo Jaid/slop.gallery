@@ -1,11 +1,11 @@
-import type {RingInputs} from './base/LandingRing.ts'
+import type {RingInputs} from './base/PortalRing.ts'
 import type {Node} from 'three/webgpu'
 
 import {cos, float, fract, mix, mx_noise_float, sin, smoothstep, vec3} from 'three/tsl'
 
 import {jewels} from '#src/lib/gallery/fusion/OrbitTrail.ts'
 
-import LandingRing from './base/LandingRing.ts'
+import PortalRing from './base/PortalRing.ts'
 import {bell, circle, coasted, turn} from './lib/ringNodes.ts'
 
 /** how wide the ribbon is that the strands coil within, in meters, about as wide as a trail’s */
@@ -15,7 +15,7 @@ const coils = 7
 const beads = 4
 
 /** The ring of silk bursts back out of the rim, braided like the whirl’s trails: three strands in their sapphire, coral and gold coil round it, thick and bright where they pass in front, beads of light running along them, until it slows to a halt and frays into fluttering filaments over a flickering ember. */
-export default class BraidRing extends LandingRing {
+export default class BraidRing extends PortalRing {
   readonly description = 'The ring of silk bursts back out of the rim, braided like the whirl’s trails: three strands in sapphire, coral and gold coil round it, beads of light running along them, tight at first and opening as it slows, fraying into fluttering filaments over a flickering ember.'
   readonly id = 'braid'
   readonly lifetime = 1.15

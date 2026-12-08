@@ -1,15 +1,15 @@
-import type {RingInputs} from './base/LandingRing.ts'
+import type {RingInputs} from './base/PortalRing.ts'
 
 import {cos, exp, float, hash, mix, mod, smoothstep, vec2, vec3} from 'three/tsl'
 
-import LandingRing from './base/LandingRing.ts'
+import PortalRing from './base/PortalRing.ts'
 import {bell, coasted, turn} from './lib/ringNodes.ts'
 
 /** how many stars shoot out of the rim */
 const stars = 24
 
 /** Stars shoot out of the rim, as of a drop landing, each as fast and as far as its own: streaking while they are fast and slowing into a point of light, over a scalloped crown at their roots. */
-export default class ShootingStarsRing extends LandingRing {
+export default class ShootingStarsRing extends PortalRing {
   readonly description = 'Like a splash crown: 24 stars shoot out of the rim, each as fast and as far as its own, streaking while they are fast and slowing into a point of light, over a scalloped crown at their roots that is gone within half a second.'
   readonly id = 'shooting-stars'
   /** as long as the last of the stars shines */

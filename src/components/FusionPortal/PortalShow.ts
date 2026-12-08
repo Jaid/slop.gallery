@@ -30,6 +30,7 @@ import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
 import {softShadowKey} from '#src/lib/rendering/shadowPool.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
+import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import Satellites from './Satellites.ts'
 
@@ -181,7 +182,7 @@ export default class PortalShow {
     uniforms.pulse.value = envelope.pulse
     uniforms.pulseStrength.value = envelope.pulseStrength
     uniforms.pulseBeat.value = envelope.beatPulse ?? 0
-    uniforms.pulseLanding.value = envelope.landingPulse ?? 0
+    uniforms.pulseMoment.value = envelope.pulseMoment ? ringMoments.indexOf(envelope.pulseMoment) + 1 : 0
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
     uniforms.shockwaveSpeed.value = feel.shockwaveSpeed

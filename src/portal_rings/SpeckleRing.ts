@@ -1,12 +1,12 @@
-import type {RingInputs} from './base/LandingRing.ts'
+import type {RingInputs} from './base/PortalRing.ts'
 
 import {mix, mx_fractal_noise_float, mx_noise_float, smoothstep, vec3} from 'three/tsl'
 
-import LandingRing from './base/LandingRing.ts'
+import PortalRing from './base/PortalRing.ts'
 import {bell, circle, coasted} from './lib/ringNodes.ts'
 
 /** A ring of light in the portal’s colors runs out and slows, burning away into broken arcs that glow white-hot at their edges and crumble into specks drifting on out. */
-export default class SpeckleRing extends LandingRing {
+export default class SpeckleRing extends PortalRing {
   readonly description = 'A ring of light in the portal’s colors, which burns away from 0.1 s on into broken arcs, white-hot at their edges, crumbling into specks that flicker and drift on out.'
   readonly id = 'speckle'
   readonly lifetime = 1.25

@@ -5,7 +5,7 @@ import {cos, exp, float, sin, vec2} from 'three/tsl'
 /** a size in a node graph: a number, or a node that tells it */
 export type Size = Node<'float'> | number
 
-/** how far beyond the rim a landing ring comes to rest, in radii of the disc, short of where the glow fades out */
+/** how far beyond the rim a portal ring comes to rest, in radii of the disc, short of where the glow fades out */
 export const settling = 1.25
 /** a whole turn, in radians */
 export const turn = Math.PI * 2

@@ -1,16 +1,16 @@
-import type {RingInputs} from './base/LandingRing.ts'
+import type {RingInputs} from './base/PortalRing.ts'
 import type {Node} from 'three/webgpu'
 
 import {fract, mix, vec3} from 'three/tsl'
 
-import LandingRing from './base/LandingRing.ts'
+import PortalRing from './base/PortalRing.ts'
 import {bell, coasted, turn} from './lib/ringNodes.ts'
 
 /** the colors a rainbow runs through, from its inside out */
 const spectrum = [[1, 0.1, 0.06], [1, 0.45, 0.04], [0.9, 0.85, 0.08], [0.2, 1, 0.25], [0.08, 0.75, 1], [0.12, 0.25, 1], [0.5, 0.1, 1]] as const
 
 /** A thin rainbow ring, red inside and violet outside like a halo round the moon, with a fainter one trailing it the other way round and glints running round it, slowing to a halt as it fades. */
-export default class PrismRing extends LandingRing {
+export default class PrismRing extends PortalRing {
   readonly description = 'A thin rainbow ring, red inside and violet outside like a halo round the moon, with a fainter one trailing it the other way round and five glints running round it.'
   readonly id = 'prism'
   readonly lifetime = 1

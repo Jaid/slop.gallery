@@ -1,15 +1,15 @@
-import type {RingInputs} from './base/LandingRing.ts'
+import type {RingInputs} from './base/PortalRing.ts'
 
 import {floor, hash, mix, mx_fractal_noise_float, mx_noise_float, smoothstep, vec3} from 'three/tsl'
 
-import LandingRing from './base/LandingRing.ts'
+import PortalRing from './base/PortalRing.ts'
 import {bell, circle, coasted} from './lib/ringNodes.ts'
 
 /** how many times a second the arc jumps to a new shape */
 const crackle = 24
 
 /** A ring of crackling energy: a jagged arc that jumps to a new shape again and again, forking outward and flickering out in places, slowing as it runs out. */
-export default class EnergyRing extends LandingRing {
+export default class EnergyRing extends PortalRing {
   readonly description = 'A ring of crackling energy in the rim’s color: a jagged arc that jumps to a new shape 24 times a second, goes out in places and lashes forks out beyond it.'
   readonly id = 'energy'
   readonly lifetime = 0.75
