@@ -3,7 +3,7 @@ import type {ArtworkMeta} from '#src/portfolios/base/Portfolio.ts'
 import image from './image.jxl' with {distance: '3', format: 'jxl', maximumLong: '2048'}
 
 export default {
-  title: 'Simon’s Pelican',
+  title: 'Pelican Riding a Bicycle',
   source: image,
   ratio: '4:3',
 } satisfies ArtworkMeta

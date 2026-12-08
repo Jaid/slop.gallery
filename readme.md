@@ -189,7 +189,7 @@ await snap({
   call.add_portrait({
     image: 'https://github.com/Jaid/slop.gallery/raw/HEAD/src/portfolios/slop_gallery/artworks/sloperator/image.jxl',
     target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // the wall’s middle, 4 m east of the corner in the default Studio
-    title: 'The Son of Slop'
+    title: 'Slop of Man'
   })
 ])
 ```
