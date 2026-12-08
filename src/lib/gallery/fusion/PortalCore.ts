@@ -1,12 +1,14 @@
+import type {LandingRing} from '#src/landing_rings/index.ts'
 import type {Node, TextureNode} from 'three/webgpu'
 
-import {asin, atan, cameraFar, cameraNear, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
+import {asin, atan, cameraFar, cameraNear, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
 import feel from './feel.ts'
+import {landingRing} from './landingRing.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
@@ -41,6 +43,7 @@ export type PortalPalette = {
  * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
+ * The shockwave greeting the ring of silk’s landing is a landing ring of its own, the one the game’s seed rolled unless told another, the only one its glow compiles.
  */
 export default class PortalCore extends Group {
   /** the image the disc shows, swapped for each of the images */
@@ -77,6 +80,8 @@ export default class PortalCore extends Group {
     pulseStrength: uniform(0),
     /** whether that shockwave is a beat’s, which leaves the rim thinner and cools from white light to the swirl’s color as it widens and dissolves in the air, 0–1 */
     pulseBeat: uniform(0),
+    /** whether that shockwave greets the ring of silk’s landing, which the portal’s landing ring draws its own way, 0–1 */
+    pulseLanding: uniform(0),
     /** how fast the shockwaves run out from the rim, in radii of the disc per second */
     shockwaveSpeed: uniform(feel.shockwaveSpeed),
     /** the disc’s radius in meters; 0 hides the portal */
@@ -100,10 +105,10 @@ export default class PortalCore extends Group {
   private readonly disc: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
   private readonly glow: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
 
-  constructor() {
+  constructor(greeting: LandingRing = landingRing) {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, zoom} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLanding, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -226,11 +231,24 @@ export default class PortalCore extends Group {
     const dying = float(1).sub(pulse.div(0.65)).clamp(0, 1)
     const cooled = mix(rim, swirl, smoothstep(0.03, coolingLength, pulse).mul(pulseBeat))
     const wave = cooled.mul(exp(rho.sub(front).abs().mul(-9).div(widening))).mul(dying).div(widening.div(start).sqrt()).mul(pulseStrength)
+    // The ring of silk’s landing is greeted by its landing ring, unless that is a shockwave like any other: drawn only from the landing until the first beat’s shockwave takes over or it has faded out, so no other frame pays for it.
+    const landing = greeting.glow({
+      age: pulse,
+      angle,
+      clock,
+      radius,
+      rho,
+      rim,
+      speed: shockwaveSpeed,
+      strength: pulseStrength,
+      swirl,
+    })
+    const shockwave = landing ? select(pulseLanding.greaterThan(0.5).and(pulse.lessThan(greeting.lifetime)), landing, wave.mul(3)) : wave.mul(3)
     const blaze = exp(rho.mul(-2.4)).mul(flash).mul(3)
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.
     const bounds = smoothstep(reach, reach * 0.7, rho)
     this.glow = new Mesh(geometry, this.material({
-      color: rim.mul(ring.mul(energy).mul(2.4)).add(wave.mul(3)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden()),
+      color: rim.mul(ring.mul(energy).mul(2.4)).add(shockwave).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden()),
       opacity: float(1),
       position: corner,
       additive: true,

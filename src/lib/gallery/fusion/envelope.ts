@@ -35,6 +35,8 @@ export type PortalEnvelope = {
   /** a white blaze over the middle */
   flash: number
   image?: PortalImage
+  /** whether the latest shockwave greets the ring of silk’s landing, which {@link feel}’s `landingRing` draws, 0–1 */
+  landingPulse?: number
   /** how strongly it bends the view around it, 0–1 */
   lens: number
   /** how bright its light is, in candela */
@@ -144,6 +146,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
     pulse: landing ? landed : calm.pulse,
     pulseStrength: landing ? 2 : calm.pulseStrength,
     beatPulse: landing ? 0 : calm.beatPulse,
+    landingPulse: landing ? 1 : 0,
     size: calm.size * (1 + 0.38 * swell),
     spin: calm.spin + 6 * onset * Math.exp(-landed * 3),
   }
@@ -170,6 +173,7 @@ function recoiled(envelope: PortalEnvelope, elapsed: number, since: number): Por
     pulse: shockwave ? since : envelope.pulse,
     pulseStrength: shockwave ? 1.8 : envelope.pulseStrength,
     beatPulse: shockwave ? 0 : envelope.beatPulse,
+    landingPulse: shockwave ? 0 : envelope.landingPulse,
     size: envelope.size * (1 + 0.25 * jolt * Math.sin(since * 75)),
     spin: envelope.spin * (1 - 1.8 * jolt),
   }
@@ -232,6 +236,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       pulse: popped < 0 ? 10 : popped,
       pulseStrength: 0.6,
       beatPulse: 0,
+      landingPulse: 0,
       burst: popped < 0 ? 10 : popped,
       burstStrength: 0.5,
       flash: 0,
@@ -272,6 +277,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
   return {
     ...withoutImage(brewed),
     beatPulse: 0,
+    landingPulse: 0,
     image: {
       result: true,
       clarity: clamp(1 - after / 0.3, 0, 1),

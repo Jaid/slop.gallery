@@ -2,6 +2,7 @@ import {readShowAmbienceEmitters} from '#src/ambience_emitters/lib/ambienceEmitt
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {readFountain} from '#src/fountains/lib/forcedFountain.ts'
 import {readFrame} from '#src/frames/lib/frameParameter.ts'
+import {readLandingRing} from '#src/landing_rings/lib/forcedLandingRing.ts'
 import {readMood} from '#src/moods/lib/forcedMood.ts'
 import {readOpenings} from '#src/rooms/studio/openings/openingParameter.ts'
 import {readSculpture} from '#src/sculptures/lib/forcedSculpture.ts'
@@ -85,6 +86,7 @@ const readers: Record<string, Reader> = {
   // A list, which compares by its ids, joined as the query gives them.
   item: input => readItems(input).join(','),
   knot_rotation: readKnotRotation,
+  landing_ring: readLandingRing,
   line_style: input => readOverlayTuning(input).lineStyle,
   line_width: input => readOverlayTuning(input).lineWidth,
   mood: readMood,

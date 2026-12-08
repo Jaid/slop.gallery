@@ -96,7 +96,7 @@ describe('timeline', () => {
     })
     expect(imageAt(first + 0.001, 2)!.clarity).toBeLessThan(0.05)
   })
-  test('the ring of silk’s shockwave rings through the lull, and every image after it gets one of its own', () => {
+  test('the ring of silk’s shockwave rings through the lull as its landing ring, and every image after it gets one of its own', () => {
     const {image, intro} = fusionTiming
     const first = firstTurn()
     const lull = first - fusionTiming.imageLead - 0.05
@@ -104,9 +104,12 @@ describe('timeline', () => {
     expect(lulling.image).toBeUndefined()
     expect(lulling.pulse).toBeCloseTo(lull - intro, 9)
     expect(lulling.pulseStrength).toBe(2)
+    expect(lulling.landingPulse).toBe(1)
+    expect(portalEnvelope(intro - 0.05, undefined, undefined, fusionTiming, pair).landingPulse ?? 0).toBe(0)
     const surfacing = portalEnvelope(first + 0.1, undefined, undefined, fusionTiming, pair)
     expect(surfacing.pulse).toBeCloseTo(0.1, 9)
     expect(surfacing.pulseStrength).toBeLessThan(1)
+    expect(surfacing.landingPulse).toBe(0)
     expect(portalEnvelope(first + image + 0.2, undefined, undefined, fusionTiming, pair).pulse).toBeCloseTo(0.2, 9)
     // Without a lull, the landing’s shockwave stands in for the first image’s.
     const hasty = {
@@ -114,7 +117,27 @@ describe('timeline', () => {
       lull: 0,
     }
     expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(2)
+    expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).landingPulse).toBe(1)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBeLessThan(1)
+    expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).landingPulse).toBe(0)
+  })
+  test('a shockwave breaking into the lull is no landing ring: neither the recoil’s of a fusion broken off nor a fizzle’s pop', () => {
+    const {fizzle, intro} = fusionTiming
+    const canceledAt = intro + 0.3
+    const broken = {
+      kind: 'failure' as const,
+      at: nextTurn(canceledAt),
+    }
+    const recoil = portalEnvelope(canceledAt + 0.1, broken, undefined, fusionTiming, pair, canceledAt)
+    expect(recoil.pulse).toBeCloseTo(0.1, 9)
+    expect(recoil.landingPulse).toBe(0)
+    const failed = {
+      kind: 'failure' as const,
+      at: intro + 0.2,
+    }
+    for (const since of [0.1, fizzle * 0.7]) {
+      expect(portalEnvelope(failed.at + since, failed, undefined, fusionTiming, pair).landingPulse).toBe(0)
+    }
   })
   test('every image starts surfacing ahead of its beat, so most of it is there as the beat hits, but none whose beat falls on the outcome', () => {
     const {image, imageLead} = fusionTiming

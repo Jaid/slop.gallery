@@ -15,7 +15,7 @@ const headFade = 0.1
 /** how far apart along the orbit it measures how fast it turns, in radians */
 const turnStep = 0.01
 /** its strands’ colors: sapphire, coral and gold */
-const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
+export const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
 const toHead = new Vector3
 const upward = new Vector3(0, 1, 0)
 /** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */

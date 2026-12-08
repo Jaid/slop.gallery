@@ -181,6 +181,7 @@ export default class PortalShow {
     uniforms.pulse.value = envelope.pulse
     uniforms.pulseStrength.value = envelope.pulseStrength
     uniforms.pulseBeat.value = envelope.beatPulse ?? 0
+    uniforms.pulseLanding.value = envelope.landingPulse ?? 0
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
     uniforms.shockwaveSpeed.value = feel.shockwaveSpeed
