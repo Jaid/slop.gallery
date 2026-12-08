@@ -4,6 +4,7 @@ import image from './image.jxl' with {distance: '3', format: 'jxl', maximumLong:
 
 export default {
   title: 'Car',
+  year: 2005,
   source: image,
   ratio: '4:3',
 } satisfies ArtworkMeta
