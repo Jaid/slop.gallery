@@ -20,7 +20,7 @@ import {salonSculptureSocket, salonTerrazzo, salonWainscot, wainscotFields, wall
 import salonLantern, {salonDomeSpringY, salonLanternBase} from '#src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {lanternPaneSize, salonLanternCollision, shellFilletLines} from '#src/lib/gallery/SalonLanternGeometry.ts'
 import {salonSculpture} from '#src/lib/gallery/salonSculpture.ts'
-import {salonStone} from '#src/lib/gallery/salonStone.ts'
+import salonStoneMaterial from '#src/lib/gallery/salonStoneMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import CrownGlassMaterial from '#src/lib/materials/CrownGlassMaterial.ts'
 import FauxMarbleMaterial, {gialloAntico, portoro} from '#src/lib/materials/FauxMarbleMaterial.ts'
@@ -30,7 +30,6 @@ import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '#src/lib/m
 import VaultGlassMaterial from '#src/lib/materials/VaultGlassMaterial.ts'
 import {daylight} from '#src/lib/rendering/daylight.ts'
 import {graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
-import {createStone} from '#src/stones/index.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 import SalonOttoman from '../SalonOttoman/index.tsx'
@@ -154,7 +153,7 @@ function SculptureSocket() {
   const {position, size} = salonSculptureSocket
   const [width, height, depth] = size
   const geometry = useDisposable(useMemo(() => new CrumbledStoneGeometry(size), [size]))
-  const stone = useDisposable(useMemo(() => createStone(salonStone), []))
+  const stone = salonStoneMaterial()
   return <>
     <RigidBody colliders={false} name='salon-sculpture-socket' position={position} type='fixed'>
       <CuboidCollider args={[width / 2, height / 2, depth / 2]} position={[0, height / 2, 0]} />

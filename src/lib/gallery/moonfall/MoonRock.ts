@@ -1,23 +1,20 @@
 import type {PickupShape} from '../pickups/Pickup.ts'
-import type {RockGrain} from './MoonRockGeometry.ts'
 import type RockForm from './RockForm.ts'
 
-import MoonRockMaterial from '../../materials/MoonRockMaterial.ts'
 import ovalFoot from '../pickups/ovalFoot.ts'
 import Pickup, {PickupModel} from '../pickups/Pickup.ts'
+import salonStoneMaterial from '../salonStoneMaterial.ts'
 import moonRockGeometry from './MoonRockGeometry.ts'
 
-/** how heavy a moon rock is for its size, in kilograms per cubic meter: a porous breccia of welded regolith, lighter than solid basalt */
-const density = 2200
+/** how heavy a moon rock is for its size, in kilograms per cubic meter: about what the gallery’s carving stones weigh, from sandstone to marble */
+const density = 2500
 /** how much of its body’s least thickness is rounded off at every edge */
 const rounding = 0.3
 /** how high the patches it lies on are, and how far over the ground they keep the rest of its body, in meters */
 const footHeight = 0.008
 const footLift = 0.005
-/** the one stone all moon rocks are of, which lives as long as the page, so every rock shares its compiled pipeline */
-let stone: MoonRockMaterial | undefined
 /**
- * A moon rock: a loose piece of the breccia strewn over Moonfall’s crater, small enough to pick up and throw, unlike the ejecta blocks fixed to the crater’s ground. There are a few of them, each of a form of its own, which the environment seed rolls and lays out, see `src/rooms/moonfall/rocks.ts`.
+ * A moon rock: a loose piece of stone strewn over Moonfall’s crater, small enough to pick up and throw, unlike the ejecta blocks fixed to the crater’s ground. There are a few of them, each of a form of its own, which the environment seed rolls and lays out, see `src/rooms/moonfall/rocks.ts`, all of the stone the seed rolled for the Salon’s sculpture, whose material they share, see `salonStoneMaterial`.
  * It weighs what its form and its stone make it, so a small one flies far and a large one barely leaves the hand. Its body is the box round its form, its edges rounded off, on three patches under it that bear it: lying on the box’s broad face, it would creep across the triangles of the crater’s ground and never come to rest.
  */
 export default class MoonRock extends Pickup {
@@ -27,8 +24,8 @@ export default class MoonRock extends Pickup {
   readonly shapes: ReadonlyArray<PickupShape>
   readonly title = 'Moon Rock'
 
-  /** `number` tells it from the other rocks, counted from 1, `form` is its form and `grain` tells where in the stone it lies. */
-  constructor(number: number, readonly form: RockForm, private readonly grain: RockGrain) {
+  /** `number` tells it from the other rocks, counted from 1, and `form` is its form. */
+  constructor(number: number, readonly form: RockForm) {
     super()
     const {size, volume} = form
     this.id = `moon-rock-${number}`
@@ -45,16 +42,15 @@ export default class MoonRock extends Pickup {
   }
 
   createModel(detail = 1) {
-    stone ??= new MoonRockMaterial
     return new MoonRockModel([{
       name: 'moon-rock',
-      geometry: moonRockGeometry(this.form, this.grain, detail),
-      material: stone,
+      geometry: moonRockGeometry(this.form, detail),
+      material: salonStoneMaterial(),
     }])
   }
 }
 
-/** A moon rock’s mesh, which owns its geometry, but not the stone all of them share. */
+/** A moon rock’s mesh, which owns its geometry, but not the stone it shares with the Salon. */
 class MoonRockModel extends PickupModel {
   override dispose() {
     for (const {geometry} of this.parts) {

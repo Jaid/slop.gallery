@@ -4,9 +4,12 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import {Box3, Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {colliderGeometry} from '../../src/lib/gallery/architecture.ts'
+import CrumbledStoneGeometry from '../../src/lib/gallery/CrumbledStoneGeometry.ts'
 import {moonfallCrater} from '../../src/lib/gallery/moonfall/config.ts'
 import CraterGeometry from '../../src/lib/gallery/moonfall/CraterGeometry.ts'
 import {craterSurface} from '../../src/lib/gallery/moonfall/CraterSurface.ts'
+import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
+import salonStoneMaterial from '../../src/lib/gallery/salonStoneMaterial.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
@@ -65,6 +68,24 @@ describe('the moon rocks', () => {
       }
     })
   }
+  test('every rock is of the Salon’s stone, the very material of the sculpture’s socket, with the socket’s attributes, so it draws with the socket’s pipelines', () => {
+    const socket = new CrumbledStoneGeometry(salonSculptureSocket.size)
+    try {
+      for (const {rock} of moonRocks(3)) {
+        const model = rock.createModel()
+        const [{geometry, material}] = model.parts
+        expect(material).toBe(salonStoneMaterial())
+        expect(Object.keys(geometry.attributes).toSorted()).toEqual(Object.keys(socket.attributes).toSorted())
+        for (const [name, attribute] of Object.entries(geometry.attributes)) {
+          expect(attribute.itemSize).toBe(socket.getAttribute(name).itemSize)
+        }
+        model.dispose()
+        expect(salonStoneMaterial()).toBe(material)
+      }
+    } finally {
+      socket.dispose()
+    }
+  })
   test('every rock of many deals comes to rest on the crater’s ground right where it lies, without sliding or creeping', () => {
     const geometry = new CraterGeometry
     const parts = [geometry.floor, geometry.terrain, geometry.rocks].map(colliderGeometry)

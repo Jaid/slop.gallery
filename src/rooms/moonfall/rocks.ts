@@ -66,7 +66,7 @@ const blocks = ejectaBlocks.map(({position, scale, size}) => ({
 const spots = new Map<Zone, ReadonlyArray<readonly [x: number, z: number]>>
 
 /**
- * The moon rocks lying loose in Moonfall’s crater in the environment of `seed`: how many, between the fewest and the most of `moonfallCrater.rocks`, the form and the stone of each and where each lies, in the crater’s own frame.
+ * The moon rocks lying loose in Moonfall’s crater in the environment of `seed`: how many, between the fewest and the most of `moonfallCrater.rocks`, the form of each and where each lies, in the crater’s own frame.
  *
  * Every rock is laid on the crater’s ground as it is collided with, along the ground’s slope, on the middle of one of its gentler, larger triangles, where the ground is even enough to bear it, clear of the ejecta blocks and of the other rocks. The first always lies on the shelf inside the crater’s edge, where whoever walks round the rope sees it; each of the others rolls for its part of the crater, which the large ones seldom find a place in but on the shelf.
  */
@@ -91,10 +91,7 @@ export default function moonRocks(seed: number): ReadonlyArray<LyingRock> {
     }
     lying.push(lie)
     return {
-      rock: new MoonRock(index + 1, form, {
-        offset: [0, 1, 2].map(axis => own.makeChild(['grain', axis]).rollRadius(4)) as Vec3,
-        paleness: own.makeChild('paleness').roll(),
-      }),
+      rock: new MoonRock(index + 1, form),
       position: lie.position,
       rotation: lie.rotation,
     }
