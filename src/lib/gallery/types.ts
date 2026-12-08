@@ -80,8 +80,16 @@ export type FusionRemains = {
 }
 /** the aspect ratios of default works and their slots, as width:height */
 export type PortraitRatio = typeof portraitRatioIds[number]
+/** A recording reads the work’s description. A work without one can still have a title and byline. */
+export type ArtworkStory<Recording> = {
+  description: string
+  narration: Recording
+} | {
+  description?: string
+  narration?: never
+}
 /** a default work of the world, before it hangs in a portrait slot, on its own canvas material unless `?canvas_material` puts it on another */
-export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'portfolioTitle' | 'title'>> & {
+export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'creator' | 'id' | 'year'> & Required<Pick<Portrait, 'portfolioTitle' | 'title'>> & ArtworkStory<Narration> & {
   ratio: PortraitRatio
   source: string
 }

@@ -1,4 +1,4 @@
-import type {Artwork} from '#src/lib/gallery/types.ts'
+import type {Artwork, ArtworkStory} from '#src/lib/gallery/types.ts'
 
 import {timingFromCharacters} from 'use-narrator/core'
 
@@ -6,21 +6,20 @@ import {readCanvasParameters} from '#src/canvas_materials/lib/shaderParameters.t
 import transcriptFor from '#src/lib/audio/transcript.ts'
 
 /** a default work as the `meta.ts` in its folder tells it, the folder’s name being its id */
-export type ArtworkMeta = Omit<Artwork, 'id' | 'narration' | 'portfolioTitle'> & {
+export type ArtworkMeta = Omit<Artwork, 'description' | 'id' | 'narration' | 'portfolioTitle'> & ArtworkStory<{
   /** its recording of its title and description, `narration.opus` beside it */
-  narration?: {
-    audio: string
-    /** when the recording speaks each character of what it reads, from `narration.json` beside it, which `scripts/alignNarrations.ts` measures: a start and end in seconds, or null for one it doesn’t speak, like a space */
-    characters?: ReadonlyArray<ReadonlyArray<number> | null>
-  }
-}
+  audio: string
+  /** when the recording speaks each character of what it reads, from `narration.json` beside it, which `scripts/alignNarrations.ts` measures: a start and end in seconds, or null for one it doesn’t speak, like a space */
+  characters?: ReadonlyArray<ReadonlyArray<number> | null>
+}>
 
 /** The work the `meta.ts` in the folder `id` tells: its narration timed by the characters of what it reads, and the values it sets for shader parameters checked against its canvas material. Throws for values without a canvas material, for one its canvas material has no shader parameter for and for one out of its range. */
-function artworkOf(id: string, {canvasParameters, narration, ...meta}: ArtworkMeta, portfolioTitle: string): Artwork {
+function artworkOf(id: string, meta: ArtworkMeta, portfolioTitle: string): Artwork {
+  const {canvasParameters, narration, ...details} = meta
   const artwork: Artwork = {
     id,
     portfolioTitle,
-    ...meta,
+    ...details,
   }
   if (canvasParameters) {
     if (!meta.canvasMaterial) {
@@ -37,10 +36,14 @@ function artworkOf(id: string, {canvasParameters, narration, ...meta}: ArtworkMe
   }
   if (narration) {
     const {audio, characters} = narration
-    artwork.narration = characters ? {
-      audio,
-      timing: timingFromCharacters(transcriptFor(meta), characters as ReadonlyArray<readonly [number, number] | null>),
-    } : {audio}
+    return {
+      ...artwork,
+      description: meta.description,
+      narration: characters ? {
+        audio,
+        timing: timingFromCharacters(transcriptFor(meta), characters as ReadonlyArray<readonly [number, number] | null>),
+      } : {audio},
+    }
   }
   return artwork
 }

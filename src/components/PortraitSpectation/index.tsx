@@ -9,6 +9,7 @@ import PortraitViewer from '#component/PortraitViewer'
 import {canvasMaterials} from '#src/canvas_materials/index.ts'
 import {portraitFrame} from '#src/frames/index.ts'
 import {isTextInput} from '#src/lib/gallery.ts'
+import {isTellable} from '#src/lib/gallery/portraitFlavor.ts'
 import portraitRoom from '#src/lib/gallery/portraitRoom.ts'
 import {usePortraitSpectation} from '#src/lib/gallery/portraitSpectation.ts'
 import workName from '#src/lib/gallery/workName.ts'
@@ -65,7 +66,7 @@ export default function PortraitSpectation({className, portrait: p}: {
           <div><dt>Frame</dt><dd>{portraitFrame(p.frame).title}</dd></div>
         </Branch>
       </dl>
-      <Branch if={known} else={<p className={css.secret}>Find it in the gallery and listen to it, grab it or view it up close to learn what there is to know about it.</p>}><Branch if={p.description}><p className={css.description}>{p.description}</p></Branch></Branch>
+      <Branch if={known} else={<p className={css.secret}>Find it in the gallery and <Branch if={isTellable(p)} then='listen to it, grab it' else='grab it' /> or view it up close to learn what there is to know about it.</p>}><Branch if={p.description}><p className={css.description}>{p.description}</p></Branch></Branch>
     </div>
   </article>
 }

@@ -14,7 +14,7 @@ Times the bundled portrait narrations letter by letter for their subtitles, with
 Rerun it whenever a bundled narration or the title or description it reads changes; test/unit/narration-timings.test.ts notices stale ones. A new narration needs its narration.json imported in its work’s meta.ts once it is written.
 Needs ffmpeg and uv on PATH; scripts/lib/mmsAlign.py brings its own CPU-only Torch.`
 const main = async () => {
-  const narrated = allArtworks.filter(artwork => artwork.narration)
+  const narrated = allArtworks.filter(artwork => artwork.narration !== undefined)
   if (!narrated.length) {
     return 0
   }
@@ -22,7 +22,7 @@ const main = async () => {
   try {
     const items = await Promise.all(narrated.map(async artwork => {
       const samples = path.join(folder, `${artwork.id}.f32`)
-      await Bun.$`ffmpeg -nostdin -v error -i ${artwork.narration!.audio} -map 0:a:0 -ac 1 -ar 16000 -f f32le ${samples}`
+      await Bun.$`ffmpeg -nostdin -v error -i ${artwork.narration.audio} -map 0:a:0 -ac 1 -ar 16000 -f f32le ${samples}`
       return {
         id: artwork.id,
         samples,
@@ -35,7 +35,7 @@ const main = async () => {
     }>
     // Bun imports a narration as its file, beside which its timing goes, on one line to keep it small.
     await Promise.all(aligned.map(({id, characters}) => {
-      const audio = narrated.find(artwork => artwork.id === id)!.narration!.audio
+      const audio = narrated.find(artwork => artwork.id === id)!.narration.audio
       return Bun.write(path.join(path.dirname(audio), 'narration.json'), `${JSON.stringify(characters)}\n`)
     }))
     return aligned.length

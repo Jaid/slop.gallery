@@ -321,6 +321,35 @@ describe('target descriptions', () => {
       action: 'Listen',
     })
   })
+  test('a finished title plate names the work without offering Listen, even with a creator and year', () => {
+    const portrait = {
+      ...samplePortraits[0],
+      description: undefined,
+      narration: undefined,
+      creator: undefined,
+    }
+    portraitObjects.set(portrait.id, {} as never)
+    for (const work of [portrait, {
+      ...portrait,
+      creator: 'Tester',
+      year: 2026,
+    }]) {
+      expect(describeTarget(work.id, [work])).toEqual({
+        id: work.id,
+        title: work.title,
+        keys: [
+          {
+            controls: ['KeyV'],
+            action: 'Inspect',
+          },
+          {
+            controls: ['MouseLeft'],
+            action: 'Grab',
+          },
+        ],
+      })
+    }
+  })
   test('a plain prop can only be grabbed', () => {
     propObjects.set('prop-apple', prop(true, 'The original forbidden download'))
     expect(describeTarget('prop-apple', [])).toEqual({

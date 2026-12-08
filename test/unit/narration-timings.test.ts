@@ -5,12 +5,12 @@ import {narrationWords} from 'use-narrator/core'
 import transcriptFor from '../../src/lib/audio/transcript.ts'
 import {allArtworks} from '../../src/portfolios/index.ts'
 
-const narrated = allArtworks.filter(artwork => artwork.narration)
+const narrated = allArtworks.filter(artwork => artwork.narration !== undefined)
 // Run `bun scripts/alignNarrations.ts` when this fails after a bundled narration or the text it reads changed.
 test.skipIf(!narrated.length)('every bundled narration has a letter timing for exactly the text it reads', () => {
   for (const artwork of narrated) {
     const text = transcriptFor(artwork)
-    const timing = artwork.narration!.timing
+    const timing = artwork.narration.timing
     expect(timing, artwork.id).toBeDefined()
     expect(timing!.words.map(({from, to}) => ({
       from,

@@ -5,6 +5,7 @@ import {expect, test} from 'bun:test'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import perceptualDistance from '../src/lib/perceptualDistance.ts'
+import {allArtworks} from '../src/portfolios/index.ts'
 
 type FrameCounts = {
   /** frames drawn on the studio view’s canvas since the last count */
@@ -124,7 +125,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   await page.waitForFunction(() => !document.querySelector('#loading-screen'))
   await enter(page)
   const {portraits} = await snapshot(page)
-  // Listen to the first hung work the player can stand in front of; another one stays untouched.
+  // Inspect the first hung work the player can stand in front of; another one stays untouched.
   let known: Snapshot['portraits'][number] | undefined
   for (const portrait of portraits) {
     if (portrait.hung && await face(page, portrait.id)) {
@@ -134,9 +135,9 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   }
   expect(known).toBeDefined()
   // The world takes the key in with its next frames, which the pause would hold back.
-  await page.keyboard.down('e')
+  await page.keyboard.down('v')
   await waitForFrames(page, 10)
-  await page.keyboard.up('e')
+  await page.keyboard.up('v')
   await waitForFrames(page, 10)
   const untouched = portraits.find(portrait => portrait.hung && portrait.id !== known!.id)!
   await pause(page)
@@ -166,15 +167,16 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   expect(await textOf(page, '[data-testid="portrait-room"]')).not.toBe('')
   expect(await page.$eval(`${collection} [data-portrait="${untouched.id}"]`, element => element.getAttribute('aria-pressed'))).toBe('true')
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="portrait-viewer"] canvas')!).opacity === '0.25')
-  // A work the player listened to: everything the gallery tells about it, at full strength.
+  // A work the player inspected: everything the gallery tells about it, at full strength.
   await spectate(page, known!.id)
   const told = await textOf(page, spectation)
   expect(told).toContain(known!.title!)
-  expect(told).toMatch(/creator/iu)
-  // A default work has no year, which goes untold.
   expect(told).not.toContain('Undated')
   expect(await textOf(page, '[data-testid="portrait-size"]')).toBe(`${Math.round(known!.width * 100)}\u{202F}cm × ${Math.round(known!.height * 100)}\u{202F}cm`)
   const terms = await page.$$eval(`${spectation} dt`, elements => elements.map(term => term.textContent))
+  const artwork = allArtworks.find(work => work.id === known!.id)!
+  expect(terms.includes('Creator')).toBe(Boolean(artwork.creator))
+  expect(terms.includes('Year')).toBe(artwork.year !== undefined)
   for (const term of ['Portfolio', 'Finish', 'Frame']) {
     expect(terms).toContain(term)
   }

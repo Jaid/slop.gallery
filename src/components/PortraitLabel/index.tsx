@@ -171,7 +171,7 @@ function Face({layout, lettering: {heading, byline}, onDrawn, preview}: {
   // The text lies on the card’s face; painted on it, it leaves no step that the ambient occlusion or the reflections would find.
   const face = portraitLabel.depth / 2 + 0.0002
   return <>
-    <Branch if={heading}><ElementText color={preview ? '#ffffff' : '#3d4035'} fontFamily='Georgia' fontSize={0.63} height={0.135} materialProps={textMaterial} name='portrait-label-title' position={[0, 0.047, face]} surface={preview ? undefined : card} text={heading} width={layout.titleWidth} onReady={() => setHeadingDrawn(true)} /></Branch>
+    <Branch if={heading}><ElementText color={preview ? '#ffffff' : '#3d4035'} fontFamily='Georgia' fontSize={0.63} height={0.135} materialProps={textMaterial} name='portrait-label-title' position={[0, byline ? 0.047 : 0, face]} surface={preview ? undefined : card} text={heading} width={layout.titleWidth} onReady={() => setHeadingDrawn(true)} /></Branch>
     <Branch if={byline}><ElementText color={preview ? '#ffffff' : '#696653'} fontSize={0.64} height={0.085} materialProps={textMaterial} name='portrait-label-creator' position={[0, -0.065, face]} surface={preview ? undefined : card} text={byline} width={layout.creatorWidth} onReady={() => setBylineDrawn(true)} /></Branch>
   </>
 }

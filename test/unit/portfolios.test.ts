@@ -9,8 +9,6 @@ import {allArtworks, portfolios} from '../../src/portfolios/index.ts'
 
 const meta = {
   title: 'Test Work',
-  creator: 'Tester',
-  description: 'Only here to be tested.',
   source: 'image.jxl',
   ratio: '1:1',
 } as const satisfies ArtworkMeta
