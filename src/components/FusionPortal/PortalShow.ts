@@ -191,6 +191,7 @@ export default class PortalShow {
     this.show(envelope)
     const sparks = visuals.sparks.uniforms
     sparks.amount.value = feel.sparks
+    sparks.size.value = feel.sparkSize
     sparks.radius.value = frame.radius * feel.size
     sparks.clock.value = elapsed * feel.sparkSpeed
     sparks.energy.value = envelope.size > 0.05 ? envelope.energy * (1 - envelope.embers) * feel.sparkGlow : 0

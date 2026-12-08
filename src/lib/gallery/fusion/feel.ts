@@ -37,6 +37,8 @@ const feel = {
   sparks: 2,
   /** how brightly the sparks glow, as a share */
   sparkGlow: 2,
+  /** how big the sparks are, those streaming in and those of the bursts, as a share */
+  sparkSize: 1,
   /** how fast the sparks stream in and fly out of a burst, as a share */
   sparkSpeed: 1,
 }

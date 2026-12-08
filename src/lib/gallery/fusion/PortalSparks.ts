@@ -31,6 +31,8 @@ export default class PortalSparks extends InstancedMesh<PlaneGeometry, MeshBasic
     /** the portal disc’s radius in meters */
     radius: uniform(0),
     rim: uniform(new Color),
+    /** how big every spark is, as a share of its own size */
+    size: uniform(1),
     swirl: uniform(new Color),
   }
 
@@ -70,7 +72,7 @@ export default class PortalSparks extends InstancedMesh<PlaneGeometry, MeshBasic
     material.mrtNode = new TransparentSpriteOutputsNode
     super(geometry, material, count)
     this.name = 'fusion-sparks'
-    const {amount, burst, burstStrength, clock, energy, radius, rim, swirl} = this.uniforms
+    const {amount, burst, burstStrength, clock, energy, radius, rim, size, swirl} = this.uniforms
     const seed = attribute<'vec4'>('sparkSeed', 'vec4')
     const axis = attribute<'vec3'>('sparkAxis', 'vec3')
     // Inflowing: each spark spirals from up to three radii out into the disc over its own lifetime, again and again.
@@ -95,10 +97,10 @@ export default class PortalSparks extends InstancedMesh<PlaneGeometry, MeshBasic
     const center = select(isBurst, outflow, inflow)
     // Beyond the amount, a spark shrinks to nothing, so it covers no pixel.
     const shown = select(kind.y.lessThan(amount), float(1), float(0))
-    const size = select(isBurst, burstSize, inflowSize).mul(shown)
+    const side = select(isBurst, burstSize, inflowSize).mul(shown).mul(size)
     const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz
     const upward = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz
-    material.positionNode = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(size).add(center)
+    material.positionNode = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(side).add(center)
     const glow = select(isBurst, burstGlow.mul(4), inflowGlow.mul(3))
     material.colorNode = mix(swirl, rim, select(isBurst, seed.y, seed.z)).mul(glow)
     const disc = max(float(1).sub(uv().sub(0.5).length().mul(2)), 0)
