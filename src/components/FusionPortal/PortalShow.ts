@@ -19,6 +19,7 @@ import {useGallery} from '#src/lib/gallery.ts'
 import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
+import feel from '#src/lib/gallery/fusion/feel.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
@@ -173,7 +174,7 @@ export default class PortalShow {
     visuals.paint(this.paint)
     const {uniforms} = visuals.core
     // The confluence swells the disc, so the marbling reads.
-    uniforms.radius.value = frame.radius * envelope.size * (1 + 0.4 * uniforms.marble.value)
+    uniforms.radius.value = frame.radius * feel.size * envelope.size * (1 + 0.4 * uniforms.marble.value)
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
     uniforms.flash.value = envelope.flash
@@ -182,16 +183,19 @@ export default class PortalShow {
     uniforms.pulseBeat.value = envelope.beatPulse ?? 0
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
+    uniforms.shockwaveSpeed.value = feel.shockwaveSpeed
+    uniforms.stirStrength.value = feel.stir
     // The vortex keeps every whip of the beats, so it never jumps back.
     uniforms.phase.value = this.phase + (envelope.whipped ?? 0)
     uniforms.clock.value = elapsed
     this.show(envelope)
     const sparks = visuals.sparks.uniforms
-    sparks.radius.value = frame.radius
-    sparks.clock.value = elapsed
-    sparks.energy.value = envelope.size > 0.05 ? envelope.energy * (1 - envelope.embers) : 0
-    sparks.burst.value = envelope.burst
-    sparks.burstStrength.value = envelope.burstStrength
+    sparks.amount.value = feel.sparks
+    sparks.radius.value = frame.radius * feel.size
+    sparks.clock.value = elapsed * feel.sparkSpeed
+    sparks.energy.value = envelope.size > 0.05 ? envelope.energy * (1 - envelope.embers) * feel.sparkGlow : 0
+    sparks.burst.value = envelope.burst * feel.sparkSpeed
+    sparks.burstStrength.value = envelope.burstStrength * feel.sparkGlow
     decorateIntro(visuals, elapsed, timing, frame.normal)
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
@@ -228,7 +232,7 @@ export default class PortalShow {
     }
     this.rebound(moment, elapsed)
     this.impact(moment, elapsed, camera)
-    this.light.intensity = envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)
+    this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
     this.strike(elapsed)
     this.light.color.copy(this.paint.swirl).lerp(this.paint.rim, envelope.flash / 2)
     if (!this.sound && this.stage === 'brewing') {

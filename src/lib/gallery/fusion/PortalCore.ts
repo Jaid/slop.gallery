@@ -5,7 +5,8 @@ import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial
 
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
-import {coolingLength, dissolveGrowth, dissolveStart, shockwaveSpeed} from './beat.ts'
+import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
+import feel from './feel.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
@@ -78,14 +79,18 @@ export default class PortalCore extends Group {
     pulseStrength: uniform(0),
     /** whether that shockwave is a beat’s, which leaves the rim thinner and cools from white light to the swirl’s color as it widens and dissolves in the air, 0–1 */
     pulseBeat: uniform(0),
+    /** how fast the shockwaves run out from the rim, in radii of the disc per second */
+    shockwaveSpeed: uniform(feel.shockwaveSpeed),
     /** the disc’s radius in meters; 0 hides the portal */
     radius: uniform(0),
     rim: uniform(new Color),
     /** 1 while the image surfaces, 0 while it sinks back, which sets the way it is stirred */
     surfacing: uniform(1),
+    /** how hard an ingredient’s image is stirred while it is half there, as a share of the usual: wound up about 105° at the rim, 220° halfway in and 475° near the middle as its first drops come through the vortex, and unwound as it surfaces */
+    stirStrength: uniform(1),
     /** 1 while the disc shows the result, which comes and goes spherized instead of stirred */
     spherical: uniform(0),
-    /** how far the image and the view bent around the disc split into their colors, 0–1 */
+    /** how far the image and the view bent around the disc split into their colors, 1 for a beat’s */
     split: uniform(0),
     swirl: uniform(new Color),
     /** radians the image is turned back from upright as it whips around along with the vortex, which the phase carries, see `twistAt` */
@@ -100,7 +105,7 @@ export default class PortalCore extends Group {
   constructor() {
     super()
     this.name = 'fusion-portal'
-    const {aspect, burn, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, spherical, split: splitting, surfacing, swirl, twist, zoom} = this.uniforms
+    const {aspect, burn, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -136,7 +141,7 @@ export default class PortalCore extends Group {
     const spherized = mix(p.div(zoom.add(1)), p.div(max(rho, 0.001)).mul(wrapped), spherical)
     const bulged = spherized.mul(rimward.mul(0.2).add(0.8))
     // While an ingredient’s image is half there, it is stirred like paint: the stirring winds it up around its middle, ever tighter, one way round as it sinks and the other as it surfaces, so its streaks gather into the picture.
-    const stir = unclear.pow(1.3).mul(2.6).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1)).mul(stirring)
+    const stir = unclear.pow(1.3).mul(stirStrength.mul(2.6)).div(rho.mul(rho).add(0.08).pow(0.75)).mul(surfacing.mul(2).sub(1)).mul(stirring)
     const bend = stir.add(sin(clock.mul(1.7).add(rho.mul(5))).mul(0.06)).sub(rimward.mul(sin(clock.mul(1.3)).mul(0.08).add(0.3)))
     // Whipping ahead along with the vortex, it turns the same way.
     const turned = rotate(bulged, bend.sub(twist)) as unknown as Node<'vec2'>
@@ -213,8 +218,9 @@ export default class PortalCore extends Group {
     // The rim ripples with noise; the corona’s rays turn with the vortex.
     const outside = rho.sub(1).max(0)
     const edge = rho.sub(float(1).add(mx_noise_float(vec3(cos(angle).mul(2.2), sin(angle).mul(2.2), clock.mul(1.1))).mul(0.045))).abs()
-    // Flaring, it burns thick and white-hot.
-    const ring = exp(edge.mul(mix(-26, -13, flare))).add(exp(edge.mul(mix(-7, -5, flare))).mul(0.35)).mul(flare.mul(1.8).add(1))
+    // Flaring, it burns thick and white-hot; flaring harder than fully only burns hotter, or it would thicken into a glow over the whole quad.
+    const thick = flare.min(1)
+    const ring = exp(edge.mul(mix(-26, -13, thick))).add(exp(edge.mul(mix(-7, -5, thick))).mul(0.35)).mul(flare.mul(1.8).add(1))
     const rays = mx_noise_float(vec3(cos(swirled).mul(3), sin(swirled).mul(3), clock.mul(0.5))).mul(0.5).add(0.5)
     const halo = exp(outside.mul(-2.6)).mul(rays.mul(0.6).add(0.4)).mul(smoothstep(0.85, 1.05, rho))
     // A beat’s shockwave leaves the rim thinner, widens as it runs out and fades all the more, by the square root of how much wider it has grown since, so its energy dissolves in the air, and it cools from white light, the rim’s, to the swirl’s color.

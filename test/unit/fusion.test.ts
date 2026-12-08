@@ -5,11 +5,12 @@ import {describe, expect, test} from 'bun:test'
 
 import {Quaternion, Vector3} from 'three/webgpu'
 
-import {twistAt, whippedAt, whipTurn} from '../../src/lib/gallery/fusion/beat.ts'
+import {twistAt, whippedAt} from '../../src/lib/gallery/fusion/beat.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
-import {introOrbitRate, orbitAngle, orbitPoint, orbitSpeed, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
+import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
 import worldClock from '../../src/lib/worldClock.ts'
@@ -179,8 +180,8 @@ describe('timeline', () => {
     }
     // The shown image whips on its beat, from before it while it surfaces ahead of it.
     const twist = (elapsed: number) => portalEnvelope(elapsed, undefined, undefined, fusionTiming, pair).twist ?? 0
-    expect(twist(first - fusionTiming.imageLead / 2)).toBeCloseTo(-whipTurn, 9)
-    expect(twist(first + 0.35)).toBeGreaterThan(-whipTurn)
+    expect(twist(first - fusionTiming.imageLead / 2)).toBeCloseTo(-feel.whip, 9)
+    expect(twist(first + 0.35)).toBeGreaterThan(-feel.whip)
     expect(twist(first + 0.8)).toBeCloseTo(0, 9)
   })
   test('the portal’s light flares on the beat of every turn and sags toward the next, and a climax beginning on a beat lets the last one die away', () => {
@@ -447,8 +448,8 @@ describe('intro', () => {
       expect(introTether(index, introSeconds(release + 0.1, fusionTiming), fusionTiming)).toBeUndefined()
       expect(introTether(index, end + 3, fusionTiming)).toBeUndefined()
     }
-    expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(orbitSpeed * 4)
-    expect(Math.abs(introOrbitRate(just, fusionTiming) - orbitSpeed)).toBeLessThan(0.3)
+    expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(feel.orbitSpeed * 4)
+    expect(Math.abs(introOrbitRate(just, fusionTiming) - feel.orbitSpeed)).toBeLessThan(0.3)
   })
   test('the ring of silk’s landing knocks everything far out along the wall, from where it slowly drifts back into its orbit', () => {
     const center = new Vector3(...frame.center)

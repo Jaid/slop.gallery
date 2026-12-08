@@ -5,6 +5,7 @@ import type {FusionTiming} from './timing.ts'
 import {clamp, fade} from 'math'
 
 import {burnAt, sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
+import feel from './feel.ts'
 import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, release, ringFall, whirl, whirling} from './intro.ts'
 import {clarityBetween, firstTurn, imageAt, imageBeat, surfacingShare} from './timing.ts'
 
@@ -66,10 +67,12 @@ export type PortalCast = {
 const fizzlePop = 0.55
 /** how bright the portal’s light glows while it brews, in candela */
 const brewingLight = 28
-/** how bright the portal’s light flares on the beat of each turn of the images, in candela, which the portal triples to 150 */
-const beatLight = 50
-/** the share of its brewing light the portal’s light sags by toward the next beat, so that one flares out of the dark */
-const beatSag = 0.3
+/** radians per second the vortex turns while the portal brews, at first and more for every second it brews, for half a minute, as the image model takes its time; {@link feel}’s `spin` scales it */
+const brewingSpin = {
+  base: 1.6,
+  gain: 0.04,
+  upTo: 30,
+}
 /** the share of the afterglow, or of the fizzle, over the end of which the portal’s light goes out completely */
 const dimming = 0.6
 /** a flicker in 0–1 that jumps 25 times a second */
@@ -102,30 +105,30 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   const surfacing = imageBeat(elapsed, timing)
   // The image whips on its own beat; an image whose beat falls on the outcome or after it never surfaces, so the one before stays, which whipped on the last beat before the outcome.
   const ownBeat = surfacing < until ? surfacing : surfacing - (Math.floor((surfacing - until) / timing.image) + 1) * timing.image
-  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces burned white-hot and magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors.
+  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces burned white-hot and magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors, each as hard as the feel has it.
   const calm: PortalEnvelope = {
     beatPulse: 1,
-    burn: burnAt(beat),
+    burn: burnAt(beat) * feel.burn,
     burst: 10,
     burstStrength: 0,
     embers: 0,
     energy,
-    flare: beat < 1 ? Math.exp(-beat * 6) : 0,
+    flare: beat < 1 ? Math.exp(-beat * 6) * feel.flare : 0,
     flash: 0,
     image: shown,
     lens: 1,
     light: turnBeat(brewingLight * energy, elapsed, timing, until),
     // A shockwave greets every image as it comes clear.
     pulse: Math.min(surfaced, 10),
-    pulseStrength: 0.35,
+    pulseStrength: feel.beatShockwave,
     // It swells a little while an image shows, so it reads.
     size: 1 + 0.03 * Math.sin(elapsed * 2.3) + 0.14 * (shown?.clarity ?? 0),
     // The vortex quickens the longer the image model takes.
-    spin: 1.6 + 0.04 * Math.min(elapsed, 30),
-    split: beat < 0.5 ? Math.exp(-beat * 10) : 0,
+    spin: (brewingSpin.base + brewingSpin.gain * Math.min(elapsed, brewingSpin.upTo)) * feel.spin,
+    split: beat < 0.5 ? Math.exp(-beat * 10) * feel.split : 0,
     twist: shown ? twistAt(elapsed - ownBeat) : 0,
     whipped: whippedAt(elapsed, timing, until),
-    zoom: zoomAt(beat),
+    zoom: zoomAt(beat) * feel.zoom,
   }
   if (landed < 0) {
     return calm
@@ -194,7 +197,7 @@ function darkening(elapsed: number, outcome: FusionOutcome | undefined, emergedA
   return length > 0 ? fade(clamp((elapsed - end + length) / length, 0, 1)) : Number(elapsed >= end)
 }
 /**
- * The portal’s `light` keeping the beat of the turns of its images `elapsed` seconds into a fusion, of the turns that began before `until`: it flares up to {@link beatLight} as each begins, with its bell and its shockwave, and sags toward the next one, recovered from the sag by the share `recovered`.
+ * The portal’s `light` keeping the beat of the turns of its images `elapsed` seconds into a fusion, of the turns that began before `until`: it flares up to {@link feel}’s `beatLight` as each begins, with its bell and its shockwave, and sags toward the next one by its `beatSag`, recovered from the sag by the share `recovered`.
  * The climax and the fizzle pass the outcome’s moment, so the last beat dies away under them instead of a new one flaring as they begin.
  * Right on a turn it is already at its peak, along with everything else that hits on the beat.
  */
@@ -204,9 +207,9 @@ function turnBeat(light: number, elapsed: number, timing: FusionTiming, until = 
     return light
   }
   const settle = Math.min(0.3, timing.image / 2)
-  const sag = 1 - beatSag * fade(clamp((since - settle) / (timing.image - settle), 0, 1)) * (1 - recovered)
+  const sag = 1 - feel.beatSag * fade(clamp((since - settle) / (timing.image - settle), 0, 1)) * (1 - recovered)
   const sagged = light * sag
-  const peak = Math.max(sagged, beatLight)
+  const peak = Math.max(sagged, feel.beatLight)
   return sagged + (peak - sagged) * Math.exp(-since * 5)
 }
 /** The portal as long as nobody broke it off. */
@@ -227,7 +230,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       image,
       embers: fade(clamp(progress / 0.4, 0, 1)),
       energy,
-      spin: 1.6 * (1 - progress),
+      spin: brewingSpin.base * feel.spin * (1 - progress),
       size: (1 - fade(clamp((progress - fizzlePop) / (1 - fizzlePop), 0, 1))) * (1 + Math.sin(elapsed * 60) * 0.08 * (1 - progress)),
       pulse: popped < 0 ? 10 : popped,
       pulseStrength: 0.6,
@@ -257,7 +260,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       ...withoutImage(brewed),
       image,
       energy,
-      spin: 1.6 + 6 * progress ** 2,
+      spin: brewingSpin.base * feel.spin + 6 * progress ** 2,
       // It draws in as the satellites fall into it, then swells just before it lets go.
       size: 1 - 0.18 * Math.sin(Math.PI * Math.min(progress / 0.8, 1)) + 0.2 * fade(clamp((progress - 0.8) / 0.2, 0, 1)),
       flash: 0.5 * fade(clamp((progress - 0.85) / 0.15, 0, 1)),
