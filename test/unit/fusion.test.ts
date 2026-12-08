@@ -1,9 +1,11 @@
+import type {FusionOutcome} from '../../src/lib/gallery/fusion/Fusion.ts'
 import type {SatelliteOrbit, SatellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 
 import {describe, expect, test} from 'bun:test'
 
 import {Quaternion, Vector3} from 'three/webgpu'
 
+import {twistAt, whippedAt, whipTurn} from '../../src/lib/gallery/fusion/beat.ts'
 import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
@@ -96,9 +98,10 @@ describe('timeline', () => {
   test('the ring of silk’s shockwave rings through the lull, and every image after it gets one of its own', () => {
     const {image, intro} = fusionTiming
     const first = firstTurn()
-    const lulling = portalEnvelope(first - 0.1, undefined, undefined, fusionTiming, pair)
+    const lull = first - fusionTiming.imageLead - 0.05
+    const lulling = portalEnvelope(lull, undefined, undefined, fusionTiming, pair)
     expect(lulling.image).toBeUndefined()
-    expect(lulling.pulse).toBeCloseTo(first - 0.1 - intro, 9)
+    expect(lulling.pulse).toBeCloseTo(lull - intro, 9)
     expect(lulling.pulseStrength).toBe(2)
     const surfacing = portalEnvelope(first + 0.1, undefined, undefined, fusionTiming, pair)
     expect(surfacing.pulse).toBeCloseTo(0.1, 9)
@@ -111,6 +114,74 @@ describe('timeline', () => {
     }
     expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(2)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBeLessThan(1)
+  })
+  test('every image starts surfacing ahead of its beat, so most of it is there as the beat hits, but none whose beat falls on the outcome', () => {
+    const {image, imageLead} = fusionTiming
+    const first = firstTurn()
+    const shown = (elapsed: number, outcome?: FusionOutcome) => portalEnvelope(elapsed, outcome, undefined, fusionTiming, pair).image
+    const clarity = (elapsed: number, outcome?: FusionOutcome) => shown(elapsed, outcome)?.clarity ?? 0
+    const turnOf = (elapsed: number) => {
+      const turning = shown(elapsed)
+      return turning && 'turn' in turning ? turning.turn : undefined
+    }
+    for (let turn = 0; turn < minimumTurns; turn++) {
+      const beat = first + turn * image
+      expect(turnOf(beat - imageLead - 0.01)).not.toBe(turnOf(beat))
+      expect(turnOf(beat - imageLead + 0.001)).toBe(turnOf(beat))
+      expect(clarity(beat - imageLead + 0.001)).toBeLessThan(0.05)
+      expect(clarity(beat)).toBeGreaterThan(0.6)
+    }
+    const outcome: FusionOutcome = {
+      kind: 'success',
+      at: first + minimumTurns * image,
+    }
+    expect(clarity(outcome.at - imageLead / 2, outcome)).toBe(0)
+    expect(clarity(outcome.at, outcome)).toBe(0)
+  })
+  test('every image sinks away evenly over the fade-out, gone the gap before the next one starts to surface, and a cut without a fade-out', () => {
+    const {image, imageLead} = fusionTiming
+    const first = firstTurn()
+    for (const [imageFadeout, imageGap] of [[fusionTiming.imageFadeout, fusionTiming.imageGap], [0.6, 0.3], [0, 0.5]] as const) {
+      const timing = {
+        ...fusionTiming,
+        imageFadeout,
+        imageGap,
+      }
+      const clarity = (elapsed: number) => portalEnvelope(elapsed, undefined, undefined, timing, pair).image?.clarity ?? 0
+      for (let turn = 0; turn < minimumTurns - 1; turn++) {
+        const gone = first + (turn + 1) * image - imageLead - imageGap
+        expect(clarity(gone - imageFadeout - 0.001)).toBe(1)
+        if (imageFadeout > 0) {
+          expect(clarity(gone - imageFadeout / 2)).toBeCloseTo(0.5, 9)
+        }
+        // Without a gap, the next one surfaces right as it is gone.
+        if (imageGap > 0) {
+          expect(clarity(gone + 0.001)).toBe(0)
+          expect(clarity(gone + imageGap - 0.001)).toBe(0)
+        }
+        expect(clarity(gone + imageGap + 0.05)).toBeGreaterThan(0)
+      }
+    }
+  })
+  test('every image surfaces turned back by its whole whip and lands upright once it whipped around after its beat, however far that is, while the vortex keeps every whip', () => {
+    const {image} = fusionTiming
+    const first = firstTurn()
+    for (const whip of [Math.PI, Math.PI * 2, Math.PI * 3]) {
+      for (let turn = 0; turn < minimumTurns; turn++) {
+        const beat = first + turn * image
+        expect(twistAt(-0.05, whip)).toBeCloseTo(-whip, 9)
+        expect(twistAt(0, whip)).toBeCloseTo(-whip, 9)
+        expect(twistAt(0.7, whip)).toBe(-0)
+        // The vortex has whipped once for every beat by the end of each whip, and never turns back.
+        expect(whippedAt(beat + 0.7, fusionTiming, Infinity, whip)).toBeCloseTo(whip * (turn + 1), 9)
+        expect(whippedAt(beat + 0.69, fusionTiming, Infinity, whip)).toBeGreaterThan(whippedAt(beat + 0.01, fusionTiming, Infinity, whip))
+      }
+    }
+    // The shown image whips on its beat, from before it while it surfaces ahead of it.
+    const twist = (elapsed: number) => portalEnvelope(elapsed, undefined, undefined, fusionTiming, pair).twist ?? 0
+    expect(twist(first - fusionTiming.imageLead / 2)).toBeCloseTo(-whipTurn, 9)
+    expect(twist(first + 0.35)).toBeGreaterThan(-whipTurn)
+    expect(twist(first + 0.8)).toBeCloseTo(0, 9)
   })
   test('the portal’s light flares on the beat of every turn and sags toward the next, and a climax beginning on a beat lets the last one die away', () => {
     const {image} = fusionTiming
@@ -450,6 +521,9 @@ describe('fusion', () => {
     intro: 0.08,
     lull: 0.04,
     image: 0.02,
+    imageLead: 0,
+    imageFadeout: 0.0048,
+    imageGap: 0,
     minimum: 0.3,
     climax: 0.04,
     afterglow: 0.03,

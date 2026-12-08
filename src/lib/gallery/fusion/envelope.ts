@@ -4,9 +4,9 @@ import type {FusionTiming} from './timing.ts'
 
 import {clamp, fade} from 'math'
 
-import {burnAt, sinceTurn, twistAt, zoomAt} from './beat.ts'
+import {burnAt, sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
 import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, release, ringFall, whirl, whirling} from './intro.ts'
-import {clarityBetween, firstTurn, imageAt, surfacingShare} from './timing.ts'
+import {clarityBetween, firstTurn, imageAt, imageBeat, surfacingShare} from './timing.ts'
 
 /** what the portal’s disc shows: one of the images by its index, or the result */
 export type PortalImage = {
@@ -49,8 +49,10 @@ export type PortalEnvelope = {
   spin: number
   /** how far the image and the view bent around the disc split into their colors on a beat, 0–1 */
   split?: number
-  /** radians the vortex and the image have whipped ahead of where they turned to on a beat, see `twistAt` */
+  /** radians the image is turned back from upright as it whips around on its beat, see `twistAt` */
   twist?: number
+  /** radians the vortex has whipped around on the beats so far, see `whippedAt` */
+  whipped?: number
   /** how far the image is magnified as it surfaces on a beat, as a share */
   zoom?: number
 }
@@ -89,7 +91,7 @@ export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefin
 
 /** The portal brewing once its intro is over, showing the images in turn from the end of its lull until the outcome comes `until` seconds in. The intro settles into it as it ends, and the ring of silk the intro’s slingshot left behind lands in it with a blaze, a big shockwave and a burst of sparks. */
 export function brewing(elapsed: number, timing: FusionTiming, images: number, until = Infinity): PortalEnvelope {
-  const shown = turnImage(elapsed, images, timing)
+  const shown = turnImage(elapsed, images, timing, until)
   const energy = 0.92 + 0.08 * Math.sin(elapsed * 3.1) + 0.05 * Math.sin(elapsed * 7.3)
   const landed = elapsed - timing.intro
   const turning = elapsed - firstTurn(timing)
@@ -97,7 +99,10 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   const surfaced = turning < 0 ? Infinity : turning % timing.image
   /** seconds since the latest beat of a turn before the outcome */
   const beat = sinceTurn(elapsed, timing, until)
-  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces burned white-hot and magnified, whipping a whole turn ahead along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors.
+  const surfacing = imageBeat(elapsed, timing)
+  // The image whips on its own beat; an image whose beat falls on the outcome or after it never surfaces, so the one before stays, which whipped on the last beat before the outcome.
+  const ownBeat = surfacing < until ? surfacing : surfacing - (Math.floor((surfacing - until) / timing.image) + 1) * timing.image
+  // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces burned white-hot and magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors.
   const calm: PortalEnvelope = {
     beatPulse: 1,
     burn: burnAt(beat),
@@ -110,7 +115,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
     image: shown,
     lens: 1,
     light: turnBeat(brewingLight * energy, elapsed, timing, until),
-    // A shockwave greets every image as it starts to surface.
+    // A shockwave greets every image as it comes clear.
     pulse: Math.min(surfaced, 10),
     pulseStrength: 0.35,
     // It swells a little while an image shows, so it reads.
@@ -118,7 +123,8 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
     // The vortex quickens the longer the image model takes.
     spin: 1.6 + 0.04 * Math.min(elapsed, 30),
     split: beat < 0.5 ? Math.exp(-beat * 10) : 0,
-    twist: twistAt(beat),
+    twist: shown ? twistAt(elapsed - ownBeat) : 0,
+    whipped: whippedAt(elapsed, timing, until),
     zoom: zoomAt(beat),
   }
   if (landed < 0) {
@@ -209,7 +215,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
   const brewed = elapsed < timing.intro ? opening(elapsed, timing, cast) : brewing(elapsed, timing, images, outcome?.at)
   if (outcome?.kind === 'failure' && elapsed > outcome.at) {
     const progress = clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)
-    const fading = brewing(outcome.at, timing, images)
+    const fading = brewing(outcome.at, timing, images, outcome.at)
     const image = fading.image && 'index' in fading.image ? {
       ...fading.image,
       clarity: fading.image.clarity * clamp(1 - progress * 3, 0, 1),
@@ -237,7 +243,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
   }
   const progress = clamp((elapsed - outcome.at) / timing.climax, 0, 1)
   // The image sinks away quickly, and the result surfaces in its place.
-  const sinking = brewing(outcome.at, timing, images).image
+  const sinking = brewing(outcome.at, timing, images, outcome.at).image
   const image = progress < 0.12 && sinking && 'index' in sinking ? {
     ...sinking,
     clarity: sinking.clarity * (1 - progress / 0.12),
@@ -285,19 +291,35 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
 function withoutImage({burn: _burn, zoom: _zoom, ...envelope}: PortalEnvelope): PortalEnvelope {
   return envelope
 }
-/** The image the portal shows `elapsed` seconds into a fusion showing `images` images while it brews, and how clearly: it is stirred out of the vortex front-loaded, most of it there within 80 ms of the beat, and sinks back into it as before. */
-function turnImage(elapsed: number, images: number, timing: FusionTiming): PortalImage | undefined {
-  const image = imageAt(elapsed, images, timing)
+/**
+ * The image the portal shows `elapsed` seconds into a fusion showing `images` images while it brews, and how clearly: it is stirred out of the vortex front-loaded, starting the timing’s `imageLead` ahead of its beat, so most of it is there as the beat hits, and sinks back into it evenly over the timing’s `imageFadeout`, gone the timing’s `imageGap` before the next one starts to surface.
+ * Turns too short for both leave it to sink away before it has come fully clear.
+ * An image whose beat falls on the outcome `until` seconds in or after it never surfaces: the one before stays sunk away.
+ */
+function turnImage(elapsed: number, images: number, timing: FusionTiming, until = Infinity): PortalImage | undefined {
+  const ahead = elapsed + timing.imageLead
+  const image = imageAt(ahead, images, timing)
   if (!image) {
     return
   }
-  const progress = (elapsed - firstTurn(timing)) / timing.image % 1
-  if (progress >= surfacingShare) {
-    return image
+  const beat = imageBeat(elapsed, timing)
+  if (beat >= until) {
+    const before = imageAt(beat - timing.image / 2, images, timing)
+    return before && {
+      ...before,
+      clarity: 0,
+    }
   }
+  /** seconds since it started to surface */
+  const since = ahead - beat
+  const progress = since / timing.image
+  const surfaced = progress >= surfacingShare ? 1 : 1 - (1 - progress / surfacingShare) ** 4
+  /** seconds after it started to surface that it has sunk away */
+  const gone = timing.image - timing.imageGap
+  const sinking = timing.imageFadeout > 0 ? clamp((gone - since) / timing.imageFadeout, 0, 1) : Number(since < gone)
   return {
     ...image,
-    clarity: 1 - (1 - progress / surfacingShare) ** 4,
+    clarity: Math.min(surfaced, sinking),
   }
 }
 /** the ember’s size once the motes are in and once every ingredient’s beat has grown it a step, and the portal’s once the ignition did */

@@ -10,6 +10,12 @@ export type FusionTiming = {
   fizzle: number
   /** After the lull, each of the images surfaces in the portal for this long, one after another, over and over until the outcome is in. */
   image: number
+  /** Each of those images takes this long to sink back into the swirl, until the gap before the next one. */
+  imageFadeout: number
+  /** The portal shows no image for this long between one sinking away and the next starting to surface. */
+  imageGap: number
+  /** Each of those images starts to surface this long before its beat, so it has just come clear as the beat hits. */
+  imageLead: number
   /** The ceremony opens with this, once and never looped: the portal forms, takes hold of every ingredient and shows each image once, until they orbit it. */
   intro: number
   /** After the intro, the portal brews this long without an image while the ring of silk’s landing dies away, before the images start taking turns, so the first one’s bell doesn’t drown in it. */
@@ -24,12 +30,17 @@ export const minimumTurns = 4
 export const fusionPulse = 1.5
 const introDuration = 3 * fusionPulse
 const lullDuration = fusionPulse
+/** the share of an image’s turn it takes to surface from the swirl, and for the intro’s images also to sink back into it */
+export const surfacingShare = 0.24
 
 /** Every part that ends on a peak of its sound lasts whole pulses, so the burst falls on 1.5 s, the landing on 4.5 s, the bells on 6–10.5 s and the result flips out on 13.5 s. */
 export const fusionTiming: FusionTiming = {
   intro: introDuration,
   lull: lullDuration,
   image: fusionPulse,
+  imageLead: 0.1,
+  imageFadeout: surfacingShare * fusionPulse,
+  imageGap: 0,
   minimum: introDuration + lullDuration + minimumTurns * fusionPulse,
   climax: fusionPulse,
   afterglow: 1.6,
@@ -38,8 +49,11 @@ export const fusionTiming: FusionTiming = {
 
 /** how many turns of the images the intro may show, one for each ingredient, at most four, which the turns after it count on from */
 export const introTurns = 4
-/** the share of an image’s turn it takes to surface from the swirl, and again to sink back into it */
-export const surfacingShare = 0.24
+/** Seconds into a fusion of the beat of the image the brewing portal shows `elapsed` seconds in, which it starts to surface `imageLead` ahead of. */
+export function imageBeat(elapsed: number, timing: Pick<FusionTiming, 'image' | 'imageLead' | 'intro' | 'lull'> = fusionTiming) {
+  const first = firstTurn(timing)
+  return first + Math.floor((elapsed + timing.imageLead - first) / timing.image) * timing.image
+}
 
 /** How clearly an image whose turn lasts from `from` to `to` seconds shows `elapsed` seconds in, from 0, lost in the swirl, to 1. */
 export function clarityBetween(elapsed: number, from: number, to: number) {

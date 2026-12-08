@@ -88,7 +88,7 @@ export default class PortalCore extends Group {
     /** how far the image and the view bent around the disc split into their colors, 0–1 */
     split: uniform(0),
     swirl: uniform(new Color),
-    /** radians the image has whipped ahead of where it was stirred to, along with the vortex, which the phase carries */
+    /** radians the image is turned back from upright as it whips around along with the vortex, which the phase carries, see `twistAt` */
     twist: uniform(0),
     /** how far the image is magnified, as a share */
     zoom: uniform(0),

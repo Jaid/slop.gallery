@@ -182,8 +182,8 @@ export default class PortalShow {
     uniforms.pulseBeat.value = envelope.beatPulse ?? 0
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
-    // Whipping ahead, the vortex is where it would be once more as soon as its whole turn is done.
-    uniforms.phase.value = this.phase + (envelope.twist ?? 0)
+    // The vortex keeps every whip of the beats, so it never jumps back.
+    uniforms.phase.value = this.phase + (envelope.whipped ?? 0)
     uniforms.clock.value = elapsed
     this.show(envelope)
     const sparks = visuals.sparks.uniforms
