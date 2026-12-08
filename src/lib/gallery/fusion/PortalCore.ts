@@ -11,6 +11,10 @@ import {coolingLength, dissolveGrowth, dissolveStart, shockwaveSpeed} from './be
 const reach = 3.2
 /** how far in front of the portal something has to stand to hide it entirely, in meters, so whatever passes through its plane fades in front of it instead of cutting a hard line */
 const hiddenOver = 0.04
+/** how clear a stirred image used to be by the time its first drops came through the vortex enough to see, where its clarity starts now */
+const firstDrops = 0.28
+/** how clear a stirred image is by the time its first drops have faded in, so none of it shows at a clarity of 0 */
+const dropsFade = 0.06
 /** what the portal shows before any ingredient’s image is ready, in the same color space as the artworks, which share its shader */
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
@@ -118,8 +122,10 @@ export default class PortalCore extends Group {
     const bright = vortex.pow(1.6).mul(smoothstep(0, 1, rho).mul(0.75).add(0.25))
     const swirlColor = mix(core, swirl, bright).mul(energy.mul(0.9).add(0.25)).add(swirl.mul(bright.pow(3)).mul(energy).mul(1.2))
     // The image: covering the disc, its shorter side spanning it and the rest cut off. It bulges like the inside of a ball, ever more squeezed, dragged along by the vortex, rippling and split into its colors toward the rim.
-    const unclear = float(1).sub(clarity)
     const stirring = float(1).sub(spherical)
+    // A stirred image’s first drops come through the vortex as soon as it is any clear, fading in, instead of lying too deep in it to show over the first quarter of its clarity; the result’s ball swells out its own way.
+    const unclear = float(1).sub(clarity).mul(stirring.mul(-firstDrops).add(1))
+    const emerging = mix(smoothstep(0, dropsFade, clarity), float(1), spherical)
     const half = vec2(aspect, 1).div(aspect.min(1)).mul(1.04)
     const outward = rho.min(1).toVar('portalOutward')
     const rimward = outward.pow(3)
@@ -176,9 +182,9 @@ export default class PortalCore extends Group {
     const swollen = smoothstep(ballRim.add(0.12), ballRim.sub(0.12), rho)
     const surfaced = mix(smoothstep(soft, soft.negate(), gap), swollen, spherical)
     // The drops have milky edges, which the image darkens toward, and its colors deepen while it is stirred.
-    const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed).mul(stirring)
+    const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed).mul(stirring).mul(emerging)
     const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
-    const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).toVar('portalShown')
+    const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).mul(emerging).toVar('portalShown')
     // The ball darkens toward its rim, which glows, while it is round.
     const limb = rho.div(max(ballRim, 0.05)).min(1)
     const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
