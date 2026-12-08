@@ -15,8 +15,6 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
     seed: '0',
     room: 'studio',
     graphics: 'fast',
-    portraits: '1',
-    canvas_material: 'repousse',
     width: '640',
     height: '480',
     warmup_scale: 'false',
@@ -32,7 +30,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
       errors.push(message.text())
     }
   })
-  expect(await callWebmcpTool(page, 'dump_portraits')).toEqual([expect.objectContaining({canvasMaterial: 'repousse'})])
+  expect(await callWebmcpTool(page, 'dump_portraits')).toEqual([])
   for (const id of finishes) {
     expect(await callWebmcpTool(page, 'load_canvas_material', {id})).toMatchObject({canvasMaterial: id})
   }
@@ -43,13 +41,25 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
       queued: false,
     })
   }
-  const imageOn = async (id?: CanvasMaterialId) => await callWebmcpTool(page, 'add_portrait', {
-    image: image.url,
-    target: {slot: 'studio-north'},
-    canvas_material: id,
-    frame: 'whistler',
-    size: 10_000,
-  }) as PortraitAddition
+  // The Studio hangs nothing of its own, so every finish hangs on a spot of its own, four along the north wall and three along the south wall, far enough apart for each view to hold only one.
+  const spots = [['studio-north', -2.7], ['studio-north', -0.9], ['studio-north', 0.9], ['studio-north', 2.7], ['studio-south', -1.8], ['studio-south', 0], ['studio-south', 1.8]] as const
+  let hung = 0
+  const imageOn = async (id?: CanvasMaterialId) => {
+    const [wall, x] = spots[hung++]
+    return await callWebmcpTool(page, 'add_portrait', {
+      image: image.url,
+      target: {
+        wall_id: wall,
+        position: {
+          x,
+          y: 2,
+        },
+      },
+      canvas_material: id,
+      frame: 'whistler',
+      size: 10_000,
+    }) as PortraitAddition
+  }
   // A grid of actual portrait pixels, rather than a whole-scene diff in which the room could hide a failed draw.
   const sample = async ([x, y, z]: Vec3, yaw = 0) => {
     const position: Vec3 = [x + 3.2 * Math.sin(yaw), y, z + 3.2 * Math.cos(yaw)]
@@ -74,12 +84,12 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
   }
   const flat = await imageOn()
   expect(flat.canvasMaterial).toBeUndefined()
-  const reference = await sample(flat.position)
+  const reference = await sample(flat.position, flat.rotation)
   const seen = [reference]
   for (const id of finishes) {
     const portrait = await imageOn(id)
     expect(portrait.canvasMaterial).toBe(id)
-    const pixels = await sample(portrait.position)
+    const pixels = await sample(portrait.position, portrait.rotation)
     expect(Math.max(...pixels)).toBeGreaterThan(80)
     expect(Math.min(...pixels)).toBeLessThan(80)
     for (const previous of seen) {

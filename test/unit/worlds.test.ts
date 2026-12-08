@@ -225,27 +225,9 @@ describe('worlds', () => {
     expect(plain.wallDistance([5, 1, 3], [0, 0, 1])).toBeLessThan(depth - wallFace * 2 - 3 + 0.4)
     expect(plain.wallDistance([5, room.height + 1, 5], [-1, 0, 0])).toBe(Infinity)
   })
-  test('the Studio’s portrait slots come in ratios of the default works, one of each, every one a valid hanging spot with the others filled, in rooms of every size', () => {
+  test('the Studio hangs nothing of its own, no portrait slot in rooms of any size', () => {
     for (const sized of [studio, ...Array.from({length: 20}, (_, index) => new StudioSandbox(index + 1))]) {
-      const slots = sized.portraitSlots()
-      expect(slots.length).toBeGreaterThan(0)
-      for (const ratio of Object.keys(ratios(slots))) {
-        expect(sized.artworks.some(artwork => artwork.ratio === ratio)).toBe(true)
-      }
-      expect(Object.values(ratios(slots))).toEqual(Object.keys(ratios(slots)).map(() => 1))
-      const occupied = slots.map(asPortrait)
-      for (const slot of slots) {
-        const wall = sized.placement.wall(slot.wallId)!
-        expect(slot.rotation).toBe(wall.rotation)
-        const hanging = wallPosition(wall, wallCoordinates(wall, slot.position), slot.position[1])
-        for (const [axis, value] of slot.position.entries()) {
-          expect(value).toBeCloseTo(hanging[axis], 6)
-        }
-        expect(placementIssue(wall, slot.position, slot.width, slot.height, occupied, {
-          ignoreId: slot.id,
-          placard: slotPlacard(slot),
-        })).toBe('')
-      }
+      expect(sized.portraitSlots()).toEqual([])
     }
   })
   test('the Sandbox’s walls have portrait slots of every ratio of the default works, every one a valid hanging spot with all the others filled', () => {

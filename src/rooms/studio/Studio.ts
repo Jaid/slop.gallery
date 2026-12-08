@@ -20,11 +20,8 @@ import {designLook, designPlan, studioDesign} from './design.ts'
 import {moonDirectionOf} from './look.ts'
 import studioMap from './map.ts'
 import {studioOpenings} from './openings/index.ts'
-import studioSlots from './slots.ts'
 
-/** how far the Studio’s one work hangs east of the north-western corner of the floor, in meters */
-const slotAlong = 4
-/** The seed comparison view relative to the north-west floor corner, so the work and both walls stay framed alike across room sizes. */
+/** The seed comparison view relative to the north-west floor corner, so both walls stay framed alike across room sizes. */
 const overview = {
   position: [5, 2, 4],
   aim: {
@@ -114,7 +111,6 @@ export default class Studio extends Room {
       },
       frame: look.frame,
       map: studioMap(size),
-      slots: studioSlots(plan.clear, slotAlong),
       // Both always there, so switching the secondary one on in the world tuning only brightens it.
       lamps: {
         [studioLampIds.primary]: studioLamp(look.lamps.primary),

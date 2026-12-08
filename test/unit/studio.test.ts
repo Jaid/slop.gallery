@@ -230,10 +230,9 @@ test('the Studio’s lamps hang where the seed rolls them, their shadows blurred
     }
   }
 })
-test('the Studio’s work, spawn and overview keep their world positions and framing across room sizes', () => {
-  const [slot] = studio.portraitSlots()
+test('the Studio hangs nothing of its own, and its spawn and overview keep their world positions and framing across room sizes', () => {
   const [camera] = studio.cameraBookmarks()
-  expect(slot.wallId).toBe('studio-north')
+  expect(studio.portraitSlots()).toEqual([])
   expect(camera.id).toBe('studio-overview')
   expect(studio.spawn.position[0]).toBeCloseTo(camera.position[0])
   expect(studio.spawn.position[2]).toBeCloseTo(camera.position[2])
@@ -244,12 +243,7 @@ test('the Studio’s work, spawn and overview keep their world positions and fra
   })
   for (const seed of [3, 17, 42, 99]) {
     const sandbox = new StudioSandbox(seed)
-    const slots = sandbox.portraitSlots()
-    expect(slots).toHaveLength(1)
-    expect(slots[0].ratio).toBe(slot.ratio)
-    expect(slots[0].wallId).toBe(slot.wallId)
-    expect(rounded(slots[0].position)).toEqual(rounded(slot.position))
-    expect(sandbox.artworks.some(artwork => artwork.ratio === slot.ratio)).toBe(true)
+    expect(sandbox.portraitSlots()).toEqual([])
     expect(rounded(sandbox.spawn.position)).toEqual(rounded(studio.spawn.position))
     expect(sandbox.spawn.yaw).toBe(studio.spawn.yaw)
     expect(sandbox.spawn.pitch).toBe(studio.spawn.pitch)
