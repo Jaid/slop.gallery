@@ -2,6 +2,7 @@ import type {Portrait} from '../../src/lib/gallery/types.ts'
 
 import {beforeEach, describe, expect, test} from 'bun:test'
 
+import {maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
 import {dropPortrait} from '../../src/lib/gallery/actions.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
 import {maximumPortraits} from '../../src/lib/gallery/imagePolicy.ts'
@@ -174,7 +175,7 @@ describe('wall geometry', () => {
   })
   test('label clearance follows the physical sign footprint', () => {
     const wall = walls[0]
-    const layout = portraitLabelLayout(2, 2)
+    const layout = portraitLabelLayout(2, maximumFrameReach)
     const lowestCenter = 0.48 - layout.bottom + portraitLabel.clearance
     expect(placementIssue(wall, wallPosition(wall, 4, lowestCenter - 0.001), 2, 2, [])).toBe('frame')
     expect(placementIssue(wall, wallPosition(wall, 4, lowestCenter + 0.001), 2, 2, [])).toBe('')

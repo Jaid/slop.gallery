@@ -9,6 +9,7 @@ import fs from 'fs-extra'
 import {maximumSeed} from 'make-seed'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForGallery} from '../scripts/lib/headlessGallery.ts'
+import {maximumFrameReach} from '../src/frames/base/PortraitFrame.ts'
 import {portraitLabelLayout} from '../src/lib/gallery/portraitLabel.ts'
 import {wallCoordinates, wallPosition} from '../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../src/worlds/gallery/index.ts'
@@ -174,7 +175,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     expect(work).toBeDefined()
     const wall = slopGallery.walls.find(candidate => candidate.id === work.wallId)!
     const u = wallCoordinates(wall, work.position)
-    const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.width, work.height).y)
+    const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.height, maximumFrameReach).y)
     await teleport(page, placard.eye, placard.target)
     await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().activeLabel === id, {}, work.id)
     expect(await page.$eval('[data-testid="artwork-overlay"]', element => element.textContent)).toContain(work.title!)

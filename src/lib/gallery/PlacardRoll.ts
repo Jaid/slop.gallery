@@ -1,4 +1,4 @@
-import {clamp, fade} from 'math'
+import {clamp, fade, lerp} from 'math'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 
@@ -50,6 +50,12 @@ const slowed = 1 - Math.exp(-placardRoll.spin.drag * placardRoll.spin.duration)
 /** the spin’s speed as it completes its last turn, which carries it on into the wobble */
 const leftover = swept * placardRoll.spin.drag * Math.exp(-placardRoll.spin.drag * placardRoll.spin.duration) / slowed
 
+/** how big a card is, in meters */
+export type PlacardSize = {
+  height: number
+  width: number
+}
+
 /** a moment of a roll: seconds after it starts and how fast the placard turns then, in radians per second */
 export type PlacardMoment = {
   speed: number
@@ -83,9 +89,9 @@ export function placardQuarters(): Array<PlacardMoment> {
   }
 }
 
-/** How far a placard turned by `angle` round its x axis must come off where it hangs, so none of it gets nearer than {@link placardRoll.margin} to its wall. */
-export function placardClearance(angle: number) {
-  const reach = Math.abs(Math.sin(angle)) * portraitLabel.height / 2 + Math.abs(Math.cos(angle)) * portraitLabel.depth / 2
+/** How far a placard `height` meters high turned by `angle` round its x axis must come off where it hangs, so none of it gets nearer than {@link placardRoll.margin} to its wall. */
+export function placardClearance(angle: number, height: number) {
+  const reach = Math.abs(Math.sin(angle)) * height / 2 + Math.abs(Math.cos(angle)) * portraitLabel.depth / 2
   return Math.max(0, frameBack + placardRoll.margin + reach)
 }
 
@@ -109,11 +115,14 @@ function flung(elapsed: number, {height, time, restitution}: typeof placardRoll.
 /**
  * A hung placard rolling round its long axis to show new text: it tips back to wind up, is flicked into {@link placardRoll.turns} quick turns that slow down as it is flung off its wall and falls back, slams onto it, wobbles past the last turn and settles where it hangs.
  * Half a turn before the end of its spin, its face points straight at the wall for the last time: then {@link turned} becomes true, which is when the new text goes on it, unseen.
+ * Along with its turns, it stretches or shrinks from the size `from` of its old lettering to the size `to` of its new one, mostly done by the time the new text goes on.
  * Its sound (`placardVoices`) follows the moments {@link placardQuarters} and {@link placardLandings} work out, so tuning the motion retimes it.
  */
 export default class PlacardRoll {
   /** how far it is turned round its x axis, in radians */
   angle = 0
+  /** how high it is right now */
+  height: number
   /** how far it is off where it hangs, straight out of its wall */
   lift = 0
   /** how far it is above where it hangs */
@@ -122,7 +131,14 @@ export default class PlacardRoll {
   tilt = 0
   /** whether its face has turned to the wall for the last time, which it stays once it has */
   turned = false
+  /** how wide it is right now */
+  width: number
   private elapsed = 0
+
+  constructor(readonly from: PlacardSize, readonly to: PlacardSize) {
+    this.width = from.width
+    this.height = from.height
+  }
 
   /** whether it still moves */
   get running() {
@@ -148,9 +164,14 @@ export default class PlacardRoll {
     if (flicked >= 0 && total - this.angle <= Math.PI) {
       this.turned = true
     }
+    // It changes size along with the spin’s sweep, so the last turns, the new text showing, are nearly all at its new size.
+    const swung = flicked <= 0 ? 0 : (1 - Math.exp(-spin.drag * Math.min(flicked, spin.duration))) / slowed
+    const stretch = fade(clamp(swung, 0, 1))
+    this.width = lerp(this.from.width, this.to.width, stretch)
+    this.height = lerp(this.from.height, this.to.height, stretch)
     const off = flung(flicked, fling)
     // Never so little off its wall that an edge reaches into it.
-    this.lift = this.running ? Math.max(off, placardClearance(this.angle)) : 0
+    this.lift = this.running ? Math.max(off, placardClearance(this.angle, this.height)) : 0
     this.rise = hop * off
     this.tilt = flicked > 0 ? rock.angle * Math.exp(-rock.decay * flicked) * Math.sin(rock.frequency * flicked) * easing : 0
     return this.running

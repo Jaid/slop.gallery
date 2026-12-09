@@ -26,11 +26,11 @@ export default function portraitOrbit(portrait: Portrait, label: boolean, aspect
   center: Vec3
   orbit: OrbitSettings
 } {
-  const layout = portraitLabelLayout(portrait.width, portrait.height, portrait.labelAbove)
+  const frame = portraitFrame(portrait.frame)
+  const layout = portraitLabelLayout(portrait.height, frame.reach, portrait.labelAbove)
   const bottom = label ? Math.min(-portrait.height / 2, layout.bottom) : -portrait.height / 2
   const top = label ? Math.max(portrait.height / 2, layout.top) : portrait.height / 2
   const normal: Vec3 = [Math.sin(portrait.rotation), 0, Math.cos(portrait.rotation)]
-  const frame = portraitFrame(portrait.frame)
   const distance = label ? Math.max(top - bottom + 0.4, portrait.width / aspect) / (2 * Math.tan(portraitFov * Math.PI / 360)) * 1.14 : frame.viewingDistance(portrait.width, portrait.height, aspect, portraitFov)
   const {imageDepth} = frame
   return {

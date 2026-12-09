@@ -2,18 +2,31 @@ import {expect, test} from 'bun:test'
 
 import PlacardRoll, {placardClearance, placardLandings, placardQuarters, placardRoll} from '../../src/lib/gallery/PlacardRoll.ts'
 
+/** a blank card growing into one with a long title over a byline */
+const blank = {
+  width: 0.6,
+  height: 0.14,
+}
+const written = {
+  width: 1.4,
+  height: 0.2,
+}
 const play = (delta: number) => {
-  const roll = new PlacardRoll
+  const roll = new PlacardRoll(blank, written)
   const frames: Array<{
     angle: number
+    height: number
     lift: number
     turned: boolean
+    width: number
   }> = []
   while (roll.update(delta)) {
     frames.push({
       angle: roll.angle,
+      height: roll.height,
       lift: roll.lift,
       turned: roll.turned,
+      width: roll.width,
     })
   }
   return {
@@ -59,10 +72,33 @@ test('the new text goes on while the face points to the wall', () => {
 })
 test('no edge of a rolling placard reaches its wall', () => {
   const {frames} = play(1 / 240)
-  for (const {angle, lift} of frames) {
-    expect(lift).toBeGreaterThanOrEqual(placardClearance(angle))
+  for (const {angle, height, lift} of frames) {
+    expect(lift).toBeGreaterThanOrEqual(placardClearance(angle, height))
   }
-  expect(Math.max(...frames.map(frame => placardClearance(frame.angle)))).toBeGreaterThan(0)
+  expect(Math.max(...frames.map(frame => placardClearance(frame.angle, frame.height)))).toBeGreaterThan(0)
+})
+test('it changes from its old size to its new one along the spin, nearly done once the new text goes on, and rests at exactly the new one', () => {
+  const {roll, frames} = play(1 / 240)
+  expect(roll.width).toBe(written.width)
+  expect(roll.height).toBe(written.height)
+  // It winds up at its old size.
+  expect(frames[0].width).toBe(blank.width)
+  expect(frames[0].height).toBe(blank.height)
+  for (const [index, frame] of frames.entries()) {
+    const before = frames[index - 1] ?? frame
+    expect(frame.width).toBeGreaterThanOrEqual(before.width)
+    expect(frame.height).toBeGreaterThanOrEqual(before.height)
+    expect(frame.width).toBeLessThanOrEqual(written.width)
+  }
+  const swap = frames.find(frame => frame.turned)!
+  expect((swap.width - blank.width) / (written.width - blank.width)).toBeGreaterThan(0.9)
+  expect((swap.height - blank.height) / (written.height - blank.height)).toBeGreaterThan(0.9)
+  const shrinking = new PlacardRoll(written, blank)
+  while (shrinking.update(1 / 60)) {
+    expect(shrinking.width).toBeGreaterThanOrEqual(blank.width)
+  }
+  expect(shrinking.width).toBe(blank.width)
+  expect(shrinking.height).toBe(blank.height)
 })
 test('its quarter turns and landings are where the stepped roll passes them', () => {
   const step = 1 / 4000
