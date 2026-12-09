@@ -4,7 +4,7 @@ import Mood from '../base/Mood.ts'
 import ChristmasAmbience from './ChristmasAmbience.ts'
 import GarlandLights from './GarlandLights.ts'
 
-/** The Christmas Orb’s Christmas Eve: the world glows warm like a room lit by candles and fairy lights, its shadows a deep pine green, while a garland strung with lights hangs out of focus in the corners of the view, a fire crackles, a sleigh jingles past outside and a music box plays a carol. */
+/** The Christmas Orb’s Christmas Eve: the world glows warm like a room lit by candles and fairy lights, its shadows a deep pine green, while a garland strung with lights hangs out of focus in the corners of the view and Santa’s sleigh circles overhead, its bells jingling and its reindeer touching down now and then for a few strides. */
 export default class ChristmasMood extends Mood {
   override readonly ambience = ChristmasAmbience
   /** The lights come on one after another and go out a little more quickly. */
