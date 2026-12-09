@@ -7,13 +7,18 @@ import {LinearFilter, NoColorSpace, NodeMaterial, QuadMesh, RenderTarget, Textur
 
 import {heldScreenState} from '#src/moods/base/MoodScreen.ts'
 
+import {maximumArtworkEdge} from '../gallery/imagePolicy.ts'
 import {gradeNodes, mapGrade} from './moodGrade.ts'
 import DetachedRenderer from './studio/base/DetachedRenderer.ts'
 
 /** what moods are rendered into: an encoded image or a picture drawn on a canvas, like a collage, which is then encoded only once */
 export type MoodArtworkSource = Blob | OffscreenCanvas
+export type MoodArtworkOptions = {
+  /** the fewest pixels the shorter edge of the artwork with moods rendered into it has, enlarging a smaller source, even past {@link moodArtworkEdge} but never past {@link maximumArtworkEdge} on its longer edge; by default none */
+  minimumShortEdge?: number
+}
 
-/** the longest edge of an artwork with moods rendered into it, in pixels */
+/** the longest edge of an artwork with moods rendered into it, in pixels, unless its {@link MoodArtworkOptions.minimumShortEdge} takes more */
 export const moodArtworkEdge = 2048
 /** how long the renderer is kept after its last artwork, in ms, as its GPU device is only needed for the occasional fusion made without AI */
 const idleMs = 60_000
@@ -64,18 +69,21 @@ export class MoodArtworkRenderer extends DetachedRenderer {
     this.target.dispose()
   }
 
-  /** `source` with `moods` rendered into it, see {@link drawMoods}, at most {@link moodArtworkEdge} pixels on its longer edge, as a WebP. Rejects when the renderer is disposed or the GPU reported an error. */
-  async render(source: MoodArtworkSource, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
+  /** `source` with `moods` rendered into it, see {@link drawMoods}, at most {@link moodArtworkEdge} pixels on its longer edge unless `minimumShortEdge` enlarges it, as a WebP. Rejects when the renderer is disposed or the GPU reported an error. */
+  async render(source: MoodArtworkSource, moods: ReadonlyArray<Mood>, options: MoodArtworkOptions = {}): Promise<SizedImage> {
     if (this.disposed) {
       throw new Error('The mood artwork renderer has been disposed.')
     }
-    return this.queue(() => this.draw(source, moods))
+    return this.queue(() => this.draw(source, moods, options))
   }
 
-  private async draw(source: MoodArtworkSource, moods: ReadonlyArray<Mood>): Promise<SizedImage> {
+  private async draw(source: MoodArtworkSource, moods: ReadonlyArray<Mood>, {minimumShortEdge = 0}: MoodArtworkOptions): Promise<SizedImage> {
     // Its colors as they are, not multiplied by its alpha, as the shaders draw over them and the image data takes them back.
     const bitmap = await createImageBitmap(source, {premultiplyAlpha: 'none'})
-    const scale = Math.min(1, moodArtworkEdge / Math.max(bitmap.width, bitmap.height))
+    const longer = Math.max(bitmap.width, bitmap.height)
+    const shorter = Math.min(bitmap.width, bitmap.height)
+    // Shrunk to fit, unless that leaves its shorter edge under the minimum, which only the largest edge a work may have bounds.
+    const scale = Math.min(Math.max(Math.min(1, moodArtworkEdge / longer), minimumShortEdge / shorter), maximumArtworkEdge / longer)
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
     const image = new Texture(bitmap)
@@ -153,7 +161,7 @@ let shared: {
 } | undefined
 
 /** `source` with `moods` rendered into it, see {@link MoodArtworkRenderer}. */
-export async function renderMoodArtwork(source: MoodArtworkSource, moods: ReadonlyArray<Mood>) {
+export async function renderMoodArtwork(source: MoodArtworkSource, moods: ReadonlyArray<Mood>, options?: MoodArtworkOptions) {
   shared ??= {
     renderer: new MoodArtworkRenderer,
     holders: 0,
@@ -163,7 +171,7 @@ export async function renderMoodArtwork(source: MoodArtworkSource, moods: Readon
   clearTimeout(current.idle)
   current.holders++
   try {
-    return await current.renderer.render(source, moods)
+    return await current.renderer.render(source, moods, options)
   } finally {
     if (--current.holders === 0) {
       current.idle = setTimeout(() => {
