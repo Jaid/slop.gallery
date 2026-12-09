@@ -177,7 +177,11 @@ export default class PortalShow {
     // The confluence swells the disc, so the marbling reads.
     const radiusOf = (size: number) => frame.radius * feel.size * size * (1 + 0.4 * uniforms.marble.value)
     uniforms.radius.value = radiusOf(envelope.size)
-    uniforms.waveRadius.value = envelope.pulseSize === undefined ? 0 : radiusOf(envelope.pulseSize)
+    // The latest shockwave runs out as big and as fast as its moment’s, out of a circle of its own if it outlives the disc or its moment’s is bigger or smaller.
+    const scale = envelope.pulseScale ?? 1
+    uniforms.waveRadius.value = envelope.pulseSize === undefined && scale === 1 ? 0 : radiusOf(envelope.pulseSize ?? envelope.size) * scale
+    uniforms.waveScale.value = scale
+    uniforms.shockwaveSpeed.value = feel.shockwaveSpeed * (envelope.pulseSpeed ?? 1)
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
     uniforms.flash.value = envelope.flash
@@ -187,7 +191,6 @@ export default class PortalShow {
     uniforms.pulseMoment.value = envelope.pulseMoment ? ringMoments.indexOf(envelope.pulseMoment) + 1 : 0
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
-    uniforms.shockwaveSpeed.value = feel.shockwaveSpeed
     uniforms.stirStrength.value = feel.stir
     // The vortex keeps every whip of the beats, so it never jumps back.
     uniforms.phase.value = this.phase + (envelope.whipped ?? 0)

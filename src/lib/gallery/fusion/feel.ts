@@ -1,3 +1,15 @@
+import type {RingMoment} from '#src/portal_rings/moments.ts'
+
+/** how one of a fusion’s moments sends out its shockwave, whichever portal ring draws it */
+export type RingEmission = {
+  /** how big it is as a whole, as a share of the disc it leaves: it leaves a circle that much the disc’s size and runs out from it as far, as thick and as wide in that circle’s radii */
+  scale: number
+  /** how fast it leaves the rim, as a share of the feel’s `shockwaveSpeed` */
+  speed: number
+  /** how bright it is, as the shockwaves’ strength */
+  strength: number
+}
+
 /**
  * How a fusion looks and moves, apart from its timing: every knob of its choreography that is a matter of taste, in one place, each in the units it has or as a share of what the code draws by itself.
  * The game only reads it, wherever it draws the fusion; the fusion editor turns its knobs live.
@@ -15,14 +27,55 @@ const feel = {
   beatSag: 0.5,
   /** how thick and white-hot the rim flares up on a beat, as a share */
   flare: 1,
-  /** how bright the shockwave greeting each new image is, as the shockwaves’ strength */
-  beatShockwave: 0.35,
   /** how far the ring of bent space running out after each beat bends the room, as a share of `turnWarp` */
   beatWarp: 1,
   /** how far a beat splits the image and the view bent around the disc into their colors, as a share */
   split: 1,
-  /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc per second, the beats’ ripple of bent space riding it */
+  /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc per second, the beats’ ripple of bent space riding it; each moment’s runs out as much faster or slower as its `rings` has it */
   shockwaveSpeed: 5.1,
+  /** how each of the fusion’s moments sends out its shockwave, whichever portal ring draws it: as fast, as big and as bright as its own; the recoil of a fusion broken off and a fizzle’s pop are none of them */
+  rings: {
+    emergence: {
+      speed: 1,
+      scale: 1,
+      strength: 1.4,
+    },
+    introduction: {
+      speed: 1,
+      scale: 1,
+      strength: 0.75,
+    },
+    catch: {
+      speed: 1,
+      scale: 1,
+      strength: 1.6,
+    },
+    landing: {
+      speed: 1,
+      scale: 1,
+      strength: 2,
+    },
+    brewing: {
+      speed: 1,
+      scale: 1,
+      strength: 0.35,
+    },
+    consumption: {
+      speed: 1,
+      scale: 1,
+      strength: 0.35,
+    },
+    climax: {
+      speed: 1,
+      scale: 1,
+      strength: 1.4,
+    },
+    vanish: {
+      speed: 1,
+      scale: 1,
+      strength: 1.4,
+    },
+  } satisfies Record<RingMoment, RingEmission>,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
   /** how fast the vortex and the rays around the rim turn from the ring of silk’s landing on, as a share */

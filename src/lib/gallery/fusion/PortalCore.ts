@@ -46,7 +46,7 @@ export type PortalPalette = {
  * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
- * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles. The glow reaches as far as they run out, also once the disc is gone, as the vanish’s outlives it.
+ * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each as big and as fast as the feel has its moment’s. The glow reaches as far as they run out, also once the disc is gone, as the vanish’s outlives it.
  */
 export default class PortalCore extends Group {
   /** the image the disc shows, swapped for each of the images */
@@ -85,9 +85,11 @@ export default class PortalCore extends Group {
     pulseBeat: uniform(0),
     /** which of the fusion’s moments that shockwave belongs to, by its place in `ringMoments` counting from 1, whose portal ring draws it its own way; 0 for one like any other */
     pulseMoment: uniform(0),
-    /** the radius in meters that shockwave runs out in if it outlives the disc, like the vanish’s, which the glow then reaches out for; 0 for one that runs out in the disc’s own */
+    /** the radius in meters of the circle that shockwave leaves if not the disc’s own rim: the full disc’s for the vanish’s, which outlives it, or the disc’s scaled for a moment’s that is bigger or smaller, which the glow reaches out for if it is bigger; 0 for one that leaves the disc’s own rim */
     waveRadius: uniform(0),
-    /** how fast the shockwaves run out from the rim, in radii of the disc per second */
+    /** how big that shockwave is as a whole, as a share of the disc it leaves, as its moment’s scale has it, which its portal ring’s parts that are a size in meters scale along by */
+    waveScale: uniform(1),
+    /** how fast that shockwave runs out from the rim, in radii of the disc per second, as fast as its moment’s */
     shockwaveSpeed: uniform(feel.shockwaveSpeed),
     /** the disc’s radius in meters; 0 hides the portal */
     radius: uniform(0),
@@ -113,7 +115,7 @@ export default class PortalCore extends Group {
   constructor(rings: Readonly<MomentRings> = momentRings) {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseMoment, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, zoom} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseMoment, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveScale, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -221,12 +223,12 @@ export default class PortalCore extends Group {
       position: corner,
     }))
     this.disc.name = 'fusion-portal-disc'
-    // The glow reaches as far as the disc, or as a shockwave outliving it runs out: its own parts keep to the disc’s radii and the shockwaves to theirs, which are the disc’s but for such a one.
+    // The glow reaches as far as the disc, or as a shockwave leaving a bigger circle runs out, like one outliving the disc: its own parts keep to the disc’s radii and the shockwaves to theirs, which are the disc’s but for one leaving a circle of its own.
     const span = max(radius, waveRadius)
     const glowCorner = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(span.mul(reach))
     const discRho = rho.mul(select(span.greaterThan(radius), span.div(radius.max(1e-6)), float(1))).toVar('portalDiscDistance')
-    const outlived = waveRadius.greaterThan(0)
-    const waveRho = select(outlived, rho.mul(span.div(waveRadius.max(1e-6))), discRho).toVar('portalWaveDistance')
+    const ownCircle = waveRadius.greaterThan(0)
+    const waveRho = select(ownCircle, rho.mul(span.div(waveRadius.max(1e-6))), discRho).toVar('portalWaveDistance')
     // The rim ripples with noise; the corona’s rays turn with the vortex.
     const outside = discRho.sub(1).max(0)
     const edge = discRho.sub(float(1).add(mx_noise_float(vec3(cos(angle).mul(2.2), sin(angle).mul(2.2), clock.mul(1.1))).mul(0.045))).abs()
@@ -249,7 +251,7 @@ export default class PortalCore extends Group {
         age: pulse,
         angle,
         clock,
-        radius: select(outlived, waveRadius, radius),
+        radius: select(ownCircle, waveRadius, radius).div(waveScale),
         rho: waveRho,
         rim,
         speed: shockwaveSpeed,

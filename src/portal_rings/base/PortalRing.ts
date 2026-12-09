@@ -10,12 +10,12 @@ export type RingInputs = {
   angle: Node<'float'>
   /** seconds the portal is open */
   clock: Node<'float'>
-  /** the disc’s radius in meters */
+  /** the radius in meters of the disc it leaves as it would be at its moment’s scale of 1, for its parts that are a size in meters rather than in radii, so they scale along with the rest of it */
   radius: Node<'float'>
-  /** how far from the disc’s middle, in its radii */
+  /** how far from the middle of the disc it leaves, in that disc’s radii: the portal’s, but for a moment’s whose scale the feel has bigger or smaller, or the vanish’s, whose disc is gone */
   rho: Node<'float'>
   rim: Node<'color'>
-  /** how fast it leaves the rim, in radii of the disc per second, as fast as every shockwave */
+  /** how fast it leaves the rim, in radii of the disc per second, as fast as its moment’s shockwave */
   speed: Node<'float'>
   /** how bright it is, as the strength of the shockwave it draws: 2 for the landing’s, less for the other moments’ */
   strength: Node<'float'>
