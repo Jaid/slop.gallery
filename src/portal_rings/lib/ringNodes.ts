@@ -9,6 +9,8 @@ export type Size = Node<'float'> | number
 export const settling = 1.25
 /** seconds after it left the rim by which every shockwave the portal’s glow draws by itself has died away */
 export const shockwaveLifetime = 0.65
+/** seconds over which a shockwave that the next one takes over before it has died away by itself dies away its own way, gone right as the next one leaves the rim */
+export const handover = 0.1
 /** a whole turn, in radians */
 export const turn = Math.PI * 2
 

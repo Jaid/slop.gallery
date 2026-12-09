@@ -4,7 +4,7 @@ import type {Node, TextureNode} from 'three/webgpu'
 import {asin, atan, cameraFar, cameraNear, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
 
-import {shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
+import {handover, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
@@ -46,7 +46,7 @@ export type PortalPalette = {
  * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
- * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each as big and as fast as the feel has its moment’s. Every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, and the glow reaches as far as it runs out while it shows, also once the disc is gone, as the vanish’s outlives it.
+ * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each as big and as fast as the feel has its moment’s and as long-lived. Every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, and the glow reaches as far as it runs out while it shows, also once the disc is gone, as the vanish’s outlives it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
  */
 export default class PortalCore extends Group {
   /** the image the disc shows, swapped for each of the images */
@@ -79,6 +79,10 @@ export default class PortalCore extends Group {
     phase: uniform(0),
     /** seconds since the last shockwave left the rim */
     pulse: uniform(10),
+    /** seconds that shockwave lives by itself: its portal ring’s lifetime, as much longer or shorter as its moment’s life has it */
+    pulseLife: uniform(shockwaveLifetime),
+    /** seconds after that shockwave left the rim that the next one takes over from it, over the last {@link handover} of which it dies away its own way, or far more than it lives if the portal foresees none to */
+    pulseUntil: uniform(1e4),
     /** how bright that shockwave is */
     pulseStrength: uniform(0),
     /** whether that shockwave is a beat’s, which leaves the rim thinner and cools from white light to the swirl’s color as it widens and dissolves in the air, 0–1 */
@@ -115,7 +119,7 @@ export default class PortalCore extends Group {
   constructor(rings: Readonly<MomentRings> = momentRings) {
     super()
     this.name = 'fusion-portal'
-    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseMoment, pulseStrength, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveScale, zoom} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveScale, zoom} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -223,10 +227,10 @@ export default class PortalCore extends Group {
       position: corner,
     }))
     this.disc.name = 'fusion-portal-disc'
-    // The glow reaches as far as the disc, or as far as the latest shockwave runs out of a bigger circle for as long as any of them shows, like one outliving the disc: its own parts keep to the disc’s radii and the shockwaves to the radii of the circle they leave.
+    // The glow reaches as far as the disc, or as far as the latest shockwave runs out of a bigger circle for as long as it lives, like one outliving the disc: its own parts keep to the disc’s radii and the shockwaves to the radii of the circle they leave.
     const circle = waveRadius.mul(waveScale)
-    const longest = Math.max(shockwaveLifetime, ...Object.values(rings).map(portalRing => portalRing.lifetime))
-    const span = select(pulse.lessThan(longest), max(radius, circle), radius)
+    const living = pulse.lessThan(pulseLife)
+    const span = select(living, max(radius, circle), radius)
     const glowCorner = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(span.mul(reach))
     const discRho = rho.mul(select(span.greaterThan(radius), span.div(radius.max(1e-6)), float(1))).toVar('portalDiscDistance')
     const waveRho = rho.mul(span.div(circle.max(1e-6))).toVar('portalWaveDistance')
@@ -238,32 +242,35 @@ export default class PortalCore extends Group {
     const ring = exp(edge.mul(mix(-26, -13, thick))).add(exp(edge.mul(mix(-7, -5, thick))).mul(0.35)).mul(flare.mul(1.8).add(1))
     const rays = mx_noise_float(vec3(cos(swirled).mul(3), sin(swirled).mul(3), clock.mul(0.5))).mul(0.5).add(0.5)
     const halo = exp(outside.mul(-2.6)).mul(rays.mul(0.6).add(0.4)).mul(smoothstep(0.85, 1.05, discRho))
-    // A beat’s shockwave leaves the rim thinner, widens as it runs out and fades all the more, by the square root of how much wider it has grown since, so its energy dissolves in the air, and it cools from white light, the rim’s, to the swirl’s color.
+    // A beat’s shockwave leaves the rim thinner, widens as it runs out and fades all the more, by the square root of how much wider it has grown since, so its energy dissolves in the air, and it cools from white light, the rim’s, to the swirl’s color. Any dies away over its life, and one the next takes over before dissolves into the air at once, widening all the more.
+    const ending = smoothstep(pulseUntil.sub(handover), pulseUntil, pulse)
     const front = float(1).add(pulse.mul(shockwaveSpeed))
     const start = mix(float(1), float(dissolveStart), pulseBeat)
-    const widening = start.add(pulse.mul(dissolveGrowth).mul(pulseBeat))
-    const dying = float(1).sub(pulse.div(shockwaveLifetime)).clamp(0, 1)
+    const widening = start.add(pulse.mul(dissolveGrowth).mul(pulseBeat)).add(ending.mul(4))
+    const dying = float(1).sub(pulse.div(pulseLife)).clamp(0, 1).mul(float(1).sub(ending))
     const cooled = mix(rim, swirl, smoothstep(0.03, coolingLength, pulse).mul(pulseBeat))
     const wave = cooled.mul(exp(waveRho.sub(front).abs().mul(-9).div(widening))).mul(dying).div(widening.div(start).sqrt()).mul(pulseStrength)
-    // Each moment’s shockwave is drawn by its portal ring, unless that is a shockwave like any other: only while the latest shockwave is that moment’s, until the next one takes over or the ring has faded out, so no other frame pays for it.
+    // Each moment’s shockwave is drawn by its portal ring, unless that is a shockwave like any other: only while the latest shockwave is that moment’s, until the next one takes over or its life is over, so no other frame pays for it.
     let shockwave: Node<'vec3'> = wave.mul(3)
     for (const portalRing of new Set(Object.values(rings))) {
       const light = portalRing.glow({
         age: pulse,
         angle,
         clock,
+        life: pulseLife,
         radius: waveRadius,
         rho: waveRho,
         rim,
         speed: shockwaveSpeed,
         strength: pulseStrength,
         swirl,
+        until: pulseUntil,
       })
       if (!light) {
         continue
       }
       const ownMoment = ringMoments.flatMap((moment, index) => (rings[moment] === portalRing ? [pulseMoment.equal(index + 1)] : [])).reduce((either, other) => either.or(other))
-      shockwave = select(ownMoment.and(pulse.lessThan(portalRing.lifetime)), light, shockwave)
+      shockwave = select(ownMoment.and(living), light, shockwave)
     }
     const blaze = exp(discRho.mul(-2.4)).mul(flash).mul(3)
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.

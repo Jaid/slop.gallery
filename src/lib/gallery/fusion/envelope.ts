@@ -5,10 +5,14 @@ import type {FusionTiming} from './timing.ts'
 
 import {clamp, fade} from 'math'
 
+import {noneRing} from '#src/portal_rings/index.ts'
+import {handover} from '#src/portal_rings/lib/ringNodes.ts'
+
 import {sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
 import {confluence} from './climax.ts'
 import feel from './feel.ts'
 import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, introSeconds, release, ringFall, whirl, whirling} from './intro.ts'
+import {momentRings} from './portalRings.ts'
 import {clarityBetween, firstTurn, imageAt, imageBeat, surfacingShare} from './timing.ts'
 
 /** what the portal’s disc shows: one of the images by its index, or the result */
@@ -41,8 +45,10 @@ export type PortalEnvelope = {
   lens: number
   /** how bright its light is, in candela */
   light: number
-  /** seconds since the latest shockwave left the rim, and how bright it is */
+  /** seconds since the latest shockwave left the rim, and how bright it is; a moment that sends out none, drawing no ring or one as faint as nothing, leaves the one before it running */
   pulse: number
+  /** how long the latest shockwave’s portal ring lives by itself, unless the next one takes over before, as a share of the ring’s own lifetime, if {@link feel} has its moment’s longer or shorter, see `RingEmission` */
+  pulseLife?: number
   /** the moment of the fusion the latest shockwave belongs to, whose portal ring draws it; none for one like any other, the recoil’s and a fizzle’s pop */
   pulseMoment?: RingMoment
   /** how big the latest shockwave is as a whole, as a share of the disc it leaves, if {@link feel} has its moment’s bigger or smaller, see `RingEmission` */
@@ -80,8 +86,10 @@ const closing = {
 }
 /** seconds after the result flipped out that the collapsing portal has vanished, which sends out a shockwave of its own */
 export const vanishing = closing.from + closing.length
-/** seconds after a shockwave left the rim that the disc it leaves is taken at, a microsecond, so the moment it left on counts as begun however its seconds round, even one that changes the disc at once, like a beat’s kick */
+/** seconds after a shockwave left the rim that the disc it leaves is taken at, a microsecond, so the moment it left on counts as begun however its seconds round, even one that changes the disc at once, like a beat’s kick, and seconds before it left that the shockwave before it is looked for at */
 const leaving = 1e-6
+/** seconds since the latest shockwave or burst of sparks while none came yet, longer than any lasts */
+const never = 10
 /** how bright the portal’s light glows while it brews, in candela */
 const brewingLight = 28
 /** radians per second the vortex turns while the portal brews, at first and more for every second it brews, for half a minute, as the image model takes its time; {@link feel}’s `spin` scales it */
@@ -127,7 +135,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors, each as hard as the feel has it.
   const calm: PortalEnvelope = {
     beatPulse: 1,
-    burst: 10,
+    burst: never,
     burstStrength: 0,
     embers: 0,
     energy,
@@ -137,7 +145,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
     lens: 1,
     light: turnBeat(brewingLight * energy, elapsed, timing, until),
     // A shockwave greets every image as it comes clear, and the climax consuming the satellites on the turn of the outcome.
-    pulse: Math.min(surfaced, 10),
+    pulse: Math.min(surfaced, never),
     pulseMoment: beatMoment,
     pulseStrength: feel.rings[beatMoment].strength,
     // It swells a little while an image shows, so it reads.
@@ -172,14 +180,35 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   }
 }
 
-/** The envelope with its latest shockwave as big and as fast as {@link feel} has its moment’s; each moment sends its own out as bright as that has it already. */
+/**
+ * Seconds after the latest shockwave left the rim that the next one takes over from it, as far as the portal can tell `elapsed` seconds into the fusion, if one does within `lasting` seconds of its leaving, so it can die away its own way before: a moment sending out none never does.
+ * It can’t tell when the player will break the fusion off, whose recoil’s shockwave leaves the rim a moment after the jolt for that (see {@link handover}), nor that the result will flip out later than the climax ends, which it takes to be any moment then.
+ */
+export function handedOver(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, cast: PortalCast, canceledAt: number | undefined, lasting: number) {
+  const latest = elapsed - undimmed(elapsed, outcome, emergedAt, timing, cast, canceledAt).pulse
+  const emerging = emergedAt ?? (outcome?.kind === 'success' ? Math.max(elapsed, outcome.at + timing.climax) : undefined)
+  // The latest shockwave to leave the rim before the end of its life, and then the one before that one, until the next after it.
+  let next: number | undefined
+  for (let time = latest + lasting; time > elapsed;) {
+    const left = time - undimmed(time, outcome, emerging, timing, cast, canceledAt).pulse
+    if (left <= latest + leaving) {
+      break
+    }
+    next = left
+    time = left - leaving
+  }
+  return next === undefined ? undefined : next - latest
+}
+
+/** The envelope with its latest shockwave as big and as fast as {@link feel} has its moment’s, and as long-lived; each moment sends its own out as bright as that has it already. */
 function emitted(envelope: PortalEnvelope): PortalEnvelope {
   if (!envelope.pulseMoment) {
     return envelope
   }
-  const {scale, speed} = feel.rings[envelope.pulseMoment]
+  const {life, scale, speed} = feel.rings[envelope.pulseMoment]
   return {
     ...envelope,
+    ...life === 1 ? {} : {pulseLife: life},
     ...scale === 1 ? {} : {pulseScale: scale},
     ...speed === 1 ? {} : {pulseSpeed: speed},
   }
@@ -191,8 +220,9 @@ function emitted(envelope: PortalEnvelope): PortalEnvelope {
 function recoiled(envelope: PortalEnvelope, elapsed: number, since: number): PortalEnvelope {
   const jolt = Math.exp(-since * 7)
   const sputter = 0.7 + 0.3 * flicker(elapsed)
-  // The recoil’s shockwave and sparks until the portal’s own come after them.
-  const shockwave = since < envelope.pulse
+  // The recoil’s shockwave and sparks until the portal’s own come after them; its shockwave leaves the rim a moment after the jolt, so the one before, which can’t have seen it coming, dies away its own way first.
+  const sent = since - handover
+  const shockwave = sent >= 0 && sent < envelope.pulse
   const sparks = since < envelope.burst
   return {
     ...envelope,
@@ -202,7 +232,7 @@ function recoiled(envelope: PortalEnvelope, elapsed: number, since: number): Por
     energy: envelope.energy * sputter + 0.9 * jolt,
     flash: Math.max(envelope.flash, 1.1 * Math.exp(-since * 10)),
     light: envelope.light * sputter + 90 * Math.exp(-since * 6),
-    pulse: shockwave ? since : envelope.pulse,
+    pulse: shockwave ? sent : envelope.pulse,
     pulseStrength: shockwave ? 1.8 : envelope.pulseStrength,
     beatPulse: shockwave ? 0 : envelope.beatPulse,
     pulseMoment: shockwave ? undefined : envelope.pulseMoment,
@@ -258,6 +288,8 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     } : undefined
     const energy = 0.9 * (1 - progress) * (0.55 + 0.45 * flicker(elapsed))
     const popped = elapsed - outcome.at - fizzlePop * timing.fizzle
+    // The shockwave in flight as it failed runs on until the pop takes over.
+    const failing = shaped(outcome.at - leaving, outcome, undefined, timing, cast)
     return {
       ...brewed,
       image,
@@ -265,11 +297,18 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       energy,
       spin: brewingSpin.base * feel.spin * (1 - progress),
       size: (1 - fade(clamp((progress - fizzlePop) / (1 - fizzlePop), 0, 1))) * (1 + Math.sin(elapsed * 60) * 0.08 * (1 - progress)),
-      pulse: popped < 0 ? 10 : popped,
-      pulseStrength: 0.6,
-      beatPulse: 0,
-      pulseMoment: undefined,
-      burst: popped < 0 ? 10 : popped,
+      ...popped < 0 ? {
+        pulse: Math.min(failing.pulse + elapsed - outcome.at + leaving, never),
+        pulseStrength: failing.pulseStrength,
+        beatPulse: failing.beatPulse,
+        pulseMoment: failing.pulseMoment,
+      } : {
+        pulse: popped,
+        pulseStrength: 0.6,
+        beatPulse: 0,
+        pulseMoment: undefined,
+      },
+      burst: popped < 0 ? never : popped,
       burstStrength: 0.5,
       flash: 0,
       light: turnBeat(brewingLight * energy, elapsed, timing, outcome.at),
@@ -329,10 +368,35 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     light: brewingLight * energy + 130 * Math.exp(-after * 3.5),
   }
 }
-/** The portal `elapsed` seconds into a fusion as it is before its light dims toward its closing: shaped, and recoiled from the moment the player broke it off; it has only emerged from `emergedAt` on, so it can tell how it was before. */
-function undimmed(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, cast: PortalCast, canceledAt?: number) {
-  const shapedEnvelope = shaped(elapsed, outcome, emergedAt !== undefined && elapsed >= emergedAt ? emergedAt : undefined, timing, cast)
-  return canceledAt === undefined || elapsed < canceledAt ? shapedEnvelope : recoiled(shapedEnvelope, elapsed, elapsed - canceledAt)
+/**
+ * The portal `elapsed` seconds into a fusion as it is before its light dims toward its closing: shaped, and recoiled from the moment the player broke it off; it has only emerged from `emergedAt` on, so it can tell how it was before.
+ * Its latest shockwave is the latest one sent out at all: a moment that sends out none, drawing no ring or one as faint as nothing, leaves the one before running, as the portal draws only one at a time.
+ */
+function undimmed(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, cast: PortalCast, canceledAt?: number): PortalEnvelope {
+  const at = (time: number) => {
+    const shapedEnvelope = shaped(time, outcome, emergedAt !== undefined && time >= emergedAt ? emergedAt : undefined, timing, cast)
+    return canceledAt === undefined || time < canceledAt ? shapedEnvelope : recoiled(shapedEnvelope, time, time - canceledAt)
+  }
+  const envelope = at(elapsed)
+  let sent = envelope
+  /** seconds into the fusion that the shockwave `sent` left the rim */
+  let left = elapsed - envelope.pulse
+  while (sent.pulseMoment && sent.pulse < never && silent(sent.pulseMoment)) {
+    sent = at(left - leaving)
+    left -= leaving + sent.pulse
+  }
+  return sent === envelope ? envelope : {
+    ...envelope,
+    beatPulse: sent.beatPulse,
+    pulse: Math.min(elapsed - left, never),
+    pulseMoment: sent.pulseMoment,
+    pulseSize: sent.pulseSize,
+    pulseStrength: sent.pulse < never ? sent.pulseStrength : 0,
+  }
+}
+/** Whether the moment sends out no shockwave: it draws no portal ring, or one as faint as nothing. */
+function silent(moment: RingMoment) {
+  return momentRings[moment] === noneRing || feel.rings[moment].strength <= 0
 }
 /** The envelope without how its image is magnified on a beat, for another image. */
 function withoutImage({zoom: _zoom, ...envelope}: PortalEnvelope): PortalEnvelope {
@@ -381,7 +445,7 @@ function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: P
     const feeding = t / implosion
     const collapse = 1 - 0.85 * fade(clamp((t - implosion + 0.15) / 0.15, 0, 1))
     return {
-      burst: 10,
+      burst: never,
       burstStrength: 0,
       embers: 0,
       energy: 0.45 + 0.3 * feeding,
@@ -390,7 +454,7 @@ function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: P
       lens: 0,
       // It swallows its own light as it collapses, so the burst flares out of the dark.
       light: (4 + 8 * feeding) * collapse,
-      pulse: 10,
+      pulse: never,
       pulseStrength: 0,
       size: (0.14 + 0.2 * feeding ** 2) * fade(clamp(t / 0.15, 0, 1)) * collapse,
       spin: 3 + 10 * feeding ** 2,

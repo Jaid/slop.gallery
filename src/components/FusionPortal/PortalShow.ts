@@ -18,11 +18,12 @@ import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
-import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
+import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel from '#src/lib/gallery/fusion/feel.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
+import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
 import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/PortalVisuals.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
@@ -30,6 +31,7 @@ import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
 import {softShadowKey} from '#src/lib/rendering/shadowPool.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
+import {shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import Satellites from './Satellites.ts'
@@ -56,6 +58,8 @@ const trailHead = new Vector3
 const seen = new Vector3
 /** how far around the portal the climax’s warp drags the room in, in meters, less than the intro’s, so its pull stays clear of the screen’s edges */
 const reboundReach = 3.2
+/** seconds after the latest shockwave left the rim that the next one takes over, as the portal tells its glow when it foresees none to: far more than any lives */
+const unforeseen = 1e4
 
 /**
  * One fusion as the scene shows it: its portal, its light, its sound, the choreography of what orbits it and the effects its ingredients contributed, all following the fusion’s clock frame by frame.
@@ -161,10 +165,11 @@ export default class PortalShow {
     this.last = elapsed
     this.rehearsal ??= this.rehearseFrame()
     this.canvasRehearsal ??= this.rehearseCanvas()
-    const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, {
+    const cast = {
       images: fusion.spec.images.length,
       ingredients: fusion.spec.latches.length,
-    }, fusion.canceledAt)
+    }
+    const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, cast, fusion.canceledAt)
     const moment = climaxMoment(elapsed, outcome, fusion.emergedAt, timing)
     this.confluence(moment, envelope)
     this.phase = (this.phase + envelope.spin * delta) % (Math.PI * 2000)
@@ -181,6 +186,10 @@ export default class PortalShow {
     uniforms.waveRadius.value = left
     uniforms.waveScale.value = envelope.pulseScale ?? 1
     uniforms.shockwaveSpeed.value = feel.shockwaveSpeed * (envelope.pulseSpeed ?? 1)
+    // It lives as long as its moment’s portal ring by itself, or until the next one, as far as the portal foresees it, takes over, dying away its own way before.
+    const life = (envelope.pulseMoment ? momentRings[envelope.pulseMoment].lifetime : shockwaveLifetime) * (envelope.pulseLife ?? 1)
+    uniforms.pulseLife.value = life
+    uniforms.pulseUntil.value = handedOver(elapsed, outcome, fusion.emergedAt, timing, cast, fusion.canceledAt, life) ?? unforeseen
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
     uniforms.flash.value = envelope.flash

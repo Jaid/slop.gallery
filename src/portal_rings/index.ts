@@ -41,5 +41,7 @@ export const ringChoices = [...portalRings, noneRing] as const
 
 /** the id of what a moment of a fusion may draw: one of the portal rings, or `none` */
 export type PortalRingId = typeof ringChoices[number]['id']
+/** what a moment of a fusion draws by itself: one of the portal rings or none, by its id, or `rolled` for the one the environment seed rolls for it */
+export type RingDesign = PortalRingId | 'rolled'
 
 export type {default as PortalRing, RingInputs} from './base/PortalRing.ts'

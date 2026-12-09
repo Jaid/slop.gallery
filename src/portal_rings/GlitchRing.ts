@@ -1,7 +1,7 @@
 import type {RingInputs} from './base/PortalRing.ts'
 import type {Node} from 'three/webgpu'
 
-import {atan, cos, floor, fract, hash, mix, sin, step, vec2, vec3} from 'three/tsl'
+import {atan, cos, float, floor, fract, hash, mix, sin, step, vec2, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
 import {bell, coasted, settling, turn} from './lib/ringNodes.ts'
@@ -20,7 +20,10 @@ export default class GlitchRing extends PortalRing {
   readonly lifetime = 0.9
   readonly title = 'Glitch'
 
-  glow({age, angle, clock, rho, rim, speed, strength}: RingInputs) {
+  glow(inputs: RingInputs) {
+    const {age, angle, clock, rho, rim, speed, strength} = inputs
+    // The next shockwave taking over, the signal cuts out: ever more of its arcs drop out until none is left.
+    const ending = this.ending(inputs)
     const front = coasted(age, speed, settling).add(1)
     const tick = floor(clock.mul(rate))
     // Now and then a band across the screen, which the quad faces, slides sideways.
@@ -34,17 +37,17 @@ export default class GlitchRing extends PortalRing {
     const roll = (salt: number) => hash(arc.add(tick.mul(arcs)).add(salt * 7919))
     // Now and then an arc jumps out or in by whole steps, or drops out.
     const jump = floor(roll(1).sub(0.5).mul(8)).mul(0.025).mul(step(0.6, roll(2)))
-    const shown = step(0.12, roll(3))
+    const shown = step(ending.mul(0.88).add(0.12), roll(3))
     const across = distance.sub(front).sub(jump)
     const split = roll(4).mul(0.035).add(0.012)
     const line = (offset: Node<'float'>) => bell(offset, 0.013).mul(3.2).add(bell(offset, 0.045).mul(0.6))
     const signal = vec3(line(across.add(split)), line(across), line(across.sub(split))).mul(mix(vec3(1), rim, 0.35)).mul(shown)
     // blocks of noise round it
     const block = floor(round.mul(blocks)).add(floor(distance.sub(front).div(0.04)).add(64).mul(blocks)).add(tick.mul(blocks * 160))
-    const noise = step(0.94, hash(block)).mul(bell(distance.sub(front), 0.18)).mul(2.4)
+    const noise = step(0.94, hash(block)).mul(bell(distance.sub(front), 0.18)).mul(2.4).mul(float(1).sub(ending))
     // scanlines across the screen
     const scan = sin(height.mul(260)).mul(0.18).add(0.82)
     const flicker = hash(tick.add(1_000_003)).mul(0.4).add(0.6)
-    return signal.add(mix(rim, vec3(1), 0.5).mul(noise)).mul(scan).mul(flicker).mul(this.left(age, 0.45)).mul(strength.div(2))
+    return signal.add(mix(rim, vec3(1), 0.5).mul(noise)).mul(scan).mul(flicker).mul(this.left(inputs, 0.45)).mul(this.remains(ending)).mul(strength.div(2))
   }
 }

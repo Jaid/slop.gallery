@@ -1,7 +1,7 @@
 import type {RingInputs} from './base/PortalRing.ts'
 import type {Node} from 'three/webgpu'
 
-import {fract, mix, vec3} from 'three/tsl'
+import {float, fract, mix, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
 import {bell, coasted, turn} from './lib/ringNodes.ts'
@@ -16,9 +16,12 @@ export default class PrismRing extends PortalRing {
   readonly lifetime = 1
   readonly title = 'Prism'
 
-  glow({age, angle, clock, rho, rim, speed, strength}: RingInputs) {
+  glow(inputs: RingInputs) {
+    const {age, angle, clock, rho, rim, speed, strength} = inputs
+    // The next shockwave taking over, it thins to a hairline and is gone.
+    const ending = this.ending(inputs)
     const out = coasted(age, speed)
-    const width = out.mul(0.01).add(0.016)
+    const width = out.mul(0.01).add(0.016).mul(float(1).sub(ending.mul(0.75)))
     /** the spectrum round the front, red inside for `direction` 1 and outside for −1 */
     const rainbow = (front: Node<'float'>, direction: number) => {
       let light: Node<'vec3'> = vec3(0)
@@ -30,6 +33,6 @@ export default class PrismRing extends PortalRing {
     const front = out.add(1)
     const glints = bell(fract(angle.div(turn).mul(5).add(clock.mul(0.35))).sub(0.5), 0.025)
     const sheen = mix(vec3(1), rim, 0.3).mul(bell(rho.sub(front), width.mul(0.4))).mul(glints.mul(2.5).add(0.3))
-    return rainbow(front, 1).mul(1.6).add(rainbow(out.mul(0.7).add(1), -1).mul(0.4)).add(sheen).mul(this.left(age, 0.35)).mul(strength.div(2))
+    return rainbow(front, 1).mul(1.6).add(rainbow(out.mul(0.7).add(1), -1).mul(0.4)).add(sheen).mul(this.left(inputs, 0.35)).mul(this.remains(ending)).mul(strength.div(2))
   }
 }

@@ -1,12 +1,17 @@
+import type {RingDesign} from '#src/portal_rings/index.ts'
 import type {RingMoment} from '#src/portal_rings/moments.ts'
 
-/** how one of a fusion’s moments sends out its shockwave, whichever portal ring draws it */
+/** how one of a fusion’s moments sends out its shockwave, and which portal ring draws it */
 export type RingEmission = {
+  /** which portal ring draws it, unless the query or the fusion editor’s scenario names another: one of them or none, by its id, or `rolled` for the one the environment seed rolls */
+  design: RingDesign
+  /** how long its ring lives by itself, unless the next shockwave takes over before, as a share of the ring’s own lifetime */
+  life: number
   /** how big it is as a whole, as a share of the disc it leaves, as the disc was the moment it left the rim: it leaves a circle that much the disc’s size and runs out from it as far, as thick and as wide in that circle’s radii */
   scale: number
   /** how fast it leaves the rim, as a share of the feel’s `shockwaveSpeed` */
   speed: number
-  /** how bright it is, as the shockwaves’ strength */
+  /** how bright it is, as the shockwaves’ strength; at 0 it sends out none, like a moment that draws none, which leaves the shockwave before it running */
   strength: number
 }
 
@@ -33,49 +38,65 @@ const feel = {
   split: 1,
   /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc it leaves per second, as the disc was the moment it left, the beats’ ripple of bent space riding it; each moment’s runs out as much faster or slower as its `rings` has it */
   shockwaveSpeed: 5.1,
-  /** how each of the fusion’s moments sends out its shockwave, whichever portal ring draws it: as fast, as big and as bright as its own; the recoil of a fusion broken off and a fizzle’s pop are none of them */
+  /** how each of the fusion’s moments sends out its shockwave, which portal ring draws it, as fast, as big and as bright as its own and as long as it lives; the recoil of a fusion broken off and a fizzle’s pop are none of them */
   rings: {
     emergence: {
+      design: 'shockwave',
       speed: 1,
       scale: 1,
       strength: 1.4,
+      life: 1,
     },
     introduction: {
+      design: 'shockwave',
       speed: 1,
       scale: 1,
       strength: 0.75,
+      life: 1,
     },
     catch: {
+      design: 'shockwave',
       speed: 1,
       scale: 1,
       strength: 1.6,
+      life: 1,
     },
     landing: {
+      design: 'rolled',
       speed: 1,
       scale: 1,
       strength: 2,
+      life: 1,
     },
     brewing: {
+      design: 'shockwave',
       speed: 1,
       scale: 1,
       strength: 0.35,
+      life: 1,
     },
     consumption: {
+      design: 'none',
       speed: 1,
       scale: 1,
       strength: 0.35,
+      life: 1,
     },
     climax: {
+      design: 'shockwave',
       speed: 1,
       scale: 1,
       strength: 1.4,
+      life: 1,
     },
     vanish: {
+      design: 'none',
       speed: 1,
       scale: 1,
       strength: 1.4,
+      life: 1,
     },
-  } satisfies Record<RingMoment, RingEmission>,
+  } as Record<RingMoment, RingEmission>,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
   /** how fast the vortex and the rays around the rim turn from the ring of silk’s landing on, as a share */

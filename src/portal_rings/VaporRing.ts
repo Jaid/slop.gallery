@@ -12,7 +12,10 @@ export default class VaporRing extends PortalRing {
   readonly lifetime = 1.25
   readonly title = 'Vapor'
 
-  glow({age, angle, clock, rho, rim, speed, strength, swirl}: RingInputs) {
+  glow(inputs: RingInputs) {
+    const {age, angle, clock, rho, rim, speed, strength, swirl} = inputs
+    // The next shockwave taking over, it thins into wisps at once, which scatter.
+    const ending = this.ending(inputs)
     const out = coasted(age, speed.mul(0.7), 1)
     const width = out.mul(0.2).add(0.08)
     /** across its body, −1 inside to 1 outside */
@@ -20,12 +23,12 @@ export default class VaporRing extends PortalRing {
     // It rolls over itself as it runs out, like a smoke ring, its billows curling along.
     const curl = mx_noise_float(vec3(circle(angle, 2.4), across.mul(0.6).add(clock.mul(0.4)))).mul(0.8)
     const billows = mx_fractal_noise_float(vec3(circle(angle, 5.5).add(curl), across.mul(1.1).sub(age.mul(2.4)).add(curl.mul(0.6))), 3).mul(0.5).add(0.5)
-    const thinning = smoothstep(0.05, 1.1, age)
-    const density = smoothstep(mix(0.12, 0.42, thinning), mix(0.75, 0.9, thinning), billows.mul(bell(across, 0.85)).mul(1.3))
+    const thinning = smoothstep(0.05, 1.1, age).max(ending)
+    const density = smoothstep(mix(0.12, 0.42, thinning).add(ending.mul(0.4)), mix(0.75, 0.9, thinning).add(ending.mul(0.4)), billows.mul(bell(across, 0.85)).mul(1.3))
     // a soft haze of the ring’s own under the billows, which they thin out of
     const haze = bell(across, 0.6).mul(thinning.oneMinus().mul(0.35))
     const heat = bell(across.add(0.35), 0.6).mul(thinning.oneMinus().mul(0.7).add(0.3))
     const vapor = mix(swirl, rim, heat).mul(density.mul(1.15).add(haze)).add(mix(rim, vec3(1), 0.4).mul(density.pow(3).mul(heat).mul(1.6)))
-    return vapor.mul(this.left(age, 0.55)).mul(strength.div(2))
+    return vapor.mul(this.left(inputs, 0.55)).mul(this.remains(ending)).mul(strength.div(2))
   }
 }

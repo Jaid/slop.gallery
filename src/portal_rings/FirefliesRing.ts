@@ -1,7 +1,7 @@
 import type {RingInputs} from './base/PortalRing.ts'
 import type {Node} from 'three/webgpu'
 
-import {exp, floor, fract, hash, mix, mod, sin, smoothstep, step, vec2, vec3} from 'three/tsl'
+import {exp, float, floor, fract, hash, mix, mod, sin, smoothstep, step, vec2, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
 import {bell, coasted, turn} from './lib/ringNodes.ts'
@@ -17,7 +17,10 @@ export default class FirefliesRing extends PortalRing {
   readonly lifetime = 1.35
   readonly title = 'Fireflies'
 
-  glow({age, angle, clock, rho, rim, speed, strength, swirl}: RingInputs) {
+  glow(inputs: RingInputs) {
+    const {age, angle, clock, rho, rim, speed, strength, swirl} = inputs
+    // The next shockwave taking over, they go dark one by one, each at a moment of its own.
+    const ending = this.ending(inputs)
     const round = fract(angle.div(turn)).mul(columns)
     // Each firefly keeps to its column round the ring, wandering no further than a quarter of it into its neighbors’, so only its own and the nearer neighbor’s can shine here.
     const nearer = step(0.5, fract(round)).mul(2).sub(1)
@@ -40,9 +43,10 @@ export default class FirefliesRing extends PortalRing {
         const phase = fract(clock.mul(roll(8).mul(0.9).add(0.8)).add(roll(9)))
         const blink = smoothstep(0, 0.06, phase).mul(smoothstep(0.6, 0.45, phase)).max(exp(age.mul(-5)))
         const color = mix(mix(rim, vec3(1, 0.95, 0.65), 0.35), swirl, step(0.6, roll(10)))
-        light = light.add(color.mul(bell(distance, 0.02).mul(4.5).add(bell(distance, 0.065).mul(0.8))).mul(blink))
+        const dark = smoothstep(roll(11).mul(0.75), roll(11).mul(0.75).add(0.15), ending)
+        light = light.add(color.mul(bell(distance, 0.02).mul(4.5).add(bell(distance, 0.065).mul(0.8))).mul(blink).mul(float(1).sub(dark)))
       }
     }
-    return light.mul(smoothstep(0, 0.03, age)).mul(this.left(age, 0.75)).mul(strength.div(2))
+    return light.mul(smoothstep(0, 0.03, age)).mul(this.left(inputs, 0.75)).mul(this.remains(ending)).mul(strength.div(2))
   }
 }

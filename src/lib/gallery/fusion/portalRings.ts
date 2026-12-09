@@ -8,31 +8,29 @@ import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import {environmentRandom, isDefaultSeed} from '../../environmentSeed.ts'
 import {environmentSeed} from '../../gameSeed.ts'
+import feel from './feel.ts'
 
 /** the portal ring each moment of a fusion draws, or none */
 export type MomentRings = Record<RingMoment, PortalRing>
 
-/** The id of the portal ring that greets the ring of silk’s landing in every portal in the environment of `seed`: every seed rolls one of the portal rings there are, but the default seed takes the first of them. */
-export function landingRingId(seed: number): PortalRingId {
+/** The ids of the portal rings every portal in the environment of `seed` draws at the moments of its fusion: each moment’s design in the feel, which rolls the landing’s by the seed (see {@link rolledRingId}), has none at the consumption and the vanish and the shockwave at every other moment, unless the query asks for others, `forced`. */
+export function portalRingIds(seed: number, forced: ForcedPortalRings = forcedPortalRings): Record<RingMoment, PortalRingId> {
+  const designed = Object.fromEntries(ringMoments.map(moment => {
+    const {design} = feel.rings[moment]
+    return [moment, design === 'rolled' ? rolledRingId(seed, moment) : design]
+  })) as Record<RingMoment, PortalRingId>
+  return {
+    ...designed,
+    ...forced,
+  }
+}
+
+/** The id of the portal ring every portal in the environment of `seed` draws at the moment if its design has the seed roll it, like the landing’s: every seed rolls one of the portal rings there are for each such moment, but the default seed takes the first of them. */
+export function rolledRingId(seed: number, moment: RingMoment): PortalRingId {
   if (isDefaultSeed(seed)) {
     return portalRings[0].id
   }
-  return environmentRandom(seed).makeChild(['fusion', 'landing-ring']).rollItem(portalRings.map(ring => ring.id))
-}
-
-/** The ids of the portal rings every portal in the environment of `seed` draws at the moments of its fusion: the landing’s rolled by the seed, see {@link landingRingId}, none at the consumption and the vanish and the shockwave at every other moment, unless the query asks for others, `forced`. */
-export function portalRingIds(seed: number, forced: ForcedPortalRings = forcedPortalRings): Record<RingMoment, PortalRingId> {
-  return {
-    emergence: 'shockwave',
-    introduction: 'shockwave',
-    catch: 'shockwave',
-    landing: landingRingId(seed),
-    brewing: 'shockwave',
-    consumption: 'none',
-    climax: 'shockwave',
-    vanish: 'none',
-    ...forced,
-  }
+  return environmentRandom(seed).makeChild(['fusion', `${moment}-ring`]).rollItem(portalRings.map(ring => ring.id))
 }
 
 const ids = portalRingIds(environmentSeed)

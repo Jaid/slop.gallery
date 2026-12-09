@@ -6,8 +6,9 @@ import {describe, expect, test} from 'bun:test'
 import {uniform} from 'three/tsl'
 import {Color} from 'three/webgpu'
 
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import PortalCore from '../../src/lib/gallery/fusion/PortalCore.ts'
-import {landingRingId, momentRings, portalRingIds} from '../../src/lib/gallery/fusion/portalRings.ts'
+import {momentRings, portalRingIds, rolledRingId} from '../../src/lib/gallery/fusion/portalRings.ts'
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
@@ -22,12 +23,14 @@ const inputs = (): RingInputs => ({
   age: uniform(0.3),
   angle: uniform(1),
   clock: uniform(4.8),
+  life: uniform(1.2),
   radius: uniform(0.5),
   rho: uniform(1.8),
   rim: uniform(new Color(1, 1, 0.9)),
   speed: uniform(5.1),
   strength: uniform(2),
   swirl: uniform(new Color(0.3, 0.5, 1)),
+  until: uniform(1e4),
 })
 /** the ring at every moment */
 const everywhere = (ring: PortalRing) => Object.fromEntries(ringMoments.map(moment => [moment, ring])) as MomentRings
@@ -114,7 +117,7 @@ describe('the portal rings of a game', () => {
   })
   test('every seed rolls a landing ring, the same every time, and between them the seeds roll every portal ring, fairly', () => {
     const seeds = Array.from({length: 240}, (_, index) => index * 7919 + 1)
-    const rolled = seeds.map<string>(seed => landingRingId(seed))
+    const rolled = seeds.map<string>(seed => rolledRingId(seed, 'landing'))
     expect(rolled).toEqual(seeds.map(seed => portalRingIds(seed, {}).landing))
     expect([...new Set(rolled)].toSorted()).toEqual(ids.toSorted())
     for (const id of ids) {
@@ -122,13 +125,13 @@ describe('the portal rings of a game', () => {
     }
   })
   test('seed 0 lands with Speckle, and every seed has none at the consumption and the vanish and the shockwave at every other moment', () => {
-    expect(landingRingId(0)).toBe('speckle')
+    expect(rolledRingId(0, 'landing')).toBe('speckle')
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
         emergence: 'shockwave',
         introduction: 'shockwave',
         catch: 'shockwave',
-        landing: landingRingId(seed),
+        landing: rolledRingId(seed, 'landing'),
         brewing: 'shockwave',
         consumption: 'none',
         climax: 'shockwave',
@@ -168,6 +171,29 @@ describe('the portal rings of a game', () => {
       landing_ring: 'prism',
     })
     expect(readQueryOverrides('http://localhost/?landing_ring=fireworks')).toBeUndefined()
+  })
+  test('every moment draws the ring its design in the feel has, rolled by the seed if that says so, each moment its own and the default seed the first, and the query names others still', () => {
+    const kept = structuredClone(feel.rings)
+    try {
+      feel.rings.climax.design = 'eclipse'
+      feel.rings.landing.design = 'none'
+      feel.rings.brewing.design = 'rolled'
+      feel.rings.vanish.design = 'rolled'
+      for (const seed of [0, 1, 2, 3, 4]) {
+        expect(portalRingIds(seed, {})).toMatchObject({
+          landing: 'none',
+          brewing: rolledRingId(seed, 'brewing'),
+          climax: 'eclipse',
+          vanish: rolledRingId(seed, 'vanish'),
+        })
+        expect(portalRingIds(seed, {climax: 'prism'}).climax).toBe('prism')
+      }
+      expect(rolledRingId(0, 'brewing')).toBe('speckle')
+      const seeds = Array.from({length: 60}, (_, index) => index * 7919 + 1)
+      expect(seeds.some(seed => rolledRingId(seed, 'brewing') !== rolledRingId(seed, 'landing'))).toBe(true)
+    } finally {
+      feel.rings = kept
+    }
   })
   test('the game draws the portal rings its seed has at their moments, and no other', () => {
     const drawn = portalRingIds(environmentSeed)
