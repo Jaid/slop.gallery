@@ -19,6 +19,7 @@ import cameras from './cameras.ts'
 import fences, {stairway} from './fences.ts'
 import lamps from './lamps.ts'
 import map from './map.svg?raw'
+import slots from './slots.ts'
 import spawns from './spawns.ts'
 import upperMap from './upperMap.svg?raw'
 import walls from './walls.ts'
@@ -66,6 +67,7 @@ export default class Moonfall extends Room {
       volumetricSun: 0,
       walls,
       map,
+      slots,
       // The upper flight down from the Antechamber’s lunar hall and the near half of the landing, cut across the middle of the turn.
       upperMap: {
         from: stairTurn.top - lowerGallery.floorY,

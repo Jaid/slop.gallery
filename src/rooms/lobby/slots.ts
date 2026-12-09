@@ -10,11 +10,11 @@ const upperSlots = (side: -1 | 1) => {
   const bays = vaultBays()
   return Object.fromEntries(bays.map(([north, south], index) => [`${wallId}_${index}`, {
     wallId,
-    ratio: (['3:4', '1:1', '4:3'] as const)[index % 3],
+    ratio: (['1:1', '1:1', '4:3'] as const)[index % 3],
     area: 7500,
     // One small work welcomes visitors onto the balcony without displacing the priority works downstairs.
     priority: side === 1 && index === bays.length - 2 ? 50 : 0,
-    position: [side * (lobbyBalcony.outerX - hangingOffset), lobbyBalcony.floorY + 1.61, (north + south) / 2],
+    position: [side * (lobbyBalcony.outerX - hangingOffset), lobbyBalcony.floorY + 1.62, (north + south) / 2],
     rotation: -side * Math.PI / 2,
   } satisfies RoomPortraitSlot]))
 }

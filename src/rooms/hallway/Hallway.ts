@@ -13,6 +13,7 @@ import floorBox from '../lib/floorBox.ts'
 import footprint from '../lib/footprint.ts'
 import cameras from './cameras.ts'
 import map from './map.svg?raw'
+import slots from './slots.ts'
 import walls from './walls.ts'
 
 const [ox, oy, oz] = hallwayOrigin
@@ -51,6 +52,7 @@ export default class Hallway extends Room {
       }])),
       skybox: 'sky',
       map,
+      slots,
       walls,
     })
   }
