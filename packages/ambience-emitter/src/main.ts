@@ -1,4 +1,6 @@
 export {default} from './AmbienceEmitter.ts'
 export type {AmbienceEmitterOptions, HearOptions} from './AmbienceEmitter.ts'
 export {default as AmbienceLoop} from './AmbienceLoop.ts'
-export type {AmbienceLoopOptions, NoiseBed, PlayOptions, Range, SwellOptions, ToneBed} from './AmbienceLoop.ts'
+export type {AmbienceLoopOptions, NoiseBed, Range, ToneBed} from './AmbienceLoop.ts'
+export {default as OneShots} from './OneShots.ts'
+export type {PlayOptions, SweepOptions, SwellOptions} from './OneShots.ts'

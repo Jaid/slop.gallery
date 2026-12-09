@@ -81,10 +81,11 @@ Subclasses override what it is made of:
 - `beds`: looping noise through a filter (`filter`, `frequency`, `q`). `stages` chains identical filters, each steepening the slope by 12 dB per octave, `sway` is how fast (per second) and how deep (0–1) its level sways along a smooth random curve, and `drift` how fast and how far up (in cents) its filter wanders, so a narrow band moves like wind instead of standing like a whistle.
 - `tones`: held oscillators, optionally doubled `beat` hertz higher so the two beat against each other, with the same `sway`.
 - `schedule(from, until)`: called for one window of the context’s time after the other, a quarter of a second ahead, to place the one-shots that fall into it.
+- `route(level, context)`: connects the loop’s level toward the output and returns the last node before it, straight through by default, like through a reverb of its own.
 
-Within `schedule`, `scatter(rate, from, until)` yields random times averaging `rate` per second, a Poisson process, which has no memory, so windows need no shared state. `vary(range)` is a random value within a range. The one-shots are `chirp` (a sine sweeping as it decays, like a drop), `burst` (band-passed noise, like a crackle, or a breath with a long attack) and `swell` (a tone that rises slowly and dies away while gliding, optionally with vibrato, like a moan or a whistle). A swell with a `release` holds its volume until that many seconds before its end instead, like a held note.
+Within `schedule`, `scatter(rate, from, until)` yields random times averaging `rate` per second, a Poisson process, which has no memory, so windows need no shared state. `vary(range)` is a random value within a range. The one-shots are `chirp` (a sine sweeping as it decays, like a drop), `burst` (band-passed noise, like a crackle, or a breath with a long attack), `swell` (a tone that rises slowly and dies away while gliding, optionally with vibrato, like a moan or a whistle), `sweep` (noise through a filter whose tuning and level follow curves over its duration, like a gust swelling and falling as it blows past) and `sample` (a buffer played once at a volume and a rate, like one rendered ahead with `ringBuffer` of procedural-audio, in the loop’s `context`). A swell with a `release` holds its volume until that many seconds before its end instead, like a held note.
 
-Whatever those three can’t do, a subclass builds itself: `play(source, start, duration, volume, options)` sounds any source made in the loop’s `context` through the same envelope, optionally `through` nodes of its own, and releases it once it has ended.
+Whatever those can’t do, a subclass builds itself: `play(source, start, duration, volume, options)` sounds any source made in the loop’s `context` through the same envelope, optionally `through` nodes of its own, and releases it once it has ended.
 
 ```typescript
 class Murmur extends AmbienceLoop {
@@ -108,6 +109,26 @@ class Murmur extends AmbienceLoop {
   }
 }
 ```
+
+`flyby(start, duration, course)` sends something past the listener, like a bird overhead, in a straight line or round any curve (see `flybyPath` of procedural-audio for both), and returns `OneShots` with the same one-shots, which sound from wherever it is by then: louder as it comes closer, the air taking their highs with the distance, crossing from one ear to the other and falling in pitch as it passes (see `flybyPath` of procedural-audio). A loop that keeps a flyby across windows forgets it on `stop`, since its one-shots belong to the graph that just stopped.
+
+```typescript
+protected override schedule(from: number, until: number) {
+  for (const time of this.scatter(1 / 20, from, until)) {
+    const crow = this.flyby(time, 6, {
+      from: [-60, 15, -10],
+      to: [60, 15, -10],
+      hearing: {
+        near: 10,
+        far: 70,
+      },
+    })
+    crow.swell(time + 2.5, 0.4, 0.05, 900, {endFrequency: 700})
+  }
+}
+```
+
+`OneShots` is exported too, for one-shots into a node of your own.
 
 ## AmbienceEmitter
 
