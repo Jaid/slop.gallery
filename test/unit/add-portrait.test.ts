@@ -1,13 +1,16 @@
+import type {PortraitRatio} from '../../src/lib/gallery/types.ts'
+
 import {afterEach, beforeEach, expect, test} from 'bun:test'
 
 import {canvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frameIds} from '../../src/frames/lib/frameParameter.ts'
 import {takeHanging} from '../../src/lib/gallery/hanging/hangings.ts'
+import {blankImage} from '../../src/lib/gallery/ImageImporter.ts'
 import {maximumPortraits} from '../../src/lib/gallery/imagePolicy.ts'
 import {usePortraitSlots} from '../../src/lib/gallery/portraitSlotStore.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
-import {asPortrait, portraitRatios, slotArea} from '../../src/lib/placement/portraitSlots.ts'
+import {asPortrait, portraitRatioIds, portraitRatios, slotArea} from '../../src/lib/placement/portraitSlots.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import addPortrait, {findPortraitDestination} from '../../src/lib/webmcp/addPortrait.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -410,12 +413,28 @@ test('an SVG is drawn sharp at 4096 px on its longer edge, whatever its own size
     Reflect.deleteProperty(globalThis, 'Image')
   }
 })
-test('without an image, a work is plain white, in the ratio of its slot or else square, and fetches nothing', async () => {
-  const canvases: Array<{
-    fills: Array<[string, number, number, number, number]>
-    height: number
-    width: number
-  }> = []
+/** a canvas as the test sees it: its size and every rectangle filled on it, with the fill style */
+type FilledCanvas = {
+  fills: Array<[string, number, number, number, number]>
+  height: number
+  width: number
+}
+/** the smallest size of every ratio with both edges multiples of 4 px and at least 32 px */
+const blankSizes: Record<PortraitRatio, [number, number]> = {
+  '9:16': [36, 64],
+  '3:4': [36, 48],
+  '1:1': [32, 32],
+  '4:3': [48, 36],
+  '16:9': [64, 36],
+}
+/** a canvas of the size filled all white */
+const white = ([width, height]: [number, number]): FilledCanvas => ({
+  width,
+  height,
+  fills: [['#fff', 0, 0, width, height]],
+})
+test('without an image, a work is plain white, in the ratio of its slot or else square, at the smallest size with both edges multiples of 4 px and at least 32 px, and fetches nothing', async () => {
+  const canvases: Array<FilledCanvas> = []
   Object.assign(globalThis, {
     fetch: async () => {
       throw new Error('A blank work fetches nothing.')
@@ -442,13 +461,10 @@ test('without an image, a work is plain white, in the ratio of its slot or else 
       }
     },
   })
-  const ratio = portraitRatios[slot.ratio]
   const slotted = await addPortrait({target: {slot: slot.id}})
-  expect(slotted.width / slotted.height).toBeCloseTo(ratio, 10)
+  expect(slotted.width / slotted.height).toBeCloseTo(portraitRatios[slot.ratio], 10)
   expect(Math.abs(slotted.size - slotArea(slot))).toBeLessThanOrEqual(1)
-  expect(Math.max(canvases[0].width, canvases[0].height)).toBe(1024)
-  expect(canvases[0].width / canvases[0].height).toBeCloseTo(ratio, 2)
-  expect(canvases[0].fills).toEqual([['#fff', 0, 0, canvases[0].width, canvases[0].height]])
+  expect(canvases[0]).toEqual(white(blankSizes[slot.ratio]))
   expect((stored(slotted.id).source as Blob).type).toBe('image/webp')
   const loose = await addPortrait({target: {position: {
     x: slopGallery.spawn.position[0],
@@ -456,11 +472,13 @@ test('without an image, a work is plain white, in the ratio of its slot or else 
     z: slopGallery.spawn.position[2],
   }}})
   expect(loose.width).toBeCloseTo(loose.height, 10)
-  expect(canvases[1]).toEqual({
-    width: 1024,
-    height: 1024,
-    fills: [['#fff', 0, 0, 1024, 1024]],
-  })
+  expect(canvases[1]).toEqual(white(blankSizes['1:1']))
+  canvases.length = 0
+  for (const ratio of portraitRatioIds) {
+    const {width, height} = await blankImage(ratio)
+    expect([width, height]).toEqual(blankSizes[ratio])
+  }
+  expect(canvases).toEqual(portraitRatioIds.map(ratio => white(blankSizes[ratio])))
 })
 test('imports photos above 64 MP, retaining a 4096 px longest edge', async () => {
   const canvases: Array<[number, number]> = []

@@ -2,7 +2,7 @@ import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PlacardSide} from '#src/lib/gallery/portraitLabel.ts'
-import type {Portrait, PortraitSlot, Vec3} from '#src/lib/gallery/types.ts'
+import type {Portrait, PortraitRatio, PortraitSlot, Vec3} from '#src/lib/gallery/types.ts'
 import type {PlacementIssue} from '#src/lib/placement/wallGeometry.ts'
 
 import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
@@ -16,7 +16,7 @@ import {maximumPortraits} from '#src/lib/gallery/imagePolicy.ts'
 import {usePortraitSlots} from '#src/lib/gallery/portraitSlotStore.ts'
 import {useGallery} from '#src/lib/gallery/store.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
-import {portraitRatios, slotArea} from '#src/lib/placement/portraitSlots.ts'
+import {slotArea} from '#src/lib/placement/portraitSlots.ts'
 import {wallPosition} from '#src/lib/placement/wallGeometry.ts'
 import world from '#src/worlds/current.ts'
 
@@ -88,8 +88,8 @@ export type PortraitAddition = {
 export type PortraitDestination = {
   /** the frame area in cm² a work takes there unless told another */
   area: number
-  /** width per height of a work without an image of its own there: the slot’s ratio, or else square */
-  blankAspect: number
+  /** the ratio of a work without an image of its own there: the slot’s, or else square */
+  blankRatio: PortraitRatio
   /** The frame a work with the id wears there unless told another, or undefined for the default frame. */
   frame: (work: string) => PortraitFrameId | undefined
   /** Where the work, with its frame size in meters, goes there, among `portraits`, as what its portrait says about it; throws where it doesn’t fit. */
@@ -123,7 +123,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
     }
     return {
       area: slotArea(slot),
-      blankAspect: portraitRatios[slot.ratio],
+      blankRatio: slot.ratio,
       frame: work => (slot.frame ? pickFrame(environmentSeed, slot.frame, work) : arrivalFrame(slot.position, slot.position, work)),
       // A slot takes whatever it is given, as its default work does.
       place: () => ({
@@ -146,7 +146,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
     const {x, y} = target.position
     return {
       area: world.portraitArea(wall.id, wall.room),
-      blankAspect: 1,
+      blankRatio: '1:1',
       frame: work => world.roomById(wall.room)?.frame(environmentSeed, work),
       place(work, portraits) {
         const {width, height} = work
@@ -178,7 +178,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
   }
   return {
     area: world.portraitArea(undefined, room?.id ?? ''),
-    blankAspect: 1,
+    blankRatio: '1:1',
     frame: work => arrivalFrame(position, position, work),
     place: () => ({
       position,
@@ -205,7 +205,7 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
   }
   const parameters = canvasMaterial === undefined || canvasParameters === undefined ? undefined : readCanvasParameters(canvasMaterial, canvasParameters)
   requireFreeId(id, useGallery.getState().portraits)
-  const {image: source, width: pixelWidth, height: pixelHeight} = await (image === undefined ? blankImage(destination.blankAspect) : importedImage(image))
+  const {image: source, width: pixelWidth, height: pixelHeight} = await (image === undefined ? blankImage(destination.blankRatio) : importedImage(image))
   // It keeps its own aspect at the frame area, as an import keeps the area of the room it hangs in.
   const {width, height} = imageSize(pixelWidth, pixelHeight, size ?? destination.area)
   const {commit, portraits} = useGallery.getState()

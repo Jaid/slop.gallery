@@ -1,4 +1,4 @@
-import type {Portrait, Vec3} from './types.ts'
+import type {Portrait, PortraitRatio, Vec3} from './types.ts'
 
 import {shiftVoices} from 'procedural-audio'
 
@@ -17,8 +17,10 @@ import {useGallery} from './store.ts'
 const arrivalSpacing = 0.12
 /** how far in front of the player’s body a work dropped at their feet stands up, in meters past their capsule */
 const feetClearance = 0.3
-/** how many pixels a blank work’s image spans along its longer edge, plenty for a plain color and for whatever reads it later, like a fusion */
-const blankEdge = 1024
+/** the fewest pixels a blank work’s image spans on either edge */
+const blankMinimumEdge = 32
+/** what both edges of a blank work’s image are a multiple of, in pixels */
+const blankEdgeStep = 4
 
 /** an image with its size in pixels */
 export type SizedImage = {
@@ -81,9 +83,15 @@ export async function importedImage(source: Blob | string): Promise<SizedImage> 
   }
 }
 
-/** A blank work’s image: plain white, `aspect` times as wide as high, {@link blankEdge} px on its longer edge. */
-export async function blankImage(aspect: number) {
-  const canvas = new OffscreenCanvas(Math.max(1, Math.round(blankEdge * Math.min(1, aspect))), Math.max(1, Math.round(blankEdge / Math.max(1, aspect))))
+/** A blank work’s image: plain white, exactly in `ratio`, at the smallest size whose edges are both multiples of {@link blankEdgeStep} and at least {@link blankMinimumEdge} px. */
+export async function blankImage(ratio: PortraitRatio) {
+  // A ratio’s id is in lowest terms, so its multiples are all the sizes exactly in it.
+  const [across, down] = ratio.split(':').map(Number)
+  let times = 1
+  while (across * times % blankEdgeStep || down * times % blankEdgeStep || Math.min(across, down) * times < blankMinimumEdge) {
+    times++
+  }
+  const canvas = new OffscreenCanvas(across * times, down * times)
   const context = canvas.getContext('2d')!
   context.fillStyle = '#fff'
   context.fillRect(0, 0, canvas.width, canvas.height)
