@@ -1,6 +1,7 @@
 import Portfolio from '../base/Portfolio.ts'
 import claude from './artworks/claude/meta.ts'
 import clawdSticker from './artworks/clawd-sticker/meta.ts'
+import equation from './artworks/equation/meta.ts'
 import redDog from './artworks/red-dog/meta.ts'
 import simonsPelican from './artworks/simons-pelican/meta.ts'
 import smoothOperator from './artworks/smooth-operator/meta.ts'
@@ -17,4 +18,5 @@ export default new Portfolio('History of Generative AI', {
   'clawd-sticker': clawdSticker,
   woman,
   'temu-wenfeng': temuWenfeng,
+  equation,
 })
