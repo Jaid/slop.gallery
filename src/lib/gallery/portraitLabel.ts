@@ -12,9 +12,11 @@ const portraitLabel = {
   height: 0.2,
   /** how high a card is with its title alone, or blank */
   shortHeight: 0.14,
-  depth: 0.045,
+  depth: 0.02,
   /** how far the card’s edge nearest its frame stays off the frame’s outer edge */
   gap: 0.3,
+  /** how far the card’s back stays off the face of its wall, as far as the backs of the frames */
+  wallGap: 0.02,
   clearance: 0.055,
   neighborClearance: 0.125,
   /** the narrowest a card gets, however little it says, unless its frame is narrower still */

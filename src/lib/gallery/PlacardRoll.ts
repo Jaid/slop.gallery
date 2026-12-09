@@ -1,8 +1,14 @@
 import {clamp, fade, lerp} from 'math'
 
-import {frameBack} from '#src/frames/base/PortraitFrame.ts'
+import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
+import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
 
 import portraitLabel from './portraitLabel.ts'
+
+/** how far in front of its work’s middle the face of the wall it hangs on lies, negative as it lies behind */
+const wallSurface = wallFace - hangingOffset
+/** how far in front of its work’s middle a hung placard’s middle lies, its back {@link portraitLabel.wallGap} off the wall */
+export const placardMiddle = wallSurface + portraitLabel.wallGap + portraitLabel.depth / 2
 
 /** how a placard rolls to show its new text, a cartoon’s flick: it winds up, is flung off its wall spinning, slams back onto it and wobbles out */
 export const placardRoll = {
@@ -92,7 +98,7 @@ export function placardQuarters(): Array<PlacardMoment> {
 /** How far a placard `height` meters high turned by `angle` round its x axis must come off where it hangs, so none of it gets nearer than {@link placardRoll.margin} to its wall. */
 export function placardClearance(angle: number, height: number) {
   const reach = Math.abs(Math.sin(angle)) * height / 2 + Math.abs(Math.cos(angle)) * portraitLabel.depth / 2
-  return Math.max(0, frameBack + placardRoll.margin + reach)
+  return Math.max(0, wallSurface + placardRoll.margin + reach - placardMiddle)
 }
 
 /** How far a body thrown off its wall `height` high and back within `time` is off it after `elapsed` seconds, bouncing once more by `restitution`. */

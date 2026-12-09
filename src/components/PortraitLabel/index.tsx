@@ -13,7 +13,7 @@ import ElementText, {lineWidth} from '#component/ElementText'
 import placardVoices from '#src/lib/audio/placardVoices.ts'
 import {playSound} from '#src/lib/gallery.ts'
 import formatByline from '#src/lib/gallery/formatByline.ts'
-import PlacardRoll from '#src/lib/gallery/PlacardRoll.ts'
+import PlacardRoll, {placardMiddle} from '#src/lib/gallery/PlacardRoll.ts'
 import portraitLabel, {placardHeight, placardWidth, portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 
 /** the painted card, which the text is painted on too, opaque, so a fusion’s warp, which bends the opaque scene, takes it along with the card */
@@ -40,6 +40,8 @@ const lines = {
 }
 /** how far the face of a line reaches past its text at either end, so letters reaching past their advance keep their ink */
 const bleed = 0.02
+/** how far in front of where it would hang a placement preview shows the card */
+export const previewLift = 0.015
 
 type Preview = {
   color: number
@@ -143,12 +145,12 @@ export default function PortraitLabel({width, height, reach, title, creator, yea
   if (preview) {
     const shown = written ?? blank
     const layout = cardLayout(shown, frameWidth)
-    return <group position={[0, edge + side * layout.height / 2, 0.015]} userData={{portraitLabel: false}}>
+    return <group position={[0, edge + side * layout.height / 2, placardMiddle + previewLift]} userData={{portraitLabel: false}}>
       <Board preview={preview} size={layout} />
       <Face key={shown.key} layout={layout} lettering={shown} preview={preview} />
     </group>
   }
-  return <group position={[0, edge, 0]} userData={{portraitLabel: true}}>
+  return <group position={[0, edge, placardMiddle]} userData={{portraitLabel: true}}>
     <RollingCard frameWidth={frameWidth} side={side} written={written} />
   </group>
 }

@@ -1,6 +1,10 @@
 import {expect, test} from 'bun:test'
 
-import PlacardRoll, {placardClearance, placardLandings, placardQuarters, placardRoll} from '../../src/lib/gallery/PlacardRoll.ts'
+import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
+import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
+import PlacardRoll, {placardClearance, placardLandings, placardMiddle, placardQuarters, placardRoll} from '../../src/lib/gallery/PlacardRoll.ts'
+import portraitLabel from '../../src/lib/gallery/portraitLabel.ts'
+import {hangingOffset} from '../../src/lib/placement/wallGeometry.ts'
 
 /** a blank card growing into one with a long title over a byline */
 const blank = {
@@ -17,6 +21,7 @@ const play = (delta: number) => {
     angle: number
     height: number
     lift: number
+    rise: number
     turned: boolean
     width: number
   }> = []
@@ -25,6 +30,7 @@ const play = (delta: number) => {
       angle: roll.angle,
       height: roll.height,
       lift: roll.lift,
+      rise: roll.rise,
       turned: roll.turned,
       width: roll.width,
     })
@@ -77,6 +83,12 @@ test('no edge of a rolling placard reaches its wall', () => {
   }
   expect(Math.max(...frames.map(frame => placardClearance(frame.angle, frame.height)))).toBeGreaterThan(0)
 })
+test('a hung placard’s back stays 2 cm off the face of its wall, as the backs of the frames, and rests there without lifting', () => {
+  const back = placardMiddle - portraitLabel.depth / 2
+  expect(back - (wallFace - hangingOffset)).toBeCloseTo(0.02, 9)
+  expect(back).toBeCloseTo(frameBack, 9)
+  expect(placardClearance(0, portraitLabel.height)).toBe(0)
+})
 test('it changes from its old size to its new one along the spin, nearly done once the new text goes on, and rests at exactly the new one', () => {
   const {roll, frames} = play(1 / 240)
   expect(roll.width).toBe(written.width)
@@ -115,10 +127,11 @@ test('its quarter turns and landings are where the stepped roll passes them', ()
   // The text goes on as its face points to the wall for the last time, at the tenth quarter turn.
   const turned = frames.findIndex(frame => frame.turned)
   expect(Math.abs((turned + 1) * step - quarters[9].time)).toBeLessThan(2 * step)
-  const lifts = frames.map(frame => frame.lift)
+  // Where it touches its wall by the fling alone, which its hop follows; it may still stand off the wall there so as not to tip an edge into it.
+  const hops = frames.map(frame => frame.rise)
   const lowest = (from: number, to: number) => {
-    const window = lifts.slice(Math.round(from / step), Math.round(to / step))
-    return (lifts.indexOf(Math.min(...window), Math.round(from / step)) + 1) * step
+    const window = hops.slice(Math.round(from / step), Math.round(to / step))
+    return (hops.indexOf(Math.min(...window), Math.round(from / step)) + 1) * step
   }
   const {bounce, slam} = placardLandings
   expect(slam).toBeLessThan(bounce)

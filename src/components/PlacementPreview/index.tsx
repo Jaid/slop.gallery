@@ -5,9 +5,10 @@ import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 
-import PortraitLabel, {previewPlacardSize} from '#component/PortraitLabel'
+import PortraitLabel, {previewLift, previewPlacardSize} from '#component/PortraitLabel'
 import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {placardMiddle} from '#src/lib/gallery/PlacardRoll.ts'
 import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 import useArtworkTexture from '#src/lib/useArtworkTexture.ts'
 
@@ -58,7 +59,7 @@ export default function PlacementPreview({portrait: {creator, frame: frameId, he
           opacity: previewOpacity(inReach),
         }} reach={frame.reach} title={title} width={width} year={year}
       />
-      <mesh position={[0, label.y, portraitLabel.depth / 2 + 0.018]}>
+      <mesh position={[0, label.y, placardMiddle + previewLift + portraitLabel.depth / 2 + 0.003]}>
         <primitive attach='geometry' object={visual.labelBorder} />
         <primitive attach='material' object={visual.labelBorderMaterial} />
       </mesh>
