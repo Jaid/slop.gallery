@@ -2,7 +2,7 @@ import type {Voice} from '../src/main.ts'
 
 import {afterEach, beforeEach, expect, mock, test} from 'bun:test'
 
-import playVoices, {absorptionCutoff, atContextTime, hearingPath, hearingShare, listenerPosition, loopLength, noise, openCutoff, osc, scaleVoices, shiftVoices, swayCurve, swaySampleRate, whiteNoise} from '../src/main.ts'
+import playVoices, {absorptionCutoff, atContextTime, flybyPath, hearingPath, hearingShare, listenerPosition, loopLength, noise, openCutoff, osc, ringBuffer, scaleVoices, shiftVoices, speedOfSound, swayCurve, swaySampleRate, whiteNoise} from '../src/main.ts'
 import audioFixture from './audioFixture.ts'
 
 let fixture: ReturnType<typeof audioFixture>
@@ -267,4 +267,149 @@ test('every context shares one buffer of white noise, and sway curves loop witho
   // An eased step between targets 1500 samples apart rises by at most π/2 ÷ 1500 per sample, a seam would jump by up to 1.
   expect(steepest).toBeLessThan(0.002)
   expect(swayCurve(fixture.context, 2)).not.toEqual(swayCurve(fixture.context, 2))
+})
+test('a flyby swells while it comes closer, crosses from one ear to the other and is heard later the farther away it is', () => {
+  const hearing = {
+    near: 25,
+    far: 100,
+  }
+  // From 120 m to the left to 120 m to the right, 20 m overhead, in 10 s.
+  const path = flybyPath(fixture.context, 2, 10, {
+    from: [-120, 20, 0],
+    to: [120, 20, 0],
+    hearing,
+  })
+  const [level] = fixture.gains
+  const [absorption] = fixture.filters
+  const [panner] = fixture.stereoPanners
+  const [travel] = fixture.delays
+  expect(path.level).toBe(level as unknown as GainNode)
+  // It is heard from one point: whatever comes in, mono or stereo, is panned by the same law.
+  expect(level.options).toMatchObject({
+    channelCount: 1,
+    channelCountMode: 'explicit',
+  })
+  expect(level.connect).toHaveBeenCalledWith(absorption)
+  expect(absorption.connect).toHaveBeenCalledWith(panner)
+  expect(panner.connect).toHaveBeenCalledWith(travel)
+  // The last node is left for the caller to connect.
+  expect(travel.connect).not.toHaveBeenCalled()
+  const far = Math.hypot(120, 20)
+  expect(path.end).toBeCloseTo(12 + far / speedOfSound)
+  const [[levels, levelStart, levelDuration]] = level.gain.setValueCurveAtTime.mock.calls
+  expect([levelStart, levelDuration]).toEqual([2, 10])
+  // Out of hearing at either end, in full right overhead.
+  expect(levels[0]).toBe(0)
+  expect(levels.at(-1)).toBe(0)
+  expect(levels[Math.floor(levels.length / 2)]).toBe(1)
+  expect(Math.max(...levels)).toBe(1)
+  const [[cutoffs]] = absorption.frequency.setValueCurveAtTime.mock.calls
+  expect(cutoffs[0]).toBeCloseTo(absorptionCutoff(hearingShare([-120, 20, 0], [0, 0, 0], hearing)), 0)
+  expect(cutoffs[Math.floor(cutoffs.length / 2)]).toBeCloseTo(openCutoff, 0)
+  const [[pans]] = panner.pan.setValueCurveAtTime.mock.calls
+  expect(pans[0]).toBeLessThan(-0.5)
+  expect(pans.at(-1)).toBeGreaterThan(0.5)
+  expect(Math.abs(pans[Math.floor(pans.length / 2)])).toBeLessThan(0.05)
+  // The time its sound takes shrinks as it comes closer, which raises the pitch, and grows as it leaves, which lowers it, over as long as the last of it takes to arrive.
+  const [[delays, delayStart, delayDuration]] = travel.delayTime.setValueCurveAtTime.mock.calls
+  expect(delayStart).toBe(2)
+  expect(delayDuration).toBeCloseTo(path.end - 2)
+  expect(delays[0]).toBeCloseTo(far / speedOfSound)
+  expect(delays.at(-1)).toBeCloseTo(far / speedOfSound, 3)
+  const nearest = delays.indexOf(Math.min(...delays))
+  expect(Math.min(...delays)).toBeCloseTo(20 / speedOfSound, 3)
+  // It holds still before the first of it arrives and once the last of it set out, never rising on the way in or falling on the way out.
+  for (let index = 1; index < delays.length; index++) {
+    const change = delays[index] - delays[index - 1]
+    expect(index <= nearest ? change <= 0 : change >= 0).toBe(true)
+  }
+  expect(delays.filter((delay, index) => index && delay !== delays[index - 1]).length).toBeGreaterThan(delays.length * 0.9)
+  expect(travel.delayTime.maxValue).toBeGreaterThan(far / speedOfSound)
+})
+test('a flyby can fly round a curve, like a circle round the listener, heard all the way round from as far away', () => {
+  // Once round in 8 s, 30 m off and 10 m up, starting to the listener’s right.
+  const path = flybyPath(fixture.context, 1, 8, {
+    at: seconds => [30 * Math.cos(seconds / 8 * 2 * Math.PI), 10, 30 * Math.sin(seconds / 8 * 2 * Math.PI)],
+    hearing: {
+      near: 20,
+      far: 80,
+    },
+  })
+  const [level] = fixture.gains
+  const [panner] = fixture.stereoPanners
+  const [travel] = fixture.delays
+  const distance = Math.hypot(30, 10)
+  expect(path.end).toBeCloseTo(9 + distance / speedOfSound)
+  const [[levels]] = level.gain.setValueCurveAtTime.mock.calls
+  for (const value of levels) {
+    expect(value).toBeCloseTo(1 - (distance - 20) / 60)
+  }
+  // From the right round behind to the left, and back round in front.
+  const [[pans]] = panner.pan.setValueCurveAtTime.mock.calls
+  expect(pans[0]).toBeGreaterThan(0.6)
+  expect(pans[Math.floor(pans.length / 2)]).toBeLessThan(-0.6)
+  expect(pans.at(-1)).toBeGreaterThan(0.6)
+  // Never closer nor farther, so its pitch holds.
+  const [[delays]] = travel.delayTime.setValueCurveAtTime.mock.calls
+  for (const delay of delays) {
+    expect(delay).toBeCloseTo(distance / speedOfSound, 6)
+  }
+  expect(travel.delayTime.maxValue).toBeGreaterThan(distance / speedOfSound)
+})
+/** the loudest sample of `data` from `from` to `until` seconds in, at the fixture’s rate */
+const loudest = (data: Float32Array, from: number, until: number) => Math.max(0, ...Array.from(data.subarray(Math.round(from * 8000), Math.round(until * 8000)), Math.abs))
+test('a struck body rings each of its modes at its level, dying away by 60 dB over its decay, for as long as the longest one after the last strike', () => {
+  const buffer = ringBuffer(fixture.context, [{modes: [[1000, 0.5, 0.25], [2000, 0.25, 0.125]]}], [[0.125, 0, 1]])
+  // Nothing in it is panned, so one channel does.
+  expect(buffer.numberOfChannels).toBe(1)
+  expect(buffer.length).toBe(0.375 * 8000)
+  const data = buffer.getChannelData(0)
+  expect(loudest(data, 0, 0.125)).toBe(0)
+  expect(loudest(data, 0.125, 0.135)).toBeGreaterThan(0.6)
+  expect(loudest(data, 0.125, 0.135)).toBeLessThanOrEqual(0.75)
+  // Only the lower mode rings on past 0.25 s, at 1 kHz: twice as many zero crossings as periods.
+  let crossings = 0
+  for (let sample = 0.26 * 8000; sample < 0.34 * 8000; sample++) {
+    if (Math.sign(data[sample]) !== Math.sign(data[sample - 1])) {
+      crossings++
+    }
+  }
+  expect(crossings).toBeGreaterThanOrEqual(158)
+  expect(crossings).toBeLessThanOrEqual(162)
+  // 60 dB down by its decay.
+  expect(loudest(data, 0.365, 0.375)).toBeLessThan(0.5 * 10 ** -2.5)
+})
+test('struck again, a body rings on from the last strike, a panned one to its side, and the loudest sample can be set', () => {
+  const again = ringBuffer(fixture.context, [{modes: [[500, 1, 0.5]]}], [[0, 0, 1], [0.3, 0, 0.5]])
+  expect(again.length).toBe(Math.ceil(0.8 * 8000))
+  const panned = ringBuffer(fixture.context, [{
+    modes: [[500, 1, 0.2]],
+    pan: -1,
+  }, {
+    modes: [[700, 1, 0.2]],
+    pan: 0.5,
+  }], [[0, 0, 1], [0.5, 1, 1]], {peak: 0.25})
+  expect(panned.numberOfChannels).toBe(2)
+  const [left, right] = [panned.getChannelData(0), panned.getChannelData(1)]
+  // The first rings in the left ear only, the second in the right one fully and half as loud in the left.
+  expect(loudest(right, 0, 0.2)).toBe(0)
+  expect(loudest(left, 0, 0.2)).toBeGreaterThan(0)
+  expect(loudest(left, 0.5, 0.7) / loudest(right, 0.5, 0.7)).toBeCloseTo(0.5, 5)
+  expect(Math.max(loudest(left, 0, 0.7), loudest(right, 0, 0.7))).toBeCloseTo(0.25, 6)
+  // Nothing struck rings nothing.
+  const silence = ringBuffer(fixture.context, [{modes: [[500, 1, 0.2]]}], [])
+  expect(silence.length).toBe(1)
+  expect(silence.getChannelData(0)[0]).toBe(0)
+})
+test('a strike knocks briefly, even on a body too high to ring, which sets nothing else ringing', () => {
+  // 5 kHz is above what 8 kHz samples can hold.
+  const buffer = ringBuffer(fixture.context, [{
+    modes: [[5000, 1, 0.5]],
+    click: [1, 0.002],
+  }, {modes: [[1000, 1, 0.1]]}], [[0.1, 0, 1], [0.2, 1, 1]])
+  const data = buffer.getChannelData(0)
+  expect(loudest(data, 0.1, 0.102)).toBeGreaterThan(0)
+  // Between the knock and the second body’s strike, all is still: the first strike’s excitation did not stay behind for it.
+  expect(loudest(data, 0.103, 0.2)).toBe(0)
+  expect(loudest(data, 0.2, 0.21)).toBeGreaterThan(0.5)
 })

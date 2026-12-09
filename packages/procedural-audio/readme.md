@@ -72,7 +72,23 @@ playVoices(output, knock, {
 })
 ```
 
-Move `context.listener` along with the camera, and positioned sounds are heard from there. The pieces are exported for sounds of other kinds: `hearingPath(context, position, hearing, cutoff?)` makes the panner and its lowpass, `hearingShare(position, listener, hearing)` tells how far, 0–1, a listener is on a sound’s way from `near` to `far`, `absorptionCutoff(share)` the lowpass’ cutoff there, and `listenerPosition(context)` where the listener stands.
+Move `context.listener` along with the camera, and positioned sounds are heard from there.
+
+Something passing by moves while it sounds. `flybyPath(context, start, duration, {from, to, hearing})` is the way of whatever sounds along a straight flight from `from` to `to`, in meters from the listener (x to its right, y up, z behind it), from `start` for `duration` seconds in the context’s time, and `{at, hearing}` instead the way of a flight round any curve, `at(seconds)` telling where it is that far into it: a gain for its level by the distance, which takes whatever comes in as mono, as from one point, the same lowpass as a standing sound that far away, a stereo panner to the side it is on and a delay of the time its sound takes to get there, which raises its pitch while it comes closer and lowers it as it leaves. All four follow curves laid out once, so a flyby costs nothing per frame and ignores the context’s listener. Sound into `level` and connect `travel` to an output; `end` is when the last of the flight has reached the listener, `speedOfSound` the 343 m/s it takes. The pieces are exported for sounds of other kinds: `hearingPath(context, position, hearing, cutoff?)` makes the panner and its lowpass, `hearingShare(position, listener, hearing)` tells how far, 0–1, a listener is on a sound’s way from `near` to `far`, `absorptionCutoff(share)` the lowpass’ cutoff there, and `listenerPosition(context)` where the listener stands.
+
+## Ringing bodies
+
+`ringBuffer(context, bodies, strikes, {peak?})` renders something that rings when struck, like a bell, a chime or a glass, into a buffer to play as often as needed. Every body has `modes`, each a resonator with its hertz, its level and the seconds it takes to die away by 60 dB, optionally a `click` (how loud and for how many seconds every strike knocks, a tick of bright noise) and a `pan`. `strikes` strike the bodies by index at a time and a strength. A body struck again while it still rings rings on with the new strike instead of starting over, which is what makes a bell rattled by its pellet sound like one bell. The buffer is mono unless a body is panned, lasts until the last mode has died away, and `peak` scales its loudest sample to a level.
+
+```typescript
+const bell = {
+  modes: [[3200, 1, 0.6], [4544, 0.8, 0.45], [5856, 0.65, 0.35]],
+  click: [0.4, 0.003],
+} as const
+const shake = ringBuffer(context, [bell], [[0, 0, 1], [0.02, 0, 0.6], [0.045, 0, 0.36]], {peak: 1})
+```
+
+At 48 kHz, rendering takes Chrome about a millisecond for every seven seconds the modes ring altogether, and the first few times several times as long, until it is compiled. Render a few variations ahead, a few at a time, and pick among them while playing.
 
 ## Helpers
 

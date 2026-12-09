@@ -1,7 +1,9 @@
 import {mock} from 'bun:test'
 
-const param = (value = 1) => ({
+const param = (value = 1, maxValue = 3.4e38) => ({
   value,
+  maxValue,
+  setValueCurveAtTime: mock((_values: Float32Array, _time: number, _duration: number) => {}),
   setValueAtTime: mock((_value: number, _time: number) => {}),
   setTargetAtTime: mock((_value: number, _time: number, _constant: number) => {}),
   linearRampToValueAtTime: mock((_value: number, _time: number) => {}),
@@ -19,12 +21,17 @@ const source = () => Object.assign(new EventTarget, node(), {
   frequency: param(440),
   detune: param(0),
   offset: param(),
+  playbackRate: param(),
   loop: false,
   start: mock((_time?: number, _offset?: number) => {}),
   stop: mock((_time?: number) => {}),
 })
 
-export type FakeGain = ReturnType<typeof node> & {gain: ReturnType<typeof param>}
+export type FakeGain = ReturnType<typeof node> & {
+  gain: ReturnType<typeof param>
+  /** what it was made with, by its constructor */
+  options: GainOptions
+}
 export type FakeFilter = ReturnType<typeof node> & {
   context: unknown
   detune: ReturnType<typeof param>
@@ -33,6 +40,8 @@ export type FakeFilter = ReturnType<typeof node> & {
   type: string
 }
 export type FakePanner = ReturnType<typeof node> & {options: PannerOptions}
+export type FakeStereoPanner = ReturnType<typeof node> & {pan: ReturnType<typeof param>}
+export type FakeDelay = ReturnType<typeof node> & {delayTime: ReturnType<typeof param>}
 export type FakeSource = ReturnType<typeof source>
 
 /**
@@ -43,15 +52,18 @@ export default function audioFixture() {
   const sources: Array<FakeSource> = []
   const filters: Array<FakeFilter> = []
   const panners: Array<FakePanner> = []
+  const stereoPanners: Array<FakeStereoPanner> = []
+  const delays: Array<FakeDelay> = []
   const buffers: Array<Float32Array> = []
   /** the silent sources that time callbacks on the context’s clock, which tests end by dispatching `ended` */
   const timers: Array<FakeSource> = []
   // Filters know their context, which is only made after them.
   const holder: {context?: unknown} = {}
-  const makeGain = (value = 1) => {
+  const makeGain = (options: GainOptions = {}) => {
     const result = {
       ...node(),
-      gain: param(value),
+      gain: param(options.gain ?? 1),
+      options,
     }
     gains.push(result)
     return result
@@ -100,17 +112,23 @@ export default function audioFixture() {
       timers.push(result)
       return result
     },
-    createBuffer(_channels: number, length: number, _rate: number) {
-      const data = new Float32Array(length)
-      buffers.push(data)
-      return {getChannelData: () => data}
+    createBuffer(channels: number, length: number, rate: number) {
+      const data = Array.from({length: channels}, () => new Float32Array(length))
+      buffers.push(...data)
+      return {
+        numberOfChannels: channels,
+        length,
+        sampleRate: rate,
+        duration: length / rate,
+        getChannelData: (channel: number) => data[channel],
+      }
     },
   }
   holder.context = context
   const globals = globalThis as unknown as Record<string, unknown>
   const constructors: Record<string, unknown> = {
     GainNode: function GainNode(_context: unknown, options: GainOptions = {}) {
-      return makeGain(options.gain)
+      return makeGain(options)
     },
     BiquadFilterNode: function BiquadFilterNode(_context: unknown, options?: BiquadFilterOptions) {
       return makeFilter(options)
@@ -121,6 +139,22 @@ export default function audioFixture() {
     // Nothing the fixture makes is an instance of it, like an oscillator in a browser.
     AudioBufferSourceNode: function AudioBufferSourceNode(_context: unknown, options?: AudioBufferSourceOptions) {
       return makeSource(options)
+    },
+    StereoPannerNode: function StereoPannerNode(_context: unknown, options: StereoPannerOptions = {}) {
+      const result = {
+        ...node(),
+        pan: param(options.pan ?? 0),
+      }
+      stereoPanners.push(result)
+      return result
+    },
+    DelayNode: function DelayNode(_context: unknown, options: DelayOptions = {}) {
+      const result = {
+        ...node(),
+        delayTime: param(options.delayTime ?? 0, options.maxDelayTime ?? 1),
+      }
+      delays.push(result)
+      return result
     },
     PannerNode: function PannerNode(_context: unknown, options: PannerOptions = {}) {
       const result = {
@@ -140,6 +174,8 @@ export default function audioFixture() {
     sources,
     filters,
     panners,
+    stereoPanners,
+    delays,
     buffers,
     timers,
     restore() {
