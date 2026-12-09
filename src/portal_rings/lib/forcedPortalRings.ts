@@ -4,31 +4,37 @@ import type {RingMoment} from '../moments.ts'
 import optis from 'optis'
 import readPermalink from 'read-permalink'
 
-import {portalRings} from '../index.ts'
+import {ringChoices} from '../index.ts'
 import {ringMoments} from '../moments.ts'
 
-/** the portal rings the query has every portal draw at some of the moments, by moment */
+/** the portal rings the query has every portal draw at some of the moments, by moment, `none` for none */
 export type ForcedPortalRings = Partial<Record<RingMoment, PortalRingId>>
 
-const ringId = (value: unknown): PortalRingId | '' => portalRings.find(ring => ring.id === value)?.id ?? ''
+const ringId = (value: unknown): PortalRingId | '' => ringChoices.find(ring => ring.id === value)?.id ?? ''
 const portalRingsSchema = optis({
   defaults: {
+    emergence_ring: '',
     introduction_ring: '',
     catch_ring: '',
     landing_ring: '',
     brewing_ring: '',
+    consumption_ring: '',
     climax_ring: '',
+    vanish_ring: '',
   },
   normalizations: {
+    emergence_ring: ringId,
     introduction_ring: ringId,
     catch_ring: ringId,
     landing_ring: ringId,
     brewing_ring: ringId,
+    consumption_ring: ringId,
     climax_ring: ringId,
+    vanish_ring: ringId,
   },
 })
 
-/** Reads `?introduction_ring`, `?catch_ring`, `?landing_ring`, `?brewing_ring` and `?climax_ring`, each the id of the portal ring every portal draws at that moment whatever the game has it draw, for looking at any of them at any moment in any game; a moment left out, or told an id no portal ring has, keeps its own. */
+/** Reads `?emergence_ring`, `?introduction_ring`, `?catch_ring`, `?landing_ring`, `?brewing_ring`, `?consumption_ring`, `?climax_ring` and `?vanish_ring`, each the id of the portal ring every portal draws at that moment whatever the game has it draw, or `none` for none, for looking at any of them at any moment in any game; a moment left out, or told an id no portal ring has, keeps its own. */
 export function readForcedPortalRings(input: URL | string = typeof location === 'undefined' ? '' : location.href): ForcedPortalRings {
   const parameters = readPermalink(input, {schema: portalRingsSchema})
   const forced: ForcedPortalRings = {}

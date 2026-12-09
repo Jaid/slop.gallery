@@ -175,7 +175,9 @@ export default class PortalShow {
     visuals.paint(this.paint)
     const {uniforms} = visuals.core
     // The confluence swells the disc, so the marbling reads.
-    uniforms.radius.value = frame.radius * feel.size * envelope.size * (1 + 0.4 * uniforms.marble.value)
+    const radiusOf = (size: number) => frame.radius * feel.size * size * (1 + 0.4 * uniforms.marble.value)
+    uniforms.radius.value = radiusOf(envelope.size)
+    uniforms.waveRadius.value = envelope.pulseSize === undefined ? 0 : radiusOf(envelope.pulseSize)
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
     uniforms.flash.value = envelope.flash

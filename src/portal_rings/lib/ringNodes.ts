@@ -7,6 +7,8 @@ export type Size = Node<'float'> | number
 
 /** how far beyond the rim a portal ring comes to rest, in radii of the disc, short of where the glow fades out */
 export const settling = 1.25
+/** seconds after it left the rim by which every shockwave the portal’s glow draws by itself has died away */
+export const shockwaveLifetime = 0.65
 /** a whole turn, in radians */
 export const turn = Math.PI * 2
 

@@ -6,7 +6,7 @@ import {describe, expect, test} from 'bun:test'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import {twistAt, whippedAt} from '../../src/lib/gallery/fusion/beat.ts'
-import {brewing, portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
+import {brewing, portalEnvelope, vanishing} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
@@ -121,12 +121,13 @@ describe('timeline', () => {
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBeLessThan(1)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseMoment).toBe('brewing')
   })
-  test('the burst’s shockwave is one like any other, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => {
+  test('the burst’s shockwave is the emergence’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => {
     const {beats} = emberRhythm(pair.ingredients)
     const at = (seconds: number, outcome?: FusionOutcome, emergedAt?: number) => portalEnvelope(introSeconds(seconds, fusionTiming), outcome, emergedAt, fusionTiming, pair)
     expect(at(implosion - 0.1).pulseMoment).toBeUndefined()
     expect(at(implosion + 0.1).pulse).toBeCloseTo(0.1, 9)
-    expect(at(implosion + 0.1).pulseMoment).toBeUndefined()
+    expect(at(implosion + 0.1).pulseMoment).toBe('emergence')
+    expect(at(implosion + 0.1).pulseStrength).toBe(1.4)
     for (const beat of beats.slice(0, -1)) {
       expect(at(beat + 0.1).pulse).toBeCloseTo(0.1, 9)
       expect(at(beat + 0.1).pulseMoment).toBe('introduction')
@@ -141,8 +142,63 @@ describe('timeline', () => {
     const climax = portalEnvelope(emergedAt + 0.2, success, emergedAt, fusionTiming, pair)
     expect(climax.pulse).toBeCloseTo(0.2, 9)
     expect(climax.pulseMoment).toBe('climax')
+    expect(climax.pulseSize).toBeUndefined()
   })
-  test('a shockwave breaking into the lull is none of the moments’: neither the recoil’s of a fusion broken off nor a fizzle’s pop', () => {
+  test('the turn the outcome falls on, or the first after it, sends out the consumption’s shockwave, as faint as a beat’s, while every turn before it sends out the brewing’s', () => {
+    const {image, minimum} = fusionTiming
+    const onBeat = {
+      kind: 'success' as const,
+      at: minimum,
+    }
+    const before = portalEnvelope(minimum - 0.2, onBeat, undefined, fusionTiming, pair)
+    expect(before.pulse).toBeCloseTo(image - 0.2, 9)
+    expect(before.pulseMoment).toBe('brewing')
+    for (const since of [0, 0.2, image - 0.1]) {
+      const consumed = portalEnvelope(minimum + since, onBeat, undefined, fusionTiming, pair)
+      expect(consumed.pulse).toBeCloseTo(since, 9)
+      expect(consumed.pulseMoment).toBe('consumption')
+      expect(consumed.pulseStrength).toBe(feel.beatShockwave)
+      expect(consumed.beatPulse).toBe(1)
+    }
+    // An outcome between two turns consumes the satellites on the next one.
+    const between = {
+      kind: 'success' as const,
+      at: minimum + 0.7,
+    }
+    expect(portalEnvelope(between.at + 0.1, between, undefined, fusionTiming, pair).pulseMoment).toBe('brewing')
+    const next = portalEnvelope(minimum + image + 0.1, between, undefined, fusionTiming, pair)
+    expect(next.pulse).toBeCloseTo(0.1, 9)
+    expect(next.pulseMoment).toBe('consumption')
+    // Without an outcome, every turn is the brewing’s.
+    expect(portalEnvelope(minimum + 0.2, undefined, undefined, fusionTiming, pair).pulseMoment).toBe('brewing')
+  })
+  test('the portal vanishing after the result sends out the vanish’s shockwave, which runs out in the disc’s full size and dies away with its light', () => {
+    const {afterglow, climax, minimum} = fusionTiming
+    const success = {
+      kind: 'success' as const,
+      at: minimum,
+    }
+    const emergedAt = minimum + climax
+    const at = (after: number) => portalEnvelope(emergedAt + after, success, emergedAt, fusionTiming, pair)
+    expect(at(vanishing - 0.01).pulseMoment).toBe('climax')
+    expect(at(vanishing - 0.01).size).toBeGreaterThan(0)
+    expect(at(vanishing).size).toBe(0)
+    const vanished = at(vanishing + 0.1)
+    expect(vanished.pulse).toBeCloseTo(0.1, 9)
+    expect(vanished.pulseMoment).toBe('vanish')
+    expect(vanished.pulseSize).toBe(1)
+    expect(vanished.beatPulse).toBe(0)
+    expect(vanished.size).toBe(0)
+    expect(at(vanishing).pulseStrength).toBeGreaterThan(1.3)
+    let strength = at(vanishing).pulseStrength
+    for (let after = vanishing + 0.05; after < afterglow; after += 0.05) {
+      const {pulseStrength} = at(after)
+      expect(pulseStrength).toBeLessThanOrEqual(strength)
+      strength = pulseStrength
+    }
+    expect(at(afterglow).pulseStrength).toBe(0)
+  })
+  test('a shockwave breaking into the lull is none of the moments’: neither the recoil’s of a fusion broken off nor a fizzle’s pop, and the fizzle has no vanish', () => {
     const {fizzle, intro} = fusionTiming
     const canceledAt = intro + 0.3
     const broken = {
@@ -156,7 +212,7 @@ describe('timeline', () => {
       kind: 'failure' as const,
       at: intro + 0.2,
     }
-    for (const since of [0.1, fizzle * 0.7]) {
+    for (const since of [0.1, fizzle * 0.7, fizzle]) {
       expect(portalEnvelope(failed.at + since, failed, undefined, fusionTiming, pair).pulseMoment).toBeUndefined()
     }
   })

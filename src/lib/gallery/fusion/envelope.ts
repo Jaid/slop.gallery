@@ -42,8 +42,10 @@ export type PortalEnvelope = {
   light: number
   /** seconds since the latest shockwave left the rim, and how bright it is */
   pulse: number
-  /** the moment of the fusion the latest shockwave belongs to, whose portal ring draws it; none for one like any other, the burst’s, the recoil’s and a fizzle’s pop */
+  /** the moment of the fusion the latest shockwave belongs to, whose portal ring draws it; none for one like any other, the recoil’s and a fizzle’s pop */
   pulseMoment?: RingMoment
+  /** the disc’s size the latest shockwave runs out in, as for {@link size}, if it outlives the disc, like the vanish’s; it runs out in the disc’s own size otherwise */
+  pulseSize?: number
   pulseStrength: number
   /** the disc’s size, 1 for its full radius */
   size: number
@@ -66,6 +68,13 @@ export type PortalCast = {
 
 /** when, as a share of the fizzle, the dying portal pops */
 const fizzlePop = 0.55
+/** seconds after the result flipped out that the portal starts to close, and how many it takes to vanish */
+const closing = {
+  from: 0.12,
+  length: 0.6,
+}
+/** seconds after the result flipped out that the collapsing portal has vanished, which sends out a shockwave of its own */
+export const vanishing = closing.from + closing.length
 /** how bright the portal’s light glows while it brews, in candela */
 const brewingLight = 28
 /** radians per second the vortex turns while the portal brews, at first and more for every second it brews, for half a minute, as the image model takes its time; {@link feel}’s `spin` scales it */
@@ -101,6 +110,8 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   const turning = elapsed - firstTurn(timing)
   /** seconds since the latest image started to surface, if any did */
   const surfaced = turning < 0 ? Infinity : turning % timing.image
+  // The turn the outcome falls on, or the first after it, surfaces no image: the climax consumes the satellites on it instead.
+  const consuming = firstTurn(timing) + Math.floor(turning / timing.image) * timing.image >= until
   /** seconds since the latest beat of a turn before the outcome */
   const beat = sinceTurn(elapsed, timing, until)
   const surfacing = imageBeat(elapsed, timing)
@@ -118,9 +129,9 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
     image: shown,
     lens: 1,
     light: turnBeat(brewingLight * energy, elapsed, timing, until),
-    // A shockwave greets every image as it comes clear.
+    // A shockwave greets every image as it comes clear, and the climax consuming the satellites on the turn of the outcome.
     pulse: Math.min(surfaced, 10),
-    pulseMoment: 'brewing',
+    pulseMoment: consuming ? 'consumption' : 'brewing',
     pulseStrength: feel.beatShockwave,
     // It swells a little while an image shows, so it reads.
     size: 1 + 0.03 * Math.sin(elapsed * 2.3) + 0.14 * (shown?.clarity ?? 0),
@@ -272,14 +283,16 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       light: turnBeat(brewingLight * energy, elapsed, timing, outcome.at, progress) * (1 - 0.45 * Math.sin(Math.PI * Math.min(progress / 0.75, 1))) + 60 * progress ** 4,
     }
   }
-  // The result is out: a blaze, a shockwave and a burst of sparks, then the portal collapses.
+  // The result is out: a blaze, a shockwave and a burst of sparks, then the portal collapses, and as it vanishes, it sends out a last shockwave, which runs out in the disc’s full size, as it outlives the disc, and dies away along with the portal’s light.
   const after = Math.max(0, elapsed - emergedAt)
+  const vanished = after - vanishing
   const energy = 1.8 * Math.exp(-after * 2.2)
-  const size = (1 - fade(clamp((after - 0.12) / 0.6, 0, 1))) * (1.2 + 0.25 * Math.exp(-after * 8))
+  const size = (1 - fade(clamp((after - closing.from) / closing.length, 0, 1))) * (1.2 + 0.25 * Math.exp(-after * 8))
   return {
     ...withoutImage(brewed),
     beatPulse: 0,
-    pulseMoment: 'climax',
+    pulseMoment: vanished < 0 ? 'climax' : 'vanish',
+    ...vanished < 0 ? {} : {pulseSize: 1},
     image: {
       result: true,
       clarity: clamp(1 - after / 0.3, 0, 1),
@@ -288,8 +301,8 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     spin: 7.6 * Math.exp(-after * 1.5),
     size,
     flash: 0.9 * Math.exp(-after * 6),
-    pulse: after,
-    pulseStrength: 1.4,
+    pulse: vanished < 0 ? after : vanished,
+    pulseStrength: vanished < 0 ? 1.4 : 1.4 * (1 - darkening(elapsed, outcome, emergedAt, timing)),
     burst: after,
     burstStrength: 1,
     light: brewingLight * energy + 130 * Math.exp(-after * 3.5),
@@ -379,9 +392,9 @@ function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: P
   const ignited = latest === beats.length - 1 ? since : undefined
   const image = introImage(t, images, turns)
   const energy = 0.55 + 0.4 * kindled + 1.4 * Math.exp(-burst * 5) + (latest >= 0 ? 0.7 * Math.exp(-since * 5) : 0) + (ignited === undefined ? 0 : 1.2 * Math.exp(-ignited * 3))
-  // The burst’s shockwave is one like any other, each ingredient’s beat introduces it with one of its own, and the ignition’s catches them in the whirl.
+  // The burst’s shockwave sees the ember emerge, each ingredient’s beat introduces it with one of its own, and the ignition’s catches them in the whirl.
   let pulseStrength = 1.4
-  let pulseMoment: RingMoment | undefined
+  let pulseMoment: RingMoment = 'emergence'
   if (latest >= 0) {
     pulseStrength = ignited === undefined ? 0.75 : 1.6
     pulseMoment = ignited === undefined ? 'introduction' : 'catch'
