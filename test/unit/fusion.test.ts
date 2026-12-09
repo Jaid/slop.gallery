@@ -143,7 +143,80 @@ describe('timeline', () => {
     const climax = portalEnvelope(emergedAt + 0.2, success, emergedAt, fusionTiming, pair)
     expect(climax.pulse).toBeCloseTo(0.2, 9)
     expect(climax.pulseMoment).toBe('climax')
-    expect(climax.pulseSize).toBeUndefined()
+  })
+  test('every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, a beat’s as its kick threw it out, and the vanish’s out of the disc’s full size', () => {
+    const {climax, fizzle, intro, minimum} = fusionTiming
+    const {beats} = emberRhythm(pair.ingredients)
+    const success = {
+      kind: 'success' as const,
+      at: minimum,
+    }
+    const emergedAt = minimum + climax
+    // It has only emerged from the moment it did on, however early it is told when.
+    const at = (elapsed: number) => portalEnvelope(elapsed, success, emergedAt, fusionTiming, pair)
+    expect(at(minimum + climax / 2)).toEqual(portalEnvelope(minimum + climax / 2, success, undefined, fusionTiming, pair))
+    // The landing’s leaves the disc before the blaze swells it, and runs on out of that disc as it shrinks back.
+    for (const since of [0.08, 0.41]) {
+      const landing = at(intro + since)
+      expect(landing.pulseMoment).toBe('landing')
+      expect(landing.pulseSize).toBeCloseTo(at(intro).size, 4)
+    }
+    expect(at(intro + 0.08).size).toBeGreaterThan(at(intro + 0.08).pulseSize * 1.2)
+    // The emergence’s leaves the ember as it bursts, before it pops wide.
+    const burst = introSeconds(implosion, fusionTiming)
+    expect(at(burst + 0.05).pulseSize).toBeCloseTo(at(burst).size, 4)
+    expect(at(burst + 0.05).size).toBeGreaterThan(at(burst + 0.05).pulseSize * 3)
+    // A beat’s leaves the ember as its kick threw it out.
+    const beat = introSeconds(beats[0], fusionTiming)
+    expect(at(beat + 0.1).pulseMoment).toBe('introduction')
+    expect(at(beat + 0.1).pulseSize).toBeCloseTo(at(beat).size, 4)
+    expect(at(beat + 0.1).pulseSize).toBeGreaterThan(at(beat - 0.01).size + 0.15)
+    // The climax’s runs on while the disc collapses.
+    const collapsing = at(emergedAt + 0.6)
+    expect(collapsing.pulseMoment).toBe('climax')
+    expect(collapsing.size).toBeLessThan(0.1)
+    expect(collapsing.pulseSize).toBeCloseTo(at(emergedAt).size, 4)
+    expect(at(emergedAt + vanishing + 0.1).pulseSize).toBe(1)
+    // The recoil’s leaves the disc before it shudders, and a fizzle’s pop the disc before it dies away.
+    const canceledAt = firstTurn() + 0.3
+    const broken = {
+      kind: 'failure' as const,
+      at: nextTurn(canceledAt),
+    }
+    const recoil = portalEnvelope(canceledAt + 0.03, broken, undefined, fusionTiming, pair, canceledAt)
+    expect(recoil.pulseSize).toBeCloseTo(portalEnvelope(canceledAt, broken, undefined, fusionTiming, pair, canceledAt).size, 4)
+    expect(Math.abs(recoil.size / recoil.pulseSize - 1)).toBeGreaterThan(0.1)
+    const failed = {
+      kind: 'failure' as const,
+      at: minimum,
+    }
+    const pop = minimum + fizzle * 0.55
+    const popped = portalEnvelope(pop + 0.3, failed, undefined, fusionTiming, pair)
+    expect(popped.pulse).toBeCloseTo(0.3, 9)
+    expect(popped.pulseSize).toBeCloseTo(portalEnvelope(pop, failed, undefined, fusionTiming, pair).size, 4)
+    expect(popped.size).toBeLessThan(popped.pulseSize / 2)
+    // However long the intro is stretched, a beat’s ages in seconds, so it still leaves the ember as its kick threw it out.
+    const stretched = {
+      ...fusionTiming,
+      intro: intro * 2,
+    }
+    const slowBeat = introSeconds(beats[0], stretched)
+    const slow = portalEnvelope(slowBeat + 0.2, undefined, undefined, stretched, pair)
+    expect(slow.pulse).toBeCloseTo(0.2, 9)
+    expect(slow.pulseSize).toBeCloseTo(portalEnvelope(slowBeat, undefined, undefined, stretched, pair).size, 4)
+  })
+  test('the confluence swells the disc, so the marbling reads, which needs two images to marble', () => {
+    const {climax, minimum} = fusionTiming
+    const success = {
+      kind: 'success' as const,
+      at: minimum,
+    }
+    const single = {
+      images: 1,
+      ingredients: 2,
+    }
+    const size = (cast: typeof pair) => portalEnvelope(minimum + climax / 2, success, undefined, fusionTiming, cast).size
+    expect(size(pair) / size(single)).toBeCloseTo(1.4, 9)
   })
   test('the turn the outcome falls on, or the first after it, sends out the consumption’s shockwave, as faint as the feel has it, while every turn before it sends out the brewing’s', () => {
     const {image, minimum} = fusionTiming

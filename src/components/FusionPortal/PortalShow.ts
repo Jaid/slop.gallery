@@ -174,13 +174,12 @@ export default class PortalShow {
     this.paint.rim.lerpColors(this.palette.rim, this.embers.rim, envelope.embers)
     visuals.paint(this.paint)
     const {uniforms} = visuals.core
-    // The confluence swells the disc, so the marbling reads.
-    const radiusOf = (size: number) => frame.radius * feel.size * size * (1 + 0.4 * uniforms.marble.value)
+    const radiusOf = (size: number) => frame.radius * feel.size * size
     uniforms.radius.value = radiusOf(envelope.size)
-    // The latest shockwave runs out as big and as fast as its moment’s, out of a circle of its own if it outlives the disc or its moment’s is bigger or smaller.
-    const scale = envelope.pulseScale ?? 1
-    uniforms.waveRadius.value = envelope.pulseSize === undefined && scale === 1 ? 0 : radiusOf(envelope.pulseSize ?? envelope.size) * scale
-    uniforms.waveScale.value = scale
+    // The latest shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, as big and as fast as its moment’s.
+    const left = radiusOf(envelope.pulseSize)
+    uniforms.waveRadius.value = left
+    uniforms.waveScale.value = envelope.pulseScale ?? 1
     uniforms.shockwaveSpeed.value = feel.shockwaveSpeed * (envelope.pulseSpeed ?? 1)
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
@@ -238,7 +237,7 @@ export default class PortalShow {
       trail.uniforms.length.value = blazing.length
       trail.uniforms.width.value = blazing.width
     }
-    this.rebound(moment, elapsed)
+    this.rebound(moment, elapsed, left)
     this.impact(moment, elapsed, camera)
     this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
     this.strike(elapsed)
@@ -384,12 +383,11 @@ export default class PortalShow {
     return sound
   }
 
-  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion. */
-  private rebound(moment: ClimaxMoment, elapsed: number) {
+  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion, a beat’s riding the latest shockwave out of the disc it left, `left` meters in radius. */
+  private rebound(moment: ClimaxMoment, elapsed: number, left: number) {
     const {fusion: {outcome, timing}, visuals} = this
     const rebound = reboundWarp(moment)
-    // A beat’s ripple rides the disc’s shockwave, so it goes by the disc as it is this frame.
-    const state = rebound ?? turnWarp(elapsed, timing, outcome?.at, visuals.core.uniforms.radius.value)
+    const state = rebound ?? turnWarp(elapsed, timing, outcome?.at, left)
     if (!state) {
       return
     }

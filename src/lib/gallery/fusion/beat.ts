@@ -62,7 +62,7 @@ export function zoomAt(since: number) {
 }
 
 /**
- * How the room around the portal is bent `elapsed` seconds into a fusion of the beats before `until`, as the warp’s uniforms: a ring of bent space runs out from the portal after each beat, riding the beat’s shockwave out of a disc `radius` meters wide, as big and as fast as {@link feel} has the brewing’s, pushing the view out and twisting it a little and splitting it into its colors, about a third of the result’s rebound at its `beatWarp` of 1. Nothing while it bends nothing.
+ * How the room around the portal is bent `elapsed` seconds into a fusion of the beats before `until`, as the warp’s uniforms: a ring of bent space runs out from the portal after each beat, riding the beat’s shockwave out of the disc it left, `radius` meters in radius as it was the moment it left, as big and as fast as {@link feel} has the brewing’s, pushing the view out and twisting it a little and splitting it into its colors, about a third of the result’s rebound at its `beatWarp` of 1. Nothing while it bends nothing.
  */
 export function turnWarp(elapsed: number, timing: Pick<FusionTiming, 'image' | 'intro' | 'lull'>, until = Infinity, radius = portalRadius): WarpState | undefined {
   const since = sinceTurn(elapsed, timing, until)

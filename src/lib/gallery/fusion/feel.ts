@@ -2,7 +2,7 @@ import type {RingMoment} from '#src/portal_rings/moments.ts'
 
 /** how one of a fusion’s moments sends out its shockwave, whichever portal ring draws it */
 export type RingEmission = {
-  /** how big it is as a whole, as a share of the disc it leaves: it leaves a circle that much the disc’s size and runs out from it as far, as thick and as wide in that circle’s radii */
+  /** how big it is as a whole, as a share of the disc it leaves, as the disc was the moment it left the rim: it leaves a circle that much the disc’s size and runs out from it as far, as thick and as wide in that circle’s radii */
   scale: number
   /** how fast it leaves the rim, as a share of the feel’s `shockwaveSpeed` */
   speed: number
@@ -31,7 +31,7 @@ const feel = {
   beatWarp: 1,
   /** how far a beat splits the image and the view bent around the disc into their colors, as a share */
   split: 1,
-  /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc per second, the beats’ ripple of bent space riding it; each moment’s runs out as much faster or slower as its `rings` has it */
+  /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc it leaves per second, as the disc was the moment it left, the beats’ ripple of bent space riding it; each moment’s runs out as much faster or slower as its `rings` has it */
   shockwaveSpeed: 5.1,
   /** how each of the fusion’s moments sends out its shockwave, whichever portal ring draws it: as fast, as big and as bright as its own; the recoil of a fusion broken off and a fizzle’s pop are none of them */
   rings: {
