@@ -5,6 +5,7 @@ import clawdSticker from './artworks/clawd-sticker/meta.ts'
 import clawd from './artworks/clawd/meta.ts'
 import crungus from './artworks/crungus/meta.ts'
 import equation from './artworks/equation/meta.ts'
+import pufferJacketPope from './artworks/puffer-jacket-pope/meta.ts'
 import redDog from './artworks/red-dog/meta.ts'
 import simonsPelican from './artworks/simons-pelican/meta.ts'
 import smoothOperator from './artworks/smooth-operator/meta.ts'
@@ -25,4 +26,5 @@ export default new Portfolio('History of Generative AI', {
   'astronaut-riding-a-horse': astronautRidingAHorse,
   crungus,
   clawd,
+  'puffer-jacket-pope': pufferJacketPope,
 })
