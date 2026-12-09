@@ -5,6 +5,7 @@ import clawdSticker from './artworks/clawd-sticker/meta.ts'
 import clawd from './artworks/clawd/meta.ts'
 import crungus from './artworks/crungus/meta.ts'
 import equation from './artworks/equation/meta.ts'
+import knightKitten from './artworks/knight-kitten/meta.ts'
 import pufferJacketPope from './artworks/puffer-jacket-pope/meta.ts'
 import redDog from './artworks/red-dog/meta.ts'
 import simonsPelican from './artworks/simons-pelican/meta.ts'
@@ -27,4 +28,5 @@ export default new Portfolio('History of Generative AI', {
   crungus,
   clawd,
   'puffer-jacket-pope': pufferJacketPope,
+  'knight-kitten': knightKitten,
 })
