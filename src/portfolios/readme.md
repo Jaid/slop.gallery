@@ -10,3 +10,4 @@ Every world picks the portfolios it takes its default works from in `portfolios`
 - `italian_brainrot`: Italian Brainrot
 - `internet_culture`: Internet Culture
 - `history_of_generative_ai`: History of Generative AI
+- `tpot`: TPOT
