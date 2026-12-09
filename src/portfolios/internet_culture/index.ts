@@ -2,6 +2,7 @@ import Portfolio from '../base/Portfolio.ts'
 import carScreamer from './artworks/car-screamer/meta.ts'
 import clickbaitTree from './artworks/clickbait-tree/meta.ts'
 import datBoi from './artworks/dat-boi/meta.ts'
+import e from './artworks/e/meta.ts'
 import metaverse from './artworks/metaverse/meta.ts'
 import nikitaBoar from './artworks/nikita-boar/meta.ts'
 import noLonger from './artworks/no-longer/meta.ts'
@@ -19,4 +20,5 @@ export default new Portfolio('Internet Culture', {
   metaverse,
   vance,
   'car-screamer': carScreamer,
+  e,
 })

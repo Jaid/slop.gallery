@@ -2,6 +2,7 @@ import Portfolio from '../base/Portfolio.ts'
 import astronautRidingAHorse from './artworks/astronaut-riding-a-horse/meta.ts'
 import claude from './artworks/claude/meta.ts'
 import clawdSticker from './artworks/clawd-sticker/meta.ts'
+import crungus from './artworks/crungus/meta.ts'
 import equation from './artworks/equation/meta.ts'
 import redDog from './artworks/red-dog/meta.ts'
 import simonsPelican from './artworks/simons-pelican/meta.ts'
@@ -21,4 +22,5 @@ export default new Portfolio('History of Generative AI', {
   'temu-wenfeng': temuWenfeng,
   equation,
   'astronaut-riding-a-horse': astronautRidingAHorse,
+  crungus,
 })
