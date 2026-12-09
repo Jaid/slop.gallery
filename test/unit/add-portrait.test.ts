@@ -7,7 +7,7 @@ import {maximumPortraits} from '../../src/lib/gallery/imagePolicy.ts'
 import {usePortraitSlots} from '../../src/lib/gallery/portraitSlotStore.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
-import {asPortrait, slotArea} from '../../src/lib/placement/portraitSlots.ts'
+import {asPortrait, portraitRatios, slotArea} from '../../src/lib/placement/portraitSlots.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import addPortrait, {findPortraitDestination} from '../../src/lib/webmcp/addPortrait.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -409,6 +409,58 @@ test('an SVG is drawn sharp at 4096 px on its longer edge, whatever its own size
   } finally {
     Reflect.deleteProperty(globalThis, 'Image')
   }
+})
+test('without an image, a work is plain white, in the ratio of its slot or else square, and fetches nothing', async () => {
+  const canvases: Array<{
+    fills: Array<[string, number, number, number, number]>
+    height: number
+    width: number
+  }> = []
+  Object.assign(globalThis, {
+    fetch: async () => {
+      throw new Error('A blank work fetches nothing.')
+    },
+    OffscreenCanvas: class {
+      constructor(readonly width: number, readonly height: number) {
+        canvases.push({
+          width,
+          height,
+          fills: [],
+        })
+      }
+      async convertToBlob() {
+        return new Blob(['white'], {type: 'image/webp'})
+      }
+      getContext() {
+        const {fills} = canvases.at(-1)!
+        return {
+          fillStyle: '',
+          fillRect(...rectangle: [number, number, number, number]) {
+            fills.push([this.fillStyle, ...rectangle])
+          },
+        }
+      }
+    },
+  })
+  const ratio = portraitRatios[slot.ratio]
+  const slotted = await addPortrait({target: {slot: slot.id}})
+  expect(slotted.width / slotted.height).toBeCloseTo(ratio, 10)
+  expect(Math.abs(slotted.size - slotArea(slot))).toBeLessThanOrEqual(1)
+  expect(Math.max(canvases[0].width, canvases[0].height)).toBe(1024)
+  expect(canvases[0].width / canvases[0].height).toBeCloseTo(ratio, 2)
+  expect(canvases[0].fills).toEqual([['#fff', 0, 0, canvases[0].width, canvases[0].height]])
+  expect((stored(slotted.id).source as Blob).type).toBe('image/webp')
+  const loose = await addPortrait({target: {position: {
+    x: slopGallery.spawn.position[0],
+    y: slopGallery.spawn.position[1] + 1.5,
+    z: slopGallery.spawn.position[2],
+  }}})
+  expect(loose.width).toBeCloseTo(loose.height, 10)
+  expect(canvases[1]).toEqual({
+    width: 1024,
+    height: 1024,
+    fills: [['#fff', 0, 0, 1024, 1024]],
+  })
 })
 test('imports photos above 64 MP, retaining a 4096 px longest edge', async () => {
   const canvases: Array<[number, number]> = []

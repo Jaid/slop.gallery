@@ -11,12 +11,12 @@ import {pickFrame} from '#src/frames/lib/frameChoice.ts'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
 import {arrivalFrame, newPortrait} from '#src/lib/gallery/actions.ts'
 import {requestHanging} from '#src/lib/gallery/hanging/hangings.ts'
-import {imageSize, importedImage} from '#src/lib/gallery/ImageImporter.ts'
+import {blankImage, imageSize, importedImage} from '#src/lib/gallery/ImageImporter.ts'
 import {maximumPortraits} from '#src/lib/gallery/imagePolicy.ts'
 import {usePortraitSlots} from '#src/lib/gallery/portraitSlotStore.ts'
 import {useGallery} from '#src/lib/gallery/store.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
-import {slotArea} from '#src/lib/placement/portraitSlots.ts'
+import {portraitRatios, slotArea} from '#src/lib/placement/portraitSlots.ts'
 import {wallPosition} from '#src/lib/placement/wallGeometry.ts'
 import world from '#src/worlds/current.ts'
 
@@ -51,8 +51,8 @@ export type PortraitAdditionInput = {
   hangingAnimation?: boolean
   /** its id, unique in the collection; by default a new one */
   id?: string
-  /** the URL of the image or video supplying its first frame */
-  image: string
+  /** the URL of the image or video supplying its first frame; by default none, which leaves it plain white (#FFF) in the ratio of the slot or else square */
+  image?: string
   /** its frame area in cm²; by default the slot’s or that of the room it arrives in */
   size?: number
   target: PortraitTarget
@@ -88,6 +88,8 @@ export type PortraitAddition = {
 export type PortraitDestination = {
   /** the frame area in cm² a work takes there unless told another */
   area: number
+  /** width per height of a work without an image of its own there: the slot’s ratio, or else square */
+  blankAspect: number
   /** The frame a work with the id wears there unless told another, or undefined for the default frame. */
   frame: (work: string) => PortraitFrameId | undefined
   /** Where the work, with its frame size in meters, goes there, among `portraits`, as what its portrait says about it; throws where it doesn’t fit. */
@@ -121,6 +123,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
     }
     return {
       area: slotArea(slot),
+      blankAspect: portraitRatios[slot.ratio],
       frame: work => (slot.frame ? pickFrame(environmentSeed, slot.frame, work) : arrivalFrame(slot.position, slot.position, work)),
       // A slot takes whatever it is given, as its default work does.
       place: () => ({
@@ -143,6 +146,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
     const {x, y} = target.position
     return {
       area: world.portraitArea(wall.id, wall.room),
+      blankAspect: 1,
       frame: work => world.roomById(wall.room)?.frame(environmentSeed, work),
       place(work, portraits) {
         const {width, height} = work
@@ -174,6 +178,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
   }
   return {
     area: world.portraitArea(undefined, room?.id ?? ''),
+    blankAspect: 1,
     frame: work => arrivalFrame(position, position, work),
     place: () => ({
       position,
@@ -184,7 +189,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
 }
 
 /**
- * Brings an image or the first frame of a video at the URL `image` into the world as an imported work: hung in a portrait slot in place of the work hanging there, if any, hung on a wall where it fits, or loose at a position; see the `add_portrait` tool.
+ * Brings an image or the first frame of a video at the URL `image`, or else a plain white image, into the world as an imported work: hung in a portrait slot in place of the work hanging there, if any, hung on a wall where it fits, or loose at a position; see the `add_portrait` tool.
  */
 export default async function addPortrait({canvasMaterial, canvasParameters, frame: frameId, hangingAnimation = false, id, image, size, target, title}: PortraitAdditionInput): Promise<PortraitAddition> {
   const destination = findPortraitDestination(target)
@@ -200,7 +205,7 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
   }
   const parameters = canvasMaterial === undefined || canvasParameters === undefined ? undefined : readCanvasParameters(canvasMaterial, canvasParameters)
   requireFreeId(id, useGallery.getState().portraits)
-  const {image: source, width: pixelWidth, height: pixelHeight} = await importedImage(image)
+  const {image: source, width: pixelWidth, height: pixelHeight} = await (image === undefined ? blankImage(destination.blankAspect) : importedImage(image))
   // It keeps its own aspect at the frame area, as an import keeps the area of the room it hangs in.
   const {width, height} = imageSize(pixelWidth, pixelHeight, size ?? destination.area)
   const {commit, portraits} = useGallery.getState()

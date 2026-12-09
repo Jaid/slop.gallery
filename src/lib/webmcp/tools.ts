@@ -1067,13 +1067,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'add_portrait',
       title: 'Add portrait',
-      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
+      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Without an image, it is blank: plain white (#FFF), in the ratio of its slot or else square. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
       inputSchema: {
         type: 'object',
         properties: {
           image: {
             type: 'string',
-            description: 'URL of the image or video; for a video the portrait is its first frame',
+            description: 'URL of the image or video; for a video the portrait is its first frame. Default: none, a plain white (#FFF) image in the ratio of the slot, or else square',
           },
           target: {
             description: 'where it goes: {slot}, {wall_id, position} or {position}',
@@ -1170,7 +1170,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
             description: 'whether a work that hangs arrives on its wall like one the player hangs: it flies there from in front of the camera, slaps onto the wall with its sound and dust and jolts the works next to it, all over about two seconds. A loose work falls either way. Default: false, hanging there right away',
           },
         },
-        required: ['image', 'target'],
+        required: ['target'],
         additionalProperties: false,
       },
       annotations: {
@@ -1179,10 +1179,10 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
         if (!isRecord(input) || Object.keys(input).some(key => !portraitKeys.has(key))) {
-          throw new TypeError('This tool takes an object with image, target and an optional title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
+          throw new TypeError('This tool takes an object with target and an optional image, title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
         }
         const {image, target, title, id, frame, canvas_material: canvasMaterial, canvas_parameters: canvasParameters, size, hanging_animation: hangingAnimation} = input
-        if (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href)) {
+        if (image !== undefined && (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href))) {
           throw new TypeError('image must be the URL of an image or video.')
         }
         if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > 150)) {

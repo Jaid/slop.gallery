@@ -17,6 +17,8 @@ import {useGallery} from './store.ts'
 const arrivalSpacing = 0.12
 /** how far in front of the player’s body a work dropped at their feet stands up, in meters past their capsule */
 const feetClearance = 0.3
+/** how many pixels a blank work’s image spans along its longer edge, plenty for a plain color and for whatever reads it later, like a fusion */
+const blankEdge = 1024
 
 /** an image with its size in pixels */
 export type SizedImage = {
@@ -77,6 +79,15 @@ export async function importedImage(source: Blob | string): Promise<SizedImage> 
   } finally {
     decoded.close()
   }
+}
+
+/** A blank work’s image: plain white, `aspect` times as wide as high, {@link blankEdge} px on its longer edge. */
+export async function blankImage(aspect: number) {
+  const canvas = new OffscreenCanvas(Math.max(1, Math.round(blankEdge * Math.min(1, aspect))), Math.max(1, Math.round(blankEdge / Math.max(1, aspect))))
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  return canvasImage(canvas)
 }
 
 /** A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground. */
