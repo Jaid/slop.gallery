@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import FirTreeOrbMaterial from './FirTreeOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** Christmas Eve in a glass bauble: a little fir tree in the snow, wound with fairy lights, hung with baubles and crowned with a golden star, presents under it and snow drifting down round it. It dresses a work up for Christmas, warm and festive, puts it on gold foil, and a string of fairy lights winds itself up into a tree round the portal to “Jingle Bells” as the result flips out. */
-export default class ChristmasOrb extends PromptOrb {
+export default class ChristmasOrb extends RolledPromptOrb {
   readonly adjectives = [
     // mood
     ['festive', 'merry'],

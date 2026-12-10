@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import hsl from 'okhsl'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import BlizzardOrbMaterial from './BlizzardOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A snow globe in a blizzard: a great crystal of glowing ice and an ice cap set in the glass, which roll and tumble with it, and snowflakes whirling round the crystal under a faint aurora. It covers a work in snow and hoarfrost and raises the snow into a glittering crust. A blizzard of snowflakes bursts out of the portal as the result flips out. */
-export default class FrostOrb extends PromptOrb {
+export default class FrostOrb extends RolledPromptOrb {
   readonly adjectives = [
     // weather
     ['snowbound', 'snow-covered', 'snowed-in'],
