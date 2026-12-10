@@ -4,6 +4,7 @@ import {shiftVoices} from 'procedural-audio'
 
 import world from '#src/worlds/current.ts'
 
+import {modelImageType} from '../ai/modelImage.ts'
 import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
 import {defaultPortraitArea} from '../placement/portraitSlots.ts'
 import worldClock from '../worldClock.ts'
@@ -98,8 +99,11 @@ export async function blankImage(ratio: PortraitRatio) {
   return canvasImage(canvas)
 }
 
-/** A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground. */
-export async function encodeGeneratedImage(source: Blob) {
+/**
+ * A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground.
+ * Where it leaves anything transparent, like an image model that cut the subject out of its background, `ground` shows through, the image it was made of, covering it; a plain color only where there is none or it can’t be decoded. A JPEG has no transparency, so its ground isn’t even decoded.
+ */
+export async function encodeGeneratedImage(source: Blob, ground?: Blob | string) {
   const bitmap = await createImageBitmap(source)
   try {
     imageSize(bitmap.width, bitmap.height)
@@ -108,6 +112,13 @@ export async function encodeGeneratedImage(source: Blob) {
     const context = canvas.getContext('2d')!
     context.fillStyle = '#eee8d7'
     context.fillRect(0, 0, canvas.width, canvas.height)
+    if (ground !== undefined && modelImageType(await source.slice(0, 12).bytes()) !== 'image/jpeg') {
+      const below = await loadBlob(ground).then(blob => createImageBitmap(blob)).catch(() => {})
+      if (below) {
+        drawCovering(context, below)
+        below.close()
+      }
+    }
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     return await canvasImage(canvas)
   } finally {
@@ -147,8 +158,7 @@ export async function collageImages(sources: ReadonlyArray<Blob | string>) {
       context.lineTo(w, 0)
       context.closePath()
       context.clip()
-      const fit = Math.max(w / image.width, h / image.height)
-      context.drawImage(image, (w - image.width * fit) / 2, (h - image.height * fit) / 2, image.width * fit, image.height * fit)
+      drawCovering(context, image)
       context.restore()
     }
     context.strokeStyle = '#d6b779'
@@ -197,6 +207,13 @@ export async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> 
     width: canvas.width,
     height: canvas.height,
   }
+}
+
+/** Draws `image` over the whole canvas of `context`, scaled to cover it and centered, its overhang cut off. */
+function drawCovering(context: OffscreenCanvasRenderingContext2D, image: ImageBitmap) {
+  const {width, height} = context.canvas
+  const fit = Math.max(width / image.width, height / image.height)
+  context.drawImage(image, (width - image.width * fit) / 2, (height - image.height * fit) / 2, image.width * fit, image.height * fit)
 }
 
 export default class ImageImporter {

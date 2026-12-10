@@ -279,15 +279,15 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, or locally without AI. */
-  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number): Promise<SizedImage> {
+  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, or locally without AI. */
+  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<SizedImage> {
     if (!this.usingAi) {
       return recipe.local()
     }
     return encodeGeneratedImage(await this.backend.merge(recipe, {
       aspect,
       signal,
-    }))
+    }), ground)
   }
   protected async generateFlavor(image: Blob, onPartial: (partial: Partial<Portrait>) => void, signal: AbortSignal): Promise<Partial<Portrait>> {
     return this.backend.caption(image, {
@@ -369,7 +369,7 @@ export default class GalleryDirector {
         // Image models take 15–40 s for most fusions, but now and then over 100 s.
         const signal = AbortSignal.any([this.controller.signal, fusion.signal, AbortSignal.timeout(180_000)])
         const generate = async (span?: Span) => {
-          const generated = this.generate(recipe, signal, a.width / a.height)
+          const generated = this.generate(recipe, signal, a.width / a.height, a.source)
           // Only the image model’s answers are held back, not local results.
           const {image, width, height} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
           span?.setAttributes({

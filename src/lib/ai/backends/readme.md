@@ -39,7 +39,7 @@ Answers server-sent events (`text/event-stream`), one per field, named after it 
 | `instruction` | 0 or more, the instructions the ingredients contributed, like an orb’s prompt, verbatim and in their order |
 | `aspect` | width divided by height of the hung portrait, which the result should come close to |
 
-There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame.
+There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame. Wherever it is transparent, like a subject cut out of its background, the hung portrait’s image shows through, scaled to cover it, as it does under every backend’s answer (`encodeGeneratedImage`).
 
 ### `POST voice`
 
