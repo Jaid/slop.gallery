@@ -1,9 +1,10 @@
 import {expect, test} from 'bun:test'
 
 import hsl from 'okhsl'
-import {Mesh, PerspectiveCamera, PlaneGeometry, RenderTarget, Scene, WebGPURenderer} from 'three/webgpu'
+import {Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RenderTarget, Scene, WebGPURenderer} from 'three/webgpu'
 
-import PlanarMirrorMaterial, {getReflectionHeight, renderPlanarReflection, setReflectionHeight} from '../../src/lib/materials/PlanarMirrorMaterial.ts'
+import PlanarMirrorMaterial, {getReflectionHeight, reflectionZoomOf, renderPlanarReflection, setReflectionHeight} from '../../src/lib/materials/PlanarMirrorMaterial.ts'
+import {defaultFov} from '../../src/lib/rendering/fov.ts'
 
 test('switching planes draws at most one reflected view and only mixes it into the selected surfaces', () => {
   const previous = getReflectionHeight()
@@ -72,4 +73,18 @@ test('switching planes draws at most one reflected view and only mixes it into t
     geometry.dispose()
     target.dispose()
   }
+})
+/** the tangent of half a field of view in degrees, by which a camera magnifies the view inversely */
+const halfTangent = (fov: number) => Math.tan(fov * Math.PI / 360)
+test('a narrower view magnifies the mirror’s blur as much as the rest of the view', () => {
+  const zoomAt = (fov: number) => reflectionZoomOf(new PerspectiveCamera(fov, 16 / 9, 0.1, 100))
+  expect(zoomAt(defaultFov)).toBeCloseTo(1, 12)
+  // Holding zoom and sprint quarters the field of view, which magnifies the middle of the view about 4.46 times.
+  expect(zoomAt(defaultFov / 4)).toBeCloseTo(halfTangent(defaultFov) / halfTangent(defaultFov / 4), 12)
+  expect(zoomAt(100)).toBeCloseTo(halfTangent(defaultFov) / halfTangent(100), 12)
+  const lens = new PerspectiveCamera(defaultFov, 1, 0.1, 100)
+  lens.zoom = 2
+  lens.updateProjectionMatrix()
+  expect(reflectionZoomOf(lens)).toBeCloseTo(2, 12)
+  expect(reflectionZoomOf(new OrthographicCamera)).toBe(1)
 })

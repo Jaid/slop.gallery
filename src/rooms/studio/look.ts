@@ -35,7 +35,7 @@ export type StudioLook = {
     ambient: number
     hemisphere: number
   }
-  /** the floor’s mirror: a factor on its finish’s reflectance, the radius of its blur in pixels of a 1080-row image, or undefined for the finish’s own, and a factor on its finish’s loss, how coarse a mip of the mirror it reads */
+  /** the floor’s mirror: a factor on its finish’s reflectance, the radius of its blur in pixels of a 1080-row image at the default field of view, or undefined for the finish’s own, and a factor on its finish’s loss, how coarse a mip of the mirror it reads */
   floor: {
     blur: number | undefined
     loss: number

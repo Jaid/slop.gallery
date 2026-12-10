@@ -16,7 +16,7 @@ export type CheckeredMarbleFloorOptions = {
   directSpecular?: number
   /** whether the veins stream along each tile instead of meandering; see `marblePattern` */
   drift?: boolean
-  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image */
+  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image at the default field of view */
   gaussianBlur?: number
   /** extra share of the mirror at grazing angles */
   grazingStrength?: number
