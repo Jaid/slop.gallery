@@ -147,6 +147,18 @@ test('the real image adapter sends an orb’s prompt verbatim with the hung port
   expect(chatImages(request)).toEqual([`data:image/png;base64,${data.toBase64()}`])
   expect(chatText(request)).toBe('Make it spooky.')
 })
+test('the real image adapter asks without a seed, which Nano Banana 3 turns away, still at a temperature of 0', async () => {
+  const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(chatImage(data))
+  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'test-image-model')
+  await fusionGenerator.generate({
+    images: [data],
+    text: 'Make it festive.',
+  })
+  const request = chatRequest(fetchSpy.mock.calls[0]) as ChatRequest & Record<string, unknown>
+  expect(request.temperature).toBe(0)
+  expect(request).not.toHaveProperty('seed')
+})
 test('the real image adapter asks a known model for the supported ratio closest to the hung work and an unknown one for none', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
   fetchSpy = spyOn(globalThis, 'fetch')

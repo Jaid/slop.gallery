@@ -34,7 +34,8 @@ const toBlob = (file: {
  */
 export default class extends SdkGenerator {
   constructor(access: OpenRouterAccess, private readonly modelId: string, private readonly tier?: AiTier) {
-    super(access)
+    // Without a seed, which Nano Banana 3 turns away (“seed is not supported for this model”, 2026-12-10).
+    super(access, {temperature: 0})
   }
   /** Makes the result of a fusion from the prompt its recipe wrote of the images and instructions its ingredients contributed (`FusionRecipe.content`). */
   async generate(prompt: ImagePrompt, {aspect, signal = AbortSignal.timeout(180_000)}: EditOptions = {}) {
