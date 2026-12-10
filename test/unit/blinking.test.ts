@@ -4,12 +4,13 @@ import type {Node, NodeMaterial} from 'three/webgpu'
 import {describe, expect, spyOn, test} from 'bun:test'
 
 import {time} from 'three/tsl'
-import {DataTexture, MeshBasicNodeMaterial, Texture} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
 
 import answerRoles from '../../src/canvas_materials/blinking/answerRoles.ts'
 import blinkingLights from '../../src/canvas_materials/blinking/blinkingLights.ts'
 import {alternate, blackShare, depthsOf, mapBlackness, mergePieces, overBlack, readingSettings, readLightMap, rolesOf, shapesOf} from '../../src/canvas_materials/blinking/lightMap.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
+import SnowCrustCanvasMaterial from '../../src/canvas_materials/snow-crust/SnowCrustCanvasMaterial.ts'
 
 /** an image of 512 × 256 pixels on a work of 2 × 1 m, as the artworks’ textures hold them */
 const artwork = () => new Texture(Object.assign(new EventTarget, {
@@ -222,18 +223,29 @@ describe('reading a light map', () => {
 })
 describe('blinking canvas material', () => {
   const blinking = canvasMaterials.blinking
-  test('shows the image flat and unlit, its lights blinking along the clock at 45 beats a minute, a beat for each string', () => {
+  test('is the Frost Orb’s snow crust with the lights blinking over it along the clock at 45 beats a minute, a beat for each string', () => {
+    expect(blinking).toBeInstanceOf(SnowCrustCanvasMaterial)
+    const crust = canvasMaterials['snow-crust']
+    expect([blinking.strength, blinking.density, blinking.relief]).toEqual([crust.strength, crust.density, crust.relief])
+    // what changes the snow crust’s look changes its own, besides the clock
+    expect(blinking.influences.map(({base}) => base)).toEqual(['distance', 'time', 'light', 'texture'])
+    expect(blinking.influences.filter(({base}) => base === 'distance' || base === 'light')).toEqual(crust.influences.filter(({base}) => base === 'distance' || base === 'light'))
     const material = blinking.createMaterial(artwork(), size)
+    const plain = crust.createMaterial(artwork(), size)
     try {
-      expect(material).toBeInstanceOf(MeshBasicNodeMaterial)
+      expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
       expect(material.toneMapped).toBe(false)
-      expect(material.map).not.toBeNull()
-      expect(material.outputNode).not.toBeNull()
+      expect(material.colorNode).not.toBeNull()
+      // The snow crust’s normals and sheen, and its output beneath the lights’.
+      expect(material.normalNode).not.toBeNull()
+      expect(constants(material).length).toBeGreaterThan(constants(plain).length)
+      expect(nodesOf(plain).has(time)).toBe(false)
       expect(blinking.period).toBe(8 / 3)
       expect(blinking.softness).toBe(1 / 3)
       expect(nodesOf(material).has(time)).toBe(true)
     } finally {
       material.dispose()
+      plain.dispose()
     }
   })
   test('lights nothing without a light map and frees its textures along with its material', async () => {

@@ -12,9 +12,9 @@ export type FieldAmounts<Material> = {
 }
 
 /**
- * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, or whatever else a work shows its image as, like the blinking lights a Christmas Orb’s result switches on.
+ * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, with whatever else it shows over it, like the fairy lights a Christmas Orb’s result switches on.
  *
- * Most are finishes shading the image plane in the room’s light (`LitCanvasMaterial.ts`); the blinking lights show the image flat and unlit, like a work without a canvas material.
+ * Each so far is a finish shading the image plane in the room’s light (`LitCanvasMaterial.ts`), and one may extend another, like the blinking lights the snow crust; a material that shows the image otherwise, like flat and unlit, would extend this class directly.
  * The fields a material lists as {@link shaderParameters} each work may set for itself; the others hold for every work alike.
  */
 export default abstract class CanvasMaterial {

@@ -54,10 +54,12 @@ const strokesAt = (density: number) => layKnifeStrokes({
 })
 const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
-/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil helpers if it paints a foil. */
+/** The code a canvas material shades with, without comments and strings: the files in its folder and in those of the canvas materials it extends, like the blinking lights the snow crust, but their workers, and the foil helpers if it paints a foil. */
 const shaderCode = async (id: CanvasMaterialId) => {
-  const files = [...scripts.scanSync(`${materialsFolder}${id}`)].filter(file => !file.endsWith('.worker.ts'))
-  const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${id}/${file}`).text()))
+  const material = canvasMaterials[id]
+  const folders = entries.filter(([, other]) => material instanceof other.constructor).map(([folder]) => folder)
+  const files = folders.flatMap(folder => [...scripts.scanSync(`${materialsFolder}${folder}`)].filter(file => !file.endsWith('.worker.ts')).map(file => `${folder}/${file}`))
+  const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${file}`).text()))
   if (texts.some(text => text.includes("from '../lib/foil.ts'"))) {
     texts.push(await Bun.file(`${materialsFolder}lib/foil.ts`).text())
   }
@@ -127,8 +129,6 @@ describe('canvas materials', () => {
       expect(material.strength).toBeGreaterThan(0)
       expect(material.strength).toBeLessThanOrEqual(1)
     }
-    // The only one that shows the image unlit.
-    expect(entries.filter(([, material]) => !(material instanceof LitCanvasMaterial)).map(([id]) => id)).toEqual(['blinking'])
     expect(isCanvasMaterialId('moire')).toBe(true)
     expect(isCanvasMaterialId('velvet')).toBe(false)
     expect(isCanvasMaterialId('constructor')).toBe(false)
