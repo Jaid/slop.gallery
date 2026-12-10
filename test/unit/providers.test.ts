@@ -184,14 +184,14 @@ test('the real image adapter asks a known model for the supported ratio closest 
     }, {aspect})
     return chatRequest(fetchSpy!.mock.calls.at(-1)!)
   }
-  expect(await request('google/gemini-nano-banana-2.1', 1.5)).toMatchObject({
-    model: 'google/gemini-nano-banana-2.1',
+  expect(await request('google/gemini-nano-banana-3', 1.5)).toMatchObject({
+    model: 'google/gemini-nano-banana-3',
     image_config: {aspect_ratio: '3:2'},
   })
   expect(await request('openai/gpt-image-2.5-sunburst', 0.6)).toHaveProperty('image_config', {aspect_ratio: '9:16'})
   expect(await request('x-ai/grok-imagine-image-2.0', 0.5)).toHaveProperty('image_config', {aspect_ratio: '1:2'})
   expect(await request('test-image-model', 1.5)).not.toHaveProperty('image_config')
-  expect(await request('google/gemini-nano-banana-2.1')).not.toHaveProperty('image_config')
+  expect(await request('google/gemini-nano-banana-3')).not.toHaveProperty('image_config')
 })
 test('the real image adapter re-encodes an image of a format image models reject, like a JXL work, to WebP', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -230,13 +230,13 @@ test('the real image adapter re-encodes an image of a format image models reject
 test('the real image adapter asks for the AI tier’s routing variant through chat', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(chatImage(data))
-  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'google/gemini-nano-banana-2.1', 'priority')
+  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'google/gemini-nano-banana-3', 'priority')
   await fusionGenerator.generate({
     images: [data],
     text: 'Make it spooky.',
   }, {aspect: 1.5})
   expect(chatRequest(fetchSpy.mock.calls[0])).toMatchObject({
-    model: 'google/gemini-nano-banana-2.1:nitro',
+    model: 'google/gemini-nano-banana-3:nitro',
     image_config: {aspect_ratio: '3:2'},
   })
 })

@@ -28,9 +28,9 @@ test('the closest ratio is closest on a logarithmic scale', () => {
   expect(closestRatio(1, [])).toBeUndefined()
 })
 test('a known model is asked for its supported ratio closest to the work', () => {
-  expect(requestedRatio('google/gemini-nano-banana-2.1', 1)).toBe('1:1')
-  expect(requestedRatio('google/gemini-nano-banana-2.1', 0.8)).toBe('4:5')
-  expect(requestedRatio('google/gemini-nano-banana-2.1', 1.5)).toBe('3:2')
+  expect(requestedRatio('google/gemini-nano-banana-3', 1)).toBe('1:1')
+  expect(requestedRatio('google/gemini-nano-banana-3', 0.8)).toBe('4:5')
+  expect(requestedRatio('google/gemini-nano-banana-3', 1.5)).toBe('3:2')
   expect(requestedRatio('openai/gpt-image-2.5-sunburst', 0.8)).toBe('4:5')
   expect(requestedRatio('openai/gpt-image-2.5-sunburst', 0.5)).toBe('1:2')
   expect(requestedRatio('openai/gpt-image-2.5-sunburst', 3)).toBe('3:1')
@@ -44,6 +44,6 @@ test('an unknown model or shape is asked for no ratio', () => {
   expect(requestedRatio('test-image-model', 1)).toBeUndefined()
   expect(requestedRatio('toString', 1)).toBeUndefined()
   for (const aspect of [0, -1, Number.NaN, Infinity]) {
-    expect(requestedRatio('google/gemini-nano-banana-2.1', aspect)).toBeUndefined()
+    expect(requestedRatio('google/gemini-nano-banana-3', aspect)).toBeUndefined()
   }
 })
