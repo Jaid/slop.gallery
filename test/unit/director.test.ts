@@ -17,6 +17,7 @@ import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {arrivalFrame, newPortrait} from '../../src/lib/gallery/actions.ts'
 import defaultPortraits from '../../src/lib/gallery/defaultPortraits.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
+import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
@@ -547,6 +548,8 @@ const brief: FusionTiming = {
   fizzle: 0.05,
 }
 const sleep = (seconds: number) => new Promise(resolve => setTimeout(resolve, seconds * 1000))
+/** Waits for the singularity a fusion of this timing opens with to burst, before which the player can’t break it off yet. */
+const burst = (timing: FusionTiming) => sleep(introSeconds(implosion, timing) + 0.005)
 test('the result flips out of the portal as a loose portrait, no sooner than the fusion’s minimum and climax', async () => {
   const director = new TestDirector({
     ...defaults,
@@ -694,6 +697,7 @@ test('a result made at once, like a local one without AI, can still be broken of
     // The result is in, but its climax is still due.
     expect(fusion.outcome.kind).toBe('success')
     expect(fusion.elapsed()).toBeLessThan(fusion.outcome.at)
+    await burst(fusion.timing)
     expect(fusion.cancel()).toBe(true)
     expect(useGallery.getState().notice).toBe('You canceled the fusion. The original is still here.')
     await job
@@ -925,7 +929,10 @@ test('the remains of a thrown orb enter the world in the portal’s middle as it
 })
 const remainsEndings = {
   'a failed fusion': (director: TestDirector) => director.result.reject(new Error('Provider unavailable')),
-  'a fusion broken off': (director: TestDirector) => director.opened[0].cancel(),
+  'a fusion broken off': async (director: TestDirector) => {
+    await burst(brief)
+    expect(director.opened[0].cancel()).toBe(true)
+  },
   'a success whose orb the player caught again': (director: TestDirector) => {
     useGallery.setState({held: filledOrb.id})
     director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
@@ -945,7 +952,7 @@ for (const [ending, end] of Object.entries(remainsEndings)) {
     const director = new TestDirector(defaults, 'test', brief)
     const job = director.fuseItem('a', filledOrb)
     expect(useGallery.getState().remains).toHaveLength(1)
-    end(director)
+    await end(director)
     await job
     expect(useGallery.getState().consumed).toEqual([])
     expect(useGallery.getState().remains).toEqual([])
@@ -983,7 +990,8 @@ for (const ending of ['failed', 'broken off']) {
       if (ending === 'failed') {
         director.result.reject(new Error('Provider unavailable'))
       } else {
-        director.opened[0].cancel()
+        await burst(brief)
+        expect(director.opened[0].cancel()).toBe(true)
       }
       await job
       expect(useGallery.getState().consumed).toEqual([])

@@ -999,6 +999,36 @@ describe('fusion', () => {
     expect(fusion.closed).toBe(true)
     expect(fusion.elapsed()).toBeGreaterThanOrEqual(fusion.outcome!.at + timing.fizzle)
   })
+  test('it can’t be broken off while its singularity sucks everything in, like by the player who dunked what they threw in, only once it bursts', async () => {
+    // A longer intro than the others’ keeps a late timer from sleeping past the burst.
+    const slow = {
+      ...timing,
+      intro: 0.3,
+      minimum: 0.5,
+    }
+    const fusion = new Fusion(spec(), {
+      frame,
+      timing: slow,
+    })
+    const burst = introSeconds(implosion, slow)
+    expect(fusion.cancel()).toBe(false)
+    await new Promise(resolve => setTimeout(resolve, burst / 4 * 1000))
+    expect(fusion.elapsed()).toBeLessThan(burst)
+    expect(fusion.cancel()).toBe(false)
+    expect(fusion.canceledAt).toBeUndefined()
+    expect(fusion.signal.aborted).toBe(false)
+    expect(fusion.outcome).toBeUndefined()
+    await new Promise(resolve => setTimeout(resolve, (burst - fusion.elapsed() + 0.01) * 1000))
+    expect(fusion.cancel()).toBe(true)
+    expect(fusion.canceledAt).toBeGreaterThanOrEqual(burst)
+    expect(fusion.signal.aborted).toBe(true)
+    expect(fusion.outcome).toEqual({
+      kind: 'failure',
+      at: slow.intro,
+    })
+    await fusion.fail()
+    expect(fusion.closed).toBe(true)
+  })
   test('a result that came in early can still be broken off until its climax begins, which drops it for the fizzle', async () => {
     const fusion = new Fusion(spec(), {
       frame,
@@ -1009,6 +1039,7 @@ describe('fusion', () => {
       kind: 'success',
       at: timing.minimum,
     })
+    await new Promise(resolve => setTimeout(resolve, (introSeconds(implosion, timing) + 0.01) * 1000))
     expect(fusion.cancel()).toBe(true)
     expect(fusion.signal.aborted).toBe(true)
     expect(fusion.outcome?.kind).toBe('failure')
