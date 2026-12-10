@@ -4,7 +4,7 @@ import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
-import type {Camera, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
+import type {Camera, NodeMaterial, Texture} from 'three/webgpu'
 
 import {clamp} from 'math'
 import hsl from 'okhsl'
@@ -68,7 +68,7 @@ const unforeseen = 1e4
 export default class PortalShow {
   readonly root = new Group
   /** an image on the canvas material the result will be on, shrunk to nothing, see {@link rehearseCanvas} */
-  private canvasRehearsal?: Mesh<PlaneGeometry, MeshPhysicalNodeMaterial>
+  private canvasRehearsal?: Mesh<PlaneGeometry, NodeMaterial>
   /** the party effects its ingredients contributed, staged as the portal opens, so their pipelines compile during the intro, and bursting out as the result flips out */
   private readonly effects: ReadonlyArray<PartyShow>
   private readonly embers: PortalPalette

@@ -2,12 +2,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {millimeters} from '../lib/influence.ts'
 import paintDiamondDust, {grainPitch} from './paintDiamondDust.ts'
 
 /** Crushed glass strewn over a silkscreen print, each grain a facet at a tilt of its own that flashes wherever it mirrors a lamp into the eye. */
-export default class DiamondDustCanvasMaterial extends CanvasMaterial {
+export default class DiamondDustCanvasMaterial extends LitCanvasMaterial {
   /** how many of the places a grain could lie hold one, from none at 0 to all at 1 */
   readonly density = 0.3
   override readonly description = 'Diamond dust: crushed glass strewn over a silkscreen print, each grain a tilted facet that flashes as the light or the eye moves, a little colored by its fire.'

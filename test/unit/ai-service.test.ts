@@ -121,10 +121,12 @@ test('a merge posts every contributed image in the order of its ingredient, the 
       look: '/orbs/test.jxl',
     }),
   ])
-  const result = await backend().merge(recipe, {
+  const answered = await backend().merge(recipe, {
     aspect: 1.5,
     signal: signal(),
   })
+  expect(answered).toHaveLength(1)
+  const [result] = answered
   expect(result.type).toBe('image/png')
   expect(await result.bytes()).toEqual(png)
   const {url, form} = sent()

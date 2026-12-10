@@ -2,12 +2,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintLinseed, {bubbleRadius, wrinklePitch} from './paintLinseed.ts'
 
 /** The Impasto Orb’s: a thick pour of linseed oil over the print, like the oil its strokes hang in, pooled deeper toward the bottom, with trapped air bubbles and a wrinkled skin where it dried first. */
-export default class LinseedCanvasMaterial extends CanvasMaterial {
+export default class LinseedCanvasMaterial extends LitCanvasMaterial {
   /** how many air bubbles the oil trapped, from none at 0 to one in most places one could rise at 1 */
   readonly bubbles = 0.8
   override readonly description = 'Linseed pour: a thick, glassy pour of clear linseed oil, pooled deeper toward the bottom, with air bubbles trapped in it and a skin wrinkled where it dried first.'

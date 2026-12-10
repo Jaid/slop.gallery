@@ -3,8 +3,9 @@ import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
-import {DataTexture, MeshPhysicalNodeMaterial, Texture, Vector2} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, NodeMaterial, Texture, Vector2} from 'three/webgpu'
 
+import LitCanvasMaterial from '../../src/canvas_materials/base/LitCanvasMaterial.ts'
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
@@ -74,7 +75,7 @@ type ValueNode = Node & {
   value?: unknown
 }
 /** Every node in the node graphs a material shades with, each once, in the order they are met. */
-const nodesOf = (material: MeshPhysicalNodeMaterial) => {
+const nodesOf = (material: NodeMaterial) => {
   const seen = new Set<ValueNode>
   const visit = (node: Node) => {
     if (seen.has(node)) {
@@ -93,9 +94,9 @@ const nodesOf = (material: MeshPhysicalNodeMaterial) => {
   return [...seen]
 }
 /** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
-const constants = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filter(node => node.isConstNode).map(node => JSON.stringify(node.value))
+const constants = (material: NodeMaterial) => nodesOf(material).filter(node => node.isConstNode).map(node => JSON.stringify(node.value))
 /** the values of the uniforms a material shades with, which its pipeline reads as it draws */
-const uniformValues = (material: MeshPhysicalNodeMaterial) => nodesOf(material).filter(node => node.isUniformNode).map(node => node.value)
+const uniformValues = (material: NodeMaterial) => nodesOf(material).filter(node => node.isUniformNode).map(node => node.value)
 const previousDocument = globalThis.document
 beforeAll(() => {
   globalThis.document = {
@@ -119,10 +120,15 @@ describe('canvas materials', () => {
       expect(material.constructor.name.toLowerCase()).toBe(`${id.replaceAll('-', '')}canvasmaterial`)
       expect(material.title).toBeTruthy()
       expect(material.description).toBeTruthy()
+      expect(material.scale).toBeGreaterThan(0)
+      if (!(material instanceof LitCanvasMaterial)) {
+        continue
+      }
       expect(material.strength).toBeGreaterThan(0)
       expect(material.strength).toBeLessThanOrEqual(1)
-      expect(material.scale).toBeGreaterThan(0)
     }
+    // The only one that shows the image unlit.
+    expect(entries.filter(([, material]) => !(material instanceof LitCanvasMaterial)).map(([id]) => id)).toEqual(['blinking'])
     expect(isCanvasMaterialId('moire')).toBe(true)
     expect(isCanvasMaterialId('velvet')).toBe(false)
     expect(isCanvasMaterialId('constructor')).toBe(false)
@@ -138,11 +144,11 @@ describe('canvas materials', () => {
       })
     }
   })
-  test('each lists what changes its look as its shader reads it, once each in the order of the bases, the light and the image always', async () => {
+  test('each lists what changes its look as its shader reads it, once each in the order of the bases, the image always and the light wherever it shades the image in it', async () => {
     for (const [id, material] of entries) {
       const bases = material.influences.map(({base}) => base)
       expect(bases).toEqual(influenceBases.filter(base => bases.includes(base)))
-      expect(bases).toContain('light')
+      expect(bases.includes('light'), id).toBe(material instanceof LitCanvasMaterial)
       expect(bases).toContain('texture')
       for (const {description} of material.influences) {
         expect(description === undefined || description.length > 0 && !/NaN|undefined/.test(description)).toBe(true)
@@ -167,10 +173,10 @@ describe('canvas materials', () => {
         height: 1,
       }, Object.fromEntries(Object.entries(kind.shaderParameters).map(([name, {max}]) => [name, max])))
       try {
-        expect(one, id).toBeInstanceOf(MeshPhysicalNodeMaterial)
+        expect(one, id).toBeInstanceOf(kind instanceof LitCanvasMaterial ? MeshPhysicalNodeMaterial : NodeMaterial)
         expect(twin, id).not.toBe(one)
         expect(one.outputNode, id).not.toBeNull()
-        expect(one.colorNode, id).not.toBeNull()
+        expect(kind instanceof LitCanvasMaterial ? one.colorNode : one.map, id).not.toBeNull()
         expect(constants(two), id).toEqual(constants(one))
       } finally {
         twin.dispose()

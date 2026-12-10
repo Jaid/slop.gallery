@@ -93,6 +93,14 @@ Checks live switching in the lit Fast and Heavy Studio without reloading: every 
 
 `bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
 
+## Blinking lights
+
+```sh
+BROWSER=/path/to/chromium bun run test:live:blinking
+```
+
+This builds the gallery and hangs a painted string of six switched-off bulbs in the Studio twice, flat and on the `blinking` canvas material with a light map of the bulbs in six colors on transparency, both through `add_portrait`, under `?frozen_time` at a quarter and at three quarters of the lights’ period. Seen head-on, the lit string’s bulbs have to shine far brighter than on the flat work, the other string’s as they are, the two strings swapping between the two moments with neighbors in different ones, and the night sky between two bulbs has to brighten a little with the glow of the lit one. It also checks that `dump_portraits` tells which work came with a light map. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/blinking.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
 ## Spawning in every room
 
 ```sh

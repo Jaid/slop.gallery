@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintTrichrome, {dotPitch} from './paintTrichrome.ts'
 
 /** Three transparent sheets of subtractive ink, registered head-on and separated by the optical path through their spacers at a slant. */
-export default class TrichromeCanvasMaterial extends CanvasMaterial {
+export default class TrichromeCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Trichrome register: cyan, magenta and yellow halftones on three clear sheets whose color fringes trade sides as the panel turns.'
   readonly gap = 2
   override readonly scale = 0.4

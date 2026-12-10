@@ -3,11 +3,11 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintRepousse, {chaseSpan, hammerPitch} from './paintRepousse.ts'
 
-export default class RepousseCanvasMaterial extends CanvasMaterial {
+export default class RepousseCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Repoussé copper: the picture beaten up from the back of a sheet of copper, its high parts polished bright and blue-green patina left in the hollows.'
   /** how deep the individual hammer marks are */
   readonly hammer = 1

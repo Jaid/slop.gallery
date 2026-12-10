@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintMarquetry, {growthPitch, stripWidth} from './paintMarquetry.ts'
 
 /** Herringbone veneer dyed with the picture, finished with rubbed oil. */
-export default class MarquetryCanvasMaterial extends CanvasMaterial {
+export default class MarquetryCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Marquetry: the picture is stained into herringbone veneer, with grain that turns at each joint and a rubbed-oil sheen.'
   override readonly strength = 0.82
   override readonly title = 'Herringbone marquetry'

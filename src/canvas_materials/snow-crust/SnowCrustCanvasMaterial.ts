@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {millimeters} from '../lib/influence.ts'
 import paintSnowCrust, {crystalPitch, snowHeight} from './paintSnowCrust.ts'
 
 /** The Frost Orb’s finish: the snow in the picture stands in relief, crusted with tiny mirrors of ice. */
-export default class SnowCrustCanvasMaterial extends CanvasMaterial {
+export default class SnowCrustCanvasMaterial extends LitCanvasMaterial {
   /** the share of possible crystal sites filled on the whitest snow, 0 to 1 */
   readonly density = 0.76
   override readonly description = 'A powdery relief of the snow in the print, with clear hexagonal ice plates that flash in the light. Dark and warmly colored ink stays matte.'

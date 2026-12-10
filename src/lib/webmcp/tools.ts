@@ -126,7 +126,7 @@ const preparationAnswer = 'its id (preparation), whether this call queued it (qu
 const canvasMaterialNames = canvasMaterialIds.map(id => `${id} (${canvasMaterialLabels[id]})`).join(', ')
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
-const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])
+const portraitKeys = new Set(['image', 'light_map', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])
 const workIdPattern = /^[\w-]{1,100}$/u
 const sightingKeys = new Set(['sight', 'instant'])
 const propIdPattern = /^prop-[\w-]{1,100}$/u
@@ -197,7 +197,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'dump_portraits',
       title: 'Dump portraits',
-      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, with the values it sets for shader parameters of it (canvasParameters) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
+      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, whether its image came with a light map (lightMap), with the values it sets for shader parameters of it (canvasParameters) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
       read: () => bridge.getPortraits(),
     },
     {
@@ -1067,13 +1067,17 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'add_portrait',
       title: 'Add portrait',
-      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Without an image, it is blank: plain white (#FFF), in the ratio of its slot or else square. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
+      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Without an image, it is blank: plain white (#FFF), in the ratio of its slot or else square. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. With light_map, its image comes with the light map of its bulbs, as an image model draws it along with a Christmas Orb’s result, which the blinking canvas material switches on. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source or light map that does not load or is no image, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, whether its image came with a light map (lightMap), where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
       inputSchema: {
         type: 'object',
         properties: {
           image: {
             type: 'string',
             description: 'URL of the image or video; for a video the portrait is its first frame. Default: none, a plain white (#FFF) image in the ratio of the slot, or else square',
+          },
+          light_map: {
+            type: 'string',
+            description: 'URL of the light map its image comes with: every bulb of the picture, which shows them switched off, as a shape in the color and brightness of its light on transparency or black, in the image’s aspect, as an image model draws it along with a Christmas Orb’s result; the blinking canvas material switches them on in two strings taking turns, once enough of them run along the picture’s outlines. Default: none',
           },
           target: {
             description: 'where it goes: {slot}, {wall_id, position} or {position}',
@@ -1179,11 +1183,14 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
         if (!isRecord(input) || Object.keys(input).some(key => !portraitKeys.has(key))) {
-          throw new TypeError('This tool takes an object with target and an optional image, title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
+          throw new TypeError('This tool takes an object with target and an optional image, light_map, title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
         }
-        const {image, target, title, id, frame, canvas_material: canvasMaterial, canvas_parameters: canvasParameters, size, hanging_animation: hangingAnimation} = input
+        const {image, light_map: lightMap, target, title, id, frame, canvas_material: canvasMaterial, canvas_parameters: canvasParameters, size, hanging_animation: hangingAnimation} = input
         if (image !== undefined && (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href))) {
           throw new TypeError('image must be the URL of an image or video.')
+        }
+        if (lightMap !== undefined && (typeof lightMap !== 'string' || !URL.canParse(lightMap, typeof location === 'undefined' ? undefined : location.href))) {
+          throw new TypeError('light_map must be the URL of an image.')
         }
         if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > 150)) {
           throw new TypeError('title must be a text of 1 to 150 characters.')
@@ -1208,6 +1215,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         }
         return bridge.addPortrait({
           image,
+          lightMap,
           target: readPortraitTarget(target),
           title,
           id,

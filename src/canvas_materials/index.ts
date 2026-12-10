@@ -3,6 +3,7 @@ import type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'
 
 import AzulejoCanvasMaterial from './azulejo/AzulejoCanvasMaterial.ts'
 import BarytaCanvasMaterial from './baryta/BarytaCanvasMaterial.ts'
+import BlinkingCanvasMaterial from './blinking/BlinkingCanvasMaterial.ts'
 import CraquelureCanvasMaterial from './craquelure/CraquelureCanvasMaterial.ts'
 import DiamondDustCanvasMaterial from './diamond-dust/DiamondDustCanvasMaterial.ts'
 import EctoplasmCanvasMaterial from './ectoplasm/EctoplasmCanvasMaterial.ts'
@@ -50,6 +51,7 @@ export const canvasMaterials = {
   ectoplasm: new EctoplasmCanvasMaterial,
   'spirit-plate': new SpiritPlateCanvasMaterial,
   'snow-crust': new SnowCrustCanvasMaterial,
+  blinking: new BlinkingCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'

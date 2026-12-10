@@ -117,7 +117,7 @@ export class ServiceBackend extends AiBackend {
     if (!image.size || !image.type.startsWith('image/')) {
       throw new TypeError('The AI service answered the merge without an image.')
     }
-    return image
+    return [image]
   }
 
   async speak(text: string, {signal}: SpeechOptions): Promise<Speech> {

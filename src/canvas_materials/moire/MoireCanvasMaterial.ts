@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintMoire, {ribCount} from './paintMoire.ts'
 
 /** Watered silk, moiré faille: fine ribs pressed into a watermark like wood grain, whose light and dark waves trade places as the light or the view moves. */
-export default class MoireCanvasMaterial extends CanvasMaterial {
+export default class MoireCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Watered silk: fine horizontal ribs pressed into a watermark like wood grain, whose light and dark waves trade places as the light moves.'
   override readonly scale = 0.8
   /** how strongly the silk catches grazing light */

@@ -38,6 +38,8 @@ export type Portrait = {
   interacted?: boolean
   /** whether the placard hangs above the frame instead of below it, as in a low slot */
   labelAbove?: boolean
+  /** the light map the image model drew along with its image, if it did, like for a Christmas Orb’s result: every bulb of the picture, which shows them switched off, in the color and brightness of its light on transparency, for a canvas material that switches them on, like `blinking` */
+  lightMap?: Blob
   narration?: Narration
   orientation?: MathQuat
   pending?: boolean

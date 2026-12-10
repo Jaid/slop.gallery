@@ -137,6 +137,8 @@ class TestDirector extends GalleryDirector {
   flavorResult = Promise.withResolvers<Partial<Portrait>>()
   /** keeps a result ready to show, like the gallery’s texture cache */
   hold: FusionOptions['hold']
+  /** the light map the image model draws along with the result, if any */
+  lightMap: Blob | undefined
   opened: Array<Fusion> = []
   partial: ((partial: Partial<Portrait>) => void) | undefined
   /** the recipe the result was asked to be made of, if one was asked for */
@@ -192,6 +194,7 @@ class TestDirector extends GalleryDirector {
       image,
       width,
       height,
+      ...this.lightMap ? {lightMap: this.lightMap} : {},
     }
   }
 }
@@ -210,6 +213,40 @@ test('fusion keeps both originals until success and commits one change', async (
   expect(useGallery.getState().portraits).toHaveLength(1)
   expect(useGallery.getState().portraits[0].source).toBe(fused)
   director.dispose()
+})
+test('a result keeps the light map the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
+  const own = new Blob(['its own light map'], {type: 'image/png'})
+  const drawn = new Blob(['the new light map'], {type: 'image/png'})
+  const fuse = async (item: ThrownItem, lightMap?: Blob) => {
+    useGallery.setState({
+      consumed: [],
+      portraits: [{
+        ...original.portraits[0],
+        id: 'a',
+        source: a,
+        hung: true,
+        lightMap: own,
+      }],
+    })
+    const director = new TestDirector({
+      ...defaults,
+      ai: false,
+    }, '')
+    director.lightMap = lightMap
+    try {
+      const job = director.fuseItem('a', item)
+      director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+      await job
+      return useGallery.getState().portraits.find(p => p.id === 'a')!
+    } finally {
+      director.dispose()
+    }
+  }
+  const lit = await fuse(testOrb, drawn)
+  expect(lit.lightMap).toBe(drawn)
+  expect(await fuse(testOrb)).not.toHaveProperty('lightMap')
+  const unchanged = await fuse(clearOrb, drawn)
+  expect(unchanged.lightMap).toBe(own)
 })
 test('native works, imports and fusion results take independent canvas material overrides', async () => {
   const location = Object.getOwnPropertyDescriptor(globalThis, 'location')

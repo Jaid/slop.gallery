@@ -3,11 +3,11 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import paintNacre from './paintNacre.ts'
 
 /** Abalone shell under translucent ink: bands of nacre show through, sea green turning violet along their growth lines as the work turns. */
-export default class NacreCanvasMaterial extends CanvasMaterial {
+export default class NacreCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Abalone ground: translucent ink over shell, whose growth bands turn from sea green to violet as the work turns.'
   /** how strongly the shell’s color shifts with the view, against what it was made with */
   readonly play = 1

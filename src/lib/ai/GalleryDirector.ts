@@ -9,6 +9,7 @@ import type {Span} from 'victoria-browser-client'
 
 import {omit} from 'es-toolkit'
 
+import answerRoles from '#src/canvas_materials/blinking/answerRoles.ts'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 import {currentWorldId} from '#src/worlds/index.ts'
@@ -29,6 +30,9 @@ import {modelImageType, toWebp} from './modelImage.ts'
 
 /** how many remains fusions have left in the world so far, which numbers their prop ids */
 let remainsCount = 0
+
+/** a fusion’s result as a work keeps it, with the light map the image model drew along with it, if any */
+export type FusedImage = SizedImage & Pick<Portrait, 'lightMap'>
 
 export default class GalleryDirector {
   /** which results of its fusions the director saves as downloads, see `?download` */
@@ -279,15 +283,19 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, or locally without AI. */
-  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<SizedImage> {
+  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the light map the model drew along with it, if any, as it came; or locally without AI. */
+  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<FusedImage> {
     if (!this.usingAi) {
       return recipe.local()
     }
-    return encodeGeneratedImage(await this.backend.merge(recipe, {
+    const {lightMap, picture} = await answerRoles(await this.backend.merge(recipe, {
       aspect,
       signal,
-    }), ground)
+    }))
+    return {
+      ...await encodeGeneratedImage(picture, ground),
+      ...lightMap ? {lightMap} : {},
+    }
   }
   protected async generateFlavor(image: Blob, onPartial: (partial: Partial<Portrait>) => void, signal: AbortSignal): Promise<Partial<Portrait>> {
     return this.backend.caption(image, {
@@ -363,7 +371,7 @@ export default class GalleryDirector {
     fusion.signal.addEventListener('abort', breakOff, {once: true})
     const trace = this.traces.get(fusion)
     const making: FusionMaking = recipe.unchanged ? 'unchanged' : (this.usingAi ? 'ai' : recipe.handmade)
-    let fused: Pick<Portrait, 'height' | 'source' | 'width'> | undefined
+    let fused: Pick<Portrait, 'height' | 'lightMap' | 'source' | 'width'> | undefined
     if (!recipe.unchanged) {
       try {
         // Image models take 15–40 s for most fusions, but now and then over 100 s.
@@ -371,15 +379,17 @@ export default class GalleryDirector {
         const generate = async (span?: Span) => {
           const generated = this.generate(recipe, signal, a.width / a.height, a.source)
           // Only the image model’s answers are held back, not local results.
-          const {image, width, height} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
+          const {image, height, lightMap, width} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
           span?.setAttributes({
             width,
             height,
+            light_map: lightMap !== undefined,
           })
           validateImage(image)
           return {
             source: image,
             ...imageSize(width, height, a.width * a.height * 10_000),
+            ...lightMap ? {lightMap} : {},
           }
         }
         fused = await Promise.race([trace ? trace.generate(generate) : generate(), broken.promise])
@@ -418,9 +428,9 @@ export default class GalleryDirector {
       orientation: undefined,
     }
     const fusedAt = new Date
-    // A new portrait, unless it is the hung portrait itself.
+    // A new portrait, unless it is the hung portrait itself, which keeps its light map along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'narration', 'portfolioTitle', 'title']),
+      ...omit(released, ['creator', 'description', 'lightMap', 'narration', 'portfolioTitle', 'title']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),

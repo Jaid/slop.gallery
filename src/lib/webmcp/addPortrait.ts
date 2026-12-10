@@ -9,7 +9,7 @@ import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/c
 import {readCanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
-import {arrivalFrame, newPortrait} from '#src/lib/gallery/actions.ts'
+import {arrivalFrame, loadBlob, newPortrait} from '#src/lib/gallery/actions.ts'
 import {requestHanging} from '#src/lib/gallery/hanging/hangings.ts'
 import {blankImage, imageSize, importedImage} from '#src/lib/gallery/ImageImporter.ts'
 import {maximumPortraits} from '#src/lib/gallery/imagePolicy.ts'
@@ -53,6 +53,8 @@ export type PortraitAdditionInput = {
   id?: string
   /** the URL of the image or video supplying its first frame; by default none, which leaves it plain white (#FFF) in the ratio of the slot or else square */
   image?: string
+  /** the URL of the light map its image comes with, see `Portrait.lightMap`; by default none */
+  lightMap?: string
   /** its frame area in cm²; by default the slot’s or that of the room it arrives in */
   size?: number
   target: PortraitTarget
@@ -69,6 +71,8 @@ export type PortraitAddition = {
   height: number
   hung: boolean
   id: string
+  /** whether its image came with a light map */
+  lightMap?: true
   position: Vec3
   /** the id of the work that hung in the slot before, which the new one takes the place of */
   replaced?: string
@@ -191,7 +195,7 @@ export function findPortraitDestination(target: PortraitTarget): PortraitDestina
 /**
  * Brings an image or the first frame of a video at the URL `image`, or else a plain white image, into the world as an imported work: hung in a portrait slot in place of the work hanging there, if any, hung on a wall where it fits, or loose at a position; see the `add_portrait` tool.
  */
-export default async function addPortrait({canvasMaterial, canvasParameters, frame: frameId, hangingAnimation = false, id, image, size, target, title}: PortraitAdditionInput): Promise<PortraitAddition> {
+export default async function addPortrait({canvasMaterial, canvasParameters, frame: frameId, hangingAnimation = false, id, image, lightMap, size, target, title}: PortraitAdditionInput): Promise<PortraitAddition> {
   const destination = findPortraitDestination(target)
   const chosen = frameId === undefined ? undefined : frameIds.find(candidate => candidate === frameId)
   if (frameId !== undefined && !chosen) {
@@ -205,7 +209,7 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
   }
   const parameters = canvasMaterial === undefined || canvasParameters === undefined ? undefined : readCanvasParameters(canvasMaterial, canvasParameters)
   requireFreeId(id, useGallery.getState().portraits)
-  const {image: source, width: pixelWidth, height: pixelHeight} = await (image === undefined ? blankImage(destination.blankRatio) : importedImage(image))
+  const [{image: source, width: pixelWidth, height: pixelHeight}, drawn] = await Promise.all([image === undefined ? blankImage(destination.blankRatio) : importedImage(image), lightMap === undefined ? undefined : loadLightMap(lightMap)])
   // It keeps its own aspect at the frame area, as an import keeps the area of the room it hangs in.
   const {width, height} = imageSize(pixelWidth, pixelHeight, size ?? destination.area)
   const {commit, portraits} = useGallery.getState()
@@ -238,6 +242,9 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
   if (canvasMaterial) {
     portrait.canvasMaterial ??= canvasMaterial
   }
+  if (drawn) {
+    portrait.lightMap = drawn
+  }
   // Only on the canvas material they belong to, not on another one the page forces.
   if (parameters && Object.keys(parameters).length && portrait.canvasMaterial === canvasMaterial) {
     portrait.canvasParameters = parameters
@@ -256,6 +263,7 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
     ...frame ? {frame} : {},
     ...portrait.canvasMaterial ? {canvasMaterial: portrait.canvasMaterial} : {},
     ...portrait.canvasParameters ? {canvasParameters: portrait.canvasParameters} : {},
+    ...portrait.lightMap ? {lightMap: true as const} : {},
     position: portrait.position,
     rotation: portrait.rotation,
     width,
@@ -264,6 +272,14 @@ export default async function addPortrait({canvasMaterial, canvasParameters, fra
   }
 }
 
+/** The light map at the URL `url` as it is, which has to be an image. */
+async function loadLightMap(url: string) {
+  const blob = await loadBlob(url)
+  if (!blob.type.startsWith('image/')) {
+    throw new Error(`The light map at ${url} is no image.`)
+  }
+  return blob
+}
 /** Throws unless no work of `portraits` has the id `id`, if any. */
 function requireFreeId(id: string | undefined, portraits: ReadonlyArray<Portrait>) {
   if (id !== undefined && portraits.some(candidate => candidate.id === id)) {

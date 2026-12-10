@@ -2,12 +2,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
 import paintCraquelure, {islandSize} from './paintCraquelure.ts'
 
 /** Aged oil paint under yellowed varnish, broken into cupped islands a few millimeters across with grime in the cracks between them. */
-export default class CraquelureCanvasMaterial extends CanvasMaterial {
+export default class CraquelureCanvasMaterial extends LitCanvasMaterial {
   /** how wide the cracks are, against what they were made with */
   readonly cracks = 2
   /** how far the islands curl up at their edges and tilt, against what they were made with */
