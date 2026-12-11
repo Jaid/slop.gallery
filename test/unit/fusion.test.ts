@@ -329,6 +329,50 @@ describe('timeline', () => {
     }
     expect(at(afterglow).pulseStrength).toBe(0)
   }))
+  test('the shadows of the portal’s light fall fully until the climax, fade out over the feel’s shadow fade as it draws the satellites in and stay gone once the result flipped out, while a fizzle and a recoil keep them', () => {
+    const {afterglow, climax, fizzle, intro, minimum} = fusionTiming
+    const success = {
+      kind: 'success' as const,
+      at: minimum,
+    }
+    const emergedAt = minimum + climax
+    const shadow = (elapsed: number, outcome: FusionOutcome = success, canceledAt?: number) => portalEnvelope(elapsed, outcome, outcome.kind === 'success' && elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair, canceledAt).shadow ?? 1
+    for (const elapsed of [introSeconds(tornOpen + 0.1, fusionTiming), introSeconds(implosion + 0.1, fusionTiming), intro + 0.1, minimum - 0.1, minimum]) {
+      expect(shadow(elapsed)).toBe(1)
+    }
+    const kept = feel.shadowFade
+    try {
+      for (const fading of [kept, 0.5, 1]) {
+        feel.shadowFade = fading
+        expect(shadow(minimum + fading / 2)).toBeCloseTo(0.5, 9)
+        // It fades without a jolt as it starts or ends.
+        expect(shadow(minimum + fading * 0.05)).toBeGreaterThan(0.98)
+        expect(shadow(minimum + fading * 0.95)).toBeLessThan(0.02)
+        expect(shadow(minimum + fading + 1e-6)).toBe(0)
+      }
+      // Gone, they stay gone while the portal collapses and vanishes.
+      for (const elapsed of [emergedAt - 0.01, emergedAt + 0.1, emergedAt + vanishing + 0.1, emergedAt + afterglow]) {
+        expect(shadow(elapsed)).toBe(0)
+      }
+      // Without a fade, they are gone as soon as the climax begins.
+      feel.shadowFade = 0
+      expect(shadow(minimum + 1e-6)).toBe(0)
+    } finally {
+      feel.shadowFade = kept
+    }
+    const failed = {
+      kind: 'failure' as const,
+      at: minimum,
+    }
+    for (const since of [0.1, fizzle / 2, fizzle]) {
+      expect(shadow(minimum + since, failed)).toBe(1)
+    }
+    const canceledAt = firstTurn() + 0.3
+    expect(shadow(canceledAt + 0.2, {
+      kind: 'failure',
+      at: nextTurn(canceledAt),
+    }, canceledAt)).toBe(1)
+  })
   test('each moment sends out its shockwave as fast, as big and as bright as the feel has it and as long-lived, and the beats’ ripple of bent space rides the brewing’s', () => drawing(everyMoment, () => {
     const {climax, intro, minimum} = fusionTiming
     const {beats} = emberRhythm(pair.ingredients)

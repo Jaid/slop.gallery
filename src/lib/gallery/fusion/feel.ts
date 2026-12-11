@@ -110,6 +110,8 @@ const feel = {
   spin: 1,
   /** how bright the portal’s light shines on the room, as a share */
   light: 1,
+  /** seconds the shadows of the portal’s light take to fade out from the climax on, as it draws the work and what was thrown into it into the light, where they would sweep ever larger over the room; they stay gone until the portal closes */
+  shadowFade: 0.27,
   /** radians per second the satellites circle the portal at while it brews */
   orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */

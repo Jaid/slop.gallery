@@ -29,7 +29,7 @@ import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/Po
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
-import {softShadowKey} from '#src/lib/rendering/shadowPool.ts'
+import {shadowIntensityKey, softShadowKey} from '#src/lib/rendering/shadowPool.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
 import {shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
@@ -116,7 +116,7 @@ export default class PortalShow {
     this.light.name = 'fusion-light'
     // The fusion’s mood darkens and cools the light around it, but its own glow shines on in the portal’s colors.
     this.light.userData.untinted = true
-    // The work and what was thrown into it sweep huge shadows over the walls and floor as they orbit, whirl and spiral in, as long as it is among the shadow pool’s nearest lights.
+    // The work and what was thrown into it sweep huge shadows over the walls and floor as they orbit and whirl, as long as it is among the shadow pool’s nearest lights, until the climax fades them out (see `update`).
     this.light.userData.shadow = true
     this.light.userData[softShadowKey] = portalShadow
     this.root.name = `fusion-${fusion.id}`
@@ -249,6 +249,10 @@ export default class PortalShow {
     this.rebound(moment, elapsed, left)
     this.impact(moment, elapsed, camera)
     this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
+    // Its shadows fade out as the climax draws the satellites into the light, where they would sweep ever larger over the room, and once they are gone, it gives up its slot of the shadow pool, which stops drawing them.
+    const shadow = envelope.shadow ?? 1
+    this.light.userData.shadow = shadow > 0
+    this.light.userData[shadowIntensityKey] = shadow
     this.strike(elapsed)
     this.light.color.copy(this.paint.swirl).lerp(this.paint.rim, envelope.flash / 2)
     if (!this.sound && this.stage === 'brewing') {

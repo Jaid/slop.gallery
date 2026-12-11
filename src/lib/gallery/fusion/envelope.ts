@@ -58,6 +58,8 @@ export type PortalEnvelope = {
   /** how fast the latest shockwave leaves the rim, as a share of {@link feel}’s `shockwaveSpeed`, if that has its moment’s faster or slower */
   pulseSpeed?: number
   pulseStrength: number
+  /** how dark the shadows its light casts fall, 0–1, fully where it doesn’t say: the climax fades them out (see {@link climaxShadow}) */
+  shadow?: number
   /** the disc’s size, 1 for its full radius, swollen while the confluence marbles it */
   size: number
   /** radians per second the vortex turns */
@@ -240,6 +242,10 @@ function recoiled(envelope: PortalEnvelope, elapsed: number, since: number): Por
     spin: envelope.spin * (1 - 1.8 * jolt),
   }
 }
+/** How dark the shadows of the portal’s light fall `since` seconds into the climax: they fade out over {@link feel}’s `shadowFade` as it draws the satellites into the light, where they would sweep ever larger over the room, and stay gone. */
+function climaxShadow(since: number) {
+  return feel.shadowFade > 0 ? 1 - fade(clamp(since / feel.shadowFade, 0, 1)) : 0
+}
 /**
  * How far the portal’s light has gone out `elapsed` seconds into a fusion, from 0 to 1 by the moment its portal closes, after the afterglow once the result flipped out or after the fizzle once it failed, over the last {@link dimming} of either.
  * The light’s own fades die away exponentially and never reach 0, so without this it would go out at once with the portal, a pop on every wall it lights.
@@ -341,6 +347,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       flash: 0.5 * fade(clamp((progress - 0.85) / 0.15, 0, 1)),
       // Its light recovers from the last beat’s sag, sinks as it draws the satellites in and surges toward the blaze it lets go with.
       light: turnBeat(brewingLight * energy, elapsed, timing, outcome.at, progress) * (1 - 0.45 * Math.sin(Math.PI * Math.min(progress / 0.75, 1))) + 60 * progress ** 4,
+      shadow: climaxShadow(elapsed - outcome.at),
     }
   }
   // The result is out: a blaze, a shockwave and a burst of sparks, then the portal collapses, and as it vanishes, it sends out a last shockwave, which runs out in the disc’s full size, as it outlives the disc, and dies away along with the portal’s light.
@@ -366,6 +373,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     burst: after,
     burstStrength: 1,
     light: brewingLight * energy + 130 * Math.exp(-after * 3.5),
+    shadow: climaxShadow(elapsed - outcome.at),
   }
 }
 /**
