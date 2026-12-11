@@ -10,7 +10,8 @@ const success = {
 test('a fusion is in its climax from its success on and after it once the result flipped out, and in neither before or when it fails', () => {
   expect(climaxMoment(11, success, undefined, fusionTiming)).toEqual({})
   expect(climaxMoment(12 + fusionTiming.climax / 2, success, undefined, fusionTiming).progress).toBeCloseTo(0.5)
-  expect(climaxMoment(14, success, 13.5, fusionTiming).after).toBeCloseTo(0.5)
+  const emergedAt = success.at + fusionTiming.climax
+  expect(climaxMoment(emergedAt + 0.5, success, emergedAt, fusionTiming).after).toBeCloseTo(0.5)
   expect(climaxMoment(14, {
     kind: 'failure',
     at: 12,

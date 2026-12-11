@@ -7,6 +7,7 @@ import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
 import {choreographed, departure, dragged, drags, ignition, implosion, introClock, introSeconds, release, whirl, whirled, whirlRate, yank} from './intro.ts'
+import {fusionPulse} from './timing.ts'
 
 /** how many more radians per second cubed the satellites gain as they spiral into the portal during the climax */
 const spinUp = 4.2
@@ -21,7 +22,7 @@ const knockReach = 0.8
 /** seconds after the landing that the knock has flung them out furthest */
 const knockPeak = 0.25
 /** seconds after the landing from which they are back in their orbit, two pulses, as the first image’s turn ends */
-const knockBack = 3
+const knockBack = 2 * fusionPulse
 
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {

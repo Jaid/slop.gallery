@@ -14,7 +14,7 @@ import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, int
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
-import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn, turnAt, turnFrom, turnStart} from '../../src/lib/gallery/fusion/timing.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
 import {portalRings} from '../../src/portal_rings/index.ts'
@@ -142,14 +142,15 @@ describe('timeline', () => {
     const {beats} = emberRhythm(pair.ingredients)
     const at = (seconds: number, outcome?: FusionOutcome, emergedAt?: number) => portalEnvelope(introSeconds(seconds, fusionTiming), outcome, emergedAt, fusionTiming, pair)
     expect(at(implosion - 0.1).pulseMoment).toBeUndefined()
-    expect(at(implosion + 0.1).pulse).toBeCloseTo(0.1, 9)
+    // Each ages in seconds, however long the intro is stretched.
+    expect(at(implosion + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
     expect(at(implosion + 0.1).pulseMoment).toBe('emergence')
     expect(at(implosion + 0.1).pulseStrength).toBe(1.4)
     for (const beat of beats.slice(0, -1)) {
-      expect(at(beat + 0.1).pulse).toBeCloseTo(0.1, 9)
+      expect(at(beat + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
       expect(at(beat + 0.1).pulseMoment).toBe('introduction')
     }
-    expect(at(ignition + 0.1).pulse).toBeCloseTo(0.1, 9)
+    expect(at(ignition + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
     expect(at(ignition + 0.1).pulseMoment).toBe('catch')
     const success = {
       kind: 'success' as const,
@@ -262,6 +263,32 @@ describe('timeline', () => {
     expect(next.pulseMoment).toBe('consumption')
     // Without an outcome, every turn is the brewing’s.
     expect(portalEnvelope(minimum + 0.2, undefined, undefined, fusionTiming, pair).pulseMoment).toBe('brewing')
+  }))
+  test('an outcome right on a turn falls on it however its seconds were added up, which a pulse of no binary fraction leaves a rounding error apart: the turn consumes the satellites, surfaces no image and has no beat of its own', () => drawing({consumption: shockwave}, () => {
+    const {image, imageLead} = fusionTiming
+    for (let turn = 0; turn < 12; turn++) {
+      let added = firstTurn()
+      for (let step = 0; step < turn; step++) {
+        added += image
+      }
+      // counted from the first turn, in pulses from the strike, added up turn by turn, and typed, like 12 s for the sixth
+      const ways = [turnStart(turn), (firstTurn() / fusionPulse + turn) * fusionPulse, added, ...turn === 5 ? [12] : []]
+      for (const at of ways) {
+        expect(turnAt(at)).toBe(turn)
+        expect(turnFrom(at)).toBe(turn)
+        expect(nextTurn(at)).toBeCloseTo(turnStart(turn), 9)
+        const outcome = {
+          kind: 'success' as const,
+          at,
+        }
+        const climaxing = portalEnvelope(at + 0.05, outcome, undefined, fusionTiming, pair)
+        expect(climaxing.pulseMoment).toBe('consumption')
+        expect(climaxing.pulse).toBeCloseTo(0.05, 9)
+        expect(climaxing.flare ?? 0).toBe(0)
+        expect(whippedAt(at + 0.05, fusionTiming, at)).toBeCloseTo(feel.whip * turn, 9)
+        expect(portalEnvelope(at - imageLead / 2, outcome, undefined, fusionTiming, pair).image?.clarity ?? 0).toBe(0)
+      }
+    }
   }))
   test('the portal vanishing after the result sends out the vanish’s shockwave, which runs out in the disc’s full size and dies away with its light', () => drawing({vanish: shockwave}, () => {
     const {afterglow, climax, minimum} = fusionTiming
@@ -750,9 +777,9 @@ describe('intro', () => {
         if (elapsed >= setOff) {
           expect(wallSide(position)).toBeGreaterThan(0.1)
         }
-        // A yank may be quick and the whirl lets go at full speed, but nothing jumps faster than 34 m/s between frames.
+        // A yank may be quick and the whirl lets go at full speed, but nothing jumps faster than 36 m/s between frames.
         if (last) {
-          expect(position.distanceTo(last)).toBeLessThan(0.28)
+          expect(position.distanceTo(last)).toBeLessThan(0.3)
         }
         last = position.clone()
       }
@@ -812,10 +839,10 @@ describe('intro', () => {
       expect(along(knocked)).toBeGreaterThan(along(orbiting) * 1.7)
       // never toward the wall or away from it
       expect(wallSide(knocked)).toBeCloseTo(wallSide(orbiting), 9)
-      // still well out a second and a half later, as the images start taking their turns
-      const drifting = satellitePose(frame, fusionTiming, satellite, end + 1.5, undefined, pose()).position
-      expect(along(drifting)).toBeGreaterThan(along(orbitPoint(frame, orbitAngle(satellite.phase, end + 1.5), 1, new Vector3)) * 1.25)
-      for (const elapsed of [end + 3, end + 4.5]) {
+      // still well out a pulse later, as the images start taking their turns, and back in the orbit two pulses after the landing, as the first image’s turn ends
+      const drifting = satellitePose(frame, fusionTiming, satellite, end + fusionPulse, undefined, pose()).position
+      expect(along(drifting)).toBeGreaterThan(along(orbitPoint(frame, orbitAngle(satellite.phase, end + fusionPulse), 1, new Vector3)) * 1.25)
+      for (const elapsed of [end + 2 * fusionPulse, end + 3 * fusionPulse]) {
         expect(satellitePose(frame, fusionTiming, satellite, elapsed, undefined, pose()).position.distanceTo(orbitPoint(frame, orbitAngle(satellite.phase, elapsed), 1, new Vector3))).toBeLessThan(1e-9)
       }
     }
@@ -1073,7 +1100,7 @@ describe('breaking off', () => {
     expect(nextTurn(first + image * 2.5)).toBeCloseTo(first + image * 3, 9)
   })
   test('makes the portal recoil at once with a blaze, a shockwave and sparks, then flicker on charred until it fizzles', () => {
-    const elapsed = firstTurn() + fusionTiming.image * 0.6
+    const elapsed = firstTurn() + fusionTiming.image / 2
     const failure = {
       kind: 'failure' as const,
       at: nextTurn(elapsed),

@@ -5,7 +5,7 @@ import {clamp, fade} from 'math'
 
 import feel from './feel.ts'
 import {portalRadius} from './portalFrame.ts'
-import {firstTurn} from './timing.ts'
+import {firstTurn, turnAt, turnFrom, turnStart} from './timing.ts'
 
 /** how far around the portal a beat bends the room, in meters */
 export const beatReach = 2.6
@@ -33,9 +33,9 @@ export function sinceTurn(elapsed: number, timing: Pick<FusionTiming, 'image' | 
   if (timing.image <= 0) {
     return elapsed - first
   }
-  // Right on a turn, it has just begun, unless it falls on `until`.
-  const turn = elapsed < until ? Math.floor((elapsed - first) / timing.image) : Math.ceil((until - first) / timing.image) - 1
-  return elapsed - first - turn * timing.image
+  // Right on a turn, it has just begun, unless it falls on `until`, also a rounding error off it.
+  const turn = Math.min(turnAt(elapsed, timing), turnFrom(until, timing) - 1)
+  return turn < 0 ? Infinity : Math.max(0, elapsed - turnStart(turn, timing))
 }
 
 /** how far through its whip a beat is `since` seconds after it, 0–1: fastest right on the beat, at about 27 rad/s for a whole turn */

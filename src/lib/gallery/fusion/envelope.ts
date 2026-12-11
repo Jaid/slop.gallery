@@ -13,7 +13,7 @@ import {confluence} from './climax.ts'
 import feel from './feel.ts'
 import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, introSeconds, release, ringFall, whirl, whirling} from './intro.ts'
 import {momentRings} from './portalRings.ts'
-import {clarityBetween, firstTurn, imageAt, imageBeat, surfacingShare} from './timing.ts'
+import {clarityBetween, imageAt, surfacingShare, turnAt, turnFrom, turnStart} from './timing.ts'
 
 /** what the portal’s disc shows: one of the images by its index, or the result */
 export type PortalImage = {
@@ -122,16 +122,16 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   const shown = turnImage(elapsed, images, timing, until)
   const energy = 0.92 + 0.08 * Math.sin(elapsed * 3.1) + 0.05 * Math.sin(elapsed * 7.3)
   const landed = elapsed - timing.intro
-  const turning = elapsed - firstTurn(timing)
-  /** seconds since the latest image started to surface, if any did */
-  const surfaced = turning < 0 ? Infinity : turning % timing.image
+  /** seconds since the latest turn of the images began, if any did */
+  const surfaced = sinceTurn(elapsed, timing)
+  /** the first turn of the images to begin no sooner than the outcome */
+  const outcomeTurn = turnFrom(until, timing)
   // The turn the outcome falls on, or the first after it, surfaces no image: the climax consumes the satellites on it instead.
-  const beatMoment: RingMoment = firstTurn(timing) + Math.floor(turning / timing.image) * timing.image >= until ? 'consumption' : 'brewing'
+  const beatMoment: RingMoment = turnAt(elapsed, timing) >= outcomeTurn ? 'consumption' : 'brewing'
   /** seconds since the latest beat of a turn before the outcome */
   const beat = sinceTurn(elapsed, timing, until)
-  const surfacing = imageBeat(elapsed, timing)
   // The image whips on its own beat; an image whose beat falls on the outcome or after it never surfaces, so the one before stays, which whipped on the last beat before the outcome.
-  const ownBeat = surfacing < until ? surfacing : surfacing - (Math.floor((surfacing - until) / timing.image) + 1) * timing.image
+  const ownBeat = turnStart(Math.min(turnAt(elapsed + timing.imageLead, timing), outcomeTurn - 1), timing)
   // The beat of every turn hits as hard as its bell and the flare of its light: the next image surfaces magnified, whipping around along with the vortex, while the rim flares up thick and white-hot and the image and the view around the disc split into their colors, each as hard as the feel has it.
   const calm: PortalEnvelope = {
     beatPulse: 1,
@@ -413,16 +413,17 @@ function turnImage(elapsed: number, images: number, timing: FusionTiming, until 
   if (!image) {
     return
   }
-  const beat = imageBeat(elapsed, timing)
-  if (beat >= until) {
+  const turn = turnAt(ahead, timing)
+  const beat = turnStart(turn, timing)
+  if (turn >= turnFrom(until, timing)) {
     const before = imageAt(beat - timing.image / 2, images, timing)
     return before && {
       ...before,
       clarity: 0,
     }
   }
-  /** seconds since it started to surface */
-  const since = ahead - beat
+  /** seconds since it started to surface, none a rounding error before its turn begins */
+  const since = Math.max(0, ahead - beat)
   const progress = since / timing.image
   const surfaced = progress >= surfacingShare ? 1 : 1 - (1 - progress / surfacingShare) ** 4
   /** seconds after it started to surface that it has sunk away */
