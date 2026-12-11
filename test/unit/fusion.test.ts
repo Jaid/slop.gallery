@@ -14,10 +14,10 @@ import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, int
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
-import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn, turnAt, turnFrom, turnStart} from '../../src/lib/gallery/fusion/timing.ts'
+import {firstTurn, fusionPulse, fusionTiming, imageAt, introTurns, minimumTurns, nextTurn, surfacingShare, turnAt, turnFrom, turnStart} from '../../src/lib/gallery/fusion/timing.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import PartyEffect from '../../src/party_effects/base/PartyEffect.ts'
-import {portalRings} from '../../src/portal_rings/index.ts'
+import {noneRing, portalRings} from '../../src/portal_rings/index.ts'
 import {handover} from '../../src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '../../src/portal_rings/moments.ts'
 
@@ -40,6 +40,8 @@ const pair = {
   ingredients: 2,
 }
 const shockwave = portalRings.find(ring => ring.id === 'shockwave')!
+/** the plain shockwave at every moment, for checks of how each moment sends out its own, whichever ring the game has it draw, none included */
+const everyMoment: Partial<MomentRings> = Object.fromEntries(ringMoments.map(moment => [moment, shockwave]))
 /** Runs `check` with every portal drawing `rings` at their moments, as the fusion editor has them draw others, and the game’s own again after. */
 const drawing = (rings: Partial<MomentRings>, check: () => void) => {
   const drawn = momentRings as MomentRings
@@ -113,19 +115,19 @@ describe('timeline', () => {
     })
     expect(imageAt(first + 0.001, 2)!.clarity).toBeLessThan(0.05)
   })
-  test('the ring of silk’s shockwave rings through the lull as the landing’s, and every image after it gets one of the brewing’s', () => {
+  test('the ring of silk’s shockwave rings through the lull as the landing’s, and every image after it gets one of the brewing’s', () => drawing(everyMoment, () => {
     const {image, intro} = fusionTiming
     const first = firstTurn()
     const lull = first - fusionTiming.imageLead - 0.05
     const lulling = portalEnvelope(lull, undefined, undefined, fusionTiming, pair)
     expect(lulling.image).toBeUndefined()
     expect(lulling.pulse).toBeCloseTo(lull - intro, 9)
-    expect(lulling.pulseStrength).toBe(2)
+    expect(lulling.pulseStrength).toBe(feel.rings.landing.strength)
     expect(lulling.pulseMoment).toBe('landing')
     expect(portalEnvelope(intro - 0.05, undefined, undefined, fusionTiming, pair).pulseMoment).toBe('catch')
     const surfacing = portalEnvelope(first + 0.1, undefined, undefined, fusionTiming, pair)
     expect(surfacing.pulse).toBeCloseTo(0.1, 9)
-    expect(surfacing.pulseStrength).toBeLessThan(1)
+    expect(surfacing.pulseStrength).toBe(feel.rings.brewing.strength)
     expect(surfacing.pulseMoment).toBe('brewing')
     expect(portalEnvelope(first + image + 0.2, undefined, undefined, fusionTiming, pair).pulse).toBeCloseTo(0.2, 9)
     // Without a lull, the landing’s shockwave stands in for the first image’s.
@@ -133,12 +135,12 @@ describe('timeline', () => {
       ...fusionTiming,
       lull: 0,
     }
-    expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(2)
+    expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(feel.rings.landing.strength)
     expect(portalEnvelope(intro + 0.1, undefined, undefined, hasty, pair).pulseMoment).toBe('landing')
-    expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBeLessThan(1)
+    expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(feel.rings.brewing.strength)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseMoment).toBe('brewing')
-  })
-  test('the singularity’s shockwave as it has torn open is the emergence’s, the burst’s the inhalation’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => {
+  }))
+  test('the singularity’s shockwave as it has torn open is the emergence’s, the burst’s the inhalation’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => drawing(everyMoment, () => {
     const {beats} = emberRhythm(pair.ingredients)
     const at = (seconds: number, outcome?: FusionOutcome, emergedAt?: number) => portalEnvelope(introSeconds(seconds, fusionTiming), outcome, emergedAt, fusionTiming, pair)
     expect(at(tornOpen - 0.01).pulseMoment).toBeUndefined()
@@ -147,11 +149,11 @@ describe('timeline', () => {
     for (const seconds of [tornOpen + 0.1, implosion - 0.1]) {
       expect(at(seconds).pulse).toBeCloseTo(introSeconds(seconds - tornOpen, fusionTiming), 9)
       expect(at(seconds).pulseMoment).toBe('emergence')
-      expect(at(seconds).pulseStrength).toBe(1.4)
+      expect(at(seconds).pulseStrength).toBe(feel.rings.emergence.strength)
     }
     expect(at(implosion + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
     expect(at(implosion + 0.1).pulseMoment).toBe('inhalation')
-    expect(at(implosion + 0.1).pulseStrength).toBe(1.4)
+    expect(at(implosion + 0.1).pulseStrength).toBe(feel.rings.inhalation.strength)
     for (const beat of beats.slice(0, -1)) {
       expect(at(beat + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
       expect(at(beat + 0.1).pulseMoment).toBe('introduction')
@@ -166,8 +168,8 @@ describe('timeline', () => {
     const climax = portalEnvelope(emergedAt + 0.2, success, emergedAt, fusionTiming, pair)
     expect(climax.pulse).toBeCloseTo(0.2, 9)
     expect(climax.pulseMoment).toBe('climax')
-  })
-  test('every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, a beat’s as its kick threw it out, and the vanish’s out of the disc’s full size', () => drawing({vanish: shockwave}, () => {
+  }))
+  test('every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, a beat’s as its kick threw it out, and the vanish’s out of the disc’s full size', () => drawing(everyMoment, () => {
     const {climax, fizzle, intro, minimum} = fusionTiming
     const {beats} = emberRhythm(pair.ingredients)
     const success = {
@@ -327,10 +329,7 @@ describe('timeline', () => {
     }
     expect(at(afterglow).pulseStrength).toBe(0)
   }))
-  test('each moment sends out its shockwave as fast, as big and as bright as the feel has it and as long-lived, and the beats’ ripple of bent space rides the brewing’s', () => drawing({
-    consumption: shockwave,
-    vanish: shockwave,
-  }, () => {
+  test('each moment sends out its shockwave as fast, as big and as bright as the feel has it and as long-lived, and the beats’ ripple of bent space rides the brewing’s', () => drawing(everyMoment, () => {
     const {climax, intro, minimum} = fusionTiming
     const {beats} = emberRhythm(pair.ingredients)
     const success = {
@@ -350,19 +349,27 @@ describe('timeline', () => {
       climax: emergedAt + 0.2,
       vanish: emergedAt + vanishing + 0.1,
     }
-    // As the game has it, every moment’s shockwave leaves the disc as it is, as fast as any other.
-    const own = Object.fromEntries(ringMoments.map(moment => [moment, at(moments[moment])]))
-    for (const moment of ringMoments) {
-      expect(own[moment].pulseMoment).toBe(moment)
-      expect(own[moment].pulseLife).toBeUndefined()
-      expect(own[moment].pulseScale).toBeUndefined()
-      expect(own[moment].pulseSpeed).toBeUndefined()
-    }
     const warp = (elapsed: number) => turnWarp(elapsed, fusionTiming, success.at, portalRadius)!.front
     const beat = firstTurn() + 0.2
-    expect(warp(beat)).toBeCloseTo(portalRadius * (1 + 0.2 * feel.shockwaveSpeed) / beatReach, 12)
     const kept = structuredClone(feel.rings)
     try {
+      // At ×1, every moment’s shockwave leaves the disc as it is, as fast as any other, and lives as long as its ring.
+      for (const moment of ringMoments) {
+        feel.rings[moment] = {
+          ...kept[moment],
+          speed: 1,
+          scale: 1,
+          life: 1,
+        }
+      }
+      const own = Object.fromEntries(ringMoments.map(moment => [moment, at(moments[moment])]))
+      for (const moment of ringMoments) {
+        expect(own[moment].pulseMoment).toBe(moment)
+        expect(own[moment].pulseLife).toBeUndefined()
+        expect(own[moment].pulseScale).toBeUndefined()
+        expect(own[moment].pulseSpeed).toBeUndefined()
+      }
+      expect(warp(beat)).toBeCloseTo(portalRadius * (1 + 0.2 * feel.shockwaveSpeed) / beatReach, 12)
       for (const [index, moment] of ringMoments.entries()) {
         feel.rings[moment] = {
           ...kept[moment],
@@ -426,7 +433,10 @@ describe('timeline', () => {
       expect(portalEnvelope(failed.at + since, failed, undefined, fusionTiming, pair).pulseMoment).toBeUndefined()
     }
   })
-  test('a moment that sends out no shockwave, drawing none or as faint as nothing, leaves the one before it running', () => {
+  test('a moment that sends out no shockwave, drawing none or as faint as nothing, leaves the one before it running', () => drawing({
+    consumption: noneRing,
+    vanish: noneRing,
+  }, () => {
     const {climax, image, lull, minimum} = fusionTiming
     const success = {
       kind: 'success' as const,
@@ -434,7 +444,7 @@ describe('timeline', () => {
     }
     const emergedAt = minimum + climax
     const at = (elapsed: number) => portalEnvelope(elapsed, success, emergedAt, fusionTiming, pair)
-    // The game’s consumption and vanish draw none.
+    // A consumption and a vanish drawing none leave the last brewing’s and the climax’s running.
     const consumed = at(minimum + 0.1)
     expect(consumed.pulseMoment).toBe('brewing')
     expect(consumed.pulse).toBeCloseTo(image + 0.1, 9)
@@ -454,7 +464,7 @@ describe('timeline', () => {
     } finally {
       feel.rings = kept
     }
-  })
+  }))
   test('the latest shockwave knows when the next one takes over, as far as the portal can foresee it, to die away its own way before', () => {
     const {climax, image, intro, lull, minimum} = fusionTiming
     const {beats} = emberRhythm(pair.ingredients)
@@ -472,15 +482,19 @@ describe('timeline', () => {
     // the burst after the singularity has torn open, the ember’s next beat, and the next turn of the images only if it lives that long
     expect(over(introSeconds(tornOpen + 0.1, fusionTiming), 2)).toBeCloseTo(introSeconds(implosion - tornOpen, fusionTiming), 9)
     const beat = introSeconds(beats[0], fusionTiming)
-    expect(over(beat + 0.1, 2)).toBeCloseTo(introSeconds(beats[1] - beats[0], fusionTiming), 9)
+    drawing({introduction: shockwave}, () => {
+      expect(over(beat + 0.1, 2)).toBeCloseTo(introSeconds(beats[1] - beats[0], fusionTiming), 9)
+    })
     expect(over(intro + 0.1, 1.25)).toBeUndefined()
     expect(over(intro + 0.1, 2)).toBeCloseTo(lull, 9)
     // None takes over once its life is over.
     expect(over(intro + 1.4, 1.25)).toBeUndefined()
-    // The consumption draws none, so the last brewing’s runs on until the result flips out as the climax ends, which a late result has it expect any moment.
+    // A consumption drawing none has the last brewing’s run on until the result flips out as the climax ends, which a late result has it expect any moment.
     const lastTurn = minimum - image
-    expect(over(lastTurn + 0.1, 4)).toBeCloseTo(image + climax, 9)
-    expect(over(emergedAt + 0.2, 4, {late: true})).toBeCloseTo(image + climax + 0.2, 9)
+    drawing({consumption: noneRing}, () => {
+      expect(over(lastTurn + 0.1, 4)).toBeCloseTo(image + climax, 9)
+      expect(over(emergedAt + 0.2, 4, {late: true})).toBeCloseTo(image + climax + 0.2, 9)
+    })
     drawing({consumption: shockwave}, () => {
       expect(over(lastTurn + 0.1, 4)).toBeCloseTo(image, 9)
     })
@@ -502,7 +516,7 @@ describe('timeline', () => {
     }
     expect(over(failed.at + 0.1, 2, {outcome: failed})).toBeCloseTo(0.2 + 0.55 * fusionTiming.fizzle, 9)
   })
-  test('every image starts surfacing ahead of its beat, so most of it is there as the beat hits, but none whose beat falls on the outcome', () => {
+  test('every image starts surfacing its lead ahead of its beat, front-loaded, so it is coming clear as the beat hits, but none whose beat falls on the outcome', () => {
     const {image, imageLead} = fusionTiming
     const first = firstTurn()
     const shown = (elapsed: number, outcome?: FusionOutcome) => portalEnvelope(elapsed, outcome, undefined, fusionTiming, pair).image
@@ -516,7 +530,8 @@ describe('timeline', () => {
       expect(turnOf(beat - imageLead - 0.01)).not.toBe(turnOf(beat))
       expect(turnOf(beat - imageLead + 0.001)).toBe(turnOf(beat))
       expect(clarity(beat - imageLead + 0.001)).toBeLessThan(0.05)
-      expect(clarity(beat)).toBeGreaterThan(0.6)
+      // More of it than the share of its fade-in it has had.
+      expect(clarity(beat)).toBeGreaterThan(imageLead / (surfacingShare * image))
     }
     const outcome: FusionOutcome = {
       kind: 'success',

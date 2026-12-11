@@ -115,26 +115,26 @@ describe('the portal rings of a game', () => {
   test('the moments come in the order of the fusion: the emergence, the inhalation, the introduction, the catch, the landing, the brewing, the consumption, the climax and the vanish', () => {
     expect([...ringMoments]).toEqual(['emergence', 'inhalation', 'introduction', 'catch', 'landing', 'brewing', 'consumption', 'climax', 'vanish'])
   })
-  test('every seed rolls a landing ring, the same every time, and between them the seeds roll every portal ring, fairly', () => {
+  test('every seed rolls a ring for a moment whose design has it rolled, the same every time, and between them the seeds roll every portal ring, fairly', () => {
     const seeds = Array.from({length: 240}, (_, index) => index * 7919 + 1)
     const rolled = seeds.map<string>(seed => rolledRingId(seed, 'landing'))
-    expect(rolled).toEqual(seeds.map(seed => portalRingIds(seed, {}).landing))
+    expect(rolled).toEqual(seeds.map(seed => rolledRingId(seed, 'landing')))
     expect([...new Set(rolled)].toSorted()).toEqual(ids.toSorted())
     for (const id of ids) {
       expect(rolled.filter(roll => roll === id).length).toBeGreaterThan(seeds.length / ids.length / 2)
     }
   })
-  test('seed 0 lands with Speckle, and every seed has none at the consumption and the vanish and the shockwave at every other moment', () => {
+  test('seed 0 rolls Speckle, and every seed draws the Comets at the emergence and the inhalation, Speckle at the landing, the Shockwave at the brewing and the climax, the Eclipse at the consumption and none at the introduction, the catch and the vanish', () => {
     expect(rolledRingId(0, 'landing')).toBe('speckle')
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
-        emergence: 'shockwave',
-        inhalation: 'shockwave',
-        introduction: 'shockwave',
-        catch: 'shockwave',
-        landing: rolledRingId(seed, 'landing'),
+        emergence: 'comets',
+        inhalation: 'comets',
+        introduction: 'none',
+        catch: 'none',
+        landing: 'speckle',
         brewing: 'shockwave',
-        consumption: 'none',
+        consumption: 'eclipse',
         climax: 'shockwave',
         vanish: 'none',
       })

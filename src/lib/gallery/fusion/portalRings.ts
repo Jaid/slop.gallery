@@ -13,7 +13,7 @@ import feel from './feel.ts'
 /** the portal ring each moment of a fusion draws, or none */
 export type MomentRings = Record<RingMoment, PortalRing>
 
-/** The ids of the portal rings every portal in the environment of `seed` draws at the moments of its fusion: each moment’s design in the feel, which rolls the landing’s by the seed (see {@link rolledRingId}), has none at the consumption and the vanish and the shockwave at every other moment, unless the query asks for others, `forced`. */
+/** The ids of the portal rings every portal in the environment of `seed` draws at the moments of its fusion: each moment’s design in the feel, the seed rolling it for a moment whose design says so (see {@link rolledRingId}), unless the query asks for others, `forced`. */
 export function portalRingIds(seed: number, forced: ForcedPortalRings = forcedPortalRings): Record<RingMoment, PortalRingId> {
   const designed = Object.fromEntries(ringMoments.map(moment => {
     const {design} = feel.rings[moment]
@@ -25,7 +25,7 @@ export function portalRingIds(seed: number, forced: ForcedPortalRings = forcedPo
   }
 }
 
-/** The id of the portal ring every portal in the environment of `seed` draws at the moment if its design has the seed roll it, like the landing’s: every seed rolls one of the portal rings there are for each such moment, but the default seed takes the first of them. */
+/** The id of the portal ring every portal in the environment of `seed` draws at the moment if its design has the seed roll it: every seed rolls one of the portal rings there are for each such moment, but the default seed takes the first of them. */
 export function rolledRingId(seed: number, moment: RingMoment): PortalRingId {
   if (isDefaultSeed(seed)) {
     return portalRings[0].id

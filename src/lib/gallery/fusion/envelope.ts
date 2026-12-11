@@ -403,7 +403,7 @@ function withoutImage({zoom: _zoom, ...envelope}: PortalEnvelope): PortalEnvelop
   return envelope
 }
 /**
- * The image the portal shows `elapsed` seconds into a fusion showing `images` images while it brews, and how clearly: it is stirred out of the vortex front-loaded, starting the timing’s `imageLead` ahead of its beat, so most of it is there as the beat hits, and sinks back into it evenly over the timing’s `imageFadeout`, gone the timing’s `imageGap` before the next one starts to surface.
+ * The image the portal shows `elapsed` seconds into a fusion showing `images` images while it brews, and how clearly: it is stirred out of the vortex front-loaded, starting the timing’s `imageLead` ahead of its beat, so it is coming clear as the beat hits, and sinks back into it evenly over the timing’s `imageFadeout`, gone the timing’s `imageGap` before the next one starts to surface.
  * Turns too short for both leave it to sink away before it has come fully clear.
  * An image whose beat falls on the outcome `until` seconds in or after it never surfaces: the one before stays sunk away.
  */

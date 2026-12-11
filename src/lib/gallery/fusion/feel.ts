@@ -21,7 +21,7 @@ export type RingEmission = {
  */
 const feel = {
   /** how far each new image is magnified as it punches in on its beat, as a share of `zoomAt` */
-  zoom: 3,
+  zoom: 5,
   /** radians each new image and the vortex whip around after a beat; the image surfaces turned back by all of it and lands upright */
   whip: Math.PI,
   /** how hard an ingredient’s image is stirred while it is half there, as a share of the portal’s own stirring */
@@ -37,53 +37,53 @@ const feel = {
   /** how far a beat splits the image and the view bent around the disc into their colors, as a share */
   split: 1,
   /** how fast a shockwave runs out from the rim of the portal’s disc, in radii of the disc it leaves per second, as the disc was the moment it left, the beats’ ripple of bent space riding it; each moment’s runs out as much faster or slower as its `rings` has it */
-  shockwaveSpeed: 5.1,
+  shockwaveSpeed: 6,
   /** how each of the fusion’s moments sends out its shockwave, which portal ring draws it, as fast, as big and as bright as its own and as long as it lives; the recoil of a fusion broken off and a fizzle’s pop are none of them */
   rings: {
     emergence: {
-      design: 'shockwave',
+      design: 'comets',
       speed: 1,
       scale: 1,
       strength: 1.4,
       life: 1,
     },
     inhalation: {
-      design: 'shockwave',
-      speed: 1,
-      scale: 1,
+      design: 'comets',
+      speed: 1.5,
+      scale: 4.15,
       strength: 1.4,
       life: 1,
     },
     introduction: {
-      design: 'shockwave',
+      design: 'none',
       speed: 1,
       scale: 1,
       strength: 0.75,
       life: 1,
     },
     catch: {
-      design: 'shockwave',
+      design: 'none',
       speed: 1,
       scale: 1,
-      strength: 1.6,
+      strength: 0.5,
       life: 1,
     },
     landing: {
-      design: 'rolled',
+      design: 'speckle',
       speed: 1,
       scale: 1,
       strength: 2,
-      life: 1,
+      life: 1.05,
     },
     brewing: {
       design: 'shockwave',
       speed: 1,
-      scale: 1,
-      strength: 0.35,
-      life: 1,
+      scale: 0.5,
+      strength: 1,
+      life: 1.2,
     },
     consumption: {
-      design: 'none',
+      design: 'eclipse',
       speed: 1,
       scale: 1,
       strength: 0.35,
@@ -92,16 +92,16 @@ const feel = {
     climax: {
       design: 'shockwave',
       speed: 1,
-      scale: 1,
-      strength: 1.4,
-      life: 1,
+      scale: 0.8,
+      strength: 0.1,
+      life: 0.5,
     },
     vanish: {
       design: 'none',
-      speed: 1,
+      speed: 0.15,
       scale: 1,
       strength: 1.4,
-      life: 1,
+      life: 4,
     },
   } as Record<RingMoment, RingEmission>,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
@@ -111,15 +111,15 @@ const feel = {
   /** how bright the portal’s light shines on the room, as a share */
   light: 1,
   /** radians per second the satellites circle the portal at while it brews */
-  orbitSpeed: 1.45,
+  orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */
   tumbleSpeed: 2.85,
   /** how many sparks stream into the portal and burst out of it, as a share of 160 streaming in and 220 in a burst, at most `sparkLayers` */
   sparks: 2,
   /** how brightly the sparks glow, as a share */
-  sparkGlow: 2,
+  sparkGlow: 3,
   /** how big the sparks are, those streaming in and those of the bursts, as a share */
-  sparkSize: 1,
+  sparkSize: 0.7,
   /** how fast the sparks stream in and fly out of a burst, as a share */
   sparkSpeed: 1,
 }

@@ -14,7 +14,7 @@ export type FusionTiming = {
   imageFadeout: number
   /** The portal shows no image for this long between one sinking away and the next starting to surface. */
   imageGap: number
-  /** Each of those images starts to surface this long before its beat, so it has just come clear as the beat hits. */
+  /** Each of those images starts to surface this long before its beat, so it is coming clear as the beat hits. */
   imageLead: number
   /** The ceremony opens with this, once and never looped: the portal forms, takes hold of every ingredient and shows each image once, until they orbit it. */
   intro: number
@@ -42,7 +42,7 @@ export const fusionTiming: FusionTiming = {
   intro: introDuration,
   lull: lullDuration,
   image: fusionPulse,
-  imageLead: 0.1,
+  imageLead: 0.03,
   imageFadeout: 0.67,
   imageGap: 0,
   minimum: introDuration + lullDuration + minimumTurns * fusionPulse,
