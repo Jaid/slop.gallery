@@ -11,7 +11,7 @@ import {handover} from '#src/portal_rings/lib/ringNodes.ts'
 import {sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
 import {confluence} from './climax.ts'
 import feel from './feel.ts'
-import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, introSeconds, release, ringFall, whirl, whirling} from './intro.ts'
+import {choreographed, emberRhythm, gathering, ignition, implosion, introClock, introSeconds, release, ringFall, tornOpen, whirl, whirling} from './intro.ts'
 import {momentRings} from './portalRings.ts'
 import {clarityBetween, imageAt, surfacingShare, turnAt, turnFrom, turnStart} from './timing.ts'
 
@@ -437,14 +437,16 @@ function turnImage(elapsed: number, images: number, timing: FusionTiming, until 
 /** the ember’s size once the motes are in and once every ingredient’s beat has grown it a step, and the portal’s once the ignition did */
 const growth = [0.32, 0.75, 1] as const
 const easeOutBack = (t: number) => 1 + 2.6 * (t - 1) ** 3 + 1.6 * (t - 1) ** 2
-/** The portal during the intro (see `intro.ts`): a dark singularity feeding on the view, bursting into an ember that the motes kindle and that beats into the portal, which spins up as it whirls the satellites around and draws in the ring of silk they left, settling into {@link brewing} by its end. */
+/** The portal during the intro (see `intro.ts`): a dark singularity tearing open and feeding on the view, bursting into an ember that the motes kindle and that beats into the portal, which spins up as it whirls the satellites around and draws in the ring of silk they left, settling into {@link brewing} by its end. */
 function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: PortalCast): PortalEnvelope {
   const t = introClock(elapsed, timing)
   const {beats, dub, turns} = emberRhythm(ingredients)
   if (t < implosion) {
-    // A dark ball with a burning rim, which grows as it feeds and collapses to a point right before it bursts.
+    // A dark ball with a burning rim, which tears open at once, grows as it feeds and collapses to a point right before it bursts.
     const feeding = t / implosion
     const collapse = 1 - 0.85 * fade(clamp((t - implosion + 0.15) / 0.15, 0, 1))
+    /** how long since it has torn open, which sends out the emergence’s shockwave */
+    const torn = t - tornOpen
     return {
       burst: never,
       burstStrength: 0,
@@ -455,9 +457,11 @@ function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: P
       lens: 0,
       // It swallows its own light as it collapses, so the burst flares out of the dark.
       light: (4 + 8 * feeding) * collapse,
-      pulse: never,
-      pulseStrength: 0,
-      size: (0.14 + 0.2 * feeding ** 2) * fade(clamp(t / 0.15, 0, 1)) * collapse,
+      // Its shockwave ages in seconds, however long the intro is stretched, like the ember’s.
+      pulse: torn < 0 ? never : introSeconds(torn, timing),
+      pulseMoment: torn < 0 ? undefined : 'emergence',
+      pulseStrength: torn < 0 ? 0 : feel.rings.emergence.strength,
+      size: (0.14 + 0.2 * feeding ** 2) * fade(clamp(t / tornOpen, 0, 1)) * collapse,
       spin: 3 + 10 * feeding ** 2,
     }
   }
@@ -483,8 +487,8 @@ function opening(elapsed: number, timing: FusionTiming, {images, ingredients}: P
   const ignited = latest === beats.length - 1 ? since : undefined
   const image = introImage(t, images, turns)
   const energy = 0.55 + 0.4 * kindled + 1.4 * Math.exp(-burst * 5) + (latest >= 0 ? 0.7 * Math.exp(-since * 5) : 0) + (ignited === undefined ? 0 : 1.2 * Math.exp(-ignited * 3))
-  // The burst’s shockwave sees the ember emerge, each ingredient’s beat introduces it with one of its own, and the ignition’s catches them in the whirl.
-  let pulseMoment: RingMoment = 'emergence'
+  // The burst’s shockwave sees the ember emerge to inhale the ingredients, each ingredient’s beat introduces it with one of its own, and the ignition’s catches them in the whirl.
+  let pulseMoment: RingMoment = 'inhalation'
   if (latest >= 0) {
     pulseMoment = ignited === undefined ? 'introduction' : 'catch'
   }

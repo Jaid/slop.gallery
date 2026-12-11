@@ -14,6 +14,7 @@ const ringId = (value: unknown): PortalRingId | '' => ringChoices.find(ring => r
 const portalRingsSchema = optis({
   defaults: {
     emergence_ring: '',
+    inhalation_ring: '',
     introduction_ring: '',
     catch_ring: '',
     landing_ring: '',
@@ -24,6 +25,7 @@ const portalRingsSchema = optis({
   },
   normalizations: {
     emergence_ring: ringId,
+    inhalation_ring: ringId,
     introduction_ring: ringId,
     catch_ring: ringId,
     landing_ring: ringId,
@@ -34,7 +36,7 @@ const portalRingsSchema = optis({
   },
 })
 
-/** Reads `?emergence_ring`, `?introduction_ring`, `?catch_ring`, `?landing_ring`, `?brewing_ring`, `?consumption_ring`, `?climax_ring` and `?vanish_ring`, each the id of the portal ring every portal draws at that moment whatever the game has it draw, or `none` for none, for looking at any of them at any moment in any game; a moment left out, or told an id no portal ring has, keeps its own. */
+/** Reads `?emergence_ring`, `?inhalation_ring`, `?introduction_ring`, `?catch_ring`, `?landing_ring`, `?brewing_ring`, `?consumption_ring`, `?climax_ring` and `?vanish_ring`, each the id of the portal ring every portal draws at that moment whatever the game has it draw, or `none` for none, for looking at any of them at any moment in any game; a moment left out, or told an id no portal ring has, keeps its own. */
 export function readForcedPortalRings(input: URL | string = typeof location === 'undefined' ? '' : location.href): ForcedPortalRings {
   const parameters = readPermalink(input, {schema: portalRingsSchema})
   const forced: ForcedPortalRings = {}

@@ -10,7 +10,7 @@ import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fus
 import {brewing, handedOver, portalEnvelope, vanishing} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
-import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
+import {choreographed, emberRhythm, grab, ignition, implosion, introSeconds, introTether, introTrail, laps, pulse, release, tornOpen, whirl, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
@@ -138,13 +138,19 @@ describe('timeline', () => {
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBeLessThan(1)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseMoment).toBe('brewing')
   })
-  test('the burst’s shockwave is the emergence’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => {
+  test('the singularity’s shockwave as it has torn open is the emergence’s, the burst’s the inhalation’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => {
     const {beats} = emberRhythm(pair.ingredients)
     const at = (seconds: number, outcome?: FusionOutcome, emergedAt?: number) => portalEnvelope(introSeconds(seconds, fusionTiming), outcome, emergedAt, fusionTiming, pair)
-    expect(at(implosion - 0.1).pulseMoment).toBeUndefined()
+    expect(at(tornOpen - 0.01).pulseMoment).toBeUndefined()
+    expect(at(tornOpen - 0.01).pulseStrength).toBe(0)
     // Each ages in seconds, however long the intro is stretched.
+    for (const seconds of [tornOpen + 0.1, implosion - 0.1]) {
+      expect(at(seconds).pulse).toBeCloseTo(introSeconds(seconds - tornOpen, fusionTiming), 9)
+      expect(at(seconds).pulseMoment).toBe('emergence')
+      expect(at(seconds).pulseStrength).toBe(1.4)
+    }
     expect(at(implosion + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
-    expect(at(implosion + 0.1).pulseMoment).toBe('emergence')
+    expect(at(implosion + 0.1).pulseMoment).toBe('inhalation')
     expect(at(implosion + 0.1).pulseStrength).toBe(1.4)
     for (const beat of beats.slice(0, -1)) {
       expect(at(beat + 0.1).pulse).toBeCloseTo(introSeconds(0.1, fusionTiming), 9)
@@ -179,7 +185,12 @@ describe('timeline', () => {
       expect(landing.pulseSize).toBeCloseTo(at(intro).size, 4)
     }
     expect(at(intro + 0.08).size).toBeGreaterThan(at(intro + 0.08).pulseSize * 1.2)
-    // The emergence’s leaves the ember as it bursts, before it pops wide.
+    // The emergence’s leaves the singularity as it has torn open, which grows on as it feeds.
+    const torn = introSeconds(tornOpen, fusionTiming)
+    expect(at(torn + 0.3).pulseMoment).toBe('emergence')
+    expect(at(torn + 0.3).pulseSize).toBeCloseTo(at(torn).size, 4)
+    expect(at(torn + 0.9).size).toBeGreaterThan(at(torn + 0.9).pulseSize * 1.4)
+    // The inhalation’s leaves the ember as it bursts, before it pops wide.
     const burst = introSeconds(implosion, fusionTiming)
     expect(at(burst + 0.05).pulseSize).toBeCloseTo(at(burst).size, 4)
     expect(at(burst + 0.05).size).toBeGreaterThan(at(burst + 0.05).pulseSize * 3)
@@ -329,7 +340,8 @@ describe('timeline', () => {
     const emergedAt = minimum + climax
     const at = (elapsed: number) => portalEnvelope(elapsed, success, elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair)
     const moments = {
-      emergence: introSeconds(implosion + 0.1, fusionTiming),
+      emergence: introSeconds(tornOpen + 0.1, fusionTiming),
+      inhalation: introSeconds(implosion + 0.1, fusionTiming),
       introduction: introSeconds(beats[0] + 0.1, fusionTiming),
       catch: introSeconds(ignition + 0.1, fusionTiming),
       landing: intro + 0.1,
@@ -457,7 +469,8 @@ describe('timeline', () => {
       late?: boolean
       outcome?: FusionOutcome
     } = {}) => handedOver(elapsed, outcome, !late && outcome.kind === 'success' && elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair, canceledAt, lasting)
-    // the ember’s next beat, and the next turn of the images only if it lives that long
+    // the burst after the singularity has torn open, the ember’s next beat, and the next turn of the images only if it lives that long
+    expect(over(introSeconds(tornOpen + 0.1, fusionTiming), 2)).toBeCloseTo(introSeconds(implosion - tornOpen, fusionTiming), 9)
     const beat = introSeconds(beats[0], fusionTiming)
     expect(over(beat + 0.1, 2)).toBeCloseTo(introSeconds(beats[1] - beats[0], fusionTiming), 9)
     expect(over(intro + 0.1, 1.25)).toBeUndefined()

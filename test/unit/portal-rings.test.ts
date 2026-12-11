@@ -112,8 +112,8 @@ describe('portal rings', () => {
   })
 })
 describe('the portal rings of a game', () => {
-  test('the moments come in the order of the fusion: the emergence, the introduction, the catch, the landing, the brewing, the consumption, the climax and the vanish', () => {
-    expect([...ringMoments]).toEqual(['emergence', 'introduction', 'catch', 'landing', 'brewing', 'consumption', 'climax', 'vanish'])
+  test('the moments come in the order of the fusion: the emergence, the inhalation, the introduction, the catch, the landing, the brewing, the consumption, the climax and the vanish', () => {
+    expect([...ringMoments]).toEqual(['emergence', 'inhalation', 'introduction', 'catch', 'landing', 'brewing', 'consumption', 'climax', 'vanish'])
   })
   test('every seed rolls a landing ring, the same every time, and between them the seeds roll every portal ring, fairly', () => {
     const seeds = Array.from({length: 240}, (_, index) => index * 7919 + 1)
@@ -129,6 +129,7 @@ describe('the portal rings of a game', () => {
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
         emergence: 'shockwave',
+        inhalation: 'shockwave',
         introduction: 'shockwave',
         catch: 'shockwave',
         landing: rolledRingId(seed, 'landing'),
@@ -160,8 +161,9 @@ describe('the portal rings of a game', () => {
       climax: 'prism',
     })
     expect(readForcedPortalRings('http://localhost/')).toEqual({})
-    expect(readForcedPortalRings('http://localhost/?emergence_ring=glitch&landing_ring=none&vanish_ring=ripples')).toEqual({
+    expect(readForcedPortalRings('http://localhost/?emergence_ring=glitch&inhalation_ring=comets&landing_ring=none&vanish_ring=ripples')).toEqual({
       emergence: 'glitch',
+      inhalation: 'comets',
       landing: 'none',
       vanish: 'ripples',
     })

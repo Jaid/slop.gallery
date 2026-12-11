@@ -47,6 +47,13 @@ const feel = {
       strength: 1.4,
       life: 1,
     },
+    inhalation: {
+      design: 'shockwave',
+      speed: 1,
+      scale: 1,
+      strength: 1.4,
+      life: 1,
+    },
     introduction: {
       design: 'shockwave',
       speed: 1,

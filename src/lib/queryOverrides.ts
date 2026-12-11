@@ -87,6 +87,7 @@ const readers: Record<string, Reader> = {
   frame: readFrame,
   frozen_time: readFrozenTime,
   graphics: readGraphicsOverride,
+  inhalation_ring: input => readForcedPortalRings(input).inhalation,
   intro_narration: readIntroNarration,
   introduction_ring: input => readForcedPortalRings(input).introduction,
   // A list, which compares by its ids, joined as the query gives them.
