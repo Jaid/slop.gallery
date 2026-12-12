@@ -102,6 +102,10 @@ export default function CellRoom() {
   // The Sienna’s damask, its baseboards, casings and cornice in one varnished timber, which the ceiling’s beams share.
   const damask = useDisposable(useMemo(() => new DamaskWallpaperMaterial, []))
   const joinery = useDisposable(useMemo(() => createJoinery('x'), []))
+  const lining = useMemo(() => () => ({
+    material: surfaces.velvet,
+    edge: 'casing',
+  } as const), [surfaces.velvet])
   return <group name='cell'>
     <ambientLight intensity={0.15} />
     <hemisphereLight color={hsl.integer(258, 100, 93)} groundColor={hsl.integer(72, 20, 48)} intensity={0.45} />
@@ -110,7 +114,7 @@ export default function CellRoom() {
     {/* Each chandelier’s lamp borrows one of its slots for its shadow, which only renders again once something in its reach moves. */}
     <Branch if={renderShadows}><ShadowPool /><ShadowCaching /></Branch>
     <VarnishedFloor center={cell.center} name={cell.id} size={cell.size} />
-    {hallWalls.map(wall => <WallSurface key={wall.id} lining={wall === northWall ? {material: surfaces.velvet} : undefined} material={joinery} plaster={surfaces.plaster} surfaceMaterial={damask} wall={wall} />)}
+    {hallWalls.map(wall => <WallSurface key={wall.id} lining={wall === northWall ? lining : undefined} material={joinery} plaster={surfaces.plaster} surfaceMaterial={damask} wall={wall} />)}
     <CellCeiling beams={joinery} />
     <group position={[x, chandelierLift, z]}>
       <Chandelier lamp={cell.room.globalId('chandelier')} rod={chandelierRod} />

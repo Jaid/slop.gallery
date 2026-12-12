@@ -1,3 +1,4 @@
+import type {Wall} from '../../src/lib/placement/wallGeometry.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {describe, expect, test} from 'bun:test'
@@ -32,6 +33,7 @@ import {moonDirection} from '../../src/worlds/sandbox/moon.ts'
 import {readTurntable} from '../../src/worlds/sandbox/turntable.ts'
 
 await RAPIER.init()
+const linedSurface = (wall: Wall) => withOpeningReveals<number>(architectureGeometry(wall).surface, wall, 'surface', 0, () => ({material: 1})).geometry
 const ids = orbs.map(orb => orb.propId)
 const distance = ([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number]) => Math.hypot(ax - bx, az - bz)
 describe('?item', () => {
@@ -282,7 +284,7 @@ describe('the passage from the Cell’s hall to its round room', () => {
     const hole = ring.holes!.find(candidate => candidate.name === 'cell')!
     const reveal = roundRevealGeometry(ring, hole, layout.vestibule!.arch, layout.passage).rotateY(ring.rotation).translate(...ring.center)
     const north = sandbox.walls.find(wall => wall.id === 'cell-north')!
-    const lined = withOpeningReveals(architectureGeometry(north).surface, north)
+    const lined = linedSurface(north)
     try {
       reveal.computeBoundingBox()
       const {min, max} = reveal.boundingBox!
@@ -434,7 +436,7 @@ describe('the Cell’s trim and door', () => {
       }
       for (const wall of hall) {
         expect(wall.baseboardSection).toBeUndefined()
-        const {surface, trim: [trim]} = architectureGeometry(wall)
+        const {trim: [trim]} = architectureGeometry(wall)
         trim.computeBoundingBox()
         // The Sienna’s two plain bands, apart from the plinth blocks the casing of an opening stands on.
         if (!wall.holes?.length) {
@@ -442,7 +444,7 @@ describe('the Cell’s trim and door', () => {
           continue
         }
         // The arch’s reveal, all of it inside the opening and across from the wall’s faces, takes the second material.
-        const lined = withOpeningReveals(surface, wall)
+        const lined = linedSurface(wall)
         try {
           const [faces, reveals] = lined.groups
           expect(faces.start).toBe(0)
@@ -465,7 +467,7 @@ describe('the Cell’s trim and door', () => {
     const lone = new CellSandbox(ids.slice(0, 1))
     const ring = lone.walls.find(wall => wall.curveRadius)!
     const radius = ring.curveRadius!
-    const lined = withOpeningReveals(architectureGeometry(ring).surface, ring)
+    const lined = linedSurface(ring)
     try {
       const [faces, reveals] = lined.groups
       expect(faces.count).toBeGreaterThan(0)

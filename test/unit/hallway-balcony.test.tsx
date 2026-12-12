@@ -313,7 +313,7 @@ test('the balcony arches carry travertine through both walls, leaving the last t
   const root = createRef<Group>()
   try {
     await using mounted = await mountPhysics(<group ref={root}>
-      {walls.map(wall => <WallSurface key={wall.id} lining={materials.lining(wall)} material={materials.trim(wall)} surfaceMaterial={materials.surface(wall)} wall={wall} />)}
+      {walls.map(wall => <WallSurface key={wall.id} lining={materials.lining} material={materials.trim(wall)} surfaceMaterial={materials.surface(wall)} wall={wall} />)}
     </group>)
     mounted.physics.step(1 / 60)
     root.current!.updateMatrixWorld(true)

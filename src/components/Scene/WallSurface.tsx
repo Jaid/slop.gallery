@@ -1,5 +1,5 @@
 import type {Wall} from '#src/lib/gallery.ts'
-import type {OpeningLining} from '#src/lib/gallery/openingReveals.ts'
+import type {LiningFor} from '#src/lib/gallery/openingReveals.ts'
 import type {ComponentType} from 'react'
 import type {BufferGeometry, ColorRepresentation, Material, Texture} from 'three/webgpu'
 
@@ -8,6 +8,7 @@ import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
+import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import {architectureGeometry} from '#src/lib/gallery/architecture.ts'
@@ -33,7 +34,7 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
   decorations?: ComponentType<WallDecorationsProps>
   glass?: Material
   /** what lines the wall’s openings instead of its surface material, optionally continuing into the casing */
-  lining?: OpeningLining
+  lining?: LiningFor
   material?: Material
   /** the plaster of a wall without a `surfaceMaterial` */
   plaster?: Texture
@@ -58,40 +59,44 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
   }
   const trim = trims[surfaceRoom] ?? hsl.integer(87, 26, 85)
   const geometry = architectureGeometry(wall)
-  const {casingReach, material: reveal} = lining ?? {}
+  // Material groups need a real first slot even on walls with the plain, default finishes. A new lining borrows the same materials.
+  const plainWall = useDisposable(useMemo(() => (surfaceMaterial || material ? undefined : new MeshStandardNodeMaterial({
+    color,
+    envMapIntensity: surfaceRoom === 'moonfall' ? 0.08 : 1,
+    map: plaster ?? null,
+    roughness: 0.9,
+  })), [color, material, plaster, surfaceMaterial, surfaceRoom]))
+  const plainTrim = useDisposable(useMemo(() => (material || !geometry.trim.length ? undefined : new MeshStandardNodeMaterial({
+    color: trim,
+    roughness: 0.6,
+  })), [geometry, material, trim]))
+  const face = surfaceMaterial ?? material ?? plainWall!
+  const casing = material ?? plainTrim
   const finish = useDisposable(useMemo(() => {
-    // Only the copies with a separate group for the lining are ours. The plain parts belong to the architecture’s cache.
-    const copies: Array<BufferGeometry> = []
-    const line = (part: BufferGeometry, face?: Material, reach?: number) => {
-      if (reveal && face && reveal !== face && wall.holes?.length) {
-        const lined = withOpeningReveals(part, wall, reach)
-        if (lined.groups[1].count) {
-          copies.push(lined)
-          return {
-            geometry: lined,
-            material: [face, reveal],
-          }
+    const owned: Array<BufferGeometry> = []
+    const line = (source: BufferGeometry, part: 'surface' | 'trim', base: Material) => {
+      if (!lining || !wall.holes?.length) {
+        return {
+          geometry: source,
+          material: base,
         }
-        lined.dispose()
       }
-      return {
-        geometry: part,
-        material: face,
+      const lined = withOpeningReveals(source, wall, part, base, lining)
+      if (lined.geometry !== source) {
+        owned.push(lined.geometry)
       }
+      return lined
     }
     return {
-      surface: line(geometry.surface, surfaceMaterial ?? material),
-      trim: geometry.trim.map(part => (casingReach === undefined ? {
-        geometry: part,
-        material,
-      } : line(part, material, casingReach))),
+      surface: line(geometry.surface, 'surface', face),
+      trim: geometry.trim.map(part => line(part, 'trim', casing!)),
       dispose: () => {
-        for (const copy of copies) {
-          copy.dispose()
+        for (const resource of owned) {
+          resource.dispose()
         }
       },
     }
-  }, [casingReach, geometry, material, reveal, surfaceMaterial, wall]))
+  }, [casing, face, geometry, lining, wall]))
   return <group
     name={wall.id} position={wall.center} rotation={[0, wall.rotation, 0]} userData={{
       wallId: wall.id,
@@ -100,13 +105,13 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
   >
     <RigidBody colliders={false} type='fixed'>
       {geometry.collision.map((args, i) => <MeshSurfaceCollider key={i} args={args} />)}
-      <mesh castShadow material={finish.surface.material} name={`wall-${wall.id}`} receiveShadow userData={{wall}}><primitive attach='geometry' object={finish.surface.geometry} /><Branch not={finish.surface.material}><meshStandardNodeMaterial color={color} envMapIntensity={surfaceRoom === 'moonfall' ? 0.08 : 1} map={plaster} roughness={0.9} /></Branch></mesh>
-      {finish.trim.map((part, i) => <mesh key={i} castShadow material={part.material} name={`trim-${wall.id}`} receiveShadow><primitive attach='geometry' object={part.geometry} /><Branch not={part.material}><meshStandardNodeMaterial color={trim} roughness={0.6} /></Branch></mesh>)}
+      <mesh castShadow material={finish.surface.material} name={`wall-${wall.id}`} receiveShadow userData={{wall}}><primitive attach='geometry' object={finish.surface.geometry} /></mesh>
+      {finish.trim.map((part, i) => <mesh key={i} castShadow material={part.material} name={`trim-${wall.id}`} receiveShadow><primitive attach='geometry' object={part.geometry} /></mesh>)}
       {geometry.glazing.map((part, i) => <mesh key={i} geometry={part} material={glass} name={`glass-${wall.id}`}>
         <Branch not={glass}><meshStandardNodeMaterial color={hsl.integer(199, 30, 83.5)} depthWrite={false} metalness={0.1} opacity={0.16} roughness={0.16} transparent /></Branch>
       </mesh>)}
     </RigidBody>
-    {geometry.cornice.map((part, i) => <mesh key={i} castShadow geometry={part} material={material} name={`cornice-${wall.id}`} receiveShadow><Branch not={material}><meshStandardNodeMaterial color={trim} roughness={0.6} /></Branch></mesh>)}
+    {geometry.cornice.map((part, i) => <mesh key={i} castShadow geometry={part} material={casing} name={`cornice-${wall.id}`} receiveShadow />)}
     <Decorations material={material} trim={trim} wall={wall} />
   </group>
 }
