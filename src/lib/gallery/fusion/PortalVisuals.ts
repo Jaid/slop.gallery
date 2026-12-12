@@ -55,6 +55,10 @@ export function paletteOf(color?: number): PortalPalette {
  * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
  */
 export default class PortalVisuals {
+  /** Whether visuals {@link prepare} made for a portal showing the `contents` of an orb, or no contents without any, still wait for their portal. */
+  static hasSpare(contents?: OrbContents) {
+    return spares.some(spare => spare.core.contents === contents)
+  }
   /** Whether {@link prepare} made the visuals and no portal took them yet. */
   static isSpare(visuals: PortalVisuals) {
     return spares.has(visuals)

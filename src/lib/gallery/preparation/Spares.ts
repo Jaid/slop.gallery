@@ -20,6 +20,11 @@ export default class Spares<Spare> {
     this.#kept.push(spare)
   }
 
+  /** Whether one that `fits` is kept, untaken. */
+  some(fits: (spare: Spare) => boolean = () => true) {
+    return this.#kept.some(fits)
+  }
+
   /** The oldest spare kept that `fits`, which nobody else takes anymore, or undefined without one. */
   take(fits: (spare: Spare) => boolean = () => true) {
     const index = this.#kept.findIndex(fits)

@@ -49,6 +49,11 @@ export default abstract class Orb {
     return this.#spareGlass.take(spare => spare.radius === options.radius) ?? this.createMaterial(options)
   }
 
+  /** Whether glass {@link prepareGlass} made for a ball of the radius in `options` still waits for its ball. */
+  hasSpareGlass({radius}: OrbGlassOptions) {
+    return this.#spareGlass.some(spare => spare.radius === radius)
+  }
+
   /** the orb as an ingredient of a fusion in the environment of `seed`: it contributes its frame, its canvas material and its effect, if it has them, and is latched on with a ping of its glass */
   ingredient(seed: number): ItemIngredient {
     const contributions: Array<IngredientContribution> = []

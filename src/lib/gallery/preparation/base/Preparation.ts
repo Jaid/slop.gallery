@@ -22,9 +22,12 @@ const uncull = (object: Object3D) => object.traverse(child => {
  * Something the scene shows later, prepared ahead, like a fusion’s portal: drawn in every pass of the frame scene at a scale of 0, so it covers no pixel, which builds its node graphs and compiles its pipelines in the background, until it is done.
  * Its parts start drawing one at a time, a part a frame among all preparations, see {@link reveal}, as building the node graphs of a part takes a long frame of its own. Those it makes through React are its root’s children; those it makes itself, like spares, it puts into its root when their turn comes.
  * It is done once all of them draw and nothing changed for {@link quietFrames} frames while nothing but preparations was loading, the pipelines it asked for included. It then hides and stays, as three keeps a pipeline only while something uses it: whatever needs one of them later finds it compiled.
- * Things it makes for one later user, like the visuals of the next portal, it keeps as spares, which that user takes over with everything they built for every pass already, also before their turn to draw came.
+ * Things it makes for one later user, like the visuals of the next portal, it keeps as spares, which that user takes over with everything they built for every pass already, also before their turn to draw came. It makes one only where none of the same waits for its user yet, a spare of an earlier preparation’s, say.
+ * Preparing the same again, once a user took a spare over, only makes spares anew: what a first one draws to keep its pipelines compiled, it keeps compiled for every later one.
  */
 export default abstract class Preparation {
+  /** whether an earlier preparation of the same keeps its pipelines compiled, so it only makes spares where none waits for its user */
+  readonly again: boolean
   /** whether it is done, after which it no longer draws */
   done = false
   /** frames drawn since it mounted */
@@ -44,7 +47,7 @@ export default abstract class Preparation {
   #quiet = 0
   /** the children of its root it hid until their turn */
   readonly #seen = new Set<Object3D>
-  /** for each spare it made, whether it still waits for its user */
+  /** for each kind of spare it makes, whether one still waits for its user, its own or another preparation’s */
   readonly #spares: Array<() => boolean> = []
   /** the parts waiting for their turn to draw, in order */
   #waiting: Array<{
@@ -53,9 +56,10 @@ export default abstract class Preparation {
     rendered: boolean
   }> = []
 
-  constructor(key: string, id: string) {
+  constructor(key: string, id: string, again = false) {
     this.key = key
     this.id = id
+    this.again = again
     this.root.name = `preparation-${id}`
     this.root.scale.setScalar(0)
   }
@@ -70,7 +74,7 @@ export default abstract class Preparation {
     return []
   }
 
-  /** whether a later user took over a spare it made for them, after which preparing the same again makes new ones */
+  /** whether a later user took over a spare of a kind it makes and none of the kind waits anymore, after which preparing the same again makes new ones */
   get spent() {
     return this.#spares.some(waiting => !waiting())
   }
@@ -128,7 +132,7 @@ export default abstract class Preparation {
     })
   }
 
-  /** Remembers a spare it made, which `waiting` tells still waits for its user, so preparing the same again makes new ones once a user took it over. */
+  /** Remembers a kind of spare it makes, of which `waiting` tells whether one still waits for its user, so preparing the same again makes new ones once a user took the last one over. */
   protected keepSpare(waiting: () => boolean) {
     this.#spares.push(waiting)
   }

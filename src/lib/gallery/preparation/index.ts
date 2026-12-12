@@ -16,10 +16,10 @@ const counts = new Map<string, number>
 export const usePreparations = create<{preparations: ReadonlyArray<Preparation>}>(() => ({preparations: []}))
 
 /**
- * Queues a preparation of `key`, which `make` makes under its id, unless the last one of `key` is still of use: on its way or done, with every spare it made still waiting for its user.
- * A preparation is kept for the page’s life, so what it compiled stays compiled; preparing the same again only makes new spares once a user took the last ones over.
+ * Queues a preparation of `key`, which `make` makes under its id, unless the last one of `key` is still of use: on its way or done, with a spare of every kind it makes still waiting for its user.
+ * A preparation is kept for the page’s life, so what it compiled stays compiled; preparing the same again only makes new spares once a user took the last ones over, which `make` is told by `again`.
  */
-export function prepare<P extends Preparation>(key: string, make: (key: string, id: string) => P): Prepared<P> {
+export function prepare<P extends Preparation>(key: string, make: (key: string, id: string, again: boolean) => P): Prepared<P> {
   const last = usePreparations.getState().preparations.findLast(preparation => preparation.key === key)
   if (last && !last.spent) {
     return {
@@ -29,7 +29,7 @@ export function prepare<P extends Preparation>(key: string, make: (key: string, 
   }
   const count = (counts.get(key) ?? 0) + 1
   counts.set(key, count)
-  const preparation = make(key, `${key}-${count}`)
+  const preparation = make(key, `${key}-${count}`, last !== undefined)
   preparation.queue()
   usePreparations.setState(({preparations}) => ({preparations: [...preparations, preparation]}))
   return {

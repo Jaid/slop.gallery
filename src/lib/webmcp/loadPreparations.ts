@@ -57,7 +57,7 @@ const answer = ({preparation, queued}: Prepared): PreparationLoad => ({
 
 /** Prepares what every fusion shows, its portal and the work its result flips out as; see the `load_fusion` tool. */
 export function loadFusion(): PreparationLoad {
-  return answer(prepare('fusion', (key, id) => new FusionPreparation(key, id)))
+  return answer(prepare('fusion', (key, id, again) => new FusionPreparation(key, id, again)))
 }
 
 /** Prepares the frame `id` ahead of the first work wearing it, or the one `?frame` puts on every work; see the `load_frame` tool. */
@@ -84,22 +84,22 @@ export function loadCanvasMaterial({id: canvasMaterial}: LoadInput): CanvasMater
   }
 }
 
-/** Prepares everything the orb of the kind `id` brings to the world in this page’s game; see the `load_orb` tool. */
+/** Prepares everything the orb of the kind `id` brings to the world in this page’s game, the same as holding one of its balls does; see the `load_orb` tool. */
 export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
-  const [{orbs}, {default: OrbPreparation}] = await Promise.all([import('#src/orbs/index.ts'), import('#src/lib/gallery/preparation/OrbPreparation.tsx')])
+  const [{orbs}, {prepareOrb}] = await Promise.all([import('#src/orbs/index.ts'), import('#src/lib/gallery/preparation/OrbPreparation.tsx')])
   const orb = orbs.find(candidate => candidate.id === id)
   if (!orb) {
     throw new Error(`There is no orb “${id}”. Orbs: ${orbs.map(candidate => candidate.id).join(', ')}.`)
   }
-  const prepared = prepare(`orb-${orb.id}`, (key, preparation) => new OrbPreparation(key, preparation, orb))
-  const {canvasMaterial, effect, frame, portal} = prepared.preparation
+  const prepared = prepareOrb(orb)
+  const {canvasMaterial, contents, effect, frame} = prepared.preparation
   return {
     ...answer(prepared),
     orb: orb.id,
     ...frame ? {frame: frameIdOf(frame)} : {},
     ...canvasMaterial ? {canvasMaterial} : {},
     ...effect ? {effect: effect.id} : {},
-    contents: portal !== undefined,
+    contents: contents !== undefined,
     ...orb.remains ? {remains: orb.remains.id} : {},
     ...orb.mood ? {mood: orb.mood} : {},
   }

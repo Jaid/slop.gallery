@@ -26,6 +26,11 @@ export default abstract class PartyEffect {
   /** Where it reaches from `since` seconds after it burst out to the end of its show, at a site whose floor lies `floor` meters below its center (negative), as points from that center, none once it is over: a camera that sees them all sees all of it that is still to come, like the closing shot of a film that keeps it in view. */
   abstract extent(floor: number, since?: number): Array<PartyOffset>
 
+  /** Whether sprites {@link prepareSprites} made still wait for their show. */
+  hasSpare() {
+    return this.#spares.size > 0
+  }
+
   /** Whether {@link prepareSprites} made the sprites and no show took them yet. */
   isSpare(sprites: EffectSprites) {
     return this.#spares.has(sprites)
