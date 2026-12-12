@@ -6,7 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {smoothstep} from 'three/tsl'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
-import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach, ornamentBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, ornament, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, beadAndReel, carvingByPiece, legible, repeatPhase} from '../lib/materials/carving.ts'
@@ -183,7 +183,7 @@ export default class GloryFrame extends PortraitFrame {
       spots = memberSpots(halfWidth, halfHeight, spacing)
     }
     // Then the finest flames the triangles left allow.
-    const left = budget - fixed - fanned.reduce((sum, part) => sum + triangles(part), 0)
+    const left = ornamentBudget(budget) - fixed - fanned.reduce((sum, part) => sum + triangles(part), 0)
     const along = flameDetails.map(candidate => candidate * detail).find(candidate => cost(spots, candidate, across) <= left) ?? plainest
     return assembleFrame([
       ...moulding,

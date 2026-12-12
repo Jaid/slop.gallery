@@ -7,13 +7,13 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
-import {assembleFrame, corners, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import {corners, joinFrame, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
-import {fittedPeriod, frameSurface} from '../lib/materials/frameAttributes.ts'
+import {fittedPeriod, frameSurface, fromCorner} from '../lib/materials/frameAttributes.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import {anatomy, skull} from './skull.ts'
+import {anatomy, dentition, skull} from './skull.ts'
 
 type Float = Node<'float'>
 type Vec2 = Node<'vec2'>
@@ -107,15 +107,15 @@ export default class OssuaryFrame extends PortraitFrame {
   override readonly tint = hsl.integer(91, 35, 77)
   override readonly title = 'Watching skulls'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
+    const detail = frameDetail(budget)
     const halfWidth = width / 2
     const halfHeight = height / 2
     const spots = corners(halfWidth, halfHeight, head.reach, head.foot).map(upright)
-    const {cranium, mandible} = skull(head.height)
-    return assembleFrame([
+    return joinFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [skulls, place(cranium, spots)],
-      [skulls, place(mandible, spots)],
+      [skulls, place(skull(head.height, detail), spots)],
+      ...spots.flatMap(({position}, i) => dentition(head.height, detail, i).map(tooth => [skulls, tooth.translate(...position)] as const)),
     ])
   }
 
@@ -168,8 +168,10 @@ class BoneMaterial extends MeshPhysicalNodeMaterial {
     const lower = layer(0.011, 0, 0)
     const upper = layer(0.013, 0.5, 31)
     const phalanx = lower.cover.max(upper.cover).mul(hand.inside)
-    const cover = body.max(inner.cover).max(outer.cover).max(phalanx).max(surface.isOrnament).toVar('ossuaryCover')
-    const sinew = inner.sinew.max(outer.sinew)
+    // A skull seats in a pocket of ash. The painted ends of the long bones stop at the edge of its bed instead of growing out of its temple when it turns.
+    const bed = fromCorner(surface, head.reach).div(vec2(0.039, 0.052)).length().add(mx_noise_float(p.mul(160)).mul(0.055)).smoothstep(0.88, 1.06)
+    const cover = body.max(inner.cover).max(outer.cover).max(phalanx).mul(bed).max(surface.isOrnament).toVar('ossuaryCover')
+    const sinew = inner.sinew.max(outer.sinew).mul(bed)
     const tone = inner.id.mul(inner.cover).add(outer.id.mul(outer.cover))
     const {color: boneTone, height: grain} = boneColor(p, tone, footprint)
     const ash = mix(color(hsl.integer(67, 21, 13)), color(hsl.integer(76, 16, 41)), mx_noise_float(p.mul(400)).mul(0.5).add(0.5).mul(0.5).add(mx_noise_float(p.mul(30)).mul(0.25).add(0.25)).mul(surface.cavity.smoothstep(0.9, 0.2).mul(0.6).add(0.4)))
@@ -180,7 +182,7 @@ class BoneMaterial extends MeshPhysicalNodeMaterial {
     const fragments = mx_noise_float(p.mul(520)).smoothstep(0.6, 0.72).mul(visibleDetail(footprint, 0.0015))
     this.colorNode = mix(mix(mix(ash, color(hsl.integer(84, 25, 59)), fragments.mul(0.6)), boneTone.mul(hollow.mul(-0.35).add(1)).mul(edges.mul(-0.45).add(1)), cover), tendon, sinew)
     this.roughnessNode = mix(float(0.95), float(0.55), cover).sub(sinew.mul(0.15))
-    this.normalNode = heightNormal(inner.height.add(outer.height).add(body.mul(0.0012)).add(rim.mul(0.0004)).add(lower.height.max(upper.height.add(0.4).mul(upper.cover)).mul(hand.inside).mul(0.0012)).add(grain.mul(cover)).add(sinew.mul(fibers.mul(0.0001))))
+    this.normalNode = heightNormal(inner.height.add(outer.height).add(body.mul(0.0012)).add(rim.mul(0.0004)).add(lower.height.max(upper.height.add(0.4).mul(upper.cover)).mul(hand.inside).mul(0.0012)).mul(bed).add(grain.mul(cover)).add(sinew.mul(fibers.mul(0.0001))))
   }
 }
 /** where the middle of the skull a point belongs to lies, from the point before any motion and its own coordinates, which works because {@link upright} places the skulls unturned and unscaled */
@@ -237,49 +239,38 @@ class SkullMaterial extends MeshPhysicalNodeMaterial {
     // The point before any motion, so the bone’s grain stays on it as the skull turns.
     const p = positionGeometry
     const footprint = max(p.x.fwidth(), p.y.fwidth()).max(p.z.fwidth()).toVar('skullFootprint')
-    const isJaw = surface.member.sub(ornamentMember).round().equal(1)
+    const enamel = surface.member.round().equal(ornamentMember + 1)
     const {height} = head
     const q = uv().div(height).toVar('skullPoint')
     const mirrored = vec2(q.x.abs(), q.y)
     const seed = skullSeed(skullMiddle())
-    const {orbit, nose, teeth} = anatomy
+    const {orbit, nose} = anatomy
     // The sockets and the nasal hole, as the mesh sinks them.
     const orbitOffset = mirrored.x.sub(orbit.x)
     const orbitShape = orbitOffset.div(orbit.halfWidth).abs().pow(2.6).add(q.y.sub(orbit.y).add(orbitOffset.mul(orbit.droop)).div(orbit.halfHeight).abs().pow(2.6)).pow(1 / 2.6)
-    const inOrbit = select(isJaw, float(0), inside(orbitShape.sub(0.86).mul(orbit.halfHeight * height)))
+    const inOrbit = inside(orbitShape.sub(0.86).mul(orbit.halfHeight * height))
     const deep = orbitShape.smoothstep(0.86, 0.35)
     const v = q.y.sub(nose.y).div(nose.halfHeight)
     const noseShape = q.x.div(mix(float(nose.bottom), float(nose.top), v.smoothstep(-0.6, 1))).abs().pow(2.5).add(v.abs().pow(2.5)).pow(1 / 2.5)
-    const inNose = select(isJaw, float(0), inside(noseShape.sub(0.84).mul(nose.halfHeight * height)))
-    // The teeth: a crown of its own every few millimeters, wider toward the molars, some lost, the gums receded between their roots.
-    const [upperGum, upperEdge] = teeth.upper
-    const [lowerEdge, lowerGum] = teeth.lower
-    const row = select(isJaw, q.y.sub(lowerGum).div(lowerEdge - lowerGum), q.y.sub(upperGum).div(upperEdge - upperGum))
-    const span = inside(mirrored.x.sub(teeth.halfWidth).mul(height)).mul(inside(row.sub(0.5).abs().sub(0.5).mul(0.04 * height)))
-    const run = q.x.div(mirrored.x.smoothstep(0.05, 0.14).mul(0.012).add(teeth.width)).add(0.5)
-    const lost = hash(run.floor().add(seed.mul(41)).add(select(isJaw, float(7), float(0)))).lessThan(0.12).select(float(1), float(0))
-    const between = run.fract().sub(0.5).abs().toVar('skullTooth')
-    // Each crown narrows toward its root and rounds off at its edge.
-    const crownShape = between.sub(float(0.46).sub(row.oneMinus().mul(0.08))).max(row.sub(0.88).mul(between.mul(4).add(0.5)))
-    const toothGap = inside(crownShape.negate().mul(teeth.width * height)).max(lost)
-    const inTooth = span.mul(toothGap.oneMinus())
-    const bite = select(isJaw, q.y.greaterThan(lowerEdge + 0.002), q.y.lessThan(upperEdge - 0.002)).select(float(1), float(0))
-    const holes = inOrbit.max(inNose).max(bite).max(span.mul(toothGap))
+    const inNose = inside(noseShape.sub(0.84).mul(nose.halfHeight * height))
+    // Behind the free-standing teeth the two arches recede into the mouth.
+    const bite = select(enamel, float(0), q.y.add(0.22).abs().smoothstep(0.063, 0.035).mul(mirrored.x.smoothstep(0.196, 0.15)))
+    const holes = inOrbit.max(inNose).max(bite)
     // The sutures zigzag over the crown, and some craniums are cracked from the crown down toward a socket.
-    const coronal = q.y.sub(float(0.31).sub(q.x.mul(q.x).mul(0.6))).add(q.x.mul(120).sin().mul(0.006))
+    const coronal = q.y.sub(float(0.37).sub(q.x.mul(q.x).mul(0.7))).add(q.x.mul(120).sin().mul(0.006))
     const sagittal = q.x.add(q.y.mul(110).sin().mul(0.005))
-    const sutures = line(coronal.mul(height), 0.00018).max(line(sagittal.mul(height), 0.00018).mul(q.y.smoothstep(0.3, 0.33))).mul(visibleDetail(footprint, 0.0012)).mul(select(isJaw, float(0), float(1)))
+    const sutures = line(coronal.mul(height), 0.00018).max(line(sagittal.mul(height), 0.00018).mul(q.y.smoothstep(0.36, 0.38))).mul(visibleDetail(footprint, 0.0012)).mul(select(enamel, float(0), float(1)))
     const crackPath = q.x.sub(seed.sub(0.5).mul(0.3)).sub(mx_noise_float(vec3(q.y.mul(9), seed.mul(13), 0)).mul(0.06))
-    const crack = select(seed.lessThan(0.45).and(isJaw.not()), line(crackPath.mul(height), 0.00022).mul(q.y.smoothstep(0.12, 0.2)), float(0)).mul(visibleDetail(footprint, 0.0012))
+    const crack = select(seed.lessThan(0.45).and(enamel.not()), line(crackPath.mul(height), 0.00022).mul(q.y.smoothstep(0.12, 0.2)), float(0)).mul(visibleDetail(footprint, 0.0012))
     const {color: boneTone, height: grain} = boneColor(p, seed, footprint)
     // Grime in the hollows, round the holes and toward the jaw.
     const grime = surface.cavity.smoothstep(-0.1, 0.6).max(orbitShape.smoothstep(1.6, 1).mul(0.7)).max(noseShape.smoothstep(1.7, 1).mul(0.7)).add(q.y.smoothstep(0.1, -0.5).mul(0.3)).add(mx_noise_float(vec3(q.mul(9), seed.mul(7))).mul(0.25)).clamp(0, 1)
     const grimed = mix(boneTone, color(hsl.integer(68, 46, 24)), grime.mul(0.7))
-    const enamel = mix(color(hsl.integer(89, 47, 73)), color(hsl.integer(68, 56, 35)), row.smoothstep(0.5, 0).mul(0.7))
+    const ivory = mix(color(hsl.integer(89, 47, 80)), color(hsl.integer(70, 50, 49)), q.y.add(0.227).abs().smoothstep(0.023, 0.072))
     const dark = mix(color(hsl.integer(73, 18, 3)), color(hsl.integer(65, 42, 21)), deep.oneMinus().pow(2).mul(inOrbit))
     const gaps = mix(color(hsl.integer(65, 45, 14)), color(hsl.integer(55, 24, 4.4)), bite.max(inOrbit).max(inNose))
-    this.colorNode = mix(mix(mix(grimed, enamel, inTooth), mix(gaps, dark, inOrbit), holes), color(hsl.integer(65, 43, 12)), sutures.max(crack).mul(0.75))
-    this.roughnessNode = mix(mix(float(0.62), float(0.45), inTooth), float(0.95), holes)
-    this.normalNode = heightNormal(grain.mul(holes.oneMinus()).sub(span.mul(toothGap).mul(0.0004)).sub(sutures.mul(0.0001)).sub(crack.mul(0.00025)).add(inTooth.mul(between.mul(2).oneMinus().mul(0.0002))))
+    this.colorNode = mix(mix(select(enamel, ivory, grimed), mix(gaps, dark, inOrbit), holes), color(hsl.integer(65, 43, 12)), sutures.max(crack).mul(0.75))
+    this.roughnessNode = mix(select(enamel, float(0.38), float(0.62)), float(0.95), holes)
+    this.normalNode = heightNormal(grain.mul(holes.oneMinus()).sub(sutures.mul(0.0001)).sub(crack.mul(0.00025)))
   }
 }

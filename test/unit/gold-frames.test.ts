@@ -1,30 +1,11 @@
-import type {PortraitFrameId} from '../../src/frames/index.ts'
-
 import {expect, test} from 'bun:test'
-
-import {Mesh, Raycaster, Vector3} from 'three/webgpu'
 
 import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
 import {frames} from '../../src/frames/index.ts'
 import {field, roundelRadius} from '../../src/frames/ravenna/GoldGlassMaterial.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
+import specimen, {halfHeight, halfWidth} from './helpers/frameSpecimen.ts'
 
-const halfWidth = 0.8
-const halfHeight = 0.45
-/** Probe the actual front-facing triangles, including their material groups. A painted hole or a one-sided sheet won’t behave like a piercing or a leaf with a back. */
-function specimen(id: PortraitFrameId, budget: number) {
-  const frame = frames[id]
-  const geometry = frame.createGeometry(halfWidth * 2, halfHeight * 2, budget)
-  const mesh = new Mesh(geometry, frame.materials)
-  return {
-    cast(x: number, y: number, back = false) {
-      const from = back ? -1 : 1
-      const ray = new Raycaster(new Vector3(x, y, from), new Vector3(0, 0, -from))
-      return ray.intersectObject(mesh, false)
-    },
-    [Symbol.dispose]: () => geometry.dispose(),
-  }
-}
 for (const {frameTriangles} of [graphicsProfiles.heavy, graphicsProfiles.cinematic]) {
   test(`Lancet has two open lights, a pierced quatrefoil and detached shafts (budget ${frameTriangles})`, () => {
     using lancet = specimen('lancet', frameTriangles)

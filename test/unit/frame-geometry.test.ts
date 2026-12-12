@@ -5,7 +5,7 @@ import {describe, expect, test} from 'bun:test'
 
 import {PlaneGeometry} from 'three/webgpu'
 
-import {assembleFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
+import {assembleFrame, joinFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
 import FrameProfile from '../../src/frames/lib/FrameProfile.ts'
 import {block, dome, relief, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
@@ -147,6 +147,15 @@ describe('ornaments', () => {
     // Without a bevel, it is a plain slab.
     expect(triangles(relief([[-0.01, -0.01], [0.01, -0.01], [0.01, 0.01], [-0.01, 0.01]], 0.004))).toBe(12)
   })
+  test('a fine outline can discard slivers that would collapse when placed at a distant corner', () => {
+    const strip = new PlaneGeometry(0.01, 5e-7)
+    const whole = ornament(strip.clone())
+    const trimmed = ornament(strip, {minimumWidth: 1e-6})
+    expect(triangles(whole)).toBe(2)
+    expect(triangles(trimmed)).toBe(0)
+    whole.dispose()
+    trimmed.dispose()
+  })
   test('an ornament drops its index and the triangles without area of whatever it is handed', () => {
     const plane = new PlaneGeometry(1, 1, 2, 1)
     // Its middle column pulled onto its left edge leaves the two triangles between them flat.
@@ -191,6 +200,15 @@ describe('what a moulding buries', () => {
     expect(ornamentTriangles(bar(), place(plaque(), [{position: [0, halfHeight + 0.02, 0.02]}]))).toBe(whole - 2 - 2 * 8)
     expect(triangles(sunkRod())).toBe(2 * 6 * 2)
     expect(ornamentTriangles(bar(), sunkRod())).toBe(2 * 4 * 2)
+  })
+  test('a frame can join a moving ornament without trimming the skirt its vertex shader can turn into sight', () => {
+    const frame = joinFrame([...sweepProfile(bar(), halfWidth, halfHeight), [1, cube(0.005)]])
+    try {
+      expect(frame.groups.map(group => group.materialIndex)).toEqual([0, 1])
+      expect(frame.groups[1].count).toBe(12 * 3)
+    } finally {
+      frame.dispose()
+    }
   })
   test('a frame can drop what its moulding buries before it counts what is left', () => {
     const moulding = sweepProfile(bar(), halfWidth, halfHeight)

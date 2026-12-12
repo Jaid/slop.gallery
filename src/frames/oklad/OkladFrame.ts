@@ -6,7 +6,7 @@ import type {BufferGeometry, Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {float, max, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
 
-import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget, ornamentBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, middles, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, carvingByPiece, legible, repeatPhase, ribbon} from '../lib/materials/carving.ts'
@@ -309,7 +309,8 @@ export default class OkladFrame extends PortraitFrame {
       pearl: [entry.pearl[0] * detail, entry.pearl[1] * detail],
       mains: entry.mains,
     }))
-    const finest: RunDetail = [...finer, ...runDetails].find(entry => cost(spots, entry) <= budget - fixed(detail)) ?? plainest
+    const left = ornamentBudget(budget) - fixed(detail)
+    const finest: RunDetail = [...finer, ...runDetails].find(entry => cost(spots, entry) <= left) ?? plainest
     const pearlPart = () => pearl(pearlRadius, finest.pearl[0], finest.pearl[1], 5)
     // Small works may have no room for any stone along their members, or not for every color.
     const runs = runSettings.flatMap(([material, setting]) => {

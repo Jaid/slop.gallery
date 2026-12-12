@@ -37,9 +37,11 @@ describe('frames', () => {
     const frame = portraitFrame('louis')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))
   })
-  test('a frame cuts its ornaments as finely as within its budget in it, twice as finely in four times as many triangles', () => {
+  test('a frame cuts ornaments twice as finely by default and can opt into a finer Cinematic mesh', () => {
     expect(frameDetail(frameTriangleBudget)).toBe(1)
-    expect(frameDetail(frameTriangleBudget * 4)).toBe(2)
+    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles)).toBe(2)
+    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles, 4)).toBe(4)
+    expect(frameDetail(frameTriangleBudget, 4)).toBe(1)
   })
   test('every frame leaves the image in sight up to its moulding’s sight edge, a little less of it from closer by', () => {
     for (const [, frame] of entries) {

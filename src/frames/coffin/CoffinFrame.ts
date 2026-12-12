@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -150,9 +150,10 @@ export default class CoffinFrame extends PortraitFrame {
   override readonly tint = hsl.integer(61, 42, 36)
   override readonly title = 'Buried alive'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const brackets = corners(halfWidth, halfHeight, bracket.reach, boards.z)
     const bosses = corners(halfWidth, halfHeight, bracket.reach - 0.015, boards.z + bracket.depth)
     const screws = along(halfWidth, halfHeight, (boards.from + boards.to) / 2, boards.z, {
@@ -164,7 +165,8 @@ export default class CoffinFrame extends PortraitFrame {
       ...sweepProfile(profile, halfWidth, halfHeight),
       [brass, place(relief(bracketOutline(), bracket.depth, {bevel: bracket.bevel}), brackets)],
       [brass, place(dome(boss.radius, boss.height, {
-        segments: 10,
+        segments: 24 * detail,
+        rings: 4 * detail,
         kind: 2,
       }), bosses)],
       [brass, place(dome(screw.radius, screw.height, {
