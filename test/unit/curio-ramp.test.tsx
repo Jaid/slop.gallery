@@ -60,7 +60,7 @@ test('the one-off curios and the Slop he leaves standing in the Exhibition rest 
   await expectToRest(placed)
 })
 test('the loose plates and all dishes can be put down on the Exhibition ramp', async () => {
-  const pickups = await Promise.all([...dishIds.map(loadDish), ...plateIds.map(loadPlate)])
+  const pickups = await Promise.all<Pickup>(Iterator.concat(dishIds.map(loadDish), plateIds.map(loadPlate)))
   const places = [[-1.68, -9.08], [-3.6, -8.03], [-3.4, -5.85], [-5.32, -4.8], [-5.12, -2.62], [-7.04, -1.57]] as const
   for (let i = 0; i < pickups.length; i += places.length) {
     await expectToRest(pickups.slice(i, i + places.length).map((item, j) => onRamp(item, places[j], 0.42 * (i + j))))

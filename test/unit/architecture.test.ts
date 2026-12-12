@@ -515,7 +515,7 @@ describe('boolean architecture', () => {
         expect(counts.hidden).toBeGreaterThan(0)
       }
       // A curved wall’s parts bend after their backs are told, facet by facet.
-      for (const part of [...curved.cornice, ...curved.trim]) {
+      for (const part of Iterator.concat(curved.cornice, curved.trim)) {
         const triangles = part.index!.count / 3
         expect(part.drawRange.count / 3).toBeLessThan(triangles)
         expect(part.drawRange.count / 3).toBeGreaterThan(triangles / 2)

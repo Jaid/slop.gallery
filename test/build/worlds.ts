@@ -163,8 +163,8 @@ const fillModules = ['src/components/LobbyWindow/index.tsx', 'src/components/Lod
 const chunkHolding = (module: string) => chunks.find(chunk => chunk.modules.includes(module)) ?? fail(`No chunk holds ${module}.`)
 /** the chunks holding the code of each room’s components, but for those filling openings */
 const roomChunks = new Map(slopGallery.rooms.map(({id}) => [id, new Set(chunks.filter(chunk => chunk.modules.some(module => module.startsWith(`src/rooms/${id}/components/`) && !fillModules.includes(module))).map(chunk => chunk.fileName))]))
-const gallery = new Set([...initial, ...worldChunks.get('gallery')!.flatMap(chunk => [...closure(chunk)]), ...closure(chunkOf('src/components/GalleryScene/index.tsx').fileName)])
-for (const [part, held] of [...roomChunks, ...fillModules.map(module => [module, new Set([chunkHolding(module).fileName])] as const)]) {
+const gallery = new Set(Iterator.concat(initial, worldChunks.get('gallery')!.flatMap(chunk => [...closure(chunk)]), closure(chunkOf('src/components/GalleryScene/index.tsx').fileName)))
+for (const [part, held] of Iterator.concat(roomChunks, fillModules.map(module => [module, new Set([chunkHolding(module).fileName])] as const))) {
   if (held.size === 0) {
     fail(`No chunk holds the ${part} room.`)
   }

@@ -126,7 +126,7 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
   expect(boxes('moonfall-stairs').map(box => createBox(box).constructor)).toEqual([BeamBox, BeamBox])
   expect(boxes('bastion-knight_alley')).toHaveLength(1)
   expect(boxes('bastion-cistern')).toHaveLength(1)
-  for (const box of [...boxes('bastion-knight_alley'), ...boxes('bastion-cistern')]) {
+  for (const box of Iterator.concat(boxes('bastion-knight_alley'), boxes('bastion-cistern'))) {
     expect(boxes('bastion')).toContainEqual(box)
   }
   expect(boxes('bastion-gate').length).toBeGreaterThan(10)

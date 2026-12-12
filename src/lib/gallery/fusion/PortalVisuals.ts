@@ -89,12 +89,11 @@ export default class PortalVisuals {
     this.warp.dispose()
     this.motes.dispose()
     this.ripple.dispose()
-    for (const part of [...this.tethers, ...this.trails]) {
+    for (const part of Iterator.concat(this.tethers, this.trails)) {
       part.dispose()
     }
   }
 
-  /** Colors every part. */
   paint({core, rim, swirl}: PortalPalette) {
     this.core.uniforms.core.value.copy(core)
     this.ripple.paint({

@@ -61,7 +61,7 @@ export default function useInteractionFrame(camera: RootState['camera'], {
     let closest = world.wallDistance(cameraPose.position, cameraPose.direction)
     let active: string | null = null
     let activeLabel: string | null = null
-    for (const [id, object] of [...portraitObjects, ...propObjects, ...interactiveObjects, ...orbitables]) {
+    for (const [id, object] of Iterator.concat(portraitObjects, propObjects, interactiveObjects, orbitables)) {
       if (id === s.held || !object.group.visible) {
         continue
       }

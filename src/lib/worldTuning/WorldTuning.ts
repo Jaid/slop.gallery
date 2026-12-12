@@ -193,7 +193,7 @@ export default class WorldTuning {
         module.set(assigned, source)
       }
       const after = module.get()
-      for (const key of [...resets, ...Object.keys(assigned)]) {
+      for (const key of Iterator.concat(resets, Object.keys(assigned))) {
         if (before[key] !== after[key]) {
           changed.push({
             module: module.id,

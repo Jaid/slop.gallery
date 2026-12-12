@@ -105,7 +105,7 @@ export default class SlopGallery extends World<GalleryRoom> {
 
   /** The player’s room and those the player’s fences keep enabled, see `activations.ts`. */
   override activeRooms(whereabouts: ReadonlyArray<string>): ReadonlyArray<GalleryRoomId> {
-    return [...new Set([...whereabouts.filter((id): id is GalleryRoomId => this.roomById(id) !== undefined), ...enabledRooms(whereabouts)])]
+    return [...new Set(Iterator.concat(whereabouts.filter((id): id is GalleryRoomId => this.roomById(id) !== undefined), enabledRooms(whereabouts)))]
   }
 
   /** An ambient sound is only audible while the player is in its own room or in a fence it carries into. */

@@ -78,7 +78,7 @@ describe('a round wall’s fresco', () => {
     const {band, openingMargin, panelLength} = pompeianFresco
     const {bands, panels, period} = frescoLayout(ring)
     expect(period).toBeCloseTo(ring.width, 9)
-    for (const at of [...bands, ...panels.map(panel => panel.u[0])]) {
+    for (const at of Iterator.concat(bands, panels.map(panel => panel.u[0]))) {
       expect(Math.abs(at)).toBeLessThanOrEqual(period! / 2 + 1e-9)
     }
     // Round the ring, panels and bands take turns, as many of each.

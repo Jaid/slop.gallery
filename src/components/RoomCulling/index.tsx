@@ -85,7 +85,7 @@ export default function RoomCulling() {
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       const mirrorY = graphicsProfile.mirrorReflections ? getReflectionHeight() : null
       related.clear()
-      for (const room of [...from, ...enabledRooms(whereaboutsAt(eye, from))]) {
+      for (const room of Iterator.concat(from, enabledRooms(whereaboutsAt(eye, from)))) {
         related.add(room)
       }
       const regions = from.length ? relatedRegions(from, related) : undefined

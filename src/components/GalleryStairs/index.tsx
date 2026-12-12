@@ -42,7 +42,7 @@ export default function GalleryStairs() {
       parts,
       rails,
       dispose() {
-        for (const part of [...parts, ...rails]) {
+        for (const part of Iterator.concat(parts, rails)) {
           part.geometry.dispose()
         }
       },

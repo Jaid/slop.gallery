@@ -193,7 +193,7 @@ test('viewing mode reversal cancels its delayed voices and completed nodes disco
     source.dispatchEvent(new Event('ended'))
     expect(source.disconnect).toHaveBeenCalledTimes(1)
   }
-  for (const node of [...gains.slice(engineGains), ...filters]) {
+  for (const node of Iterator.concat(gains.slice(engineGains), filters)) {
     expect(node.disconnect).toHaveBeenCalledTimes(1)
   }
   for (const node of gains.slice(0, engineGains)) {

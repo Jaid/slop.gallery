@@ -89,7 +89,7 @@ function createWorld(fps: number) {
   for (const passage of routePassages) {
     for (const floor of passage.floors) {
       const roof = floor === hallFloor ? [] : slabHulls(floor, passage.floorY + passage.height, passage.floorY + passage.height + 0.24)
-      for (const corners of [...slabHulls(floor, passage.floorY - 0.24, passage.floorY), ...roof]) {
+      for (const corners of Iterator.concat(slabHulls(floor, passage.floorY - 0.24, passage.floorY), roof)) {
         world.createCollider(RAPIER.ColliderDesc.convexHull(corners)!)
       }
     }
@@ -103,7 +103,7 @@ function createWorld(fps: number) {
     box(beam.position, beam.size).setRotation(beamRotation.setFromEuler(new Euler(...beam.rotation)))
   }
   // The Lodge’s floor and ceiling slabs over its plan with the bay, and both saddles, as hulls like the room mounts them.
-  for (const corners of [...slabHulls(lodgeOutline, lodge.floorY - 0.3, lodge.floorY), ...slabHulls(lodgeOutline, lodge.floorY + lodge.height, lodge.floorY + lodge.height + 0.24)]) {
+  for (const corners of Iterator.concat(slabHulls(lodgeOutline, lodge.floorY - 0.3, lodge.floorY), slabHulls(lodgeOutline, lodge.floorY + lodge.height, lodge.floorY + lodge.height + 0.24))) {
     world.createCollider(RAPIER.ColliderDesc.convexHull(corners)!)
   }
   for (const saddle of saddles) {

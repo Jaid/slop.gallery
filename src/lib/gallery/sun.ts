@@ -41,7 +41,7 @@ export function sunlitPoints(rooms: Iterable<SunlitRoom>): Array<Vec3> {
     if (!room.sunlit) {
       continue
     }
-    for (const {min, max} of [...room.air, ...room.sunCoveredAir ?? []]) {
+    for (const {min, max} of Iterator.concat(room.air, room.sunCoveredAir ?? [])) {
       for (const x of [min.x - 0.5, max.x + 0.5]) {
         for (const z of [min.z - 0.5, max.z + 0.5]) {
           for (const y of [min.y - 1, max.y + 0.5]) {

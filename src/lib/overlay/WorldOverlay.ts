@@ -106,7 +106,7 @@ export default class WorldOverlay {
     return options.id
   }
   addLine(from: Point, to: Point, style?: OverlayStyle) {
-    return this.addSegments(new Float32Array([...from, ...to]), style)
+    return this.addSegments(new Float32Array(Iterator.concat(from, to)), style)
   }
   /** One batch of world-space segments read just before drawing, including captures while paused. A cleared or hidden drawing never calls its producer. */
   addLiveSegments(source: LiveSegments, style?: OverlayStyle) {
@@ -169,7 +169,7 @@ export default class WorldOverlay {
     }
   }
   addTriangle(a: Point, b: Point, c: Point, style?: OverlayStyle) {
-    return this.addSegments(new Float32Array([...a, ...b, ...b, ...c, ...c, ...a]), style)
+    return this.addSegments(new Float32Array(Iterator.concat(a, b, b, c, c, a)), style)
   }
   /** Fixed to the active viewport. x and y measure from the top left; all four values are viewport fractions. */
   addViewportRectangle(x: number, y: number, width: number, height: number, style?: OverlayStyle) {

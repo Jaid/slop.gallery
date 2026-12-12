@@ -21,7 +21,7 @@ const dedicatedQueryOptionNames = new Set(['graphics', 'seed', 'stream_budget', 
 /** rows of the drawing buffer while a page warms up, see --warmup_scale */
 export const warmupRows = 360
 // These have dedicated options with validation and defaults. A world’s own parameters open it, like --shots opens Knottingham and --item the Sandbox.
-const queryOptionNames = [...new Set([...queryParameters.filter(key => !dedicatedQueryOptionNames.has(key)), ...Object.values(worldParameters).flat()])].toSorted()
+const queryOptionNames = [...new Set(Iterator.concat(queryParameters.filter(key => !dedicatedQueryOptionNames.has(key)), Object.values(worldParameters).flat()))].toSorted()
 /** the build scripts load the game from unless --target names another, or false for the dev server */
 export const defaultTarget = 'dist'
 /** the --seed of scripts that pick none of their own */
@@ -400,8 +400,7 @@ export const openHeadlessGallery = async (setup: GallerySetup, options: {
       executablePath: Bun.env.BROWSER,
       headless: true,
       protocolTimeout: 600_000,
-      // Frames leave the page as raw uploads of tens of megabytes. With network tracking, Chrome echoes every upload body through
-      // the DevTools protocol, which slows film.ts down about 15× at 2160p and can exceed Bun’s WebSocket message limit.
+      // Network tracking echoes each raw frame through DevTools, slowing film.ts down about 15× at 2160p and sometimes exceeding Bun’s WebSocket message limit.
       networkEnabled: false,
       defaultViewport: {
         ...setup.viewport,
