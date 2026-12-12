@@ -35,6 +35,8 @@ export default abstract class Preparation {
   readonly id: string
   /** what it prepares, which every preparation of the same shares, like `frame-louis` */
   readonly key: string
+  /** the objects it makes itself rather than through React, spares among them, which it holds until someone takes them over */
+  protected readonly objects = new Set<Object3D>
   /** when it was queued, by `performance.now()` */
   readonly queuedAt = performance.now()
   /** what it draws, at a scale of 0, where the camera was as it mounted */
@@ -49,11 +51,14 @@ export default abstract class Preparation {
   readonly #seen = new Set<Object3D>
   /** for each kind of spare it makes, whether one still waits for its user, its own or another preparation’s */
   readonly #spares: Array<() => boolean> = []
+
   /** the parts waiting for their turn to draw, in order */
   #waiting: Array<{
+    /** whether to attach the object to the root, rather than reveal it in place */
+    attach?: boolean
+    /** The group of a mesh waiting inside it, like a portal’s disc. */
+    group?: Object3D
     object: Object3D
-    /** whether it is a child of its root that it hid, rather than something it made itself */
-    rendered: boolean
   }> = []
 
   constructor(key: string, id: string, again = false) {
@@ -64,14 +69,14 @@ export default abstract class Preparation {
     this.root.scale.setScalar(0)
   }
 
+  /** A repeat draws nothing permanent. Once all its spares have gone, even its empty root can go. */
+  get empty() {
+    return this.again && this.done && !this.objects.size
+  }
+
   /** the item `get_loading_items` lists until it is done */
   get loadingItem() {
     return `${preparationItem}${this.id}`
-  }
-
-  /** the objects it makes itself rather than through React, spares among them, which it holds until someone takes them over */
-  protected get objects(): ReadonlyArray<Object3D> {
-    return []
   }
 
   /** whether a later user took over a spare of a kind it makes and none of the kind waits anymore, after which preparing the same again makes new ones */
@@ -87,15 +92,12 @@ export default abstract class Preparation {
     this.frames++
     // Whatever React mounted since waits for its turn too.
     for (const child of this.root.children) {
-      if (this.#seen.has(child) || this.objects.includes(child)) {
+      if (this.#seen.has(child) || this.objects.has(child)) {
         continue
       }
       this.#seen.add(child)
       child.visible = false
-      this.#waiting.push({
-        object: child,
-        rendered: true,
-      })
+      this.#waiting.push({object: child})
     }
     const drawn = this.survey()
     if (othersLoading || this.#waiting.length || drawn !== this.#drawn) {
@@ -112,6 +114,22 @@ export default abstract class Preparation {
     return true
   }
 
+  /** Draws a spare only until it’s taken, even if taken before its first draw. Its new owner disposes it. If `waiting` is given, watch that pool for repeat requests and only make a spare when it’s empty. */
+  protected drawSpare(make: (taken: () => void) => Object3D, waiting?: () => boolean) {
+    if (waiting) {
+      this.#spares.push(waiting)
+      if (waiting()) {
+        return
+      }
+    }
+    const object = make(() => {
+      this.objects.delete(object)
+      this.release(object)
+      this.root.remove(object)
+    })
+    this.objects.add(object)
+  }
+
   /** Ends its load and hides what it drew, which it keeps, so the pipelines stay compiled for whatever needs them later. */
   finish(now = performance.now(), late = false) {
     if (this.done) {
@@ -119,7 +137,8 @@ export default abstract class Preparation {
     }
     this.done = true
     this.root.visible = false
-    this.#waiting = []
+    this.release()
+    this.#seen.clear()
     this.#loaded?.()
     if (late) {
       console.warn(`The preparation ${this.id} gave up waiting for the page to stop loading after ${patience / 1000} s.`)
@@ -132,11 +151,6 @@ export default abstract class Preparation {
     })
   }
 
-  /** Remembers a kind of spare it makes, of which `waiting` tells whether one still waits for its user, so preparing the same again makes new ones once a user took the last one over. */
-  protected keepSpare(waiting: () => boolean) {
-    this.#spares.push(waiting)
-  }
-
   /** Queues the objects it makes itself for their turn, all but those taken over already, and starts taking in frames. */
   mount() {
     if (this.#mounted) {
@@ -147,7 +161,7 @@ export default abstract class Preparation {
       if (!object.parent) {
         this.#waiting.push({
           object,
-          rendered: false,
+          attach: true,
         })
       }
     }
@@ -168,18 +182,52 @@ export default abstract class Preparation {
       if (!next) {
         return false
       }
-      const {object, rendered} = next
-      if (rendered) {
+      const {object, attach} = next
+      if (!attach) {
         object.visible = true
       } else if (object.parent) {
         continue
       } else {
         this.root.add(object)
+        if (object instanceof Group) {
+          this.stagger(object as Group)
+        }
       }
       uncull(object)
       return true
     }
     return false
+  }
+
+  /** A handoff or timeout must never leave part of the portal hidden. Without an object, release everything. */
+  private release(object?: Object3D) {
+    this.#waiting = this.#waiting.filter(part => {
+      if (object && part.object !== object && part.group !== object) {
+        return true
+      }
+      if (!part.attach) {
+        part.object.visible = true
+      }
+      return false
+    })
+  }
+
+  /** A portal is a dozen shaders. Start its first mesh now, then one per frame before the other parts. */
+  private stagger(group: Group) {
+    const meshes: Array<Object3D> = []
+    group.traverseVisible(child => {
+      if (child instanceof Mesh) {
+        meshes.push(child)
+      }
+    })
+    for (let index = meshes.length - 1; index > 0; index--) {
+      const object = meshes[index]
+      object.visible = false
+      this.#waiting.unshift({
+        group,
+        object,
+      })
+    }
   }
 
   /** Draws every mesh it shows regardless of the frustum and tells what shows now: each mesh with its materials, which changes as React swaps in the material for a decoded image or shows lettering once it is rasterized. */

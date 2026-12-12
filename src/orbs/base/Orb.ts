@@ -82,20 +82,15 @@ export default abstract class Orb {
     }
   }
 
-  /** Whether {@link prepareGlass} made the glass and no ball took it yet. */
-  isSpareGlass(glass: OrbGlassMaterial) {
-    return this.#spareGlass.has(glass)
-  }
-
   /** The party effect the orb brings in the game of `seed`, if any. */
   partyEffect(seed: number): PartyEffectId | undefined {
     return this.effect && pickEffect(seed, this.effect)
   }
 
   /** Glass for a ball of the orb yet to come, kept for the next {@link glass} of its radius, which takes it over; drawn ahead by whoever prepares it, it builds nothing as the ball comes. */
-  prepareGlass(options: OrbGlassOptions) {
+  prepareGlass(options: OrbGlassOptions, taken?: () => void) {
     const glass = this.createMaterial(options)
-    this.#spareGlass.put(glass)
+    this.#spareGlass.put(glass, taken)
     return glass
   }
 }

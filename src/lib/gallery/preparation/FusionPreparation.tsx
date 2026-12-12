@@ -13,22 +13,14 @@ import {WorkParts} from './lib/WorkParts.tsx'
 export default class FusionPreparation extends Preparation {
   /** the visuals it keeps, which no portal takes, unless an earlier preparation keeps some */
   readonly keeper?: PortalVisuals
-  /** the visuals the next portal takes over, unless some still waited for it */
-  readonly spare?: PortalVisuals
 
   constructor(key: string, id: string, again = false) {
     super(key, id, again)
     if (!again) {
       this.keeper = new PortalVisuals
+      this.objects.add(this.keeper.root)
     }
-    if (!PortalVisuals.hasSpare()) {
-      this.spare = PortalVisuals.prepare()
-    }
-    this.keepSpare(() => PortalVisuals.hasSpare())
-  }
-
-  protected override get objects() {
-    return [this.keeper, this.spare].filter(visuals => visuals !== undefined).map(visuals => visuals.root)
+    this.drawSpare(taken => PortalVisuals.prepare(undefined, taken).root, () => PortalVisuals.hasSpare())
   }
 
   render() {

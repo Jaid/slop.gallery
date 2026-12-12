@@ -64,9 +64,9 @@ export default class PortalVisuals {
     return spares.has(visuals)
   }
   /** Visuals for a portal yet to open, which shows the `contents` of an orb, if given any, kept for the next {@link take} of the same, which takes them over: drawn ahead by whoever prepares them, they build nothing as the portal opens. */
-  static prepare(contents?: OrbContents) {
+  static prepare(contents?: OrbContents, taken?: () => void) {
     const visuals = new PortalVisuals(contents)
-    spares.put(visuals)
+    spares.put(visuals, taken)
     return visuals
   }
   /** Visuals for a portal opening now, which shows the `contents` of an orb, if given any: those {@link prepare} made for the same if any are left, otherwise new ones. */

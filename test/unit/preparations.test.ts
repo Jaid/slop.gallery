@@ -28,11 +28,11 @@ class TestPreparation extends Preparation {
 
   constructor(key: string, id: string) {
     super(key, id)
-    this.keepSpare(() => this.spare.parent === null || this.spare.parent === this.root)
+    this.objects.add(this.spare)
   }
 
-  protected override get objects() {
-    return [this.spare]
+  override get spent() {
+    return this.spare.parent !== null && this.spare.parent !== this.root
   }
 
   render() {
@@ -218,9 +218,9 @@ test('a portal opening takes over the visuals a fusion’s preparation drew, aft
   expect(initial.keeper).toBeDefined()
   expect(again.again).toBe(true)
   expect(again.keeper).toBeUndefined()
-  expect(PortalVisuals.isSpare(again.spare!)).toBe(true)
+  expect(PortalVisuals.hasSpare()).toBe(true)
   // Nothing kept, so new visuals for the next portal.
-  PortalVisuals.take()
+  PortalVisuals.take().dispose()
   const fresh = PortalVisuals.take()
   expect(fresh).not.toBe(taken)
   for (const visuals of [taken, fresh]) {
@@ -275,45 +275,50 @@ test('load_orb prepares the glass of an orb and of its remains, the portal showi
   const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
   expect(preparation.again).toBe(false)
   expect(preparation.contents).toBe(frostOrb.contents)
-  const {effect, glass: [frost, remains], portal} = preparation
-  // The portal of its fusion shows its contents, so it has visuals of its own: a fusion without them takes none of these over.
-  expect(portal!.core.contents).toBe(frostOrb.contents)
-  expect(PortalVisuals.isSpare(portal!)).toBe(true)
+  preparation.mount()
+  while (preparation.reveal()) {
+    // Draw every part before the handoff.
+  }
+  const parts = [...preparation.root.children]
+  expect(parts).toHaveLength(4)
+  // A plain portal and a ball of another size need their own visuals and glass.
   const plain = PortalVisuals.take()
-  expect(plain).not.toBe(portal)
   expect(plain.core.contents).toBeUndefined()
-  plain.dispose()
-  expect(frost.orb).toBe(frostOrb)
-  expect(frostOrb.isSpareGlass(frost.spare!)).toBe(true)
-  expect(remains.orb).toBe(transparentOrb)
-  expect(transparentOrb.isSpareGlass(remains.spare!)).toBe(true)
-  // A ball of another size makes its own glass.
   const other = frostOrb.glass({radius: orbRadius * 2})
-  expect(other).not.toBe(frost.spare)
-  expect(frostOrb.isSpareGlass(frost.spare!)).toBe(true)
-  expect(transparentOrb.glass(glassOptions)).toBe(remains.spare!)
-  expect(transparentOrb.isSpareGlass(remains.spare!)).toBe(false)
+  expect(frostOrb.hasSpareGlass(glassOptions)).toBe(true)
+  expect(preparation.root.children).toEqual(parts)
+  const remains = transparentOrb.glass(glassOptions)
   const show = partyEffects.blizzard.stage(site)
-  expect(show.root).toBe(effect!.spare!)
+  expect(parts).toContain(show.root)
+  expect(parts.some(part => part instanceof Mesh && part.material === remains)).toBe(true)
   expect(show.root.position.toArray()).toEqual([0, 1.8, 0])
+  expect(preparation.root.children).toHaveLength(2)
   const next = await loadOrb({id: 'frost'})
   expect(next.preparation).toBe('orb-frost-2')
-  // Only spares in place of those taken, the effect’s and the remains’ glass, while the first preparation’s glass of the orb and its portal’s visuals still wait.
-  const [, repeat] = usePreparations.getState().preparations as unknown as [OrbPreparation, OrbPreparation]
+  // Replace only the effect and the remains. The portal and the ball still wait in the first preparation.
+  const [, repeat] = usePreparations.getState().preparations
   expect(repeat.again).toBe(true)
-  expect(repeat.glass.map(({orb, spare}) => [orb.id, spare && orb.isSpareGlass(spare)])).toEqual([['frost', undefined], ['transparent', true]])
-  expect(repeat.portal).toBeUndefined()
-  expect(partyEffects.blizzard.isSpare(repeat.effect!.spare!)).toBe(true)
-  // Telling the same about the orb as the first.
+  repeat.mount()
+  while (repeat.reveal()) {
+    // Draw every replacement.
+  }
+  expect(repeat.root.children).toHaveLength(2)
   expect(next).toEqual({
     ...await loadOrb({id: 'frost'}),
     preparation: 'orb-frost-2',
     queued: true,
   })
-  other.dispose()
-  show.dispose()
+  const portal = PortalVisuals.take(frostOrb.contents)
+  const ball = frostOrb.glass(glassOptions)
+  expect(parts).toContain(portal.root)
+  expect(parts.some(part => part instanceof Mesh && part.material === ball)).toBe(true)
+  expect(preparation.root.children).toHaveLength(0)
+  expect(prepareOrb(frostOrb, 'pickup').queued).toBe(true)
+  for (const disposable of [plain, other, remains, show, portal, ball]) {
+    disposable.dispose()
+  }
 })
-test('load_orb prepares no portal for an orb the portal shows nothing of, like the Transparent Orb, whose portal is any fusion’s', async () => {
+test('load_orb prepares only glass and the work for an orb with no contents', async () => {
   expect(await loadOrb({id: 'transparent'})).toEqual({
     preparation: 'orb-transparent-1',
     queued: true,
@@ -321,46 +326,89 @@ test('load_orb prepares no portal for an orb the portal shows nothing of, like t
     orb: 'transparent',
     contents: false,
   })
-  const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
-  expect(preparation.portal).toBeUndefined()
-  expect(preparation.glass.map(glass => glass.orb)).toEqual([transparentOrb])
+  expect(PortalVisuals.hasSpare()).toBe(false)
+  expect(transparentOrb.hasSpareGlass(glassOptions)).toBe(true)
 })
-test('preparing an orb again, like picking it up after a fusion, makes spares only in place of those taken, whichever preparation made those still waiting', () => {
-  const first = prepareOrb(spookOrb)
-  expect(first.queued).toBe(true)
-  const {preparation} = first
-  expect(preparation.again).toBe(false)
-  const {effect: ghosts} = preparation.effect!
-  const [spook] = preparation.glass
-  expect(prepareOrb(spookOrb)).toEqual({
-    preparation,
-    queued: false,
-  })
-  // What a fusion takes over as its portal opens: the portal’s visuals, the effect’s sprites and the remains’ glass.
-  const visuals = PortalVisuals.take(spookOrb.contents)
-  expect(visuals).toBe(preparation.portal!)
-  const show = ghosts.stage(site)
-  const remains = transparentOrb.glass(glassOptions)
-  const again = prepareOrb(spookOrb)
-  expect(again.queued).toBe(true)
-  const repeat = again.preparation
-  expect(repeat.again).toBe(true)
-  expect(repeat.glass.map(({spare}) => spare !== undefined)).toEqual([false, true])
-  expect(PortalVisuals.isSpare(repeat.portal!)).toBe(true)
-  expect(ghosts.isSpare(repeat.effect!.spare!)).toBe(true)
-  // Of use while something of every kind waits, the first preparation’s glass of the orb among it, which it watches as well.
-  expect(prepareOrb(spookOrb).preparation).toBe(repeat)
+test('pickup uses a WebMCP warmup even after the ball took its glass, and only the tool replaces that glass', async () => {
+  const first = await loadOrb({id: 'spook'})
   const ball = spookOrb.glass(glassOptions)
-  expect(ball).toBe(spook.spare!)
-  const third = prepareOrb(spookOrb).preparation
-  expect(third).not.toBe(repeat)
-  expect(third.glass.map(({spare}) => spare !== undefined)).toEqual([true, false])
-  expect(third.portal).toBeUndefined()
-  expect(third.effect!.spare).toBeUndefined()
-  // Another orb’s preparation counts what waits for the balls of its remains too.
-  const transparent = prepareOrb(transparentOrb).preparation
-  expect(transparent.glass.map(({spare}) => spare)).toEqual([undefined])
-  for (const disposable of [visuals, show, remains, ball]) {
+  const held = prepareOrb(spookOrb, 'pickup')
+  expect(held.preparation.id).toBe(first.preparation)
+  expect(held.queued).toBe(false)
+  expect(spookOrb.hasSpareGlass(glassOptions)).toBe(false)
+  // Taken before the preparation mounted: it never draws the ball’s glass.
+  held.preparation.mount()
+  while (held.preparation.reveal()) {
+    // Draw every remaining part.
+  }
+  expect(held.preparation.root.children).toHaveLength(3)
+  const loaded = await loadOrb({id: 'spook'})
+  expect(loaded.queued).toBe(true)
+  const replacement = prepareOrb(spookOrb).preparation
+  replacement.mount()
+  expect(replacement.reveal()).toBe(true)
+  expect(replacement.reveal()).toBe(false)
+  replacement.finish()
+  spookOrb.glass(glassOptions).dispose()
+  expect(replacement.empty).toBe(true)
+  expect(prepareOrb(spookOrb, 'pickup').queued).toBe(false)
+  expect(prepareOrb(spookOrb).queued).toBe(true)
+  expect(usePreparations.getState().preparations).not.toContain(replacement)
+  ball.dispose()
+})
+test('a held ball needs no second glass, even after a fusion, and an early handoff leaves the whole portal visible', () => {
+  const {preparation} = prepareOrb(spookOrb, 'pickup')
+  expect(spookOrb.hasSpareGlass(glassOptions)).toBe(false)
+  expect(transparentOrb.hasSpareGlass(glassOptions)).toBe(true)
+  expect(prepareOrb(spookOrb, 'pickup').queued).toBe(false)
+  preparation.mount()
+  frame([preparation])
+  const [root] = preparation.root.children
+  const visibleMeshes = () => {
+    let count = 0
+    root.traverseVisible(child => {
+      if (child instanceof Mesh) {
+        count++
+      }
+    })
+    return count
+  }
+  expect(visibleMeshes()).toBe(1)
+  frame([preparation])
+  expect(visibleMeshes()).toBe(2)
+  const visuals = PortalVisuals.take(spookOrb.contents)
+  expect(root).toBe(visuals.root)
+  expect(root.parent).toBeNull()
+  root.traverse(child => expect(child.visible).toBe(true))
+  const show = partyEffects[preparation.effect!].stage(site)
+  const remains = transparentOrb.glass(glassOptions)
+  expect(preparation.reveal()).toBe(false)
+  expect(preparation.root.children).toHaveLength(0)
+  const repeat = prepareOrb(spookOrb, 'pickup')
+  expect(repeat.queued).toBe(true)
+  expect(repeat.preparation.again).toBe(true)
+  expect(spookOrb.hasSpareGlass(glassOptions)).toBe(false)
+  expect(PortalVisuals.hasSpare(spookOrb.contents)).toBe(true)
+  expect(show.effect.hasSpare()).toBe(true)
+  expect(transparentOrb.hasSpareGlass(glassOptions)).toBe(true)
+  // WebMCP can also come second, adding just the missing glass, and counts another preparation’s spare.
+  expect(prepareOrb(transparentOrb).queued).toBe(true)
+  expect(prepareOrb(spookOrb).queued).toBe(true)
+  expect(spookOrb.hasSpareGlass(glassOptions)).toBe(true)
+  transparentOrb.glass(glassOptions).dispose()
+  expect(transparentOrb.hasSpareGlass(glassOptions)).toBe(false)
+  for (const disposable of [visuals, show, remains]) {
     disposable.dispose()
   }
+})
+test('finishing a partial warmup restores every mesh before handing off the portal', () => {
+  const {preparation} = prepareOrb(spookOrb, 'pickup')
+  preparation.mount()
+  frame([preparation])
+  preparation.finish()
+  const portal = PortalVisuals.take(spookOrb.contents)
+  expect(portal.root.parent).toBeNull()
+  portal.root.traverse(child => expect(child.visible).toBe(true))
+  expect(preparation.reveal()).toBe(false)
+  portal.dispose()
 })

@@ -12,16 +12,16 @@ export type Prepared<P extends Preparation = Preparation> = {
 /** how many preparations of each key there were on this page, which numbers their ids */
 const counts = new Map<string, number>
 
-/** every preparation of the page, in the order they were queued, which `Preparations` draws */
+/** the preparations still needed, in the order they were queued, which `Preparations` draws */
 export const usePreparations = create<{preparations: ReadonlyArray<Preparation>}>(() => ({preparations: []}))
 
 /**
  * Queues a preparation of `key`, which `make` makes under its id, unless the last one of `key` is still of use: on its way or done, with a spare of every kind it makes still waiting for its user.
- * A preparation is kept for the page’s life, so what it compiled stays compiled; preparing the same again only makes new spares once a user took the last ones over, which `make` is told by `again`.
+ * The first stays for the page’s life. A repeat only replaces consumed spares, or adds one this request needs beyond the first, like glass for a ball not yet in the world.
  */
-export function prepare<P extends Preparation>(key: string, make: (key: string, id: string, again: boolean) => P): Prepared<P> {
+export function prepare<P extends Preparation>(key: string, make: (key: string, id: string, again: boolean) => P, needsExtra = false): Prepared<P> {
   const last = usePreparations.getState().preparations.findLast(preparation => preparation.key === key)
-  if (last && !last.spent) {
+  if (last && !last.spent && !needsExtra) {
     return {
       preparation: last as P,
       queued: false,
@@ -31,7 +31,7 @@ export function prepare<P extends Preparation>(key: string, make: (key: string, 
   counts.set(key, count)
   const preparation = make(key, `${key}-${count}`, last !== undefined)
   preparation.queue()
-  usePreparations.setState(({preparations}) => ({preparations: [...preparations, preparation]}))
+  usePreparations.setState(({preparations}) => ({preparations: [...preparations.filter(previous => !previous.empty), preparation]}))
   return {
     preparation,
     queued: true,

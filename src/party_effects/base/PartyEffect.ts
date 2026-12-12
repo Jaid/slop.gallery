@@ -31,15 +31,10 @@ export default abstract class PartyEffect {
     return this.#spares.size > 0
   }
 
-  /** Whether {@link prepareSprites} made the sprites and no show took them yet. */
-  isSpare(sprites: EffectSprites) {
-    return this.#spares.has(sprites)
-  }
-
   /** Sprites for a show of it yet to come, still hidden, kept for the next {@link stage}, which takes them over: sprites have a material of their own, so new ones build their node graphs as they first draw, while these, drawn ahead by whoever prepares them, build nothing as the show starts. */
-  prepareSprites() {
+  prepareSprites(taken?: () => void) {
     const sprites = this.createSprites()
-    this.#spares.put(sprites)
+    this.#spares.put(sprites, taken)
     return sprites
   }
 

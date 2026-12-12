@@ -84,7 +84,7 @@ export function loadCanvasMaterial({id: canvasMaterial}: LoadInput): CanvasMater
   }
 }
 
-/** Prepares everything the orb of the kind `id` brings to the world in this page’s game, the same as holding one of its balls does; see the `load_orb` tool. */
+/** Prepares everything the orb of the kind `id` brings to the world in this page’s game, including the glass of a ball yet to arrive, which a pickup skips; see the `load_orb` tool. */
 export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
   const [{orbs}, {prepareOrb}] = await Promise.all([import('#src/orbs/index.ts'), import('#src/lib/gallery/preparation/OrbPreparation.tsx')])
   const orb = orbs.find(candidate => candidate.id === id)
@@ -98,7 +98,7 @@ export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
     orb: orb.id,
     ...frame ? {frame: frameIdOf(frame)} : {},
     ...canvasMaterial ? {canvasMaterial} : {},
-    ...effect ? {effect: effect.id} : {},
+    ...effect ? {effect} : {},
     contents: contents !== undefined,
     ...orb.remains ? {remains: orb.remains.id} : {},
     ...orb.mood ? {mood: orb.mood} : {},

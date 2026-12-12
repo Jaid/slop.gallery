@@ -1,12 +1,10 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
-import type OrbGlassMaterial from '#src/orbs/base/OrbGlassMaterial.ts'
 import type {Orb} from '#src/orbs/index.ts'
-import type {PartyEffect, PartyEffectId} from '#src/party_effects/index.ts'
-import type EffectSprites from '#src/party_effects/lib/EffectSprites.ts'
+import type {PartyEffectId} from '#src/party_effects/index.ts'
 
-import Branch from 'branch-component'
+import {Mesh} from 'three/webgpu'
 
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {portraitFrame} from '#src/frames/index.ts'
@@ -19,18 +17,19 @@ import Preparation from './base/Preparation.ts'
 import {prepare} from './index.ts'
 import {CanvasParts, FrameParts, WorkParts} from './lib/WorkParts.tsx'
 
-/** the glass of one kind of orb as a preparation draws it: the spare the next ball of the kind takes over, unless one still waited for it */
-type Glass = {
-  orb: Orb
-  spare?: OrbGlassMaterial
-}
-
 /** the glass a preparation draws, for balls of every orb */
 const glassOptions = {radius: orbRadius}
+/** A temporary mesh, not a React child: when a ball takes the glass it must leave the preparation at once, even mid-warmup. */
+const glass = (orb: Orb, taken: () => void) => {
+  const mesh = new Mesh(orbBall(), orb.prepareGlass(glassOptions, taken))
+  mesh.castShadow = true
+  return mesh
+}
 
-/** Prepares everything `orb` brings to the world in this page’s game, unless that is on its way or done with a spare of every kind still waiting; see the `load_orb` tool. Holding an orb prepares it too. */
-export function prepareOrb(orb: Orb) {
-  return prepare(`orb-${orb.id}`, (key, id, again) => new OrbPreparation(key, id, orb, again))
+/** Pickup and WebMCP prepare the same fusion. Only the tool needs glass for a ball yet to arrive: a held ball already has its own. */
+export function prepareOrb(orb: Orb, source: 'load' | 'pickup' = 'load') {
+  const needsBall = source === 'load' && !orb.hasSpareGlass(glassOptions)
+  return prepare(`orb-${orb.id}`, (key, id, again) => new OrbPreparation(key, id, orb, again, needsBall), needsBall)
 }
 
 /**
@@ -44,68 +43,46 @@ export default class OrbPreparation extends Preparation {
   readonly canvasMaterial?: CanvasMaterialId
   /** what the portal of its fusion shows in its disc, if anything */
   readonly contents?: OrbContents
-  /** its party effect in the game of this page, with the spare sprites for the next show, unless some still waited for it */
-  readonly effect?: {
-    effect: PartyEffect
-    id: PartyEffectId
-    spare?: EffectSprites
-  }
+  /** its party effect in the game of this page */
+  readonly effect?: PartyEffectId
   /** the frame its result wears in the game of this page, unless the room the result arrives in frames it, or the one `?frame` puts on every work */
   readonly frame?: PortraitFrame
-  /** the glass of the orb’s ball and of what a success leaves of it */
-  readonly glass: ReadonlyArray<Glass>
-  readonly orb: Orb
-  /** the visuals for the next portal that shows its contents in its disc, unless some still waited for it; none for an orb the portal shows nothing of, whose portal is any fusion’s */
-  readonly portal?: PortalVisuals
 
-  constructor(key: string, id: string, orb: Orb, again = false) {
+  constructor(key: string, id: string, orb: Orb, again: boolean, needsBall: boolean) {
     super(key, id, again)
-    this.orb = orb
     const ingredient = orb.ingredient(environmentSeed)
     const contributed = ingredient.contributions
     const frame = contributed.find(contribution => contribution.kind === 'frame')?.frame
     this.frame = frame && portraitFrame(frame)
     this.canvasMaterial = readCanvasMaterialParameters().new_canvas_material ?? contributed.find(contribution => contribution.kind === 'canvasMaterial')?.canvasMaterial
-    this.glass = [orb, ...orb.remains ? [orb.remains] : []].map(kind => ({
-      orb: kind,
-      spare: this.spare(() => kind.hasSpareGlass(glassOptions), () => kind.prepareGlass(glassOptions)),
-    }))
     const contents = ingredient.look
     if (contents) {
       this.contents = contents
-      this.portal = this.spare(() => PortalVisuals.hasSpare(contents), () => PortalVisuals.prepare(contents))
+      this.drawSpare(taken => PortalVisuals.prepare(contents, taken).root, () => PortalVisuals.hasSpare(contents))
     }
-    const effect = contributed.find(contribution => contribution.kind === 'effect')?.effect
-    if (effect) {
-      const kind = partyEffects[effect]
-      this.effect = {
-        id: effect,
-        effect: kind,
-        spare: this.spare(() => kind.hasSpare(), () => kind.prepareSprites()),
-      }
+    this.effect = contributed.find(contribution => contribution.kind === 'effect')?.effect
+    if (this.effect) {
+      const kind = partyEffects[this.effect]
+      this.drawSpare(taken => kind.prepareSprites(taken), () => kind.hasSpare())
     }
-  }
-
-  protected override get objects() {
-    return [this.portal?.root, this.effect?.spare].filter(object => object !== undefined)
+    if (needsBall) {
+      // Only another load_orb should replace this glass, not a pickup of the very ball that took it.
+      this.drawSpare(taken => glass(orb, taken))
+    }
+    const {remains} = orb
+    if (remains) {
+      this.drawSpare(taken => glass(remains, taken), () => remains.hasSpareGlass(glassOptions))
+    }
   }
 
   render() {
-    const {again, canvasMaterial, frame, glass} = this
+    if (this.again) {
+      return null
+    }
     return <>
-      {glass.map(({spare}) => spare).filter(material => material !== undefined).map(material => <mesh key={material.id} castShadow dispose={null} geometry={orbBall()} material={material} />)}
-      <Branch not={again}>
-        <Branch if={canvasMaterial}><CanvasParts canvasMaterial={canvasMaterial!} /></Branch>
-        <Branch if={frame}><FrameParts frame={frame!} /></Branch>
-        <WorkParts />
-      </Branch>
+      {this.frame && <FrameParts frame={this.frame} />}
+      <WorkParts />
+      {this.canvasMaterial && <CanvasParts canvasMaterial={this.canvasMaterial} />}
     </>
-  }
-
-  /** A spare of a kind, made by `make`, unless one still waits for its user, as `waiting` tells, which it watches from now on. */
-  private spare<Part>(waiting: () => boolean, make: () => Part) {
-    const spare = waiting() ? undefined : make()
-    this.keepSpare(waiting)
-    return spare
   }
 }

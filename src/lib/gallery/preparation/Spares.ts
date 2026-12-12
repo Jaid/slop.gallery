@@ -3,31 +3,36 @@
  * Each one goes to one taker, oldest first.
  */
 export default class Spares<Spare> {
-  readonly #kept: Array<Spare> = []
+  readonly #kept = new Map<Spare, (() => void) | undefined>
 
   /** how many are kept, untaken */
   get size() {
-    return this.#kept.length
+    return this.#kept.size
   }
 
   /** Whether `spare` is still kept, untaken. */
   has(spare: Spare) {
-    return this.#kept.includes(spare)
+    return this.#kept.has(spare)
   }
 
-  /** Keeps `spare` for whoever takes one next. */
-  put(spare: Spare) {
-    this.#kept.push(spare)
+  /** Keeps `spare` for whoever takes one next, telling its preparation to let go at handoff. */
+  put(spare: Spare, taken?: () => void) {
+    this.#kept.set(spare, taken)
   }
 
   /** Whether one that `fits` is kept, untaken. */
   some(fits: (spare: Spare) => boolean = () => true) {
-    return this.#kept.some(fits)
+    return this.#kept.keys().some(fits)
   }
 
   /** The oldest spare kept that `fits`, which nobody else takes anymore, or undefined without one. */
   take(fits: (spare: Spare) => boolean = () => true) {
-    const index = this.#kept.findIndex(fits)
-    return index === -1 ? undefined : this.#kept.splice(index, 1)[0]
+    for (const [spare, taken] of this.#kept) {
+      if (fits(spare)) {
+        this.#kept.delete(spare)
+        taken?.()
+        return spare
+      }
+    }
   }
 }
