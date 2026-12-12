@@ -15,7 +15,7 @@ export default class ArchitecturalPlasterMaterial extends MeshStandardNodeMateri
   }) {
     super({
       color: baseColor,
-      map: heavy ? null : map,
+      map: heavy ? null : map ?? null,
       roughness,
       metalness: 0,
       envMapIntensity: 1,
