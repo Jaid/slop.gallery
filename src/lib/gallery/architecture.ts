@@ -6,7 +6,7 @@ import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometry
 import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Matrix4, MeshBasicNodeMaterial, Shape, Vector3} from 'three/webgpu'
 
 import {openingArc, openingCircle} from '../placement/wallGeometry.ts'
-import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
+import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {bendGeometry, curveSegments as bendSegments, sliceAlongX, wallCurveSegments} from './CurvedBoxGeometry.ts'
 import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
 
@@ -309,10 +309,11 @@ function cutArchitecture(wall: Wall) {
         }
         const front = openingCasingFronts[wall.trimStyle === 'plain' ? 'plain' : 'classic']
         join(brush(extrude(openingShape(hole, wallOpeningTrim, hole.bottom ? hole.bottom - wallOpeningTrim : 0), front - wallFace, wallFace, openingSegments(hole, wallOpeningTrim))))
-        if (wall.trimStyle !== 'plain' && !hole.bottom) {
-          for (const side of [-1, 1]) {
-            join(trimBox(0.3, 0.4, 0.325, hole.u + side * (hole.width / 2 + wallOpeningTrim / 2), 0.2))
-          }
+        if (wall.trimStyle === 'plain' || hole.bottom) {
+          continue
+        }
+        for (const side of [-1, 1]) {
+          join(trimBox(openingPlinth.width, openingPlinth.height, openingPlinth.front, hole.u + side * (hole.width / 2 + wallOpeningTrim / 2), openingPlinth.height / 2))
         }
       }
       // Cut the assembled solid once, leaving a single reveal instead of coplanar faces

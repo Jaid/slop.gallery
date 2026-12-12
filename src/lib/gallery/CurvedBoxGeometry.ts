@@ -57,14 +57,26 @@ export function wallCurveSegments(wall: {
  * Every attribute is interpolated along the cut edges, normals renormalized; the result is indexed anew, without groups.
  */
 export function sliceAlongX(geometry: BufferGeometry, step: number, origin = 0, extra: ReadonlyArray<number> = []) {
+  return sliceGeometry(geometry, 0, extra, {
+    origin,
+    step,
+  })
+}
+
+/** Cuts the drawn triangles at the given coordinates along an axis, optionally also at regular intervals. The result is indexed anew, without groups. */
+export function sliceGeometry(geometry: BufferGeometry, axis: 0 | 1 | 2, extra: ReadonlyArray<number>, repeat?: {
+  origin: number
+  step: number
+}) {
   const names = Object.keys(geometry.attributes)
   const sources = names.map(name => geometry.getAttribute(name))
   const offsets = sources.map((_, index) => sources.slice(0, index).reduce((sum, attribute) => sum + attribute.itemSize, 0))
-  const x = offsets[names.indexOf('position')]
+  const coordinate = offsets[names.indexOf('position')] + axis
   const normal = names.indexOf('normal')
   const outputs = sources.map((): Array<number> => [])
   const index = geometry.getIndex()
-  const count = index ? index.count : sources[0].count
+  const {start, count} = geometry.drawRange
+  const end = Math.min(start + count, index ? index.count : sources[0].count)
   type Vertex = Array<number>
   const read = (corner: number): Vertex => {
     const vertex = index ? index.getX(corner) : corner
@@ -94,18 +106,22 @@ export function sliceAlongX(geometry: BufferGeometry, step: number, origin = 0, 
   }
   // Positions are single precision: a vertex meant to lie on a plane, like one of a part built with stations on it, lies up to a few micrometers off it at the walls’ widths, which a finer tolerance cut again into slivers that broke the colliders’ edge repair.
   const tolerance = 1e-5
-  for (let corner = 0; corner < count; corner += 3) {
+  for (let corner = start; corner < end; corner += 3) {
     let polygon = [read(corner), read(corner + 1), read(corner + 2)]
-    const xs = polygon.map(vertex => vertex[x])
+    const values = polygon.map(vertex => vertex[coordinate])
+    const low = Math.min(...values) + tolerance
+    const high = Math.max(...values) - tolerance
     const planes: Array<number> = []
-    for (let k = Math.ceil((Math.min(...xs) - origin) / step); origin + k * step < Math.max(...xs) - tolerance; k++) {
-      if (origin + k * step <= Math.min(...xs) + tolerance) {
-        continue
+    if (repeat) {
+      const {origin, step} = repeat
+      for (let k = Math.ceil((low - origin) / step); origin + k * step < high; k++) {
+        if (origin + k * step > low) {
+          planes.push(origin + k * step)
+        }
       }
-      planes.push(origin + k * step)
     }
     for (const plane of extra) {
-      if (plane > Math.min(...xs) + tolerance && plane < Math.max(...xs) - tolerance && planes.every(other => Math.abs(other - plane) > tolerance)) {
+      if (plane > low && plane < high && planes.every(other => Math.abs(other - plane) > tolerance)) {
         planes.push(plane)
       }
     }
@@ -115,8 +131,8 @@ export function sliceAlongX(geometry: BufferGeometry, step: number, origin = 0, 
       const above: Array<Vertex> = []
       for (const [i, a] of polygon.entries()) {
         const b = polygon[(i + 1) % polygon.length]
-        const da = a[x] - plane
-        const db = b[x] - plane
+        const da = a[coordinate] - plane
+        const db = b[coordinate] - plane
         if (da <= 0) {
           below.push(a)
         }
@@ -129,7 +145,7 @@ export function sliceAlongX(geometry: BufferGeometry, step: number, origin = 0, 
         }
         const t = da / (da - db)
         const cut = a.map((value, component) => value + (b[component] - value) * t)
-        cut[x] = plane
+        cut[coordinate] = plane
         below.push(cut)
         above.push(cut)
       }

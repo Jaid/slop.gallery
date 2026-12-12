@@ -19,6 +19,12 @@ export const openingCasingFronts = {
   plain: 0.25,
   classic: 0.27,
 } as const
+/** The block at the foot of either jamb of a classic doorway. */
+export const openingPlinth = {
+  front: 0.325,
+  height: 0.4,
+  width: 0.3,
+} as const
 /** the bands of a wall’s cornice, the lower one first: how tall each is, how far its front stands out of the wall’s center line and how far its middle lies under the wall’s top, 30 cm under the ceiling */
 export const corniceBands = [
   {
