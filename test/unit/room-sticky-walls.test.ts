@@ -8,15 +8,15 @@ import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls from './fixtures/gallery.ts'
 
 const sticky = walls.filter(wall => wall.sticky !== false)
-test('only the stairways, passages, tunnel, Oculus’ apse and Forge’s vestibule have walls that refuse portraits', () => {
+test('only the stairways, passages, cistern, tunnel, Oculus’ apse and Forge’s vestibule have walls that refuse portraits', () => {
   const others = walls.filter(wall => wall.sticky === false).map(wall => wall.id)
-  expect(others.filter(id => !/^(?:antechamber|corridor|exhibition|hallway|moonfall)-stairs_|^corridor-(?:landing_)?wall_\d+$|^bastion-(?:approach|climb_approach|climb_hairpin|climb_mouth|climb_run|curve|link|lodge-spur|mouth)_wall_\d+$|^bastion-cistern_(?:flat|round)$|^bastion-lodge-spur_end$|^exhibition-(?:(?:north|south)_)?(?:east|west)$|^exhibition-(?:east|west)_(?:north|south)_stub$|^forge-vestibule$|^oculus-north(?:east|west)?$/u.test(id))).toEqual([])
+  expect(others.filter(id => !/^(?:antechamber|corridor|exhibition|hallway|moonfall)-stairs_|^corridor-(?:landing_)?wall_\d+$|^bastion-(?:approach|climb_approach|climb_hairpin|climb_mouth|climb_run|curve|link|lodge-spur|mouth)_wall_\d+$|^bastion-cistern_round$|^bastion-lodge-spur_end$|^exhibition-(?:(?:north|south)_)?(?:east|west)$|^exhibition-(?:east|west)_(?:north|south)_stub$|^forge-vestibule$|^oculus-north(?:east|west)?$/u.test(id))).toEqual([])
   expect(sticky.some(wall => wall.curveRadius)).toBe(false)
   for (const room of ['antechamber', 'banquet', 'lobby', 'lodge', 'moonfall', 'oculus', 'salon', 'sienna', 'vesper']) {
     expect(sticky.some(wall => wall.room === room)).toBe(true)
   }
 })
-test('the Bastion takes works with their placards at the marked spots on the curve, in the spur and in both elbows', () => {
+test('the Bastion takes works with their placards at the marked spots on the curve, in the spur, in both elbows and in the cistern', () => {
   const square = slotFrame('1:1', 15_000)
   const small = slotFrame('1:1', 7500)
   const landscape = slotFrame('16:9', 7500)
@@ -29,12 +29,14 @@ test('the Bastion takes works with their placards at the marked spots on the cur
     ['lodge-spur_wall_3', [-17.86, -3.382, -31.658], [2.325, 0.047, -1.116], small],
     ['mouth_wall_2', [11.122, -2.28, -25.408], [0.1, -0.317, 3.303], landscape],
     ['climb_mouth_wall_3', [-27.664, -2.398, -23.74], [-2.531, -0.142, -0.166], landscape],
+    // The skirting rises toward the middle of the cistern, so the placard goes above the frame.
+    ['cistern_flat', [-16.471, 2.492, -41.903], [-1.073, 0.494, 3.798], square, 'above'],
   ] as const
-  for (const [id, eye, direction, {width, height}] of spots) {
+  for (const [id, eye, direction, {width, height}, placard = 'below'] of spots) {
     expect(slopGallery.placement.findPlacement([...eye], [...direction], width, height, []), id).toMatchObject({
       wallId: `bastion-${id}`,
       valid: true,
-      placard: 'below',
+      placard,
     })
   }
   expect(sticky.filter(wall => wall.room === 'bastion').map(wall => wall.id).toSorted()).toEqual(spots.map(([id]) => `bastion-${id}`).toSorted())
@@ -53,6 +55,13 @@ test('a work on the Bastion’s walls has to clear the rising skirting, the fall
   expect(issue('lodge-spur_wall_3', -1.1, 1.9)).toBe('frame')
   expect(issue('mouth_wall_2', 1.3, 1.2)).toBe('frame')
   expect(issue('climb_mouth_wall_3', -1.5, 1.2)).toBe('frame')
+})
+test('the flat cistern wall keeps works clear of its skirting, half dome, window and culvert', () => {
+  expect(issue('cistern_flat', 0, 2)).toBe('frame')
+  expect(issue('cistern_flat', 0, 4.2)).toBe('')
+  expect(issue('cistern_flat', 4.9, 4.2)).toBe('frame')
+  expect(issue('cistern_flat', -4.15, 2)).toBe('doorway')
+  expect(issue('cistern_flat', 4.15, 1.1)).toBe('doorway')
 })
 test('only the west elbow takes works up to the ceiling, stopping short of the adjoining cornice', () => {
   expect(issue('mouth_wall_2', 0, 1.65)).toBe('frame')

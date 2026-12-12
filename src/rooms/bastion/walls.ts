@@ -4,7 +4,7 @@ import type {RoomWall} from '../base/Room.ts'
 import {corniceBands} from '#src/lib/gallery/architectureDimensions.ts'
 import {bastionCurve, bastionMouth} from '#src/lib/gallery/bastion.ts'
 import {bastionNetwork, lodgeSpur, lodgeSpurEnd} from '#src/lib/gallery/bastionNetwork.ts'
-import {cisternWalls} from '#src/lib/gallery/cistern/cistern.ts'
+import {cisternDomeHeight, cisternWalls} from '#src/lib/gallery/cistern/cistern.ts'
 import {climbMouth} from '#src/lib/gallery/climb.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
 import {routeCurveTolerance, routeRibDepth} from '#src/lib/gallery/passages/RoutedPassage.ts'
@@ -28,21 +28,32 @@ const reserve = (from: number, to: number, bottom: number, height: number): Wall
   profile: 'rectangle',
   reason: 'frame',
 })
-/** The straight outer walls round the apse and up the ramp toward the Lodge. */
-const pictureWalls = new Set(['bastion-curve_wall_1', 'bastion-curve_wall_2', 'bastion-curve_wall_3', 'bastion-curve_wall_15'])
-/**
- * Along the ramps the floor rises as the vault falls. Between each pair of knots of the skirting, keep the higher end of its cap and the lower end of the vault clear.
- * The ribs emerge from the wall’s face at least 25 cm above the spring, 3.45 m above the paving on the level stretch behind the gate.
- */
+/** The ribs emerge from the curve’s outer walls at least 25 cm above the spring, 3.45 m above the paving on the level stretch behind the gate. */
+const curveVaultHeight = (x: number, z: number) => {
+  const {y, height} = bastionCurve.stationAt(x, z)!
+  return y + height - bastionCurve.width / 2 + 0.25
+}
+/** The straight picture walls and the height of the vault over each, in world meters. */
+const pictureWalls = new Map([
+  ['bastion-curve_wall_1', curveVaultHeight],
+  ['bastion-curve_wall_2', curveVaultHeight],
+  ['bastion-curve_wall_3', curveVaultHeight],
+  ['bastion-curve_wall_15', curveVaultHeight],
+  ['bastion-cistern_flat', cisternDomeHeight],
+])
+/** Between each pair of knots of the skirting, keep the higher end of its cap and the lower end of the vault clear. */
 const pictureWall = (wall: Wall): Wall => {
+  const vaultHeight = pictureWalls.get(wall.id)
+  if (!vaultHeight) {
+    return wall
+  }
   const profile = wall.baseboardProfile ?? [[-wall.width / 2, 0], [wall.width / 2, 0]]
   const limits = profile.map(([u, floor]) => {
     const [x, , z] = wallPosition(wall, u, 0, 0)
-    const {y, height} = bastionCurve.stationAt(x, z)!
     return {
       u,
       floor,
-      vault: y + height - wall.center[1] - bastionCurve.width / 2 + 0.25,
+      vault: vaultHeight(x, z) - wall.center[1],
     }
   })
   const reservations = limits.slice(1).flatMap((right, index) => {
@@ -60,8 +71,8 @@ const pictureWall = (wall: Wall): Wall => {
   }
 }
 // The connected passage network’s walls, the end of the spur toward the Lodge and the cistern’s.
-const network = bastionNetwork.flatMap(passage => passage.walls).map(wall => (pictureWalls.has(wall.id) ? pictureWall(wall) : wall))
-const walls = localWalls('bastion', roomOrigins.bastion, [...network, lodgeSpurEnd, ...cisternWalls])
+const network = bastionNetwork.flatMap(passage => passage.walls)
+const walls = localWalls('bastion', roomOrigins.bastion, [...network, lodgeSpurEnd, ...cisternWalls].map(pictureWall))
 // Opposite the Lodge’s side window the barrel is bare up to the last rib at the blind end, which meets the wall’s face 2.27 m up.
 const spur = walls['lodge-spur_wall_3']
 const arch = vaultOpening(lodgeSpur.width, lodgeSpur.route.end.height)
