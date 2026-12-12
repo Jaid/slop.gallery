@@ -216,7 +216,7 @@ describe('a work up close', () => {
       year: 0,
     })).toContain('<dt>Year</dt><dd>0</dd>')
   })
-  test('an import without flavor text or custom materials shows no portfolio, a flat finish and the default frame', () => {
+  test('an import without flavor text or custom materials shows no portfolio, no finish and the default frame', () => {
     const {creator, description, title, ...untold} = goose
     const html = renderSpectation({
       ...untold,
@@ -225,12 +225,11 @@ describe('a work up close', () => {
     })
     expect(html).toContain('<h1 id="menu-title" aria-label="Untitled work"></h1>')
     expect(html).toContain('aria-label="The work in its frame"')
-    for (const value of [creator, description, title, 'Creator', 'Year', 'Undated']) {
+    for (const value of [creator, description, title, 'Creator', 'Year', 'Undated', 'Finish']) {
       expect(html).not.toContain(value)
     }
     expect(textOf(html, 'portrait-size')).not.toBe('')
     expect(html).toContain('<dt>Portfolio</dt><dd>None</dd>')
-    expect(html).toContain('<dt>Finish</dt><dd>Flat</dd>')
     expect(html).toContain('<dt>Frame</dt><dd>Classic gilt</dd>')
   })
   test('an untouched work suggests the E action available in the gallery', () => {
