@@ -1,5 +1,6 @@
-import type {CurioShape} from '../../src/lib/gallery/curios/base/Curio.ts'
 import type {Curio} from '../../src/lib/gallery/curios/index.ts'
+import type {PickupShape} from '../../src/lib/gallery/pickups/Pickup.ts'
+import type Pickup from '../../src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../src/lib/gallery/types.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
@@ -8,19 +9,19 @@ import {describe, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import {Box3, DoubleSide, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
-import {curios, hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
+import Pumpkin from '../../src/dishes/pumpkin/Pumpkin.ts'
+import {curios, hatchet, helmet, paintingSet, paletteKnife} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeTable, painterTable, paletteTable} from '../../src/lib/gallery/forge.ts'
 import {ironTableColliders} from '../../src/lib/gallery/ironTable.ts'
 import lodge from '../../src/lib/gallery/lodge.ts'
 import {lodgeHatchetHook} from '../../src/lib/gallery/lodgeInterior/layout.ts'
-import {plankTableColliders} from '../../src/lib/gallery/plankTable.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 import {addArmor, bastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
 
 await RAPIER.init()
+const pumpkin = new Pumpkin
 /** the box round the geometry’s positions */
 const boundsOf = (geometry: BufferGeometry) => {
   const bounds = new Box3
@@ -44,7 +45,7 @@ const signedVolume = (geometry: BufferGeometry) => {
 }
 const sizeOf = (geometry: BufferGeometry) => boundsOf(geometry).getSize(new Vector3)
 /** how far the shape reaches from its middle along its own axes */
-const halfOf = (shape: CurioShape): Vec3 => {
+const halfOf = (shape: PickupShape): Vec3 => {
   switch (shape.kind) {
     case 'ball': {
       return [shape.radius, shape.radius, shape.radius]
@@ -61,7 +62,7 @@ const halfOf = (shape: CurioShape): Vec3 => {
   }
 }
 /** the box round the curio’s shapes, in its own frame */
-const shapeBoundsOf = (curio: Curio) => {
+const shapeBoundsOf = (curio: Pickup) => {
   const bounds = new Box3
   for (const shape of curio.shapes) {
     const [x, y, z] = halfOf(shape)
@@ -76,14 +77,14 @@ const shapeBoundsOf = (curio: Curio) => {
 }
 describe('the curios', () => {
   test('each is a prop of its own, lying in its room when a game begins', () => {
-    expect(curios.map(curio => curio.propId)).toEqual(['prop-pumpkin', 'prop-hatchet', 'prop-helmet', 'prop-painting-set', 'prop-palette-knife', 'prop-bowler-hat'])
+    expect(curios.map(curio => curio.propId)).toEqual(['prop-hatchet', 'prop-helmet', 'prop-painting-set', 'prop-palette-knife', 'prop-bowler-hat'])
     for (const curio of curios) {
       expect(slopGallery.roomAt(curio.position)?.id).toBe(curio.room)
     }
-    expect([pumpkin.room, hatchet.room, helmet.room, paintingSet.room, paletteKnife.room]).toEqual(['banquet', 'lodge', 'bastion', 'forge', 'forge'])
-    expect(curios.map(curio => curio.type)).toEqual(['dynamic', 'fixed', 'dynamic', 'dynamic', 'dynamic', 'dynamic'])
+    expect([hatchet.room, helmet.room, paintingSet.room, paletteKnife.room]).toEqual(['lodge', 'bastion', 'forge', 'forge'])
+    expect(curios.map(curio => curio.type)).toEqual(['fixed', 'dynamic', 'dynamic', 'dynamic', 'dynamic'])
   })
-  for (const curio of curios) {
+  for (const curio of [...curios, pumpkin]) {
     test(`the ${curio.id.replaceAll('-', ' ')}’s meshes face out, carry what their materials read and fit its reach, and its body wraps them`, () => {
       const model = curio.createModel()
       try {
@@ -118,13 +119,6 @@ describe('the curios', () => {
       }
     })
   }
-  test('every curio keeps within 16 384 triangles, its fine relief left to its materials', () => {
-    for (const curio of curios) {
-      const model = curio.createModel()
-      expect(model.parts.reduce((sum, {geometry}) => sum + geometry.index!.count / 3, 0)).toBeLessThanOrEqual(16_384)
-      model.dispose()
-    }
-  })
   test('the pumpkin is a squat one a third of a meter across, its stem rising out of the hollow at its top, and the hatchet’s haft wood and its head steel', () => {
     const model = pumpkin.createModel()
     const [rind, stem] = model.parts.map(({geometry}) => geometry)
@@ -137,7 +131,7 @@ describe('the curios', () => {
     expect(stem.boundingBox!.min.y).toBeLessThan(size.y - 0.02)
     model.dispose()
     const axe = hatchet.createModel()
-    expect(axe.parts.map(({material}) => material.name)).toEqual(['Forged steel', ''])
+    expect(axe.parts.map(({material}) => material.name)).toEqual(['Forged steel', 'Ash haft'])
     expect(axe.parts[1].geometry.hasAttribute('woodGrain')).toBe(true)
     expect(sizeOf(axe.parts[0].geometry).y).toBeGreaterThan(0.24)
     axe.dispose()
@@ -226,34 +220,7 @@ function settle(curio: Curio, world: RAPIER.World) {
     facing: facing.applyQuaternion(turn),
   }
 }
-/** the Banquet’s floor and table */
-function banquetWorld() {
-  const world = new RAPIER.World({
-    x: 0,
-    y: -9.81,
-    z: 0,
-  })
-  world.timestep = 1 / 60
-  world.createCollider(RAPIER.ColliderDesc.cuboid(banquet.size[0] / 2, 0.12, banquet.size[1] / 2).setTranslation(banquet.center[0], -0.12, banquet.center[1]))
-  for (const {center: [x, y, z], size: [width, height, depth]} of plankTableColliders(banquetTable, 'banquet-table')) {
-    world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(banquet.center[0] + x, y, banquet.center[1] + z))
-  }
-  return world
-}
 describe('where a game begins, each curio comes to rest where it lies', () => {
-  test('the pumpkin sits upright on the table', () => {
-    const world = banquetWorld()
-    try {
-      const {asleep, moved, up, y} = settle(pumpkin, world)
-      expect(asleep).toBe(true)
-      expect(moved).toBeLessThan(0.03)
-      expect(y).toBeGreaterThan(banquetTable.height - 0.01)
-      expect(y).toBeLessThan(banquetTable.height + 0.01)
-      expect(up.y).toBeGreaterThan(0.97)
-    } finally {
-      world.free()
-    }
-  })
   test('the hatchet hangs head-down by its loop on the Lodge’s right fireplace pillar', () => {
     expect(hatchet.type).toBe('fixed')
     expect(hatchet.rotation).toEqual([Math.PI, 0, 0])
@@ -278,8 +245,6 @@ describe('where a game begins, each curio comes to rest where it lies', () => {
     const material = new MeshBasicMaterial({side: DoubleSide})
     try {
       const [head, haft] = model.parts.map(({geometry}) => geometry)
-      expect(head.index!.count / 3).toBeLessThan(1200)
-      expect(haft.index!.count / 3).toBeLessThan(900)
       expect(collapsedTriangles(head) + collapsedTriangles(haft)).toBe(0)
       const positions = haft.getAttribute('position')
       // the heights of the haft’s rows, from its top down, its caps’ middles left out

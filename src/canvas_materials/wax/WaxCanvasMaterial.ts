@@ -3,11 +3,11 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import paintWax from './paintWax.ts'
 
 /** A thin coat of beeswax rubbed over the paint: a milky bloom over the dark parts, polished smoother where the cloth went over it most. */
-export default class WaxCanvasMaterial extends CanvasMaterial {
+export default class WaxCanvasMaterial extends LitCanvasMaterial {
   /** how milky the wax blooms over dark paint, against what it was made with */
   readonly bloom = 1
   override readonly description = 'Beeswax veil: a thin coat of wax with a milky bloom over the dark paint, polished smoother where the cloth went over it most.'

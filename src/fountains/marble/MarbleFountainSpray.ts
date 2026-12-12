@@ -151,8 +151,7 @@ export function fountainDroplets(count = fountain.sprayCount) {
 /**
  * Ballistic droplets animated entirely on the GPU, as soft camera-facing discs; no per-frame allocations or React updates.
  *
- * Each drop loops over its own flight with its own phase. It is lit by a simple sky gradient – bright on top – rather than the
- * scene’s lights, so the spray reads against the bright marble without costing a lit material per drop.
+ * Each drop loops over its own flight with its own phase. It is lit by a simple sky gradient – bright on top – rather than the scene’s lights, so the spray reads against the bright marble without costing a lit material per drop.
  */
 export default class MarbleFountainSpray extends InstancedMesh<PlaneGeometry, MeshBasicNodeMaterial> {
   constructor(count = fountain.sprayCount) {

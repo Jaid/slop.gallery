@@ -19,9 +19,7 @@ const chladni = (u: Node<'float'>, v: Node<'float'>, n: number, m: number, phase
   return a.sub(b)
 }
 /**
- * A singing bronze plate dusted with sand. Four periodic Chladni modes drift
- * through one another; sand gathers on the quiet nodal lines, individual grains
- * catch the studio lights, and the metal under the dust is engine-turned bronze.
+ * A singing bronze plate dusted with sand. Four periodic Chladni modes drift through one another; sand gathers on the quiet nodal lines, individual grains catch the studio lights, and the metal under the dust is engine-turned bronze.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {
@@ -40,9 +38,7 @@ export default class extends KnotMaterial {
     const field = mix(modeA, modeB, blend).add(modeC.mul(0.11)).add(modeD.mul(0.055))
     const footprint = field.fwidth().max(0.0002)
 // Sand is a powder, not paint: a wide soft halo, a dense ridge, then gaps between grains.
-// Normalize the field by its screen-space gradient: this measures the
-// distance to the nodal line in pixels, so the sand ridge keeps a readable
-// width whether the line is steep or shallow.
+// Dividing by the screen-space gradient gives distance to the nodal line in pixels, so the sand ridge stays readable at any slope.
     const pixelDistance = field.abs().div(footprint)
     const ridge = ramp(pixelDistance, 7, 0.4)
     const halo = ramp(pixelDistance, 34, 5).mul(0.12)

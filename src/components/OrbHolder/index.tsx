@@ -4,12 +4,12 @@ import {useMemo} from 'react'
 
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import OrbHolderGeometry from '#src/lib/gallery/OrbHolderGeometry.ts'
-import GunmetalMaterial from '#src/lib/materials/GunmetalMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 
 /** The holders’ shared geometry, collider and material, for any number of them. */
 export function useOrbHolder() {
   const geometry = useDisposable(useMemo(() => new OrbHolderGeometry, []))
-  const material = useDisposable(useMemo(() => new GunmetalMaterial, []))
+  const material = metal(metalFinishes.gunmetal)
   const collision = useMemo(() => colliderGeometry(geometry.collision), [geometry])
   return {
     collision,

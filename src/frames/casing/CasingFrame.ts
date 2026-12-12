@@ -1,8 +1,7 @@
-import type {Timber} from '../lib/materials/FrameWoodMaterial.ts'
-
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, select, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {chestnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal} from '#src/lib/materials/filters.ts'
 
@@ -59,14 +58,6 @@ const cornerBlock = {
 }
 const rosetteHeight = 0.0095
 /** a varnished chestnut, honey brown and open in the grain */
-const chestnut: Timber = {
-  light: hsl.integer(65, 61, 56),
-  dark: hsl.integer(60, 61, 39),
-  ring: hsl.integer(58, 59, 24),
-  rings: 95,
-  pores: 0.75,
-}
-
 /** The Corridor’s: a fluted Victorian door casing in varnished chestnut, the miters hidden under square corner blocks, each turned with a bull’s-eye rosette. */
 export default class CasingFrame extends PortraitFrame {
   override readonly description = 'For a passage of doorways: a Victorian door casing in varnished chestnut, its face run with five flutes between fillets, the miters hidden under square corner blocks, each turned on the lathe into a bull’s-eye rosette of rings stepping in to a domed button, as the carpenters of the long way round trimmed every door. Its back is primed in red oxide, as carpenters back-prime trim against the damp of a wall, the chestnut showing through the thin strokes.'
@@ -91,12 +82,18 @@ export default class CasingFrame extends PortraitFrame {
 
   protected override createMaterials() {
     return [new FrameWoodMaterial({
-      timber: chestnut,
+      // Broad, soft growth rings, drawn small enough for the narrow casing.
+      timber: {
+        ...chestnut,
+        rings: 30,
+        ringFineness: 0.1,
+      },
       gloss: 0.4,
       roughness: 0.45,
       grime: 0.4,
+      scale: 0.6,
       // The lathe’s fine rings on the rosettes.
-      relief: surface => {
+      carving: surface => {
         const p = vec2(surface.along, surface.across)
         const rings = p.length().mul(2400).sin().mul(0.5).add(0.5)
         return select(surface.member.round().equal(6), legible(surface, rings, 0.002).mul(0.00003), float(0))

@@ -40,10 +40,10 @@ describe('virtual clock', () => {
   })
   test('meets a deadline that falls exactly on a frame on that frame', () => {
     const moments = run(1000)
-    // like a fusion struck on frame 72, which emerges 13.5 s later and spits out what is left of the orb 0.35 s after that
-    expect((moments[72 + 810] - moments[72]) / 1000).toBeGreaterThanOrEqual(13.5)
+    // like a fusion struck on frame 72, which emerges 12 s later and spits out what is left of the orb 0.35 s after that
+    expect((moments[72 + 720] - moments[72]) / 1000).toBeGreaterThanOrEqual(12)
     for (let start = 0; start < 150; start++) {
-      for (const frames of [1, 21, 90, 810, 831]) {
+      for (const frames of [1, 21, 90, 720, 741]) {
         expect((moments[start + frames] - moments[start]) / 1000).toBeGreaterThanOrEqual(frames / fps)
       }
     }

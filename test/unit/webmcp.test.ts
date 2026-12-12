@@ -22,7 +22,10 @@ import {dumpSloperator, provideSloperator, spawnSloperator, triggerSloperatorSig
 import createWebmcpTools from '../../src/lib/webmcp/tools.ts'
 
 /** what the bridge got as the target, which the real one resolves to a slot or a wall */
-type EchoedAddition = Awaited<ReturnType<WebmcpBridge['addPortrait']>> & Pick<PortraitAdditionInput, 'hangingAnimation' | 'target'>
+type EchoedAddition = Awaited<ReturnType<WebmcpBridge['addPortrait']>> & Pick<PortraitAdditionInput, 'hangingAnimation' | 'image' | 'target'> & {
+  /** the URL of the light map the bridge was told */
+  lightMapUrl?: string
+}
 
 const bridge: WebmcpBridge = {
   addTextOverlay: () => ({added: true}),
@@ -36,11 +39,16 @@ const bridge: WebmcpBridge = {
   }),
   showColliders,
   showFence,
-  addPortrait: ({canvasMaterial, canvasParameters, hangingAnimation, id = 'work-1', frame, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
+  addPortrait: ({canvasMaterial, canvasParameters, hangingAnimation, id = 'work-1', frame, image, lightMap, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
     id,
     title,
     hung: !('position' in target) || 'wallId' in target,
     target,
+    ...image === undefined ? {} : {image},
+    ...lightMap === undefined ? {} : {
+      lightMap: true,
+      lightMapUrl: lightMap,
+    },
     ...hangingAnimation === undefined ? {} : {hangingAnimation},
     ...frame === 'louis' ? {frame} : {},
     ...canvasMaterial === 'linen' || canvasMaterial === 'azulejo' ? {canvasMaterial} : {},
@@ -140,10 +148,10 @@ const bridge: WebmcpBridge = {
   getPortraitSlots: () => [{
     id: 'lobby-north-0',
     wallId: 'lobby-north',
-    ratio: '2:3',
+    ratio: '3:4',
     priority: 0,
-    width: 1.6,
-    height: 2.4,
+    width: 1.5,
+    height: 2,
     position: [-3.6, 2.55, -31.78],
     rotation: 0,
   }],
@@ -175,7 +183,7 @@ const bridge: WebmcpBridge = {
     done: false,
     orb,
     frame: 'glacier',
-    canvasMaterial: 'diamond-dust',
+    canvasMaterial: 'snow-crust',
     effect: 'blizzard',
     photo: true,
     remains: 'transparent',
@@ -252,8 +260,8 @@ const bridge: WebmcpBridge = {
     title: 'The Night Watering',
     hung: true,
     wallId: 'banquet-south',
-    width: 2.121,
-    height: 1.414,
+    width: 2,
+    height: 1.5,
     position: [14, 3.13, 7.78],
     quaternion: [0, 1, 0, 0],
   }],
@@ -990,7 +998,7 @@ test('set_seed accepts the default or a canonical rolled seed and sets it throug
   controller.abort()
   await expect(execute({seed: 1})).rejects.toThrow()
 })
-test('add_portrait takes an image URL, exactly one kind of target and an optional title, id, frame, canvas material and size, and adds through the bridge', async () => {
+test('add_portrait takes exactly one kind of target and an optional image URL, title, id, frame, canvas material and size, and adds through the bridge', async () => {
   const tool = toolNamed('add_portrait')
   const controller = new AbortController
   const execute = (input: unknown) => Promise.try(() => tool.execute(input as Record<string, unknown>, {signal: controller.signal}))
@@ -1005,6 +1013,7 @@ test('add_portrait takes an image URL, exactly one kind of target and an optiona
     title: 'xf14RxM8',
     hung: true,
     target: slot,
+    image,
     position: [10.2, 3.13, 7.78],
     rotation: Math.PI,
     width: 1.732,
@@ -1060,6 +1069,18 @@ test('add_portrait takes an image URL, exactly one kind of target and an optiona
     target: slot,
     hanging_animation: true,
   })).toHaveProperty('hangingAnimation', true)
+  // A light map goes to the bridge as its URL.
+  expect(await execute({
+    image,
+    light_map: 'http://127.0.0.1:8080/xf14RxM8-lights.png',
+    target: slot,
+    canvas_material: 'blinking',
+  })).toMatchObject({
+    lightMap: true,
+    lightMapUrl: 'http://127.0.0.1:8080/xf14RxM8-lights.png',
+  })
+  // Without an image, the bridge is told none, which leaves the work blank.
+  expect(await execute({target: slot})).not.toHaveProperty('image')
   expect(await execute({
     image,
     target: slot,
@@ -1106,13 +1127,20 @@ test('add_portrait takes an image URL, exactly one kind of target and an optiona
     position: loose.position,
     rotation: 0,
   }]
-  for (const input of [null, [], {}, {target: slot}, {image}, {
+  for (const input of [null, [], {}, {image}, {
+    image: 3,
+    target: slot,
+  }, {
     image,
     slot: 'banquet-south_2',
   }, {
     image: 'not a url',
     target: slot,
-  }, {
+  }, ...['not a url', 3, null].map(lightMap => ({
+    image,
+    target: slot,
+    light_map: lightMap,
+  })), {
     image,
     target: slot,
     id: 'no spaces',

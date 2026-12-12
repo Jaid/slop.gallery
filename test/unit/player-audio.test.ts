@@ -2,13 +2,12 @@ import type {EgoState} from 'ego-player'
 
 import {afterEach, beforeEach, expect, mock, spyOn, test} from 'bun:test'
 
-import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomChange, onPlayerZoomTransition} from '../../src/lib/audio/playerAudio.ts'
+import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomTransition} from '../../src/lib/audio/playerAudio.ts'
 import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import {bastionApproach, bastionOrigin, bastionTransition} from '../../src/lib/gallery/bastion.ts'
 import corridor from '../../src/lib/gallery/corridor.ts'
 import {corridorHallRunner} from '../../src/lib/gallery/corridorHall.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
-import {getPlayerZoom, setPlayerZoom} from '../../src/lib/rendering/playerView.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 
@@ -18,7 +17,6 @@ const sound = {
   land: mock((_surface: string, _speed: number, _crouching: boolean, _impactSpeed: number) => {}),
   playEffect: mock((_id: string) => {}),
   zoomTransition: mock((_extended: boolean, _retract: boolean, _duration: number) => {}),
-  setZoom: mock((_amount: number) => {}),
   viewTransition: mock((_entering: boolean) => {}),
   mute: mock((_muted: boolean) => {}),
   stopPlayerSounds: mock(() => {}),
@@ -57,7 +55,6 @@ afterEach(() => {
   dispose = undefined
   existing.mockRestore()
   useGallery.setState(original)
-  setPlayerZoom(0)
 })
 const groundSurface = (room: string, position: [number, number, number]) => slopGallery.groundSurface(room, position)
 test('ground surface resolver maps visible floor materials to modifiers', () => {
@@ -102,7 +99,7 @@ test('player footsteps use horizontal physical speed and landings use pre-impact
   expect(sound.step).toHaveBeenCalledTimes(2)
   expect(sound.land).toHaveBeenCalledTimes(1)
 })
-test('visual zoom remains independent of mute while audio uses the actual transition kind', () => {
+test('zoom audio follows the actual transition kind and stays silent while muted', () => {
   onPlayerZoomTransition({
     from: 'casual',
     to: 'extended',
@@ -117,12 +114,7 @@ test('visual zoom remains independent of mute while audio uses the actual transi
     duration: 0.3,
   })
   expect(sound.zoomTransition).toHaveBeenLastCalledWith(true, true, 0.3)
-  onPlayerZoomChange(0.8)
-  expect(sound.setZoom).toHaveBeenLastCalledWith(0.8)
   useGallery.setState({sound: false})
-  onPlayerZoomChange(0.5)
-  expect(getPlayerZoom()).toBe(0.5)
-  expect(sound.setZoom).toHaveBeenLastCalledWith(0)
   onPlayerZoomTransition({
     from: 'none',
     to: 'casual',
@@ -180,16 +172,12 @@ test('inspection cues fire once for entry/leave, not repeated state updates or f
 test('mute, lock loss, blur and unmount stop audio even without another render frame', () => {
   const events = new EventTarget
   dispose = attachPlayerAudio(events)
-  setPlayerZoom(1)
   useGallery.setState({sound: false})
   expect(sound.mute).toHaveBeenLastCalledWith(true)
-  expect(sound.setZoom).toHaveBeenLastCalledWith(0)
   useGallery.setState({sound: true})
-  expect(sound.setZoom).toHaveBeenLastCalledWith(1)
+  expect(sound.mute).toHaveBeenLastCalledWith(false)
   useGallery.setState({locked: false})
   expect(sound.stopPlayerSounds).toHaveBeenCalledTimes(1)
-  onPlayerZoomChange(0.7)
-  expect(sound.setZoom).toHaveBeenLastCalledWith(0)
   events.dispatchEvent(new Event('blur'))
   expect(sound.stopPlayerSounds).toHaveBeenCalledTimes(2)
   dispose()

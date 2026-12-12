@@ -23,10 +23,7 @@ const incandescence = (heat: Node<'float'>) => {
   return blackbodyColor(t.mul(1000).add(650)).mul(t.pow(3).mul(2.2))
 }
 /**
- * Charred wood banked under its own ash. The fire lives in the cracks between blackened blocks: deep fissures glow
- * hotter the further you can see into them, a slow convective breath rolls through the coals, and little pockets of gas
- * pop into bright flares. The coals answer the visitor – step close and they flare up around you, the heat creeping out
- * of the cracks across the faces of the blocks.
+ * Charred wood banked under its own ash. The fire lives in the cracks between blackened blocks: deep fissures glow hotter the further you can see into them, a slow convective breath rolls through the coals, and little pockets of gas pop into bright flares. The coals answer the visitor – step close and they flare up around you, the heat creeping out of the cracks across the faces of the blocks.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

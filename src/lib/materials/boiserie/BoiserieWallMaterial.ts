@@ -67,7 +67,7 @@ export default class BoiserieWallMaterial extends MeshStandardNodeMaterial {
     if (panels.length > maxPanels || rails.length > maxRails) {
       throw new RangeError(`Boiserie walls hold up to ${maxPanels} panels and ${maxRails} rails.`)
     }
-    for (const {u, v} of [...panels, ...rails]) {
+    for (const {u, v} of Iterator.concat(panels, rails)) {
       if (!(u[1] > u[0] && v[1] > v[0])) {
         throw new RangeError('Boiserie rectangles need a positive size.')
       }

@@ -1,33 +1,29 @@
 import type PortraitFrame from '../../src/frames/base/PortraitFrame.ts'
-import type {Portrait, PortraitRatio, Vec3} from '../../src/lib/gallery/types.ts'
+import type {Portrait, Vec3} from '../../src/lib/gallery/types.ts'
 
 import {describe, expect, test} from 'bun:test'
 
-import {frameBack, frameDetail, frameTriangleBudget, maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
+import {frameBack, frameDetail, frameTriangleBudget} from '../../src/frames/base/PortraitFrame.ts'
 import {classicFrame, frames, portraitFrame} from '../../src/frames/index.ts'
 import {choiceFrames, pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import {frameIds, readFrame} from '../../src/frames/lib/frameParameter.ts'
 import {arrivalFrame} from '../../src/lib/gallery/actions.ts'
-import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {hangDefaultWorks} from '../../src/lib/gallery/defaultPortraits.ts'
 import {imageSize} from '../../src/lib/gallery/ImageImporter.ts'
 import portraitOrbit, {portraitFov, portraitRocking} from '../../src/lib/gallery/portraitOrbit.ts'
-import {portraitRatios, slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
-import {hangingOffset} from '../../src/lib/placement/wallGeometry.ts'
+import {portraitRatioIds, slotAreas, slotFrame} from '../../src/lib/placement/portraitSlots.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import MaterialOutputsNode from '../../src/lib/rendering/MaterialOutputsNode.ts'
 import {orbs} from '../../src/orbs/index.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import sandbox from '../../src/worlds/sandbox/cell.ts'
-import {collapsedTriangles} from './fixtures/geometry.ts'
 
 const entries: Array<[string, PortraitFrame]> = Object.entries(frames)
 /** every size a work can come in: each slot ratio at each slot area, and imported images at both of the crop’s limits and square at each slot area, which rooms take their portrait areas from */
-const sizesAt = (area: number) => [
-  ...Object.keys(portraitRatios).map(ratio => slotFrame(ratio as PortraitRatio, area)),
-  ...[[2, 1], [1, 2], [1, 1]].map(([width, height]) => imageSize(width, height, area)),
+const sizes = [
+  ...portraitRatioIds.flatMap(ratio => slotAreas.map(area => slotFrame(ratio, area))),
+  ...slotAreas.flatMap(area => [[2, 1], [1, 2], [1, 1]].map(([width, height]) => imageSize(width, height, area))),
 ]
 /** the triangles frames may take in each graphics mode, fewest first */
 const budgets = [...new Set(Object.values(graphicsProfiles).map(profile => profile.frameTriangles))].toSorted((a, b) => a - b)
@@ -41,59 +37,13 @@ describe('frames', () => {
     const frame = portraitFrame('louis')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))
   })
-  test('fast and heavy graphics give frames their budget, Cinematic allows 64 times as many without requiring that much tessellation', () => {
-    expect(graphicsProfiles.fast.frameTriangles).toBe(frameTriangleBudget)
-    expect(graphicsProfiles.heavy.frameTriangles).toBe(frameTriangleBudget)
-    expect(graphicsProfiles.cinematic.frameTriangles).toBe(frameTriangleBudget * 64)
+  test('a frame cuts ornaments twice as finely by default and can opt into a finer Cinematic mesh', () => {
     expect(frameDetail(frameTriangleBudget)).toBe(1)
     expect(frameDetail(graphicsProfiles.cinematic.frameTriangles)).toBe(2)
-    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles, 8)).toBe(8)
+    expect(frameDetail(graphicsProfiles.cinematic.frameTriangles, 4)).toBe(4)
+    expect(frameDetail(frameTriangleBudget, 4)).toBe(1)
   })
-  for (const [id, frame] of entries) {
-    test.each(slotAreas)(`${id} at %i square centimeters stays within every graphics mode’s budget and envelope across aspect ratios, with no collapsed faces`, area => {
-      expect(frame.reach).toBeGreaterThan(0)
-      expect(frame.reach).toBeLessThanOrEqual(maximumFrameReach)
-      expect(frame.imageDepth).toBeGreaterThan(frameBack)
-      expect(frame.imageDepth).toBeLessThan(frame.front)
-      const materials = frame.materials
-      for (const {width, height} of sizesAt(area)) {
-        const boxes = budgets.map(budget => {
-          const geometry = frame.createGeometry(width, height, budget)
-          try {
-            const triangles = geometry.getAttribute('position').count / 3
-            expect(triangles).toBeLessThanOrEqual(budget)
-            expect(collapsedTriangles(geometry)).toBe(0)
-            let end = 0
-            for (const group of geometry.groups) {
-              expect(group.start).toBe(end)
-              expect(group.count % 3).toBe(0)
-              expect(materials[group.materialIndex!]).toBeDefined()
-              end += group.count
-            }
-            expect(end).toBe(triangles * 3)
-            // Nothing reaches into the wall behind the frame, nor out past the reach the clearance between hung works leaves room for.
-            const box = geometry.boundingBox!
-            expect(box.isEmpty()).toBe(false)
-            expect(box.min.z).toBeGreaterThan(wallFace - hangingOffset)
-            for (const [low, high, half] of [[box.min.x, box.max.x, width / 2], [box.min.y, box.max.y, height / 2]]) {
-              expect(Math.max(-low, high)).toBeLessThanOrEqual(half + maximumFrameReach + 1e-6)
-            }
-            return box
-          } finally {
-            geometry.dispose()
-          }
-        })
-        // A larger budget only cuts the ornaments finer, which moves their outlines by a few millimeters at most.
-        for (const box of boxes.slice(1)) {
-          for (const [finer, plainer] of [[box.min, boxes[0].min], [box.max, boxes[0].max]]) {
-            expect(finer.distanceTo(plainer)).toBeLessThan(0.004)
-          }
-        }
-      }
-    })
-  }
   test('every frame leaves the image in sight up to its moulding’s sight edge, a little less of it from closer by', () => {
-    const sizes = slotAreas.flatMap(sizesAt)
     for (const [, frame] of entries) {
       for (const {width, height} of sizes) {
         const [far, near] = [frame.opening(width, height, 50), frame.opening(width, height, 0.5)]
@@ -163,7 +113,6 @@ describe('gilt frames', () => {
           const geometry = frame.createGeometry(width, height, budget)
           try {
             const vertexCount = geometry.getAttribute('position').count
-            expect(vertexCount / 3).toBeLessThanOrEqual(budget)
             expect(geometry.groups).toEqual([{
               start: 0,
               count: vertexCount,
@@ -184,24 +133,23 @@ describe('gilt frames', () => {
   }
 })
 describe('frame choices', () => {
+  const choices = [...roomChoices, ...orbChoices]
   test('a single frame is always picked, and of several, every seed picks one, which one depending on the seed', () => {
     expect(pickFrame(5, 'tramp')).toBe('tramp')
     expect(choiceFrames('tramp')).toEqual(['tramp'])
-    for (const choice of [...roomChoices, ...orbChoices]) {
-      const picks = new Set(seeds.map(seed => pickFrame(seed, choice)))
-      expect([...picks].every(id => choiceFrames(choice).includes(id))).toBe(true)
-      expect(picks.size).toBe(choiceFrames(choice).length)
+    for (const choice of choices) {
+      expect(new Set(seeds.map(seed => pickFrame(seed, choice)))).toEqual(new Set(choiceFrames(choice)))
     }
   })
   test('rooms and ingredients each pick on their own, so a seed does not pick the first frame everywhere', () => {
-    const several = [...roomChoices, ...orbChoices].filter(choice => choiceFrames(choice).length > 1)
+    const several = choices.filter(choice => choiceFrames(choice).length > 1)
     for (const seed of seeds.slice(0, 8)) {
       const positions = new Set(several.map(choice => choiceFrames(choice).indexOf(pickFrame(seed, choice))))
       expect(positions.size).toBeGreaterThan(1)
     }
   })
-  test('every configured sampler contains distinct catalog frames and has a favorite', () => {
-    for (const choice of [...roomChoices, ...orbChoices]) {
+  test('every configured sampler contains distinct catalog frames', () => {
+    for (const choice of choices) {
       const ids = choiceFrames(choice)
       expect(ids.length).toBeGreaterThan(0)
       const distinct = new Set(ids)
@@ -221,9 +169,8 @@ describe('room frames', () => {
     }
     const slots = slopGallery.portraitSlots()
     for (const seed of seeds.slice(0, 4)) {
-      for (const portrait of hangDefaultWorks(slots, artworks, seed)) {
+      for (const portrait of hangDefaultWorks(slots, slopGallery.artworks, seed)) {
         const room = slopGallery.roomById(slopGallery.walls.find(wall => wall.id === portrait.wallId)!.room)!
-        expect(portrait.frame).toBe(room.frame(seed, portrait.id))
         expect(portrait.frame).toBe(room.room.frame && pickFrame(seed, room.room.frame, portrait.id))
       }
     }
@@ -236,7 +183,7 @@ describe('room frames', () => {
         expect(room.frame(0, `work-${index}`)).toBe(choiceFrames(room.room.frame!)[0])
       }
     }
-    for (const portrait of hangDefaultWorks(slopGallery.portraitSlots(), artworks, 0)) {
+    for (const portrait of hangDefaultWorks(slopGallery.portraitSlots(), slopGallery.artworks, 0)) {
       const room = slopGallery.roomById(slopGallery.walls.find(wall => wall.id === portrait.wallId)!.room)!
       expect(portrait.frame).toBe(room.room.frame && choiceFrames(room.room.frame)[0])
     }

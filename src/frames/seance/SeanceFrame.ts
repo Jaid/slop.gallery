@@ -1,20 +1,21 @@
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {color, float, hash, max, min, mix, mx_noise_float, mx_worley_noise_float, normalView, positionViewDirection, select, time, vec2, vec3} from 'three/tsl'
+import {color, float, hash, max, min, mix, mx_noise_float, mx_worley_noise_float, normalView, positionViewDirection, time, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {ebony} from 'wood-materials/timbers.ts'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
 import {fittedPeriod, frameSurface} from '../lib/materials/frameAttributes.ts'
 import FrameMetalMaterial, {bronze} from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {ebony} from '../lib/materials/FrameWoodMaterial.ts'
-import crystalBall, {crystalClearance, crystalRadius} from './crystalBall.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
+import {turned} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
 
@@ -42,6 +43,11 @@ const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .arc(0.118, -0.07, -0.2, {steps: 6})
   .line(0.118, frameBack)
   .line(-0.005, frameBack)
+/** the crystal balls on the corners: their radius and how high their stands lift them off the band */
+const ball = {
+  radius: 0.024,
+  lift: 0.008,
+}
 /** the points a sigil’s strokes join, three across and three up, from 0 to 1 within its cell */
 const lattice = [0.22, 0.5, 0.78] as const
 /** the strokes a sigil may be made of, between points of the lattice by their column and row, and how likely each is drawn */
@@ -56,33 +62,50 @@ const strokes = [
 /** One of the Spook Orb’s frames: ebony round a charred band of glowing occult sigils, which light up one after another as if something spelled them out, a crystal ball swirling with green mist on every corner. */
 export default class SeanceFrame extends PortraitFrame {
   override readonly description = 'Fetched from a medium’s parlor: polished ebony round a charred band burned with occult sigils that glow spectral green, flaring one after another as if something were spelling a message along them, and on every corner a crystal ball on a bronze stand, green mist swirling inside it.'
-  override readonly front = inscription.z + crystalClearance
+  override readonly front = inscription.z + ball.lift + ball.radius * 2
   override readonly imageDepth = imageDepth
   override readonly impactSound = 'hardwood'
   override readonly reach = profile.reach
   override readonly tint = hsl.integer(162, 32, 16)
   override readonly title = 'Séance'
 
-  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
+  override createGeometry(width: number, height: number) {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const middle = (inscription.from + inscription.to) / 2
-    const globe = crystalBall(frameDetail(budget, 3))
+    const foot = turned([[0.016, 0], [0.016, 0.0025], [0.011, 0.004], [0.013, 0.0065], [0.0115, ball.lift], [0, ball.lift]], 12, {kind: 1})
+    const sphere = turned(Array.from({length: 9}, (_, index) => {
+      const angle = -Math.PI / 2 + index / 8 * Math.PI
+      return [index === 0 || index === 8 ? 0 : Math.cos(angle) * ball.radius, Math.sin(angle) * ball.radius] as const
+    }), 14, {kind: 2})
     const spots = corners(halfWidth, halfHeight, middle, inscription.z)
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
-      [stand, place(globe.stand, spots)],
-      [crystal, place(globe.glass, spots)],
+      [stand, place(foot, spots)],
+      [crystal, place(sphere, spots.map(({position: [x, y, z]}) => ({position: [x, y, z + ball.lift + ball.radius - 0.004] as const})))],
     ])
   }
 
   protected override createMaterials() {
     return [
+      // Ebony gnarled with knots, burl and rays under a crimson stain, deeply cut and thick with grime.
       new FrameWoodMaterial({
-        timber: ebony,
-        gloss: 0.7,
-        roughness: 0.3,
-        grime: 0.4,
+        timber: {
+          ...ebony,
+          pores: 0.1,
+          figure: 1,
+          variation: 0,
+          rays: 1,
+          knots: 1,
+          burl: 1,
+        },
+        stain: hsl.integer(0, 100, 34),
+        gloss: 0.2,
+        glossRoughness: 0.2,
+        roughness: 0.25,
+        reflections: 1,
+        grime: 1,
+        relief: 8,
       }),
       new SigilMaterial,
       new CrystalMaterial,
@@ -121,10 +144,8 @@ class SigilMaterial extends MeshPhysicalNodeMaterial {
       const drawn = hash(id.mul(17).add(index)).lessThan(chance)
       distance = min(distance, drawn.select(pa.sub(ba.mul(t)).length(), float(1)))
     }
-    // Stop at a whole sigil before the crystal’s socket rather than lighting half a letter from under its foot.
-    const inscribed = cell.add(0.5).abs().add(0.5).mul(period).lessThanEqual(surface.openingHalf.add((inscription.from + inscription.to) / 2 - crystalRadius))
-    const stroke = select(inscribed, line(distance, 0.0011), float(0))
-    const halo = select(inscribed, distance.div(-0.0035).exp(), float(0))
+    const stroke = line(distance, 0.0011)
+    const halo = distance.div(-0.0035).exp()
     // Flaring one after another along the member, each smoldering with a flicker of its own between.
     const flare = time.mul(1.3).sub(cell.mul(0.6)).sub(surface.member.mul(2.1)).sin().mul(0.5).add(0.5).pow(10)
     const smolder = mx_noise_float(vec3(time.mul(2.3), id.mul(0.37), 0.5)).mul(0.15).add(0.3)
@@ -150,7 +171,7 @@ class CrystalMaterial extends MeshPhysicalNodeMaterial {
     })
     const surface = frameSurface()
     // In units of the ball’s radius, its middle at 0, as the viewer sees it.
-    const q = vec2(surface.along, surface.across).div(crystalRadius)
+    const q = vec2(surface.along, surface.across).div(ball.radius)
     const depth = float(1).sub(q.dot(q)).max(0).sqrt()
     const spin = time.mul(0.35)
     const swirled = vec2(q.x.mul(spin.cos()).sub(q.y.mul(spin.sin())), q.x.mul(spin.sin()).add(q.y.mul(spin.cos())))

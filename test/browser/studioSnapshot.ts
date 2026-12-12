@@ -1,7 +1,7 @@
 import hsl from 'okhsl'
 import {BoxGeometry, Euler, Group, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, RenderTarget, Scene, SphereGeometry, WebGPURenderer} from 'three/webgpu'
 
-import gold from '../../src/lib/materials/gold.ts'
+import metal, {metalFinishes} from '../../src/lib/materials/metals.ts'
 import {backdropLightness, gray, snapshotSize, snapshotWindow} from '../../src/lib/rendering/studio/studioSnapshot.ts'
 import StudioSnapshotRenderer from '../../src/lib/rendering/studio/StudioSnapshotRenderer.ts'
 
@@ -24,7 +24,7 @@ export default async function verifyStudioSnapshot() {
     body.quaternion.setFromEuler(new Euler(0.7, 1.9, 0.3))
     const apple = new Group
     apple.name = 'prop-apple'
-    const flesh = new Mesh(sphere, gold)
+    const flesh = new Mesh(sphere, metal(metalFinishes.gold))
     flesh.scale.set(1, 0.93, 1)
     const stem = new Mesh(stalk, white)
     stem.position.set(0, 0.3, 0)

@@ -11,8 +11,9 @@ import {Shape} from 'three/webgpu'
 import SolarStairFlight from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {antechamberStairBlocks, antechamberStairs, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
+import {antechamberStairBlocks, antechamberStairs, stairHallCeilingThickness, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import PlanarMirrorMaterial from '#src/lib/materials/PlanarMirrorMaterial.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
@@ -42,9 +43,9 @@ export default function StairHalls({stone}: {stone: Texture}) {
     {Object.entries(stairHalls).map(([id, {center: [x, z], size: [w, d]}]) => <group key={id} position={[x, 0, z]}>
       <RigidBody colliders={false} type='fixed'>
         <CuboidCollider args={[w / 2, floorThickness / 2, d / 2]} position={[0, -floorThickness / 2, 0]} />
-        <CuboidCollider args={[w / 2, 0.09, d / 2]} position={[0, stairHallHeight, 0]} />
+        <CuboidCollider args={[w / 2, stairHallCeilingThickness / 2, d / 2]} position={[0, stairHallHeight, 0]} />
         <Box color={hsl.integer(90, 33, 89)} map={stone} position={[0, -floorThickness / 2, 0]} size={[w, floorThickness, d]} />
-        <Box color={hsl.integer(85, 30, 87)} position={[0, stairHallHeight, 0]} size={[w, 0.18, d]} />
+        <Box color={hsl.integer(85, 30, 87)} position={[0, stairHallHeight, 0]} size={[w, stairHallCeilingThickness, d]} />
       </RigidBody>
       <Lantern />
       <PavementBorder width={w} />
@@ -58,9 +59,9 @@ function Dial({lunar}: {lunar: boolean}) {
   return <group name={lunar ? 'lunar-dial' : 'solar-dial'}>
     <mesh position-y={0.001} receiveShadow><cylinderGeometry args={[1.36, 1.36, 0.01, 96]} /><meshStandardNodeMaterial color={enamel} roughness={0.38} /></mesh>
     <group position-y={0.007} rotation-x={-Math.PI / 2}>
-      {[1.32, 1.12, 0.94].map((r, i) => <mesh key={r} receiveShadow><ringGeometry args={[r - (i === 0 ? 0.035 : 0.012), r, 96]} /><meshStandardNodeMaterial {...brassFinish} /></mesh>)}
+      {[1.32, 1.12, 0.94].map((r, i) => <mesh key={r} material={metal(metalFinishes.brass)} receiveShadow><ringGeometry args={[r - (i === 0 ? 0.035 : 0.012), r, 96]} /></mesh>)}
       {graduations.map((angle, i) => <group key={angle} rotation-z={angle}>
-        <mesh position-y={1.19} receiveShadow><planeGeometry args={[i % 4 ? 0.012 : 0.03, i % 4 ? 0.075 : 0.13]} /><meshStandardNodeMaterial {...brassFinish} /></mesh>
+        <mesh material={metal(metalFinishes.brass)} position-y={1.19} receiveShadow><planeGeometry args={[i % 4 ? 0.012 : 0.03, i % 4 ? 0.075 : 0.13]} /></mesh>
       </group>)}
       <Branch if={lunar} then={Moon} />
       <Branch not={lunar} then={Sun} />
@@ -103,11 +104,11 @@ function Sun() {
 function Lantern() {
   return <group position-y={stairHallHeight - 0.12}>
     <mesh><cylinderGeometry args={[2.15, 2.05, 0.12, 8]} /><meshStandardNodeMaterial color={hsl.integer(87, 33, 81)} /></mesh>
-    <mesh position-y={-0.075}><cylinderGeometry args={[2.03, 1.99, 0.055, 8]} /><meshStandardNodeMaterial {...brassFinish} /></mesh>
+    <mesh material={metal(metalFinishes.brass)} position-y={-0.075}><cylinderGeometry args={[2.03, 1.99, 0.055, 8]} /></mesh>
     <mesh position-y={-0.105}><cylinderGeometry args={[1.94, 1.88, 0.06, 8]} /><meshStandardNodeMaterial color={enamel} /></mesh>
-    <mesh position-y={-0.15}><cylinderGeometry args={[0.86, 0.81, 0.09, 32]} /><meshStandardNodeMaterial {...brassFinish} /></mesh>
+    <mesh material={metal(metalFinishes.brass)} position-y={-0.15}><cylinderGeometry args={[0.86, 0.81, 0.09, 32]} /></mesh>
     <mesh position-y={-0.19} scale={[0.78, 0.14, 0.78]}><sphereGeometry args={[1, 32, 16]} /><meshStandardNodeMaterial color={hsl.integer(89, 68, 94)} emissive={hsl.integer(83, 100, 91)} emissiveIntensity={1.3} roughness={0.3} /></mesh>
-    {graduations.filter((_, i) => !(i % 4)).map(angle => <group key={angle} rotation-y={angle}><Box {...brassFinish} position={[0, -0.14, 1.28]} size={[0.025, 0.018, 0.89]} /></group>)}
+    {graduations.filter((_, i) => !(i % 4)).map(angle => <group key={angle} rotation-y={angle}><Box material={metal(metalFinishes.brass)} position={[0, -0.14, 1.28]} size={[0.025, 0.018, 0.89]} /></group>)}
   </group>
 }
 /** A double rule of blue stone and brass frames each dial. Butt the four strips at their corners instead of stacking their faces. */

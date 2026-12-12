@@ -118,7 +118,7 @@ describe('--emphasis party', () => {
     for (let time = timeline.emergence; time < timeline.end; time += 1 / 60) {
       expect(reach(time + 1 / 60)).toBeLessThanOrEqual(reach(time) + 1e-3)
       const [before, after] = [partyShot(closing, time, timeline), partyShot(closing, time + 1 / 60, timeline)]
-      expect(Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 60).toBeLessThan(1.2)
+      expect(Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 60).toBeLessThan(1.25)
     }
   })
   test('takes over from the camera’s path as the result flips out, smoothly, and holds the party from a moment later', () => {

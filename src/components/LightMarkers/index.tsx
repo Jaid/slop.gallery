@@ -76,7 +76,7 @@ const formatPosition = ({x, y, z}: Vector3) => `${x.toFixed(2)}, ${y.toFixed(2)}
 /** One line per edited light: its name, `off` or its strength factor, its range and decay and its world position, which tells apart lights of the same name. */
 const listEdits = () => {
   const {moved, off, reshaped, shadows, strengths} = useLightEdits.getState()
-  return [...new Set([...off, ...strengths.keys(), ...reshaped, ...moved, ...shadows.keys()])].map(light => {
+  return [...new Set(Iterator.concat(off, strengths.keys(), reshaped, moved, shadows.keys()))].map(light => {
     const strength = strengths.get(light) ?? 1
     const level = off.has(light) ? 'off' : `×${strength.toFixed(2)}`
     const {decay, distance} = light as Light & {

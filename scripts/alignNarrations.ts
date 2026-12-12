@@ -5,22 +5,24 @@ import {parseArgs} from 'node:util'
 import fs from 'fs-extra'
 
 import transcriptFor from '#src/lib/audio/transcript.ts'
-import artworks from '#src/worlds/gallery/artworks.ts'
+import {allArtworks} from '#src/portfolios/index.ts'
 
 const root = path.resolve(import.meta.dir, '..')
 const help = `Usage: bun scripts/alignNarrations.ts
 
-Times the bundled portrait narrations letter by letter for their subtitles, with Meta’s MMS forced aligner, and writes src/worlds/gallery/narrationTimings.json.
-Rerun it whenever a bundled narration or the title or description it reads changes; test/unit/narration-timings.test.ts notices stale entries.
+Times the bundled portrait narrations letter by letter for their subtitles, with Meta’s MMS forced aligner, and writes the narration.json beside each work’s narration.opus in src/portfolios.
+Rerun it whenever a bundled narration or the title or description it reads changes; test/unit/narration-timings.test.ts notices stale ones. A new narration needs its narration.json imported in its work’s meta.ts once it is written.
 Needs ffmpeg and uv on PATH; scripts/lib/mmsAlign.py brings its own CPU-only Torch.`
 const main = async () => {
-  const output = path.join(root, 'src/worlds/gallery/narrationTimings.json')
+  const narrated = allArtworks.filter(artwork => artwork.narration !== undefined)
+  if (!narrated.length) {
+    return 0
+  }
   const folder = await fs.mkdtemp(path.join(tmpdir(), 'align-narrations-'))
   try {
-    const narrated = artworks.filter(artwork => artwork.narration)
     const items = await Promise.all(narrated.map(async artwork => {
       const samples = path.join(folder, `${artwork.id}.f32`)
-      await Bun.$`ffmpeg -nostdin -v error -i ${artwork.narration!.audio} -map 0:a:0 -ac 1 -ar 16000 -f f32le ${samples}`
+      await Bun.$`ffmpeg -nostdin -v error -i ${artwork.narration.audio} -map 0:a:0 -ac 1 -ar 16000 -f f32le ${samples}`
       return {
         id: artwork.id,
         samples,
@@ -31,13 +33,12 @@ const main = async () => {
       characters: Array<[number, number] | null>
       id: string
     }>
-    // One artwork per line keeps the file small and its diffs readable.
-    const lines = aligned.toSorted((a, b) => a.id.localeCompare(b.id)).map(({id, characters}) => `  ${JSON.stringify(id)}: ${JSON.stringify(characters.flatMap(span => span ?? [null, null]))}`)
-    await Bun.write(output, `{\n${lines.join(',\n')}\n}\n`)
-    return {
-      count: aligned.length,
-      output,
-    }
+    // Bun imports a narration as its file, beside which its timing goes, on one line to keep it small.
+    await Promise.all(aligned.map(({id, characters}) => {
+      const audio = narrated.find(artwork => artwork.id === id)!.narration.audio
+      return Bun.write(path.join(path.dirname(audio), 'narration.json'), `${JSON.stringify(characters)}\n`)
+    }))
+    return aligned.length
   } finally {
     await fs.remove(folder)
   }
@@ -58,7 +59,7 @@ if (import.meta.main) {
   if (values.help) {
     console.log(help)
   } else {
-    const {count, output} = await main()
-    console.log(`Timed ${count} narrations → ${path.relative(root, output)}`)
+    const count = await main()
+    console.log(`Timed ${count} narrations, each into the narration.json beside it`)
   }
 }

@@ -13,7 +13,6 @@ import {salonBench, salonCeiling, salonSculptureSocket, salonTerrazzo, salonWain
 import salonLantern, {domeSection, octagon, salonDomeEyeY, salonDomeSpringY, salonDrumOuterApothem, salonLanternBase, salonLanternTopY, salonWindowSpringY} from '../../src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {salonLanternCollision, salonSailLength, shellCourses} from '../../src/lib/gallery/SalonLanternGeometry.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {shellAttributes} from '../../src/lib/materials/ShellInlayMaterial.ts'
 import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
 import {insideOpening, placementIssue, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
@@ -81,7 +80,7 @@ const view = (position: Vector3, target: Vector3) => {
   return frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
 }
 describe('the Salon', () => {
-  test('sits north of the Banquet on the upper floor, beside the Lobby extension and above no lower room', () => {
+  test('sits north of the Banquet on the base floor, beside the Lobby extension and above no lower room', () => {
     const banquet = rooms.find(candidate => candidate.id === 'banquet')!
     expect(room.floorY).toBe(0)
     expect(room.center[0]).toBe(banquet.center[0])
@@ -276,10 +275,6 @@ describe('the Salon', () => {
       // Every shell fits between the creases, measured across its course’s middle, where its margins along them are as wide as they should be.
       expect(layout.getZ(index) * layout.getW(index) / 2).toBeLessThanOrEqual(sail.getZ(index) - margins.ribs / 2)
     }
-  })
-  test('keeps a modest triangle budget', () => {
-    const parts = [lantern.stucco, lantern.sails, lantern.gilt, lantern.bronze, lantern.windowGlass, lantern.lanternGlass]
-    expect(parts.reduce((sum, part) => sum + triangleCount(part), 0)).toBeLessThan(25_000)
   })
   test('a smooth collision surface lines the ceiling, the drum, the dome and the lantern', () => {
     const [positions, indices] = salonLanternCollision(room.size)

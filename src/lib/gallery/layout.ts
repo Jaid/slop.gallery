@@ -13,8 +13,7 @@ import sienna from './sienna.ts'
 
 const {moonfall, oculus} = lowerGallery
 /**
- * Where the gallery’s layout puts the origin of each of its rooms, usually the middle of its main floor, in the museum’s meters. The geometry modules lay the museum out in these coordinates;
- * the rooms take what they need relative to their origin, and the gallery places them back at it.
+ * Where the gallery’s layout puts the origin of each of its rooms, usually the middle of its main floor, in the museum’s meters. The geometry modules lay the museum out in these coordinates; the rooms take what they need relative to their origin, and the gallery places them back at it.
  */
 const roomOrigins = {
   lobby: [0, 0, (lobby.northZ + lobby.southZ) / 2],

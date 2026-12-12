@@ -12,7 +12,7 @@ import {av1Crf} from 'media-encoding'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
 import {readRoom} from '#src/lib/gallery/spawn.ts'
 import {defaultPortraitArea} from '#src/lib/placement/portraitSlots.ts'
-import artworks from '#src/worlds/gallery/artworks.ts'
+import {allArtworks as artworks} from '#src/portfolios/index.ts'
 import {readTurntable} from '#src/worlds/sandbox/turntable.ts'
 
 import {galleryHelp, galleryOptions, openHeadlessGallery, parseNumbers, repositoryRoot, resolveGallerySetup, resolveSettle, serveFile, timestamp, waitForFrames, warnAboutDevServer} from './lib/headlessGallery.ts'

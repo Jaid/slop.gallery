@@ -5,8 +5,7 @@ import lobby from './lobby.ts'
 import {salonWindow} from './lobbyWindows.ts'
 
 /**
- * The Salon sits north of the Banquet, behind the arch in the Banquet’s north wall. Its west wall backs onto the Lobby’s east extension, from
- * the Lobby’s north wall to as far south of the glass wall between them, keeping the window centered on it. The Banquet takes the rest.
+ * The Salon sits north of the Banquet, behind the arch in the Banquet’s north wall. Its west wall backs onto the Lobby’s east extension, from the Lobby’s north wall to as far south of the glass wall between them, keeping the window centered on it. The Banquet takes the rest.
  */
 const salon = {
   center: [14, salonWindow.z],
@@ -24,7 +23,7 @@ const salon = {
   size: readonly [number, number]
 }
 
-/** The 18 cm ceiling slab every upper-floor room gets at 5.78 m. */
+/** The 18 cm ceiling slab every room on the base floor gets at 5.78 m. */
 export const salonCeiling = {
   y: 5.78,
   thickness: 0.18,
@@ -32,8 +31,7 @@ export const salonCeiling = {
 } as const
 
 /**
- * Lower wall finish: raised field panels on a painted dado under a gilt chair rail. The rail stays low enough that the placards
- * of the lowest frames clear it by more than a hand’s width, even seen from above.
+ * Lower wall finish: raised field panels on a painted dado under a gilt chair rail. The rail stays low enough that the placards of the lowest frames clear it by more than a hand’s width, even seen from above.
  */
 export const salonWainscot = {
   bottom: 0.44,

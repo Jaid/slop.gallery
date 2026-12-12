@@ -1,10 +1,11 @@
-import type {PlankLayout} from '../materials/planks.ts'
+import type {Boards} from '../materials/woods.ts'
 import type {FloorRectangle} from './floors.ts'
 import type {PendantMount} from './pendants/CeilingProbe.ts'
 import type {Vec3} from './types.ts'
 
 import hsl from 'okhsl'
 
+import {boardTimber} from '../materials/woods.ts'
 import {cutFloorOpening} from './floorPolygons.ts'
 import lodge, {lodgeBay, lodgeWindowCutout} from './lodge.ts'
 import Passage from './passages/Passage.ts'
@@ -123,22 +124,19 @@ export const corridorWalls = [...corridorPassage.walls, ...corridorLanding.walls
   trimStyle: 'none' as const,
 }))
 
-/** The Corridor’s floor from the Lodge’s threshold to the foot of the flight: wide oak boards down the long hall, a shade darker than the Lodge’s and oiled like them, so they mirror its lanterns as faintly. */
-export const corridorFloorPlanks = {
-  axis: 'z',
-  width: 0.2,
-  length: [2.2, 4.2],
-  knots: 0.2,
-  bevel: 0.004,
-  seam: 0.0022,
-  seed: 41,
-  colors: {
-    dark: hsl.integer(52, 52, 25),
-    light: hsl.integer(59, 54, 41),
-    ring: hsl.integer(52, 48, 15),
-    seam: hsl.integer(50, 40, 7),
+/** The Corridor’s floor from the Lodge’s threshold to the foot of the flight: wide oak boards down the long hall, a shade darker than the Lodge’s and oiled like them, so they mirror its lanterns faintly, though the Lodge’s mirror nothing. */
+export const corridorFloorboards: Boards = {
+  layout: {
+    axis: 'z',
+    width: 0.2,
+    length: [2.2, 4.2],
+    bevel: 0.004,
+    seam: 0.0022,
+    seed: 41,
+    seamColor: hsl.integer(50, 40, 7),
   },
-} as const satisfies PlankLayout
+  timber: boardTimber('Corridor floorboards', [hsl.integer(52, 52, 25), hsl.integer(59, 54, 41)], hsl.integer(52, 48, 15), 0.4),
+}
 
 export function corridorStairFloor(x: number, z: number) {
   return corridorStairs.floorAt(x, z)

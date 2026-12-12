@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades} from '../lib/influence.ts'
 import paintSilverplate, {grainSize} from './paintSilverplate.ts'
 
 /** A daguerreotype’s pale grains scatter light while its bare silver reflects a dark field head-on and a bright one at a slant. */
-export default class SilverplateCanvasMaterial extends CanvasMaterial {
+export default class SilverplateCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Silver looking glass: a silver plate whose photographic shadows brighten as the viewer turns away from its normal.'
   readonly grain = 1
   readonly polish = 0.5

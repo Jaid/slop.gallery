@@ -5,26 +5,24 @@ import type {FusionTiming} from './timing.ts'
 import {clamp, fade} from 'math'
 import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
+import feel from './feel.ts'
 import {choreographed, departure, dragged, drags, ignition, implosion, introClock, introSeconds, release, whirl, whirled, whirlRate, yank} from './intro.ts'
+import {fusionPulse} from './timing.ts'
 
-/** radians per second the satellites circle the portal at while it brews */
-export const orbitSpeed = 1.45
 /** how many more radians per second cubed the satellites gain as they spiral into the portal during the climax */
 const spinUp = 4.2
 /** the share of the climax after which the satellites start shrinking into the portal */
 const shrinkFrom = 0.35
 /** the share of the fizzle the orbit stutters on before the work flies home and the rest is spat out */
 export const fizzleRelease = 0.3
-/** radians per second a prop tumbles around its axis while it orbits */
-export const tumbleSpeed = 1.9
 /** how far the tethers pull the satellites in while the intro whirls them, as a share of the orbit */
 const tightened = 0.1
 /** how far out along the wall the ring of silk’s landing knocks the satellites at most, as a share of their distance from the portal’s middle */
-const knockReach = 0.5
+const knockReach = 0.8
 /** seconds after the landing that the knock has flung them out furthest */
-const knockPeak = 0.15
-/** seconds after the landing from which they are back in their orbit, the lull’s */
-const knockBack = 1.5
+const knockPeak = 0.25
+/** seconds after the landing from which they are back in their orbit, two pulses, as the first image’s turn ends */
+const knockBack = 2 * fusionPulse
 
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {
@@ -76,37 +74,40 @@ const from: SatellitePose = {
   scale: 1,
 }
 
-/** How far out along the wall the ring of silk’s landing as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, they drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
+/** How far out along the wall the ring of silk’s landing as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, braking as they fly, they slowly drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
 export function landingKnock(elapsed: number, {intro}: Pick<FusionTiming, 'intro'>) {
   const after = elapsed - intro
   if (after <= 0 || after >= knockBack) {
     return 0
   }
-  return knockReach * after / knockPeak * Math.exp(1 - after / knockPeak) * (1 - (after / knockBack) ** 4)
+  if (after < knockPeak) {
+    return knockReach * (1 - (1 - after / knockPeak) ** 3)
+  }
+  return knockReach * (1 - fade((after - knockPeak) / (knockBack - knockPeak)))
 }
 
-/** The orbit angle `elapsed` seconds into a fusion, speeding up through a climax that starts `at` seconds in. */
+/** The orbit angle `elapsed` seconds into a fusion, at {@link feel}’s `orbitSpeed`, speeding up through a climax that starts `at` seconds in. */
 export function orbitAngle(phase: number, elapsed: number, climax?: {
   at: number
   duration: number
 }) {
   if (!climax || elapsed <= climax.at) {
-    return phase + orbitSpeed * elapsed
+    return phase + feel.orbitSpeed * elapsed
   }
   const progress = clamp((elapsed - climax.at) / climax.duration, 0, 1)
-  return phase + orbitSpeed * climax.at + climax.duration * (orbitSpeed * progress + spinUp * progress ** 3)
+  return phase + feel.orbitSpeed * climax.at + climax.duration * (feel.orbitSpeed * progress + spinUp * progress ** 3)
 }
 
 /** The orbit angle of a satellite that rests until `setOff` seconds in and then speeds up evenly to the orbit’s speed over `ramp` seconds, from where it joins the orbit exactly. */
 export function rampedAngle(phase: number, elapsed: number, setOff: number, ramp: number) {
-  const rest = phase + orbitSpeed * (setOff + ramp / 2)
+  const rest = phase + feel.orbitSpeed * (setOff + ramp / 2)
   if (elapsed <= setOff) {
     return rest
   }
   if (elapsed < setOff + ramp) {
-    return rest + orbitSpeed * (elapsed - setOff) ** 2 / (2 * ramp)
+    return rest + feel.orbitSpeed * (elapsed - setOff) ** 2 / (2 * ramp)
   }
-  return phase + orbitSpeed * elapsed
+  return phase + feel.orbitSpeed * elapsed
 }
 
 /** Where on the orbit the angle lies, `reach` of the way out from the portal’s middle. Its side toward the room passes lower, its side toward the wall higher. */
@@ -170,7 +171,7 @@ export function satellitePose(frame: PortalFrame, timing: FusionTiming, satellit
 export function orbiting(frame: PortalFrame, satellite: SatelliteOrbit, elapsed: number, angle: number, reach: number, out: SatellitePose) {
   orbitPoint(frame, angle, reach, out.position)
   if (satellite.tumble) {
-    out.quaternion.copy(satellite.start.quaternion).premultiply(turn.setFromAxisAngle(satellite.tumble, elapsed * tumbleSpeed))
+    out.quaternion.copy(satellite.start.quaternion).premultiply(turn.setFromAxisAngle(satellite.tumble, elapsed * feel.tumbleSpeed))
   } else {
     orbitFacing(frame, out.position, Math.sin(elapsed * 1.3 + satellite.phase * 2) * 0.16, out.quaternion)
   }
@@ -180,7 +181,7 @@ export function orbiting(frame: PortalFrame, satellite: SatelliteOrbit, elapsed:
 
 /** radians per second the satellites circle the portal at `elapsed` seconds into the intro: not at all until the last beat sets them off, and far faster while the portal whirls them */
 export function introOrbitRate(elapsed: number, timing: FusionTiming) {
-  return orbitSpeed * clamp((introClock(elapsed, timing) - ignition) / departure, 0, 1) + whirlRate(elapsed, timing)
+  return feel.orbitSpeed * clamp((introClock(elapsed, timing) - ignition) / departure, 0, 1) + whirlRate(elapsed, timing)
 }
 
 /** Pushes the point away from the portal’s middle along the wall, by `share` of how far from it it lies there, never toward the wall or away from it, the way the shockwave runs out over the portal’s disc. */
@@ -195,7 +196,7 @@ function knockOut(frame: PortalFrame, point: Vector3, share: number) {
 /** The orbit running down and shuddering through the start of a fizzle, `progress` of the way through it. */
 function stuttering(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, failedAt: number, progress: number, out: SatellitePose) {
   const stutter = Math.min(progress, fizzleRelease) * timing.fizzle
-  const angle = orbitAngle(satellite.phase, failedAt) + orbitSpeed * (stutter - stutter ** 2 / (2 * fizzleRelease * timing.fizzle) * 0.8)
+  const angle = orbitAngle(satellite.phase, failedAt) + feel.orbitSpeed * (stutter - stutter ** 2 / (2 * fizzleRelease * timing.fizzle) * 0.8)
   orbiting(frame, satellite, elapsed, angle, 1 + Math.sin(elapsed * 47) * 0.035, out)
   knockOut(frame, out.position, landingKnock(elapsed, timing))
   return out

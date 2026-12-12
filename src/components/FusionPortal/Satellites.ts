@@ -1,14 +1,16 @@
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
+import type {Grip, GripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import type {SatelliteOrbit, SatellitePose} from '#src/lib/gallery/fusion/orbit.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {Object3D} from 'three/webgpu'
 
 import {clamp} from 'math'
-import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, Matrix4, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import {handBack} from '#src/lib/gallery/fusion/handBack.ts'
 import {emberRhythm} from '#src/lib/gallery/fusion/intro.ts'
 import {fizzleRelease, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
@@ -34,6 +36,8 @@ type Satellite = Held & {
   consumed?: boolean
   kind: 'portrait' | 'prop' | 'work'
   orbit: SatelliteOrbit
+  /** what of it a tether grips, see {@link gripOf} */
+  volume: GripVolume
 }
 
 /** seconds a satellite takes to grow back to its size once it is handed back */
@@ -85,6 +89,8 @@ export default class Satellites {
   /** where each satellite is in the world this frame, by its orbit’s index, for the tethers and the trails; empty once it is handed back */
   readonly centers: Array<Vector3 | undefined> = []
   private readonly fusion: Fusion
+  /** where a tether grips each satellite, by its orbit’s index, made as first asked for */
+  private readonly grips: Array<Grip | undefined> = []
   private list?: Array<Satellite>
   /** what a success leaves of the prop it consumes, once it entered the world */
   private remains?: Held
@@ -122,6 +128,28 @@ export default class Satellites {
       satellite.group.scale.setScalar(1)
     }
     this.list = []
+  }
+
+  /** Where a tether from `from` grips the satellite of orbit `index` as it is this frame, see {@link gripOf}, or nothing while it isn’t held or the line misses it. */
+  grip(index: number, from: Vector3) {
+    const satellite = this.held(index)
+    if (!satellite) {
+      return
+    }
+    this.grips[index] ??= {
+      entry: new Plane,
+      knot: new Vector3,
+      toLocal: new Matrix4,
+      unit: 1,
+      volume: satellite.volume,
+    }
+    return gripOf(satellite.group, satellite.volume, from, this.grips[index])
+  }
+
+  /** The middle of what a tether grips of the satellite of orbit `index` as it is this frame, in the world, see {@link gripMiddle}, or nothing while it isn’t held. */
+  middle(index: number, out: Vector3) {
+    const satellite = this.held(index)
+    return satellite && gripMiddle(satellite.group, satellite.volume, out)
   }
 
   /** Moves every satellite to where it is `elapsed` seconds into the fusion and hands back those whose time has come. */
@@ -195,6 +223,12 @@ export default class Satellites {
     }
   }
 
+  /** the satellite of orbit `index` while the portal still holds it */
+  private held(index: number) {
+    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
+    return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
+  }
+
   /** Knocks the satellite out from the portal and shakes it, `since` seconds after the player broke the fusion off, which dies down within a second. */
   private jolt({orbit, pose}: Satellite, since: number) {
     // out by up to 7 cm, an eighth of a second after
@@ -239,7 +273,7 @@ export default class Satellites {
     const phase = -Math.PI / 2 - 0.7
     const portraits = useGallery.getState().portraits
     const {beats} = emberRhythm(spec.latches.length)
-    const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, tumble?: Vector3) => {
+    const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, volume: GripVolume, tumble?: Vector3) => {
       const start = poseOf(group)
       const index = kind === 'work' ? 0 : 1
       list.push({
@@ -247,6 +281,7 @@ export default class Satellites {
         id,
         body,
         group,
+        volume,
         orbit: {
           beat: beats[index],
           index,
@@ -268,15 +303,20 @@ export default class Satellites {
       const portrait = portraits.find(candidate => candidate.id === id)
       return portrait ? Math.min(1, satelliteSize / (Math.max(portrait.width, portrait.height) + portraitFrame(portrait.frame).reach * 2)) : 1
     }
+    /** what of a work a tether grips: its frame between the backing board and the image, recessed behind the work’s middle */
+    const portraitVolume = (id: string, group: Object3D) => {
+      const portrait = portraits.find(candidate => candidate.id === id)
+      return portrait ? portraitGripVolume(portrait.width, portrait.height, portraitFrame(portrait.frame)) : meshGripVolume(group)
+    }
     const work = portraitObjects.get(spec.work.id)
     if (work) {
-      add('work', spec.work.id, work.body, work.group, portraitScale(spec.work.id))
+      add('work', spec.work.id, work.body, work.group, portraitScale(spec.work.id), portraitVolume(spec.work.id, work.group))
     }
     const {partner} = spec
     if (partner.kind === 'portrait') {
       const portrait = portraitObjects.get(partner.id)
       if (portrait) {
-        add('portrait', partner.id, portrait.body, portrait.group, portraitScale(partner.id))
+        add('portrait', partner.id, portrait.body, portrait.group, portraitScale(partner.id), portraitVolume(partner.id, portrait.group))
       }
     } else {
       const prop = propObjects.get(partner.id)
@@ -284,7 +324,7 @@ export default class Satellites {
       if (prop?.seize()) {
         box.setFromObject(prop.group)
         const size = Math.max(...box.getSize(offset))
-        add('prop', partner.id, prop.body, prop.group, Math.min(1, propSize / Math.max(size, 1e-3)), tumbleAxis(partner.id))
+        add('prop', partner.id, prop.body, prop.group, Math.min(1, propSize / Math.max(size, 1e-3)), meshGripVolume(prop.group), tumbleAxis(partner.id))
       }
     }
     return list

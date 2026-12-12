@@ -95,7 +95,7 @@ function GroupBox({group, module}: {
     return typeof toggle === 'object' ? values[toggle.key] !== toggle.off : values[toggle] === true
   })
   const toggleKey = typeof toggle === 'object' ? toggle.key : toggle
-  const keys = [...new Set([...toggleKey === undefined ? [] : [toggleKey], ...group.controls.map(control => control.key)])]
+  const keys = [...new Set(Iterator.concat(toggleKey === undefined ? [] : [toggleKey], group.controls.map(control => control.key)))]
   const parked = module.parked()
   const changed = module.useValues(values => keys.some(key => module.isChanged(key, values, parked)))
   const parameters = module.useValues(values => group.parameters?.(values))

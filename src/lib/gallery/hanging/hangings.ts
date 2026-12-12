@@ -19,13 +19,6 @@ export type HangingRequest = {
 
 const requests = new Map<string, HangingRequest>
 
-/** Where a work flies out of the player’s hands: a little below the middle of their view, as if held in front of the chest. */
-export function holdPoint(pose: Pick<typeof cameraPose, 'direction' | 'position'> = cameraPose): Vec3 {
-  const [x, y, z] = pose.position
-  const [dx, dy, dz] = pose.direction
-  return [x + dx * 0.9, y + dy * 0.9 - 0.22, z + dz * 0.9]
-}
-
 /** Lets the work `id`, just hung at `position` with the yaw `rotation`, arrive there flying in from `from`, by default the player’s hands, by `animation`, by default the slap. */
 export function requestHanging(id: string, position: Vec3, rotation: number, from = holdPoint(), animation: HangingAnimation = hangingAnimation) {
   requests.set(id, {
@@ -56,4 +49,11 @@ export function takeHanging(id: string, position: Vec3, rotation: number) {
   }
   requests.delete(id)
   return request
+}
+
+/** Where a work flies out of the player’s hands: a little below the middle of their view, as if held in front of the chest. */
+function holdPoint(): Vec3 {
+  const [x, y, z] = cameraPose.position
+  const [dx, dy, dz] = cameraPose.direction
+  return [x + dx * 0.9, y + dy * 0.9 - 0.22, z + dz * 0.9]
 }

@@ -16,9 +16,7 @@ import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
 /**
- * A living Rosensweig surface. A warped cellular field grows liquid-metal spikes;
- * each cell has its own height, the field breathes in slow waves, and the surface
- * lifts toward the visitor like iron filings greeting a magnet.
+ * A living Rosensweig surface. A warped cellular field grows liquid-metal spikes; each cell has its own height, the field breathes in slow waves, and the surface lifts toward the visitor like iron filings greeting a magnet.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

@@ -71,7 +71,7 @@ test('meter reads every band layout into a buffer of its own', () => {
   expect(fine).toHaveLength(9)
   expect(fine).not.toBe(coarse)
   expect(meter.read('story', fineNarrationBands)).toBe(fine)
-  for (const level of [...coarse, ...fine]) {
+  for (const level of Iterator.concat(coarse, fine)) {
     expect(level).toBeCloseTo(0.2)
   }
   release()

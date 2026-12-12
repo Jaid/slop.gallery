@@ -1,5 +1,5 @@
 import type {Placement} from '#src/lib/gallery.ts'
-import type {Group, Quaternion, Raycaster, Vector2, Vector3} from 'three/webgpu'
+import type {Group, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 export type MutableRef<T> = {
   current: T
@@ -11,7 +11,6 @@ export type FirstPose = {
 }
 
 export type InteractionFrameRefs = {
-  cursor: MutableRef<Vector2>
   direction: MutableRef<Vector3>
   firstPose: MutableRef<FirstPose | null>
   ghost: MutableRef<Group | null>

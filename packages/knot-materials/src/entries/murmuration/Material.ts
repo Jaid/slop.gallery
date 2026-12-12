@@ -65,9 +65,7 @@ function duskSky(direction: Node<'vec3'>) {
   return mix(sea, skyDome(d), d.y.smoothstep(-0.012, 0.012))
 }
 /**
- * Starling murmuration over a burning dusk. The tube is a lens into an endless evening sky; three strata of birds hang
- * in it at different depths and slide past each other as the visitor moves. The flock flows along the knot, folds into
- * dense dark ribbons, and ripples with waves of banking birds. Step close and the birds nearest to you scatter.
+ * Starling murmuration over a burning dusk. The tube is a lens into an endless evening sky; three strata of birds hang in it at different depths and slide past each other as the visitor moves. The flock flows along the knot, folds into dense dark ribbons, and ripples with waves of banking birds. Step close and the birds nearest to you scatter.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

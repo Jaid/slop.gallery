@@ -2,12 +2,14 @@ import type {GroundSurface} from '../base/Room.ts'
 import type {Vec3} from 'math'
 
 import {Geofence} from 'geofency'
+import {Box3, Vector3} from 'three/webgpu'
 
 import {groundFenceY} from '#src/lib/gallery/floors.ts'
 import lowerGallery from '#src/lib/gallery/lowerGallery.ts'
 import {moonfallCrater, moonfallHeight} from '#src/lib/gallery/moonfall/config.ts'
 import {craterTerrain} from '#src/lib/gallery/moonfall/CraterTerrain.ts'
-import {stairTurn} from '#src/lib/gallery/staircase.ts'
+import staircase, {stairTurn, stairwayFootprint} from '#src/lib/gallery/staircase.ts'
+import {stairHeadroom} from '#src/lib/gallery/stairs/StairFlight.ts'
 
 import Room from '../base/Room.ts'
 import floorBox from '../lib/floorBox.ts'
@@ -17,12 +19,15 @@ import cameras from './cameras.ts'
 import fences, {stairway} from './fences.ts'
 import lamps from './lamps.ts'
 import map from './map.svg?raw'
+import slots from './slots.ts'
 import spawns from './spawns.ts'
 import upperMap from './upperMap.svg?raw'
 import walls from './walls.ts'
 
 const {moonfall: plan} = lowerGallery
 const bottom = craterTerrain.lowest()
+/** The stairway up to the Antechamber’s lunar hall beyond the room’s air: over its footprint from the room’s floor up to its headroom over the hall’s doorway. */
+const stairwayAir = new Box3(new Vector3(stairwayFootprint.x - plan.center[0], 0, stairwayFootprint.z - plan.center[1]), new Vector3(stairwayFootprint.x2 - plan.center[0], staircase.topY - lowerGallery.floorY + stairHeadroom, stairwayFootprint.z2 - plan.center[1]))
 
 /** Laid out around the middle of its floor plan, at the height of its slate floor. */
 export default class Moonfall extends Room {
@@ -57,9 +62,12 @@ export default class Moonfall extends Room {
       skybox: null,
       // The room lies under its own ceiling, so the sun never lights its air, and the turning meteorite never redraws the sun’s shadow map.
       sunTight: true,
+      // The stairway lies beyond the shadow map’s reach otherwise, where the noon sun would shine on its turn through the roof.
+      sunCoveredAir: [stairwayAir],
       volumetricSun: 0,
       walls,
       map,
+      slots,
       // The upper flight down from the Antechamber’s lunar hall and the near half of the landing, cut across the middle of the turn.
       upperMap: {
         from: stairTurn.top - lowerGallery.floorY,

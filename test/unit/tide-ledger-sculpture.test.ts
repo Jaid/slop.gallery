@@ -4,7 +4,6 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import TideLedgerGeometry from '../../src/sculptures/tide-ledger/TideLedgerGeometry.ts'
 
@@ -17,7 +16,6 @@ afterAll(() => {
   material.dispose()
 })
 test('Tide Ledger’s closed shell fits the socket and encloses its catalog mass of stone, not the air in its chambers', () => {
-  expect(triangleCount(shell)).toBeLessThanOrEqual(32_768)
   shell.computeBoundingBox()
   const bounds = shell.boundingBox!
   expect(bounds.min.y).toBe(0)

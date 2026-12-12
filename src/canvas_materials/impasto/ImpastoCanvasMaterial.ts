@@ -6,12 +6,12 @@ import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import {texture, uniform} from 'three/tsl'
 import {Vector2} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import knifeRelief from './knifeRelief.ts'
 import paintImpasto from './paintImpasto.ts'
 
 /** Thick oil laid on with a palette knife: overlapping ribbons of paint along the contours of the picture, with raised lips and combed ridges. */
-export default class ImpastoCanvasMaterial extends CanvasMaterial {
+export default class ImpastoCanvasMaterial extends LitCanvasMaterial {
   /** how high the paint stands, against what it was made with */
   readonly depth = 2
   override readonly description = 'Knife impasto: overlapping ribbons of oil paint laid on with a blunt knife along the picture’s contours, with raised lips and combed ridges.'

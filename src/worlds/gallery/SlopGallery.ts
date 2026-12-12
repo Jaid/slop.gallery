@@ -7,10 +7,11 @@ import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
-import {lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
+import {allPortfolios} from '#src/portfolios/index.ts'
 import Antechamber from '#src/rooms/antechamber/Antechamber.ts'
 import Banquet from '#src/rooms/banquet/Banquet.ts'
 import Bastion from '#src/rooms/bastion/Bastion.ts'
@@ -29,7 +30,6 @@ import Vesper from '#src/rooms/vesper/Vesper.ts'
 import World from '../base/World.ts'
 import {worlds} from '../index.ts'
 import {audibleFences, enabledRooms, litFences} from './activations.ts'
-import artworks from './artworks.ts'
 import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
@@ -62,9 +62,8 @@ const lobbyRecovery: Vec3 = [0, 1, 4]
 const minimap = lazy(() => import('#component/GalleryMinimap'))
 const scene = lazy(() => import('#component/GalleryScene'))
 
-/** The museum: its upper floor of galleries around the Lobby, and the lower floor around Moonfall and the Oculus below. */
+/** The museum: its base floor of galleries around the Lobby, the upper floor of the Lobby’s balcony and the Hallway above, and the lower floor around Moonfall and the Oculus below. */
 export default class SlopGallery extends World<GalleryRoom> {
-  override readonly artworks = artworks
   override readonly defaultRoom = 'lobby'
   override readonly id = 'gallery'
   /** Round the Lobby’s fountain, past its benches and looking down on its basin, starting from the south-east between two benches, the fountain in focus. Eyes 4 m up drop the entering player 2.4 m onto the floor. */
@@ -79,9 +78,12 @@ export default class SlopGallery extends World<GalleryRoom> {
   override readonly Minimap = minimap
   override readonly narratesIntroduction = true
   override readonly placement: GalleryPlacementSpace
+  override readonly portfolios = allPortfolios
   override readonly Scene = scene
   /** the sun, the lamps and the fill on top of the lighting preset */
   override readonly tuning = [lightingTuning]
+  /** Rooms whose main floor lies as high as the Lobby’s balcony, like the Hallway, show on the upper floor of the map. */
+  override readonly upperFloorY = lobbyBalcony.floorY
 
   private readonly navigation: GalleryNavigation
 
@@ -99,6 +101,11 @@ export default class SlopGallery extends World<GalleryRoom> {
         return [x, y + 1, z]
       },
     })
+  }
+
+  /** The player’s room and those the player’s fences keep enabled, see `activations.ts`. */
+  override activeRooms(whereabouts: ReadonlyArray<string>): ReadonlyArray<GalleryRoomId> {
+    return [...new Set(Iterator.concat(whereabouts.filter((id): id is GalleryRoomId => this.roomById(id) !== undefined), enabledRooms(whereabouts)))]
   }
 
   /** An ambient sound is only audible while the player is in its own room or in a fence it carries into. */
@@ -124,8 +131,9 @@ export default class SlopGallery extends World<GalleryRoom> {
     return enabledRooms(this.fencesIn(room))
   }
 
+  /** The floor of the map the room shows on: under the ground, on it, or as high as the Lobby’s balcony, like the Hallway. */
   override roomTagline(room: PlacedRoom<GalleryRoom>) {
-    return room.floorY < 0 ? 'lower floor room' : 'upper floor room'
+    return `${this.roomFloor(room)} floor room`
   }
 
   /** `sky` is the procedural sky in every weather: the lighting preset only repaints its uniforms, so switching presets never recompiles it. */

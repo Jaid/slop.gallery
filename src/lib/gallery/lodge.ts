@@ -1,11 +1,12 @@
 import type {PlankFinish} from '../materials/PlankFloorMaterial.ts'
-import type {PlankLayout} from '../materials/planks.ts'
+import type {Boards} from '../materials/woods.ts'
 import type {FloorRectangle} from './floors.ts'
 import type {PassageCutout} from './passages/Passage.ts'
 import type {Vec3} from './types.ts'
 
 import hsl from 'okhsl'
 
+import {boardTimber} from '../materials/woods.ts'
 import lowerGallery from './lowerGallery.ts'
 import {towerBridge} from './oculusTower.ts'
 
@@ -112,27 +113,24 @@ export function lodgeWindowFloor(x: number, z: number) {
  *
  * The boards run east–west, along the last span of the tunnel and straight into the room.
  */
-export const lodgeFloorPlanks = {
-  axis: 'x',
-  width: 0.17,
-  length: [1.6, 3.4],
-  knots: 0.3,
-  bevel: 0.004,
-  seam: 0.0024,
-  seed: 3,
-  colors: {
-    dark: hsl.integer(57, 50, 29),
-    light: hsl.integer(63, 54, 46),
-    ring: hsl.integer(56, 52, 18),
-    seam: hsl.integer(54, 39, 8),
+export const lodgeFloorboards: Boards = {
+  layout: {
+    axis: 'x',
+    width: 0.17,
+    length: [1.6, 3.4],
+    bevel: 0.004,
+    seam: 0.0024,
+    seed: 3,
+    seamColor: hsl.integer(54, 39, 8),
   },
-} as const satisfies PlankLayout
+  timber: boardTimber('Lodge floorboards', [hsl.integer(57, 50, 29), hsl.integer(63, 54, 46)], hsl.integer(56, 52, 18), 0.6),
+}
 /** The oil rubbed into the Lodge’s boards: a faint, blurred mirror of the room, as strong at grazing angles as looking down, which leaves the lamps no highlights of their own on the fully rough boards. */
 export const lodgeFloorOil = {
   envMapIntensity: 0.25,
   roughness: {
     mirrored: 1,
-    matte: 0.62,
+    matte: 0.6,
   },
   reflection: {
     strength: 0.1,

@@ -1,12 +1,13 @@
 import hsl from 'okhsl'
 import {atan, float, select, smoothstep, vec2} from 'three/tsl'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {legible} from '../lib/materials/carving.ts'
 import FrameMetalMaterial, {brass} from '../lib/materials/FrameMetalMaterial.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
 import {turned} from '../lib/ornaments.ts'
 

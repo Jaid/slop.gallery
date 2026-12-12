@@ -19,7 +19,7 @@
     "test": "bun test ./test"
   },
   "peerDependencies": {
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "devDependencies": {
     "fs-extra": "11.4.1",

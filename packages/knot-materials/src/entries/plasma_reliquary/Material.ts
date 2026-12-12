@@ -21,10 +21,7 @@ const candidates = [-2, -1, 0, 1, 2]
 /** Gaussian falloff of a distance with a given width. */
 const gauss = (distance: Node<'float'>, width: Node<'float'> | number) => distance.div(width).pow2().negate().exp()
 /**
- * Plasma globe drawn into a knot of glass. The interior is solved per pixel, without ray marching: every tendril is a
- * wandering radial filament from the central electrode to the wall, so its crossing with the line of sight follows
- * in closed form from the viewer’s position in the tube’s cross-section. Tendrils are drawn toward the viewer, fork
- * near the glass and pool into small coronas where they touch it.
+ * Plasma globe drawn into a knot of glass. The interior is solved per pixel, without ray marching: every tendril is a wandering radial filament from the central electrode to the wall, so its crossing with the line of sight follows in closed form from the viewer’s position in the tube’s cross-section. Tendrils are drawn toward the viewer, fork near the glass and pool into small coronas where they touch it.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

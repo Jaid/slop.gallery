@@ -1,7 +1,7 @@
 import type {StairBeam} from './stairs/StairFlight.ts'
 import type {Vec3} from './types.ts'
 
-import {antechamberRiser, antechamberTread, stairHalls} from './antechamber.ts'
+import {antechamberRiser, antechamberRiserCount, antechamberTread, stairHalls} from './antechamber.ts'
 import lowerGallery from './lowerGallery.ts'
 import StairFlight, {stairHeadroom} from './stairs/StairFlight.ts'
 import StairHandrailGeometry from './stairs/StairHandrailGeometry.ts'
@@ -11,9 +11,10 @@ const {moonfall} = lowerGallery
 const lunarHall = stairHalls.east
 /** where the upper flight sets out: the lunar hall’s east wall */
 const startX = lunarHall.center[0] + lunarHall.size[0] / 2
-const landing = 0.8
-/** how many of the stairs’ 44 risers the upper flight takes: it sets out 4 m east of where the lower one arrives, so with treads as deep as its own, the lower flight takes ten more and ends a short landing before the hall */
-const upperCount = 17
+/** how deep the landings are behind the hall’s doorway and in front of Moonfall’s: one tread */
+const landing = antechamberTread
+/** how many of the stairs’ 40 risers the upper flight takes: it sets out 4 m east of where the lower one arrives, so with treads as deep as its own, the lower flight takes ten more and ends a landing as deep as the upper one’s before the hall */
+const upperCount = 15
 /**
  * The stairs from the Antechamber’s lunar hall down to Moonfall, wholly east of the hall, so nothing of them hangs under its ceiling.
  * The upper flight leaves through the middle of the lunar hall’s east wall, in line with both arches of the dome, turns round a level landing and the lower flight returns west, arriving in the middle of Moonfall’s east wall.
@@ -35,7 +36,7 @@ const staircase = {
   turnY: -upperCount * antechamberRiser,
   landing,
   upperCount,
-  count: 44,
+  count: antechamberRiserCount,
 } as const
 const lowerCount = staircase.count - staircase.upperCount
 export const stairFlights = [

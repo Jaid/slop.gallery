@@ -4,8 +4,7 @@ import {float, select, vec2} from 'three/tsl'
 
 /**
  * Regular 2D hexagonal lattice coordinates.
- * Returns the cell center ID, local coordinate within the hexagon,
- * distance to the nearest hexagonal facet boundary, and radial distance to center.
+ * Returns the cell center ID, local coordinate within the hexagon, distance to the nearest hexagonal facet boundary, and radial distance to center.
  */
 export function hexLattice(p: Node<'vec2'>) {
   const r = vec2(1.7320508, 1)

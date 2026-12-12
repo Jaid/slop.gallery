@@ -11,9 +11,7 @@ export const studioEquirect = (direction: Node<'vec3'>) => {
   return vec2(azimuth.mul(1 / TAU).add(0.5), asin(d.y.clamp(-1, 1)).div(Math.PI).add(0.5))
 }
 /**
- * The gallery studio, evaluated analytically along an arbitrary ray. Sharper and cheaper than reading
- * the float panorama back - which cannot be linearly filtered on most devices and turns blocky - and
- * perfect for the sharp bent rays of a refracting body.
+ * The gallery studio, evaluated analytically along an arbitrary ray. Sharper and cheaper than reading the float panorama back - which cannot be linearly filtered on most devices and turns blocky - and perfect for the sharp bent rays of a refracting body.
  */
 export function studioRadiance(direction: Node<'vec3'> = positionWorldDirection) {
   const uv = studioEquirect(direction)

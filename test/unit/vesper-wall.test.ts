@@ -3,6 +3,7 @@ import {describe, expect, test} from 'bun:test'
 import {mulberry32} from 'math/random'
 
 import {wallFace} from '../../src/lib/gallery/architecture.ts'
+import {studioEnvironment} from '../../src/lib/materials/studio.ts'
 import VesperWallMaterial, {fanAt, vesperFans} from '../../src/lib/materials/VesperWallMaterial.ts'
 import walls, {rooms} from './fixtures/gallery.ts'
 
@@ -82,7 +83,7 @@ describe('the Vesper’s fan stencil', () => {
       expect(frieze[1]).toBeLessThan(wall.height - 0.47)
     }
   })
-  test('the material builds every surface node and disposes its studio', () => {
+  test('the material builds every surface node and borrows the gallery’s studio, which outlives it', () => {
     const material = new VesperWallMaterial({
       center: vesper.center,
       size: vesper.size,
@@ -90,13 +91,17 @@ describe('the Vesper’s fan stencil', () => {
     for (const node of [material.colorNode, material.normalNode, material.roughnessNode, material.metalnessNode, material.clearcoatNode, material.iridescenceNode, material.iridescenceThicknessNode, material.specularIntensityNode]) {
       expect(node).not.toBeNull()
     }
-    const studio = material.envMap!
-    expect(studio).not.toBeNull()
+    expect(material.envMap).toBe(studioEnvironment)
     let disposed = false
-    studio.addEventListener('dispose', () => {
+    const listener = () => {
       disposed = true
-    })
-    material.dispose()
-    expect(disposed).toBe(true)
+    }
+    studioEnvironment.addEventListener('dispose', listener)
+    try {
+      material.dispose()
+      expect(disposed).toBe(false)
+    } finally {
+      studioEnvironment.removeEventListener('dispose', listener)
+    }
   })
 })

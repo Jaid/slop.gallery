@@ -5,8 +5,7 @@ import {vec2} from 'three/tsl'
 /**
  * Staggered lattice of overlapping unit discs – fish scales, seigaiha waves, roof tiles.
  *
- * Rows have pitch 1 along y and discs have pitch 2 along x, every other row shifted by 1. Discs of radius ≈ 1 therefore
- * cover the plane, and the disc from the higher row hides whatever lies beneath, so each disc shows its lower crescent.
+ * Rows have pitch 1 along y and discs have pitch 2 along x, every other row shifted by 1. Discs of radius ≈ 1 therefore cover the plane, and the disc from the higher row hides whatever lies beneath, so each disc shows its lower crescent.
  * Returns the covering disc's cell index (seam-safe when the lattice counts are integers), the offset from its center and
  * the distance to its center.
  */

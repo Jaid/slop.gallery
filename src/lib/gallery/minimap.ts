@@ -1,4 +1,3 @@
-import type {RoomMap} from '#src/rooms/index.ts'
 import type {Portrait, Quat, Vec3} from './types.ts'
 
 import {portraitFrame} from '#src/frames/index.ts'
@@ -6,8 +5,8 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 
 import portraitObjects, {portraitPosition} from './portraitObjects.ts'
 
-/** Whether a position in the room with the id, like the player’s, shows on the lower floor of the map. */
-export const isLowerPosition = (id: string, position: Vec3) => slopGallery.isLowerFloor(slopGallery.roomById(id), position)
+/** The floor of the map a position in the room with the id, like the player’s, shows on. */
+export const positionFloor = (id: string, position: Vec3) => slopGallery.mapFloor(slopGallery.roomById(id), position)
 
 /** how a work’s marker is filled: an imported work’s own tone, otherwise dark once the player interacted with it and light while it is still untouched */
 export type MinimapPortraitTone = 'imported' | 'interacted' | 'untouched'
@@ -32,7 +31,7 @@ export function minimapPortrait(portrait: Portrait) {
   const tone: MinimapPortraitTone = portrait.imported ? 'imported' : (portrait.interacted ? 'interacted' : 'untouched')
   return {
     position,
-    lower: slopGallery.isLowerFloor(slopGallery.portraitRoom(portrait, position), position),
+    floor: slopGallery.mapFloor(slopGallery.portraitRoom(portrait, position), position),
     angle: Math.hypot(...across) > 1e-9 ? Math.atan2(across[1], across[0]) * 180 / Math.PI : -portrait.rotation * 180 / Math.PI,
     center: [position[0] + facing[0] * out, position[2] + facing[1] * out] as const,
     width: portrait.width + frame.reach * 2,
@@ -42,22 +41,21 @@ export function minimapPortrait(portrait: Portrait) {
   }
 }
 
-/** The floor plans in this page’s reach, including the part on the floor above where a room climbs there, all placed in world meters like the markers. */
+/** The floor plans in this page’s reach, including the part on the floor above where a room climbs there, each on its floor, all placed in world meters like the markers. */
 export const minimapRooms = slopGallery.rooms.filter(room => slopGallery.reach.covers(room.id)).flatMap(room => {
-  const {id, center: [x, z], floorY, map, upperMap} = room
-  const drawing = (part: RoomMap, lower: boolean) => ({
+  const {id, center: [x, z]} = room
+  return slopGallery.mapDrawings(room).map(({floor, map}) => ({
     id,
-    lower,
-    frame: part.placedFrame([x, z]),
-    markup: part.markup,
+    floor,
+    frame: map.placedFrame([x, z]),
+    markup: map.markup,
     /** how opaque the world draws the room while the player is in the room with the id `current` */
     opacity: (current: string) => slopGallery.mapOpacity(room, current),
     transform: `translate(${x} ${z})`,
-  })
-  return [map && drawing(map, floorY < 0), upperMap && drawing(upperMap.map, false)].filter(drawn => drawn !== undefined)
+  }))
 })
 
-// Both floors share one frame around every room’s, so they keep one scale and stay aligned.
+// Every floor shares one frame around every room’s, so they keep one scale and stay aligned.
 const frames = minimapRooms.map(room => room.frame)
 const minX = Math.min(...frames.map(([x]) => x)) - 3
 const minZ = Math.min(...frames.map(([, z]) => z)) - 3

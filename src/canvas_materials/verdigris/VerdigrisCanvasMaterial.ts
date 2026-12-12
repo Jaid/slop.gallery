@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades} from '../lib/influence.ts'
 import paintVerdigris, {gritPitch} from './paintVerdigris.ts'
 
 /** A copper image bitten into relief, with matte, blue-green corrosion caught in the low places. */
-export default class VerdigrisCanvasMaterial extends CanvasMaterial {
+export default class VerdigrisCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Verdigris copper: the highlights stay burnished while the etched recesses collect mottled turquoise salts and dark oxide.'
   override readonly strength = 0.83
   override readonly title = 'Verdigris copper'

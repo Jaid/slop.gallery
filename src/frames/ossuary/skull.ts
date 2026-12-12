@@ -1,4 +1,4 @@
-import {BufferGeometry, CubicInterpolant, Float32BufferAttribute} from 'three/webgpu'
+import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {ornament} from '../lib/frameGeometry.ts'
 
@@ -36,24 +36,22 @@ export const anatomy = {
   /** how deep below its foot the skull’s edge sinks, so it stays buried in what it rests on as the skull turns */
   rim: -0.16,
 } as const
-/** Cubic silhouettes pass through the anatomical landmarks without cutting a straight segment from temple to cheek or from jaw to chin. */
-const contour = (table: Table) => new CubicInterpolant(Float64Array.from(table, ([t]) => t), Float64Array.from(table, ([, value]) => value), 1)
 const crown = {
   /** half the width of the cranium seen from the front, down to the bite */
-  width: contour([[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.2], [0.72, 0.165]]),
+  width: [[0, 0.03], [0.025, 0.14], [0.06, 0.21], [0.12, 0.27], [0.2, 0.305], [0.28, 0.315], [0.375, 0.312], [0.43, 0.3], [0.52, 0.318], [0.6, 0.28], [0.665, 0.2], [0.72, 0.165]],
   /** how far forward its middle comes: the forehead, the brow, the dip at the root of the nose, the nasal bones and the jutting upper teeth */
-  depth: contour([[0, 0], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.665, 0.43], [0.712, 0.42], [0.72, 0.4]]),
+  depth: [[0, 0], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29], [0.2, 0.36], [0.28, 0.39], [0.335, 0.41], [0.4, 0.38], [0.47, 0.41], [0.53, 0.4], [0.62, 0.42], [0.665, 0.43], [0.712, 0.42], [0.72, 0.4]],
   /** the rows of the mesh, denser round the sockets and the teeth */
-  rows: [0, 0.025, 0.06, 0.12, 0.2, 0.28, 0.335, 0.375, 0.43, 0.49, 0.555, 0.62, 0.665, 0.708, 0.72],
+  rows: [0, 0.025, 0.06, 0.12, 0.2, 0.28, 0.335, 0.375, 0.43, 0.49, 0.555, 0.62, 0.665, 0.712, 0.72],
   /** its columns across, as shares of the half width */
   columns: [-1, -0.84, -0.64, -0.46, -0.3, -0.14, 0, 0.14, 0.3, 0.46, 0.64, 0.84, 1],
-}
+} satisfies Record<string, ReadonlyArray<number> | Table>
 const jaw = {
-  width: contour([[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]]),
-  depth: contour([[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]]),
-  rows: [0.72, 0.731, 0.775, 0.85, 0.92, 1],
+  width: [[0.72, 0.2], [0.775, 0.205], [0.85, 0.19], [0.92, 0.14], [1, 0.09]],
+  depth: [[0.72, 0.4], [0.728, 0.41], [0.775, 0.41], [0.85, 0.385], [0.92, 0.395], [1, 0.3]],
+  rows: [0.72, 0.728, 0.775, 0.85, 0.92, 1],
   columns: [-1, -0.8, -0.55, -0.3, 0, 0.3, 0.55, 0.8, 1],
-}
+} satisfies Record<string, ReadonlyArray<number> | Table>
 const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return t * t * (3 - 2 * t)
@@ -61,8 +59,15 @@ const smooth = (from: number, to: number, value: number) => {
 /** 1 at the middle of an ellipse of the radii the offsets are divided by, falling smoothly to 0 at its edge */
 const bump = (dx: number, dy: number) => smooth(1, 0, Math.hypot(dx, dy))
 const superellipse = (a: number, b: number, power: number) => (Math.abs(a) ** power + Math.abs(b) ** power) ** (1 / power)
-/** Subdivide each interval, keeping every landmark in every graphics mode. */
-const subdivide = (stops: ReadonlyArray<number>, pieces: number) => [stops[0], ...stops.slice(1).flatMap((end, i) => Array.from({length: pieces}, (_, j) => stops[i] + (end - stops[i]) * (j + 1) / pieces))]
+const sample = (table: Table, t: number) => {
+  const next = table.findIndex(([at]) => at >= t)
+  if (next <= 0) {
+    return next === 0 ? table[0][1] : table.at(-1)![1]
+  }
+  const [t0, v0] = table[next - 1]
+  const [t1, v1] = table[next]
+  return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+}
 /** how far inside a socket a point lies: below 1 within it */
 const orbitAt = (x: number, y: number) => {
   const {orbit} = anatomy
@@ -84,9 +89,7 @@ const relief = (x: number, y: number, isJaw: boolean) => {
   if (isJaw) {
     return 0.025 * bump(x / 0.09, (y + 0.45) / 0.05) - 0.018 * bump(x / 0.1, (y + 0.335) / 0.035) - arch * smooth(-0.3, -0.24, y)
   }
-  // A rounded lip catches the light around the recessed socket, thicker where it meets the brow.
-  const orbitalRim = Math.exp(-(((orbitAt(x, y) - 1.12) / 0.24) ** 2)) * (0.009 + 0.004 * smooth(0.05, 0.14, y))
-  return orbitalRim + 0.03 * bump((side - 0.13) / 0.13, (y - 0.155) / 0.035)
+  return 0.03 * bump((side - 0.13) / 0.13, (y - 0.155) / 0.035)
     + 0.012 * bump(x / 0.05, (y - 0.135) / 0.045)
     + 0.014 * bump(x / 0.035, y / 0.05)
     + 0.05 * bump((side - 0.22) / 0.09, (y + 0.03) / 0.07)
@@ -96,32 +99,29 @@ const relief = (x: number, y: number, isJaw: boolean) => {
     - pits(x, y)
 }
 /** A human skull `height` meters from crown to chin as an ornament, facing +z, its middle at the origin and its foot on z = 0, in two sheets of its own rows and columns: the cranium with the upper teeth, ornament kind 0, and the jaw, kind 1. Its own coordinates are meters from its middle seen from the front. */
-export function skull(height: number, pieces: number) {
+export function skull(height: number) {
   return {
-    cranium: skullSheet(crown, height, false, pieces),
-    mandible: skullSheet(jaw, height, true, pieces),
+    cranium: skullSheet(crown, height, false),
+    mandible: skullSheet(jaw, height, true),
   }
 }
 
 /**
  * One piece of a skull as a sheet over its front, `height` meters from crown to chin: rows down it and columns across, round over the cheeks and the temples into its edge, which sinks below its foot. The rows narrow to the outline in `parts.width`; how far forward every point comes is the middle’s depth rounded off toward the edge, with the features of {@link relief} on it.
  */
-function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean, pieces: number) {
+function skullSheet(parts: typeof crown | typeof jaw, height: number, isJaw: boolean) {
   const position: Array<number> = []
-  const rows = subdivide(parts.rows, pieces)
-  // Subdivide the turn, not its projection: keep the landmarks across the face but put the last few columns round the temples instead of one flat facet from cheek to bed.
-  const columns = subdivide(parts.columns.map(share => Math.asin(share)), pieces).map(angle => Math.sin(angle))
-  for (const t of rows) {
-    const halfWidth = parts.width.evaluate(t)[0]
-    const depth = parts.depth.evaluate(t)[0]
-    // Roll both dental arches back into the bite, and the chin and crown into their bed. These transitions have a width in the sculpture, not a width of one row in the mesh.
-    const roll = isJaw ? smooth(0.72, 0.731, t) * smooth(1, 0.92, t) : smooth(0, 0.04, t) * smooth(0.72, 0.708, t)
+  const {rows, columns} = parts
+  for (const [row, t] of rows.entries()) {
+    const halfWidth = sample(parts.width, t)
+    const depth = sample(parts.depth, t)
+    // Round over the crown, flatter across the face.
     const power = 2 + smooth(0.15, 0.35, t) * 0.8
-    for (const share of columns) {
+    for (const [column, share] of columns.entries()) {
       const x = share * halfWidth
       const y = 0.5 - t
-      const round = (1 - Math.abs(share) ** power) ** (1 / power)
-      const z = anatomy.rim + (depth - anatomy.rim + relief(x, y, isJaw)) * round * roll
+      const edge = row === 0 || row === rows.length - 1 || column === 0 || column === columns.length - 1
+      const z = edge ? anatomy.rim : Math.max(anatomy.rim, depth * (1 - Math.abs(share) ** power) ** (1 / power) + relief(x, y, isJaw))
       position.push(x * height, y * height, z * height)
     }
   }

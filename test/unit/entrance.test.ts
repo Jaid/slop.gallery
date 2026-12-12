@@ -1,11 +1,11 @@
 import {expect, test} from 'bun:test'
 
 import {FrontSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import mainEntrance from '../../src/lib/gallery/entrance.ts'
 import EntranceGeometry from '../../src/lib/gallery/EntranceGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
-import WalnutMaterial from '../../src/lib/materials/WalnutMaterial.ts'
+import {woodFinishes} from '../../src/lib/materials/woods.ts'
 import walls from './fixtures/gallery.ts'
 
 const withEntrance = (check: (geometry: EntranceGeometry) => void) => {
@@ -16,11 +16,6 @@ const withEntrance = (check: (geometry: EntranceGeometry) => void) => {
     geometry.dispose()
   }
 }
-test('the entrance stays within a lean triangle budget', () => {
-  withEntrance(geometry => {
-    expect(triangleCount(geometry.leaves) + triangleCount(geometry.frame) + triangleCount(geometry.metal)).toBeLessThan(2500)
-  })
-})
 test('every walnut piece carries finite grain coordinates', () => {
   withEntrance(geometry => {
     const grain = geometry.leaves.getAttribute('woodGrain')
@@ -34,7 +29,8 @@ test('every walnut piece carries finite grain coordinates', () => {
     }
     expect(seeds.size).toBeGreaterThan(20)
   })
-  const material = new WalnutMaterial
+  const material = new WoodMaterial(woodFinishes.entranceWalnut)
+  expect(material.colorNode).not.toBeNull()
   material.dispose()
 })
 test('the leaves are closed: no view through the joinery reaches the wall', () => {

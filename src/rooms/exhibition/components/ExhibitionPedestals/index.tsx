@@ -10,6 +10,7 @@ import {MeshStandardNodeMaterial} from 'three/webgpu'
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import DisplayPedestalGeometry from '#src/lib/gallery/DisplayPedestalGeometry.ts'
 import {tunnelDiagonalYaw, tunnelSlope} from '#src/lib/gallery/lowerGallery.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {exhibitionPedestal, exhibitionPedestalLobes, exhibitionSlots} from '#src/rooms/exhibition/exhibits.ts'
 
 type PedestalMaterials = Record<'cap' | 'reveal' | 'stone', Material>
@@ -20,13 +21,8 @@ export default function ExhibitionPedestals({material}: {material: Material}) {
     color: hsl.integer(217, 12, 16),
     roughness: 0.85,
   }), []))
-  const cap = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(202, 9, 54),
-    metalness: 0.65,
-    roughness: 0.35,
-  }), []))
   const materials = {
-    cap,
+    cap: metal(metalFinishes.steel),
     reveal,
     stone: material,
   }

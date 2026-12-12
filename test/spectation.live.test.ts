@@ -5,6 +5,7 @@ import {expect, test} from 'bun:test'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import perceptualDistance from '../src/lib/perceptualDistance.ts'
+import {allArtworks} from '../src/portfolios/index.ts'
 
 type FrameCounts = {
   /** frames drawn on the studio view’s canvas since the last count */
@@ -124,7 +125,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   await page.waitForFunction(() => !document.querySelector('#loading-screen'))
   await enter(page)
   const {portraits} = await snapshot(page)
-  // Listen to the first hung work the player can stand in front of; another one stays untouched.
+  // Inspect the first hung work the player can stand in front of; another one stays untouched.
   let known: Snapshot['portraits'][number] | undefined
   for (const portrait of portraits) {
     if (portrait.hung && await face(page, portrait.id)) {
@@ -134,9 +135,9 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   }
   expect(known).toBeDefined()
   // The world takes the key in with its next frames, which the pause would hold back.
-  await page.keyboard.down('e')
+  await page.keyboard.down('v')
   await waitForFrames(page, 10)
-  await page.keyboard.up('e')
+  await page.keyboard.up('v')
   await waitForFrames(page, 10)
   const untouched = portraits.find(portrait => portrait.hung && portrait.id !== known!.id)!
   await pause(page)
@@ -153,7 +154,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   expect(await spectating(page)).toBeNull()
   expect(await page.$('[data-testid="minimap"]')).not.toBeNull()
   await countFrames(page)
-  // A work the player hasn’t interacted with yet: a faint model, and nothing told but its room.
+  // A work the player hasn’t interacted with yet: a faint model, with just its portfolio and room as clues.
   await spectate(page, untouched.id)
   expect(await spectating(page)).toBe(untouched.id)
   expect(await page.$('[data-testid="minimap"]')).toBeNull()
@@ -162,18 +163,24 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   const secret = await textOf(page, spectation)
   expect(secret).toContain('Untouched work')
   expect(secret).not.toContain(untouched.title!)
+  expect(await page.$$eval(`${spectation} dt`, terms => terms.map(term => term.textContent))).toEqual(['Portfolio', 'Room'])
   expect(await textOf(page, '[data-testid="portrait-room"]')).not.toBe('')
   expect(await page.$eval(`${collection} [data-portrait="${untouched.id}"]`, element => element.getAttribute('aria-pressed'))).toBe('true')
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="portrait-viewer"] canvas')!).opacity === '0.25')
-  // A work the player listened to: everything the gallery tells about it, at full strength.
+  // A work the player inspected: everything the gallery tells about it, at full strength.
   await spectate(page, known!.id)
   const told = await textOf(page, spectation)
   expect(told).toContain(known!.title!)
-  expect(told).toMatch(/creator/iu)
-  // A default work has no year, which goes untold.
   expect(told).not.toContain('Undated')
   expect(await textOf(page, '[data-testid="portrait-size"]')).toBe(`${Math.round(known!.width * 100)}\u{202F}cm × ${Math.round(known!.height * 100)}\u{202F}cm`)
-  expect(await textOf(page, '[data-testid="portrait-room"]')).not.toBe('')
+  const terms = await page.$$eval(`${spectation} dt`, elements => elements.map(term => term.textContent))
+  const artwork = allArtworks.find(work => work.id === known!.id)!
+  expect(terms.includes('Creator')).toBe(Boolean(artwork.creator))
+  expect(terms.includes('Year')).toBe(artwork.year !== undefined)
+  for (const term of ['Portfolio', 'Finish', 'Frame']) {
+    expect(terms).toContain(term)
+  }
+  expect(terms).not.toContain('Room')
   expect(await page.$eval(stage, element => element.getAttribute('aria-label'))).toContain(known!.title!)
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="portrait-viewer"] canvas')!).opacity === '1')
   // Its canvas covers the whole screen, its drawing buffer in device pixels, lets the pointer through and shows a picture on the stage.

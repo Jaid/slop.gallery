@@ -15,6 +15,8 @@ const openReach = 30
 const holdMargin = 1
 /** `userData` key of what a light asking for a shadow wants it blurred by, a {@link SoftShadow}; without it, its slot blurs as every lamp’s */
 export const softShadowKey = 'softShadow'
+/** `userData` key of how dark a light asking for a shadow wants it to fall, 0–1, on top of how dark `lightShadow` has it; without it, as dark as that */
+export const shadowIntensityKey = 'shadowIntensity'
 
 type Candidate = {
   distance: number
@@ -48,7 +50,7 @@ const wantsSoftShadow = (light: Light | null) => ((light?.userData[softShadowKey
  * A fixed set of shadow-casting point lights lent to the shadowless point lights that ask for a shadow with `userData.shadow`.
  *
  * Every shadow-casting light adds its own lighting and shadow code to every lit material, and switching `castShadow` rebuilds them all. The pool’s lights always exist and always cast,
- * so lending them out never rebuilds anything: a slot takes over its light’s place, color, reach and strength, and the batched loop skips the light while it is lent a slot.
+ * so lending them out never rebuilds anything: a slot takes over its light’s place, color, reach and strength, and how dark it wants its shadow ({@link shadowIntensityKey}), and the batched loop skips the light while it is lent a slot.
  * The slots go to the nearest lights in view, a light holding one counting as a little nearer, so it keeps it until another comes clearly nearer, it goes dark or stops asking, or it is out of view while one in view needs it. Lights out of view never take a slot, and any left over go without.
  *
  * The first {@link softenable} slots can blur their shadows wider than every lamp’s, as a light’s {@link SoftShadow} under {@link softShadowKey} asks, which adds a wide blur to every lit material’s shader for each of them: lights asking for that take them, the others the rest first.
@@ -167,7 +169,7 @@ export class ShadowPool {
       slot.intensity = source.intensity
       slot.distance = source.distance
       slot.decay = source.decay
-      slot.shadow.intensity = lightShadow.current(source)
+      slot.shadow.intensity = lightShadow.current(source) * ((source.userData[shadowIntensityKey] as number | undefined) ?? 1)
       if (index < this.softenable) {
         Object.assign<LightShadow, Partial<SoftShadow>>(slot.shadow, (source.userData[softShadowKey] as SoftShadow | undefined) ?? {blurAngle: 0})
       }

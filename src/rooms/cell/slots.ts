@@ -1,17 +1,17 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
-// Placed with the slot editor, then tidied to symmetric spacing and moved with the walls as the Cell changed size, now 18 × 10 m under 4 m walls, each wall’s slots numbered from left to right as seen from the room: a square work between two wide ones on each side wall, all centered on one line, two smaller landscape ones either side of the arch on the north wall, centered a little lower, and on the south wall a large square one between two portrait ones and two narrow ones at the ends, as far apart as each other and standing on one line 1.1 m over the floor. Only the square and landscape ones take default works, as the catalog has no others.
+// Placed with the slot editor, then tidied to symmetric spacing and moved with the walls as the Cell changed size, now 18 × 10 m under 4 m walls, each wall’s slots numbered from left to right as seen from the room: a square work between two wide ones on each side wall, all centered on one line, two smaller landscape ones either side of the arch on the north wall, centered a little lower, and on the south wall a large square one between two portrait ones and two narrow ones at the ends, as far apart as each other and standing on one line 1.19 m over the floor, high enough for their name plates. Each takes a default work of its ratio while one is left, of which the portrait and narrow ones have none yet.
 export default {
   north_0: {
     wallId: 'north',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 15_000,
     position: [-3.05, 2, -4.78],
     rotation: 0,
   },
   north_1: {
     wallId: 'north',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 15_000,
     position: [3.05, 2, -4.78],
     rotation: 0,
@@ -41,35 +41,35 @@ export default {
     wallId: 'south',
     ratio: '9:16',
     area: 15_000,
-    position: [4.72, 1.9165, 4.78],
+    position: [4.72, 2.0065, 4.78],
     rotation: Math.PI,
   },
   south_1: {
     wallId: 'south',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
-    position: [2.63, 2.1607, 4.78],
+    position: [2.63, 2.19, 4.78],
     rotation: Math.PI,
   },
   south_2: {
     wallId: 'south',
     ratio: '1:1',
     area: 40_000,
-    position: [0, 2.1, 4.78],
+    position: [0, 2.19, 4.78],
     rotation: Math.PI,
   },
   south_3: {
     wallId: 'south',
-    ratio: '2:3',
+    ratio: '3:4',
     area: 30_000,
-    position: [-2.63, 2.1607, 4.78],
+    position: [-2.63, 2.19, 4.78],
     rotation: Math.PI,
   },
   south_4: {
     wallId: 'south',
     ratio: '9:16',
     area: 15_000,
-    position: [-4.72, 1.9165, 4.78],
+    position: [-4.72, 2.0065, 4.78],
     rotation: Math.PI,
   },
   west_0: {

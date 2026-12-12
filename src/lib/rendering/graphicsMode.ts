@@ -3,7 +3,6 @@ import type {RenderPipelineSetting, RenderPipelineSettings} from './renderPipeli
 
 import {frameTriangleBudget} from '#src/frames/lib/frameBudget.ts'
 
-import {isShowingAlbedo} from './albedo.ts'
 import {isHeavyCapable, readHeavyCapabilityHints} from './autoGraphics.ts'
 import {readGraphicsOverride, readStoredGraphics} from './graphicsPreference.ts'
 
@@ -194,7 +193,7 @@ export const graphicsProfiles = {
 /** The budget shared by the renderer, rooms, materials and telemetry. It never follows the menu’s next-load preference. */
 export const graphicsProfile = graphicsProfiles[graphicsQuality]
 /** A page that draws no shadow maps needs neither the point-light slots nor their per-frame bookkeeping. */
-export const renderShadows = graphicsProfile.shadows && !isShowingAlbedo
+export const renderShadows = graphicsProfile.shadows
 
 /** Resolve the sun’s independent shadow-map dimensions, PCF width and sample budget. */
 export function getSunShadowSettings(profile: GraphicsProfile, baseMapSize: number) {

@@ -13,20 +13,23 @@ const unauthenticatedFetch = ((input: RequestInfo | URL, init: RequestInit = {})
     headers,
   })
 }) as typeof fetch
+/** what every request of a generator adds to its body unless it says otherwise: answers as alike as the model gives them for the same request */
+const steadyAnswers = {
+  temperature: 0,
+  seed: 1,
+}
 
 /** An external generator that also talks to OpenRouter through the AI SDK, which only loads with the first one, like for a flavor or a fusion, while narration gets by with plain HTTP. */
 export default abstract class SdkGenerator extends ExternalGenerator {
   protected readonly provider: ReturnType<typeof createOpenRouter>
 
-  constructor(access: OpenRouterAccess) {
+  /** @param extraBody what every request adds to its body */
+  constructor(access: OpenRouterAccess, extraBody: Record<string, unknown> = steadyAnswers) {
     super(access)
     this.provider = createOpenRouter({
       apiKey: this.key ?? '',
       baseURL: this.api.href,
-      extraBody: {
-        temperature: 0,
-        seed: 1,
-      },
+      extraBody,
       headers: this.headers,
       ...this.key === undefined ? {fetch: unauthenticatedFetch} : {},
     })

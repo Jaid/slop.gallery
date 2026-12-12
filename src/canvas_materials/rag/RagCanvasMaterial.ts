@@ -2,12 +2,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades} from '../lib/influence.ts'
 import paintRag from './paintRag.ts'
 
 /** Cold-pressed cotton rag paper: the ink settles into the tooth’s tiny hollows while flecks of cotton on its crests keep their light. */
-export default class RagCanvasMaterial extends CanvasMaterial {
+export default class RagCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Cold-press rag: cotton paper whose tooth holds the ink in its hollows while flecks of cotton on its crests stay pale.'
   /** how much the cotton on the crests shows, against what it was made with */
   readonly flecks = 1

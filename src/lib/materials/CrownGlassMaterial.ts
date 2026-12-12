@@ -1,4 +1,4 @@
-import type {TransmittingEmission} from '../rendering/AlbedoRenderPipeline.ts'
+import type {TransmittingEmission} from '../rendering/Sightline.ts'
 import type {ClearGlassOptions} from './ClearGlassMaterial.ts'
 import type {ColorRepresentation, Node} from 'three/webgpu'
 
@@ -69,8 +69,7 @@ function surfaceGradientNormal(slope: Node<'vec2'>, point: Node<'vec2'>) {
  * Old drawn window glass in a lived-in cabin.
  *
  * A perfectly clean, flat pane reads as an empty opening. Real old glass gives itself away through its imperfections instead:
- * drawn ripples make the room behind it and the reflections on it wobble, a faint veil scatters light,
- * wiped streaks dull the shine in patches and grime settles along the frame.
+ * drawn ripples make the room behind it and the reflections on it wobble, a faint veil scatters light, wiped streaks dull the shine in patches and grime settles along the frame.
  *
  * Unlike {@link ClearGlassMaterial}, the material resamples the backdrop itself to bend it. It reads a full-resolution copy of the frame,
  * so the view through the glass stays as sharp as the ripples allow.
@@ -127,8 +126,7 @@ export default class CrownGlassMaterial extends ClearGlassMaterial implements Tr
     const clip = cameraProjectionMatrix.mul(vec4(backdrop.xy.add(drift), backdrop.z, 1))
     const refractedUV = clip.xy.div(clip.w).mul(vec2(0.5, -0.5)).add(0.5).clamp(0, 1)
     // Anything in front of the pane, like its own frame, must not be pulled into it.
-    // The pane copies the frame just before it draws, so transparent things behind it, like the fire, are included regardless of which
-    // other glass took the shared opaque copy first. The copy has no mipmaps, so the view stays pixel-sharp.
+    // A fresh copy includes transparent objects behind the pane, like the fire, even if other glass already took the shared opaque copy. No mipmaps keeps the view sharp.
     const transmitted = (viewportTexture(viewportSafeUV(refractedUV)) as Node<'vec4'>).rgb
     const transmittance = float(1 - options.absorption).mul(paneFresnelTransmittance(options.ior)).mul(float(1).sub(scatter))
     const body = new Color(bodyColor)

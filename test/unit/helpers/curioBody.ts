@@ -1,11 +1,11 @@
-import type {CurioCollider} from '../../../src/lib/gallery/curios/base/Curio.ts'
-import type {Curio} from '../../../src/lib/gallery/curios/index.ts'
+import type Pickup from '../../../src/lib/gallery/pickups/Pickup.ts'
+import type {PickupCollider} from '../../../src/lib/gallery/pickups/Pickup.ts'
 import type RAPIER from '@dimforge/rapier3d-compat'
 
 import {Euler, Quaternion} from 'three/webgpu'
 
 /** Gives the body the colliders of the curio’s body and its damping as `Curio` builds them, gripping and bouncing like every prop’s. */
-export function addCurioColliders(rapier: typeof RAPIER, world: RAPIER.World, body: RAPIER.RigidBody, curio: Curio) {
+export function addCurioColliders(rapier: typeof RAPIER, world: RAPIER.World, body: RAPIER.RigidBody, curio: Pickup) {
   const make = makers(rapier)
   body.setAngularDamping(curio.angularDamping)
   for (const collider of curio.colliders) {
@@ -17,7 +17,7 @@ export function addCurioColliders(rapier: typeof RAPIER, world: RAPIER.World, bo
 }
 
 /** Rapier’s makers of the shapes a curio’s body is made of, by their names, each taking the arguments its collider gives */
-function makers({ColliderDesc}: typeof RAPIER): Record<CurioCollider['shape'], (...args: ReadonlyArray<number>) => RAPIER.ColliderDesc> {
+function makers({ColliderDesc}: typeof RAPIER): Record<PickupCollider['shape'], (...args: ReadonlyArray<number>) => RAPIER.ColliderDesc> {
   return {
     ball: radius => ColliderDesc.ball(radius),
     capsule: (halfHeight, radius) => ColliderDesc.capsule(halfHeight, radius),

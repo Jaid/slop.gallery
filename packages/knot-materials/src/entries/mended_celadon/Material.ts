@@ -16,9 +16,7 @@ const wall = (border: Node<'float'>, width: Node<'float'> | number) => {
   return border.smoothstep(w, w.add(footprint.mul(1.15)).add(0.0008)).oneMinus()
 }
 /**
- * A celadon porcelain knot, shattered and repaired with gold. The glaze carries a quiet Longquan green
- * that deepens at the silhouette; a primary network of gold-filled breaks is overlaid with hairline crazing
- * and pale chips of exposed bisque. Move around it and the gold veins catch the room one at a time.
+ * A celadon porcelain knot, shattered and repaired with gold. The glaze carries a quiet Longquan green that deepens at the silhouette; a primary network of gold-filled breaks is overlaid with hairline crazing and pale chips of exposed bisque. Move around it and the gold veins catch the room one at a time.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

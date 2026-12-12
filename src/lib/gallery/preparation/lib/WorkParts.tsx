@@ -26,7 +26,7 @@ export function WorkParts() {
       <planeGeometry args={[width, height]} />
       <DynamicImageMaterial opacity={held ? 0.3 : 1} size={preparedWork} source={source} toneMapped={false} transparent={held} />
     </mesh>))}
-    <PortraitLabel creator='Slop Gallery' height={height} title='Preparation' width={width} year={2026} />
+    <PortraitLabel creator='Slop Gallery' height={height} reach={0} title='Preparation' width={width} year={2026} />
   </>
 }
 

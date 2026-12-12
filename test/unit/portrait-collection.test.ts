@@ -11,6 +11,7 @@ import PortraitTooltip from '#component/PortraitTooltip'
 
 import {ArtworkThumbnails, makeThumbnail, thumbnailSize} from '../../src/lib/artworkThumbnails.ts'
 import {cameraPose} from '../../src/lib/gallery/actions.ts'
+import {useCollectionArrivals} from '../../src/lib/gallery/collectionArrivals.ts'
 import {copyPortrait, portraitFileName, portraitImage} from '../../src/lib/gallery/portraitExport.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {usePortraitSpectation} from '../../src/lib/gallery/portraitSpectation.ts'
@@ -66,6 +67,8 @@ const stubCanvas = () => {
   }
   const decode = mock(async (_image: Blob) => bitmap)
   const drawn: Array<{
+    /** the arguments after the image: where it is drawn, and before that, the part of it drawn */
+    area: Array<number>
     height: number
     image: unknown
     width: number
@@ -87,8 +90,9 @@ const stubCanvas = () => {
       }
       getContext() {
         return {
-          drawImage: (image: unknown) => drawn.push({
+          drawImage: (image: unknown, ...area: Array<number>) => drawn.push({
             image,
+            area,
             width: this.width,
             height: this.height,
           }),
@@ -117,7 +121,7 @@ afterEach(() => {
   Object.assign(usePortraitSpectation.getInitialState(), {id: null})
 })
 describe('portrait collection', () => {
-  test('shows every work in the world in the shape of its frame, as a button to show it up close, named after it once interacted with', () => {
+  test('shows every work in the world as a square button that shows it up close, named after it once interacted with', () => {
     const portraits = initial.portraits.map((portrait, index) => ({
       ...portrait,
       interacted: index % 2 === 0,
@@ -128,7 +132,8 @@ describe('portrait collection', () => {
     expect(html.match(/<li\b/gu)).toHaveLength(portraits.length)
     for (const portrait of portraits) {
       const work = itemOf(html, portrait.id)
-      expect(work).toContain(`aspect-ratio:${portrait.width} / ${portrait.height}`)
+      // The cell makes it a square, whatever the shape of its frame.
+      expect(work).not.toContain('style=')
       expect(work).toContain(`aria-label="${portrait.interacted ? portrait.title : 'Untouched work'}"`)
       // None shows up close before the player clicks one.
       expect(work).toContain('aria-pressed="false"')
@@ -174,6 +179,51 @@ describe('portrait collection', () => {
     } finally {
       cameraPose.position = previous
       portraitObjects.delete(ids[3])
+    }
+  })
+  test('the works brought in under this pause menu lead it in the order they came, after a square for each file still dragged in or decoded, wherever they wait', () => {
+    const previous = cameraPose.position
+    const portraits: Array<Portrait> = samplePortraits.slice(0, 4).map((portrait, index) => ({
+      ...portrait,
+      hung: false,
+      position: [index * 5, 0, 0],
+    }))
+    const ids = portraits.map(portrait => portrait.id)
+    const arrivals = useCollectionArrivals.getInitialState()
+    try {
+      cameraPose.position = [0, 0, 0]
+      // the farthest work brought in last, one still decoding before the nearer one of the import before, and one that left meanwhile
+      Object.assign(arrivals, {
+        dragged: 2,
+        places: [{
+          id: ids[3],
+          key: 'latest',
+        }, {
+          key: 'decoding',
+        }, {
+          id: ids[2],
+          key: 'earlier',
+        }, {
+          id: 'used-up',
+          key: 'gone',
+        }],
+      })
+      const html = render(portraits)
+      expect(html.match(/<li\b/gu)).toHaveLength(7)
+      const order = html.matchAll(/data-portrait="([^"]+)"|data-testid="arriving-work"/gu).map(([attribute, id]) => (attribute.startsWith('data-testid') ? 'arriving' : id)).toArray()
+      expect(order).toEqual(['arriving', 'arriving', ids[3], 'arriving', ids[2], ids[0], ids[1]])
+      // Dragging into an empty collection makes room instead of telling it is empty.
+      Object.assign(arrivals, {
+        dragged: 1,
+        places: [],
+      })
+      expect(render([])).toContain('data-testid="arriving-work"')
+    } finally {
+      cameraPose.position = previous
+      Object.assign(arrivals, {
+        dragged: 0,
+        places: [],
+      })
     }
   })
   test('includes works that arrived since, loose, reserved or imported', () => {
@@ -419,7 +469,7 @@ describe('portrait export', () => {
   })
 })
 describe('artwork thumbnails', () => {
-  test('draws a thumbnail from the artwork as the world already decoded it, without decoding its image again', async () => {
+  test('draws a square thumbnail of the middle of the artwork as the world already decoded it, without decoding its image again', async () => {
     const {decode, drawn, encoded, restore} = stubCanvas()
     try {
       const decoded = {
@@ -431,8 +481,9 @@ describe('artwork thumbnails', () => {
       expect(decode).not.toHaveBeenCalled()
       expect(drawn).toEqual([{
         image: decoded,
+        area: [512, 0, 2048, 2048, 0, 0, thumbnailSize, thumbnailSize],
         width: thumbnailSize,
-        height: Math.round(thumbnailSize * 2048 / 3072),
+        height: thumbnailSize,
       }])
       expect(encoded).toHaveLength(1)
     } finally {
@@ -448,8 +499,9 @@ describe('artwork thumbnails', () => {
       expect(decode).toHaveBeenCalledWith(source)
       expect(drawn).toEqual([{
         image: bitmap,
+        area: [768, 0, 1536, 1536, 0, 0, thumbnailSize, thumbnailSize],
         width: thumbnailSize,
-        height: thumbnailSize / 2,
+        height: thumbnailSize,
       }])
       expect(bitmap.close).toHaveBeenCalledTimes(1)
     } finally {

@@ -51,11 +51,6 @@ export function setCameraFocused(focused: boolean) {
   aimDot.setBlocked('viewing', focused)
 }
 
-export const dragPose = {
-  active: false,
-  x: 0,
-  y: 0,
-}
 export const galleryEvents = new EventTarget
 let noticeTimer: ReturnType<typeof setTimeout>
 
@@ -195,7 +190,7 @@ export function requestItemFusion(portrait: string, item: ThrownItem, impact?: F
   }))
 }
 
-/** how something bouncing off a wall’s works is thrown back, in m/s: straight out from the wall by `out` and up by `lift`, like the player’s body knocking a work off its wall or an imported work that turns out not to fit where it was aimed */
+/** how something bouncing off a wall’s works is thrown back, in m/s: straight out from the wall by `out` and up by `lift`, like the player’s body knocking a work off its wall */
 export const wallRebound = {
   lift: 2,
   out: 3,
@@ -248,12 +243,6 @@ export function arrivalFrame(position: Vec3, from: Vec3, work: string, seed = en
   return world.frameAt(world.roomAt(position) ? position : from, seed, work)
 }
 
-/** the id the next new work gets, drawn ahead so the placement preview of a dropped image can show the frame it will arrive in */
-let upcomingId = composeId()
-
-/** The id the next new work gets, see {@link takeWorkId}. */
-export const upcomingWorkId = () => upcomingId
-
 /** A new work 1.6 m in front of the pose, facing it, in the frame of the room it arrives in, which nobody has told anything about yet: no title, creator, description or year until its flavor text is written. */
 export function newPortrait(source: Blob, width: number, height: number, pose: {
   direction: Vec3
@@ -262,7 +251,7 @@ export function newPortrait(source: Blob, width: number, height: number, pose: {
   const d = pose.direction
   const p = pose.position
   const position: Vec3 = [p[0] + d[0] * 1.6, Math.max(world.placement.floorHeight([p[0] + d[0] * 1.6, p[1], p[2] + d[2] * 1.6]) + 0.8, p[1] + d[1] * 1.6), p[2] + d[2] * 1.6]
-  const id = takeWorkId()
+  const id = composeId()
   const frame = arrivalFrame(position, p, id)
   const {new_canvas_material: canvasMaterial} = readCanvasMaterialParameters()
   return {
@@ -312,7 +301,7 @@ export function handleGalleryKey(event: KeyboardEvent) {
     toggleSound()
   }
   // The aim dot only shows while playing, so the toggle is limited to that too and gives immediate visual feedback.
-  if (event.code === crosshairToggleKey && s.locked && !s.dragging) {
+  if (event.code === crosshairToggleKey && s.locked) {
     crosshair.toggle()
   }
   if (event.code === 'F9' && isDevelopmentMode) {
@@ -342,16 +331,4 @@ export function handleGalleryKey(event: KeyboardEvent) {
   if (fovDirection && isDevelopmentMode && !cameraPose.focused) {
     notify(`Field of view ${viewTuning.stepFov(fovDirection)}°.`)
   }
-}
-
-export async function importDroppedFiles(files: Array<File>, x: number, y: number) {
-  const s = useGallery.getState()
-  return s.importFiles?.(files, s.importTarget?.(x, y))
-}
-
-/** The id for a new work, the one {@link upcomingWorkId} told, drawing the next. */
-function takeWorkId() {
-  const id = upcomingId
-  upcomingId = composeId()
-  return id
 }

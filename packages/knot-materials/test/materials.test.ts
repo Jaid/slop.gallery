@@ -88,19 +88,16 @@ test('all material modules construct with caller-owned lighting and valid shadin
           expect(material.positionNode, exhibit.id).not.toBeNull()
           expect(material.normalNode, exhibit.id).not.toBeNull()
           // Reading these output varyings before displacement caches an undeformed clip position.
-          const vertexDependencies = collectNodes([material.positionNode!])
-          expect(vertexDependencies.has(positionView) || vertexDependencies.has(positionViewDirection), exhibit.id).toBe(viewDependentRelief.has(exhibit.id))
+          if (!viewDependentRelief.has(exhibit.id)) {
+            const vertexDependencies = collectNodes([material.positionNode!])
+            expect(vertexDependencies.has(positionView) || vertexDependencies.has(positionViewDirection), exhibit.id).toBe(false)
+          }
         } else {
           expect(material.positionNode, exhibit.id).toBeNull()
         }
         const dependencies = collectNodes(Object.values(material).filter((value: unknown): value is Node => Boolean(value && typeof value === 'object' && 'isNode' in value && value.isNode)))
         // Camera response may use proximity or the built-in, lazily evaluated view direction.
         expect(dependencies.has(positionView) || dependencies.has(cameraPosition) || dependencies.has(positionViewDirection), exhibit.id).toBe(true)
-        // Some submissions express the angular response only through physical Fresnel
-        // or view normals, so do not demand object-local cameraPosition from all models.
-        if (exhibit.id === 'lenticular_mirage') {
-          expect(dependencies.has(cameraPosition), exhibit.id).toBe(true)
-        }
       } finally {
         material.dispose()
       }

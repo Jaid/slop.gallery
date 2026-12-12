@@ -1,8 +1,8 @@
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {color, float, max, mix, mx_fractal_noise_float, mx_noise_float, positionGeometry, vec3} from 'three/tsl'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
+import {color, float, max, mix, mx_fractal_noise_float, mx_noise_float, positionGeometry, uniform, vec3} from 'three/tsl'
+import {MeshStandardNodeMaterial, Vector3} from 'three/webgpu'
 
 import {heightNormal, line, visibleDetail} from './filters.ts'
 
@@ -10,7 +10,7 @@ const unit = (node: Node<'float'>) => node.mul(0.5).add(0.5)
 
 /**
  * Honed soapstone, as the tops of workbenches in old laboratories and smithies are cut from, since neither acid nor heat harms it: a dark, greenish charcoal, clouded lighter and darker, crossed by soft veins of pale talc and finer gray hairlines, its oiled hone dull but for a faint sheen where hands and tools have rubbed it smooth.
- * Mapped in the meters of its geometry, so a slab keeps its pattern wherever it stands; the `seed` cuts another part of the block.
+ * Mapped in the meters of its geometry, so a slab keeps its pattern wherever it stands; the `seed` cuts another part of the block. Slabs of any seed share one shader, as the seed only moves a uniform.
  */
 export default class SoapstoneMaterial extends MeshStandardNodeMaterial {
   constructor({seed = 0}: {seed?: number} = {}) {
@@ -22,7 +22,7 @@ export default class SoapstoneMaterial extends MeshStandardNodeMaterial {
     this.name = 'Soapstone'
     // Wrapped to a few hundred meters: shader floats tens of kilometers out only step in millimeters, which broke the veins into blocks.
     const [x, y, z] = [seed * 17.31, seed * 3.7, seed * -11.9].map(value => value % 211)
-    const position = positionGeometry.add(vec3(x, y, z)).toVar('soapstonePosition')
+    const position = positionGeometry.add(uniform(new Vector3(x, y, z))).toVar('soapstonePosition')
     const footprint = max(positionGeometry.x.fwidth(), max(positionGeometry.y.fwidth(), positionGeometry.z.fwidth()))
     const detail = visibleDetail(footprint, 0.004)
     // broad clouds of lighter and darker stone, stretched a little along the bedding

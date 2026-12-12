@@ -4,6 +4,8 @@ import {expect, spyOn, test} from 'bun:test'
 
 import {MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
 
+import createKnotMesh from '../src/createKnotMesh.ts'
+import {createKnotGeometry} from '../src/geometry.ts'
 import KnotMaterials from '../src/KnotMaterials.ts'
 import KnotMaterial from '../src/lib/KnotMaterial.ts'
 
@@ -113,5 +115,15 @@ test('a knot with a core brings it along, and one whose shader fails stops count
   } finally {
     quiet.mockRestore()
     materials.dispose()
+  }
+})
+test('ordinary materials still create exactly one mesh', () => {
+  const geometry = createKnotGeometry()
+  const material = new MeshPhysicalNodeMaterial
+  try {
+    expect(createKnotMesh(geometry, material).children).toHaveLength(0)
+  } finally {
+    geometry.dispose()
+    material.dispose()
   }
 })

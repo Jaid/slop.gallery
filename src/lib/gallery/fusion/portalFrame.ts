@@ -41,8 +41,8 @@ export type UprightCapsule = {
 
 /** the largest side an orbiting work shrinks to, in meters */
 export const satelliteSize = 0.8
-/** the radius of the portal’s glowing disc, in meters */
-export const portalRadius = 0.42
+/** the radius of the portal’s glowing disc, in meters: a meter across */
+export const portalRadius = 0.5
 /** how much room an orbiting work keeps from the wall behind it and the ones to the sides, in meters */
 const clearance = satelliteSize / 2 + 0.12
 /** how a portal the player breaks off throws the body back, in m/s: along the ground as fast as it came, but no slower than `least` and no faster than `most`, and up by `lift` */

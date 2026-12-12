@@ -53,7 +53,7 @@ export default function MoonfallOrbit() {
   const clock = useMemo(() => new AnimationClock(0.05), [])
   useAmbienceEmitter(slopGallery.ambience('moonfall', 'orbital_sculpture'))
   const materials = useDisposable(useMemo(() => {
-    const list = rings.map(ring => new ArmillaryRingMaterial(ring.radius, ring.hue, () => clock.time * ring.revolution / (Math.PI * 2) % 1))
+    const list = rings.map(ring => new ArmillaryRingMaterial(ring.radius, ring.hue))
     return {
       list,
       dispose: () => {
@@ -62,7 +62,7 @@ export default function MoonfallOrbit() {
         }
       },
     }
-  }, [clock]))
+  }, []))
   const bands = useDisposable(useMemo(() => {
     const list = rings.map(ring => armillaryBandGeometry(ring.radius, 128 * curveDetail))
     return {
@@ -89,6 +89,7 @@ export default function MoonfallOrbit() {
       }
       const angle = t * ring.revolution
       beads.current[i]?.position.set(Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius, 0)
+      materials.list[i].turnBead(angle / (Math.PI * 2) % 1)
     }
     const light = lamp()
     if (light && lampSource.current) {

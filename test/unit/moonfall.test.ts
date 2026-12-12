@@ -4,15 +4,19 @@ import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
-import {BoxGeometry, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
+import {BoxGeometry, Euler, Mesh, MeshBasicMaterial, OrthographicCamera, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {floorThickness} from '../../src/lib/gallery/floors.ts'
+import {lightingPresets} from '../../src/lib/gallery/lighting.ts'
 import {ceilingSlab} from '../../src/lib/gallery/moonfall/config.ts'
 import staircase, {stairBlocks, stairFlights, stairFloorHeight, stairRailGeometry, stairRoofs, stairTurn} from '../../src/lib/gallery/staircase.ts'
+import {stairHeadroom} from '../../src/lib/gallery/stairs/StairFlight.ts'
+import {sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
 import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {placementIssue, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
+import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls, {floorHeight, galleryPlacement, insideGallery, roomAt, rooms} from './fixtures/gallery.ts'
 
 await RAPIER.init()
@@ -66,6 +70,30 @@ describe('lower gallery', () => {
       valid: false,
       reason: 'unsticky',
     })
+  })
+  test('the sun’s shadow map takes in the whole stairway in every lighting, so the sun never shines on it through its roof', () => {
+    const points = sunlitPoints(slopGallery.rooms)
+    // the corners of every tread and the turn’s edges round it, on the floor and up at the roof
+    const floor: Array<Vec3> = [
+      ...stairBlocks.flatMap(({position: [x, , z], size: [width, , depth], top}) => [-1, 1].flatMap(sideX => [-1, 1].map((sideZ): Vec3 => [x + sideX * width / 2, top, z + sideZ * depth / 2]))),
+      ...Array.from({length: 33}, (_, i) => i / 32 * Math.PI).flatMap(angle => [stairTurn.innerRadius, stairTurn.outerRadius].map((radius): Vec3 => {
+        const [x, z] = stairTurn.point(angle, radius)
+        return [x, stairTurn.top, z]
+      })),
+    ]
+    const stairway = floor.flatMap(([x, y, z]): Array<Vec3> => [[x, y, z], [x, y + stairHeadroom, z]])
+    for (const {sun: {direction}} of Object.values(lightingPresets)) {
+      const {position, shadow} = sunGeometry(direction, points)
+      const camera = new OrthographicCamera(shadow.left, shadow.right, shadow.top, shadow.bottom, shadow.near, shadow.far)
+      camera.position.set(...position)
+      camera.lookAt(0, 0, 0)
+      camera.updateMatrixWorld()
+      const projected = new Vector3
+      for (const point of stairway) {
+        projected.set(...point).project(camera)
+        expect(Math.max(Math.abs(projected.x), Math.abs(projected.y), Math.abs(projected.z))).toBeLessThan(1)
+      }
+    }
   })
   test('every tread matches the physical floor, and sidewalls close every tread edge', () => {
     const world = new RAPIER.World({

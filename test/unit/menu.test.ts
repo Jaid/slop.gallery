@@ -15,7 +15,9 @@ import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {parseSeed} from '../../src/lib/environmentSeed.ts'
 import {cameraPose, setApiKey, toggleSound} from '../../src/lib/gallery/actions.ts'
+import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'
+import {hallwayFloors} from '../../src/lib/gallery/hallway.ts'
 import {useIntro} from '../../src/lib/gallery/intro.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed, rerollSeed} from '../../src/lib/gameSeed.ts'
@@ -141,7 +143,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
     if (stage === 'pause') {
       // The map of the player’s floor on one side, every work in the world on the other.
       expect(html.match(/data-testid="minimap"/gu)).toHaveLength(1)
-      expect(html.match(/<svg\b[^>]*aria-label="(?:Lower|Upper) gallery minimap"/gu)).toHaveLength(1)
+      expect(html.match(/<svg\b[^>]*aria-label="(?:Base|Lower|Upper) gallery minimap"/gu)).toHaveLength(1)
       expect(html.indexOf('data-testid="minimap"')).toBeLessThan(html.indexOf('id="menu-title"'))
       expect(html.indexOf('data-testid="portrait-collection"')).toBeGreaterThan(html.indexOf('id="ai-connection-title"'))
       expect(html.match(/<(?:button|div)\b[^>]*data-portrait=/gu)).toHaveLength(useGallery.getInitialState().portraits.length)
@@ -265,12 +267,13 @@ test.each(['lobby', 'oculus'] as const)('pause heading identifies the %s room an
       setParams: () => {},
     }))
     expect(html).toContain(room === 'lobby' ? '>Lobby</h1>' : '>Oculus</h1>')
-    expect(html).toContain(room === 'lobby' ? '>upper floor room</p>' : '>lower floor room</p>')
+    const floor = room === 'lobby' ? 'Base' : 'Lower'
+    expect(html).toContain(`>${floor.toLowerCase()} floor room</p>`)
     // Only the map of the floor the player is on shows.
     expect(html.match(/data-testid="minimap"/gu)).toHaveLength(1)
-    expect(html).toContain(room === 'lobby' ? 'aria-label="Upper gallery map"' : 'aria-label="Lower gallery map"')
-    expect(html).toContain(room === 'lobby' ? 'aria-label="Upper gallery minimap"' : 'aria-label="Lower gallery minimap"')
-    expect(html).not.toContain(room === 'lobby' ? 'Lower gallery' : 'Upper gallery')
+    expect(html).toContain(`aria-label="${floor} gallery map"`)
+    expect(html).toContain(`aria-label="${floor} gallery minimap"`)
+    expect(new Set(html.match(/\w+(?= gallery (?:mini)?map")/gu))).toEqual(new Set([floor]))
     expect(html.match(/<path[^>]+aria-label="Your position"[^>]*>/gu)).toEqual([expect.stringContaining('display="inline"')])
     expect(html).not.toContain('>Slop Gallery</h1>')
     expect(html).not.toContain('Good taste.')
@@ -320,14 +323,18 @@ test('the pause menu’s map follows the player where a room climbs to the floor
     stage: 'pause',
     locked: false,
   })
-  Object.assign(useGallery.getInitialState(), {room: 'bastion'})
   const [apexX, apexZ] = climbApex.point
+  const {landing} = hallwayFloors
+  const {position: [solarX, , solarZ], top: solarTop} = antechamberStairs.blocks[0]
   try {
-    // On the Bastion’s hairpin just short of its apex and just past it, see the minimap’s own tests.
-    for (const [position, label] of [
-      [[apexX - 0.3, -2 + 1.62, apexZ], 'Lower gallery map'],
-      [[apexX + 0.3, -1.9 + 1.62, apexZ], 'Upper gallery map'],
+    // On the Bastion’s hairpin just short of its apex and just past it, and at the head of the Antechamber’s solar flight and on the Hallway’s landing beyond it, see the minimap’s own tests.
+    for (const [room, title, position, label] of [
+      ['bastion', 'The Bastion', [apexX - 0.3, -2 + 1.62, apexZ], 'Lower gallery map'],
+      ['bastion', 'The Bastion', [apexX + 0.3, -1.9 + 1.62, apexZ], 'Base gallery map'],
+      ['antechamber', 'The Antechamber', [solarX, solarTop + 1.62, solarZ], 'Base gallery map'],
+      ['hallway', 'Hallway', [landing.center[0], landing.floorY + 1.62, landing.center[1]], 'Upper gallery map'],
     ] as const) {
+      Object.assign(useGallery.getInitialState(), {room})
       cameraPose.position = [...position]
       const html = renderToStaticMarkup(createElement(Menu, {
         available: true,
@@ -337,7 +344,7 @@ test('the pause menu’s map follows the player where a room climbs to the floor
       }))
       expect(html.match(/data-testid="minimap"/gu)).toHaveLength(1)
       expect(html).toContain(`aria-label="${label}"`)
-      expect(html).toContain('>The Bastion</h1>')
+      expect(html).toContain(`>${title}</h1>`)
     }
   } finally {
     cameraPose.position = pose

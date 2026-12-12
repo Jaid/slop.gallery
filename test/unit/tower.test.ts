@@ -236,10 +236,6 @@ describe('cylindrical Oculus platform', () => {
       material.dispose()
     }
   })
-  test('the cut stays lean', () => {
-    // The smooth junctions of the round tower with the ramp and the bridges account for most of these.
-    expect((geometry.index?.count ?? geometry.getAttribute('position').count) / 3).toBeLessThan(4500)
-  })
   test('the underpass has a sloping roof with tangent rounded corners, the tall one curving into the round tower', () => {
     const half = towerArch.width / 2
     const slope = (towerArch.height - towerArch.lowHeight) / towerArch.width

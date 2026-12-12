@@ -59,12 +59,11 @@ const call = new Proxy({}, {
 
 await snap({
   room: 'studio',
-  portraits: 0, // no default work in the slot, where the custom one hangs instead
   development: true // set_world_tuning only takes effect with ?development
 }, [
   call.add_portrait({
     image: 'https://pbs.twimg.com/media/HWO9FDjaIAAfhDz?format=jpg&name=orig',
-    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // from the wall’s middle, where the Studio’s own work hangs
+    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // from the wall’s middle; the Studio hangs nothing of its own
     frame: 'kumiko',
     canvas_material: 'isogilt'
   }),
@@ -177,13 +176,22 @@ Open `?show_colliders=alchemy-machine` for the same selection in the gallery. In
 ```TypeScript
 import snap from './scripts/snap.ts'
 
+const call = new Proxy({}, {
+  get: (_, name) => input => ({name, input})
+})
+
 await snap({
-  room: 'studio', // the Sandbox’s Studio: four walls under a skylit ceiling, which load in a moment, the north-western corner at 0,0,0, the floor spreading toward +x and +z
-  portraits: 1, // a 16:9 work in the Studio’s one slot, 4 m east of the corner
+  room: 'studio', // the Sandbox’s Studio: four walls under a skylit ceiling, which load in a moment and hang nothing of their own, the north-western corner at 0,0,0, the floor spreading toward +x and +z
   position: '4,2,4',
   angle: '0,-3',
   fov: 40
-})
+}, [
+  call.add_portrait({
+    image: 'https://github.com/Jaid/slop.gallery/raw/HEAD/src/portfolios/slop_gallery/artworks/sloperator/image.jxl',
+    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // the wall’s middle, 4 m east of the corner in the default Studio
+    title: 'Slop of Man'
+  })
+])
 ```
 
 #### custom portraits
@@ -197,7 +205,6 @@ const call = new Proxy({}, {
 
 await snap({
   room: 'studio',
-  portraits: 0,
   position: '4,2,7',
   angle: '-13,-5',
   fov: 40,
@@ -244,7 +251,7 @@ bun scripts/snapFrames.ts
 
 #### portrait slots
 
-`show_portrait_slots` outlines every portrait slot, where works snap to when hung, with its frame and placard, colored by its aspect ratio. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.
+`show_portrait_slots` outlines each slot for a default work, showing its frame and placard in the color of its aspect ratio: 9:16, 3:4, 1:1, 4:3 or 16:9. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.
 
 ```TypeScript
 import snap from './scripts/snap.ts'
@@ -393,8 +400,7 @@ Keyframes can run the app’s WebMCP tools at their time, here `add_portrait` a 
 import film from './scripts/film.ts'
 
 await film({
-  room: 'studio',
-  portraits: 0, // start with empty walls
+  room: 'studio', // empty walls to begin with
   width: 720,
   height: 720,
   scale: 2, // render at twice the size and scale down, for smoother edges

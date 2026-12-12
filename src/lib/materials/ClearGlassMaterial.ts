@@ -34,8 +34,7 @@ export function paneFresnelTransmittance(ior: number) {
  * Thin, flat window glass that keeps the view behind it pixel-sharp.
  *
  * Physical transmission resamples the backdrop through a smoothing bicubic filter, which visibly softens anything seen through a pane.
- * Flat glass does not bend the view, so this material instead blends over the untouched backdrop: the lit, reflection-only surface is added on top,
- * and the backdrop is dimmed by the same Fresnel reflectance of both faces, so panes turn mirror-like at grazing angles exactly like real glass.
+ * Flat glass does not bend the view, so this material instead blends over the untouched backdrop: the lit, reflection-only surface is added on top, and the backdrop is dimmed by the same Fresnel reflectance of both faces, so panes turn mirror-like at grazing angles exactly like real glass.
  */
 export default class ClearGlassMaterial extends MeshPhysicalNodeMaterial {
   constructor({absorption, clearcoat = 0, envMapIntensity = 1, ior, iridescence = 0, iridescenceIOR = 1.3, iridescenceThicknessMaximum = 400, iridescenceThicknessMinimum = 100, name, specularColor = hsl.integer(0, 0, 100)}: ClearGlassOptions) {

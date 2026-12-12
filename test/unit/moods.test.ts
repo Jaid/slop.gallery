@@ -7,17 +7,16 @@ import type {Node} from 'three/webgpu'
 import {afterEach, describe, expect, mock, test} from 'bun:test'
 
 import hsl from 'okhsl'
-import {AmbientLight, Color, HemisphereLight, PerspectiveCamera, PointLight, Scene} from 'three/webgpu'
+import {AmbientLight, Color, HemisphereLight, PointLight, Scene} from 'three/webgpu'
 
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import {applyLightLevels, lightTint, noTint} from '../../src/lib/rendering/lightLevels.ts'
 import castMood from '../../src/lib/webmcp/castMood.ts'
 import Mood from '../../src/moods/base/Mood.ts'
 import MoodScreen from '../../src/moods/base/MoodScreen.ts'
-import RoomMood, {roomMoodFade} from '../../src/moods/base/RoomMood.ts'
+import RoomMood, {roomMoodFade, roomMusicFade} from '../../src/moods/base/RoomMood.ts'
 import {moods, moodScreens} from '../../src/moods/index.ts'
 import {forcedMood, readMood} from '../../src/moods/lib/forcedMood.ts'
-import MoodLens from '../../src/moods/lib/MoodLens.ts'
 import MoodMixer, {moodFade, noMood} from '../../src/moods/lib/MoodMixer.ts'
 import {moodSuppression, toggleMoodSuppression} from '../../src/moods/lib/moodSuppression.ts'
 import {orbs} from '../../src/orbs/index.ts'
@@ -64,7 +63,6 @@ class TestMood extends Mood {
     color: hsl.integer(0, 0, 53.6),
     gain: 1,
   }
-  override readonly fov?: number
   override readonly grade = {
     shadow: hsl.integer(0, 0, 0),
     midtone: hsl.integer(29.2, 100, 56.8),
@@ -79,11 +77,10 @@ class TestMood extends Mood {
   readonly title: string
   override readonly transformer = mock(transformNothing)
 
-  constructor(readonly id: string, fade?: MoodFade, fov?: number) {
+  constructor(readonly id: string, fade?: MoodFade) {
     super()
     this.title = id
     this.fade = fade
-    this.fov = fov
     const {loops} = this
     this.ambience = class extends RecordingLoop {
       constructor() {
@@ -92,6 +89,10 @@ class TestMood extends Mood {
       }
     } as unknown as new () => AmbienceLoop
   }
+}
+/** a room’s mood with music, which comes and goes at a pace of its own */
+class MusicMood extends TestMood {
+  override readonly ambienceFade = roomMusicFade
 }
 /** an engine that only records the shares the moods’ transformers take */
 const engine = () => ({
@@ -165,6 +166,57 @@ describe('mood mixer', () => {
     expect(mixer.amountOf(slow)).toBeCloseTo(0.5, 1)
     run(mixer, cast(next), 0.5 + step * 2)
     expect(mixer.moods).toEqual([next])
+  })
+  test('a room’s music comes up barely audible for its first 3 s and in full after 6, while the room’s acoustics follow at once, and rings out after them', () => {
+    const mixer = new MoodMixer
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    run(mixer, inRoom(room), roomMoodFade.in, audio)
+    expect(share(audio, room)).toBe(1)
+    expect(mixer.amountOf(room)).toBe(1)
+    const [loop] = room.loops
+    expect(loop.levels.at(-1)).toBeLessThan(0.001)
+    run(mixer, inRoom(room), 3 - roomMoodFade.in, audio)
+    // About −30 dB.
+    expect(loop.levels.at(-1)).toBeLessThan(0.035)
+    run(mixer, inRoom(room), 3, audio)
+    expect(loop.levels.at(-1)).toBeCloseTo(1, 6)
+    // Leaving, the acoustics go at the room’s pace, and the mood holds on until its music has rung out too.
+    run(mixer, noMood, roomMoodFade.out + step, audio)
+    expect(share(audio, room)).toBe(0)
+    expect(mixer.amountOf(room)).toBe(0)
+    expect(mixer.moods).toEqual([room])
+    expect(loop.stopped).toBe(0)
+    run(mixer, noMood, 3 - roomMoodFade.out, audio)
+    expect(loop.levels.at(-1)).toBeLessThan(0.035)
+    run(mixer, noMood, 3 + step * 2, audio)
+    expect(mixer.moods).toEqual([])
+    expect(loop.stopped).toBe(1)
+  })
+  test('passing through a room with music hardly brings it up, and stepping back in picks it up where it was', () => {
+    const mixer = new MoodMixer
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    run(mixer, inRoom(room), 2, audio)
+    const [loop] = room.loops
+    // About −48 dB at most.
+    expect(Math.max(...loop.levels)).toBeLessThan(0.005)
+    run(mixer, noMood, 1, audio)
+    run(mixer, inRoom(room), 1, audio)
+    expect(room.loops).toEqual([loop])
+    expect(loop.stopped).toBe(0)
+  })
+  test('without fading, a room’s music cuts in and out with the room’s acoustics', () => {
+    const mixer = new MoodMixer({fade: false})
+    const audio = engine()
+    const room = new MusicMood('room', roomMoodFade)
+    mixer.update(inRoom(room), step, audio)
+    const [loop] = room.loops
+    expect(loop.levels.at(-1)).toBe(1)
+    expect(share(audio, room)).toBe(1)
+    mixer.update(noMood, step, audio)
+    expect(loop.stopped).toBe(1)
+    expect(mixer.moods).toEqual([])
   })
   test('a light with userData.untinted keeps its color through the mood', () => {
     const mixer = new MoodMixer
@@ -425,156 +477,6 @@ describe('mood mixer', () => {
     expect(screen.staying(50)).toBe(0)
     mixer.dispose()
   })
-  test('moods widen or narrow the view by their degrees as far as they show, added up, and give it back as they go', () => {
-    const mixer = new MoodMixer
-    const room = new TestMood('room', roomMoodFade, 10)
-    const orb = new TestMood('orb', undefined, -4)
-    const plain = new TestMood('plain')
-    expect(mixer.fov).toBe(0)
-    run(mixer, inRoom(room), roomMoodFade.in / 2)
-    expect(mixer.fov).toBeGreaterThan(3)
-    expect(mixer.fov).toBeLessThan(7)
-    run(mixer, inRoom(room), roomMoodFade.in)
-    expect(mixer.fov).toBe(10)
-    run(mixer, cast(orb, room), moodFade.in)
-    expect(mixer.fov).toBe(6)
-    run(mixer, cast(plain, room), moodFade.out + moodFade.in + step * 2)
-    expect(mixer.moods).toEqual([room, plain])
-    expect(mixer.fov).toBe(10)
-    mixer.cut()
-    expect(mixer.fov).toBe(0)
-    mixer.snap(cast(orb, room))
-    expect(mixer.fov).toBe(6)
-  })
-})
-/** The camera’s field of view while the lens widens it by `degrees` as `view` lets it. */
-const widened = (lens: MoodLens, camera: PerspectiveCamera, degrees: number, view: Parameters<MoodLens['update']>[1]) => {
-  lens.update(degrees, view)
-  lens.widen(camera)
-  const {fov} = camera
-  lens.restore()
-  return fov
-}
-describe('mood lens', () => {
-  const own = {
-    delta: step,
-    own: true,
-  }
-  const taken = {
-    delta: step,
-    own: false,
-  }
-  test('widens the camera only until it is restored, which gives back the very field of view and projection it found', () => {
-    const lens = new MoodLens
-    const camera = new PerspectiveCamera(61.7, 16 / 9)
-    const projection = camera.projectionMatrix.clone()
-    lens.update(10, own)
-    expect(lens.widening).toBe(10)
-    // Working it out leaves the camera alone.
-    expect(camera.fov).toBe(61.7)
-    lens.widen(camera)
-    expect(camera.fov).toBeCloseTo(71.7, 9)
-    expect(camera.projectionMatrix.equals(projection)).toBe(false)
-    lens.restore()
-    expect(camera.fov).toBe(61.7)
-    expect(camera.projectionMatrix.equals(projection)).toBe(true)
-    // Widened again before it was restored, it widens the same view, not the widened one.
-    lens.widen(camera)
-    lens.update(-5, own)
-    lens.widen(camera)
-    expect(camera.fov).toBeCloseTo(56.7, 9)
-    lens.restore()
-    lens.restore()
-    expect(camera.fov).toBe(61.7)
-    // With nothing to widen by, the camera is left alone.
-    camera.fov = 40
-    expect(widened(lens, camera, 0, own)).toBe(40)
-    expect(camera.fov).toBe(40)
-    // A view never turns inside out.
-    expect(widened(lens, camera, 500, own)).toBeLessThan(180)
-    expect(widened(lens, camera, -500, own)).toBeGreaterThan(0)
-    expect(camera.fov).toBe(40)
-  })
-  test('a render of its own, like a capture’s, looks through the lens as the frames do, and the camera is itself again after it, also when the render throws', () => {
-    const lens = new MoodLens
-    const camera = new PerspectiveCamera(60, 1)
-    lens.update(10, own)
-    let seen = 0
-    lens.during(camera, () => {
-      seen = camera.fov
-    })
-    expect(seen).toBe(70)
-    expect(camera.fov).toBe(60)
-    expect(() => lens.during(camera, () => {
-      throw new Error('lost device')
-    })).toThrow('lost device')
-    expect(camera.fov).toBe(60)
-    lens.reset()
-    lens.during(camera, () => {
-      seen = camera.fov
-    })
-    expect(seen).toBe(60)
-  })
-  test('zooming in gives the widening up along the way', () => {
-    const lens = new MoodLens
-    const camera = new PerspectiveCamera(60, 1)
-    const zoomed = (zoom: number) => widened(lens, camera, 10, {
-      ...own,
-      zoom,
-    })
-    expect(zoomed(0)).toBe(70)
-    expect(zoomed(0.5)).toBe(65)
-    expect(zoomed(1)).toBe(60)
-  })
-  test('a camera taken from the player eases out of the widening and back into it, and cuts under ?fade=false', () => {
-    const lens = new MoodLens
-    const camera = new PerspectiveCamera(60, 1)
-    const seen = (view: Parameters<MoodLens['update']>[1]) => widened(lens, camera, 10, view)
-    expect(seen(own)).toBe(70)
-    const leaving = seen(taken)
-    expect(leaving).toBeLessThan(70)
-    expect(leaving).toBeGreaterThan(65)
-    expect(seen(taken)).toBeLessThan(leaving)
-    for (let frame = 0; frame < 120; frame++) {
-      seen(taken)
-    }
-    expect(seen(taken)).toBe(60)
-    const returning = seen(own)
-    expect(returning).toBeGreaterThan(60)
-    expect(returning).toBeLessThan(65)
-    for (let frame = 0; frame < 120; frame++) {
-      seen(own)
-    }
-    expect(seen(own)).toBe(70)
-    // A frame of a frozen world passes no time: the easing stays where it stands instead of cutting, and goes on with the world.
-    const eased = seen(taken)
-    expect(eased).toBeLessThan(70)
-    expect(eased).toBeGreaterThan(60)
-    const still = {
-      ...taken,
-      delta: 0,
-      still: true,
-    }
-    expect(seen(still)).toBe(eased)
-    expect(seen(still)).toBe(eased)
-    expect(seen(taken)).toBeLessThan(eased)
-    // Without it, a frame without a delta, like the first one, starts where the camera stands.
-    expect(seen({
-      ...own,
-      delta: 0,
-    })).toBe(70)
-    for (let frame = 0; frame < 120; frame++) {
-      seen(taken)
-    }
-    expect(seen({
-      ...own,
-      fading: false,
-    })).toBe(70)
-    expect(seen({
-      ...taken,
-      fading: false,
-    })).toBe(60)
-  })
 })
 describe('light tint', () => {
   afterEach(() => {
@@ -669,9 +571,11 @@ describe('moods', () => {
     for (const mood of roomMoods) {
       expect(mood.fade).toEqual(roomMoodFade)
     }
-    const castOver = new Set(['fusion', ...orbs.flatMap(orb => orb.mood ?? [])])
-    expect(Object.keys(moods).toSorted()).toEqual([...named, ...castOver].toSorted())
-    expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['bastion'])
+    // Rooms with music let it come up slowly, apart from their acoustics.
+    expect(roomMoods.filter(mood => mood.ambience).map(mood => mood.id)).toEqual(['antechamber', 'bastion', 'hallway', 'lobby'])
+    const withMusic = roomMoods.filter(mood => mood.ambienceFade)
+    expect(withMusic.map(mood => mood.id)).toEqual(['antechamber', 'hallway', 'lobby'])
+    expect(new Set(withMusic.map(mood => mood.ambienceFade))).toEqual(new Set([roomMusicFade]))
     // The Corridor shares the Lodge’s, which holds on through the doorway between them.
     expect(slopGallery.room('corridor').mood).toBe('lodge')
   })

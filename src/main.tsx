@@ -4,11 +4,13 @@ import './lib/rendering/nodeTime.ts'
 import './style.sass'
 
 import mountRoot from 'mount-root'
+import {setEnvironmentSeed} from 'wood-materials'
 
 import App from '#component/App'
 
 import {applySpawnBookmark} from './lib/gallery/bookmarks.ts'
 import freezeWhilePaused from './lib/gallery/worldPause.ts'
+import {environmentSeed} from './lib/gameSeed.ts'
 import pauseMenu, {readPaused} from './lib/pauseMenu.ts'
 import {currentWorldInfo} from './worlds/index.ts'
 
@@ -23,6 +25,8 @@ if (readPaused()) {
 // Before anything else follows the menu, so whatever does finds the world already frozen, or going on again.
 freezeWhilePaused()
 applySpawnBookmark()
+// Every wood shows a figure of this environment’s own, the default environment the very one its finish was tuned in.
+setEnvironmentSeed(environmentSeed)
 mountRoot(App, {
   id: css.container,
   strict: import.meta.env.DEV,

@@ -116,7 +116,7 @@ function chest(y: number, theta: number, out = 0) {
 const waist = chestSections[0]
 
 /**
- * The steel of the suit of armor, see `suitOfArmor`, every plate carrying its `steelMask` for `ForgedSteelMaterial`: only the inside of its empty neck lies in a hole, showing dark.
+ * The steel of the suit of armor, see `suitOfArmor`, every plate carrying its `steelMask` for its forged steel: only the inside of its empty neck lies in a hole, showing dark.
  * Its plates are open where they lap over each other, so show it from both sides.
  */
 export default function suitOfArmorGeometry() {

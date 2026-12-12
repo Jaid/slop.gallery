@@ -1,6 +1,7 @@
 import hsl from 'okhsl'
 import {abs, clamp, color, float, max, mix, mx_noise_float, mx_worley_noise_float, vec2} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
@@ -11,7 +12,7 @@ import {band, repeatPhase} from '../lib/materials/carving.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
 import FrameMetalMaterial, {brass} from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {dome} from '../lib/ornaments.ts'
 
 const imageDepth = -0.054

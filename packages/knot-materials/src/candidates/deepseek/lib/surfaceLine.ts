@@ -1,8 +1,7 @@
 import type {Node} from 'three/webgpu'
 
 /**
- * Anti-aliased rendering of a thin surface feature described by a field that is zero on its center
- * line and grows outward, such as the distance to a crack, a scale edge or a thread gap.
+ * Anti-aliased rendering of a thin surface feature described by a field that is zero on its center line and grows outward, such as the distance to a crack, a scale edge or a thread gap.
  *
  * `coverage` is the feature's opacity profile with roughly one pixel of feathering, `core` a narrower
  * profile for hot center lines, `energy` how much of the feature still fits inside a pixel – multiply

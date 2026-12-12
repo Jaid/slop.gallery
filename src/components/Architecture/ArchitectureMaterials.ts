@@ -5,7 +5,6 @@ import hsl from 'okhsl'
 
 import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {hallwayFloors} from '#src/lib/gallery/hallway.ts'
-import {siennaWainscotFields} from '#src/lib/gallery/siennaWainscot.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
@@ -16,13 +15,13 @@ import CorridorHallWallMaterial from '#src/lib/materials/CorridorHallWallMateria
 import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
-import JoineryWoodMaterial from '#src/lib/materials/JoineryWoodMaterial.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
+import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -83,12 +82,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   get joinery() {
     return this.once('joinery', () => {
       const materials = {
-        panel: new JoineryWoodMaterial(siennaWainscotFields),
-        x: new JoineryWoodMaterial({grain: 'x'}),
-        z: new JoineryWoodMaterial({
-          grain: 'z',
-          roughness: 0.66,
-        }),
+        panel: createJoinery('x', woodFinishes.wainscotFields),
+        x: createJoinery('x'),
+        z: createJoinery('z', woodFinishes.oiledJoinery),
       }
       return {
         ...materials,

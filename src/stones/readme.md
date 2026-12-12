@@ -4,6 +4,6 @@ A stone is a kind of carving stone, the material the Salon’s sculpture and its
 
 Every stone is mapped in the meters of its geometry (`positionGeometry`), so a pattern lies in the block itself and runs on unbroken round every edge, chip and carved turn, and it moves with the sculpture when that is knocked about. Whatever gets too small for the pixels fades to its average before it can crawl.
 
-The environment seed rolls the Salon’s stone (`salonStoneId` in `src/lib/gallery/salonStone.ts`) independently of its sculpture; the default seed cuts both from the first one, `sawn`, unless `?stone=<id>` names one (`lib/forcedStone.ts`), like `?room=salon&stone=larvikite&sculpture=antiphon`. The socket builds the material and hands the same instance to the sculpture.
+The environment seed rolls the Salon’s stone (`salonStoneId` in `src/lib/gallery/salonStone.ts`) independently of its sculpture; the default seed cuts both from the first one, `sawn`, unless `?stone=<id>` names one (`lib/forcedStone.ts`), like `?room=salon&stone=larvikite&sculpture=antiphon`. The sculpture, its socket and the strange rocks in Moonfall’s crater share one instance of it for the page’s life (`salonStoneMaterial` in `src/lib/gallery/salonStoneMaterial.ts`), so whichever of them is drawn first compiles the pipelines of all of them: the rocks carry the socket’s attributes for that.
 
 To add a stone, give it a folder with its class, add its id to the end of `stoneIds` and its class to `index.ts`; adding it anywhere else, or reordering them, changes which stone most seeds roll.

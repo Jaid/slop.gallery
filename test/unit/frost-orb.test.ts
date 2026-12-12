@@ -42,7 +42,7 @@ describe('Glacier frame', () => {
         const lowest = Math.min(...icicles.map(index => position.getY(index)))
         expect(lowest).toBeLessThan(-height / 2 - 0.1)
         expect(lowest).toBeGreaterThanOrEqual(-height / 2 - glacier.reach - 1e-6)
-        for (const index of [...snow, ...icicles]) {
+        for (const index of Iterator.concat(snow, icicles)) {
           expect(position.getZ(index)).toBeLessThanOrEqual(glacier.front + 1e-6)
         }
       } finally {

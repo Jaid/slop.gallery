@@ -1,13 +1,15 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 
 import hsl from 'okhsl'
 import {color, mix, mx_noise_float, positionLocal} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import {studioEnvironment} from '../../../materials/metal.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
+
+import {studioEnvironment} from '../../../materials/studio.ts'
 import {machineBody} from '../../alchemy/alchemyMachine.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import BowlerGeometry from './BowlerGeometry.ts'
 
 /** A felt bowler resting on the alchemy chest until someone picks it up. */
@@ -18,7 +20,7 @@ export default class Bowler extends Curio {
   readonly reach = 0.4
   readonly room = 'forge'
   // the brim it rests on, as wide as it is along the oval, and the rounded crown on it
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.008,
     height: 0.022,
     kind: 'cylinder',
@@ -54,7 +56,7 @@ export default class Bowler extends Curio {
       sheenColor: hsl.integer(315, 6, 37),
       sheenRoughness: 0.48,
     })
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'bowler-felt',
         geometry: geometry.felt,

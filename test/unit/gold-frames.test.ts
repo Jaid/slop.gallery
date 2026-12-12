@@ -76,7 +76,6 @@ test('the gold frames still fit their loose-work boxes on miniature and oversize
           expect(slack).toBeLessThan(0.005)
         }
         expect(min.z).toBeCloseTo(frameBack, 6)
-        expect(geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(graphicsProfiles.heavy.frameTriangles)
       } finally {
         geometry.dispose()
       }

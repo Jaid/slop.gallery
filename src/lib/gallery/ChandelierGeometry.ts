@@ -103,7 +103,7 @@ export default class ChandelierGeometry {
       const candle = new CylinderGeometry(0.045, 0.055, 0.24, 12)
       candles.push(candle.translate(1.25, 0.32, 0).rotateY(angle))
       // Separate convex arms leave the spaces between them open to thrown objects.
-      this.armColliders.push(Float32Array.from([...brass.at(-2)!.getAttribute('position').array, ...brass.at(-1)!.getAttribute('position').array, ...candles.at(-1)!.getAttribute('position').array]))
+      this.armColliders.push(Float32Array.from(Iterator.concat(brass.at(-2)!.getAttribute('position').array, brass.at(-1)!.getAttribute('position').array, candles.at(-1)!.getAttribute('position').array)))
       // The flame’s wick, turned round with its arm.
       const wick = new Vector3(1.25, 0.51 - 0.07 * 1.5, 0)
       wick.applyAxisAngle(up, angle)

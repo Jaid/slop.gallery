@@ -8,6 +8,7 @@ import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
 import worldClock from '../../worldClock.ts'
+import {implosion, introSeconds} from './intro.ts'
 import {fusionTiming, nextTurn} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
@@ -140,10 +141,10 @@ export default class Fusion {
   /**
    * Breaks the fusion off while it still brews, as the player does by jumping into its portal: the portal recoils at once, {@link signal} tells the image model to give up, and the fusion fails like one that went wrong as the next turn of the images begins, no sooner than the end of its intro.
    * A result that came in early, like one made locally without AI, which is ready at once, only shows once its climax begins, so until then it still brews as far as the player can tell, and breaking it off drops the result.
-   * Returns whether it broke off, which it no longer does once the climax or the fizzle has begun.
+   * Returns whether it broke off, which it doesn’t yet while the singularity it opens with sucks everything in, so a player who dunked what they threw in and is still in the air right in front of it doesn’t break it off as it opens, and no longer does once the climax or the fizzle has begun.
    */
   cancel() {
-    if (!this.brewing()) {
+    if (!this.brewing() || this.elapsed() < introSeconds(implosion, this.timing)) {
       return false
     }
     const elapsed = this.elapsed()

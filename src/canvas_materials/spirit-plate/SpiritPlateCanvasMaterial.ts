@@ -2,10 +2,10 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import paintSpiritPlate from './paintSpiritPlate.ts'
 
-export default class SpiritPlateCanvasMaterial extends CanvasMaterial {
+export default class SpiritPlateCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'A spirit photograph on silvered glass. Step to one side and a second, phosphorescent exposure slips free of the first.'
   override readonly strength = 0.7
   override readonly title = 'Spirit plate'

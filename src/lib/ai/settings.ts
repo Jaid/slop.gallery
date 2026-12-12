@@ -18,7 +18,7 @@ const defaults = {
   ai_tier: undefined as AiTier | undefined,
   text_model: 'google/gemini-4-neon',
   text_model_effort: 'low',
-  image_model: 'google/gemini-nano-banana-2.1',
+  image_model: 'google/gemini-nano-banana-3',
   audio_model: 'google/gemini-3.8-flash-tts',
   /** the speech-to-text model that times every generated narration’s words for its subtitles, or `false` to skip that step and pace subtitles by an estimate */
   stt_model: defaultSttModel as false | string,

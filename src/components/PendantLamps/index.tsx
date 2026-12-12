@@ -5,7 +5,7 @@ import {useMemo} from 'react'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {PendantGeometry} from '#src/lib/gallery/pendants/index.ts'
-import LanternMetalMaterial from '#src/lib/materials/LanternMetalMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 
 type Glow = {
   color: number
@@ -30,7 +30,7 @@ export default function PendantLamps({body, glow, mounts, name}: {
 }
 
 class PendantSet {
-  readonly frameMaterial = new LanternMetalMaterial
+  readonly frameMaterial = metal(metalFinishes.wroughtIron)
   readonly glowMaterial: MeshStandardNodeMaterial
   readonly items: Array<{
     geometry: PendantGeometry
@@ -56,7 +56,6 @@ class PendantSet {
     for (const {geometry} of this.items) {
       geometry.dispose()
     }
-    this.frameMaterial.dispose()
     this.glowMaterial.dispose()
   }
 }

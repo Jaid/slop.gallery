@@ -214,7 +214,7 @@ export default class FusionRecipe {
       return canvasImage(collage)
     }
     const {renderMoodArtwork} = await import('../../rendering/moodArtwork.ts')
-    return renderMoodArtwork(collage ?? await loadBlob(sources[0]), standIns)
+    return renderMoodArtwork(collage ?? await loadBlob(sources[0]), standIns, {minimumShortEdge: 1024})
   }
 
   /** Every contributed image in the order of its ingredient, once all of them are made, re-encoded where image models reject its format. */

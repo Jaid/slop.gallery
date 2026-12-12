@@ -54,12 +54,11 @@ const swatch = (title: string, loadSurface: () => Promise<{default: new () => Ma
 } = {}): StudioFinish<() => StudioWallFinish> => ({
   title,
   async load() {
-    const [{default: Surface}, wood] = await Promise.all([loadSurface(), options.trim === 'walnut' ? import('#src/lib/materials/JoineryWoodMaterial.ts') : undefined])
+    const [{default: Surface}, wood] = await Promise.all([loadSurface(), options.trim === 'walnut' ? import('#src/lib/materials/woods.ts') : undefined])
     return () => {
       const surface = new Surface
       surface.name = title
-      const Wood = wood?.default
-      const trim = Wood ? new Wood({grain: 'x'}) : (typeof options.trim === 'number' ? new MeshStandardNodeMaterial({
+      const trim = wood ? wood.createJoinery('x') : (typeof options.trim === 'number' ? new MeshStandardNodeMaterial({
         color: options.trim,
         roughness: 0.76,
       }) : undefined)
@@ -79,8 +78,8 @@ export const studioWalls = {
     title: 'Cell damask',
     // The Cell’s damask over its walnut baseboard.
     async load() {
-      const [{default: DamaskWallpaperMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/DamaskWallpaperMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
-      return () => wall(new DamaskWallpaperMaterial, new JoineryWoodMaterial({grain: 'x'}))
+      const [{default: DamaskWallpaperMaterial}, {createJoinery}] = await Promise.all([import('#src/lib/materials/DamaskWallpaperMaterial.ts'), import('#src/lib/materials/woods.ts')])
+      return () => wall(new DamaskWallpaperMaterial, createJoinery('x'))
     },
   },
   lobby: {
@@ -142,8 +141,8 @@ export const studioWalls = {
     title: 'Clawds stickers',
     // The upstairs hall’s Clawds, smiling daisy stickers on terracotta paper, over the Cell’s walnut baseboard.
     async load() {
-      const [{default: ClawdsWallpaperMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/ClawdsWallpaperMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
-      return () => wall(new ClawdsWallpaperMaterial, new JoineryWoodMaterial({grain: 'x'}))
+      const [{default: ClawdsWallpaperMaterial}, {createJoinery}] = await Promise.all([import('#src/lib/materials/ClawdsWallpaperMaterial.ts'), import('#src/lib/materials/woods.ts')])
+      return () => wall(new ClawdsWallpaperMaterial, createJoinery('x'))
     },
   },
   salon: {
@@ -353,8 +352,8 @@ export const studioFloors = {
     title: 'Lodge oiled planks',
     // The Lodge’s oiled boards, their faint, blurred mirror and all.
     async load() {
-      const [{default: PlankFloorMaterial}, {lodgeFloorOil, lodgeFloorPlanks}] = await Promise.all([import('#src/lib/materials/PlankFloorMaterial.ts'), import('#src/lib/gallery/lodge.ts')])
-      return ({reflections}: StudioFloorOptions) => floor(new PlankFloorMaterial(lodgeFloorPlanks, reflections, lodgeFloorOil))
+      const [{default: PlankFloorMaterial}, {lodgeFloorOil, lodgeFloorboards}] = await Promise.all([import('#src/lib/materials/PlankFloorMaterial.ts'), import('#src/lib/gallery/lodge.ts')])
+      return ({reflections}: StudioFloorOptions) => floor(new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil))
     },
   },
   moonfall: {

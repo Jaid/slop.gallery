@@ -6,7 +6,7 @@ import {knots} from 'knot-materials'
 
 import {cacheControl, edgeCacheControl, hashedFileName, immutableExtensions} from '../../src/lib/vite/immutableHeadersPlugin.ts'
 import {outputListFile} from '../../src/lib/vite/outputListPlugin.ts'
-import artworks from '../../src/worlds/gallery/artworks.ts'
+import {allArtworks} from '../../src/portfolios/index.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {defaultWorld, worldIds, worlds} from '../../src/worlds/index.ts'
 import worldModules from '../../src/worlds/modules.ts'
@@ -57,7 +57,7 @@ for (const name of ['main', 'sub', 'react', 'three', 'rapier', 'vendor', 'world-
 }
 /** the chunks of the modules the page waits for, by world */
 const worldChunks = new Map(worldIds.map(id => [id, worldModules[id].map(module => chunkOf(module).fileName)]))
-for (const {id, source, narration} of artworks) {
+for (const {id, source, narration} of allArtworks) {
   for (const file of [source, narration]) {
     if (typeof file === 'string' && !assetOf(file)) {
       fail(`The build is missing the ${id} artwork’s ${fromRoot(file)}.`)
@@ -163,8 +163,8 @@ const fillModules = ['src/components/LobbyWindow/index.tsx', 'src/components/Lod
 const chunkHolding = (module: string) => chunks.find(chunk => chunk.modules.includes(module)) ?? fail(`No chunk holds ${module}.`)
 /** the chunks holding the code of each room’s components, but for those filling openings */
 const roomChunks = new Map(slopGallery.rooms.map(({id}) => [id, new Set(chunks.filter(chunk => chunk.modules.some(module => module.startsWith(`src/rooms/${id}/components/`) && !fillModules.includes(module))).map(chunk => chunk.fileName))]))
-const gallery = new Set([...initial, ...worldChunks.get('gallery')!.flatMap(chunk => [...closure(chunk)]), ...closure(chunkOf('src/components/GalleryScene/index.tsx').fileName)])
-for (const [part, held] of [...roomChunks, ...fillModules.map(module => [module, new Set([chunkHolding(module).fileName])] as const)]) {
+const gallery = new Set(Iterator.concat(initial, worldChunks.get('gallery')!.flatMap(chunk => [...closure(chunk)]), closure(chunkOf('src/components/GalleryScene/index.tsx').fileName)))
+for (const [part, held] of Iterator.concat(roomChunks, fillModules.map(module => [module, new Set([chunkHolding(module).fileName])] as const))) {
   if (held.size === 0) {
     fail(`No chunk holds the ${part} room.`)
   }

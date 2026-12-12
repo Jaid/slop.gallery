@@ -4,6 +4,7 @@ import type {Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {color, float, hash, max, mix, mx_noise_float, positionLocal, select, time, uv, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
@@ -14,7 +15,7 @@ import {band} from '../lib/materials/carving.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
 import FrameMetalMaterial from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {block, relief} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>

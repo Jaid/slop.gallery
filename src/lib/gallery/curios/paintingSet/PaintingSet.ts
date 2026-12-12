@@ -1,6 +1,6 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
 import type {GrainMapping} from '../../woodGrain.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
@@ -8,18 +8,19 @@ import {DEGREES_TO_RADIANS as degree} from 'math'
 import hsl from 'okhsl'
 import {attribute, float, mix, positionGeometry, vec3} from 'three/tsl'
 import {Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Path, Shape, TorusGeometry, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
-import BrushedMetalMaterial from '#src/lib/materials/BrushedMetalMaterial.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {inside} from '#src/lib/materials/filters.ts'
-import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {dropTriangles, mergeParts} from '../../../geometry.ts'
 import {forgeTable, painterTable} from '../../forge.ts'
 import {rod, roundedBox} from '../../lodgeInterior/place.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 type Rgb = readonly [number, number, number]
@@ -637,7 +638,7 @@ export default class PaintingSet extends Curio {
   readonly room = 'forge'
   override readonly rotation: Vec3 = [0, 1.25, 0]
   // the box, and the lid standing open over its back, both as solid as shut
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.004,
     kind: 'box',
     position: [0, box.height / 2, 0],
@@ -658,24 +659,18 @@ export default class PaintingSet extends Curio {
     // built along x from their butts, turned to lie from the front toward the back, where the dividers and the box’s front leave their ends in view: a small one dipped in blue and a big clean one
     const brushes = [brush(blue, [0.131, 0.12], Math.PI / 2 + 0.02), brush(undefined, [0.162, 0.118], Math.PI / 2 - 0.025, 2)]
     const knife = paletteKnife([0.096, 0.116], Math.PI / 2 - 0.03)
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'painting-set-wood',
         geometry: woodwork(),
         // stained walnut, so the pale palette stands out against it
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(48, 54, 18), hsl.integer(53, 53, 29)],
-          latewood: hsl.integer(48, 49, 12),
-        }, {roughness: 0.45}),
+        material: new WoodMaterial(woodFinishes.paintingBox),
       },
       {
         name: 'painting-set-palette',
         geometry: paletteBoard(),
         // pale beech
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(71, 47, 73), hsl.integer(74, 52, 83)],
-          latewood: hsl.integer(67, 46, 63),
-        }, {roughness: 0.55}),
+        material: new WoodMaterial(woodFinishes.palette),
       },
       {
         name: 'painting-set-finish',
@@ -685,7 +680,7 @@ export default class PaintingSet extends Curio {
       {
         name: 'painting-set-metal',
         geometry: mergeParts([...fittings(), ...brushes.map(({metal}) => metal), ...knife.metal]),
-        material: new BrushedMetalMaterial({environment: studioEnvironment}),
+        material: createMetal(metalFinishes.steel),
       },
       {
         name: 'painting-set-paint',

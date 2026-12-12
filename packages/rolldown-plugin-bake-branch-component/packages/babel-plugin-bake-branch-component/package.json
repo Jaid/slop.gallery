@@ -22,6 +22,6 @@
     "@babel/template": "8.1.5"
   },
   "peerDependencies": {
-    "@babel/core": "^8.1.5"
+    "@babel/core": "^8.1.7"
   }
 }

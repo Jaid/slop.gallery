@@ -29,8 +29,7 @@ export const towerRamp = {
   segments: 64,
   railHeight: 1,
 }
-// The lower jamb lies flush with the base’s flat front face, so no sliver of the rounded fillets is left standing beside the
-// opening; the taller end reaches the circular tower’s rear edge, where the round tower itself closes the passage.
+// The lower jamb sits flush with the base to avoid leaving slivers of the fillets. The round tower closes the passage at the taller end.
 const archStartZ = startZ
 const archEndZ = oculusTower.z - oculusTower.radius
 export const towerArch = {
@@ -85,14 +84,10 @@ export function towerRampHalfWidth(z: number) {
   return towerRamp.width / 2 + radius - Math.sqrt(Math.max(0, radius * radius - (radius - distance) ** 2))
 }
 
-// Add angular samples near the base, where uniform longitudinal sampling would
-// leave a visibly coarse first chord in the rounded corner.
-export const towerRampSections = [
-  ...new Set([
-    ...Array.from({length: towerRamp.segments + 1}, (_, i) => startZ + (endZ - startZ) * i / towerRamp.segments),
-    ...Array.from({length: 33}, (_, i) => startZ + towerRamp.baseCornerRadius * (1 - Math.cos(i / 32 * Math.PI / 2))),
-  ]),
-].toSorted((a, b) => a - b)
+// Uniform spacing alone leaves a visibly coarse first chord in the rounded corner.
+const rampSamples = Array.from({length: towerRamp.segments + 1}, (_, i) => startZ + (endZ - startZ) * i / towerRamp.segments)
+const cornerSamples = Array.from({length: 33}, (_, i) => startZ + towerRamp.baseCornerRadius * (1 - Math.cos(i / 32 * Math.PI / 2)))
+export const towerRampSections = [...new Set(Iterator.concat(rampSamples, cornerSamples))].toSorted((a, b) => a - b)
 
 /**
  * Where the deck meets the ramp or a bridge: in the neck’s own frame, `along` points out of the tower in its direction and `across` to the right of that.

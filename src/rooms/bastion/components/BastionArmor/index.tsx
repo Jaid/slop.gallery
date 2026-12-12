@@ -3,12 +3,11 @@ import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 import {DoubleSide} from 'three/webgpu'
 
+import {steelMask} from '#src/lib/gallery/armor/plating.ts'
 import {lodgeSpurArmor} from '#src/lib/gallery/bastionNetwork.ts'
 import {suitOfArmor, suitOfArmorBoxes, suitOfArmorShoulders} from '#src/lib/gallery/suitOfArmor.ts'
 import suitOfArmorGeometry from '#src/lib/gallery/suitOfArmorGeometry.ts'
-import ForgedSteelMaterial from '#src/lib/materials/ForgedSteelMaterial.ts'
-import {lightIndoors} from '#src/lib/materials/lights/index.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 /**
  * The empty suit of armor standing at the end of the Bastion’s blind branch beside the Lodge, looking back down it toward the link, the knight’s helmet resting on its shoulders, in the helmet’s steel.
@@ -17,15 +16,12 @@ import {studioEnvironment} from '#src/lib/materials/metal.ts'
 export default function BastionArmor() {
   const geometry = useDisposable(useMemo(suitOfArmorGeometry, []))
   const shoulders = useMemo(suitOfArmorShoulders, [])
-  const steel = useDisposable(useMemo(() => {
-    const material = lightIndoors(new ForgedSteelMaterial({
-      environment: studioEnvironment,
-      patina: 0.15,
-    }))
-    // Its plates are open where they lap over each other, and its neck is empty.
-    material.side = DoubleSide
-    return material
-  }, []))
+  // Its plates are open where they lap over each other, and its neck is empty.
+  const steel = useDisposable(useMemo(() => createMetal(metalFinishes.armorSteel, {
+    indoors: true,
+    mask: steelMask.name,
+    side: DoubleSide,
+  }), []))
   return <RigidBody ccd colliders={false} friction={suitOfArmor.friction} name='bastion-armor' position={lodgeSpurArmor} restitution={suitOfArmor.restitution} type='dynamic'>
     {suitOfArmorBoxes.map(({friction, from, mass, name, to}) => <CuboidCollider
       key={name}

@@ -1,22 +1,21 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
-import hsl from 'okhsl'
 import {Color, ExtrudeGeometry, Shape} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
-import BrassMaterial from '#src/lib/materials/BrassMaterial.ts'
-import BrushedMetalMaterial from '#src/lib/materials/BrushedMetalMaterial.ts'
-import GrainedWoodMaterial from '#src/lib/materials/GrainedWoodMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
+import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import OilPaintMaterial from '#src/lib/materials/OilPaintMaterial.ts'
 import {oilPaints} from '#src/lib/materials/oilPaints.ts'
+import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {mergeParts} from '../../../geometry.ts'
 import {forgeTable, paletteTable} from '../../forge.ts'
 import {withWoodGrain} from '../../woodGrain.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 type Rgb = readonly [number, number, number]
@@ -156,7 +155,7 @@ export default class PaletteKnife extends Curio {
   // handle toward the room, the blade toward the wall and a little south
   override readonly rotation: Vec3 = [0, 2, 0]
   // the handle with its ferrule, lying along z on its belly, the blade flat on the floor a little thicker than it is, and the paint on it, the steel eight times and the paint twice as heavy as the rosewood
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     kind: 'capsule',
     length: 0.115,
     position: [0, handleAxisY, -0.0925],
@@ -177,24 +176,21 @@ export default class PaletteKnife extends Curio {
   readonly title = 'Palette Knife'
 
   createModel() {
-    return new CurioModel([
+    return new PickupModel([
       {
         name: 'palette-knife-wood',
         geometry: handleGeometry(),
-        material: new GrainedWoodMaterial({
-          heartwood: [hsl.integer(49, 67, 40), hsl.integer(53, 67, 55)],
-          latewood: hsl.integer(46, 70, 24),
-        }, {roughness: 0.4}),
+        material: new WoodMaterial(woodFinishes.knifeHandle),
       },
       {
         name: 'palette-knife-brass',
         geometry: ferruleGeometry(),
-        material: new BrassMaterial,
+        material: createMetal(metalFinishes.brass),
       },
       {
         name: 'palette-knife-steel',
         geometry: bladeGeometry(),
-        material: new BrushedMetalMaterial({environment: studioEnvironment}),
+        material: createMetal(metalFinishes.steel),
       },
       {
         name: 'palette-knife-paint',

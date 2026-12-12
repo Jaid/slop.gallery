@@ -324,7 +324,7 @@ export function joinFrame(parts: FrameParts) {
   for (const [index, group] of geometry.groups.entries()) {
     group.materialIndex = materials[index]
   }
-  for (const geometryPart of new Set([...shown.map(([, part]) => part), ...merged])) {
+  for (const geometryPart of new Set(Iterator.concat(shown.map(([, part]) => part), merged))) {
     geometryPart.dispose()
   }
   geometry.computeBoundingBox()

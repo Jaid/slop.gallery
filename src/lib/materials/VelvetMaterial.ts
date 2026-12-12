@@ -60,8 +60,7 @@ const tint = (value: VelvetTint) => (typeof value === 'number' ? color(value) : 
 
 /**
  * Crushed velvet laid out in meters of cloth: across the nap in u, along it in v.
- * The pile lies flat in drifting patches, lighter and shinier than the upright pile around them. Short strokes
- * lean in different directions within those patches; their tufts and fibers fade before they could shimmer.
+ * The pile lies flat in drifting patches, lighter and shinier than the upright pile around them. Short strokes lean in different directions within those patches; their tufts and fibers fade before they could shimmer.
  */
 export default class VelvetMaterial extends MeshPhysicalNodeMaterial {
   constructor(coordinates: Node<'vec2'>, {seed = 0, style = oxbloodVelvet}: VelvetOptions = {}) {

@@ -23,14 +23,9 @@ export function solidVolume(part: BufferGeometry) {
 export function collapsedTriangles(part: BufferGeometry) {
   const positions = part.getAttribute('position')
   const corners = part.index ? part.index.count : positions.count
-  const a = new Vector3
-  const b = new Vector3
-  const c = new Vector3
   let collapsed = 0
   for (let i = 0; i < corners; i += 3) {
-    a.fromBufferAttribute(positions, part.index ? part.index.getX(i) : i)
-    b.fromBufferAttribute(positions, part.index ? part.index.getX(i + 1) : i + 1)
-    c.fromBufferAttribute(positions, part.index ? part.index.getX(i + 2) : i + 2)
+    const [a, b, c] = [i, i + 1, i + 2].map(corner => point(positions, part.index ? part.index.getX(corner) : corner))
     if (b.sub(a).cross(c.sub(a)).length() / 2 <= 1e-12) {
       collapsed++
     }

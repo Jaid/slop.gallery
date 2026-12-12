@@ -22,6 +22,8 @@ export const canvasMaterialLabels = {
   linseed: 'linseed oil pour',
   ectoplasm: 'ectoplasmic daguerreotype',
   'spirit-plate': 'double exposure on silvered glass',
+  'snow-crust': 'surface hoar on embossed snow',
+  blinking: 'blinking fairy lights',
 } as const
 
 export type CanvasMaterialId = keyof typeof canvasMaterialLabels

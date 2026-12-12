@@ -1,12 +1,12 @@
 import type {Node} from 'three/webgpu'
 
-import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
 import hsl from 'okhsl'
 import {color, float, max, mix, mx_noise_float, normalWorldGeometry, positionWorld, select, sqrt, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {wallFace} from '../gallery/architectureDimensions.ts'
 import {heightNormal, visibleDetail} from './filters.ts'
+import {studioEnvironment} from './studio.ts'
 
 type Float = Node<'float'>
 
@@ -71,8 +71,6 @@ export function fanAt(x: number, y: number, {radius, rowStep} = vesperFans) {
  * Everything is mapped along whichever wall it is drawn on, measured from the room center, so the pattern is centered on every wall; doorway reveals stay plain plaster. Lines are filtered against the pixel footprint and thin to their average before they could shimmer.
  */
 export default class VesperWallMaterial extends MeshPhysicalNodeMaterial {
-  private readonly studio = new StudioEnvironment
-
   constructor({center, floorY = 0, size}: {
     /** room center in world x/z; the pattern is centered on it along every wall */
     center: readonly [number, number]
@@ -88,7 +86,7 @@ export default class VesperWallMaterial extends MeshPhysicalNodeMaterial {
       envMapIntensity: 0.4,
     })
     // Gilding needs something bright to mirror; the gallery’s own environment is a dim gradient, so the wall carries the same softbox studio as the other gold.
-    this.envMap = this.studio
+    this.envMap = studioEnvironment
     const {radius, rowStep, rays, wavelength, border, frieze} = vesperFans
     const n = normalWorldGeometry
     const vertical = n.y.abs().lessThan(0.5).toVar('vesperVertical')
@@ -188,10 +186,5 @@ export default class VesperWallMaterial extends MeshPhysicalNodeMaterial {
     this.iridescenceThicknessNode = mx_noise_float(vec3(along.mul(1.6), y.mul(1.6), 5.5)).mul(160).add(420)
     // Only a whisper of relief: the trowel passes and a fine grain.
     this.normalNode = heightNormal(strokes.mul(0.0004).add(grain.mul(0.00005)).mul(fineDetail))
-  }
-
-  override dispose() {
-    this.studio.dispose()
-    super.dispose()
   }
 }

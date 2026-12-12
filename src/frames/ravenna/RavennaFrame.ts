@@ -1,9 +1,10 @@
 import hsl from 'okhsl'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
 import {turned} from '../lib/ornaments.ts'
 import GoldGlassMaterial, {field, roundelRadius} from './GoldGlassMaterial.ts'

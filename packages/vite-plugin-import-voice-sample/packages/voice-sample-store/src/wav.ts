@@ -12,7 +12,7 @@ export const encodeCanonicalWav = (pcm: Uint8Array, sampleRate: number) => {
     throw new RangeError('A canonical WAV needs a positive integer sample rate.')
   }
   const wav = new Uint8Array(headerSize + pcm.byteLength)
-  const header = Buffer.from(wav.buffer)
+  const header = Buffer.from(wav.buffer, wav.byteOffset, headerSize)
   header.write('RIFF', 0)
   header.writeUInt32LE(headerSize - 8 + pcm.byteLength, 4)
   header.write('WAVEfmt ', 8)

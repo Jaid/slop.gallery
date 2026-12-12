@@ -1,15 +1,17 @@
 import type {Node} from 'three/webgpu'
 
+import MetalMaterial from 'metal-materials'
 import hsl from 'okhsl'
 import {color, float, max, mix, mx_fractal_noise_float, mx_noise_float, select, vec2, vec3} from 'three/tsl'
-import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
+import {metalFinishes} from '#src/lib/materials/metals.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
+import frameMetalGraph from '../lib/materials/frameMetalGraph.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
 
 type Float = Node<'float'>
@@ -46,14 +48,16 @@ export default class MeteoriteFrame extends PortraitFrame {
 }
 
 /**
- * Meteoric iron cut and etched to show its Widmanstätten pattern: plates of kamacite in three directions crossing each other, where they cross the one lying higher in the iron showing, each direction etched to a sheen of its own, outlined by thin bright ribbons of taenite and filled between with dark, fine-grained plessite. The outer edge keeps the dark, rough fusion crust.
+ * The gallery’s meteoric iron cut and etched to show its Widmanstätten pattern: plates of kamacite in three directions crossing each other, where they cross the one lying higher in the iron showing, each direction etched to a sheen of its own, outlined by thin bright ribbons of taenite and filled between with dark, fine-grained plessite. The outer edge keeps the dark, rough fusion crust.
  */
-class MeteoriteMaterial extends MeshPhysicalNodeMaterial {
+class MeteoriteMaterial extends MetalMaterial {
   constructor() {
     super({
-      metalness: 1,
-      envMap: frameStudio,
-      envMapIntensity: 1.2,
+      ...metalFinishes.meteoricIron,
+      reflections: 1.2,
+    }, {
+      environment: frameStudio,
+      graph: frameMetalGraph(),
     })
     const surface = frameSurface()
     const position = surface.position
@@ -84,10 +88,11 @@ class MeteoriteMaterial extends MeshPhysicalNodeMaterial {
     const ribbon = ribbons.mul(visible)
     const crust = surface.reach.smoothstep(0.097, 0.104)
     const crustGrain = mx_noise_float(position.mul(180)).mul(0.5).add(0.5)
-    const iron = mix(color(hsl.integer(248, 3, 26)), color(hsl.integer(237, 4, 82)), mix(brightness, float(1), ribbon.mul(0.7)))
+    // The plates are shades of the bare meteoric iron, the taenite its brightest.
+    const iron = this.graph.reflectance.mul(mix(float(0.074), float(1), mix(brightness, float(1), ribbon.mul(0.7))))
     this.colorNode = mix(iron, color(hsl.integer(67, 10, 11)).mul(crustGrain.mul(0.4).add(0.8)), crust)
     this.roughnessNode = mix(mix(roughness, float(0.08), ribbon), float(0.85), crust)
     this.metalnessNode = float(1).sub(crust.mul(0.8))
-    this.normalNode = heightNormal(ribbon.mul(0.00002).add(crustGrain.mul(crust).mul(0.0005)))
+    this.normalNode = heightNormal(ribbon.mul(0.00002).add(crustGrain.mul(crust).mul(0.0005)).add(this.graph.relief.mul(crust.oneMinus())))
   }
 }

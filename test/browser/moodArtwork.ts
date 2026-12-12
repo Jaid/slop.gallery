@@ -86,6 +86,14 @@ export default async function verifyMoodArtwork() {
     const breathing = difference(await pixelsOf(peak.image), await pixelsOf(early.image))
     assert(breathing.edge > 0.05, `Blizzard looks the same at its peak time: ${breathing.edge}.`)
     report.frostPeakVsArrived = breathing
+    // A minimum short edge enlarges a smaller source, even past the usual longest edge, but never past the largest edge a work may have, and leaves a larger one shrunk as usual.
+    const enlargements: Array<[[number, number], [number, number]]> = [[[36, 64], [1024, 1820]], [[width, height], [1536, 1024]], [[4800, 800], [4096, 683]], [[3000, 2000], [2048, 1365]]]
+    for (const [[sourceWidth, sourceHeight], [expectedWidth, expectedHeight]] of enlargements) {
+      const source = new OffscreenCanvas(sourceWidth, sourceHeight)
+      source.getContext('2d')!.drawImage(canvas, 0, 0, sourceWidth, sourceHeight)
+      const enlarged = await renderer.render(source, [moods.frost], {minimumShortEdge: 1024})
+      assert(enlarged.width === expectedWidth && enlarged.height === expectedHeight, `A ${sourceWidth}×${sourceHeight} source with a minimum short edge of 1024 came out ${enlarged.width}×${enlarged.height}.`)
+    }
     return {
       report,
       images,

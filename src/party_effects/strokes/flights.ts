@@ -1,6 +1,7 @@
 import type {OilPaint} from '#src/lib/materials/oilPaints.ts'
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {portalRadius} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {paintIndex} from '#src/lib/materials/oilPaints.ts'
 
 /** a stroke of oil paint that an unseen brush lays into the air around its origin, curving around it */
@@ -47,11 +48,15 @@ const goldenRatio = (Math.sqrt(5) - 1) / 2
 /** deterministic, evenly spread pseudo-random fractions */
 const sequence = (index: number, seed: number) => (index * goldenRatio + seed) % 1
 const between = (index: number, seed: number, low: number, high: number) => low + sequence(index, seed) * (high - low)
-/** the rings of strokes around the origin, from the one hugging its rim outward: how many strokes, how far out they start and end, how far each curves, how far out of the wall’s plane, how wide and how fast it turns on, and where around the first sets out, in turns */
+/** how far out from the origin the outermost stroke ends, in meters, which keeps the strokes above the floor under a portal at its usual height */
+const outermost = 1.42
+/** The distance from the origin, in meters, `share` of the way from the portal’s rim out to {@link outermost}, so the rings hug the rim whatever its size and stay above the floor. */
+const outward = (share: number) => portalRadius + share * (outermost - portalRadius)
+/** the rings of strokes around the origin, from the one hugging its rim outward: how many strokes, how far out they start and end, as shares of the way from the portal’s rim out to {@link outermost}, how far each curves, how far out of the wall’s plane, how wide and how fast it turns on, and where around the first sets out, in turns */
 const rings = [
   {
     count: 6,
-    reach: [0.58, 0.74],
+    reach: [0.16, 0.32],
     sweep: 1.4,
     out: [0.06, 0.1],
     width: 0.15,
@@ -60,7 +65,7 @@ const rings = [
   },
   {
     count: 6,
-    reach: [0.76, 1.04],
+    reach: [0.34, 0.62],
     sweep: 1.5,
     out: [0.14, 0.24],
     width: 0.19,
@@ -69,7 +74,7 @@ const rings = [
   },
   {
     count: 5,
-    reach: [1, 1.42],
+    reach: [0.58, 1],
     sweep: 1.2,
     out: [0.27, 0.42],
     width: 0.23,
@@ -100,14 +105,15 @@ export const brushStrokes: ReadonlyArray<BrushStroke> = rings.flatMap((ring, rin
   return Array.from({length: ring.count}, (_, index): BrushStroke => {
     const order = before + index
     const [paint, streak = paint] = loads[order % loads.length]
+    const [start, end] = ring.reach.map(outward)
     return {
       ring: ringIndex,
       delay: 0.05 + order * pace + between(order, 0.31, 0, 0.02),
       duration: between(order * 3, 0.17, 0.24, 0.34),
       angle: (index / ring.count + ring.offset + between(order * 5, 0.61, -0.03, 0.03)) * Math.PI * 2,
       sweep: ring.sweep * between(order * 7, 0.43, 0.85, 1.15),
-      reach: [ring.reach[0] * between(order * 11, 0.29, 0.95, 1.05), ring.reach[1] * between(order * 13, 0.71, 0.95, 1.05)],
-      bend: between(order * 23, 0.37, -0.06, 0.12) * ring.reach[1],
+      reach: [start * between(order * 11, 0.29, 0.95, 1.05), end * between(order * 13, 0.71, 0.95, 1.05)],
+      bend: between(order * 23, 0.37, -0.06, 0.12) * end,
       out: ring.out,
       width: ring.width * between(order * 17, 0.07, 0.85, 1.1),
       turn: ring.turn,

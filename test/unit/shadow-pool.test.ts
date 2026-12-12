@@ -6,8 +6,8 @@ import hsl from 'okhsl'
 import {Group, PerspectiveCamera, PointLight, Scene} from 'three/webgpu'
 
 import {registerLamp} from '../../src/lib/rendering/lamps.ts'
-import {lampSwitches, toggleLightShadow, useLightEdits} from '../../src/lib/rendering/lightLevels.ts'
-import {ShadowPool, softShadowKey} from '../../src/lib/rendering/shadowPool.ts'
+import {lampSwitches, lightShadow, toggleLightShadow, useLightEdits} from '../../src/lib/rendering/lightLevels.ts'
+import {shadowIntensityKey, ShadowPool, softShadowKey} from '../../src/lib/rendering/shadowPool.ts'
 
 /** a scene holding a pool of `count` slots, and a camera at the origin looking down -z */
 const setup = (count: number) => {
@@ -133,6 +133,27 @@ test('a light holding a slot that starts asking for a softened shadow moves into
   update(world)
   expect(softenable.position.z).toBe(-4)
   expect(other.intensity).toBe(0)
+})
+test('a light asking for a fainter shadow has its slot’s shadow fall that faint, on top of how dark the levels have it', () => {
+  const world = setup(1)
+  const [slot] = world.pool.slots
+  const light = lamp(world.scene, -4, true)
+  update(world)
+  expect(slot.shadow.intensity).toBe(1)
+  light.userData[shadowIntensityKey] = 0.25
+  update(world)
+  expect(slot.shadow.intensity).toBe(0.25)
+  const levels = lightShadow.current
+  lightShadow.current = () => 0.5
+  try {
+    update(world)
+    expect(slot.shadow.intensity).toBe(0.125)
+  } finally {
+    lightShadow.current = levels
+  }
+  delete light.userData[shadowIntensityKey]
+  update(world)
+  expect(slot.shadow.intensity).toBe(1)
 })
 test('a slot follows its light where it moved this frame, before the frame updates its matrices', () => {
   const world = setup(1)

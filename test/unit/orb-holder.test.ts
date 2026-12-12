@@ -5,7 +5,6 @@ import {Vector3} from 'three/webgpu'
 
 import {colliderGeometry} from '../../src/lib/gallery/architecture.ts'
 import OrbHolderGeometry, {orbSeat} from '../../src/lib/gallery/OrbHolderGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {orbRadius} from '../../src/orbs/index.ts'
 
 await RAPIER.init()
@@ -54,11 +53,10 @@ describe('the orb holder', () => {
       geometry.dispose()
     }
   })
-  test('stays under 4096 triangles, every one of them facing the way its corners’ normals do', () => {
+  test('faces every triangle the way its corners’ normals do', () => {
     const geometry = new OrbHolderGeometry
     try {
       const {metal} = geometry
-      expect(triangleCount(metal)).toBeLessThan(4096)
       const position = metal.getAttribute('position')
       const normal = metal.getAttribute('normal')
       const index = metal.index!

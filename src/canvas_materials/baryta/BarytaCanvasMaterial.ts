@@ -3,12 +3,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades} from '../lib/influence.ts'
 import paintBaryta, {pebbleSize} from './paintBaryta.ts'
 
 /** Satin baryta photographic paper: the print keeps its colors under a finely pebbled satin surface, over which a soft silver glint breaks, most of all in the dark ink. */
-export default class BarytaCanvasMaterial extends CanvasMaterial {
+export default class BarytaCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Satin baryta: a photographic print under a finely pebbled satin surface with a soft silver glint in its dark ink.'
   /** how strongly the silver glints, against what it was made with */
   readonly glint = 1

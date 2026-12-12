@@ -5,7 +5,7 @@ import hsl from 'okhsl'
 import PlanarMirrorMaterial from './PlanarMirrorMaterial.ts'
 
 export type WoodFloorVarnish = {
-  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image */
+  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image at the default field of view */
   gaussianBlur?: number
   roughness?: number
 }

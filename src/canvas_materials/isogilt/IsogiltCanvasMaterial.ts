@@ -3,11 +3,11 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import paintIsogilt from './paintIsogilt.ts'
 
 /** Raised brass foil tracing lines of equal brightness in the print. */
-export default class IsogiltCanvasMaterial extends CanvasMaterial {
+export default class IsogiltCanvasMaterial extends LitCanvasMaterial {
   readonly bands = 10
   readonly burnish = 0.7
   override readonly description = 'Isogilt: raised brass foil follows the picture’s brightness contours while areas of even tone stay clear.'

@@ -63,8 +63,8 @@ export abstract class AiBackend {
   /** Writes the caption of a work showing `image`. What comes back is the backend’s word, which the caller checks field by field. */
   abstract caption(image: Blob, options: CaptionOptions): Promise<Partial<Caption>>
 
-  /** Merges the ingredients of `recipe` into the image of the fusion’s result. */
-  abstract merge(recipe: FusionRecipe, options: MergeOptions): Promise<Blob>
+  /** Merges the ingredients of `recipe` into the image of the fusion’s result: the images the model answered with, in their order, the result’s image and whatever it drew along with it, like the light map of a Christmas Orb’s result (see `answerRoles`). */
+  abstract merge(recipe: FusionRecipe, options: MergeOptions): Promise<Array<Blob>>
 
   /** Speaks a narration’s `text` in the narrator’s {@link voice} and {@link character}. */
   abstract speak(text: string, options: SpeechOptions): Promise<Speech>

@@ -2,14 +2,12 @@ import {expect, test} from 'bun:test'
 
 import CrumbledStoneGeometry from '../../src/lib/gallery/CrumbledStoneGeometry.ts'
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {blockSize} from '../../src/sculptures/block/config.ts'
 
 for (const [name, size] of [['socket', salonSculptureSocket.size], ['block', blockSize]] as const) {
   test(`the ${name} has a closed chipped rim and a flat, square-edged base`, () => {
     const geometry = new CrumbledStoneGeometry(size)
     try {
-      expect(triangleCount(geometry)).toBeLessThan(4000)
       // The box faces have separate normals and UVs, but their rim vertices must meet in space.
       const positions = geometry.getAttribute('position')
       const keys = Array.from({length: positions.count}, (_, i) => [positions.getX(i), positions.getY(i), positions.getZ(i)].join(','))

@@ -10,6 +10,11 @@ import portraitLabel, {portraitLabelLayout} from '../../src/lib/gallery/portrait
 /** whether the tint reads red, as where a work can’t go, or green */
 const red = ({r, g, b}: Color) => r > 2 * g && r > 2 * b
 const green = ({r, g, b}: Color) => g > 2 * r && g > 2 * b
+/** a placard with a line under its title */
+const placard = {
+  width: 0.8,
+  height: 0.2,
+}
 describe('placement preview', () => {
   for (const [width, height] of [[2.62, 2.62], [4.22, 1.22], [0.52, 3.22]] as const) {
     test(`the ${width} × ${height} border is closed, hollow and front-facing`, () => {
@@ -45,7 +50,7 @@ describe('placement preview', () => {
     })
   }
   test('validity changes the shared tint while the ants keep animating', () => {
-    const visual = new PreviewVisual(2.4, 1.8, 0.09, null)
+    const visual = new PreviewVisual(2.4, 1.8, 0.09, null, placard)
     try {
       expect(red(visual.tint.value)).toBe(true)
       visual.update(true, 1 / 60)
@@ -66,7 +71,7 @@ describe('placement preview', () => {
     }
   })
   test('distant previews fade every shader layer without disappearing', () => {
-    const visual = new PreviewVisual(2, 2, 0.09, null)
+    const visual = new PreviewVisual(2, 2, 0.09, null, placard)
     try {
       visual.update(false, 1 / 60, false)
       expect(visual.opacity.value).toBeGreaterThan(0)
@@ -82,18 +87,20 @@ describe('placement preview', () => {
       visual.dispose()
     }
   })
-  test('the preview sign outline matches the hung label dimensions and bottom', () => {
-    for (const width of [0.3, 1.2, 2.4, 4]) {
-      const visual = new PreviewVisual(width, 2.4, 0.09, null)
+  test('the preview sign outline runs round the placard it is given', () => {
+    for (const size of [placard, {
+      width: 2.1,
+      height: portraitLabel.shortHeight,
+    }]) {
+      const visual = new PreviewVisual(2.4, 2.4, 0.09, null, size)
       try {
-        const label = portraitLabelLayout(width, 2.4)
+        const label = portraitLabelLayout(2.4, 0.09, false, size.height)
         visual.labelBorder.computeBoundingBox()
         const bounds = visual.labelBorder.boundingBox!
-        expect(bounds.max.x - bounds.min.x).toBeCloseTo(label.width)
-        expect(bounds.max.y - bounds.min.y).toBeCloseTo(portraitLabel.height)
+        expect(bounds.max.x - bounds.min.x).toBeCloseTo(size.width)
+        expect(bounds.max.y - bounds.min.y).toBeCloseTo(size.height)
         expect(bounds.min.y + label.y).toBeCloseTo(label.bottom)
-        expect(label.titleWidth).toBeLessThanOrEqual(label.width)
-        expect(label.creatorWidth).toBeLessThanOrEqual(label.width)
+        expect(bounds.max.y + label.y).toBeCloseTo(label.edge)
       } finally {
         visual.dispose()
       }
@@ -101,7 +108,7 @@ describe('placement preview', () => {
   })
   test('the border runs 2 cm outside of the frame', () => {
     for (const reach of [0.026, 0.09, 0.148]) {
-      const visual = new PreviewVisual(1.2, 0.8, reach, null)
+      const visual = new PreviewVisual(1.2, 0.8, reach, null, placard)
       try {
         visual.border.computeBoundingBox()
         const bounds = visual.border.boundingBox!
@@ -114,7 +121,7 @@ describe('placement preview', () => {
   })
   test('disposes its own resources without disposing the shared artwork texture', () => {
     const texture = new DataTexture(new Uint8Array(16), 2, 2)
-    const visual = new PreviewVisual(1, 2, 0.09, texture)
+    const visual = new PreviewVisual(1, 2, 0.09, texture, placard)
     const disposed: Array<string> = []
     visual.border.addEventListener('dispose', () => disposed.push('border'))
     visual.labelBorder.addEventListener('dispose', () => disposed.push('label border'))

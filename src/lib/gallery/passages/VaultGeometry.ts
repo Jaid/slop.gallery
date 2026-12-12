@@ -24,8 +24,7 @@ const smoothed = (geometry: BufferGeometry) => {
 /**
  * Barrel vaults stop short of elbows, where the continuous roof closes the turn.
  *
- * Toward an elbow, a vault ends in a flat stone face that fills its spandrels up to the elbow’s ceiling, so the turn shows arches
- * cut into stone instead of the open space beside the vault.
+ * Toward an elbow, a vault ends in a flat stone face that fills its spandrels up to the elbow’s ceiling, so the turn shows arches cut into stone instead of the open space beside the vault.
  */
 export default class VaultGeometry {
   readonly ribs: BufferGeometry

@@ -1,6 +1,5 @@
 import hsl from 'okhsl'
 import {color, float, max, mix, select, time, vec3} from 'three/tsl'
-import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {moonfallTheme} from '#src/lib/gallery/moonfall/palette.ts'
 
@@ -8,7 +7,7 @@ import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
-import frameStudio from '../lib/materials/frameStudio.ts'
+import FrameMetalMaterial from '../lib/materials/FrameMetalMaterial.ts'
 import FrameVelvetMaterial from '../lib/materials/FrameVelvetMaterial.ts'
 
 const imageDepth = -0.064
@@ -59,14 +58,13 @@ export default class OrbitFrame extends PortraitFrame {
 /**
  * The polished gold of the rods, with a bead of light running round the outer one like the beads round Moonfall’s orbits, trailing a glowing tail. The bead keeps to a quarter of the round per member, so it runs a little faster along the longer ones.
  */
-class OrbitGoldMaterial extends MeshPhysicalNodeMaterial {
+class OrbitGoldMaterial extends FrameMetalMaterial {
   constructor() {
-    super({
-      metalness: 1,
+    super({metal: {
+      bright: hsl.integer(79, 70, 76),
+      dull: hsl.integer(76, 66, 62),
       roughness: 0.16,
-      envMap: frameStudio,
-      color: hsl.integer(79, 70, 76),
-    })
+    }})
     const surface = frameSurface()
     const member = surface.member.round()
     // Clockwise round the frame from the top left corner, 0 to 1.

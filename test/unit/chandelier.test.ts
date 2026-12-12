@@ -4,24 +4,17 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import ChandelierGeometry from '../../src/lib/gallery/ChandelierGeometry.ts'
-import HammeredBrassMaterial from '../../src/lib/materials/HammeredBrassMaterial.ts'
+import {metalFinishes} from '../../src/lib/materials/metals.ts'
 import {chandelierCanopyTop, chandelierPhysics, chandelierRod} from '../../src/lib/physics/chandelier.ts'
 
 await RAPIER.init()
 test('the chandelier’s brass is polished metal with hammering and patina', () => {
-  const material = new HammeredBrassMaterial
-  try {
-    expect(material.metalness).toBe(1)
-    expect(material.metalnessNode).not.toBeNull()
-    expect(material.colorNode).not.toBeNull()
-    expect(material.roughnessNode).not.toBeNull()
-    expect(material.normalNode).not.toBeNull()
-    expect(material.envMap).not.toBeNull()
-  } finally {
-    material.dispose()
-  }
+  const {antiqueBrass} = metalFinishes
+  expect(antiqueBrass.hammer.depth).toBeGreaterThan(0)
+  expect(antiqueBrass.patina.coverage).toBeGreaterThan(0)
+  expect(antiqueBrass.patina.metalness).toBeLessThan(1)
 })
-/** How far a projectile of `mass` swings the fixture out at most, hung from its canopy or from a rod `rod` meters long over it, and, with `canopy`, how far its canopy moves sideways at most, checking that it settles within `settle` seconds. */
+/** How far a projectile of `mass` swings the fixture out at most, hung from its canopy or from a rod `rod` meters long over it, and, with `canopy`, how far its canopy moves sideways at most, checking that it sleeps until struck, like `SwingingFixture` puts it to sleep, settles within `settle` seconds and never falls asleep again once struck. */
 function simulate(mass: number, miss = false, fixture = chandelierPhysics, {canopy, rod = 0, settle = 45}: {
   canopy?: {
     peak: number
@@ -55,12 +48,16 @@ function simulate(mass: number, miss = false, fixture = chandelierPhysics, {cano
     world.createCollider(RAPIER.ColliderDesc.convexHull(vertices)!.setMass(fixture.ringMass).setRestitution(0.15), body)
   }
   world.createImpulseJoint(RAPIER.JointData.spherical(new Vector3, new Vector3(...pivot)), anchor, body, true)
+  // The joint wakes it in the first step.
+  world.step()
+  body.sleep()
   const offset = () => Math.hypot(body.translation().x, body.translation().z)
   try {
     for (let i = 0; i < 120; i++) {
       world.step()
     }
     expect(offset()).toBeLessThan(0.001)
+    expect(body.isSleeping()).toBe(true)
     const projectile = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(miss ? 3 : 1.25, fixture.height + 0.27, 2.5).setLinvel(0, 0, -10).setGravityScale(0).setCcdEnabled(true))
     world.createCollider(RAPIER.ColliderDesc.ball(0.23).setMass(mass), projectile)
     let peak = 0
@@ -86,6 +83,7 @@ function simulate(mass: number, miss = false, fixture = chandelierPhysics, {cano
       world.step()
     }
     expect(offset()).toBeLessThan(0.015)
+    expect(body.isSleeping()).toBe(miss)
     return peak
   } finally {
     world.free()

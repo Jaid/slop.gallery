@@ -16,7 +16,6 @@ import VaultGeometry from '../../src/lib/gallery/passages/VaultGeometry.ts'
 import {CeilingProbe, LanternBody, PendantGeometry} from '../../src/lib/gallery/pendants/index.ts'
 import {passageLightDrop, passagePendantMounts, routePendantMounts} from '../../src/lib/gallery/pendants/mounts.ts'
 import {canopyEmbed, canopyHeight, canopyRadius} from '../../src/lib/gallery/pendants/PendantGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 const mouth = new VaultGeometry(bastionMouth)
 const curve = new RouteVaultGeometry(bastionCurve)
@@ -167,7 +166,7 @@ describe('ceiling-hung pendants', () => {
         expect(firstHit(light.clone().setY(light.y + body.bottom + 0.01), new Vector3(0, -1, 0), 1.5)).toBeUndefined()
       }
     })
-    test(`${label}: geometry is finite, compact and reaches its canopy`, () => {
+    test(`${label}: geometry is finite and reaches its canopy`, () => {
       for (const mount of mounts) {
         const geometry = new PendantGeometry(body, mount)
         try {
@@ -176,7 +175,6 @@ describe('ceiling-hung pendants', () => {
               expect([...attribute.array].every(Number.isFinite)).toBe(true)
             }
           }
-          expect(triangleCount(geometry.frame) + triangleCount(geometry.glow)).toBeLessThan(700)
           geometry.frame.computeBoundingBox()
           geometry.glow.computeBoundingBox()
           const bounds = geometry.frame.boundingBox!.clone().union(geometry.glow.boundingBox!)

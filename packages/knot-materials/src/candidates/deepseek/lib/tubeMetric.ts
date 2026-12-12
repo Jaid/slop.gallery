@@ -36,9 +36,7 @@ export function tubeCells(tube: Node<'vec2'>, along: number, around: number) {
   return vec2(tubeMetric(tube).x.mul(along / knotLength), tubeTurns(tube).mul(around))
 }
 /**
- * A seamless three-dimensional embedding of both periodic tube parameters. The major radius sets the
- * feature scale along the knot, the minor radius the scale around the tube, so a volume noise sampled
- * through it can be stretched into grain without opening either seam.
+ * A seamless three-dimensional embedding of both periodic tube parameters. The major radius sets the feature scale along the knot, the minor radius the scale around the tube, so a volume noise sampled through it can be stretched into grain without opening either seam.
  */
 export function tubeTorus(tube: Node<'vec2'>, major: number, minor: number) {
   const u = tube.x.mul(TAU)

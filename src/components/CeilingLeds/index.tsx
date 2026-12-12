@@ -20,7 +20,7 @@ export type CeilingLedColor = {
   surface: Color
 }
 
-/** Knottingham’s breakable LED panes on a room’s ceiling; the lamp under each pane flickers and dies with it. */
+/** Knottingham’s breakable LED panes on a room’s ceiling; the lamp under each pane goes out for good with it. */
 export default function CeilingLeds({color, lamps, name, powered = true, slots}: {
   /** the color the panes and their lamps shine in, the lamps’ own and the panes’ usual by default; they only take on a new one while switched on */
   color?: CeilingLedColor

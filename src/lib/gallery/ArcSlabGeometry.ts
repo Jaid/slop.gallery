@@ -19,8 +19,7 @@ const segmentsFor = (radius: number, sweep: number) => Math.max(1, Math.ceil(swe
 /**
  * A closed slab bent around the z axis: the solid between two concentric cylinders, two angles and two planes across the axis.
  *
- * The curved faces are shaded smooth around the arc with analytic normals, every edge between faces stays hard. Vaults, ribs,
- * coffer frames and glazing bars of a barrel vault are all such slabs, from wide and thin to narrow and deep.
+ * The curved faces are shaded smooth around the arc with analytic normals, every edge between faces stays hard. Vaults, ribs, coffer frames and glazing bars of a barrel vault are all such slabs, from wide and thin to narrow and deep.
  */
 export default class ArcSlabGeometry extends BufferGeometry {
   override readonly type = 'ArcSlabGeometry'

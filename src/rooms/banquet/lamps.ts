@@ -15,7 +15,7 @@ const led = (z: number) => ({
   optional: true,
 }) satisfies Lamp
 
-// One under each of the three breakable LED panes down the middle, flickering and dying with its pane.
+// One under each of the three breakable LED panes down the middle, going out for good with its pane.
 export default {
   led_north: led(north),
   led_middle: led(middle),

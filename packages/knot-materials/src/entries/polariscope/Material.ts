@@ -14,10 +14,7 @@ import knotData from './data.ts'
 
 const signedWrap = (value: ReturnType<typeof uv>['x'], center: number, scale: number) => value.sub(center).add(0.5).fract().sub(0.5).mul(scale)
 /**
- * A block of clear epoxy frozen under load and viewed between crossed polarizers. A constellation of
- * buried pressure points and a slow tectonic background build a real stress tensor; retardance is integrated
- * through the CIE observer, so the fringes follow the Michel-Lévy sequence. The path through the
- * resin lengthens as the eye grazes it, which is why the colors drift as you walk.
+ * A block of clear epoxy frozen under load and viewed between crossed polarizers. A constellation of buried pressure points and a slow tectonic background build a real stress tensor; retardance is integrated through the CIE observer, so the fringes follow the Michel-Lévy sequence. The path through the resin lengthens as the eye grazes it, which is why the colors drift as you walk.
  */
 export default class extends KnotMaterial {
   private readonly lut = createInterferenceLut()

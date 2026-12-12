@@ -50,9 +50,7 @@ export type StaticRenderCandidate = {
 /**
  * Shared proof model for all R3F static-render transforms.
  *
- * SourceGraph/Recipe resolves closed data; the JSX decoder validates the complete
- * supported scene shape before deriving these facts. Feature transforms consume facts; they must not each grow
- * their own, subtly different definition of “static”.
+ * SourceGraph/Recipe resolves closed data; the JSX decoder validates the complete supported scene shape before deriving these facts. Feature transforms consume facts; they must not each grow their own, subtly different definition of “static”.
  */
 export type StaticRenderAnalyzer = {
   analyze: (id: string, code: string) => Promise<ReadonlyArray<StaticRenderCandidate>>

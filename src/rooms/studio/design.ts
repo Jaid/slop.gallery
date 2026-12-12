@@ -45,7 +45,7 @@ export type StudioDesign = {
   lightStrength: number
   /** a factor on the floor finish’s reflectance */
   mirror: number
-  /** the radius of the floor mirror’s blur in pixels of a 1080-row image, or {@link ownMirrorBlur} for the finish’s own */
+  /** the radius of the floor mirror’s blur in pixels of a 1080-row image at the default field of view, or {@link ownMirrorBlur} for the finish’s own */
   mirrorBlur: number
   /** a factor on the floor finish’s loss, how coarse a mip of the mirror it reads: 0 for its full resolution, 1 for the finish’s own */
   mirrorLoss: number

@@ -20,44 +20,21 @@ bun test/browser/run.ts knotLabels.ts
 
 This fixture uploads a 7200 × 8160 canvas atlas and checks the accent and background pixels of its first, row-boundary and final populated tiles. It does not interact with the live gallery.
 
-For the repoussé copper, herringbone marquetry and verdigris copper portrait finishes:
+For the repoussé copper, herringbone marquetry, verdigris copper and snow crust portrait finishes:
 
 ```sh
 bun test/browser/run.ts canvasMaterials.ts --standalone
 ```
 
-This detached fixture renders a dark, blue and light test strip through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink.
+This detached fixture renders dark, ice blue, ochre and white swatches through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink. Moving the key light from one side to the other must change the glints on ice blue and white more than on dark or warm ink.
 
-For the reviewed Mage materials' black-sector regressions:
-
-```sh
-bun test/browser/run.ts knotMaterialRepairs.ts
-```
-
-This detached HDR fixture checks the analytic studio and Amber Vigil, Rime Cathedral, and Moiré Vespers from four angles at three distances. It rejects non-finite channels and unintended black pixels without touching the live scene.
-
-For complete Abyssal Pulse photophores:
-
-```sh
-bun test/browser/run.ts abyssalPulse.ts
-```
-
-This detached fixture reads the actual GPU feature seeds and checks thousands of organ-core samples, including cross-cell support, against the isolated photophore mask. Nearby features must not cut off an active organ.
-
-For Knotty Prince’s solid felt core and unchanged frayed shell:
-
-```sh
-bun test/browser/run.ts knottyPrince.ts
-```
-
-The detached fixture reproduces the original alpha-cut slices, checks core coverage across 24 views and animation phases and verifies retained fuzz outside the core.
-For the shared satin stainless steel on the Lobby benches, Oculus railings and Knottingham nameplate supports:
+For the satin stainless steel finish of `metal-materials` on the Lobby benches, Oculus railings and Knottingham nameplate supports:
 
 ```sh
 bun test/browser/run.ts brushedMetal.ts --standalone
 ```
 
-This detached HDR fixture uses the real frame, bent rail and sign geometry with UVs removed, in 24 views/scales and without scene lights or a scene environment. It rejects non-finite pixels, black sectors, overly bright broad reflections and missing light/dark structure. It also compares ordinary and rotated instanced supports and checks that moving a support does not move its local grain. The shader uses a static procedural studio environment, not live reflections. Knottingham keeps its existing flat-color support fallback in fast graphics; the benches and Oculus railings use the shared steel in both modes.
+This detached HDR fixture uses the real frame, bent rail and sign geometry with UVs removed, in 24 views/scales and without scene lights or a scene environment. It rejects non-finite pixels, black sectors, overly bright broad reflections and missing light/dark structure. It also compares ordinary and rotated instanced supports and checks that moving a support does not move its local grain. The shader, which every metal finish shares, uses a static procedural studio environment, not live reflections. Knottingham keeps its existing flat-color support fallback in fast graphics; the benches and Oculus railings use the shared steel in both modes.
 For the gallery’s point light shadow filters (heavy’s 4 and cinematic’s 16 lookups instead of three’s 5):
 
 ```sh
@@ -112,31 +89,17 @@ This standalone fixture re-encodes a PNG of noise with a transparent stripe as a
 bun run build && LIVE_TEST=true bun test ./test/studio-floors.live.test.ts
 ```
 
-Also checks live switching in the lit Fast and Heavy Studio without reloading. The albedo test looks straight down at the Studio floor in albedo view and selects each Studio-exclusive finish twice through world tuning. Each must draw a nonuniform pattern, distinct from the others and pixel-identical when selected again. The comparison is within one run; it needs no reference image. Set `LIVE_TARGET` to test another build.
+Checks live switching in the lit Fast and Heavy Studio without reloading: every Studio-exclusive finish selected through world tuning must draw without errors and neither black nor blown out. Set `LIVE_TARGET` to test another build.
 
 `bun test/browser/run.ts studioFloors.ts --standalone` compares all the shaders on a continuous slab and a pair of adjacent meshes, with and without a planar mirror, and checks all three directions of the cotto’s hexagonal joints. For the two tread plates it reads the physical metalness and the SSR attachment from the same pixels: the floor must still shade as metal without adding SSR over its planar mirror.
 
-## Forge hot updates
-
-`LIVE_TEST=true bun test test/forge-intake.live.test.ts` runs its own Vite dev server. It imports the refreshed prop module and checks that the Forge can still take in a mounted orb and launch the result. It needs no static build.
-
-## Antechamber keyboard traversal
+## Blinking lights
 
 ```sh
-bun run build && LIVE_TEST=true bun test ./test/antechamber.live.test.ts
+BROWSER=/path/to/chromium bun run test:live:blinking
 ```
 
-Walks from the solar hall up its flight to the landing, back down, through both arches of the dome into the lunar hall and onto Moonfall’s upper flight. Checks the grounded player and actual tread heights in the mounted gallery. `LIVE_TARGET` can point to an existing build.
-
-## Oculus keyboard traversal
-
-```sh
-BROWSER=/path/to/chromium bun run test:live:oculus
-```
-
-This builds the gallery and opens a private headless browser. The test walks the production player through the sloped Moonfall connection in both directions, up the east two-flight switchback and down the west one, including both lateral landing turns. It checks grounded feet at each destination and rejects browser errors. It uses fast graphics; the geometry and colliders are shared with heavy mode.
-
-To reuse the build in `dist`, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/oculus.live.test.ts`; `LIVE_TARGET` points it at another one.
+This builds the gallery and hangs a painted string of six switched-off bulbs in the Studio on the `blinking` canvas material, with a light map of the bulbs in six colors on transparency, through `add_portrait`, once under `?frozen_time` at a quarter and once at three quarters of the lights’ period, in the same spot, so the room lights its snow crust alike. Seen head-on, each bulb has to shine far brighter at the moment its string is lit, neighbors in different strings, the night sky between two bulbs has to take the color of whichever is lit, and the picture’s corner, far from every bulb, has to look alike at either moment. It also checks that `dump_portraits` tells which work came with a light map. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/blinking.live.test.ts`; `LIVE_TARGET` selects another build directory.
 
 ## Spawning in every room
 
@@ -144,7 +107,7 @@ To reuse the build in `dist`, run `LIVE_TEST=true BROWSER=/path/to/chromium bun 
 BROWSER=/path/to/chromium bun run test:live:spawn
 ```
 
-This builds the gallery and starts it once in every room with `?room`, each in a private headless browser without input. Every room streams in after the page, bringing its floors, so the physics waits for them; once none is loading anymore, the player has to stand grounded at the room’s spawn. It caught the physics hold reaching the scene too late, which let the player fall through the floors of a start room that had not mounted yet. `LIVE_TARGET` reuses a build like for the Oculus test.
+This builds the gallery and starts it once in every room with `?room`, each in a private headless browser without input. Every room streams in after the page, bringing its floors, so the physics waits for them; once none is loading anymore, the player has to stand grounded at the room’s spawn. It caught the physics hold reaching the scene too late, which let the player fall through the floors of a start room that had not mounted yet. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/spawn.live.test.ts`; `LIVE_TARGET` selects a build directory other than `dist`.
 
 ## World reach
 
@@ -152,7 +115,7 @@ This builds the gallery and starts it once in every room with `?room`, each in a
 BROWSER=/path/to/chromium bun run test:live:world-reach
 ```
 
-This builds the gallery and opens it with every `?world_reach`: `all`, `room` from the Lobby, the Forge, the Oculus and the Bastion, and `neighbors` from the Lobby, Moonfall and the Lodge. Through the `analyze_world` WebMCP tool it checks that no mesh or light of a room out of reach is in the scene, that every lamp of a room in reach and none of the others exists, that only the works hanging in rooms in reach mounted, that exactly the rooms in reach mounted (`snapshot().mountedRooms`) and only their chunks downloaded, even once the player flies into a room out of reach, that `dump_portrait_slots` and the pause menu’s collection list only the slots and works in reach and that only their images downloaded, that the player stands at the spawn reached out from and that the page logs no new warnings. The pause map must show only rooms in reach on the player’s floor, the collection’s works and the arrow at the player’s world coordinates. `LIVE_TARGET` reuses a build like for the Oculus test.
+This builds the gallery and opens it with every `?world_reach`: `all`, `room` from the Lobby, the Forge, the Oculus and the Bastion, and `neighbors` from the Lobby, Moonfall and the Lodge. Through the `analyze_world` WebMCP tool it checks that no mesh or light of a room out of reach is in the scene, that every lamp of a room in reach and none of the others exists, that only the works hanging in rooms in reach mounted, that exactly the rooms in reach mounted (`snapshot().mountedRooms`) and only their chunks downloaded, even once the player flies into a room out of reach, that `dump_portrait_slots` and the pause menu’s collection list only the slots and works in reach and that only their images downloaded, that the player stands at the spawn reached out from and that the page logs no new warnings. The pause map must show only rooms in reach on the player’s floor, the collection’s works and the arrow at the player’s world coordinates. `LIVE_TARGET` can point to an existing build.
 
 ## Sun-tight rooms
 
@@ -160,15 +123,7 @@ This builds the gallery and opens it with every `?world_reach`: `all`, `room` fr
 BROWSER=/path/to/chromium bun run test:live:sun-tight
 ```
 
-This builds the gallery, opens it in the first room with `sunTight` and casts rays toward the sun of every lighting preset from points 75 cm apart throughout the sun-tight spaces (`sunTightSpaces` in `src/lib/gallery/sun.ts`). The shadow cache lets whatever changes wholly inside them leave the sun’s map alone, which only holds while the room’s shell stops every ray, so the rays only count the casters that stay in the map: neither those wholly inside, nor cutout, see-through or shader-moved ones. They cull faces as three’s shadow pass draws them. Every ray has to hit one. A failure lists where the sun gets in, like through a new opening in a ceiling: close it, or drop the room’s `sunTight`. `LIVE_TARGET` reuses a build like for the Oculus test.
-
-## Next-load graphics preset
-
-```sh
-BROWSER=/path/to/chromium bun run test:live:graphics-quality
-```
-
-In the paused Cell, the menu selection survives closing and reopening the menu, but the shadow-casting moon does not appear until the page reloads in Heavy. The test also changes an explicit `?graphics` override, checks the resulting scene and verifies that the URL keeps its other parameters and fragment without overwriting the saved preset.
+This builds the gallery, opens it in the first room with `sunTight` and casts rays toward the sun of every lighting preset from points 75 cm apart throughout the sun-tight spaces (`sunTightSpaces` in `src/lib/gallery/sun.ts`). The shadow cache lets whatever changes wholly inside them leave the sun’s map alone, which only holds while the room’s shell stops every ray, so the rays only count the casters that stay in the map: neither those wholly inside, nor cutout, see-through or shader-moved ones. They cull faces as three’s shadow pass draws them. Every ray has to hit one. A failure lists where the sun gets in, like through a new opening in a ceiling: close it, or drop the room’s `sunTight`. `LIVE_TARGET` can point to an existing build.
 
 ## Intro → frozen pause
 
@@ -186,7 +141,7 @@ To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/in
 BROWSER=/path/to/chromium bun run test:live:mood-vignette
 ```
 
-This builds the gallery and captures the Impasto vignette from the real output quad through the capture bridge, facing a papered wall of the Cell, where nothing else moves, without antialiasing, so only paint tells two captures apart. In Fast graphics, whose pipeline is only the scene and the moods’ screens, on a portrait view: paint in the margins and none in the middle, other paint a few seconds later, as the brushes go on, and no trace of it once N suppresses the moods. In Heavy graphics under `?frozen_time`, on a landscape view: the same vignette standing still. And cast by the `cast_mood` tool with fading on: less of it a third of the way in than once it has arrived, and nothing left after the tool let go of it.
+Both tests use the capture bridge facing a papered wall of the Cell with antialiasing off. In Fast graphics, switching from Paint to Impasto changes the edges but not the center. In Heavy graphics, Impasto paints the margins of a landscape view, stays still under `?frozen_time` and disappears when N suppresses the moods.
 
 To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/mood-vignette.live.test.ts`; `LIVE_TARGET` selects another build directory.
 
@@ -196,4 +151,4 @@ For the moods rendered into artworks of fusions made without AI:
 bun test/browser/run.ts moodArtwork.ts --standalone
 ```
 
-This detached fixture renders the mood of every prompt orb, and two stacks of two, into the same 3:2 test card with the production `MoodArtworkRenderer`. It checks the size and format, that the card’s transparent hole stays transparent, that every mood changes the edges of the card and the screens alone leave its middle as it was, that the same render comes out alike twice and from the card as a canvas, and that Blizzard at its `peakTime` differs from Blizzard just arrived. Every render must match the world’s own path, `drawMoodScreens(gradeMood(…))` fed by the live uniforms at the peak time and encoded alike, within half a step of 255 on average, and baking must leave that path’s frame as it was. Run it standalone, so the live uniforms are the fixture’s own. It returns the WebPs as data URLs for a look.
+This detached fixture renders the mood of every prompt orb, and two stacks of two, into the same 3:2 test card with the production `MoodArtworkRenderer`. It checks the size and format, that the card’s transparent hole stays transparent, that every mood changes the edges of the card and the screens alone leave its middle as it was, that the same render comes out alike twice and from the card as a canvas, and that Blizzard at its `peakTime` differs from Blizzard just arrived. With a `minimumShortEdge` of 1024, a smaller source has to come out enlarged to it, even past the usual longest edge of 2048 px but never past 4096 px, and a larger one shrunk as usual. Every render must match the world’s own path, `drawMoodScreens(gradeMood(…))` fed by the live uniforms at the peak time and encoded alike, within half a step of 255 on average, and baking must leave that path’s frame as it was. Run it standalone, so the live uniforms are the fixture’s own. It returns the WebPs as data URLs for a look.

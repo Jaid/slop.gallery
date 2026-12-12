@@ -2,9 +2,7 @@ import type {FountainModelProps} from '#src/fountains/index.ts'
 
 import {RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
-import hsl from 'okhsl'
 import {useMemo} from 'react'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import Orbitable from '#component/Orbitable'
@@ -15,21 +13,15 @@ import LimestoneFountainStoneMaterial from '#src/fountains/limestone/LimestoneFo
 import LimestoneFountainWaterMaterial from '#src/fountains/limestone/LimestoneFountainWaterMaterial.ts'
 import waterEnvironment from '#src/fountains/limestone/sharedWaterEnvironment.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
-
-/** A water-gilt bronze like the ornament of the Lobby’s vault: polished enough to catch the room’s light, with enough body not to mirror the dark water. */
-const giltBronze = {
-  color: hsl.integer(80, 68, 71),
-  metalness: 0.62,
-  roughness: 0.28,
-} as const
 
 /** The limestone fountain’s model: its carved stone with its collider, its gilt nozzles, finial and inlay, its pools, its falling water, its spray and its mist. */
 export default function LimestoneFountainModel({id, position}: FountainModelProps) {
   const geometry = useDisposable(useMemo(() => new LimestoneFountainGeometry, []))
   const collision = useMemo(() => colliderGeometry(geometry.stone), [geometry])
   const stone = useDisposable(useMemo(() => new LimestoneFountainStoneMaterial, []))
-  const gilt = useDisposable(useMemo(() => new MeshStandardNodeMaterial(giltBronze), []))
+  const gilt = metal(metalFinishes.gold)
   const spray = useDisposable(useMemo(() => new LimestoneFountainSpray, []))
   const mist = useDisposable(useMemo(() => new LimestoneFountainMist, []))
   const pool = useDisposable(useMemo(() => new LimestoneFountainWaterMaterial(false, isHeavy, {

@@ -7,7 +7,7 @@ import {steeredOrb} from './steering.ts'
 
 export {flavorSteering} from './steering.ts'
 
-/** the rooms an orb the alchemy machine shoots out passes through on its way down to the Bastion’s crater */
+/** the rooms an orb the alchemy machine shoots out passes through on its way down to the pool on the Bastion’s landing */
 export const alchemyRooms: ReadonlySet<string> = new Set(['bastion', 'forge'])
 /** what the alchemy machine may make of a Transparent Orb while nothing in the Forge steers it: nothing but itself */
 const unsteered: ReadonlyArray<Orb> = [transparentOrb]

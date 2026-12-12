@@ -206,7 +206,7 @@ test('a camera path given by hand replaces the film’s camera, the throw leavin
     expect(plan.frames[180].fov).toBeCloseTo(third.fov, 3)
     // The orb strikes the work once it flew from in front of the camera.
     expect(plan.timeline.strike).toBeGreaterThan(plan.timeline.throwAt)
-    expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(13.5, 9)
+    expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(12, 9)
     expect(Math.hypot(...plan.flight.from.map((value, axis) => value - keyedShot(path.keys, 1).position[axis]))).toBeLessThan(0.6)
   } finally {
     await fs.remove(folder)

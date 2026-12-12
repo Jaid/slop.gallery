@@ -3,6 +3,7 @@ import type {Metal} from '../lib/materials/FrameMetalMaterial.ts'
 import hsl from 'okhsl'
 import {color, float, max, mix, mx_cell_noise_float, mx_noise_float, select, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {oak} from 'wood-materials/timbers.ts'
 
 import {heightNormal, inside, insideBy, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {paintColor} from '#src/lib/materials/oilPaints.ts'
@@ -15,7 +16,7 @@ import {frameSurface} from '../lib/materials/frameAttributes.ts'
 import {backSurface, hangingWire} from '../lib/materials/frameBacks.ts'
 import FrameMetalMaterial from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {oak} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {dome} from '../lib/ornaments.ts'
 
 const imageDepth = -0.034

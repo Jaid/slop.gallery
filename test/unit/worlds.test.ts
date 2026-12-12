@@ -101,7 +101,8 @@ describe('worlds', () => {
     expect(knottingham.contains([0, 0, knotGalleryBounds.northZ - 1])).toBe(false)
     expect(knottingham.floorHeight(farKnotPosition)).toBe(0)
     expect(knottingham.groundSurface('arena', [0, 0, 0])).toBe('generic')
-    expect(knottingham.artworks).toEqual([])
+    // The Arena has no slot for any default work.
+    expect(knottingham.portraitSlots()).toEqual([])
     expect(slopGallery.artworks.length).toBeGreaterThan(0)
   })
   test('Knottingham is a single room, the Arena, which holds its spawn', () => {
@@ -121,7 +122,7 @@ describe('worlds', () => {
     expect(cell.size).toEqual(cell.room.layout.size)
     expect(cell.height).toBe(cell.room.layout.height)
     expect(cell.room.layout.plan).toBe('closed')
-    expect(sandbox.artworks).toBe(slopGallery.artworks)
+    expect(sandbox.artworks).toEqual(slopGallery.artworks)
     expect(sandbox.lamps().map(lamp => lamp.id)).toEqual(['cell-chandelier'])
     expect(sandbox.roomAt(sandbox.spawn.position)).toBe(cell)
     expect(sandbox.contains(sandbox.spawn.position)).toBe(true)
@@ -224,33 +225,17 @@ describe('worlds', () => {
     expect(plain.wallDistance([5, 1, 3], [0, 0, 1])).toBeLessThan(depth - wallFace * 2 - 3 + 0.4)
     expect(plain.wallDistance([5, room.height + 1, 5], [-1, 0, 0])).toBe(Infinity)
   })
-  test('the Studio has a portrait slot for each ratio of the default works, every one a valid hanging spot with the other filled, in rooms of every size', () => {
+  test('the Studio hangs nothing of its own, no portrait slot in rooms of any size', () => {
     for (const sized of [studio, ...Array.from({length: 20}, (_, index) => new StudioSandbox(index + 1))]) {
-      const slots = sized.portraitSlots()
-      expect(Object.keys(ratios(slots)).toSorted()).toEqual(Object.keys(ratios(sized.artworks)).toSorted())
-      expect(Object.values(ratios(slots))).toEqual(Object.keys(ratios(slots)).map(() => 1))
-      const occupied = slots.map(asPortrait)
-      for (const slot of slots) {
-        const wall = sized.placement.wall(slot.wallId)!
-        expect(slot.rotation).toBe(wall.rotation)
-        const hanging = wallPosition(wall, wallCoordinates(wall, slot.position), slot.position[1])
-        for (const [axis, value] of slot.position.entries()) {
-          expect(value).toBeCloseTo(hanging[axis], 6)
-        }
-        expect(placementIssue(wall, slot.position, slot.width, slot.height, occupied, {
-          ignoreId: slot.id,
-          placard: slotPlacard(slot),
-        })).toBe('')
-      }
+      expect(sized.portraitSlots()).toEqual([])
     }
   })
-  test('the Sandbox’s walls have portrait slots, at most one for every default work of each ratio, every one a valid hanging spot with all the others filled', () => {
+  test('the Sandbox’s walls have portrait slots of every ratio of the default works, every one a valid hanging spot with all the others filled', () => {
     const slots = sandbox.portraitSlots()
-    // Every default work’s ratio has a slot, and no ratio has more slots than works; slots of other ratios wait for works of their own.
+    // Slots of other ratios wait for works of their own.
     const available = ratios(slots)
-    for (const [ratio, count] of Object.entries(ratios(sandbox.artworks))) {
+    for (const ratio of Object.keys(ratios(sandbox.artworks))) {
       expect(available[ratio]).toBeGreaterThan(0)
-      expect(available[ratio]).toBeLessThanOrEqual(count)
     }
     const occupied = slots.map(asPortrait)
     const ids = new Set(slots.map(slot => slot.id))

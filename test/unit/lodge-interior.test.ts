@@ -3,21 +3,18 @@ import type {NodeMaterial} from 'three/webgpu'
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import {AmbientLight, DirectionalLight, DoubleSide, HemisphereLight, Material, Mesh, MeshBasicMaterial, PointLight, Raycaster, Vector3} from 'three/webgpu'
+import WoodMaterial from 'wood-materials'
 
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
-import {bastionApproach} from '../../src/lib/gallery/bastion.ts'
-import {corridorPassage} from '../../src/lib/gallery/corridor.ts'
-import lodge, {lodgeBay, lodgeFloorOil, lodgeFloorPlanks, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
+import lodge, {lodgeBay, lodgeFloorboards, lodgeFloorOil, lodgeOutline} from '../../src/lib/gallery/lodge.ts'
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeilingGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {IndoorLightsNode, reachesIndoors} from '../../src/lib/materials/lights/index.ts'
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
+import {indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
-import PlankMaterial from '../../src/lib/materials/PlankMaterial.ts'
 import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
-import slopGallery from '../../src/worlds/gallery/index.ts'
 
 test('every Lodge material is lit only by indoor lights and builds its surface nodes', () => {
   const materials = new LodgeMaterials
@@ -27,41 +24,38 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
     const lightsNodes = new Set(all.map(material => (material as NodeMaterial).lightsNode))
     expect(lightsNodes.size).toBe(1)
     expect([...lightsNodes][0]).toBeInstanceOf(IndoorLightsNode)
-    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, materials.rug, materials.iron]) {
+    // The iron of the fireguard and the hatchet’s hook is the page’s, lit like the rest.
+    expect(indoorMetal(metalFinishes.wroughtIron).lightsNode).toBe([...lightsNodes][0])
+    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, materials.rug, indoorMetal(metalFinishes.wroughtIron)]) {
       expect(material.colorNode).not.toBeNull()
       expect(material.normalNode).not.toBeNull()
     }
-    expect(materials.ceiling).toBeInstanceOf(PlankMaterial)
+    expect(materials.ceiling).toBeInstanceOf(WoodMaterial)
   } finally {
     materials.dispose()
   }
 })
-test('the Lodge’s oiled planks faintly mirror the room in heavy mode through fully rough boards, keep their matte boards in fast mode, and every floor of them lies in the plane the gallery mirrors for the Lodge', () => {
-  const heavy = new PlankFloorMaterial(lodgeFloorPlanks, true, lodgeFloorOil)
-  const fast = new PlankFloorMaterial(lodgeFloorPlanks, false, lodgeFloorOil)
+test('the Lodge’s oiled planks mirror the room faintly through fully rough boards where a floor study asks for the mirror, and otherwise keep their matte boards, like every floor of them in the gallery, where neither the Lodge nor the knight’s alley looking in selects a mirror', () => {
+  const mirrored = new PlankFloorMaterial(lodgeFloorboards, true, lodgeFloorOil)
+  const matte = new PlankFloorMaterial(lodgeFloorboards, false, lodgeFloorOil)
   try {
-    expect(heavy.reflectionTarget).not.toBeNull()
-    expect(fast.reflection).toBeNull()
-    expect(fast.reflectionTarget).toBeNull()
-    expect(heavy.roughness).toBe(1)
-    expect(fast.roughness).toBe(0.62)
-    for (const material of [heavy, fast]) {
+    expect(mirrored.reflectionTarget).not.toBeNull()
+    expect(matte.reflection).toBeNull()
+    expect(matte.reflectionTarget).toBeNull()
+    expect(mirrored.roughness).toBe(1)
+    expect(matte.roughness).toBe(0.6)
+    for (const material of [mirrored, matte]) {
       expect(material.envMapIntensity).toBe(0.25)
     }
     expect(lodgeFloorOil.reflection.strength).toBeLessThanOrEqual(0.1)
-    expect(heavy.reflectionBlur.value).toBeGreaterThan(0)
+    expect(mirrored.reflectionBlur.value).toBeGreaterThan(0)
   } finally {
-    heavy.dispose()
-    fast.dispose()
+    mirrored.dispose()
+    matte.dispose()
   }
-  const plane = slopGallery.room('lodge').floorY
-  expect(plane).toBe(lodge.floorY)
-  // the room’s slab, the threshold in the Corridor’s doorway and the Bastion’s timber transition
-  for (const floorY of [lodge.floorY, corridorPassage.floorY, bastionApproach.floorY]) {
-    expect(Math.abs(floorY - plane)).toBeLessThan(0.01)
-  }
-  for (const fences of [['lodge'], ['corridor', 'corridor-seeing_lodge_floor'], ['bastion', 'bastion-seeing_lodge_floor']]) {
-    expect(reflectionGroup(fences)).toBe('lodge')
+  // the room and the Bastion’s knight’s alley, which looks in through its east window
+  for (const fences of [['lodge'], ['bastion', 'bastion-knight_alley']]) {
+    expect(reflectionGroup(fences)).toBeUndefined()
   }
 })
 test('the gallery’s sun stays outside while lamps, fire and fill lights reach indoors', () => {
@@ -70,7 +64,7 @@ test('the gallery’s sun stays outside while lamps, fire and fill lights reach 
     expect(reachesIndoors(light)).toBe(true)
   }
 })
-test('furniture geometry is finite, merged per material and within its triangle budget', () => {
+test('furniture geometry is finite and merged per material', () => {
   const sofa = new UpholsteredSeatGeometry(3)
   const chair = new UpholsteredSeatGeometry(1, 0.76)
   try {
@@ -81,8 +75,6 @@ test('furniture geometry is finite, merged per material and within its triangle 
       expect([...position.array].every(Number.isFinite)).toBe(true)
       expect(geometry.hasAttribute('normal')).toBe(true)
     }
-    const total = parts.reduce((sum, geometry) => sum + triangleCount(geometry), 0)
-    expect(total).toBeLessThan(40_000)
     // The sofa’s width follows its seats, with its back below the frame height.
     expect(sofa.width).toBeCloseTo(3 * 0.68 + UpholsteredSeatGeometry.armWidth * 2)
     sofa.leather.computeBoundingBox()

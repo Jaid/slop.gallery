@@ -3,6 +3,7 @@ import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMateri
 import {readFountain} from '#src/fountains/lib/forcedFountain.ts'
 import {readFrame} from '#src/frames/lib/frameParameter.ts'
 import {readMood} from '#src/moods/lib/forcedMood.ts'
+import {readForcedPortalRings} from '#src/portal_rings/lib/forcedPortalRings.ts'
 import {readOpenings} from '#src/rooms/studio/openings/openingParameter.ts'
 import {readSculpture} from '#src/sculptures/lib/forcedSculpture.ts'
 import {readStone} from '#src/stones/lib/forcedStone.ts'
@@ -33,7 +34,6 @@ import {readPaused} from './pauseMenu.ts'
 import {readShowColliders} from './physics/colliderDisplay.ts'
 import {readKnotRotation} from './physics/rotatingKnots.ts'
 import {readShowSticky} from './placement/showSticky.ts'
-import {readAlbedo} from './rendering/albedo.ts'
 import {readAntiAliasing} from './rendering/antiAliasing.ts'
 import {readFov} from './rendering/fov.ts'
 import {readGraphicsOverride} from './rendering/graphicsPreference.ts'
@@ -45,7 +45,6 @@ import {readScale, readWarmupScale} from './rendering/scale.ts'
 import {readShowWireframe} from './rendering/showWireframe.ts'
 import {readFastStreamBudget, readStreamBudget} from './rendering/streamBudget.ts'
 import {readWireframeHighlight} from './rendering/wireframeHighlight.ts'
-import {readRoomAnnouncements} from './roomAnnouncements.ts'
 import {readDumpScreenshot} from './telemetry/dumpScreenshot.ts'
 import {readTelemetry} from './telemetry/telemetryParameter.ts'
 import {readWorldTuning} from './worldTuning/worldTuningParameter.ts'
@@ -66,16 +65,20 @@ const readers: Record<string, Reader> = {
     const key = readAiSettings(input).openrouter_key
     return typeof key === 'string' ? 'redacted' : key
   },
-  albedo: readAlbedo,
   anti_aliasing: readAntiAliasing,
   audio: readAudio,
+  brewing_ring: input => readForcedPortalRings(input).brewing,
   canvas_material: input => readCanvasMaterialParameters(input).canvas_material,
+  catch_ring: input => readForcedPortalRings(input).catch,
+  climax_ring: input => readForcedPortalRings(input).climax,
+  consumption_ring: input => readForcedPortalRings(input).consumption,
   crosshair: readCrosshair,
   development: readDevelopmentMode,
   download: readDownload,
   dump_screenshot: readDumpScreenshot,
   edit_lamps: readEditLamps,
   edit_portrait_slots: readPortraitSlotEditing,
+  emergence_ring: input => readForcedPortalRings(input).emergence,
   fade: readFade,
   fast_stream_budget: readFastStreamBudget,
   flying: readFlying,
@@ -84,10 +87,13 @@ const readers: Record<string, Reader> = {
   frame: readFrame,
   frozen_time: readFrozenTime,
   graphics: readGraphicsOverride,
+  inhalation_ring: input => readForcedPortalRings(input).inhalation,
   intro_narration: readIntroNarration,
+  introduction_ring: input => readForcedPortalRings(input).introduction,
   // A list, which compares by its ids, joined as the query gives them.
   item: input => readItems(input).join(','),
   knot_rotation: readKnotRotation,
+  landing_ring: input => readForcedPortalRings(input).landing,
   line_style: input => readOverlayTuning(input).lineStyle,
   line_width: input => readOverlayTuning(input).lineWidth,
   mood: readMood,
@@ -100,7 +106,6 @@ const readers: Record<string, Reader> = {
   portraits: readPortraitCount,
   ratio: readRatio,
   room: readRoom,
-  room_announcements: readRoomAnnouncements,
   room_depth: input => readRoomSize(input).depth,
   room_height: input => readRoomSize(input).height,
   room_width: input => readRoomSize(input).width,
@@ -118,6 +123,7 @@ const readers: Record<string, Reader> = {
   spawn: readSpawn,
   stone: readStone,
   stream_budget: readStreamBudget,
+  vanish_ring: input => readForcedPortalRings(input).vanish,
   warmup_scale: readWarmupScale,
   weather: readWeather,
   wireframe_highlight: readWireframeHighlight,
