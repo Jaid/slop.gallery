@@ -148,9 +148,9 @@ describe('ornaments', () => {
     expect(triangles(relief([[-0.01, -0.01], [0.01, -0.01], [0.01, 0.01], [-0.01, 0.01]], 0.004))).toBe(12)
   })
   test('a fine outline can discard slivers that would collapse when placed at a distant corner', () => {
-    const strip = () => new PlaneGeometry(0.01, 5e-7)
-    const whole = ornament(strip())
-    const trimmed = ornament(strip(), {minimumWidth: 1e-6})
+    const strip = new PlaneGeometry(0.01, 5e-7)
+    const whole = ornament(strip.clone())
+    const trimmed = ornament(strip, {minimumWidth: 1e-6})
     expect(triangles(whole)).toBe(2)
     expect(triangles(trimmed)).toBe(0)
     whole.dispose()
