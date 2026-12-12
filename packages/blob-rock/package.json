@@ -1,0 +1,33 @@
+{
+  "name": "blob-rock",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Seeded rocks from fused noise blobs, with indexed meshes and independent compound colliders",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/blob-rock"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts",
+    "./presets": "./src/presets.ts"
+  },
+  "scripts": {
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "math": "0.1.0",
+    "meshoptimizer": "1.1.1",
+    "stable-random": "0.1.0"
+  },
+  "files": [
+    "src",
+    "readme.md",
+    "license.txt"
+  ],
+  "sideEffects": false,
+  "types": "./src/main.ts"
+}

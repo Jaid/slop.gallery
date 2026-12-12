@@ -1,4 +1,4 @@
-import type {RockForm} from './stoneclay/cast.ts'
+import type {RockForm} from './StrangeRock.ts'
 
 import {BufferAttribute, BufferGeometry} from 'three/webgpu'
 

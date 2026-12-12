@@ -41,6 +41,8 @@ export type GraphicsProfile = Readonly<{
   postprocessing: boolean
   /** planar reflection pixels per output pixel along each axis */
   reflectionResolutionScale: number
+  /** Maximum triangles per Strange Rock. Its body and mass are the same at every setting. */
+  rockTriangles: number
   /** factor on every shadow map’s size along each axis */
   shadowMapScale: number
   shadows: boolean
@@ -83,6 +85,7 @@ const fastProfile: GraphicsProfile = {
   canvasTextureMipmaps: false,
   canvasTextureResolution: 0.5,
   curveDetail: 1,
+  rockTriangles: 2048,
   frameTriangles: frameTriangleBudget,
   noiseTextures: false,
   mirrorReflections: false,
@@ -103,6 +106,7 @@ const heavyProfile: GraphicsProfile = {
   canvasTextureMipmaps: false,
   canvasTextureResolution: 1,
   curveDetail: 1,
+  rockTriangles: 2048,
   frameTriangles: frameTriangleBudget,
   noiseTextures: true,
   mirrorReflections: true,
@@ -145,6 +149,7 @@ const cinematicProfile: GraphicsProfile = {
     contactShadows: true,
   },
   curveDetail: 2,
+  rockTriangles: 64 * heavyProfile.rockTriangles,
   frameTriangles: 64 * frameTriangleBudget,
   indirectLight: true,
   ambientOcclusionResolutionScale: 2,

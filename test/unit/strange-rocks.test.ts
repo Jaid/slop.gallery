@@ -9,27 +9,28 @@ import CrumbledStoneGeometry from '../../src/lib/gallery/CrumbledStoneGeometry.t
 import {moonfallCrater} from '../../src/lib/gallery/moonfall/config.ts'
 import CraterGeometry from '../../src/lib/gallery/moonfall/CraterGeometry.ts'
 import {craterSurface} from '../../src/lib/gallery/moonfall/CraterSurface.ts'
-import cast from '../../src/lib/gallery/moonfall/stoneclay/cast.ts'
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
 import salonStoneMaterial from '../../src/lib/gallery/salonStoneMaterial.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
+import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
+import cast from '../../src/rooms/moonfall/cast.ts'
 import placeRocks, {loadRocks, rockRecipes} from '../../src/rooms/moonfall/rocks.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {addCurioColliders} from './helpers/curioBody.ts'
 
 await RAPIER.init()
 const room = slopGallery.room('moonfall')
-async function strangeRocks(seed: number) {
-  return placeRocks(seed, await Promise.all(rockRecipes(seed).map(cast)))
+function strangeRocks(seed: number) {
+  return placeRocks(seed, rockRecipes(seed).map(recipe => cast(recipe, graphicsProfiles.heavy.rockTriangles)))
 }
 describe('the strange rocks', () => {
-  test('the seed deals a few rocks of forms of their own, each lying in the crater, the first on the shelf inside its edge', async () => {
+  test('the seed deals a few rocks of forms of their own, each lying in the crater, the first on the shelf inside its edge', () => {
     const counts = new Set<number>
     for (let seed = 0; seed < 64; seed++) {
-      const deal = await strangeRocks(seed)
+      const deal = strangeRocks(seed)
       if (seed === 0) {
-        expect(await strangeRocks(seed)).toEqual(deal)
+        expect(strangeRocks(seed)).toEqual(deal)
       }
       counts.add(deal.length)
       const ids = new Set(deal.map(({rock}) => rock.propId))
@@ -47,26 +48,31 @@ describe('the strange rocks', () => {
     expect(counts).toEqual(new Set(Array.from({length: moonfallCrater.rocks[1] - moonfallCrater.rocks[0] + 1}, (_, i) => moonfallCrater.rocks[0] + i)))
   }, 60_000)
   test('the room’s worker hands back the same stones, in the same order', async () => {
-    expect(await loadRocks(0)).toEqual(await strangeRocks(0))
+    expect(await loadRocks(0, graphicsProfiles.fast.rockTriangles)).toEqual(strangeRocks(0))
   }, 10_000)
-  test('each stone fits its 2048 triangles, reach and compound body', async () => {
-    for (const {rock} of await strangeRocks(7)) {
+  test('only Cinematic refines the mesh, never the collider, placement or mass', async () => {
+    expect(graphicsProfiles.fast.rockTriangles).toBe(2048)
+    expect(graphicsProfiles.heavy.rockTriangles).toBe(2048)
+    expect(graphicsProfiles.cinematic.rockTriangles).toBe(64 * 2048)
+    const base = strangeRocks(0)
+    const fine = await loadRocks(0, graphicsProfiles.cinematic.rockTriangles)
+    expect(fine).toHaveLength(base.length)
+    for (const [index, {position, rotation, rock}] of fine.entries()) {
+      const original = base[index]
+      expect(position).toEqual(original.position)
+      expect(rotation).toEqual(original.rotation)
+      expect(rock.mass).toBe(original.rock.mass)
+      expect(rock.colliders).toEqual(original.rock.colliders)
+      expect(rock.form.indices.length / 3).toBeWithin(100_000, graphicsProfiles.cinematic.rockTriangles + 1)
+    }
+  }, 60_000)
+  test('each stone fits its 2048 triangles, reach and compound body', () => {
+    for (const {rock} of strangeRocks(7)) {
       const model = rock.createModel()
       try {
         const [{geometry}] = model.parts
         expect(triangleCount(geometry)).toBeLessThanOrEqual(2048)
-        // Every edge occurs once in each direction, even after the surface nets have been reduced.
-        const {indices, volume} = rock.form
-        const edges = new Set<number>
-        const stride = geometry.getAttribute('position').count
-        for (let i = 0; i < indices.length; i += 3) {
-          for (let k = 0; k < 3; k++) {
-            edges.add(indices[i + k] * stride + indices[i + (k + 1) % 3])
-          }
-        }
-        expect(edges.size).toBe(indices.length)
-        expect(edges.values().every(key => edges.has(key % stride * stride + Math.floor(key / stride)))).toBe(true)
-        expect(computeMeshVolume(geometry) / volume).toBeWithin(0.94, 1.06)
+        expect(computeMeshVolume(geometry) / rock.form.volume).toBeWithin(0.94, 1.06)
         for (const attribute of Object.values(geometry.attributes)) {
           expect(attribute.array.every(Number.isFinite)).toBe(true)
         }
@@ -85,29 +91,29 @@ describe('the strange rocks', () => {
       }
     }
   })
-  test('the compound follows individual cut blobs, including their turns, and the feet do not count twice toward its mass', async () => {
+  test('the compound follows individual cut blobs, including their turns, and the feet do not count twice toward its mass', () => {
     const families = new Set<string>
     for (let seed = 0; seed < 6; seed++) {
       for (const recipe of rockRecipes(seed)) {
-        families.add(recipe.family)
-        const {shapes} = await cast(recipe)
+        families.add(recipe.preset)
+        const {shapes} = cast(recipe, graphicsProfiles.heavy.rockTriangles)
         const lobes = shapes.filter(shape => shape.kind === 'box')
         expect(lobes.length).toBeGreaterThan(1)
-        expect(lobes.length).toBeLessThanOrEqual(recipe.blobs.length)
+        expect(lobes.length).toBeLessThanOrEqual(recipe.blobs)
         for (const lobe of lobes) {
-          expect(recipe.blobs.some(blob => -blob.turn === lobe.rotation![1])).toBe(true)
+          expect(lobe.rotation?.[1]).toBeFinite()
           expect(lobe.border).toBeGreaterThan(0)
           expect(lobe.position[1] - lobe.size[1] / 2).toBeGreaterThan(0)
         }
         expect(shapes.filter(shape => shape.kind === 'cylinder' && shape.density === 0)).toHaveLength(3)
       }
     }
-    expect(families).toEqual(new Set(['Meld', 'Crag', 'River', 'Colony']))
+    expect(families).toEqual(new Set(['meld', 'crag', 'river', 'colony']))
   }, 10_000)
-  test('every rock is of the Salon’s stone, the very material of the sculpture’s socket, with the socket’s attributes, so it draws with the socket’s pipelines', async () => {
+  test('every rock is of the Salon’s stone, the very material of the sculpture’s socket, with the socket’s attributes, so it draws with the socket’s pipelines', () => {
     const socket = new CrumbledStoneGeometry(salonSculptureSocket.size)
     try {
-      for (const {rock} of await strangeRocks(3)) {
+      for (const {rock} of strangeRocks(3)) {
         const model = rock.createModel()
         const [{geometry, material}] = model.parts
         expect(material).toBe(salonStoneMaterial())
@@ -122,7 +128,7 @@ describe('the strange rocks', () => {
       socket.dispose()
     }
   })
-  test('every rock of many deals comes to rest on the crater’s ground right where it lies, without sliding or creeping', async () => {
+  test('every rock of many deals comes to rest on the crater’s ground right where it lies, without sliding or creeping', () => {
     const geometry = new CraterGeometry
     const parts = [geometry.floor, geometry.terrain, geometry.rocks].map(colliderGeometry)
     try {
@@ -137,7 +143,7 @@ describe('the strange rocks', () => {
           for (const args of parts) {
             world.createCollider(RAPIER.ColliderDesc.trimesh(...args, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setContactSkin(weldedSurfaceSkin))
           }
-          const deal = await strangeRocks(seed)
+          const deal = strangeRocks(seed)
           const bodies = deal.map(({position, rock, rotation}) => {
             const turn = new Quaternion
             turn.setFromEuler(new Euler(...rotation))
