@@ -8,21 +8,6 @@ const config: Array<Linter.Config> = [
   ...makeEslintConfig(),
   branchComponent.configs.recommended,
   {
-    files: ['**/*.{ts,mts,tsx}'],
-    rules: {
-      // Workspace exports resolve to local TypeScript files, but their public names have no extension.
-      'import/extensions': ['warn', 'ignorePackages', {
-        checkSelfReference: true,
-        checkTypeImports: true,
-        fix: true,
-        pathGroupOverrides: [{
-          pattern: '*/**',
-          action: 'ignore',
-        }],
-      }],
-    },
-  },
-  {
     files: ['{src,packages}/**/*.{ts,tsx}'],
     ignores: ['**/test/**'],
     rules: {
