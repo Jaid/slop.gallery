@@ -52,8 +52,7 @@ const binaryModule = (bytes: Uint8Array, nodeLike: boolean) => {
 }
 
 /**
- * Turns declarative voice imports into stored raw WAVs, cached requested conversions,
- * binary/object contents modules, and URL references.
+ * Turns declarative voice imports into stored raw WAVs, cached requested conversions, binary/object contents modules, and URL references.
  *
  * Examples:
  * import audioUrl from 'voice:greeting' with {text: 'Hello', format: 'opus'}

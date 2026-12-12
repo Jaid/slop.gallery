@@ -350,9 +350,7 @@ const lilyJets = (() => {
   })
 })()
 /**
- * A three-tier marble fountain: an octagonal carved basin, fluted balusters carrying two gadrooned bowls with scalloped lips that
- * overflow as continuous veils, and a gilt finial crowned by a tall jet. Lily jets lean out around the main jet, and eight gilt
- * nozzles rising from the basin throw arcs over the lower bowl into it.
+ * A three-tier marble fountain: an octagonal carved basin, fluted balusters carrying two gadrooned bowls with scalloped lips that overflow as continuous veils, and a gilt finial crowned by a tall jet. Lily jets lean out around the main jet, and eight gilt nozzles rising from the basin throw arcs over the lower bowl into it.
  */
 const fountain = {
   /** apothem of the octagonal plinth, its flat sides face the benches */

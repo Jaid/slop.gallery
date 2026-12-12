@@ -20,9 +20,7 @@ type Tier = {
 /**
  * The Lobby’s grand two-tier chandelier, in meters with its origin at the hub and hanging down along −y.
  *
- * A rod strung with turned orbs rises from a bell above the hub to a gilt boss at the ceiling. Swept arms carry two wheel rings
- * with candles in cups, eight above and twelve below, every other arm braced by a stay and a drop hanging under every cup; a
- * pendant and a finial close the hub underneath.
+ * A rod strung with turned orbs rises from a bell above the hub to a gilt boss at the ceiling. Swept arms carry two wheel rings with candles in cups, eight above and twelve below, every other arm braced by a stay and a drop hanging under every cup; a pendant and a finial close the hub underneath.
  */
 export const lobbyChandelier = {
   tiers: [

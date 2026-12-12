@@ -77,7 +77,6 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
     this.metalWear.set(wear?.amount ?? 0, wear?.scale ?? 1, wear?.roughness ?? 0, 0)
     setTint(this.patinaColor, patina?.color ?? finish.color)
     this.metalPatina.set(patina?.coverage ?? 0, patina?.scale ?? 1, patina?.softness ?? 0.06, patina?.freckles ?? 0)
-    // An absent patina still covers nothing: its coverage of 0 skips it.
     this.patinaSurface.set(patina?.roughness ?? finish.roughness, patina?.metalness ?? 1, patina?.opacity ?? 1, 0)
     this.metalGrain.set(...grain?.frequency ?? [0, 0, 0], grain?.depth ?? 0)
     this.metalRelief.set(grain?.roughness ?? 0, hammer?.scale ?? 0, hammer?.depth ?? 0, hammer?.roughness ?? 0)

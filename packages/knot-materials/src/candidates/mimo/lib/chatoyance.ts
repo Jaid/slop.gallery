@@ -6,8 +6,7 @@ import {float, vec3} from 'three/tsl'
 /** Studio light directions matching the warm softbox, cool strip and fill of the gallery environment. */
 export const studioLamps: ReadonlyArray<Triple> = [[0.4, 0.85, 0.55], [-0.55, 0.35, 0.75], [0.05, -0.5, 0.86]]
 /**
- * Cat's-eye luster: the half-vector match ignores the fiber axis, so the highlight collapses into a band
- * across the fibers that slides around the surface as the viewer moves.
+ * Cat's-eye luster: the half-vector match ignores the fiber axis, so the highlight collapses into a band across the fibers that slides around the surface as the viewer moves.
  */
 export function chatoyance(normal: Node<'vec3'>, view: Node<'vec3'>, fiber: Node<'vec3'>, lights: ReadonlyArray<Triple> = studioLamps, sharpness = 120) {
   const axis = fiber.normalize()

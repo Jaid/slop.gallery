@@ -12,8 +12,7 @@ import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
 /**
- * A single block of figured heartwood. Growth rings wrap the tube; a slow three-dimensional warp turns
- * them into cathedral arches, while medullary rays, open pores and a satin oil finish wait for close inspection.
+ * A single block of figured heartwood. Growth rings wrap the tube; a slow three-dimensional warp turns them into cathedral arches, while medullary rays, open pores and a satin oil finish wait for close inspection.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

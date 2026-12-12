@@ -71,9 +71,7 @@ class ErrorHeap {
 }
 
 /**
- * Low-poly approximation of a height field over a disc by greedy insertion: the sample with the
- * largest vertical error becomes a vertex until every sample lies within the tolerance. Detail
- * therefore follows relief instead of a polar grid, and edges stay Delaunay through local flips.
+ * Low-poly approximation of a height field over a disc by greedy insertion: the sample with the largest vertical error becomes a vertex until every sample lies within the tolerance. Detail therefore follows relief instead of a polar grid, and edges stay Delaunay through local flips.
  */
 export default class DiscTerrainMesh {
   /** triangle indices, wound to face +y */

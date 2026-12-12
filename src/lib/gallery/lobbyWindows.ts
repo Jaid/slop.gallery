@@ -9,8 +9,7 @@ import lobby from './lobby.ts'
 export type LobbyWindow = typeof salonWindow
 
 /**
- * A wall of cast glass between the Lobby extension and the Salon, glazed with the same pavers as the Lobby's floor opening and
- * lined up with it: both span the same 8 m along z, so the floor window's joints run on up the wall.
+ * A wall of cast glass between the Lobby extension and the Salon, glazed with the same pavers as the Lobby's floor opening and lined up with it: both span the same 8 m along z, so the floor window's joints run on up the wall.
  *
  * The pane stands in the shared wall plane, centered in the two room faces, and is as thick as the floor glass.
  */

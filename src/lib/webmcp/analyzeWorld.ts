@@ -156,9 +156,7 @@ const itemIdOf = (pickup: Object3D) => String(pickup.userData.propId ?? pickup.u
 /**
  * Sorts every visible mesh of the scene into the region holding most of its world bounding box, summed over all instances, and lists the other rooms it spills into.
  * Pickups (`userData.pickup`) and the instances of batches drawing them (`userData.propIds`, the prop of every instance) are items instead, which count in the room holding their origin, as they can be carried anywhere.
- * Fences count with a meter below their floor and 20 cm above their top to spare. A mesh that meets no fence, like a crater floor, and every light go to the room whose
- * fence holds their center seen from above, the one nearest in height where several do. Counts follow the geometry’s draw range and instance count, not what culling
- * skips in a given frame.
+ * Fences count with a meter below their floor and 20 cm above their top to spare. A mesh that meets no fence, like a crater floor, and every light go to the room whose fence holds their center seen from above, the one nearest in height where several do. Counts follow the geometry’s draw range and instance count, not what culling skips in a given frame.
  * `fencesIn` gives the ids of the fences a player in a room may be in, which the world lights its lamps by: by default only the room’s own.
  */
 export default function analyzeWorld(scene: Object3D, rooms: ReadonlyArray<WorldRoom>, fencesIn: (room: string) => ReadonlyArray<string> = room => [room]): WorldAnalysis {

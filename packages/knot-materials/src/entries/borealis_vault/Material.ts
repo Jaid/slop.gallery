@@ -15,8 +15,7 @@ const steps = 18
 /** Height of one curtain tier in object units; the knot is about 0.6 tall, so three to four tiers hang in it. */
 const tierHeight = 0.17
 /**
- * Auroral emission as altitude rises through a curtain: the 557.7 nm oxygen green dominates low and bright,
- * the 630 nm oxygen red glows faintly at the crown, and nitrogen’s 428 nm violet fringes the hem where the fastest electrons strike.
+ * Auroral emission as altitude rises through a curtain: the 557.7 nm oxygen green dominates low and bright, the 630 nm oxygen red glows faintly at the crown, and nitrogen’s 428 nm violet fringes the hem where the fastest electrons strike.
  */
 function auroraSpectrum(height: Node<'float'>) {
   const hem = height.smoothstep(0, 0.12).mul(height.smoothstep(0.12, 0.3).oneMinus())

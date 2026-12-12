@@ -45,8 +45,7 @@ const attenuationDepth = 0.3
  * Pillowed arrises and dark joints keep the grid legible as a floor, and each paver is cast with its own relief.
  *
  * Physical transmission only offsets its backdrop sample by the slab thickness, which leaves a 12 cm slab optically flat.
- * Real cast glass bends every ray by a small angle that keeps drifting all the way to whatever lies beyond it, so this material
- * refracts the backdrop itself: each relief facet deviates the ray like a thin prism, and the depth buffer tells how far it travels.
+ * Real cast glass bends every ray by a small angle that keeps drifting all the way to whatever lies beyond it, so this material refracts the backdrop itself: each relief facet deviates the ray like a thin prism, and the depth buffer tells how far it travels.
  */
 export default class CastFloorGlassMaterial extends MeshPhysicalNodeMaterial implements TransmittingEmission {
   readonly emissionIsTransmission = true

@@ -16,8 +16,7 @@ const neighbors = {
   condition: '<=',
 }
 /**
- * 3D Voronoi with cell identity. Returns the nearest feature distance, the second nearest, and the integer cell that owns
- * the nearest feature, so per-patch randomness can be derived that changes exactly at the Voronoi borders.
+ * 3D Voronoi with cell identity. Returns the nearest feature distance, the second nearest, and the integer cell that owns the nearest feature, so per-patch randomness can be derived that changes exactly at the Voronoi borders.
  * Packed into a vec4 (`xyz` owner cell, `w` both distances), as TSL structs cannot be stored in a `toVar`.
  */
 const voronoiFn = Fn(([position]: [Node<'vec3'>]) => {

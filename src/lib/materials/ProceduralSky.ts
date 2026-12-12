@@ -62,9 +62,7 @@ const colorKeys = ['cloudLit', 'cloudShade', 'cloudWarm', 'glow', 'horizon', 'su
 /**
  * A procedural sky with a sun and fair-weather cumulus, by default a clear, blue daytime one.
  *
- * Returns a linear color for a world direction: a zenith that pales toward a hazy horizon and deepens again below it, a soft glow around the
- * sun with a bright disc in it, and drifting clouds traced on a flat deck overhead. The sky has no ground, so it surrounds the world at every height. The clouds are lit from the sun’s side,
- * darker underneath and fade into the haze toward the horizon, where the deck’s projection would get too fine to draw.
+ * Returns a linear color for a world direction: a zenith that pales toward a hazy horizon and deepens again below it, a soft glow around the sun with a bright disc in it, and drifting clouds traced on a flat deck overhead. The sky has no ground, so it surrounds the world at every height. The clouds are lit from the sun’s side, darker underneath and fade into the haze toward the horizon, where the deck’s projection would get too fine to draw.
  * Everything but the sun stays below the gallery’s bloom threshold of 1. Pass a {@link SkyLook} to change it later.
  */
 export default function proceduralSky(options: ProceduralSkyOptions | SkyLook, direction: Node<'vec3'> = normalWorldGeometry.normalize()) {

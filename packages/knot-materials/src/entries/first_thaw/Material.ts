@@ -15,10 +15,7 @@ import knotData from './data.ts'
 
 const rotate = (v: Node<'vec2'>, angle: number) => vec2(v.x.mul(Math.cos(angle)).add(v.y.mul(Math.sin(angle))), v.y.mul(Math.cos(angle)).sub(v.x.mul(Math.sin(angle))))
 /**
- * Rime growing from a black glacial stone. Three hexagonal families of crystal
- * needles braid into frost ferns on top of polygonal ice plates; a warm visitor
- * melts it from the inside out, leaving a film of water, beaded droplets and a
- * wet mirror behind.
+ * Rime growing from a black glacial stone. Three hexagonal families of crystal needles braid into frost ferns on top of polygonal ice plates; a warm visitor melts it from the inside out, leaving a film of water, beaded droplets and a wet mirror behind.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

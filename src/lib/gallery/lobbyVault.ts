@@ -128,8 +128,7 @@ export function vaultHeight(x: number) {
 }
 
 /**
- * Three great chandeliers hang on long rods where arches cross the spine rib, one over the room’s center and two 8 m to
- * either side. The north one hangs right over the glass floor above the Oculus.
+ * Three great chandeliers hang on long rods where arches cross the spine rib, one over the room’s center and two 8 m to either side. The north one hangs right over the glass floor above the Oculus.
  */
 export const lobbyChandeliers = {
   /** z relative to the room center */

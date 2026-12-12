@@ -4,9 +4,7 @@ import {mx_noise_float, vec3} from 'three/tsl'
 
 /**
  * Air frozen inside a clear solid. Each cell holds one sphere that never crosses its own cell walls.
- * The returned terms shade it the way a real void reads in resin: nothing in the middle, where you
- * simply see through, a hard bright ring at the edge where total internal reflection gathers, and one
- * small glint on the crown.
+ * The returned terms shade it the way a real void reads in resin: nothing in the middle, where you simply see through, a hard bright ring at the edge where total internal reflection gathers, and one small glint on the crown.
  */
 export function airBubbles(position: Node<'vec3'>, scale: number, seed: Node<'float'> | number = 0) {
   const space = position.mul(scale)

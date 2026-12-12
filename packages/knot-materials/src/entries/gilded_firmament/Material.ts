@@ -18,10 +18,7 @@ const along = 44
 const around = 6
 const rotate = (v: Node<'vec2'>, a: Node<'float'>) => vec2(v.x.mul(a.cos()).add(v.y.mul(a.sin())), v.y.mul(a.cos()).sub(v.x.mul(a.sin())))
 /**
- * A Byzantine mosaic wrapped around the knot: hand-cut gold-leaf and smalti
- * tesserae, a lapis firmament with gold stars and processional borders. Every
- * tile has its own tilt, so walking around sends a wave of catchlights across
- * the surface; close up, grout, leaf crackle and glass bubbles appear.
+ * A Byzantine mosaic wrapped around the knot: hand-cut gold-leaf and smalti tesserae, a lapis firmament with gold stars and processional borders. Every tile has its own tilt, so walking around sends a wave of catchlights across the surface; close up, grout, leaf crackle and glass bubbles appear.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

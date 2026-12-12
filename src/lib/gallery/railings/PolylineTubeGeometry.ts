@@ -1,10 +1,7 @@
 import {BufferGeometry, Float32BufferAttribute, Quaternion, Vector3} from 'three/webgpu'
 
 /**
- * An open tube with exactly one ring per polyline vertex. Interior rings lie in the
- * miter plane, so the straight cylinders meet without gaps and follow the same
- * segments as capsule colliders built from the polyline. Unlike a TubeGeometry
- * resampled at a fixed spacing, straight runs need no intermediate rings.
+ * An open tube with exactly one ring per polyline vertex. Interior rings lie in the miter plane, so the straight cylinders meet without gaps and follow the same segments as capsule colliders built from the polyline. Unlike a TubeGeometry resampled at a fixed spacing, straight runs need no intermediate rings.
  */
 export default class PolylineTubeGeometry extends BufferGeometry {
   readonly parameters: {

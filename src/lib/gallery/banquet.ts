@@ -91,9 +91,7 @@ export type WallRectangle = {
 }
 
 /**
- * Gilded boiserie on the Banquet’s painted walls, after the mockup: tall picture-frame panels above a chair rail, and a dado painted a
- * shade deeper below it. The dado between the 25 cm baseboard and the rail is too low for panels of its own; they would only
- * stack more gilt lines over the baseboard cap. All heights are measured from the floor, in meters.
+ * Gilded boiserie on the Banquet’s painted walls, after the mockup: tall picture-frame panels above a chair rail, and a dado painted a shade deeper below it. The dado between the 25 cm baseboard and the rail is too low for panels of its own; they would only stack more gilt lines over the baseboard cap. All heights are measured from the floor, in meters.
  */
 export const banquetBoiserie = {
   /** depth of the side walls’ faces, which take this much off both ends of every wall */
@@ -107,8 +105,7 @@ export const banquetBoiserie = {
   /** no panel gets longer than this; longer runs are split into equal panels */
   maximumLength: 5.2,
   /**
-   * the chair rail’s band; like the Salon’s, it stays low enough that the placards of the shipped frames clear it, and a
-   * placard can only overlap it where a visitor hangs a work right down at the lowest allowed height
+   * the chair rail’s band; like the Salon’s, it stays low enough that the placards of the shipped frames clear it, and a placard can only overlap it where a visitor hangs a work right down at the lowest allowed height
    */
   rail: [0.74, 0.79] as const,
   /** bottom and top of the panels; their tops stay a hand’s width under the cornice’s gilt band at 5.03 m */
@@ -146,8 +143,7 @@ export function freeWallRuns(wall: Pick<Wall, 'holes' | 'width'>, {corner: corne
 }
 
 /**
- * The boiserie of one of the Banquet’s walls, in wall-local coordinates: every free run is split into equal panels, and the chair rail
- * runs from corner to corner, stopping only at doorway trim.
+ * The boiserie of one of the Banquet’s walls, in wall-local coordinates: every free run is split into equal panels, and the chair rail runs from corner to corner, stopping only at doorway trim.
  */
 export function banquetWallPanels(wall: Pick<Wall, 'holes' | 'width'>) {
   const {gap, maximumLength, rail, upper} = banquetBoiserie

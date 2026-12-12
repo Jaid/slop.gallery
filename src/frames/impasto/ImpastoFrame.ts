@@ -55,8 +55,7 @@ const dab = {
 /** the triangles of one dab: two per segment of its dome, but one at its pole */
 const dabTriangles = dab.segments[0] * (dab.segments[1] * 2 - 1)
 /**
- * the knife strokes the crust is laid in: the cells they start in along the frame and across its profile, in meters, the middle share of its cell a stroke starts in, how far they slant off running along it, the way the dabs do, and how much either way, how long and how wide they are
- * A stroke stays within its cell and the next along and across, which is all a point needs to look at: it slants forward and up out of the middle of its cell, never so far as two cells on.
+ * Knife strokes start within the middle of each cell and slant forward and up, never reaching more than one cell away in either direction. That bounds the shader’s search for strokes covering a point. Cell dimensions and stroke lengths and widths are in meters, start positions are fractions of a cell and angles are in radians.
  */
 export const crustStrokes = {
   along: 0.066,
