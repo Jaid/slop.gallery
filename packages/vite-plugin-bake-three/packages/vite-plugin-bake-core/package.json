@@ -23,19 +23,19 @@
     "fs-extra": "11.4.1",
     "magic-string": "1.4.5",
     "math": "0.1.0",
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.12",
     "type-fest": "6.0.3",
-    "@babel/core": "8.1.5",
-    "@babel/generator": "8.1.5",
-    "@babel/parser": "8.1.5",
-    "@babel/plugin-transform-typescript": "8.1.5",
-    "@babel/traverse": "8.1.5",
-    "@babel/types": "8.1.5"
+    "@babel/core": "8.1.7",
+    "@babel/generator": "8.1.7",
+    "@babel/parser": "8.1.7",
+    "@babel/plugin-transform-typescript": "8.1.7",
+    "@babel/traverse": "8.1.7",
+    "@babel/types": "8.1.6"
   },
   "peerDependencies": {
     "three": "^0.187.0",
     "three-bvh-csg": "^0.0.19",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "peerDependenciesMeta": {
     "three": {
