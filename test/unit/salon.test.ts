@@ -9,10 +9,11 @@ import {roomFloorPlan} from '../../src/lib/gallery/floors.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
 import {salonWindow} from '../../src/lib/gallery/lobbyWindows.ts'
 import {portals, visibleRooms} from '../../src/lib/gallery/roomVisibility.ts'
-import {salonBench, salonCeiling, salonSculptureSocket, salonTerrazzo, salonWainscot, wainscotFields, wallDressingSpans} from '../../src/lib/gallery/salon.ts'
+import {salonBench, salonCeiling, salonSculptureSocket, salonTerrazzo, salonWainscot} from '../../src/lib/gallery/salon.ts'
 import salonLantern, {domeSection, octagon, salonDomeEyeY, salonDomeSpringY, salonDrumOuterApothem, salonLanternBase, salonLanternTopY, salonWindowSpringY} from '../../src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {salonLanternCollision, salonSailLength, shellCourses} from '../../src/lib/gallery/SalonLanternGeometry.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
+import {wainscotFields, wallDressingSpans} from '../../src/lib/gallery/wainscot.ts'
 import {shellAttributes} from '../../src/lib/materials/ShellInlayMaterial.ts'
 import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
 import {insideOpening, placementIssue, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
@@ -319,7 +320,7 @@ describe('the Salon', () => {
     const north = walls.find(wall => wall.id === 'salon-north')!
     expect(wallDressingSpans(north, 0.17, wallFace)).toEqual([[-north.width / 2 + wallFace, north.width / 2 - wallFace]])
     for (const [start, end] of [...spans, [-6, 6] as const]) {
-      const fields = wainscotFields(start, end)
+      const fields = wainscotFields(start, end, salonWainscot)
       expect(fields.length).toBeGreaterThan(0)
       for (const [center, width] of fields) {
         expect(center - width / 2).toBeGreaterThanOrEqual(start + salonWainscot.margin - 1e-9)
