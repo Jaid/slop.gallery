@@ -110,7 +110,7 @@ export default function CellRoom() {
     {/* Each chandelier’s lamp borrows one of its slots for its shadow, which only renders again once something in its reach moves. */}
     <Branch if={renderShadows}><ShadowPool /><ShadowCaching /></Branch>
     <VarnishedFloor center={cell.center} name={cell.id} size={cell.size} />
-    {hallWalls.map(wall => <WallSurface key={wall.id} material={joinery} plaster={surfaces.plaster} revealMaterial={wall === northWall ? surfaces.velvet : undefined} surfaceMaterial={damask} wall={wall} />)}
+    {hallWalls.map(wall => <WallSurface key={wall.id} lining={wall === northWall ? {material: surfaces.velvet} : undefined} material={joinery} plaster={surfaces.plaster} surfaceMaterial={damask} wall={wall} />)}
     <CellCeiling beams={joinery} />
     <group position={[x, chandelierLift, z]}>
       <Chandelier lamp={cell.room.globalId('chandelier')} rod={chandelierRod} />

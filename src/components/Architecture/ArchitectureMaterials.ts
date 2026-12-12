@@ -1,4 +1,5 @@
 import type {Wall} from '#src/lib/gallery.ts'
+import type {OpeningLining} from '#src/lib/gallery/openingReveals.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -132,9 +133,21 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   }
 
   /** What lines the wall’s openings instead of its face’s material, or undefined where its face’s material lines them too. */
-  reveal(wall: Wall): Material | undefined {
+  lining(wall: Wall): OpeningLining | undefined {
+    // The balcony arches carry the Lobby’s travertine through both walls, leaving a narrow return of the Hallway’s walnut.
+    if (wall.id === 'lobby-upper_south') {
+      return {material: this.lobbyTrim}
+    }
+    if (wall.room === 'hallway' && wall.holes?.some(hole => hole.name === 'lobby')) {
+      // The Hallway owns half the depth, so the walnut takes twice its share on this side.
+      const walnutShare = 0.1
+      return {
+        material: this.lobbyTrim,
+        casingReach: 1 - 2 * walnutShare,
+      }
+    }
     // The Forge’s openings are lined with the enameled iron of their casings, as its vestibule’s arch is beyond them.
-    return wall.room === 'forge' ? this.forge.frame : undefined
+    return wall.room === 'forge' ? {material: this.forge.frame} : undefined
   }
 
   /** What the wall’s face is surfaced with, or undefined for the plain plaster of the shared wall surfaces. */
@@ -176,7 +189,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     }
   }
 
-  /** What the wall’s trim and reveals are made of, or undefined for the plain trim of the shared wall surfaces. */
+  /** What the wall’s trim is made of, or undefined for the plain trim of the shared wall surfaces. */
   trim(wall: Wall): Material | undefined {
     switch (wall.room) {
       case 'forge': {

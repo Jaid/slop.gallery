@@ -1,16 +1,20 @@
 import type {Vec3} from '../../src/lib/gallery/types.ts'
+import type {Group} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import {Ray} from '@dimforge/rapier3d-compat'
+import {createRef} from 'react'
 import {Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
 
+import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
+import WallSurface from '../../src/components/Scene/WallSurface.tsx'
 import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.tsx'
 import {antechamberStairs, antechamberZ, stairHallCeilingThickness, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
 import {antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
 import antechamberDome from '../../src/lib/gallery/antechamberDomeShape.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
-import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
+import {openingCasingFronts, openingPlinth, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {insidePolygon} from '../../src/lib/gallery/floorPolygons.ts'
 import {onFloorRectangle} from '../../src/lib/gallery/floors.ts'
 import {hallwayEdges, hallwayFlights, hallwayFloors, hallwayOrigin, hallwayStairBlocks, hallwayStairs, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
@@ -301,6 +305,46 @@ test('both upper arches cut both walls at the same place and open directly onto 
       expect(roomContaining(point)).toBe(way > 0 ? 'hallway' : 'lobby')
       expect(gallery.wallDistance(point, [0, 0, -way])).toBeGreaterThan(5)
     }
+  }
+})
+test('the balcony arches carry travertine through both walls, leaving the last tenth of each jamb, plinth and arch in walnut', async () => {
+  const materials = new ArchitectureMaterials
+  const walls = ['lobby-upper_south', 'hallway-north_east', 'hallway-north_west'].map(id => gallery.wall(id)!)
+  const root = createRef<Group>()
+  try {
+    await using mounted = await mountPhysics(<group ref={root}>
+      {walls.map(wall => <WallSurface key={wall.id} lining={materials.lining(wall)} material={materials.trim(wall)} surfaceMaterial={materials.surface(wall)} wall={wall} />)}
+    </group>)
+    mounted.physics.step(1 / 60)
+    root.current!.updateMatrixWorld(true)
+    const finishAt = (origin: Vector3, direction: Vector3) => {
+      const ray = new Raycaster(origin, direction, 0, 2)
+      const hits = ray.intersectObject(root.current!)
+      expect(hits.length).toBe(1)
+      const [hit] = hits
+      const {material} = hit.object as Mesh
+      return Array.isArray(material) ? material[hit.face!.materialIndex] : material
+    }
+    for (const x of [-doorX, doorX]) {
+      const check = (across: number, height: number, direction: Vector3, front: number) => {
+        // Sample both walls, the casing on either side and a millimeter either side of the change in finish.
+        const seam = front - 0.1 * (2 * front)
+        for (const z of [-front + 0.003, -wallFace / 2, wallFace / 2, seam - 0.001, seam + 0.001, front - 0.003]) {
+          const visible = finishAt(new Vector3(x + across, deckY + height, doorZ + z), direction)
+          expect(visible.uuid).toBe((z < seam ? materials.lobbyTrim : materials.joinery).uuid)
+        }
+      }
+      for (const side of [-1, 1]) {
+        check(0, 0.193, new Vector3(side, 0, 0), openingPlinth.front)
+        check(0, 1.895, new Vector3(side, 0, 0), openingCasingFronts.classic)
+        check(side * 0.43, 1.6, new Vector3(0, 1, 0), openingCasingFronts.classic)
+        // The outside of the arch runs through the opening’s bounding rectangle too, but stays walnut.
+        const outside = finishAt(new Vector3(x + side * 0.85, deckY + 3.2, doorZ + 0.15), new Vector3(0, -1, 0))
+        expect(outside.uuid).toBe(materials.joinery.uuid)
+      }
+    }
+  } finally {
+    materials.dispose()
   }
 })
 test('each side has a real, front-facing miniature slot in every upper bay, in reach from behind the guard, and the deck hides the bays from aim below', () => {
