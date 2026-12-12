@@ -60,13 +60,30 @@ describe('the Corridor’s long hall', () => {
     expect((north + south) / 2).toBeCloseTo(lodgeWindow.z, 9)
   })
   test('is a single model whose geometry is finite', () => {
-    for (const part of [hall.timber, hall.boarding]) {
+    for (const part of [hall.timber, hall.boarding, hall.rugs]) {
       for (const attribute of Object.values(part.attributes)) {
         expect([...attribute.array].every(Number.isFinite)).toBe(true)
       }
     }
     // Every timber carries its grain for the oak’s material.
     expect(hall.timber.getAttribute('woodGrain').count).toBe(hall.timber.getAttribute('position').count)
+  })
+  test('centers a whole rug under each lantern and leaves the boards bare under every frame', () => {
+    const rugs = new Mesh(hall.rugs, material)
+    const down = new Vector3(0, -1, 0)
+    const rugAt = (x: number, z: number) => {
+      const ray = new Raycaster(new Vector3(x, floorY + 1, z), down)
+      return ray.intersectObject(rugs)[0]
+    }
+    for (const {light: [x, , z]} of corridorHallLanterns) {
+      const hit = rugAt(x, z)
+      expect(hit.point.y).toBeCloseTo(floorY + corridorHall.rug.thickness, 5)
+      expect(hit.uv!.x).toBeCloseTo(0.5, 5)
+      expect(hit.uv!.y).toBeCloseTo(0.5, 5)
+    }
+    for (const z of frameZs) {
+      expect(rugAt(centerX, z)).toBeUndefined()
+    }
   })
   test('rises to its crown under the boarding, which closes over the whole hall from wall to wall', () => {
     for (let z = northZ + 0.05; z < southZ; z += 0.37) {

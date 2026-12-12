@@ -44,7 +44,7 @@ const bays: ReadonlyArray<Stretch> = frameZs.slice(1).map((south, i) => [frameZs
 /**
  * The long hall of the Corridor as a timber-framed gallery under its own pitched roof, south of the elbow round the Lodge’s bay to the elbow toward the flight up to the Sienna.
  *
- * Heavy oak frames divide it into eleven bays: a post against either wall standing on a plinth, a tie beam across on top of them with an arched brace springing from each post, but in the frames at either end, which stand open to the elbows, and a king post up to the ridge between two principal rafters. Wall plates run along both walls on the tie beams, purlins and the ridge beam carry the boarded roof between the frames. Between the posts the walls are wainscoted in boards up to a chair rail and plastered above it, and a lantern hangs from the ridge in the middle of every bay. A runner lies down the middle of the oak floor.
+ * Heavy oak frames divide it into eleven bays: a post against either wall standing on a plinth, a tie beam across on top of them with an arched brace springing from each post, but in the frames at either end, which stand open to the elbows, and a king post up to the ridge between two principal rafters. Wall plates run along both walls on the tie beams, purlins and the ridge beam carry the boarded roof between the frames. Between the posts the walls are wainscoted in boards up to a chair rail and plastered above it, and a lantern hangs from the ridge in the middle of every bay over a rug on the oak floor.
  *
  * Every height is over the hall’s floor and every x off its middle, positive toward the Lodge in the east; z runs down the hall in world meters.
  */
@@ -135,11 +135,10 @@ const corridorHall = {
     bottom: 3.28,
     thickness: 0.05,
   },
-  /** the runner down the middle of the floor: how wide and thick it is and how far its ends keep from the hall’s */
-  runner: {
-    width: 1.3,
+  /** a rug in each bay, leaving the oak bare across the hall under every frame */
+  rug: {
+    size: [2, 3.4],
     thickness: 0.016,
-    margin: 0.75,
   },
   /** the lantern in the middle of every bay, hung from the ridge beam: the height of its light over the floor */
   lantern: {
@@ -169,11 +168,11 @@ export const corridorHallLanterns: ReadonlyArray<PendantMount> = bays.map(([nort
   }
 })
 
-/** the runner’s footprint in world coordinates */
-export const corridorHallRunner: FloorRectangle = {
-  center: [centerX, (northZ + southZ) / 2],
-  size: [corridorHall.runner.width, southZ - northZ - corridorHall.runner.margin * 2],
-}
+/** The rugs’ footprints in world coordinates, each centered under its lantern, even in the shorter north bay. */
+export const corridorHallRugs: ReadonlyArray<FloorRectangle> = corridorHallLanterns.map(({light: [x, , z]}) => ({
+  center: [x, z],
+  size: corridorHall.rug.size,
+}))
 
 /** Whether the position lies in the air over the hall’s floor up to the crown of its roof, which rises above the passage’s ceiling and so above what the passage itself holds. */
 export function insideCorridorHall([x, y, z]: Vec3) {

@@ -3,7 +3,7 @@ import type {BufferGeometry} from 'three/webgpu'
 import {BoxGeometry, ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
-import corridorHall, {corridorHallRoofSlope, corridorHallWindow} from './corridorHall.ts'
+import corridorHall, {corridorHallRoofSlope, corridorHallRugs, corridorHallWindow} from './corridorHall.ts'
 import {lodgeWindow} from './lodge.ts'
 import {withWoodGrain} from './woodGrain.ts'
 
@@ -118,12 +118,18 @@ function rafter(z: number) {
 }
 
 /**
- * The long hall’s timber frame and its roof, in world meters, see {@link corridorHall}.
+ * The long hall’s timber frame, roof and rugs, in world meters, see {@link corridorHall}.
  *
  * `timber` holds every oak piece with its grain baked in for `WoodMaterial`: the frames’ plinths, posts, tie beams, arched braces, king posts and principal rafters, the wall plates, purlins and ridge beam along the hall, the skirting and chair rails along its walls and the casing round the Lodge’s window. `boarding` is the roof between the wall plates and the gables at both ends above the elbows’ lower ceilings; both collide as they are.
  */
 export default class CorridorHallGeometry {
   readonly boarding: BufferGeometry
+  /** One draw for all the rugs, each with its own full set of UVs. The floor beneath them takes care of collision. */
+  readonly rugs = mergeParts(corridorHallRugs.map(({center: [x, z], size: [width, length]}) => {
+    const {thickness} = corridorHall.rug
+    const rug = new BoxGeometry(width, thickness, length)
+    return rug.translate(x, floorY + thickness / 2, z)
+  }))
   readonly timber: BufferGeometry
 
   constructor() {
@@ -226,5 +232,6 @@ export default class CorridorHallGeometry {
   dispose() {
     this.timber.dispose()
     this.boarding.dispose()
+    this.rugs.dispose()
   }
 }

@@ -5,8 +5,9 @@ import type {Vec3} from 'math'
 import {Geofence} from 'geofency'
 
 import corridor, {corridorBayPaving, corridorHallFloor, corridorHallPaving, corridorLanding, corridorPassage, corridorStairs} from '#src/lib/gallery/corridor.ts'
-import corridorHall, {corridorHallRunner} from '#src/lib/gallery/corridorHall.ts'
+import corridorHall, {corridorHallRugs} from '#src/lib/gallery/corridorHall.ts'
 import {floorChunks} from '#src/lib/gallery/floorPolygons.ts'
+import {onFloorRectangle} from '#src/lib/gallery/floors.ts'
 
 import Room from '../base/Room.ts'
 import chunkBoxes from '../lib/chunkBoxes.ts'
@@ -29,13 +30,6 @@ const hall = [...passageBoxes(corridorHallPaving.filter(floor => floor !== corri
 const flight = chunkBoxes(corridorStairs.chunks(slack), origin)
 /** Of the landing at the top, only the flight’s head tread; the rest, laid with the Sienna’s boards, is the Sienna’s. */
 const head = chunkBoxes(floorChunks([corridorStairs.headOutline()], corridorLanding.floorY, corridorLanding.height, slack), origin)
-/** the hall’s runner relative to the room’s origin */
-const runner = {
-  x: corridorHallRunner.center[0] - origin[0],
-  z: corridorHallRunner.center[1] - origin[2],
-  halfWidth: corridorHallRunner.size[0] / 2,
-  halfLength: corridorHallRunner.size[1] / 2,
-}
 
 export default class Corridor extends Room {
   override readonly air = [...bay, ...hall, ...flight, ...head]
@@ -75,6 +69,6 @@ export default class Corridor extends Room {
   }
 
   override groundSurface([x, , z]: Vec3): GroundSurface {
-    return Math.abs(x - runner.x) <= runner.halfWidth + 1e-6 && Math.abs(z - runner.z) <= runner.halfLength + 1e-6 ? 'fabric' : 'hollow'
+    return corridorHallRugs.some(rug => onFloorRectangle(rug, x + origin[0], z + origin[2])) ? 'fabric' : 'hollow'
   }
 }

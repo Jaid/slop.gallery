@@ -6,7 +6,7 @@ import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomTransition} f
 import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import {bastionApproach, bastionOrigin, bastionTransition} from '../../src/lib/gallery/bastion.ts'
 import corridor from '../../src/lib/gallery/corridor.ts'
-import {corridorHallRunner} from '../../src/lib/gallery/corridorHall.ts'
+import {corridorHallRugs} from '../../src/lib/gallery/corridorHall.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -69,11 +69,14 @@ test('ground surface resolver maps visible floor materials to modifiers', () => 
   const [planksX, planksZ] = bastionTransition.floor.center
   expect(groundSurface('bastion', [planksX, bastionApproach.floorY, planksZ])).toBe('hollow')
   expect(groundSurface('bastion', [planksX + bastionTransition.floor.size[0] / 2 + 0.3, bastionApproach.floorY, planksZ])).toBe('stone')
-  const {center: [runnerX, runnerZ], size: [runnerWidth, runnerLength]} = corridorHallRunner
-  expect(groundSurface('corridor', [runnerX, corridor.floorY, runnerZ])).toBe('fabric')
-  expect(groundSurface('corridor', [runnerX + runnerWidth / 2 - 0.05, corridor.floorY, runnerZ + runnerLength / 2 - 0.05])).toBe('fabric')
-  expect(groundSurface('corridor', [runnerX + runnerWidth / 2 + 0.2, corridor.floorY, runnerZ])).toBe('hollow')
-  expect(groundSurface('corridor', [runnerX, corridor.floorY, runnerZ + runnerLength / 2 + 0.2])).toBe('hollow')
+})
+test('footsteps in the Corridor are muffled on each rug but not on the boards beside and between them', () => {
+  for (const {center: [x, z], size: [width, length]} of corridorHallRugs) {
+    expect(groundSurface('corridor', [x, corridor.floorY, z])).toBe('fabric')
+    expect(groundSurface('corridor', [x + width / 2 - 0.05, corridor.floorY, z + length / 2 - 0.05])).toBe('fabric')
+    expect(groundSurface('corridor', [x + width / 2 + 0.05, corridor.floorY, z])).toBe('hollow')
+    expect(groundSurface('corridor', [x, corridor.floorY, z + length / 2 + 0.05])).toBe('hollow')
+  }
 })
 test('player footsteps use horizontal physical speed and landings use pre-impact speed', () => {
   onPlayerStep(state)
