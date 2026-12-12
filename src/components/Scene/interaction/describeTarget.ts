@@ -3,8 +3,8 @@ import type {HintContent, HintKey} from '#src/lib/interactionHint.ts'
 
 import {interactiveObjects} from '#src/lib/gallery/interactiveObjects.ts'
 import {orbitables} from '#src/lib/gallery/orbitables.ts'
-import {isTellable} from '#src/lib/gallery/portraitFlavor.ts'
-import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
+import {portraitAction} from '#src/lib/gallery/portraitFlavor.ts'
+import {targetPortrait} from '#src/lib/gallery/portraitObjects.ts'
 
 import {propObjects} from '../GrabbableProp.tsx'
 
@@ -21,11 +21,11 @@ const blockedGrab: HintKey = {
   blocked: true,
 }
 /** The aimed object’s name and the controls that act on it, mirroring the input handlers. */
-export function describeTarget(id: string | null, portraits: ReadonlyArray<Portrait>): HintContent | null {
+export function describeTarget(id: string | null, portraits: ReadonlyArray<Portrait>, ai: boolean): HintContent | null {
   if (!id) {
     return null
   }
-  const portrait = findPortrait(id, portraits)
+  const portrait = targetPortrait(id, portraits)
   const interactive = interactiveObjects.get(id)
   const prop = propObjects.get(id)
   const title = titleOf(id, portrait)
@@ -34,16 +34,11 @@ export function describeTarget(id: string | null, portraits: ReadonlyArray<Portr
     return null
   }
   const keys: Array<HintKey> = []
-  // E activates registered objects first and narrates portraits with a flavor text otherwise.
-  if (interactive) {
+  const action = interactive ? interactive.action ?? 'Use' : portrait && portraitAction(portrait, ai)
+  if (action) {
     keys.push({
       controls: ['KeyE'],
-      action: interactive.action ?? 'Use',
-    })
-  } else if (portrait && isTellable(portrait)) {
-    keys.push({
-      controls: ['KeyE'],
-      action: 'Listen',
+      action,
     })
   }
   // Holding V inspects hung portraits and orbits around exhibits.
@@ -65,9 +60,6 @@ export function describeTarget(id: string | null, portraits: ReadonlyArray<Portr
   }
 }
 
-function findPortrait(id: string, portraits: ReadonlyArray<Portrait>) {
-  return portraitObjects.has(id) ? portraits.find(candidate => candidate.id === id) : undefined
-}
 function titleOf(id: string, portrait: Portrait | undefined) {
   return interactiveObjects.get(id)?.title ?? portrait?.title ?? propObjects.get(id)?.title ?? orbitables.get(id)?.title
 }

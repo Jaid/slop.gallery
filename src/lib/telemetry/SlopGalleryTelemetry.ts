@@ -125,7 +125,7 @@ export default class SlopGalleryTelemetry extends VictoriaClient {
         })
       }
     })
-    const listeners = ['imported', 'fusion', 'item-fusion', 'narrate', 'stop-narration', 'teleport'].map(name => {
+    const listeners = ['imported', 'interpret', 'fusion', 'item-fusion', 'narrate', 'stop-narration', 'teleport'].map(name => {
       const listener = () => this.event(`${name}.requested`)
       events?.addEventListener(name, listener)
       return () => events?.removeEventListener(name, listener)

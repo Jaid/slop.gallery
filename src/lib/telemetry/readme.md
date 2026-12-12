@@ -16,9 +16,9 @@ const disconnect = telemetry.connect(galleryStore, galleryEvents)
 
 ## Gallery signals
 
-- Five-second gauges: portrait totals and hung/imported/pending/fusing counts, readiness, pointer lock, AI enabled, holding, inspection, and narration activity. `gallery.room.active{room}` emits a bounded one-hot series for every room, including zero for rooms that were left.
+- Five-second gauges: portrait totals and hung/imported/pending/fusing counts, readiness, pointer lock, AI enabled and connected, holding, inspection and narration activity. `gallery.room.active{room}` emits a bounded one-hot series for every room, including zero for rooms that were left.
 - Logs and event counters:
-  - attachment, room changes, menu/lock/readiness changes, collection revisions, narration transitions and import/fusion/narration/teleport requests
+  - attachment, room changes, menu/lock/readiness changes, collection revisions, narration transitions and import/interpretation/fusion/narration/teleport requests
   - loading: `gallery.loading.progress` every second behind the loading screen, `gallery.loading.finished` once it lifts, and `gallery.preparation.done` once something prepared ahead, like through `load_fusion`, is done, with `preparation.id` (like `orb-frost-1` or `canvas-material-linen-1`), `preparation.ms` since it was queued, `preparation.frames` it drew and `preparation.late`, true where it gave up waiting for the page to stop loading
   - the AI host: `gallery.ai.identified` once the session learned what serves `?ai_host`, with `ai.engine` (`service` for a Slop Gallery service, `openrouter` for anything else) and `ai.host`, the host without its path, saying like “Identified slop.nas.lan as a Slop Gallery service”
   - refused placements: `gallery.placement.refused` with the `reason` from `placementIssues` or `noWall`, `room`, `wall.id` and `placement.in_reach`

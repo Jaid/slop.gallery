@@ -8,8 +8,8 @@ import {useEffect, useSyncExternalStore} from 'react'
 import PortraitViewer from '#component/PortraitViewer'
 import {canvasMaterials} from '#src/canvas_materials/index.ts'
 import {portraitFrame} from '#src/frames/index.ts'
-import {isTextInput} from '#src/lib/gallery.ts'
-import {isTellable} from '#src/lib/gallery/portraitFlavor.ts'
+import {isTextInput, useGallery} from '#src/lib/gallery.ts'
+import {portraitAction} from '#src/lib/gallery/portraitFlavor.ts'
 import portraitRoom from '#src/lib/gallery/portraitRoom.ts'
 import {usePortraitSpectation} from '#src/lib/gallery/portraitSpectation.ts'
 import workName from '#src/lib/gallery/workName.ts'
@@ -27,6 +27,10 @@ const close = () => {
 }
 /** The size of a work’s image, in whole centimeters, like “212 cm × 141 cm”. */
 const sizeOf = ({width, height}: Portrait) => `${Math.round(width * 100)} cm × ${Math.round(height * 100)} cm`
+const suggestedActions = {
+  Interpret: 'interpret it, grab it',
+  Listen: 'listen to it, grab it',
+}
 
 /**
  * A work of the collection up close in place of the pause menu’s map and main column. An untouched work shows faint and reveals only its portfolio and current room.
@@ -38,6 +42,7 @@ export default function PortraitSpectation({className, portrait: p}: {
   portrait: Portrait
 }) {
   const known = Boolean(p.interacted)
+  const action = portraitAction(p, useGallery(s => s.ai))
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       // A menu open above it takes the key for itself. A tooltip goes along with the view.
@@ -66,7 +71,7 @@ export default function PortraitSpectation({className, portrait: p}: {
           <div><dt>Frame</dt><dd>{portraitFrame(p.frame).title}</dd></div>
         </Branch>
       </dl>
-      <Branch if={known} else={<p className={css.secret}>Find it in the gallery and <Branch if={isTellable(p)} then='listen to it, grab it' else='grab it' /> or view it up close to learn what there is to know about it.</p>}><Branch if={p.description}><p className={css.description}>{p.description}</p></Branch></Branch>
+      <Branch if={known} else={<p className={css.secret}>Find it in the gallery and {action ? suggestedActions[action] : 'grab it'} or view it up close to learn what there is to know about it.</p>}><Branch if={p.description}><p className={css.description}>{p.description}</p></Branch></Branch>
     </div>
   </article>
 }

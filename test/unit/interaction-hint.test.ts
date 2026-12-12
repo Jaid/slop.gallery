@@ -237,8 +237,8 @@ describe('target descriptions', () => {
     portraitObjects.clear()
   })
   test('nothing aimed means no hint', () => {
-    expect(describeTarget(null, [])).toBeNull()
-    expect(describeTarget('unregistered', [])).toBeNull()
+    expect(describeTarget(null, [], true)).toBeNull()
+    expect(describeTarget('unregistered', [], true)).toBeNull()
   })
   test('a hung portrait can be narrated, inspected and grabbed', () => {
     const portrait: Portrait = {
@@ -246,7 +246,7 @@ describe('target descriptions', () => {
       hung: true,
     }
     portraitObjects.set(portrait.id, {} as never)
-    expect(describeTarget(portrait.id, [portrait])).toEqual({
+    expect(describeTarget(portrait.id, [portrait], false)).toEqual({
       id: portrait.id,
       title: portrait.title,
       keys: [
@@ -268,7 +268,7 @@ describe('target descriptions', () => {
       ...portrait,
       hung: false,
       fusing: true,
-    }])?.keys).toEqual([
+    }], true)?.keys).toEqual([
       {
         controls: ['KeyE'],
         action: 'Listen',
@@ -280,15 +280,15 @@ describe('target descriptions', () => {
       },
     ])
   })
-  test('a portrait without a flavor text has nothing to listen to and no name, but can still be inspected and grabbed', () => {
-    const {creator, description, title, ...untold} = samplePortraits[0]
+  test('an untitled import can be interpreted with AI, but not while its caption is already being written', () => {
+    const {creator, description, narration, title, ...untold} = samplePortraits[0]
     const portrait: Portrait = {
       ...untold,
       hung: true,
       imported: true,
     }
     portraitObjects.set(portrait.id, {} as never)
-    expect(describeTarget(portrait.id, [portrait])).toEqual({
+    expect(describeTarget(portrait.id, [portrait], false)).toEqual({
       id: portrait.id,
       keys: [
         {
@@ -301,12 +301,28 @@ describe('target descriptions', () => {
         },
       ],
     })
+    expect(describeTarget(portrait.id, [{
+      ...portrait,
+      hung: false,
+    }], true)).toEqual({
+      id: portrait.id,
+      keys: [
+        {
+          controls: ['KeyE'],
+          action: 'Interpret',
+        },
+        {
+          controls: ['MouseLeft'],
+          action: 'Grab',
+        },
+      ],
+    })
     // While its flavor text is being written, the title shows before the description to listen to.
     expect(describeTarget(portrait.id, [{
       ...portrait,
       pending: true,
       title,
-    }])).toMatchObject({
+    }], true)).toMatchObject({
       title,
       keys: [{action: 'Inspect'}, {action: 'Grab'}],
     })
@@ -316,12 +332,12 @@ describe('target descriptions', () => {
       title,
       creator,
       description,
-    }])?.keys[0]).toEqual({
+    }], true)?.keys[0]).toEqual({
       controls: ['KeyE'],
       action: 'Listen',
     })
   })
-  test('a finished title plate names the work without offering Listen, even with a creator and year', () => {
+  test('a finished title plate without a caption offers Interpret only with AI, even with a creator and year', () => {
     const portrait = {
       ...samplePortraits[0],
       description: undefined,
@@ -332,12 +348,17 @@ describe('target descriptions', () => {
     for (const work of [portrait, {
       ...portrait,
       creator: 'Tester',
+      description: '   ',
       year: 2026,
     }]) {
-      expect(describeTarget(work.id, [work])).toEqual({
+      expect(describeTarget(work.id, [work], true)).toEqual({
         id: work.id,
         title: work.title,
         keys: [
+          {
+            controls: ['KeyE'],
+            action: 'Interpret',
+          },
           {
             controls: ['KeyV'],
             action: 'Inspect',
@@ -348,11 +369,12 @@ describe('target descriptions', () => {
           },
         ],
       })
+      expect(describeTarget(work.id, [work], false)?.keys.map(key => key.action)).toEqual(['Inspect', 'Grab'])
     }
   })
   test('a plain prop can only be grabbed', () => {
     propObjects.set('prop-apple', prop(true, 'The original forbidden download'))
-    expect(describeTarget('prop-apple', [])).toEqual({
+    expect(describeTarget('prop-apple', [], true)).toEqual({
       id: 'prop-apple',
       title: 'The original forbidden download',
       keys: [
@@ -372,7 +394,7 @@ describe('target descriptions', () => {
       inspectable: true,
       title: 'Knot',
     })
-    expect(describeTarget('prop-knot-a', [])).toEqual({
+    expect(describeTarget('prop-knot-a', [], true)).toEqual({
       id: 'prop-knot-a',
       title: 'Knot',
       keys: [
@@ -398,7 +420,7 @@ describe('target descriptions', () => {
       activate: () => {},
       title: 'Chime',
     })
-    expect(describeTarget('SFX-01', [])?.keys).toEqual([
+    expect(describeTarget('SFX-01', [], true)?.keys).toEqual([
       {
         controls: ['KeyE'],
         action: 'Use',

@@ -118,5 +118,5 @@ function updateHint() {
     interactionHint.update(null, now, true)
     return
   }
-  interactionHint.update(describeTarget(s.active, s.portraits), now)
+  interactionHint.update(describeTarget(s.active, s.portraits, s.ai), now)
 }

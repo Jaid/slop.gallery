@@ -14,3 +14,13 @@ export function hasDetails({creator, description, title, year}: Pick<Portrait, '
 export function hasPlacard({creator, pending, title}: Pick<Portrait, 'creator' | 'pending' | 'title'>) {
   return Boolean(title || creator || pending)
 }
+
+/** What E does on a work or its name plate. Once the first words arrive, Listen can queue the narration while the caption finishes. */
+export function portraitAction(work: Portrait, ai: boolean) {
+  if (isTellable(work)) {
+    return 'Listen'
+  }
+  if (ai && !work.pending && !work.fusing && !work.reserved) {
+    return 'Interpret'
+  }
+}

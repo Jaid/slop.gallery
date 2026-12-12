@@ -11,12 +11,9 @@ import {Euler, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
 import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomTransition} from '#src/lib/audio/playerAudio.ts'
 import {isDevelopmentMode} from '#src/lib/developmentMode.ts'
-import {bodyPose, cameraPose, dropPortrait, flingPlayer, galleryEvents, markPortraitInteracted, narrate, setCameraFocused, useGallery, wallRebound} from '#src/lib/gallery.ts'
+import {bodyPose, cameraPose, dropPortrait, flingPlayer, galleryEvents, interactWithTarget, setCameraFocused, useGallery, wallRebound} from '#src/lib/gallery.ts'
 import {flyMode} from '#src/lib/gallery/flyMode.ts'
-import {activateInteractiveObject} from '#src/lib/gallery/interactiveObjects.ts'
 import {playerSession} from '#src/lib/gallery/PlayerSession.ts'
-import {isTellable} from '#src/lib/gallery/portraitFlavor.ts'
-import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {playerCollisionGroups} from '#src/lib/physics/collisionGroups.ts'
 import PlayerGrace from '#src/lib/physics/PlayerGrace.ts'
 import {pageFov} from '#src/lib/rendering/fov.ts'
@@ -41,17 +38,6 @@ const setFov = (camera: Camera, fov: number) => {
   }
 }
 const pointerLock = {selector: '#pointer-lock-managed-by-gallery'}
-const onInteract = () => {
-  const {active, held} = useGallery.getState()
-  if (!active || held || activateInteractiveObject(active)) {
-    return
-  }
-  // A work without a flavor text has nothing to listen to.
-  if (portraitObjects.has(active) && useGallery.getState().portraits.some(portrait => portrait.id === active && isTellable(portrait))) {
-    markPortraitInteracted(active)
-    narrate(active)
-  }
-}
 /**
  * Speed in m/s toward a hung work at which jumping into it or landing on it knocks it off the wall. Above a walking (3) or dodging (4.5) jump, below a sprinting jump (9) and the landing after a fall of a meter (6.3).
  */
@@ -199,5 +185,5 @@ export default function Player() {
       }
     }
   }
-  return <EgoPlayer cameraEnabled={enabled} collisionGroups={playerCollisionGroups} enabled={enabled} fallbackPosition={world.spawnInReach.position} flying={flying} input={input} pitch={initial.pitch} pointerLock={pointerLock} position={initial.position} yaw={initial.yaw} ref={player} onDump={playerDumpHandler} onImpact={onImpact} onInteract={onInteract} onLand={onPlayerLand} onStep={onPlayerStep} onUpdate={onUpdate} onZoomChange={setPlayerZoom} onZoomTransition={onPlayerZoomTransition} />
+  return <EgoPlayer cameraEnabled={enabled} collisionGroups={playerCollisionGroups} enabled={enabled} fallbackPosition={world.spawnInReach.position} flying={flying} input={input} pitch={initial.pitch} pointerLock={pointerLock} position={initial.position} yaw={initial.yaw} ref={player} onDump={playerDumpHandler} onImpact={onImpact} onInteract={interactWithTarget} onLand={onPlayerLand} onStep={onPlayerStep} onUpdate={onUpdate} onZoomChange={setPlayerZoom} onZoomTransition={onPlayerZoomTransition} />
 }

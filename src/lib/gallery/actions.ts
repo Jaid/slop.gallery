@@ -23,7 +23,10 @@ import {toggleWorldTuning, worldTuningKey} from '../worldTuning/panel.ts'
 import {viewTuning} from '../worldTuning/ViewTuningModule.ts'
 import {bookmarkKey, teleportToNextBookmark} from './bookmarks.ts'
 import {flyMode, flyModeKey, toggleFlyMode} from './flyMode.ts'
+import {activateInteractiveObject} from './interactiveObjects.ts'
 import {useIntro} from './intro.ts'
+import {portraitAction} from './portraitFlavor.ts'
+import {targetPortrait} from './portraitObjects.ts'
 import {roundingKey, roundView} from './rounding.ts'
 import {useGallery} from './store.ts'
 
@@ -129,6 +132,25 @@ export function markPortraitInteracted(id: string) {
   const state = useGallery.getState()
   if (state.portraits.some(portrait => portrait.id === id && !portrait.interacted)) {
     state.update(id, {interacted: true})
+  }
+}
+
+/** E activates a registered object first, otherwise it acts on the aimed portrait or its name plate. */
+export function interactWithTarget() {
+  const {active, ai, held, portraits} = useGallery.getState()
+  if (!active || held || activateInteractiveObject(active)) {
+    return
+  }
+  const portrait = targetPortrait(active, portraits)
+  const action = portrait && portraitAction(portrait, ai)
+  if (!action) {
+    return
+  }
+  markPortraitInteracted(active)
+  if (action === 'Listen') {
+    narrate(active)
+  } else {
+    galleryEvents.dispatchEvent(new CustomEvent<Portrait>('interpret', {detail: portrait}))
   }
 }
 

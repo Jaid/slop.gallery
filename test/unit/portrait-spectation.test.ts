@@ -233,6 +233,13 @@ describe('a work up close', () => {
     expect(html).toContain('<dt>Finish</dt><dd>Flat</dd>')
     expect(html).toContain('<dt>Frame</dt><dd>Classic gilt</dd>')
   })
+  test('an untouched work suggests the E action available in the gallery', () => {
+    const {description, narration, ...unwritten} = goose
+    expect(renderSpectation(unwritten)).toContain('and grab it or view it up close')
+    Object.assign(useGallery.getInitialState(), {ai: true})
+    expect(renderSpectation(unwritten)).toContain('and interpret it, grab it or view it up close')
+    expect(renderSpectation(goose)).toContain('and listen to it, grab it or view it up close')
+  })
   test('a work the player hasn’t interacted with yet shows faint and reveals only its portfolio and room', () => {
     const known = renderSpectation({
       ...goose,

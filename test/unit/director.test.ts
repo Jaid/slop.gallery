@@ -14,14 +14,17 @@ import hsl from 'okhsl'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import GalleryDirector from '../../src/lib/ai/GalleryDirector.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
-import {arrivalFrame, newPortrait} from '../../src/lib/gallery/actions.ts'
+import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
+import {arrivalFrame, interactWithTarget, newPortrait} from '../../src/lib/gallery/actions.ts'
 import defaultPortraits from '../../src/lib/gallery/defaultPortraits.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
+import {attachDirector} from '../../src/lib/useGalleryAI.ts'
 import {transparentOrb} from '../../src/orbs/index.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
@@ -345,13 +348,150 @@ test('canceling a director prevents late changes', async () => {
   await job
   expect(useGallery.getState().portraits.map(p => p.source)).toEqual([a, b])
 })
+/** Aim at a portfolio work’s name plate, with no caption to listen to yet. */
+const aimAtWork = (ai = true, key = 'test') => {
+  const director = new TestDirector({
+    ...defaults,
+    ai,
+  }, key)
+  const detach = attachDirector(director)
+  const work = () => useGallery.getState().portraits[0]
+  const {id} = work()
+  useGallery.getState().update(id, {
+    description: undefined,
+    narration: undefined,
+    year: 1924,
+  })
+  useGallery.setState({
+    active: id,
+    activeLabel: id,
+  })
+  portraitObjects.set(id, {} as never)
+  return {
+    director,
+    work,
+    [Symbol.dispose]() {
+      portraitObjects.delete(id)
+      detach()
+    },
+  }
+}
+test('E interprets a portfolio work once, keeps its name plate throughout the stream and leaves listening to the next press', async () => {
+  using target = aimAtWork()
+  const {director, work} = target
+  using flavor = spyOn(director, 'flavor')
+  using listen = spyOn(director.narrator, 'enqueue')
+  using sound = spyOn(SoundEngine, 'get').mockReturnValue({resume: async () => {}} as unknown as SoundEngine)
+  const {id, title, creator, year} = work()
+  const plate = {
+    title,
+    creator,
+    year,
+  }
+  const guesses = {
+    title: 'Another title',
+    creator: 'Someone else',
+    year: 2026,
+  }
+  interactWithTarget()
+  expect(work()).toMatchObject({
+    pending: true,
+    interacted: true,
+  })
+  interactWithTarget()
+  expect(flavor).toHaveBeenCalledTimes(1)
+  await Promise.resolve()
+  director.partial!(guesses)
+  expect(work()).toMatchObject(plate)
+  expect(work().description).toBeUndefined()
+  director.partial!({
+    ...guesses,
+    description: 'First words',
+  })
+  expect(work()).toMatchObject({
+    ...plate,
+    description: 'First words',
+    pending: true,
+  })
+  director.flavorResult.resolve({
+    ...guesses,
+    description: 'First words and last.',
+  })
+  await flavor.mock.results[0].value
+  expect(work()).toMatchObject({
+    ...plate,
+    description: 'First words and last.',
+    pending: false,
+  })
+  expect(listen).not.toHaveBeenCalled()
+  expect(sound).not.toHaveBeenCalled()
+  useGallery.setState({activeLabel: null})
+  interactWithTarget()
+  expect(listen).toHaveBeenCalledWith(id)
+  expect(flavor).toHaveBeenCalledTimes(1)
+})
+test('an answer without a caption leaves Interpret available for another try', async () => {
+  using target = aimAtWork()
+  const {director, work} = target
+  using flavor = spyOn(director, 'flavor')
+  useGallery.getState().update(work().id, {
+    creator: undefined,
+    year: undefined,
+  })
+  director.flavorResult.resolve({
+    description: '  ',
+    creator: 'A guess',
+  })
+  interactWithTarget()
+  await flavor.mock.results[0].value
+  expect(work().description).toBeUndefined()
+  expect(work().creator).toBeUndefined()
+  director.flavorResult = Promise.withResolvers()
+  interactWithTarget()
+  director.flavorResult.resolve({description: 'A second try.'})
+  await flavor.mock.results[1].value
+  expect(work().description).toBe('A second try.')
+})
+test('E leaves an untold work untouched without AI or a connected backend', () => {
+  for (const [ai, key] of [[false, 'test'], [true, '']] as const) {
+    using target = aimAtWork(ai, key)
+    using flavor = spyOn(target.director, 'flavor')
+    interactWithTarget()
+    expect(flavor).not.toHaveBeenCalled()
+    expect(target.work().interacted).toBeUndefined()
+  }
+})
+test('E cannot interpret a work while the player carries something or a fusion has the work', () => {
+  using target = aimAtWork()
+  using flavor = spyOn(target.director, 'flavor')
+  const {id} = target.work()
+  useGallery.setState({held: 'b'})
+  interactWithTarget()
+  useGallery.setState({held: null})
+  useGallery.getState().update(id, {fusing: true})
+  interactWithTarget()
+  useGallery.getState().update(id, {
+    fusing: false,
+    reserved: true,
+  })
+  interactWithTarget()
+  expect(flavor).not.toHaveBeenCalled()
+  expect(target.work().interacted).toBeUndefined()
+})
+/** A new import has no name plate yet, so the model writes that along with the description. */
+const unlabeled = () => {
+  const portrait = newPortrait(a, 1, 1)
+  useGallery.setState({portraits: [portrait]})
+  return portrait
+}
 test('streamed labels never overwrite a subsequent manual edit', async () => {
   const director = new TestDirector(defaults, 'test')
-  const job = director.flavor(useGallery.getState().portraits[0])
+  const portrait = unlabeled()
+  const job = director.flavor(portrait)
   await Promise.resolve()
   director.partial?.({title: 'Streaming title'})
   expect(useGallery.getState().portraits[0].title).toBe('Streaming title')
-  useGallery.getState().update('a', {
+  useGallery.getState().update(portrait.id, {
     title: 'My label',
     pending: false,
   })
@@ -364,7 +504,7 @@ test('streamed labels never overwrite a subsequent manual edit', async () => {
 test('streamed artwork years are retained and invalid provider years are ignored', async () => {
   const director = new TestDirector(defaults, 'test')
   try {
-    const job = director.flavor(useGallery.getState().portraits[0])
+    const job = director.flavor(unlabeled())
     await Promise.resolve()
     director.partial?.({year: 1924})
     expect(useGallery.getState().portraits[0].year).toBe(1924)
@@ -387,7 +527,7 @@ test('?request_minimum_time keeps a flavor text that came back early pending unt
   try {
     const start = performance.now()
     director.flavorResult.resolve({title: 'Cached'})
-    const job = director.flavor(useGallery.getState().portraits[0])
+    const job = director.flavor(unlabeled())
     await Bun.sleep(30)
     expect(useGallery.getState().portraits[0].pending).toBe(true)
     await job

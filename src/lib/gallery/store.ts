@@ -15,6 +15,7 @@ type State = {
   active: string | null
   activeLabel: string | null
   add: (portrait: Portrait) => void
+  /** whether AI is enabled and the current backend can take requests */
   ai: boolean
   apiKey: string
   /** replaces the collection */

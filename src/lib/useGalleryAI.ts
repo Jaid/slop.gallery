@@ -42,44 +42,9 @@ export default function useGalleryAI() {
   // A change that changes nothing keeps the settings, so the backend and the director with its fusions in progress only start over on a real one.
   const backend = useMemo(() => engine && createAiBackend(params, key, engine), [engine, params, key])
   useEffect(() => {
-    useGallery.setState({ai: params.ai})
-  }, [params.ai])
-  useEffect(() => {
     // The loading screen waits for the backend, so nothing asks for AI before it is there.
-    if (!backend) {
-      return
-    }
-    const director = new GalleryDirector(params, backend)
-    const imported = (event: Event) => void director.flavor((event as CustomEvent<Portrait>).detail).catch(() => notify('The label could not be prepared.'))
-    const narrate = (event: Event) => {
-      director.narrator.enqueue((event as CustomEvent<string>).detail)
-    }
-    const fuse = (event: Event) => {
-      const [a, b, impact] = (event as CustomEvent<[string, string, FusionImpact | undefined]>).detail
-      void director.fuse(a, b, impact).catch(() => notify('The fusion could not be started.'))
-    }
-    const fuseItem = (event: Event) => {
-      const {portrait, item, impact} = (event as CustomEvent<{
-        impact?: FusionImpact
-        item: ThrownItem
-        portrait: string
-      }>).detail
-      void director.fuseItem(portrait, item, impact).catch(() => notify('The fusion could not be started.'))
-    }
-    const unsubscribe = useGallery.subscribe(s => {
-      SoundEngine.existing()?.mute(!s.sound)
-    })
-    galleryEvents.addEventListener('imported', imported)
-    galleryEvents.addEventListener('narrate', narrate)
-    galleryEvents.addEventListener('fusion', fuse)
-    galleryEvents.addEventListener('item-fusion', fuseItem)
-    return () => {
-      unsubscribe()
-      galleryEvents.removeEventListener('imported', imported)
-      galleryEvents.removeEventListener('narrate', narrate)
-      galleryEvents.removeEventListener('fusion', fuse)
-      galleryEvents.removeEventListener('item-fusion', fuseItem)
-      director.dispose()
+    if (backend) {
+      return attachDirector(new GalleryDirector(params, backend))
     }
   }, [backend, params])
   return {
@@ -89,6 +54,45 @@ export default function useGalleryAI() {
     backend,
     params,
     setParams,
+  }
+}
+
+/** Hooks the director up to the player’s actions for as long as its settings last. */
+export function attachDirector(director: GalleryDirector) {
+  const flavor = (event: Event) => void director.flavor((event as CustomEvent<Portrait>).detail).catch(() => notify('The label could not be prepared.'))
+  const narrate = (event: Event) => {
+    director.narrator.enqueue((event as CustomEvent<string>).detail)
+  }
+  const fuse = (event: Event) => {
+    const [a, b, impact] = (event as CustomEvent<[string, string, FusionImpact | undefined]>).detail
+    void director.fuse(a, b, impact).catch(() => notify('The fusion could not be started.'))
+  }
+  const fuseItem = (event: Event) => {
+    const {portrait, item, impact} = (event as CustomEvent<{
+      impact?: FusionImpact
+      item: ThrownItem
+      portrait: string
+    }>).detail
+    void director.fuseItem(portrait, item, impact).catch(() => notify('The fusion could not be started.'))
+  }
+  const unsubscribe = useGallery.subscribe(s => {
+    SoundEngine.existing()?.mute(!s.sound)
+  })
+  galleryEvents.addEventListener('imported', flavor)
+  galleryEvents.addEventListener('interpret', flavor)
+  galleryEvents.addEventListener('narrate', narrate)
+  galleryEvents.addEventListener('fusion', fuse)
+  galleryEvents.addEventListener('item-fusion', fuseItem)
+  useGallery.setState({ai: director.usingAi})
+  return () => {
+    unsubscribe()
+    galleryEvents.removeEventListener('imported', flavor)
+    galleryEvents.removeEventListener('interpret', flavor)
+    galleryEvents.removeEventListener('narrate', narrate)
+    galleryEvents.removeEventListener('fusion', fuse)
+    galleryEvents.removeEventListener('item-fusion', fuseItem)
+    useGallery.setState({ai: false})
+    director.dispose()
   }
 }
 
