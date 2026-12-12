@@ -30,24 +30,24 @@ test('a new finish only writes uniforms', () => {
   })
   const key = material.customProgramCacheKey()
   const {colorNode, normalNode} = material
-  const finish: WoodFinish = {
+  const finish = {
     timber: timbers.burlWalnut,
     roughness: 0.3,
     gloss: 0.9,
     stain: 0xFF_EE_DD,
     reflections: 0.8,
-  }
+  } satisfies WoodFinish
   material.finish = finish
   expect(material.customProgramCacheKey()).toBe(key)
   expect(material.colorNode).toBe(colorNode)
   expect(material.normalNode).toBe(normalNode)
   expect(material.finish).toBe(finish)
-  expect(material.name).toBe('Burl walnut')
-  expect(material.envMapIntensity).toBe(0.8)
+  expect(material.name).toBe(finish.timber.title)
+  expect(material.envMapIntensity).toBe(finish.reflections)
   expect(material.wood.surface).toEqual(new Vector4(0.3, 0.9, 0.1, 1))
-  expect(material.wood.features).toEqual(new Vector4(0, 0, 1, 0))
+  expect(material.wood.features).toEqual(new Vector4(0, 0, finish.timber.burl, 0))
   expect(material.wood.dark.getHex()).toBe(timbers.burlWalnut.dark)
-  expect(material.wood.stain.getHex()).toBe(0xFF_EE_DD)
+  expect(material.wood.stain.getHex()).toBe(finish.stain)
   // The grain’s scale is a uniform too, and must be positive.
   material.finish = {
     ...finish,
@@ -93,9 +93,9 @@ test('features a timber lacks are switched off, and defaults fill in what it lea
   expect(material.wood.figure).toEqual(new Vector4(0.7, 0.1, timbers.walnut.pores, 1))
   expect(material.envMapIntensity).toBe(0.6)
   const [frequency, exponent, average, meander] = material.wood.rings.toArray()
-  expect([frequency, meander]).toEqual([140, 5])
-  // Ring fineness 0.3 thins the late wood with an exponent of 1 + 0.3 × 6.
-  expect(exponent).toBeCloseTo(2.8, 9)
+  expect(frequency).toBe(timbers.walnut.rings)
+  expect(meander).toBe(timbers.walnut.meander ?? 6)
+  expect(exponent).toBeCloseTo(1 + (timbers.walnut.ringFineness ?? 0.5) * 6, 9)
   expect(average).toBeCloseTo(ringAverage(exponent))
 })
 test('the late wood fades to the average of its wave', () => {

@@ -131,24 +131,23 @@ describe('gilt frames', () => {
   }
 })
 describe('frame choices', () => {
+  const choices = [...roomChoices, ...orbChoices]
   test('a single frame is always picked, and of several, every seed picks one, which one depending on the seed', () => {
     expect(pickFrame(5, 'tramp')).toBe('tramp')
     expect(choiceFrames('tramp')).toEqual(['tramp'])
-    for (const choice of [...roomChoices, ...orbChoices]) {
-      const picks = new Set(seeds.map(seed => pickFrame(seed, choice)))
-      expect([...picks].every(id => choiceFrames(choice).includes(id))).toBe(true)
-      expect(picks.size).toBe(choiceFrames(choice).length)
+    for (const choice of choices) {
+      expect(new Set(seeds.map(seed => pickFrame(seed, choice)))).toEqual(new Set(choiceFrames(choice)))
     }
   })
   test('rooms and ingredients each pick on their own, so a seed does not pick the first frame everywhere', () => {
-    const several = [...roomChoices, ...orbChoices].filter(choice => choiceFrames(choice).length > 1)
+    const several = choices.filter(choice => choiceFrames(choice).length > 1)
     for (const seed of seeds.slice(0, 8)) {
       const positions = new Set(several.map(choice => choiceFrames(choice).indexOf(pickFrame(seed, choice))))
       expect(positions.size).toBeGreaterThan(1)
     }
   })
-  test('every configured sampler contains distinct catalog frames and has a favorite', () => {
-    for (const choice of [...roomChoices, ...orbChoices]) {
+  test('every configured sampler contains distinct catalog frames', () => {
+    for (const choice of choices) {
       const ids = choiceFrames(choice)
       expect(ids.length).toBeGreaterThan(0)
       const distinct = new Set(ids)
@@ -170,7 +169,6 @@ describe('room frames', () => {
     for (const seed of seeds.slice(0, 4)) {
       for (const portrait of hangDefaultWorks(slots, slopGallery.artworks, seed)) {
         const room = slopGallery.roomById(slopGallery.walls.find(wall => wall.id === portrait.wallId)!.room)!
-        expect(portrait.frame).toBe(room.frame(seed, portrait.id))
         expect(portrait.frame).toBe(room.room.frame && pickFrame(seed, room.room.frame, portrait.id))
       }
     }

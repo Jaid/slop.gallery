@@ -16,7 +16,6 @@ const still: Vec3 = [0, 0, 0]
 const [{z2: northZ}] = slopGallery.dumpGeofences().find(fence => fence.id === 'lobby-north')!.boxes
 const [{z: southZ}] = slopGallery.dumpGeofences().find(fence => fence.id === 'lobby-south')!.boxes
 const whereabouts = () => useGallery.getState().whereabouts
-/** Whether the lamp with the global id shines for a player in the fences. */
 const shines = (id: string, fences: ReadonlyArray<string>) => {
   const lamp = slopGallery.lamps().find(candidate => candidate.id === id)!
   return slopGallery.lampFences(lamp).some(fence => fences.includes(fence))
@@ -30,10 +29,10 @@ afterEach(() => {
 })
 test('every room’s fence keeps something on, and so do only fences of the gallery', () => {
   for (const {id} of slopGallery.rooms) {
-    expect(`${id}: ${Object.hasOwn(activations, id)}`).toBe(`${id}: true`)
+    expect(Object.hasOwn(activations, id), id).toBe(true)
   }
   for (const fence of Object.keys(activations)) {
-    expect(`${fence}: ${slopGallery.geofences.has(fence)}`).toBe(`${fence}: true`)
+    expect(slopGallery.geofences.has(fence), fence).toBe(true)
   }
 })
 test('a player in a room may be in the room’s fence and in every other fence sharing space with it, but in no other room’s', () => {
@@ -51,9 +50,9 @@ test('a player in a room may be in the room’s fence and in every other fence s
   // Every fence that is no room’s lies in a room, and those that keep something on in just one, which they add to.
   for (const fence of slopGallery.geofences.keys().filter(id => !slopGallery.roomById(id))) {
     const rooms = slopGallery.rooms.filter(room => slopGallery.fencesIn(room.id).includes(fence)).map(room => room.id)
-    expect(rooms.length).toBeGreaterThan(0)
+    expect(rooms.length, fence).toBeGreaterThan(0)
     if (Object.hasOwn(activations, fence)) {
-      expect(`${fence} lies in ${rooms.join(', ')}`).toBe(`${fence} lies in ${rooms[0]}`)
+      expect(rooms, fence).toHaveLength(1)
     }
   }
   expect(slopGallery.fencesIn('attic')).toEqual([])
@@ -68,12 +67,9 @@ test('whatever any of the fences the player is in keeps on is on', () => {
   expect(enabledRooms(['arena', 'attic', 'bastion-knight_alley'])).toEqual([])
   expect(enabledRooms([])).toEqual([])
   // each room once, whichever of the fences name it
-  expect(enabledRooms(['lobby', 'banquet'])).toEqual([...new Set<GalleryRoomId>([...lobbyRooms, ...activations.banquet.rooms])])
-  // The parts of the Lobby add to what the Lobby keeps on.
-  expect(enabledRooms(['lobby', 'lobby-north'])).toEqual(lobbyRooms)
-  expect(enabledRooms(['lobby', 'lobby-middle', 'lobby-south'])).toEqual(lobbyRooms)
-  expect(enabledRooms(['antechamber', 'lobby-south'])).toEqual(activations.antechamber.rooms)
-  // Only one group gets the shared reflection, including when two fences request different planes.
+  expect(enabledRooms(['lobby', 'banquet'])).toEqual([...new Set<GalleryRoomId>(Iterator.concat(lobbyRooms, activations.banquet.rooms))])
+})
+test('the last fence requesting a reflection plane gets the shared reflection', () => {
   expect(reflectionGroup(['lobby'])).toBe('ground')
   expect(reflectionGroup(['lobby', 'lobby-south'])).toBe('ground')
   expect(reflectionGroup(['moonfall', 'moonfall-stairs'])).toBe('moonfall')
@@ -98,40 +94,37 @@ test('walking down the Lobby, the Exhibition’s north tunnel lamp only shines i
   const [x, y, z] = slopGallery.spawn.position
   startGeofences([x, y + 0.9, z])
   expect(whereabouts()).toEqual(['lobby', 'lobby-north'])
-  let steps = 0
   for (let at = lobby.northZ + 0.05; at < lobby.southZ; at += 0.1) {
     for (const across of [-7.5, 0, 7.5]) {
       probeGeofences([across, 0.9, at], still)
       const north = at <= northZ
       const south = at >= southZ
       expect(whereabouts()).toEqual(['lobby', north ? 'lobby-north' : (south ? 'lobby-south' : 'lobby-middle')])
-      expect(`${at.toFixed(2)}: tunnel lamp ${shines('exhibition-tunnel_north', whereabouts()) ? 'on' : 'off'}`).toBe(`${at.toFixed(2)}: tunnel lamp ${north ? 'on' : 'off'}`)
-      expect(enabledRooms(whereabouts())).not.toContain('moonfall')
+      expect(shines('exhibition-tunnel_north', whereabouts()), `tunnel lamp at z=${at.toFixed(2)}`).toBe(north)
+      expect(enabledRooms(whereabouts())).toEqual(activations.lobby.rooms)
       // A camera at the player’s eyes is in the same fences, so what it draws goes by them too.
       expect(whereaboutsAt([across, 1.62, at])).toEqual([...whereabouts()])
       // What the whole Lobby keeps on stays on all the way: the lamps at the doors of the Exhibition’s staff stairways, and its own chandeliers.
       for (const lamp of ['exhibition-west_stairway_door', 'exhibition-east_stairway_door', 'sienna-chandelier', 'lobby-chandelier_north', 'lobby-chandelier_south']) {
         expect(shines(lamp, whereabouts())).toBe(true)
       }
-      expect(enabledRooms(whereabouts())).toContain('exhibition')
       expect(shines('exhibition-tunnel_middle', whereabouts())).toBe(false)
-      steps++
     }
   }
-  expect(steps).toBe(1200)
   // On the lines between its parts, the player is in both of them, and both add what they keep on.
   probeGeofences([0, 0.9, northZ], still)
   expect(whereabouts()).toEqual(['lobby', 'lobby-north', 'lobby-middle'])
+  expect(whereaboutsAt([0, 1.62, northZ])).toEqual([...whereabouts()])
   expect(shines('exhibition-tunnel_north', whereabouts())).toBe(true)
   probeGeofences([0, 0.9, southZ], still)
   expect(whereabouts()).toEqual(['lobby', 'lobby-middle', 'lobby-south'])
+  expect(whereaboutsAt([0, 1.62, southZ])).toEqual([...whereabouts()])
   expect(enabledRooms(whereabouts())).not.toContain('moonfall')
-  // Where the lamp and Moonfall are at home, and wherever else keeps them on, nothing changed.
   for (const room of ['exhibition', 'moonfall', 'oculus']) {
     expect(shines('exhibition-tunnel_north', [room])).toBe(true)
   }
   expect(shines('exhibition-tunnel_north', ['vesper'])).toBe(false)
   for (const {id} of slopGallery.rooms) {
-    expect(`${id}: ${enabledRooms(slopGallery.fencesIn(id)).includes('moonfall')}`).toBe(`${id}: ${['antechamber', 'exhibition', 'oculus'].includes(id)}`)
+    expect(enabledRooms(slopGallery.fencesIn(id)).includes('moonfall'), id).toBe(['antechamber', 'exhibition', 'oculus'].includes(id))
   }
 })

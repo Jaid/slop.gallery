@@ -818,8 +818,8 @@ test('the world tuning tells and takes the Studio’s colors as their OkHSL hue,
     saturation: 53,
     lightness: 76,
   })
-  expect(module.validate('primaryLampColor', {})).toBe(0xD7_00_71)
-  expect(module.validate('primaryLampColor', {hue: 360})).toBe(0xD7_00_71)
+  expect(module.validate('primaryLampColor', {})).toBe(hsl.integer(0, 100, 50))
+  expect(module.validate('primaryLampColor', {hue: 360})).toBe(hsl.integer(0, 100, 50))
   for (const value of ['#ffffff', {hue: 361}, {saturation: -1}, {lightness: '50'}, {
     hue: 0,
     alpha: 1,

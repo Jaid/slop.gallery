@@ -22,16 +22,17 @@ test('a new finish only writes uniforms', () => {
   const material = new MetalMaterial(finishes.steel)
   const key = material.customProgramCacheKey()
   const {colorNode, normalNode} = material
-  material.finish = finishes.antiqueBrass
+  const finish = finishes.antiqueBrass
+  material.finish = finish
   expect(material.customProgramCacheKey()).toBe(key)
   expect(material.colorNode).toBe(colorNode)
   expect(material.normalNode).toBe(normalNode)
-  expect(material.name).toBe('Hammered antique brass')
-  expect(material.finish).toBe(finishes.antiqueBrass)
-  expect(material.metalRelief).toEqual(new Vector4(0, 95, 0.00035, 0.1))
-  expect(material.metalPatina.x).toBe(0.2)
-  expect(material.patinaColor.getHex()).toBe(0x3D_5C_4D)
-  expect(material.metalColor.getHex()).toBe(0xBE_93_4C)
+  expect(material.name).toBe(finish.title)
+  expect(material.finish).toBe(finish)
+  expect(material.metalRelief).toEqual(new Vector4(0, finish.hammer.scale, finish.hammer.depth, finish.hammer.roughness))
+  expect(material.metalPatina.x).toBe(finish.patina.coverage)
+  expect(material.patinaColor.getHex()).toBe(finish.patina.color)
+  expect(material.metalColor.getHex()).toBe(finish.color)
 })
 test('features a finish lacks are switched off', () => {
   const material = new MetalMaterial(finishes.brass)
@@ -39,15 +40,15 @@ test('features a finish lacks are switched off', () => {
   expect(material.metalRelief.y).toBe(0)
   expect([material.metalGrain.x, material.metalGrain.y, material.metalGrain.z]).toEqual([0, 0, 0])
   expect(material.metalSurface.z).toBe(0)
-  expect(material.envMapIntensity).toBe(0.45)
+  expect(material.envMapIntensity).toBe(finishes.brass.reflections)
   const steel = new MetalMaterial(finishes.steel)
   expect(steel.envMapIntensity).toBe(0.5)
   expect(steel.metalSurface.y).toBe(1)
 })
 test('linear colors stay linear', () => {
   const material = new MetalMaterial(finishes.gold)
-  expect(material.metalColor.toArray()).toEqual([1, 0.7, 0.26])
-  expect(material.metalSurface.z).toBe(0.25)
+  expect(material.metalColor.toArray()).toEqual([...finishes.gold.color])
+  expect(material.metalSurface.z).toBe(finishes.gold.lacquer.amount)
 })
 test('a mask attribute gets a graph of its own, shared by every metal reading it', () => {
   const masked = new MetalMaterial(finishes.forgedSteel, {mask: 'steelMask'})

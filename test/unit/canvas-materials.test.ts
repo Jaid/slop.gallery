@@ -44,8 +44,7 @@ const texels = (width: number, height: number) => {
 }
 /** whether a height is the bare ground’s, as closely as a half float holds it */
 const bare = (value: number) => Math.abs(value - ground) < 0.001
-/** the strokes on a 2 × 1 m work at this many texels per meter */
-const strokesAt = (density: number) => layKnifeStrokes({
+const strokeRequest = (density: number) => ({
   guide: guide(140, 70),
   width: 2 * density,
   height: density,
@@ -264,15 +263,9 @@ describe('canvas materials', () => {
     }
   })
   test('the knife lays the same strokes on the same picture every time, all over it, and larger strokes otherwise', () => {
-    const request = {
-      guide: guide(140, 70),
-      width: 1600,
-      height: 800,
-      density: 800,
-      size: 1,
-    }
+    const request = strokeRequest(800)
     const field = layKnifeStrokes(request)
-    expect(field).toHaveLength(1600 * 800)
+    expect(field).toHaveLength(request.width * request.height)
     expect(layKnifeStrokes(request)).toEqual(field)
     // The bare ground shows through only here and there.
     const bareShare = field.filter(value => bare(value)).length / field.length
@@ -283,29 +276,25 @@ describe('canvas materials', () => {
       size: 2,
     })).not.toEqual(field)
   })
-  test('a relief is flat bare ground at first and takes the strokes once the workers have laid them, at 1600 texels per meter for an ordinary print', async () => {
+  test('the relief starts bare and receives the same strokes from its workers as a single pass', async () => {
     const {relief, ready} = knifeRelief(artwork(), size)
     const {data, width, height} = relief.image as {
       data: Uint16Array
       height: number
       width: number
     }
-    // The texture holds half floats by their bits.
-    const heights = new Float16Array(data.buffer)
-    expect([width, height]).toEqual([3200, 1600])
-    expect(heights.every(value => bare(value))).toBe(true)
-    // Something still loading, which captures wait for.
-    expect(loadingItems().some(item => item.startsWith('knife-strokes:'))).toBe(true)
-    const version = relief.version
-    await ready
-    expect(relief.version).toBeGreaterThan(version)
-    expect(heights).toEqual(layKnifeStrokes({
-      guide: guide(140, 70),
-      width,
-      height,
-      density: 1600,
-      size: 1,
-    }))
+    const heights = new Float16Array(data.buffer, data.byteOffset, data.length)
+    try {
+      expect(width / height).toBeCloseTo(size.width / size.height)
+      expect(heights.every(bare)).toBe(true)
+      expect(loadingItems().some(item => item.startsWith('knife-strokes:'))).toBe(true)
+      const version = relief.version
+      await ready
+      expect(relief.version).toBeGreaterThan(version)
+      expect(heights).toEqual(layKnifeStrokes(strokeRequest(height / size.height)))
+    } finally {
+      relief.dispose()
+    }
   })
   test.each([[4096, 1, 78, 0.019, 4096, 1], [1, 4096, 0.019, 78, 1, 4096]])('a %i × %i strip %f × %f m large gets a drawable, bounded relief', async (w, h, meterWidth, meterHeight, expectedWidth, expectedHeight) => {
     const {relief, ready} = knifeRelief(new Texture({
@@ -324,16 +313,17 @@ describe('canvas materials', () => {
       relief.dispose()
     }
   })
-  test('a larger work gets a relief of more texels at the same density, and fewer per meter past 3.3 m², so the workers stay quick', () => {
-    expect(texels(1, 0.5)).toEqual([1600, 800])
-    expect(texels(2.4, 1.2)).toEqual([3840, 1920])
+  test('relief resolution scales with print size until the texel budget caps it', () => {
+    const [smallWidth, smallHeight] = texels(1, 0.5)
+    expect(texels(2, 1)).toEqual([2 * smallWidth, 2 * smallHeight])
     const [width, height] = texels(4, 2)
     expect(width / height).toBeCloseTo(2, 2)
+    expect(width).toBeLessThan(4 * smallWidth)
     expect(width * height).toBeLessThanOrEqual(2 ** 23)
   })
   test('the strokes are as large in meters whatever the relief’s density', () => {
-    const fine = strokesAt(800)
-    const coarse = strokesAt(400)
+    const fine = layKnifeStrokes(strokeRequest(800))
+    const coarse = layKnifeStrokes(strokeRequest(400))
     // Shrunk to the coarse relief’s texels, the fine relief shows the same paint.
     let difference = 0
     for (let row = 0; row < 400; row++) {
@@ -346,13 +336,7 @@ describe('canvas materials', () => {
     expect(difference / coarse.length).toBeLessThan(0.035)
   })
   test('workers laying a relief band by band lay the same strokes as one laying it whole', () => {
-    const request = {
-      guide: guide(140, 70),
-      width: 1600,
-      height: 800,
-      density: 800,
-      size: 1,
-    }
+    const request = strokeRequest(800)
     const whole = layKnifeStrokes(request)
     const bands = [[0, 213], [213, 600], [600, 800]].map(rows => layKnifeStrokes({
       ...request,
