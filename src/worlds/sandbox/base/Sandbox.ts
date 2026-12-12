@@ -4,7 +4,7 @@ import type {Room} from '#src/rooms/index.ts'
 import {lazy} from 'react'
 
 import {FloorPlanPlacementSpace} from '#src/lib/placement/FloorPlanPlacementSpace.ts'
-import artworks from '#src/worlds/gallery/artworks.ts'
+import {allPortfolios} from '#src/portfolios/index.ts'
 
 import World from '../../base/World.ts'
 import {worlds} from '../../index.ts'
@@ -24,16 +24,16 @@ export type SandboxRoom = Room & {
 }
 
 /**
- * A world to try things in: a single room, with a few of the gallery’s default works on its walls and its floor plan as the map.
+ * A world to try things in: a single room, with a few default works on its walls and its floor plan as the map.
  * The room is the Cell, or the Studio for `?room=studio`, and only the modules of the one the page opens load, see `load.ts`.
  */
 export default abstract class Sandbox<Kind extends SandboxRoom = SandboxRoom> extends World<Kind> {
-  // The gallery’s default works, of which the room’s slots take as many as fit, drawn by the seed.
-  override readonly artworks = artworks
   override readonly id = 'sandbox'
   override readonly Minimap = minimap
   // Artworks hang on any of the room’s walls, and lost ones return to its spawn.
   override readonly placement: FloorPlanPlacementSpace
+  // The room’s slots take as many of their works as fit, drawn by the seed.
+  override readonly portfolios = allPortfolios
 
   /** @param origin where the room’s origin lies in the world, the world’s own by default */
   constructor(room: Kind, origin: Vec3 = [0, 0, 0]) {

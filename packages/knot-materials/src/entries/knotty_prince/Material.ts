@@ -660,24 +660,14 @@ export default class extends KnotMaterial {
     base = mix(base, base.mul(0.72), seam.mul(0.35).add(stitches.mul(0.4)))
     base = mix(base, color(hsl.integer(286, 11, 5)), bowCover)
     base = mix(base, mix(color(hsl.integer(90, 33, 94.4)), color(hsl.integer(258, 13, 56)), tag.ink).mul(tag.hem.mul(0.12).oneMinus()), tag.mask)
-    this.colorNode = base
-// Surface response: felt is matte with a velvet sheen, the pupils are glossy plastic and the bow is satin.
-    this.metalness = 0
-    this.roughnessNode = mix(mix(mix(float(0.92), float(0.07), glossyPupil), float(0.3).add(bowTie.fold.mul(0.1)), bowCover), float(0.38), tag.mask)
-    this.specularIntensityNode = mix(mix(float(0.22), float(0.2), glossyPupil), float(0.8), bowCover)
-    this.sheenNode = mix(mix(color(hsl.integer(124.9, 100, 91.6)).mul(0.8), color(hsl.integer(0, 0, 100)).mul(0.6), eye.white.mul(openEye)), color(hsl.integer(85, 100, 98.4)).mul(0.9), tag.mask).mul(glossyPupil.max(bowCover).oneMinus())
-    this.sheenRoughnessNode = float(0.42)
-    this.clearcoatNode = glossyPupil.mul(0.25).add(bowCover.mul(0.35))
-    this.clearcoatRoughnessNode = mix(float(0.03), float(0.16), bowCover)
-// Normals: shape, then the pupil domes, then fiber, seam, stitch and lid relief.
+    // The pupils bulge above the face, underneath the felt and stitch relief.
     const shapeView = transformNormalToView(toObject(shapeNormal)).normalize()
     const pupilView = transformNormalToView(toObject(eye.pupilNormal)).normalize()
     const domed = mix(shapeView, pupilView, glossyPupil).normalize()
-// The white disc is a second layer of felt, so it stands a hair proud of the eye bump.
+    // The white disc is a second layer of felt, so it stands a hair proud of the eye bump.
     const relief = wool.height.mul(felted.max(eye.white.mul(0.6))).add(eye.white.mul(openEye).mul(0.0012)).sub(seam.mul(0.0022)).add(stitches.mul(0.0007)).add(eye.lidHeight).add(tag.height)
     const normal = bump(domed, relief)
-    this.normalNode = normal
-// Occlusion, so the plush reads as soft volumes under the even studio light.
+    // Occlusion keeps the plush volumes legible under the even studio light.
     let crossing: Node<'float'> = float(0)
     for (const strand of crossingStrands) {
       const anchor = vec3(...strand.point)
@@ -687,32 +677,45 @@ export default class extends KnotMaterial {
       const gap = toward.length()
       crossing = crossing.add(float(tubeRadius).div(gap.max(tubeRadius)).pow2().mul(shapeNormal.dot(toward.div(gap.max(1e-4))).clamp()))
     }
-// Where the body tucks under the head.
     const headDistance = local.div(vec3(...head.radii)).length()
     const underHead = headDistance.smoothstep(1.7, 1).mul(here.inHead.oneMinus()).mul(shapeNormal.dot(vec3(...head.center).sub(point).normalize()).clamp())
-// Downward-facing felt sees less of the bright room.
+    // Downward-facing felt sees less of the bright room.
     const skyward = faceFrame(shapeNormal).y.smoothstep(-1, 0.7).mul(0.45).add(0.55)
     const bowShadow = bowRelief(here.shell.sub(vec3(...bow.center)), 0.05).coverage.mul(bowTie.coverage.oneMinus()).mul(here.inHead)
-    this.aoNode = crossing.mul(0.75).oneMinus().mul(here.crease.clamp().mul(0.45).oneMinus()).mul(bowShadow.mul(0.55).oneMinus()).mul(underHead.mul(0.6).oneMinus())
+    const aoNode = crossing.mul(0.75).oneMinus().mul(here.crease.clamp().mul(0.45).oneMinus()).mul(bowShadow.mul(0.55).oneMinus()).mul(underHead.mul(0.6).oneMinus())
       .mul(seam.mul(0.25).oneMinus()).mul(skyward).clamp(0.15, 1)
-// Loose fibers fray the silhouette; glossy parts stay crisp.
+    // Loose fibers fray the silhouette; glossy parts stay crisp.
     const fringe = fuzzOpacity(point, shapeNormal, facing, here.radius, fuzz)
     this.opacityNode = mix(fringe, float(1), glossyPupil.max(bowCover).max(near.oneMinus().mul(0.5)))
     this.alphaTest = 0.5
     this.alphaToCoverage = true
-// Catchlights: a photographer’s softbox over the visitor’s shoulder, so the pupils always sparkle.
+    // A softbox over the visitor’s shoulder keeps the pupils sparkling.
     const reflected = positionView.normalize().reflect(normal)
     const sparkle = reflected.dot(vec3(-0.35, 0.55, 0.76).normalize()).smoothstep(0.93, 0.985).add(reflected.dot(vec3(0.5, -0.2, 0.84).normalize()).smoothstep(0.985, 0.997).mul(0.4))
     const satin = reflected.dot(cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz).smoothstep(0.3, 1).mul(bowCover).mul(0.03)
-    this.emissiveNode = color(hsl.integer(0, 0, 100)).mul(sparkle.mul(glossyPupil).mul(1.1)).add(color(hsl.integer(275, 100, 87)).mul(satin))
+    const emissiveNode = color(hsl.integer(0, 0, 100)).mul(sparkle.mul(glossyPupil).mul(1.1)).add(color(hsl.integer(275, 100, 87)).mul(satin))
       .add(color(hsl.integer(122, 99, 93)).mul(facing.oneMinus().pow(3).mul(felted).mul(0.06)))
-// The alpha-cut fuzz is only an outer layer: the stuffed felt underneath must remain closed.
-    const stuffedCoreMaterial = new MeshPhysicalNodeMaterial
-    this.coreMaterial = stuffedCoreMaterial.copy(this)
-    this.coreMaterial.name = `${knotData.id} core`
-    this.coreMaterial.positionNode = placeInObject(shape.point)
-    this.coreMaterial.opacityNode = float(1)
-    this.coreMaterial.alphaTest = 0
-    this.coreMaterial.alphaToCoverage = false
+    // Both layers share the shading graph, but only the outer fuzz uses alpha coverage. The stuffed felt underneath stays closed.
+    const shading = {
+      colorNode: base,
+      normalNode: normal,
+      aoNode,
+      emissiveNode,
+      roughnessNode: mix(mix(mix(float(0.92), float(0.07), glossyPupil), float(0.3).add(bowTie.fold.mul(0.1)), bowCover), float(0.38), tag.mask),
+      specularIntensityNode: mix(mix(float(0.22), float(0.2), glossyPupil), float(0.8), bowCover),
+      sheenNode: mix(mix(color(hsl.integer(124.9, 100, 91.6)).mul(0.8), color(hsl.integer(0, 0, 100)).mul(0.6), eye.white.mul(openEye)), color(hsl.integer(85, 100, 98.4)).mul(0.9), tag.mask).mul(glossyPupil.max(bowCover).oneMinus()),
+      sheenRoughnessNode: float(0.42),
+      clearcoatNode: glossyPupil.mul(0.25).add(bowCover.mul(0.35)),
+      clearcoatRoughnessNode: mix(float(0.03), float(0.16), bowCover),
+    }
+    this.setValues(shading)
+    this.coreMaterial = new MeshPhysicalNodeMaterial({
+      ...shading,
+      name: `${knotData.id} core`,
+      envMap: environment,
+      envMapIntensity: this.envMapIntensity,
+      positionNode: placeInObject(shape.point),
+      opacityNode: float(1),
+    })
   }
 }

@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
 import {banquetBoiserie, banquetFloorOrigin, banquetFloorTile, banquetWallPanels, freeWallRuns} from '../../src/lib/gallery/banquet.ts'
 import {portraitLabelLayout} from '../../src/lib/gallery/portraitLabel.ts'
 import BanquetMaterials from '../../src/lib/materials/BanquetMaterials.ts'
@@ -102,7 +103,7 @@ describe('The Banquet’s boiserie layout', () => {
     const slots = banquet.slots()
     expect(slots.length).toBeGreaterThan(0)
     for (const slot of slots) {
-      const bottom = slot.position[1] + portraitLabelLayout(slot.width, slot.height, slot.labelAbove).bottom
+      const bottom = slot.position[1] + portraitLabelLayout(slot.height, maximumFrameReach, slot.labelAbove).bottom
       expect(bottom).toBeGreaterThanOrEqual(banquetBoiserie.rail[1])
     }
   })

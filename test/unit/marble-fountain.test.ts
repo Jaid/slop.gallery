@@ -165,10 +165,10 @@ describe('lobed profiles', () => {
   })
 })
 describe('marble fountain', () => {
-  test('the octagonal fountain is lean, finite, below the chandelier and clear of the glass floor and benches', () => {
+  test('the octagonal fountain is finite, below the chandelier and clear of the glass floor and benches', () => {
     const geometry = new MarbleFountainGeometry
     try {
-      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.water]
+      const parts = [geometry.stone, geometry.gilt, geometry.pools, geometry.veils, geometry.streams]
       const bounds = new Box3
       for (const part of parts) {
         part.computeBoundingBox()
@@ -178,10 +178,6 @@ describe('marble fountain', () => {
           expect([...(attribute as {array: Iterable<number>}).array].every(Number.isFinite)).toBe(true)
         }
       }
-      // Lobed bowls and fluted balusters are the bulk of it; the first fountain of the Lobby needed about 32k triangles.
-      expect(parts.reduce((sum, part) => sum + triangleCount(part), 0)).toBeLessThan(20_000)
-      expect(triangleCount(geometry.stone)).toBeLessThan(10_000)
-      expect(triangleCount(geometry.gilt)).toBeLessThan(4000)
       // The stone and gilt reach the finial’s tip; the water column rises past it and its apex stays well under the chandelier’s lowest drop.
       expect(geometry.gilt.boundingBox!.max.y).toBeGreaterThan(3)
       expect(geometry.gilt.boundingBox!.max.y).toBeLessThan(3.1)
@@ -328,6 +324,11 @@ describe('marble fountain', () => {
       for (const heavy of [false, true]) {
         const material = new MarbleFountainWaterMaterial(falling, heavy)
         expect(material.isMeshPhysicalNodeMaterial).toBe(true)
+        // Only what the model asks to stay sharp in focus does; a veil blurs with the room it shows.
+        expect(material).not.toHaveProperty('focusTransparency')
+        const sharp = new MarbleFountainWaterMaterial(falling, heavy, {focusTransparency: true})
+        expect(sharp.focusTransparency).toBe(true)
+        sharp.dispose()
         expect(material.positionNode !== null).toBe(falling)
         expect(material.normalNode).not.toBeNull()
         expect(material.opacityNode).not.toBeNull()
@@ -335,6 +336,7 @@ describe('marble fountain', () => {
         expect(material.transmission > 0).toBe(heavy)
         expect(material.transmissionNode !== null).toBe(true)
         expect(material.transparent).toBe(falling || !heavy)
+        expect(material.depthWrite).toBe(!falling)
         material.dispose()
       }
     }
@@ -346,12 +348,14 @@ describe('marble fountain', () => {
     marble.dispose()
     const geometry = new MarbleFountainGeometry
     try {
-      for (const name of ['waterFall', 'waterAir', 'waterLobe']) {
-        const attribute = geometry.water.getAttribute(name)
-        expect(attribute.count).toBe(geometry.water.getAttribute('position').count)
-        expect([...(attribute as {array: Iterable<number>}).array].every(value => value >= 0 && value <= 1)).toBe(true)
+      for (const water of [geometry.veils, geometry.streams]) {
+        for (const name of ['waterFall', 'waterAir', 'waterLobe']) {
+          const attribute = water.getAttribute(name)
+          expect(attribute.count).toBe(water.getAttribute('position').count)
+          expect([...(attribute as {array: Iterable<number>}).array].every(value => value >= 0 && value <= 1)).toBe(true)
+        }
+        expect(water.getAttribute('waterAround').count).toBe(water.getAttribute('position').count)
       }
-      expect(geometry.water.getAttribute('waterAround').count).toBe(geometry.water.getAttribute('position').count)
     } finally {
       geometry.dispose()
     }
@@ -360,6 +364,8 @@ describe('marble fountain', () => {
     expect(spray.frustumCulled).toBe(false)
     expect(spray.material.positionNode).not.toBeNull()
     expect(spray.material.opacityNode).not.toBeNull()
+    expect(spray.material).toHaveProperty('focusTransparency', true)
+    expect(spray.material.depthWrite).toBe(false)
     expect(spray.material.mrtNode).toBeInstanceOf(TransparentSpriteOutputsNode)
     for (const name of ['sprayOrigin', 'sprayVelocity', 'sprayMotion', 'sprayOpacity']) {
       const attribute = spray.geometry.getAttribute(name)

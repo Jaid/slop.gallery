@@ -5,12 +5,12 @@ import {aiAvailable} from '../../ai/settings.ts'
 import {placardSide} from '../../gallery/portraitLabel.ts'
 import {insideOpening, placementIssue, placementIssues, placementReach, wallCoordinates, wallPosition, wallRayDistance} from '../wallGeometry.ts'
 
-/** something in front of the walls that a placement ray stops at, like a pane of glass */
+/** something in front of the walls that a placement ray stops at, like a pane of glass or a floor slab */
 export type PlacementObstruction = {
   /** in multiples of the ray direction */
   distance: number
-  /** the placement there, whose placard stays where the work’s own goes */
-  placement: Omit<Placement, 'placard'>
+  /** the placement there, whose placard stays where the work’s own goes, or none for something without a wall to hang on, like a slab */
+  placement?: Omit<Placement, 'placard'>
 }
 
 /**
@@ -31,7 +31,7 @@ export abstract class PlacementSpace {
   /** whether an artwork, hung or loose, may be at this position */
   abstract contains(position: Vec3): boolean
   /**
-   * The wall an artwork aimed along this ray would hang on, with whether and why not it fits there, or `null` if the ray hits no wall.
+   * The wall an artwork aimed along this ray would hang on, with whether and why not it fits there, or `null` if the ray hits no wall before anything without one stops it.
    *
    * The placard stays on the side given by `placard` unless only the placard blocks the spot: then it moves to the other side of the frame, and the placement says so.
    */
@@ -39,7 +39,7 @@ export abstract class PlacementSpace {
     const {placard = 'below'} = options
     const obstruction = this.obstruction(origin, direction)
     let nearest = obstruction?.distance ?? Infinity
-    let result: Placement | null = obstruction ? {
+    let result: Placement | null = obstruction?.placement ? {
       ...obstruction.placement,
       placard,
     } : null

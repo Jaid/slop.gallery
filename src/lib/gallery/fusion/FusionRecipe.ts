@@ -1,12 +1,16 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
+import type {MoodId} from '#src/moods/index.ts'
 import type {PartyEffectId} from '#src/party_effects/index.ts'
 import type {SizedImage} from '../ImageImporter.ts'
 import type {Portrait} from '../types.ts'
 
+import {moods} from '#src/moods/index.ts'
+
 import modelImage from '../../ai/modelImage.ts'
 import {loadBlob} from '../actions.ts'
-import {compositeImages, tintImage} from '../ImageImporter.ts'
+import {canvasImage, collageImages} from '../ImageImporter.ts'
 
 /** Something an ingredient contributes to the fusion: an image the result is made of, an instruction to the image model, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
 export type IngredientContribution = {
@@ -20,6 +24,8 @@ export type IngredientContribution = {
 } | {
   /** the canvas material the result’s image is painted or printed on wherever it arrives, an item’s taking precedence over a portrait’s; it gives an image model nothing to do */
   canvasMaterial: CanvasMaterialId
+  /** the values the result’s image sets for shader parameters of it, those of the portrait that brings it along */
+  canvasParameters?: CanvasParameters
   kind: 'canvasMaterial'
 } | {
   /** the frame design the result wears wherever it arrives, instead of the frame of the room it arrives in */
@@ -35,12 +41,14 @@ export type IngredientLatch = 'charge' | 'glass'
 /** an item as an ingredient of a fusion: any number of contributions, none at all for the Transparent Orb, and how the portal shows it */
 export type ItemIngredient = {
   contributions: ReadonlyArray<IngredientContribution>
-  /** its glow, which tints the portal and, where the ingredient contributes instructions, stands in for them by tinting the result when it is made locally, without AI */
+  /** its glow, which tints the portal */
   glow?: number
   /** how the intro’s ember latches it on, by default charging up */
   latch?: IngredientLatch
   /** what the portal shows of the ingredient instead of its images, like an orb’s illustration made in advance; never part of the result */
   look?: string
+  /** the id of the mood it brings, like an orb’s, which, where the ingredient contributes instructions, stands in for them when the result is made locally, without AI: the mood is rendered into the result as it shows over the world, see `src/lib/rendering/moodArtwork.ts` */
+  mood?: MoodId
 }
 /** an ingredient of a fusion: a portrait or an item */
 export type FusionIngredient = ItemIngredient & {
@@ -61,8 +69,8 @@ export const maximumIngredients = 4
 /** what the image model is asked to do when it gets several images to make one of, ahead of the instructions */
 export const fusionInstruction = 'Please merge the provided images into a single result. It’s up to you to decide how to merge them. For example, if one image is a character and another one is a scene, you can place the character in the scene. If several images show a character, you could come up with a cool fusion of them or you could insert one character into another’s scene or you could show them together – whatever makes sense to you. Feel free to be creative and artistic and come up with a result that is funny or interesting or clever or mind-blowing'
 
-/** A portrait as an ingredient, which contributes its image and its canvas material, if it has one. */
-export function portraitIngredient({canvasMaterial, source, title}: Pick<Portrait, 'canvasMaterial' | 'source' | 'title'>): FusionIngredient {
+/** A portrait as an ingredient, which contributes its image and its canvas material, if it has one, with its values for the material’s shader parameters. */
+export function portraitIngredient({canvasMaterial, canvasParameters, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'source' | 'title'>): FusionIngredient {
   return {
     kind: 'portrait',
     ...title === undefined ? {} : {title},
@@ -75,6 +83,7 @@ export function portraitIngredient({canvasMaterial, source, title}: Pick<Portrai
         {
           kind: 'canvasMaterial' as const,
           canvasMaterial,
+          ...canvasParameters ? {canvasParameters} : {},
         },
       ] : [],
     ],
@@ -107,10 +116,20 @@ export default class FusionRecipe {
     this.ingredients = ingredients
   }
 
+  /** the canvas material contributed that the result’s image is on, see {@link canvasMaterial}, with the values it sets for its shader parameters */
+  private get canvas() {
+    const contributed = (kind: FusionIngredient['kind']) => this.contributionsOf('canvasMaterial', kind).at(0)
+    return contributed('item') ?? contributed('portrait')
+  }
+
   /** the canvas material the result’s image is on wherever it arrives: the first one an item contributed, like an orb’s, otherwise the first one a portrait brought along, the hung portrait’s before the others’; without any, it shows flat */
   get canvasMaterial() {
-    const contributed = (kind: FusionIngredient['kind']) => this.contributionsOf('canvasMaterial', kind).at(0)?.canvasMaterial
-    return contributed('item') ?? contributed('portrait')
+    return this.canvas?.canvasMaterial
+  }
+
+  /** the values the result’s image sets for shader parameters of its canvas material, those of the portrait that brought it along, if any */
+  get canvasParameters() {
+    return this.canvas?.canvasParameters
   }
 
   /** the ids of the party effects the portal shows, each once, in the order of their ingredients */
@@ -128,9 +147,9 @@ export default class FusionRecipe {
     return this.ingredients.find(ingredient => ingredient.glow !== undefined)?.glow
   }
 
-  /** how a result made locally, without AI, is made: a collage of several images, or a single image tinted by the glows standing in for the instructions */
+  /** how a result made locally, without AI, is made: a collage of several images, or a single image with the moods standing in for the instructions rendered into it */
   get handmade() {
-    return this.imageCount > 1 ? 'collage' : 'tint'
+    return this.imageCount > 1 ? 'collage' : 'mood'
   }
 
   /** how many images are contributed */
@@ -153,14 +172,15 @@ export default class FusionRecipe {
     return this.ingredients.flatMap(({contributions, look}) => look ?? contributions.flatMap(contribution => (contribution.kind === 'image' && !(contribution.image instanceof Promise) ? [contribution.image] : [])))
   }
 
+  /** the moods that stand in for the instructions of their ingredients when the result is made locally, without AI, in the order of their ingredients, each once: those of ingredients that contribute instructions, as far as a mood changes anything in a picture */
+  get moods() {
+    const brought = this.ingredients.flatMap(ingredient => (ingredient.mood && ingredient.contributions.some(contribution => contribution.kind === 'instruction') ? [moods[ingredient.mood]] : []))
+    return [...new Set(brought)].filter(mood => mood.drawsIntoArtwork)
+  }
+
   /** the contributed images still in the making of ingredients without a look, which the portal shows once they are made */
   get pendingLooks(): Array<Promise<Blob>> {
     return this.ingredients.flatMap(({contributions, look}) => (look === undefined ? contributions.flatMap(contribution => (contribution.kind === 'image' && contribution.image instanceof Promise ? [contribution.image] : [])) : []))
-  }
-
-  /** the ingredients whose glow stands in for their instructions when the result is made locally, without AI */
-  get tints() {
-    return this.ingredients.filter((ingredient): ingredient is FusionIngredient & {glow: number} => ingredient.glow !== undefined && ingredient.contributions.some(contribution => contribution.kind === 'instruction'))
   }
 
   /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */
@@ -182,17 +202,19 @@ export default class FusionRecipe {
     return Promise.all(this.contributionsOf('image').map(contribution => contribution.image))
   }
 
-  /** Makes the result locally, without AI: a collage of the contributed images, tinted by every glow that stands in for instructions. Throws where there is nothing to make by hand, like an instruction without a glow. */
+  /** Makes the result locally, without AI: a collage of the contributed images with every mood that stands in for instructions rendered into it, see {@link moods}. Throws where there is nothing to make by hand, like an instruction without a mood. */
   async local(): Promise<SizedImage> {
     const sources = await this.images()
-    let result = sources.length > 1 ? await compositeImages(sources) : undefined
-    for (const {glow} of this.tints) {
-      result = await tintImage(result?.image ?? sources[0], glow)
+    const collage = sources.length > 1 ? await collageImages(sources) : undefined
+    const {moods: standIns} = this
+    if (!standIns.length) {
+      if (!collage) {
+        throw new Error('Nothing in this fusion can be made without AI.')
+      }
+      return canvasImage(collage)
     }
-    if (!result) {
-      throw new Error('Nothing in this fusion can be made without AI.')
-    }
-    return result
+    const {renderMoodArtwork} = await import('../../rendering/moodArtwork.ts')
+    return renderMoodArtwork(collage ?? await loadBlob(sources[0]), standIns, {minimumShortEdge: 1024})
   }
 
   /** Every contributed image in the order of its ingredient, once all of them are made, re-encoded where image models reject its format. */

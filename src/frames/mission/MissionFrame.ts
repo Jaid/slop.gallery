@@ -1,9 +1,10 @@
 import hsl from 'okhsl'
+import {oak} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
-import FrameWoodMaterial, {oak} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {block} from '../lib/ornaments.ts'
 
 const imageDepth = -0.062
@@ -69,7 +70,7 @@ export default class MissionFrame extends PortraitFrame {
         rays: 1,
       },
       roughness: 0.55,
-      gloss: 0.15,
+      gloss: 0.2,
       grime: 0.3,
     })]
   }

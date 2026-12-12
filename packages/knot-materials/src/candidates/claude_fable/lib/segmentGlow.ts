@@ -4,8 +4,7 @@ type Offset = Node<'vec2'> | Node<'vec3'>
 /**
  * Closed-form integral of a Lorentzian glow 1 / (|e|² + σ²) along a straight segment of offsets `from` → `to` (offsets
  * from the glowing point, in any 2D or 3D frame), over the segment parameter t ∈ [0, 1].
- * Multiply by the segment's length to get the arc-length integral; a ray marcher that does so resolves glowing filaments
- * far thinner than its step without jitter or noise.
+ * Multiply by the segment's length to get the arc-length integral; a ray marcher that does so resolves glowing filaments far thinner than its step without jitter or noise.
  */
 export function lorentzianSegment(from: Offset, to: Offset, sigma: number) {
   const delta = to.sub(from)

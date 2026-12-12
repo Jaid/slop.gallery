@@ -1,18 +1,21 @@
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
 import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {fades, millimeters} from '../lib/influence.ts'
+import {shaderParameters} from '../lib/shaderParameters.ts'
 import paintAzulejo, {bevel, groutWidth, melt, pitch} from './paintAzulejo.ts'
 
-/** Painted tin-glazed tiles, each tilted and bowed a little its own way, so each mirrors the lamp and the room on its own. */
-export default class AzulejoCanvasMaterial extends CanvasMaterial {
+/** Painted tin-glazed tiles, each tilted and bowed a little its own way, so each mirrors the lamp and the room on its own. Each work may set its own tile size, its `scale`. */
+export default class AzulejoCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Azulejo: the picture painted across glazed tiles set in grout, each tilted and bowed a little by the kiln, so each mirrors the light on its own.'
   /** how glossy the glaze is, from a satin glaze at 0 to glassy at 1 */
   readonly glaze = 0.9
   /** how wide the grout between the tiles is, against what it was made with */
   readonly grout = 0.1
+  override readonly shaderParameters = shaderParameters.azulejo
   override readonly strength = 0.5
   override readonly title = 'Azulejo'
   /** how far each tile tilts and bows its own way, against what it was made with */
@@ -35,11 +38,11 @@ export default class AzulejoCanvasMaterial extends CanvasMaterial {
     ]
   }
 
-  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface) {
+  protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
     paintAzulejo(material, surface, {
       glaze: this.glaze,
       grout: this.grout,
-      scale: this.scale,
+      scale: fields.of('scale'),
       warp: this.warp,
     })
   }

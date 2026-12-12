@@ -14,7 +14,7 @@ const pose: MinimapPose = {
 }
 test('the Sandbox’s map frames the Cell’s floor plan with the player on it, the room alone while a door shuts its north wall', () => {
   const html = renderToStaticMarkup(createElement(SandboxMinimap, {
-    lower: false,
+    floor: 'base',
     pose,
   }))
   const cell = sandbox.room('cell')
@@ -25,15 +25,17 @@ test('the Sandbox’s map frames the Cell’s floor plan with the player on it, 
   expect(html).toContain('data-room="cell"')
   expect(html).toContain('translate(1 -2) rotate(90)')
 })
-test('the Sandbox has a single floor, so its map stays empty for the lower one', () => {
-  expect(renderToStaticMarkup(createElement(SandboxMinimap, {
-    lower: true,
-    pose,
-  }))).toBe('')
+test('the Sandbox has a single floor, so its map stays empty for the lower and the upper one', () => {
+  for (const floor of ['lower', 'upper'] as const) {
+    expect(renderToStaticMarkup(createElement(SandboxMinimap, {
+      floor,
+      pose,
+    }))).toBe('')
+  }
 })
-test('the pause menu shows the Sandbox’s map of its upper floor wherever the player stands', () => {
+test('the pause menu shows the Sandbox’s map of its base floor wherever the player stands', () => {
   const cell = sandbox.room('cell')
   for (const position of [cell.spawn.position, [1, 1.6, -2], [0, 0, 0]] as const) {
-    expect(sandbox.isLowerFloor(cell, [...position])).toBe(false)
+    expect(sandbox.mapFloor(cell, [...position])).toBe('base')
   }
 })

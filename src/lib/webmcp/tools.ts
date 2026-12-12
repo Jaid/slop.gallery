@@ -29,7 +29,8 @@ import type VictoriaClient from 'victoria-browser-client'
 import {normalizeMeshPattern, wireframeFloodAnchors, wireframeFloodDirections, wireframeFloodModes, wireframeFloodShapes, wireframeLineStyles} from 'capture-session'
 import {maximumSeed} from 'make-seed'
 
-import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {canvasMaterialIds, canvasMaterialLabels, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import {shaderParameterNames} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {isSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
 import {isLayerId, layerIdSchema, layerSchema, readLayer} from '#src/lib/overlay/layer.ts'
@@ -122,10 +123,10 @@ const preparing = 'It queues the preparation and returns right away, without wai
 /** what the preparation tools return besides */
 const preparationAnswer = 'its id (preparation), whether this call queued it (queued) and whether it is done already (done)'
 /** every canvas material with what it is, for the tools taking one */
-const canvasMaterialNames = 'linen (loom linen), impasto (knife impasto), nacre (abalone ground), rag (cold-press rag), wax (beeswax veil), baryta (satin baryta), moire (watered silk), silverplate (silver looking glass), trichrome (trichrome register), isogilt (contour foil stamping), prism-sweep (RGB exposure foil), intaglio-rare (three-plate engraving), craquelure (aged oil varnish), azulejo (tin-glazed tiles), guilloche (enamel on engine-turned silver) or diamond-dust (crushed glass on silkscreen)'
+const canvasMaterialNames = canvasMaterialIds.map(id => `${id} (${canvasMaterialLabels[id]})`).join(', ')
 /** how long wait_for_loading waits by default, in seconds */
 const loadingTimeout = 120
-const portraitKeys = new Set(['image', 'target', 'title', 'id', 'frame', 'canvas_material', 'size', 'hanging_animation'])
+const portraitKeys = new Set(['image', 'light_map', 'target', 'title', 'id', 'frame', 'canvas_material', 'canvas_parameters', 'size', 'hanging_animation'])
 const workIdPattern = /^[\w-]{1,100}$/u
 const sightingKeys = new Set(['sight', 'instant'])
 const propIdPattern = /^prop-[\w-]{1,100}$/u
@@ -184,7 +185,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'dump_knots',
       title: 'Dump current Knots',
-      description: 'Return every Knot currently present in the world with its canonical ID, display name, world position and current session rarity: Knottingham’s exhibition, including unsaved sign edits in its rarity edit mode, or the Knots the gallery showcases once their rooms have loaded.',
+      description: 'Return every Knot currently present in the world with its canonical ID, display name, world position and current session rarity: Knottingham’s exhibition, including unsaved sign edits in its rarity edit mode, or an empty array in other worlds.',
       read: () => bridge.getKnots(),
     },
     {
@@ -196,13 +197,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'dump_portraits',
       title: 'Dump portraits',
-      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
+      description: 'Return every work of the collection where it is now, hung, lying, flying or held by a fusion: its ID, its title if it has one, whether it hangs and on which wall, its frame width and height in meters, the frame it wears unless the default one, the canvas material its image is on (canvasMaterial) if any, whether its image came with a light map (lightMap), with the values it sets for shader parameters of it (canvasParameters) if any, whether a fusion holds it (fusing) or its flavor text is being written (pending), the world-space middle of its frame and its rotation as a quaternion [x, y, z, w], before which its front faces +z and its top +y. Poll it to follow a work through the air, like the result a fusion flips out of its portal, which joins the collection as it does.',
       read: () => bridge.getPortraits(),
     },
     {
       name: 'dump_geofences',
       title: 'Dump geofences',
-      description: 'Return every geofence of the world in the order the world checks them, each with its ID and all of its boxes in world meters, rounded to the tenth of a millimeter. A fence is the union of its boxes, and a relational fence, which lists relations, the IDs of other fences of the world, also takes in all of their space, through theirs, so it may have no boxes of its own: the gallery’s Lobby is its three parts. A box stands on the rectangle between the corners (x, z) and (x2, z2) on the ground and reaches from its floor up without end, from its ceiling down without end, from y up to y2, or, with none of them, up and down without end; its faces count as inside. The rooms’ fences come first, each under its room’s ID: where a visitor counts as being in the room, which overlaps its neighbors’ along shared walls and wherever one room lies over another. The first of them holding the player’s place is the room the player is in, which stays the last one while none holds it. After them come the rooms’ other fences, room by room, each under its room’s ID and its own joined by a hyphen, which mark places in the room where something happens, like its parts: in the gallery, the three parts of its Lobby from north to south, lobby-north with the glazed floor over the Oculus, lobby-middle around its fountain and lobby-south between the arches into the Vesper and the Banquet, moonfall-stairs, the stairway between the Antechamber and Moonfall, bastion-knight_alley, the Bastion’s blind branch beside the Lodge, where an empty suit of armor stands, bastion-cistern, the Bastion’s cistern behind the Forge’s vestibule, bastion-gate, the Bastion’s curve behind the gate in the Oculus’ apse, bastion-seeing_lodge_floor, wherever the Bastion sees the Lodge’s planks: down its approach to the Lodge’s east doorway, round the curve to the crown of the apse and from the knight’s alley, corridor-window, the Corridor’s hall abreast of the Lodge’s west window, and corridor-seeing_lodge_floor, the Corridor’s doorway passage and its run along the Lodge’s bay, which look into the bay. The game probes all of them for the player’s place once per frame, and the gallery.geofence.entered and gallery.geofence.left telemetry counts every fence on its own. Rooms this page’s ?world_reach leaves out are fenced too. get_geofences tells which fences hold a position.',
+      description: 'Return every geofence of the world in the order the world checks them, each with its ID and all of its boxes in world meters, rounded to the tenth of a millimeter. A fence is the union of its boxes, and a relational fence, which lists relations, the IDs of other fences of the world, also takes in all of their space, through theirs, so it may have no boxes of its own: the gallery’s Lobby is its three parts. A box stands on the rectangle between the corners (x, z) and (x2, z2) on the ground and reaches from its floor up without end, from its ceiling down without end, from y up to y2, or, with none of them, up and down without end; its faces count as inside. The rooms’ fences come first, each under its room’s ID: where a visitor counts as being in the room, which overlaps its neighbors’ along shared walls and wherever one room lies over another. The first of them holding the player’s place is the room the player is in, which stays the last one while none holds it. After them come the rooms’ other fences, room by room, each under its room’s ID and its own joined by a hyphen, which mark places in the room where something happens, like its parts: in the gallery, the three parts of its Lobby from north to south, lobby-north with the glazed floor over the Oculus, lobby-middle around its fountain and lobby-south between the arches into the Vesper and the Banquet, moonfall-stairs, the stairway between the Antechamber and Moonfall, bastion-knight_alley, the Bastion’s blind branch beside the Lodge, where an empty suit of armor stands, bastion-cistern, the Bastion’s cistern behind the Forge’s vestibule, bastion-gate, the Bastion’s curve behind the gate in the Oculus’ apse, bastion-seeing_puddles, wherever the Bastion sees the puddles on its curve’s paving round the apse and the pool on its landing: from the doorway in the Oculus’ east wall round the curve and up its climb to the Lodge’s east doorway and into the link, bastion-seeing_climb_puddles, wherever the Bastion sees the puddles on its approach to the Forge: on the approach and up the run and the top of the hairpin below it, and corridor-window, the Corridor’s hall abreast of the Lodge’s west window. The game probes all of them for the player’s place once per frame, and the gallery.geofence.entered and gallery.geofence.left telemetry counts every fence on its own. Rooms this page’s ?world_reach leaves out are fenced too. get_geofences tells which fences hold a position.',
       read: () => bridge.dumpGeofences(),
     },
     {
@@ -441,7 +442,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       annotations: {readOnlyHint: false},
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
-        if (!isRecord(input) || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).some(key => key !== 'text' && key !== 'position' && key !== 'anchor')) {
+        if (!isRecord(input) || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).some(key => !['anchor', 'position', 'text'].includes(key))) {
           throw new TypeError('Expected nonblank text with optional position and anchor.')
         }
         const {anchor, position} = input
@@ -608,7 +609,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           orb: {
             type: 'string',
-            description: 'the kind of orb, like horror, spook, halloween, impasto, paint, frost or transparent',
+            description: 'the kind of orb, like horror, spook, halloween, impasto, paint, frost, christmas or transparent',
           },
           position: point('world-space point in meters where its middle enters the world, [x, y, z]'),
           id: {
@@ -654,7 +655,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           effect: {
             type: 'string',
-            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, smears, strokes or tendrils',
+            description: 'the id of the party effect: bats, blizzard, blood, eyes, ghosts, lights, smears, strokes or tendrils',
           },
           position: point('world-space point in meters it bursts out of, [x, y, z], like the middle of a portal, about 1.8 m over the floor'),
           rotation: {
@@ -729,13 +730,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'load_orb',
       title: 'Prepare an orb',
-      description: `Prepare everything an orb brings to the world in this page’s game ahead of its fusion, so none of its shaders compiles as it is held, thrown into a work and fused, and what would build its node graphs anew comes built: the glass of its ball and of the orb a success leaves of it, like the Transparent Orb a themed one leaves, which the next ball of each kind takes over with its node graphs built; the party effect it lets burst out of the portal, the one this game rolls of several, whose sprites the next show of the effect takes over; the frame its result wears, hung and carried, with what every work shows besides, its image flat while it decodes and once it has and its placard; the canvas material the result’s image is on, the page’s ?new_canvas_material before the orb’s own; and the photograph the portal shows of it, decoded and kept. Its mood needs nothing: the render pipeline builds every mood’s screen and gradient map in up front, and its tints of the lights are colors. The portal itself is load_fusion’s. ${preparing} Calling it again finds the same preparation as long as neither a ball nor a show took its glass or sprites over, and prepares new ones once one did. Fails for an unknown kind, whose error lists the kinds. Returns ${preparationAnswer}, the orb, and as far as it has them the frame (unless the room the result arrives in frames it), canvasMaterial, effect, remains and mood, and whether the portal shows a photograph of it (photo). Does not move the player, change focus or simulate input.`,
+      description: `Prepare everything an orb brings to the world in this page’s game ahead of its fusion, so none of its shaders in the world compiles as it is held, thrown into a work and fused, and what would build its node graphs anew comes built: the glass of its ball and of the orb a success leaves of it, like the Transparent Orb a themed one leaves, which the next ball of each kind takes over with its node graphs built; the party effect it lets burst out of the portal, the one this game rolls of several, whose sprites the next show of the effect takes over; the frame its result wears, hung and carried, with what every work shows besides, its image flat while it decodes and once it has and its placard; the canvas material the result’s image is on, the page’s ?new_canvas_material before the orb’s own; and the photograph the portal shows of it, decoded and kept. Its mood needs nothing in the world: the render pipeline builds every mood’s screen and gradient map in up front, and its tints of the lights are colors; only a result made without AI has the mood rendered into its image, on a detached renderer of its own that compiles that shader for its first such result. The portal itself is load_fusion’s. ${preparing} Calling it again finds the same preparation as long as neither a ball nor a show took its glass or sprites over, and prepares new ones once one did. Fails for an unknown kind, whose error lists the kinds. Returns ${preparationAnswer}, the orb, and as far as it has them the frame (unless the room the result arrives in frames it), canvasMaterial, effect, remains and mood, and whether the portal shows a photograph of it (photo). Does not move the player, change focus or simulate input.`,
       inputSchema: {
         type: 'object',
         properties: {
           id: {
             type: 'string',
-            description: 'the id of the kind of orb, like frost, horror, spook, halloween, impasto, paint or transparent',
+            description: 'the id of the kind of orb, like frost, christmas, horror, spook, halloween, impasto, paint or transparent',
             minLength: 1,
           },
         },
@@ -791,7 +792,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'load_canvas_material',
       title: 'Prepare a canvas material',
-      description: `Prepare a canvas material ahead of the first work on it, like an import or the result of a fusion arriving on it, so the work shows on it from its first frame instead of flat while its pipeline compiles: the image on the canvas material as a hung work shows it, whose pipeline works of every size and images of every resolution share, for the impasto with the workers that lay its strokes for every image started, and what every work shows besides, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. Every image still has a material of its own, which builds its node graphs in the first frame showing it. ?canvas_material puts one on every native work and ?new_canvas_material on every import and fusion result, and dump_portraits tells the canvas material of each work. ${preparing} Calling it again for the same canvas material finds the same preparation. Returns ${preparationAnswer} and the canvasMaterial. Does not move the player, change focus or simulate input.`,
+      description: `Prepare a canvas material ahead of the first work on it, like an import or the result of a fusion arriving on it, so the work shows on it from its first frame instead of flat while its pipeline compiles: the image on the canvas material as a hung work shows it, whose pipeline works of every size and images of every resolution share, for the impasto with the workers that lay its strokes for every image started, and what every work shows besides, its image flat while it decodes and once it has, hung and as the faint ghost the player carries, and its placard. Every image still has a material of its own, which builds its node graphs in the first frame showing it. A default work is on the one its portfolio names, if any; ?canvas_material puts one on every native work instead and ?new_canvas_material on every import and fusion result, and dump_portraits tells the canvas material of each work. ${preparing} Calling it again for the same canvas material finds the same preparation. Returns ${preparationAnswer} and the canvasMaterial. Does not move the player, change focus or simulate input.`,
       inputSchema: {
         type: 'object',
         properties: {
@@ -1066,13 +1067,17 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'add_portrait',
       title: 'Add portrait',
-      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here. Without either it shows flat. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame or canvas material, whose errors say what there is, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source that does not load, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material if it has one, where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
+      description: 'Bring an image or the first frame of a video into the world as an imported work: cropped to its middle if wider than 2:1 or taller than 1:2, in its own aspect, right away without the hanging animation or the sound of an arrival unless hanging_animation asks for them. Without an image, it is blank: plain white (#FFF), in the ratio of its slot or else square. Its target is exactly one of a portrait slot, where it hangs in place of the work hanging there, if any, whatever its size; a spot on a wall, where it hangs if it fits, its placard below it or else above it; or a world position, where it enters the world loose, upright and facing +z, and falls like a work the player dropped. Unless told a frame and a size, it wears its id’s roll of the frames of the slot or of the room it arrives in, at the slot’s frame area or that room’s. Its image uses the page’s ?new_canvas_material if set, otherwise the canvas_material specified here, with the values canvas_parameters sets for its shader parameters. Without either it shows flat. With light_map, its image comes with the light map of its bulbs, as an image model draws it along with a Christmas Orb’s result, which the blinking canvas material switches on. Resolves once it is in the collection, while its image may still decode. Takes JXL, PNG, JPEG, WebP, AVIF, GIF or SVG images up to 25 mb or any video the browser can decode. Fails for an unknown slot, wall, frame, canvas material or shader parameter, whose errors say what there is, a shader parameter out of its range, a slot, a wall or a position in a room this page’s ?world_reach leaves out, a position outside of the world, a spot on a wall it does not fit at, with the reason, an id a work already has, a source or light map that does not load or is no image, an SVG without a width and height of its own, a video with no readable frame and a full collection. Returns its id, its title if it has one, whether it hangs, the slot and the wall if any, the id of the work it replaced, the frame it wears unless the default one, its canvas material and the values it sets for its shader parameters (canvasParameters) if it has them, whether its image came with a light map (lightMap), where its frame’s middle is, its rotation, its frame width and height in meters and its frame area in cm². Slot ids are what dump_portrait_slots lists, which names their walls too. Does not move the player, change focus or simulate input.',
       inputSchema: {
         type: 'object',
         properties: {
           image: {
             type: 'string',
-            description: 'URL of the image or video; for a video the portrait is its first frame',
+            description: 'URL of the image or video; for a video the portrait is its first frame. Default: none, a plain white (#FFF) image in the ratio of the slot, or else square',
+          },
+          light_map: {
+            type: 'string',
+            description: 'URL of the light map its image comes with: every bulb of the picture, which shows them switched off, as a shape in the color and brightness of its light on transparency or black, in the image’s aspect, as an image model draws it along with a Christmas Orb’s result; the blinking canvas material switches them on in two strings taking turns, once enough of them run along the picture’s outlines. Default: none',
           },
           target: {
             description: 'where it goes: {slot}, {wall_id, position} or {position}',
@@ -1152,6 +1157,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
             enum: [...canvasMaterialIds],
             description: `id of the canvas material its image is on, the surface it is painted or printed on: ${canvasMaterialNames}. Overridden by ?new_canvas_material. Default: none (flat image)`,
           },
+          canvas_parameters: {
+            type: 'object',
+            additionalProperties: {
+              type: 'number',
+            },
+            description: `its image’s own values for shader parameters of canvas_material, by name, like {"scale": 1.5}, each within its range, the canvas material’s own for the others: ${shaderParameterNames()}. The other canvas materials have none. Left behind where ?new_canvas_material puts the image on another canvas material. Default: the canvas material’s own`,
+          },
           size: {
             type: 'number',
             description: 'its frame area in cm², like 15000, which its own aspect divides into width and height. Default: the slot’s, or else that of the room the target lies in',
@@ -1162,7 +1174,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
             description: 'whether a work that hangs arrives on its wall like one the player hangs: it flies there from in front of the camera, slaps onto the wall with its sound and dust and jolts the works next to it, all over about two seconds. A loose work falls either way. Default: false, hanging there right away',
           },
         },
-        required: ['image', 'target'],
+        required: ['target'],
         additionalProperties: false,
       },
       annotations: {
@@ -1171,11 +1183,14 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
         if (!isRecord(input) || Object.keys(input).some(key => !portraitKeys.has(key))) {
-          throw new TypeError('This tool takes an object with image, target and an optional title, id, frame, canvas_material, size and hanging_animation.')
+          throw new TypeError('This tool takes an object with target and an optional image, light_map, title, id, frame, canvas_material, canvas_parameters, size and hanging_animation.')
         }
-        const {image, target, title, id, frame, canvas_material: canvasMaterial, size, hanging_animation: hangingAnimation} = input
-        if (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href)) {
+        const {image, light_map: lightMap, target, title, id, frame, canvas_material: canvasMaterial, canvas_parameters: canvasParameters, size, hanging_animation: hangingAnimation} = input
+        if (image !== undefined && (typeof image !== 'string' || !URL.canParse(image, typeof location === 'undefined' ? undefined : location.href))) {
           throw new TypeError('image must be the URL of an image or video.')
+        }
+        if (lightMap !== undefined && (typeof lightMap !== 'string' || !URL.canParse(lightMap, typeof location === 'undefined' ? undefined : location.href))) {
+          throw new TypeError('light_map must be the URL of an image.')
         }
         if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > 150)) {
           throw new TypeError('title must be a text of 1 to 150 characters.')
@@ -1189,6 +1204,9 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         if (canvasMaterial !== undefined && !isCanvasMaterialId(canvasMaterial)) {
           throw new TypeError(`canvas_material must be one of ${canvasMaterialIds.join(', ')}.`)
         }
+        if (canvasParameters !== undefined && !(isRecord(canvasParameters) && Object.values(canvasParameters).every(value => typeof value === 'number' && Number.isFinite(value)))) {
+          throw new TypeError('canvas_parameters must be an object of finite numbers by the names of shader parameters.')
+        }
         if (size !== undefined && !(typeof size === 'number' && Number.isFinite(size) && size > 0)) {
           throw new TypeError('size must be a finite number of cm² above 0.')
         }
@@ -1197,11 +1215,13 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         }
         return bridge.addPortrait({
           image,
+          lightMap,
           target: readPortraitTarget(target),
           title,
           id,
           frame,
           canvasMaterial,
+          canvasParameters,
           size,
           hangingAnimation,
         })

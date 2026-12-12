@@ -4,36 +4,36 @@ import type {Lamp} from '../base/Room.ts'
 
 import hsl from 'okhsl'
 
-import corridor, {corridorHallLanterns, corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import corridor, {corridorLandingLantern} from '#src/lib/gallery/corridor.ts'
+import {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
 
-/** The source in room coordinates, `below` meters under the lantern body. */
+/** the source in room coordinates, `below` meters under the lantern body */
 const underLantern = ({light: [x, y, z]}: PendantMount, below = 0.3): Vec3 => [x - corridor.center[0], y - below - corridor.floorY, z - corridor.center[1]]
-const [north, middle, south] = corridorHallLanterns
 const lantern = {
   tint: hsl.integer(66, 99, 79.5),
 } as const
 
-// The middle lantern reaches farthest down the long hall.
+/** bay indices start at the north end */
+export const hallLanternId = (bay: number) => `lantern_bay_${bay}`
+
+const lastBay = corridorHallLanterns.length - 1
+
+// Every bay of the long hall has its own lantern, which lights its plaster, frames and roof and fades out before the next but one; the dark between them keeps the hall’s rhythm. The lanterns at both ends reach farther: round the elbow along the Lodge’s bay at the north end, and up the flight at the south end.
 export default {
-  lantern_north: {
+  ...Object.fromEntries(corridorHallLanterns.map((mount, bay) => [hallLanternId(bay), {
     ...lantern,
-    position: underLantern(north),
-    strength: 14,
-    range: 8,
-  },
-  lantern_middle: {
-    ...lantern,
-    position: underLantern(middle, 0.4),
-    strength: 5.6,
-    range: 25,
-    decay: 1,
-  },
-  lantern_south: {
-    ...lantern,
-    position: underLantern(south, 0.4),
-    strength: 22.4,
-    range: 6,
-  },
+    position: underLantern(mount, 0.25),
+    ...bay === 0 ? {
+      strength: 14,
+      range: 11,
+    } : (bay === lastBay ? {
+      strength: 18,
+      range: 10,
+    } : {
+      strength: 10,
+      range: 9,
+    }),
+  } satisfies Lamp])),
   lantern_landing: {
     ...lantern,
     position: underLantern(corridorLandingLantern),

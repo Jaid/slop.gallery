@@ -14,14 +14,14 @@ const forge = {
 }
 const northZ = forge.center[1] - forge.size[1] / 2
 
-/** The dimensions of each Forge table, in meters. */
+/** table dimensions in meters */
 export const forgeTableSize = {
   depth: 1.3,
   height: 1.2,
   length: 5,
 } as const
 
-/** The soapstone-topped iron tables flanking the central aisle. */
+/** the soapstone-topped iron table shared by the rows flanking the central aisle */
 export const forgeTable = ironTable({
   ...forgeTableSize,
   top: 0.05,
@@ -43,20 +43,15 @@ function outerTable(side: -1 | 1, end: -1 | 1) {
     turn: side * (Math.PI / 2 - end * angle),
   }
 }
-const painter = outerTable(-1, -1)
-const palette = outerTable(1, -1)
-export const forgeRowTables = [painter, outerTable(-1, 1), palette, outerTable(1, 1)]
-
-/** The painting set and palette knife rest on the two tables nearest the north entrance. */
-export const {center: forgeTableCenter, turn: forgeTableTurn} = painter
-export const {center: forgeSideTableCenter, turn: forgeSideTableTurn} = palette
-export const forgeSideTable = forgeTable
+/** the two tables by the north entrance that carry the painting set and palette knife */
+export const painterTable = outerTable(-1, -1)
+export const paletteTable = outerTable(1, -1)
+export const forgeRowTables = [painterTable, outerTable(-1, 1), paletteTable, outerTable(1, 1)]
 
 /** The brass gauge let flush into the floor down both sides of the aisle, in meters: a strip out from the room’s axis, with ticks reaching out from it every decimeter, farther every half meter and meter. */
 export const forgeGauge = {
   /** how far out from the room’s axis the strip runs */
   offset: 1.05,
-  /** how wide the strip is */
   strip: 0.032,
   /** the spacing of each division of ticks, and how far they reach out from the strip’s middle */
   ticks: [[0.1, 0.056], [0.5, 0.115], [1, 0.18]],
@@ -64,7 +59,7 @@ export const forgeGauge = {
   inset: 0.23,
 } as const
 
-/** The south-facing sawtooth lights. Heights are measured from the workshop floor. */
+/** Heights of the south-facing sawtooth roof are measured from the workshop floor. */
 export const forgeRoof = {
   /** how many teeth span the room from north to south, each over an equal share of its length */
   bays: 3,
@@ -74,13 +69,13 @@ export const forgeRoof = {
   ridge: 7.68,
   /** how far each tooth’s glass reaches north of its valley, in plan */
   glassRun: 1.55,
-  // The Lobby vault’s outer shell overhangs the shared wall. Seat the east gables on a box girder inside its springing.
-  eastSetback: 0.55,
+  // The east gables sit on a box girder set back past the Lobby’s upper picture wall, which stands a meter out over the shared wall.
+  eastSetback: 1.2,
   /** how many panes the glazing bars split each light into across the room */
   panesAcross: 8,
 } as const
 
-/** The three pitches and the lines of their iron columns, relative to the floor center. */
+/** the pitches and lines of their iron columns, relative to the floor center */
 export const forgeBays = Array.from({length: forgeRoof.bays}, (_, i) => {
   const bay = forge.size[1] / forgeRoof.bays
   const north = -forge.size[1] / 2 + i * bay

@@ -1,3 +1,4 @@
+import MetalMaterial, {finishes} from 'metal-materials'
 import {Box3, DataUtils, HalfFloatType, InstancedMesh, Mesh, OrthographicCamera, RenderTarget, Scene, Vector3, WebGPURenderer} from 'three/webgpu'
 
 import StudioEnvironment from '../../packages/knot-materials/src/StudioEnvironment.ts'
@@ -5,14 +6,13 @@ import createSupportGeometry from '../../src/components/KnotLabels/supportGeomet
 import OculusRailing from '../../src/lib/gallery/railings/OculusRailing.ts'
 import PolylineTubeGeometry from '../../src/lib/gallery/railings/PolylineTubeGeometry.ts'
 import SlattedBenchGeometry from '../../src/lib/gallery/SlattedBenchGeometry.ts'
-import BrushedMetalMaterial from '../../src/lib/materials/BrushedMetalMaterial.ts'
 
 /** Standalone, detached HDR readback: real meshes, no scene lights or environment to hide missing pseudo-reflections. */
 export default async function verifyBrushedMetal() {
   const renderer = new WebGPURenderer({canvas: document.createElement('canvas')})
   const target = new RenderTarget(256, 256, {type: HalfFloatType})
   const environment = new StudioEnvironment
-  const material = new BrushedMetalMaterial({environment})
+  const material = new MetalMaterial(finishes.steel, {environment})
   const bench = new SlattedBenchGeometry
   const path = new OculusRailing('east')
   // The actual curved section in the issue, not a straight cylinder stand-in.

@@ -40,8 +40,7 @@ export default function App() {
   useSlopGalleryTelemetry(telemetry, useGallery, galleryEvents)
   const settings = useGalleryAI()
   useGalleryCommands()
-  const s = useGallery(useShallow(({dragging, locked, notice, ready}) => ({
-    dragging,
+  const s = useGallery(useShallow(({locked, notice, ready}) => ({
     locked,
     notice,
     ready,
@@ -74,7 +73,7 @@ export default function App() {
           <Branch if={tuning.open} then={TuningBuffer} />
         </main>
         {/* Hidden with O, the paused scene stays in full view, e.g. while tweaking values in an editor; O brings the menu back. Hovering the world tuning panel hides it too. The loading screen stands in for it until the scene is ready. */}
-        <Branch none={[loading, s.locked, s.dragging, renderFailed, uiHidden, tuning.hovered]}><Menu {...settings} /></Branch>
+        <Branch none={[loading, s.locked, renderFailed, uiHidden, tuning.hovered]}><Menu {...settings} /></Branch>
         <Branch not={uiHidden} then={Hud} />
         {/* Count items that are still streaming once the initial loading screen gives way. */}
         <Branch none={[loading, uiHidden]} then={LoadingIndicator} />

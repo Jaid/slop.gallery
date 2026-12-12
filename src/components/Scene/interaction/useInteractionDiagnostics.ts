@@ -14,6 +14,7 @@ import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {loadingItems} from '#src/lib/loadingItems.ts'
 import pauseMenu from '#src/lib/pauseMenu.ts'
 import PlayerGrace from '#src/lib/physics/PlayerGrace.ts'
+import RestlessBody from '#src/lib/physics/RestlessBody.ts'
 import worldClock from '#src/lib/worldClock.ts'
 import world from '#src/worlds/current.ts'
 
@@ -57,6 +58,11 @@ export default function useInteractionDiagnostics(camera: RootState['camera'], r
         visualPosition: group.getWorldPosition(new Vector3).toArray(),
         collidersEnabled: Array.from({length: body.numColliders()}, (_, index) => body.collider(index).isEnabled()),
       })),
+      restless: RestlessBody.all().map(({body, room}) => ({
+        room,
+        sleeping: body.isSleeping(),
+        position: body.translation(),
+      })),
       portraits: useGallery.getState().portraits.map(portrait => ({
         id: portrait.id,
         title: portrait.title,
@@ -90,7 +96,7 @@ export default function useInteractionDiagnostics(camera: RootState['camera'], r
           position,
           rotation: rotation && turned.setFromEuler(new Euler(...rotation, 'YXZ')).toArray(),
         })
-        // The flight let go of the zoom, so this is the view’s own field of view, which the moods still widen while it is drawn.
+        // The flight let go of the zoom, so this is the view’s own field of view.
         if (fov !== undefined && camera instanceof PerspectiveCamera) {
           camera.fov = fov
           camera.updateProjectionMatrix()

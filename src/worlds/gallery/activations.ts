@@ -4,8 +4,11 @@ import type lobbyFences from '#src/rooms/lobby/fences.ts'
 import type moonfallFences from '#src/rooms/moonfall/fences.ts'
 import type {GalleryRoomId as RoomId} from './SlopGallery.ts'
 
-/** the gallery’s horizontal mirror planes: the ground floor, the Lodge’s planks and Moonfall’s ceiling */
-export type ReflectionGroup = 'ground' | 'lodge' | 'moonfall'
+import {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
+import {hallLanternId} from '#src/rooms/corridor/lamps.ts'
+
+/** the gallery’s horizontal mirror planes: the Bastion’s puddles round its curve, the Corridor’s oak, the ground floor, which the puddles on the Bastion’s approach to the Forge lie level with, and Moonfall’s ceiling */
+export type ReflectionGroup = 'bastion' | 'corridor' | 'ground' | 'moonfall'
 /** the ids of other rooms’ objects by the room they belong to: per room, the id or ids within it */
 export type ForeignIds = Partial<Record<RoomId, ReadonlyArray<string> | string>>
 /** the id of a fence of the gallery: a room’s, which is the room’s id, or the global id of one of its other fences, like a part of a room */
@@ -32,9 +35,11 @@ type OtherFenceId<Room extends RoomId, Fences> = `${Room}-${keyof Fences & strin
 const activations = {
   // Moonfall’s stairway stays out of sight: a line through the doorway into the Antechamber and the arch into its lunar hall runs too far askew to pass the doorway onto the stairs.
   lobby: {
-    rooms: ['vesper', 'banquet', 'antechamber', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
+    rooms: ['vesper', 'banquet', 'antechamber', 'hallway', 'salon', 'forge', 'oculus', 'sienna', 'exhibition', 'bastion'],
     reflectionGroup: 'ground',
     visibleLamps: {
+      // Up through both arches into the rooms over the halls, and down the flights beyond them to the lower passage.
+      hallway: ['east', 'elbow', 'west', 'landing'],
       // The lamps of the Antechamber’s halls light their walls, seen through the arches off its dome.
       antechamber: ['west', 'east'],
       banquet: [
@@ -56,7 +61,7 @@ const activations = {
     },
   },
   vesper: {
-    rooms: ['lobby', 'bastion', 'sienna', 'banquet', 'antechamber', 'salon', 'forge', 'corridor', 'oculus'],
+    rooms: ['lobby', 'bastion', 'sienna', 'banquet', 'antechamber', 'hallway', 'salon', 'forge', 'corridor', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
       // Across the Lobby, the lunar hall shows through the Antechamber’s doorway.
@@ -87,7 +92,7 @@ const activations = {
     },
   },
   antechamber: {
-    rooms: ['lobby', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus'],
+    rooms: ['lobby', 'hallway', 'moonfall', 'vesper', 'banquet', 'salon', 'forge', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
       lobby: [
@@ -101,6 +106,16 @@ const activations = {
         'led_south',
       ],
       moonfall: 'stairs',
+      hallway: 'landing',
+    },
+  },
+  hallway: {
+    // At the two high arches the Lobby opens up below the rail; at the low arch the solar stair leads back to its hall.
+    rooms: ['lobby', 'antechamber', 'forge', 'salon', 'vesper', 'banquet', 'oculus'],
+    reflectionGroup: 'ground',
+    visibleLamps: {
+      lobby: ['chandelier_north', 'chandelier_middle', 'chandelier_south'],
+      antechamber: 'west',
     },
   },
   sienna: {
@@ -111,10 +126,10 @@ const activations = {
         'chandelier_middle',
         'chandelier_south',
       ],
-      // From the landing’s boards and through the vestibule’s arch: the lantern at the top of the flight, and down it the one at its foot.
+      // From the landing’s boards and through the vestibule’s arch: the lantern at the top of the flight, and down it the one in the hall’s last bay at its foot.
       corridor: [
         'lantern_landing',
-        'lantern_south',
+        hallLanternId(corridorHallLanterns.length - 1),
       ],
     },
   },
@@ -131,7 +146,7 @@ const activations = {
   },
   forge: {
     // through its window, across the Lobby and through the Salon’s window, as the Salon sees across it the other way
-    rooms: ['bastion', 'lobby', 'salon', 'vesper', 'banquet', 'antechamber', 'oculus', 'sienna', 'exhibition'],
+    rooms: ['bastion', 'lobby', 'salon', 'vesper', 'banquet', 'antechamber', 'hallway', 'oculus', 'sienna', 'exhibition'],
     reflectionGroup: 'ground',
   },
   moonfall: {
@@ -150,17 +165,15 @@ const activations = {
   corridor: {
     // The Sienna’s boards on the landing are the Sienna’s, so the Vesper lies beyond sight from the flight’s head down.
     rooms: ['sienna', 'lodge', 'bastion'],
+    // The long hall’s oiled oak, while the Lodge’s planks at the same height mirror nothing.
+    reflectionGroup: 'corridor',
     visibleLamps: {
       sienna: 'chandelier',
       lodge: 'fire',
     },
   },
-  // The Lodge’s planks show through its doorway from the Corridor, and no other floor that mirrors does.
-  'corridor-seeing_lodge_floor': {
-    reflectionGroup: 'lodge',
-  },
   oculus: {
-    rooms: ['lobby', 'exhibition', 'bastion', 'salon', 'forge', 'moonfall', 'banquet'],
+    rooms: ['lobby', 'exhibition', 'bastion', 'salon', 'forge', 'moonfall', 'banquet', 'hallway'],
     visibleLamps: {
       moonfall: [
         'planet_glow',
@@ -206,13 +219,9 @@ const activations = {
   },
   lodge: {
     rooms: ['bastion', 'corridor', 'oculus'],
-    reflectionGroup: 'lodge',
     visibleLamps: {
-      corridor: [
-        'lantern_north',
-        'lantern_middle',
-        'lantern_south',
-      ],
+      // Through its west window, the hall’s bays round it, the window’s own in the middle.
+      corridor: [0, 1, 2].map(hallLanternId),
       bastion: 'lantern_north',
     },
   },
@@ -222,9 +231,13 @@ const activations = {
       lodge: 'fire',
     },
   },
-  // The Lodge’s planks show down the approach, through the Lodge’s east doorway, and through its east window, and no other floor that mirrors does.
-  'bastion-seeing_lodge_floor': {
-    reflectionGroup: 'lodge',
+  // The puddles round the curve and the pool on its landing show from every passage that looks onto them, and no other floor that mirrors does.
+  'bastion-seeing_puddles': {
+    reflectionGroup: 'bastion',
+  },
+  // The puddles on the approach to the Forge lie level with the Forge’s floor, so they share the ground floor’s mirror with the vestibule’s floor beyond them.
+  'bastion-seeing_climb_puddles': {
+    reflectionGroup: 'ground',
   },
 } satisfies Partial<Record<FenceId, Activation>> & Record<RoomId, Activation>
 /** the ids of the fences that keep something on */

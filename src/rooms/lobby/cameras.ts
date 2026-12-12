@@ -2,12 +2,12 @@ import type {RoomCamera} from '../base/Room.ts'
 
 export default {
   overview: {
-    position: [-3.798, 4.067, -19.342],
+    position: [-4.236, 7.711, -19.946],
     aim: {
-      yaw: -2.8403,
-      pitch: -0.2336,
+      yaw: -2.7912,
+      pitch: -0.206,
     },
-    fov: 80,
+    fov: 60,
     ratio: 16 / 9,
   },
   floor: {

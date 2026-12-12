@@ -7,8 +7,8 @@ import FusionGenerator from '../../src/lib/ai/FusionGenerator.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 
-/** a chat completion answering with the PNG `data` as its image, as OpenRouter answers image models */
-const chatImage = (data: Uint8Array) => Response.json({
+/** a chat completion answering with the PNGs `images` as its images, as OpenRouter answers image models */
+const chatImage = (...images: Array<Uint8Array>) => Response.json({
   id: 'test',
   object: 'chat.completion',
   created: 1,
@@ -20,10 +20,10 @@ const chatImage = (data: Uint8Array) => Response.json({
       message: {
         role: 'assistant',
         content: '',
-        images: [{
+        images: images.map(data => ({
           type: 'image_url',
           image_url: {url: `data:image/png;base64,${data.toBase64()}`},
-        }],
+        })),
       },
     },
   ],
@@ -45,9 +45,9 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
 afterEach(() => {
   fetchSpy?.mockRestore()
 })
-test('the real text adapter consumes streamed structured output', async () => {
-  const flavor = {
-    title: 'A remarkable misunderstanding',
+test('the real text adapter exposes the title before the complete caption', async () => {
+  const title = 'A remarkable misunderstanding'
+  const details = {
     creator: 'The test curator',
     description: 'Art survives the test.',
     year: 2026,
@@ -65,12 +65,20 @@ test('the real text adapter consumes streamed structured output', async () => {
       },
     ],
   })}\n\n`
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(`${chunk(JSON.stringify(flavor)) + chunk('', 'stop')}data: [DONE]\n\n`, {headers: {'content-type': 'text/event-stream'}}))
+  const events = [
+    chunk(`{"title":${JSON.stringify(title)},`),
+    chunk(JSON.stringify(details).slice(1), 'stop'),
+    'data: [DONE]\n\n',
+  ].join('')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(events, {headers: {'content-type': 'text/event-stream'}}))
   const partials: Array<unknown> = []
   const flavorGenerator = new FlavorGenerator({key: 'test-key'}, 'test-model')
   const result = await flavorGenerator.generate(Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`), partial => partials.push(partial))
-  expect(result).toEqual(flavor)
-  expect(partials.length).toBeGreaterThan(0)
+  expect(partials).toContainEqual({title})
+  expect(result).toEqual({
+    title,
+    ...details,
+  })
   expect(fetchSpy.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/chat/completions')
   const request = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string) as {
     messages: Array<{content: Array<{image_url: {url: string}}>}>
@@ -100,7 +108,7 @@ test('the real image adapter sends the images the ingredients contributed in the
     }),
   ])
   const result = await fusionGenerator.generate(await recipe.content())
-  expect(result.size).toBe(data.byteLength)
+  expect(result.map(image => image.size)).toEqual([data.byteLength])
   expect(fetchSpy.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/chat/completions')
   const request = chatRequest(fetchSpy.mock.calls[0])
   expect(request.modalities).toEqual(['image'])
@@ -134,10 +142,34 @@ test('the real image adapter sends an orb’s prompt verbatim with the hung port
     }),
   ])
   const result = await fusionGenerator.generate(await recipe.content())
-  expect(result.size).toBe(data.byteLength)
+  expect(result.map(image => image.size)).toEqual([data.byteLength])
   const request = chatRequest(fetchSpy.mock.calls[0])
   expect(chatImages(request)).toEqual([`data:image/png;base64,${data.toBase64()}`])
   expect(chatText(request)).toBe('Make it spooky.')
+})
+test('the real image adapter asks without a seed, which Nano Banana 3 turns away, still at a temperature of 0', async () => {
+  const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(chatImage(data))
+  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'test-image-model')
+  await fusionGenerator.generate({
+    images: [data],
+    text: 'Make it festive.',
+  })
+  const request = chatRequest(fetchSpy.mock.calls[0]) as ChatRequest & Record<string, unknown>
+  expect(request.temperature).toBe(0)
+  expect(request).not.toHaveProperty('seed')
+})
+test('the real image adapter answers with every image the model drew, in its order, like a picture and its light map', async () => {
+  const picture = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
+  const lightMap = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEUAAP+KeNJXAAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(chatImage(picture, lightMap))
+  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'test-image-model')
+  const answered = await fusionGenerator.generate({
+    images: [picture],
+    text: 'Make it festive.',
+  })
+  expect(await Promise.all(answered.map(async image => image.bytes()))).toEqual([picture, lightMap])
+  expect(answered.map(image => image.type)).toEqual(['image/png', 'image/png'])
 })
 test('the real image adapter asks a known model for the supported ratio closest to the hung work and an unknown one for none', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -152,14 +184,14 @@ test('the real image adapter asks a known model for the supported ratio closest 
     }, {aspect})
     return chatRequest(fetchSpy!.mock.calls.at(-1)!)
   }
-  expect(await request('google/gemini-nano-banana-2.1', 1.5)).toMatchObject({
-    model: 'google/gemini-nano-banana-2.1',
+  expect(await request('google/gemini-nano-banana-3', 1.5)).toMatchObject({
+    model: 'google/gemini-nano-banana-3',
     image_config: {aspect_ratio: '3:2'},
   })
   expect(await request('openai/gpt-image-2.5-sunburst', 0.6)).toHaveProperty('image_config', {aspect_ratio: '9:16'})
   expect(await request('x-ai/grok-imagine-image-2.0', 0.5)).toHaveProperty('image_config', {aspect_ratio: '1:2'})
   expect(await request('test-image-model', 1.5)).not.toHaveProperty('image_config')
-  expect(await request('google/gemini-nano-banana-2.1')).not.toHaveProperty('image_config')
+  expect(await request('google/gemini-nano-banana-3')).not.toHaveProperty('image_config')
 })
 test('the real image adapter re-encodes an image of a format image models reject, like a JXL work, to WebP', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -198,13 +230,13 @@ test('the real image adapter re-encodes an image of a format image models reject
 test('the real image adapter asks for the AI tier’s routing variant through chat', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(chatImage(data))
-  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'google/gemini-nano-banana-2.1', 'priority')
+  const fusionGenerator = new FusionGenerator({key: 'test-key'}, 'google/gemini-nano-banana-3', 'priority')
   await fusionGenerator.generate({
     images: [data],
     text: 'Make it spooky.',
   }, {aspect: 1.5})
   expect(chatRequest(fetchSpy.mock.calls[0])).toMatchObject({
-    model: 'google/gemini-nano-banana-2.1:nitro',
+    model: 'google/gemini-nano-banana-3:nitro',
     image_config: {aspect_ratio: '3:2'},
   })
 })
@@ -226,7 +258,7 @@ test('the real image adapter falls back to the images endpoint, without a tier, 
   }
   const firstGenerator = new FusionGenerator({key: 'test-key'}, model, 'priority')
   const first = await firstGenerator.generate(prompt)
-  expect(first.size).toBe(data.byteLength)
+  expect(first.map(image => image.size)).toEqual([data.byteLength])
   const secondGenerator = new FusionGenerator({key: 'test-key'}, model, 'priority')
   await secondGenerator.generate(prompt)
   expect(fetchSpy.mock.calls.map(call => call[0])).toEqual([

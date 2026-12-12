@@ -1,4 +1,4 @@
-import type {TransmittingEmission} from '../../src/lib/rendering/AlbedoRenderPipeline.ts'
+import type {TransmittingEmission} from '../../src/lib/rendering/Sightline.ts'
 import type {Material} from 'three/webgpu'
 
 import {expect, test} from 'bun:test'

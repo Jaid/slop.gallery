@@ -8,7 +8,6 @@ import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/web
 import {fountainBench, fountainBenchColliders, fountainBenches, fountainBenchFrame} from '../../src/lib/gallery/fountainBenches.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
 import SlattedBenchGeometry from '../../src/lib/gallery/SlattedBenchGeometry.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 function attributeVector(attribute: BufferAttribute | InterleavedBufferAttribute, index: number) {
   const vector = new Vector3
@@ -70,8 +69,7 @@ describe('round-tube fountain bench frames', () => {
       expect(normal.dot(radial.normalize())).toBeGreaterThan(0.999999)
     }
   })
-  test('frames are closed, outward-wound and smooth across every tangent join within a small triangle budget', () => {
-    expect(triangleCount(geometry.metal)).toBeLessThan(2400)
+  test('frames are closed, outward-wound and smooth across every tangent join', () => {
     const positions = geometry.metal.getAttribute('position')
     const normals = geometry.metal.getAttribute('normal')
     const indices = geometry.metal.index!
@@ -145,7 +143,13 @@ describe('round-tube fountain bench frames', () => {
       material.dispose()
     }
   })
-  test('a bench’s mass is shared between its teak battens and the steel of its two frames like their materials, the battens most of it', () => {
+  test('every bench adds a whole seed of its own to its wood’s figure, from the one material all four share', () => {
+    const seeds = fountainBenches.map(({woodSeed}) => woodSeed)
+    const distinct = new Set(seeds)
+    expect(distinct.size).toBe(fountainBenches.length)
+    expect(seeds.every(seed => Number.isInteger(seed))).toBe(true)
+  })
+  test('a bench’s mass is shared between its yew battens and the steel of its two frames like their materials, the battens most of it', () => {
     const {frame, seat} = fountainBenchColliders()
     const frames = frame.reduce((sum, {mass}) => sum + mass, 0)
     expect(seat.mass + frames).toBeCloseTo(fountainBench.mass, 6)

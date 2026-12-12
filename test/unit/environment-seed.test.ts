@@ -4,6 +4,7 @@ import makeSeed, {maximumSeed} from 'make-seed'
 
 import {narratorCharacter, narratorTraits, narratorVoice, narratorVoices} from '../../src/lib/audio/narratorCharacter.ts'
 import {defaultSeed, effectiveSeed, environmentRandom, isDefaultSeed, isSeed, parseSeed, readSeedOverride} from '../../src/lib/environmentSeed.ts'
+import RolledPromptOrb from '../../src/orbs/base/RolledPromptOrb.ts'
 import {orbs, promptOrbs} from '../../src/orbs/index.ts'
 
 test('?seed resolves supplied seeds into the game range and ignores a bare or absent flag', () => {
@@ -42,7 +43,8 @@ test('the environment’s rolls depend only on the seed and the ID, never on cal
   expect(rollOf(1, ids[0])).not.toBe(rollOf(1, ids[1]))
   expect(environmentRandom(1).seed).toBe(1)
 })
-for (const orb of promptOrbs) {
+const rolledPromptOrbs = promptOrbs.filter(orb => orb instanceof RolledPromptOrb)
+for (const orb of rolledPromptOrbs) {
   test(`the ${orb.title}’s prompt names 3 to 5 of its adjectives in their order, never two synonyms, the same for the same seed`, () => {
     const pool = orb.adjectives.flat()
     const distinctPool = new Set(pool)

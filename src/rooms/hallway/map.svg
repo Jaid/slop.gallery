@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18.555 0 20.95 16.3" fill="#fff">
+  <!-- On the upper floor, with the Lobby’s balcony: from the landing at the south-west, where the solar flight comes up, back north up the west flight along the Sienna into the room over the solar hall and out to the balcony, or east along the lower passage behind the dome and up the lower half of the east flight to the corner platform, from there north up into the room over the lunar hall and out to the balcony’s other corner, or west along the crossing behind the dome, past an alcove off its south side, and up to a landing turning north into the room over the solar hall. Both rooms reach in to the dome’s side walls. -->
+  <path d="M -18.2525 0.3 H -14.18 V 0 H -12.24 V 0.3 H -11.115 V 6.7 H -16.0525 V 13.7 H -14.575 V 13.4 H -12.635 V 13.7 H -0.405 V 15.9 H -18.2525 Z"/>
+  <path d="M -13.315 6.7 H -10.515 V 8.5 H -0.105 V 4.7 H -2.095 V 0.3 H -0.97 V 0 H 0.97 V 0.3 H 2.095 V 15.9 H -0.405 V 13.7 H -0.105 V 10.7 H -2.91 V 13 H -6.31 V 10.7 H -13.315 Z"/>
+  <path fill="#ccc" d="M -10.815 8.5 H -7.615 V 10.7 H -10.815 Z M -0.105 5 H 2.095 V 8.2 H -0.105 Z M -18.2525 7 H -16.0525 V 13.4 H -18.2525 Z M -3.605 13.7 H -0.405 V 15.9 H -3.605 Z"/>
+</svg>

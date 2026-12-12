@@ -11,9 +11,7 @@ import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
 /**
- * A salt pan at noon. Wide polygonal plates of halite ride above turquoise brine; their rims are
- * frosted with efflorescence and scattered cubic crystals. The sun in the procedural sky is the only
- * painter, so every turn of the knot moves a white-hot reflection across the wet cracks.
+ * A salt pan at noon. Wide polygonal plates of halite ride above turquoise brine; their rims are frosted with efflorescence and scattered cubic crystals. The sun in the procedural sky is the only painter, so every turn of the knot moves a white-hot reflection across the wet cracks.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

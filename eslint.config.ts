@@ -15,7 +15,6 @@ const config: Array<Linter.Config> = [
         ['three', 'three/webgpu'],
         ['@react-three/drei', '@react-three/drei/webgpu'],
         ['@react-three/fiber/legacy', '@react-three/fiber'],
-        ['@react-three/fiber/webgpu', '@react-three/fiber'],
       ].map(([from, to]) => ({
         selector: `:matches(Literal.source, CallExpression[callee.name="require"] > Literal.arguments)[value="${from}"]`,
         message: `Import from ${to} instead of ${from} for WebGPU.`,

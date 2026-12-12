@@ -91,8 +91,7 @@ const vector = (value: Vector) => {
 const draw = (seed: Node<'uint'>, index: number) => hash(seed.mul(uint(8)).add(uint(index)))
 
 /**
- * A clear, moonlit night sky for a world direction, in linear radiance: a deep blue dome paling toward the horizon under a faint green airglow, thousands of stars twinkling in their own colors,
- * the Milky Way in clouds of light torn by dust lanes and touched by reddish nebulae, the moon’s lit face with its seas and its glare, aureole and ice halo, and now and then a shooting star.
+ * A clear, moonlit night sky for a world direction, in linear radiance: a deep blue dome paling toward the horizon under a faint green airglow, thousands of stars twinkling in their own colors, the Milky Way in clouds of light torn by dust lanes and touched by reddish nebulae, the moon’s lit face with its seas and its glare, aureole and ice halo, and now and then a shooting star.
  *
  * Stars are drawn about a pixel wide whatever the resolution, as bright in sum, so they neither shimmer nor swell. Only the moon’s disc, the brightest stars and the shooting stars rise above the gallery’s bloom threshold.
  */

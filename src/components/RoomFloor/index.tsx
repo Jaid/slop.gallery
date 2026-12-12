@@ -10,13 +10,14 @@ import WoodFloor from '#component/WoodFloor'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {floorThickness, roomFloorPlan} from '#src/lib/gallery/floors.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 const {mirrorReflections} = graphicsProfile
 
 /** Materials that replace a room’s default stone slabs and brass inlays. */
 export type RoomFloorMaterials = {
-  /** the brass inlays; rooms without them leave it out */
+  /** the inlays, the gallery’s inlaid brass unless given */
   inlay?: Material
   /** the planar reflection target of a reflective slab material, laid at the floor’s surface */
   reflection?: Object3D
@@ -58,7 +59,7 @@ export default function RoomFloor({glass, materials, room, stone, wood}: {
     <Branch if={room.id === 'vesper'}><WoodFloor depth={room.size[1]} texture={wood} width={room.size[0]} /></Branch>
     <Branch not={room.id === 'banquet'}>
       {plan.seams.map(({center: [x, z], size: [width, depth]}, i) => <Box key={i} color={hsl.integer(89, 15, 66)} envMapIntensity={envMapIntensity} name={`${room.id}-floor-seam`} position={[x, 0.008, z]} size={[width, 0.008, depth]} />)}
-      {plan.inlays.map(({center: [x, z], size: [width, depth]}, i) => <Box key={i} color={hsl.integer(82, 44, 56)} envMapIntensity={envMapIntensity} material={materials?.inlay} metalness={0.45} name={`${room.id}-floor-inlay`} position={[x, 0.015, z]} size={[width, 0.012, depth]} />)}
+      {plan.inlays.map(({center: [x, z], size: [width, depth]}, i) => <Box key={i} material={materials?.inlay ?? metal(metalFinishes.inlayBrass)} name={`${room.id}-floor-inlay`} position={[x, 0.015, z]} size={[width, 0.012, depth]} />)}
     </Branch>
   </StaticBatch>
 }

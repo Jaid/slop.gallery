@@ -11,10 +11,14 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 import createGrabController from '../../src/components/Scene/interaction/grabController.ts'
 import {portraitFrame} from '../../src/frames/index.ts'
 import {markPortraitInteracted, useGallery} from '../../src/lib/gallery.ts'
+import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'
 import {corridorLanding, corridorStairs} from '../../src/lib/gallery/corridor.ts'
+import {hallwayFlights, hallwayFloors} from '../../src/lib/gallery/hallway.ts'
+import lobby from '../../src/lib/gallery/lobby.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
-import {isLowerPosition, minimapPortrait, minimapRooms, minimapViewBox, portraitMarkerMinimumThickness} from '../../src/lib/gallery/minimap.ts'
+import {minimapPortrait, minimapRooms, minimapViewBox, portraitMarkerMinimumThickness, positionFloor} from '../../src/lib/gallery/minimap.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {stairFlights, stairTurn} from '../../src/lib/gallery/staircase.ts'
 import {minimapHeading} from '../../src/lib/minimapPlayer.ts'
@@ -25,15 +29,17 @@ type PortraitObject = Parameters<typeof portraitObjects.set>[1]
 /** where the eyes of a player standing on the floor at the height are */
 const eye = ([x, floor, z]: Readonly<Vec3>): Vec3 => [x, floor + 1.62, z]
 const initial = useGallery.getInitialState()
-const renderLayers = (portraits = initial.portraits) => [false, true].map(lower => renderToStaticMarkup(createElement(Minimap, {
-  lower,
+const floors = ['lower', 'base', 'upper'] as const
+/** every floor of the map with the player in the Forge, by floor */
+const renderFloors = (portraits = initial.portraits) => Object.fromEntries(floors.map(floor => [floor, renderToStaticMarkup(createElement(Minimap, {
+  floor,
   portraits,
   pose: {
     position: [-13.869, 1.62, -19.272],
     direction: [1, 0, 0],
   },
   room: 'forge',
-})))
+}))])) as Record<typeof floors[number], string>
 test.each([
   [[0, 0, -1], 0],
   [[1, 0, 0], 90],
@@ -43,10 +49,11 @@ test.each([
 ] as const)('the red cone projects direction %j to %d degrees', (direction, degrees) => {
   expect(minimapHeading([...direction])).toBeCloseTo(degrees)
 })
-test('both layers share a scale and frame every room’s drawing', () => {
+test('every floor shares a scale and frames every room’s drawing', () => {
   const [x, z, width, height] = minimapViewBox.split(' ').map(Number)
-  expect(minimapRooms.some(room => room.lower)).toBe(true)
-  expect(minimapRooms.some(room => !room.lower)).toBe(true)
+  for (const floor of floors) {
+    expect(minimapRooms.some(room => room.floor === floor)).toBe(true)
+  }
   for (const {frame: [roomX, roomZ, roomWidth, roomDepth]} of minimapRooms) {
     expect(roomX).toBeGreaterThan(x)
     expect(roomX + roomWidth).toBeLessThan(x + width)
@@ -54,27 +61,27 @@ test('both layers share a scale and frame every room’s drawing', () => {
     expect(roomZ + roomDepth).toBeLessThan(z + height)
   }
 })
-test('both layers render every room’s drawing without visible labels, numbers or legends', () => {
-  const [upper, lower] = renderLayers()
-  const html = upper + lower
-  expect(html.match(/<svg\b/gu)).toHaveLength(2 + minimapRooms.length)
-  expect(html.match(/viewBox="/gu)).toHaveLength(2 + minimapRooms.length)
+test('every floor renders every room’s drawing on it without visible labels, numbers or legends', () => {
+  const rendered = renderFloors()
+  const html = Object.values(rendered).join('')
+  expect(html.match(/<svg\b/gu)).toHaveLength(floors.length + minimapRooms.length)
+  expect(html.match(/viewBox="/gu)).toHaveLength(floors.length + minimapRooms.length)
   expect(html).not.toContain('Upper level')
   expect(html).not.toContain('Lower level')
   expect(html).not.toMatch(/<(?:button|h[1-6]|text)\b/u)
-  expect(upper).toContain('translate(-13.869 -19.272) rotate(90)')
+  expect(rendered.base).toContain('translate(-13.869 -19.272) rotate(90)')
   // Every room’s drawing on its own floor, placed at the room’s origin.
   for (const room of minimapRooms) {
-    expect((room.lower ? lower : upper).split(`<g data-room="${room.id}" opacity="${room.opacity('forge')}" transform="${room.transform}"><svg `)).toHaveLength(2)
+    expect(rendered[room.floor].split(`<g data-room="${room.id}" opacity="${room.opacity('forge')}" transform="${room.transform}"><svg `)).toHaveLength(2)
   }
-  expect(html.match(/<rect[^>]+data-portrait=/gu) ?? []).toHaveLength(initial.portraits.length * 2)
+  expect(html.match(/<rect[^>]+data-portrait=/gu) ?? []).toHaveLength(initial.portraits.length * floors.length)
   expect(html).not.toMatch(/<circle[^>]+data-portrait=/u)
-  expect(html.match(/data-tone="untouched"/gu) ?? []).toHaveLength(initial.portraits.length * 2)
+  expect(html.match(/data-tone="untouched"/gu) ?? []).toHaveLength(initial.portraits.length * floors.length)
   const players = html.match(/<path[^>]+aria-label="Your position"[^>]*>/gu)!
-  expect(players).toHaveLength(2)
+  expect(players).toHaveLength(floors.length)
   expect(players.filter(player => player.includes('display="inline"'))).toHaveLength(1)
 })
-test('both layers render each work as a rectangle of its marker size in its tone', () => {
+test('every floor renders each work as a rectangle of its marker size in its tone', () => {
   const portraits = [
     {
       ...samplePortraits[0],
@@ -92,9 +99,9 @@ test('both layers render each work as a rectangle of its marker size in its tone
       interacted: true,
     },
   ]
-  const html = renderLayers(portraits).join('')
+  const html = Object.values(renderFloors(portraits)).join('')
   for (const tone of ['untouched', 'interacted', 'imported']) {
-    expect(html.match(new RegExp(`data-tone="${tone}"`, 'gu')) ?? []).toHaveLength(2)
+    expect(html.match(new RegExp(`data-tone="${tone}"`, 'gu')) ?? []).toHaveLength(floors.length)
   }
   const marker = minimapPortrait(portraits[0])
   expect(html).toContain(`width="${marker.width}"`)
@@ -105,12 +112,31 @@ test('both layers render each work as a rectangle of its marker size in its tone
 })
 test('the room the player stands in shows a little stronger than the others', () => {
   const current = minimapRooms.find(room => room.id === initial.room)!
-  const others = minimapRooms.filter(room => room !== current)
+  const others = minimapRooms.filter(room => room.id !== current.id)
+  // on every floor it shows on
+  expect(new Set(minimapRooms.filter(room => room.id === current.id).map(room => room.opacity(initial.room)))).toEqual(new Set([current.opacity(initial.room)]))
   expect(current.opacity(initial.room)).toBeLessThan(1)
   for (const room of others) {
     expect(room.opacity(initial.room)).toBeGreaterThan(0)
     expect(room.opacity(initial.room)).toBeLessThan(current.opacity(initial.room))
     expect(room.opacity(room.id)).toBe(current.opacity(initial.room))
+  }
+})
+test('works hanging on the Lobby balcony’s picture walls and anywhere in the Hallway show on the upper floor', () => {
+  for (const [wallId, position, floor] of [
+    ['lobby-east', [7.85, 1.8, 0], 'base'],
+    ['lobby-upper_east', [8.85, 7.8, -12], 'upper'],
+    ['lobby-upper_south', [-3, 7.8, 7.85], 'upper'],
+    ['hallway-back_north', [-1.3, 4.6, 21.55], 'upper'],
+    ['hallway-alcove_south', [2, 6.2, 21.15], 'upper'],
+    ['hallway-west', [-11.8, 7.8, 11.5], 'upper'],
+  ] as const) {
+    expect(minimapPortrait({
+      ...samplePortraits[0],
+      hung: true,
+      wallId,
+      position: [...position],
+    }).floor).toBe(floor)
   }
 })
 test('hanging portraits belong to their wall’s floor even when rooms overlap vertically', () => {
@@ -120,56 +146,94 @@ test('hanging portraits belong to their wall’s floor even when rooms overlap v
     wallId: 'oculus-north',
     position: [0, 0.1, -24] as [number, number, number],
   }
-  expect(minimapPortrait(portrait).lower).toBe(true)
+  expect(minimapPortrait(portrait).floor).toBe('lower')
   expect(minimapPortrait({
     ...portrait,
     wallId: 'lobby-north',
-  }).lower).toBe(false)
+  }).floor).toBe('base')
 })
 test('Moonfall’s upper map follows the first flight to the middle of the curved landing', () => {
-  expect(minimapRooms.filter(room => room.id === 'moonfall').map(room => room.lower)).toEqual([true, false])
+  expect(minimapRooms.filter(room => room.id === 'moonfall').map(room => room.floor)).toEqual(['lower', 'base'])
   const [upper, lower] = stairFlights
   for (const {position: [x, , z], top} of upper.blocks) {
-    expect(isLowerPosition('moonfall', eye([x, top, z]))).toBe(false)
+    expect(positionFloor('moonfall', eye([x, top, z]))).toBe('base')
   }
   const [x, y, z] = stairTurn.position
-  expect(isLowerPosition('moonfall', eye([x, y, z - 0.1]))).toBe(false)
-  expect(isLowerPosition('moonfall', eye([x, y, z + 0.1]))).toBe(true)
+  expect(positionFloor('moonfall', eye([x, y, z - 0.1]))).toBe('base')
+  expect(positionFloor('moonfall', eye([x, y, z + 0.1]))).toBe('lower')
   // The hall and the return flight belong to the lower map.
-  expect(isLowerPosition('moonfall', eye([lowerGallery.moonfall.center[0], lowerGallery.floorY, lowerGallery.moonfall.center[1]]))).toBe(true)
-  expect(isLowerPosition('moonfall', eye(lower.start))).toBe(true)
+  expect(positionFloor('moonfall', eye([lowerGallery.moonfall.center[0], lowerGallery.floorY, lowerGallery.moonfall.center[1]]))).toBe('lower')
+  expect(positionFloor('moonfall', eye(lower.start))).toBe('lower')
 })
 test('the Corridor stays on the lower map until the flight crosses the same west cut as the Bastion’s upper hairpin', () => {
-  expect(minimapRooms.filter(room => room.id === 'corridor').map(room => room.lower)).toEqual([true, false])
-  const westCut = minimapRooms.find(room => room.id === 'bastion' && !room.lower)!.frame[0]
-  expect(minimapRooms.find(room => room.id === 'corridor' && !room.lower)!.frame[0]).toBeCloseTo(westCut, 6)
+  expect(minimapRooms.filter(room => room.id === 'corridor').map(room => room.floor)).toEqual(['lower', 'base'])
+  const westCut = minimapRooms.find(room => room.id === 'bastion' && room.floor === 'base')!.frame[0]
+  expect(minimapRooms.find(room => room.id === 'corridor' && room.floor === 'base')!.frame[0]).toBeCloseTo(westCut, 6)
   for (const {position: [x, , z], top} of corridorStairs.blocks) {
-    expect(isLowerPosition('corridor', eye([x, top, z]))).toBe(x < westCut)
+    expect(positionFloor('corridor', eye([x, top, z]))).toBe(x < westCut ? 'lower' : 'base')
   }
   const [landingX, landingZ] = corridorLanding.path[1]
-  expect(isLowerPosition('corridor', eye([landingX, corridorLanding.floorY, landingZ]))).toBe(false)
-  expect(isLowerPosition('corridor', eye(slopGallery.room('corridor').spawn.position))).toBe(true)
+  expect(positionFloor('corridor', eye([landingX, corridorLanding.floorY, landingZ]))).toBe('base')
+  expect(positionFloor('corridor', eye(slopGallery.room('corridor').spawn.position))).toBe('lower')
 })
-test('the Bastion shows on the lower floor up to the apex of its western hairpin and its climb to the Forge from there on the upper floor', () => {
+test('the Bastion shows on the lower floor up to the apex of its western hairpin and its climb to the Forge from there on the base floor', () => {
   const drawings = minimapRooms.filter(room => room.id === 'bastion')
-  expect(drawings.map(room => room.lower)).toEqual([true, false])
+  expect(drawings.map(room => room.floor)).toEqual(['lower', 'base'])
   const [apexX, apexZ] = climbApex.point
   // In the mouth under the run north, on the hairpin’s west leg and just short of the apex, then just past it, up the east leg and along the run north over the mouth.
-  for (const [position, lower] of [
-    [[-15, -3.9, -24], true],
-    [[-22.3, -3.9, -24], true],
-    [[-28.3, -3, -16], true],
-    [[apexX - 0.3, -2, apexZ], true],
-    [[apexX + 0.3, -1.9, apexZ], false],
-    [[-22.3, -0.5, -16], false],
-    [[-22.3, 0, -24], false],
-    [[-22.3, 0, -30], false],
+  for (const [position, floor] of [
+    [[-15, -3.9, -24], 'lower'],
+    [[-22.3, -3.9, -24], 'lower'],
+    [[-28.3, -3, -16], 'lower'],
+    [[apexX - 0.3, -2, apexZ], 'lower'],
+    [[apexX + 0.3, -1.9, apexZ], 'base'],
+    [[-22.3, -0.5, -16], 'base'],
+    [[-22.3, 0, -24], 'base'],
+    [[-22.3, 0, -30], 'base'],
   ] as const) {
     const at = eye(position)
     expect(slopGallery.roomAt(at)?.id).toBe('bastion')
-    expect(isLowerPosition('bastion', at)).toBe(lower)
+    expect(positionFloor('bastion', at)).toBe(floor)
   }
-  expect(isLowerPosition('bastion', eye(slopGallery.room('bastion').spawn.position))).toBe(true)
+  expect(positionFloor('bastion', eye(slopGallery.room('bastion').spawn.position))).toBe('lower')
+})
+test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on the base floor, and the Hallway', () => {
+  expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway'])
+  expect(minimapRooms.filter(room => room.id === 'lobby').map(room => room.floor)).toEqual(['base', 'upper'])
+  expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper'])
+  // The Lobby’s floor, under the balcony too, and the balcony’s walks.
+  const {floorY: deckY, innerX, innerZ, outerX} = lobbyBalcony
+  const walkX = (innerX + outerX) / 2
+  for (const [position, floor] of [
+    [[0, 0, -12], 'base'],
+    [[7, 0, -12], 'base'],
+    [[-7, 0, 4], 'base'],
+    [[walkX, deckY, -12], 'upper'],
+    [[-walkX, deckY, -30], 'upper'],
+    [[0, deckY, (innerZ + lobby.southZ) / 2], 'upper'],
+  ] as const) {
+    expect(slopGallery.roomAt(eye(position))?.id).toBe('lobby')
+    expect(positionFloor('lobby', eye(position))).toBe(floor)
+  }
+  // Flying over the nave as high as the balcony stays over the base floor.
+  expect(positionFloor('lobby', eye([0, deckY, -12]))).toBe('base')
+})
+test('the Hallway shows on the upper floor all the way down to the landing at the head of the solar flight, which stays on the base floor up to its last tread and under the landing at the crossing’s head', () => {
+  for (const part of Object.values(hallwayFloors)) {
+    const at = eye([part.center[0], part.floorY, part.center[1]])
+    expect(slopGallery.roomAt(at)?.id).toBe('hallway')
+    expect(positionFloor('hallway', at)).toBe('upper')
+  }
+  for (const flight of hallwayFlights) {
+    for (const {position: [x, , z], top} of flight.blocks) {
+      expect(positionFloor('hallway', eye([x, top, z]))).toBe('upper')
+    }
+  }
+  for (const {position: [x, , z], top} of antechamberStairs.blocks) {
+    const at = eye([x, top, z])
+    expect(slopGallery.roomAt(at)?.id).toBe('antechamber')
+    expect(positionFloor('antechamber', at)).toBe('base')
+  }
 })
 test('portrait markers take their length and depth from the framed work hanging, with a readable thickness out of its back', () => {
   const portrait = {
@@ -311,7 +375,7 @@ test('portrait markers follow rigid bodies instead of the positions in the store
     const out = frame.front - frame.depth + portraitMarkerMinimumThickness / 2
     const marker = minimapPortrait(portrait)
     expect(marker.position).toEqual([physical.x, physical.y, physical.z])
-    expect(marker.lower).toBe(true)
+    expect(marker.floor).toBe('lower')
     expect(marker.angle).toBeCloseTo(0)
     expect(marker.center[0]).toBeCloseTo(physical.x)
     expect(marker.center[1]).toBeCloseTo(physical.z + out)

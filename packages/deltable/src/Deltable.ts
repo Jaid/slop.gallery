@@ -71,8 +71,9 @@ export default class Deltable {
    * Rows keep the order of their IDs in the objects, which JavaScript puts first for IDs that are array indices, like “7”. Unless `showUnchangedRows` is set, a base leaves out the rows without any change since; the totals still count them.
    */
   render({values, base}: DeltableInput) {
-    const ids = [...new Set([...presentKeys(values), ...presentKeys(base)])]
-    const allKeys = [...new Set([...presentKeys(this.options.headers), ...ids.flatMap(id => [...presentKeys(values[id]), ...presentKeys(base?.[id])])])]
+    const ids = [...new Set(Iterator.concat(presentKeys(values), presentKeys(base)))]
+    const rowKeys = ids.values().flatMap(id => Iterator.concat(presentKeys(values[id]), presentKeys(base?.[id])))
+    const allKeys = [...new Set(Iterator.concat(presentKeys(this.options.headers), rowKeys))]
     const keys = this.options.showUselessColumns ? allKeys : allKeys.filter(key => ids.some(id => countOf(values, id, key) !== 0 || countOf(base, id, key) !== 0))
     const counts = (rows: DeltableRows | undefined, id: string) => keys.map(key => countOf(rows, id, key))
     const rows: Array<Row> = ids.map(id => ({

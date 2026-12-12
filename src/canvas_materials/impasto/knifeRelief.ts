@@ -45,7 +45,7 @@ export default function knifeRelief(map: Texture, size: ImageSize, strokeSize = 
   const field = new Float16Array(width * height)
   field.fill(ground)
   // A texture takes half floats by their bits.
-  const relief = new DataTexture(new Uint16Array(field.buffer), width, height, RedFormat, HalfFloatType)
+  const relief = new DataTexture(new Uint16Array(field.buffer, field.byteOffset, field.length), width, height, RedFormat, HalfFloatType)
   relief.name = 'Palette knife strokes'
   relief.magFilter = LinearFilter
   relief.minFilter = LinearMipmapLinearFilter

@@ -11,7 +11,7 @@ import {moonfallRope, moonfallSlate, moonfallTheme} from '#src/lib/gallery/moonf
 import StanchionRingGeometry from '#src/lib/gallery/railings/StanchionRingGeometry.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 import CraterMaterial from '#src/lib/materials/CraterMaterial.ts'
-import gold from '#src/lib/materials/gold.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import SlateFloorMaterial from '#src/lib/materials/SlateFloorMaterial.ts'
 import VelvetRopeMaterial from '#src/lib/materials/VelvetRopeMaterial.ts'
 
@@ -36,10 +36,10 @@ export default function MoonfallCrater() {
       <mesh castShadow geometry={geometry.floor} material={slate} name='moonfall-slate-floor' receiveShadow />
       <mesh castShadow geometry={geometry.terrain} material={terrain} name='moonfall-crater-terrain' receiveShadow />
       <mesh castShadow geometry={geometry.rocks} material={rock} name='moonfall-impact-ejecta' receiveShadow />
-      <mesh castShadow geometry={fence.posts} material={gold} name='moonfall-crater-stanchions' receiveShadow />
+      <mesh castShadow geometry={fence.posts} material={metal(metalFinishes.gold)} name='moonfall-crater-stanchions' receiveShadow />
       <mesh castShadow geometry={fence.rope} material={velvet} name='moonfall-crater-rope' receiveShadow />
     </RigidBody>
-    <mesh material={gold} name='moonfall-crater-trim' position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh material={metal(metalFinishes.gold)} name='moonfall-crater-trim' position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <ringGeometry args={[moonfallCrater.radius, moonfallCrater.radius + 0.055, moonfallCrater.rimSegments]} />
     </mesh>
   </group>

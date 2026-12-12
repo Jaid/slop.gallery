@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
 import {floorTile, roomFloorPlan} from '../../src/lib/gallery/floors.ts'
-import PolishedBrassMaterial from '../../src/lib/materials/PolishedBrassMaterial.ts'
+import {metalFinishes} from '../../src/lib/materials/metals.ts'
 import {lobbyFloorTravertine, lobbyWallTravertine, TravertineFloorMaterial, TravertineWallMaterial} from '../../src/lib/materials/travertine/index.ts'
 import {rooms} from './fixtures/gallery.ts'
 import lightness from './helpers/lightness.ts'
@@ -83,14 +83,10 @@ describe('the Lobby’s travertine walls', () => {
     expect(lobbyWallTravertine.poreDepth).toBeLessThan(lobbyFloorTravertine.poreDepth)
   })
 })
-test('the brass inlay is metallic, polished and procedurally varied', () => {
-  const brass = new PolishedBrassMaterial
-  try {
-    expect(brass.metalness).toBeGreaterThan(0.5)
-    expect(brass.roughness).toBeLessThan(0.4)
-    expect(brass.colorNode).not.toBeNull()
-    expect(brass.roughnessNode).not.toBeNull()
-  } finally {
-    brass.dispose()
-  }
+test('the brass inlay is metallic, polished and procedurally varied, but keeps some body color for the room’s lamps', () => {
+  const {inlayBrass} = metalFinishes
+  expect(inlayBrass.metalness).toBeGreaterThan(0.5)
+  expect(inlayBrass.metalness).toBeLessThan(1)
+  expect(inlayBrass.roughness).toBeLessThan(0.4)
+  expect(inlayBrass.wear.amount).toBeGreaterThan(0)
 })

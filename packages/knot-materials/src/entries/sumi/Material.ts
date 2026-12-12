@@ -21,9 +21,7 @@ const ridge = (tube: Node<'vec2'>, seed: number, base: number, amplitude: number
   return height.sub(tube.y).smoothstep(0.002, 0.025)
 }
 /**
- * A hanging scroll wrapped around the knot: handmade washi, a layered sumi landscape, a vermilion
- * sun and seal, and a few fugitive flakes of gold. The ink is matte until the eye grazes it; then the
- * paper fibers and the wet edge of the brush appear.
+ * A hanging scroll wrapped around the knot: handmade washi, a layered sumi landscape, a vermilion sun and seal, and a few fugitive flakes of gold. The ink is matte until the eye grazes it; then the paper fibers and the wet edge of the brush appear.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

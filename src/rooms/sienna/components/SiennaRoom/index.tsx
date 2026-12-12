@@ -10,11 +10,11 @@ import Chandelier from '#component/Chandelier'
 import SiennaWainscot from '#component/SiennaWainscot'
 import Box from '#src/components/Scene/primitives.tsx'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
-import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingPlanks, siennaRugSize, siennaRugThickness, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
+import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingBoards, siennaRugSize, siennaRugThickness, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
 import rugFringeGeometry from '#src/lib/gallery/sienna/RugFringeGeometry.ts'
 import PersianRugMaterial from '#src/lib/materials/PersianRugMaterial.ts'
 import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
-import PlankMaterial from '#src/lib/materials/PlankMaterial.ts'
+import {createBoards} from '#src/lib/materials/woods.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -33,7 +33,10 @@ export default function SiennaRoom({joinery}: {
 }) {
   // The planks blur a reflection to a faint smear, not worth a mirrored pass of the scene.
   const floor = useDisposable(useMemo(() => new PlankFloorMaterial(undefined, false), []))
-  const ceiling = useDisposable(useMemo(() => new PlankMaterial(siennaCeilingPlanks), []))
+  const ceiling = useDisposable(useMemo(() => createBoards(siennaCeilingBoards, {
+    roughness: 0.7,
+    reflections: 0.2,
+  }), []))
   const rug = useDisposable(useMemo(() => new PersianRugMaterial(siennaRugSize), []))
   const fringe = useDisposable(useMemo(() => rugFringeGeometry(...siennaRugSize), []))
   const reflection = floor.reflectionTarget

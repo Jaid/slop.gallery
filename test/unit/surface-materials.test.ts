@@ -5,22 +5,27 @@ import {expect, test} from 'bun:test'
 import hsl from 'okhsl'
 import {PerspectiveCamera, Texture} from 'three/webgpu'
 
-import {lodgeFloorOil, lodgeFloorPlanks} from '../../src/lib/gallery/lodge.ts'
+import {lodgeFloorboards, lodgeFloorOil} from '../../src/lib/gallery/lodge.ts'
 import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
+import OnyxFloorMaterial from '../../src/lib/materials/floors/OnyxFloorMaterial.ts'
+import TreadPlateFloorMaterial from '../../src/lib/materials/floors/TreadPlateFloorMaterial.ts'
 import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
-import PlankFloorMaterial, {siennaFloorPlanks} from '../../src/lib/materials/PlankFloorMaterial.ts'
+import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import SlateFloorMaterial from '../../src/lib/materials/SlateFloorMaterial.ts'
 import TerrazzoFloorMaterial, {venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
 import {TravertineFloorMaterial} from '../../src/lib/materials/travertine/index.ts'
 import WoodFloorMaterial from '../../src/lib/materials/WoodFloorMaterial.ts'
+import {siennaFloorboards} from '../../src/lib/materials/woods.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 
-/** every kind of floor, procedural but for the wood, which takes a texture */
+/** the procedural floors with an optional planar mirror */
 const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = [
-  ['plank', reflections => new PlankFloorMaterial(siennaFloorPlanks, reflections)],
-  ['oiled plank', reflections => new PlankFloorMaterial(lodgeFloorPlanks, reflections, lodgeFloorOil)],
+  ['bookmatched onyx', reflections => new OnyxFloorMaterial([4, 5], reflections)],
+  ['tread plate', reflections => new TreadPlateFloorMaterial([0, 0], reflections)],
+  ['plank', reflections => new PlankFloorMaterial(siennaFloorboards, reflections)],
+  ['oiled plank', reflections => new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil)],
   ['checkered marble', reflections => new CheckeredMarbleFloorMaterial({
     origin: [0, 0],
     tile: 1,

@@ -14,7 +14,7 @@ export function mergeParts(parts: Array<BufferGeometry>) {
     geometry.computeBoundingSphere()
     return geometry
   } finally {
-    for (const part of new Set([...parts, ...indexed])) {
+    for (const part of new Set(Iterator.concat(parts, indexed))) {
       part.dispose()
     }
   }

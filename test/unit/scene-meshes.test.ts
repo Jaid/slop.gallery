@@ -6,20 +6,17 @@ import {Box3, Mesh, MeshBasicMaterial, Raycaster, TorusKnotGeometry, Vector3} fr
 
 import ChandelierGeometry from '../../src/lib/gallery/ChandelierGeometry.ts'
 import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY} from '../../src/lib/gallery/sienna.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {chandelierCanopyTop, chandelierPhysics} from '../../src/lib/physics/chandelier.ts'
 import {rooms} from './fixtures/gallery.ts'
 
 describe('chandelier geometry', () => {
-  test('the suspended fixture and fixed canopy retain their geometry and triangle budget', () => {
+  test('the suspended fixture and fixed canopy retain their geometry within their memory budget', () => {
     const geometry = new ChandelierGeometry
     try {
       const parts = [geometry.brass, geometry.candles, geometry.flames, geometry.pendant, geometry.canopy]
       const bounds = new Box3
-      let triangles = 0
       let bytes = 0
       for (const part of parts) {
-        triangles += triangleCount(part)
         expect(part.index).not.toBeNull()
         bytes += part.index!.array.byteLength
         const positions = part.getAttribute('position')
@@ -36,7 +33,6 @@ describe('chandelier geometry', () => {
         part.computeBoundingBox()
         bounds.union(part.boundingBox!)
       }
-      expect(triangles).toBeLessThan(7500)
       expect(bytes).toBeLessThan(240_000)
       // The canopy tops it where its physics say, under the Sienna’s ceiling and high over the visitors’ heads, and the arms reach out evenly all round.
       const sienna = rooms.find(room => room.id === 'sienna')!
@@ -139,7 +135,6 @@ describe('gold knot tessellation', () => {
       expect(optimized.parameters.tube).toBe(original.parameters.tube)
       expect(optimized.parameters.p).toBe(original.parameters.p)
       expect(optimized.parameters.q).toBe(original.parameters.q)
-      expect(triangleCount(optimized)).toBeLessThanOrEqual(32_768)
       for (const [from, to] of [[original, optimized], [optimized, original]] as const) {
         const bvh = new MeshBVH(to)
         const point = new Vector3

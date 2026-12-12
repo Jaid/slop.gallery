@@ -7,8 +7,7 @@ import {knotFrame} from './knotFrameOpus55.ts'
 export type TubeHeight = (tube: Node<'vec2'>) => Node<'float'>
 /**
  * Exact per-fragment normal of the knot tube displaced along its normal by `height` (object units).
- * Central differences in UV space avoid the 2×2 quad stepping of screen-derivative bump mapping,
- * so relief stays crisp at macro distances. The height function must be periodic in UV.
+ * Central differences in UV space avoid the 2×2 quad stepping of screen-derivative bump mapping, so relief stays crisp at macro distances. The height function must be periodic in UV.
  */
 export function tubeRelief(height: TubeHeight, {tube = uv(), epsilon = 0.00025}: {
   epsilon?: number

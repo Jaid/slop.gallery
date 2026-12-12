@@ -1,7 +1,6 @@
 import type {EgoState, EgoZoomTransition} from 'ego-player'
 
 import {useGallery} from '#src/lib/gallery/store.ts'
-import {getPlayerZoom, setPlayerZoom} from '#src/lib/rendering/playerView.ts'
 import worldClock from '#src/lib/worldClock.ts'
 import world from '#src/worlds/current.ts'
 
@@ -23,12 +22,6 @@ export function onPlayerLand(state: EgoState, impactSpeed: number) {
   if (state.active && useGallery.getState().sound) {
     SoundEngine.existing()?.land(surface(state), Math.hypot(state.velocity.x, state.velocity.z), state.crouching, impactSpeed)
   }
-}
-
-export function onPlayerZoomChange(amount: number) {
-  setPlayerZoom(amount)
-  const {sound, locked} = useGallery.getState()
-  SoundEngine.existing()?.setZoom(sound && locked ? amount : 0)
 }
 
 export function onPlayerZoomTransition(transition: EgoZoomTransition) {
@@ -60,7 +53,6 @@ export function attachPlayerAudio(events: Pick<EventTarget, 'addEventListener' |
     }
     if (state.sound !== previous.sound) {
       sound?.mute(!state.sound)
-      sound?.setZoom(state.sound && state.locked ? getPlayerZoom() : 0)
     }
     if (!state.locked) {
       if (previous.locked) {

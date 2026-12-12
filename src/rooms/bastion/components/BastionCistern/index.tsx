@@ -3,9 +3,7 @@ import type {Material} from 'three/webgpu'
 import {CoefficientCombineRule} from '@dimforge/rapier3d-compat'
 import {RigidBody, TrimeshCollider} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
-import hsl from 'okhsl'
 import {useMemo} from 'react'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import MarbleFountainWaterMaterial from '#src/fountains/marble/MarbleFountainWaterMaterial.ts'
@@ -19,6 +17,7 @@ import InflowGeometry from '#src/lib/gallery/cistern/InflowGeometry.ts'
 import {routeRibDepth, routeRibThickness} from '#src/lib/gallery/passages/RoutedPassage.ts'
 import CisternWaterMaterial from '#src/lib/materials/CisternWaterMaterial.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
+import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 
 /**
@@ -48,12 +47,7 @@ export default function BastionCistern({stone}: {stone: Material}) {
     reveal: colliderGeometry(reveal),
   }), [dome, inflow, parts, reveal])
   // The apse’s wrought iron.
-  const iron = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial({
-    color: hsl.integer(68, 7, 17),
-    metalness: 0.75,
-    roughness: 0.5,
-    envMapIntensity: 0.3,
-  })), []))
+  const iron = indoorMetal(metalFinishes.wroughtIron)
   const water = useDisposable(useMemo(() => lightIndoors(new CisternWaterMaterial(cisternInflow.along)), []))
   const sump = useDisposable(useMemo(() => lightIndoors(new CisternWaterMaterial), []))
   const falling = useDisposable(useMemo(() => lightIndoors(new MarbleFountainWaterMaterial(true, isHeavy)), []))

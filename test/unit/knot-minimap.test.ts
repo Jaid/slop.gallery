@@ -17,7 +17,7 @@ const pose: MinimapPose = {
 }
 test('Knottingham minimap has a transparent hall outline, no visible labels and a positioned player', () => {
   const html = renderToStaticMarkup(createElement(KnottinghamMinimap, {
-    lower: false,
+    floor: 'base',
     pose,
   }))
   expect(html).toMatch(/<rect[^>]+fill="none"/u)
@@ -44,7 +44,7 @@ test('the detailed map labels every candidate row and item without an opaque flo
 })
 test('minimap viewBox and hall outline share the dynamically sized room', () => {
   const html = renderToStaticMarkup(createElement(KnottinghamMinimap, {
-    lower: false,
+    floor: 'base',
     pose,
   }))
   expect(html).toContain(`viewBox="${knotGalleryBounds.minX - 1} ${knotGalleryBounds.northZ - 1} ${knotGallerySize[0] + 2} ${knotGallerySize[2] + 2}"`)
@@ -54,15 +54,17 @@ test('minimap viewBox and hall outline share the dynamically sized room', () => 
   expect(outline).toContain(`width="${knotGallerySize[0]}"`)
   expect(outline).toContain(`height="${knotGallerySize[2]}"`)
 })
-test('Knottingham has a single floor, so its map stays empty for the lower one', () => {
-  expect(renderToStaticMarkup(createElement(KnottinghamMinimap, {
-    lower: true,
-    pose,
-  }))).toBe('')
+test('Knottingham has a single floor, so its map stays empty for the lower and the upper one', () => {
+  for (const floor of ['lower', 'upper'] as const) {
+    expect(renderToStaticMarkup(createElement(KnottinghamMinimap, {
+      floor,
+      pose,
+    }))).toBe('')
+  }
 })
-test('the pause menu shows Knottingham’s map of its upper floor wherever the player stands', () => {
+test('the pause menu shows Knottingham’s map of its base floor wherever the player stands', () => {
   const arena = knottingham.room('arena')
   for (const position of [arena.spawn.position, [-14, 1.6, -9], [0, 0, 0]] as const) {
-    expect(knottingham.isLowerFloor(arena, [...position])).toBe(false)
+    expect(knottingham.mapFloor(arena, [...position])).toBe('base')
   }
 })

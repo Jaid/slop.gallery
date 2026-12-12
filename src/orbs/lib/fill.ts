@@ -1,6 +1,6 @@
 import type {ColorRepresentation, Node} from 'three/webgpu'
 
-import {float, fwidth, select, vec2, vec3} from 'three/tsl'
+import {float, fwidth, modelWorldMatrixInverse, select, vec2, vec3, vec4} from 'three/tsl'
 import {Color} from 'three/webgpu'
 
 /** a color as a vector in the working color space, for mixing with other vectors */
@@ -16,6 +16,14 @@ export function spinAroundY(point: Node<'vec3'>, angle: Node<'float'>) {
   return vec3(point.x.mul(cosine).sub(point.z.mul(sine)), point.y, point.x.mul(sine).add(point.z.mul(cosine)))
 }
 
+/** The orb’s up, which is the world’s, so what falls in it, like the snow of a snow globe, always sinks toward the floor, whichever way it lies: a frame of three axes in the orb’s own frame and the point or direction in it. */
+export function globeFrame() {
+  // Use the world's horizontal axes too: projecting a local axis onto the ground would snap as the ball rolled past vertical.
+  const side = modelWorldMatrixInverse.mul(vec4(1, 0, 0, 0)).xyz.normalize()
+  const up = modelWorldMatrixInverse.mul(vec4(0, 1, 0, 0)).xyz.normalize()
+  const ahead = modelWorldMatrixInverse.mul(vec4(0, 0, 1, 0)).xyz.normalize()
+  return (vector: Node<'vec3'>) => vec3(vector.dot(side), vector.dot(up), vector.dot(ahead))
+}
 /** the 2D point turned by `angle` radians */
 export function turn(point: Node<'vec2'>, angle: Node<'float'>) {
   const cosine = angle.cos()

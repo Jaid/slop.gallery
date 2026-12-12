@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import {impastoPaints} from '#src/lib/materials/impastoPaints.ts'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 import RosetteOrbMaterial from './RosetteOrbMaterial.ts'
 
 /** A double rosette of curled palette-knife strokes, slowly turning in clear glass. It has a work painted anew as an artistic painting of its own subject, every prompt asking for all of the traits it names, and unseen brushes paint a flourish of oil strokes into the air around the portal as the result flips out. */
-export default class PaintOrb extends PromptOrb {
+export default class PaintOrb extends RolledPromptOrb {
   readonly adjectives = [
     // craft
     ['skillfully crafted', 'skillfully rendered', 'meticulously crafted'],

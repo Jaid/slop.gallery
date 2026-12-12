@@ -172,10 +172,7 @@ export default class OculusGroundGeometry extends BufferGeometry {
 }
 
 /**
- * The air of the passage under the bridge, with a sloping roof between two circular fillets: a fixed one into the base’s
- * front face, and one into the round tower’s wall, which follows the wall around. Only the part near the tower is split into
- * sections across the bridge, so the rest of the cut stays as lean as a plain extrusion. Radial normals keep the few chords
- * of both fillets looking round.
+ * The air of the passage under the bridge, with a sloping roof between two circular fillets: a fixed one into the base’s front face, and one into the round tower’s wall, which follows the wall around. Only the part near the tower is split into sections across the bridge, so the rest of the cut stays as lean as a plain extrusion. Radial normals keep the few chords of both fillets looking round.
  */
 class ArchCutterGeometry extends BufferGeometry {
   constructor() {

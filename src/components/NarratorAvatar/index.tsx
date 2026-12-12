@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 
-import avatar from '#root/assets/avatar.jxl' with {distance: '1', format: 'jxl', maximumLong: '256'}
+import avatar from '#src/portfolios/slop_gallery/artworks/sloperator/image.jxl' with {distance: '1', format: 'jxl', maximumLong: '256'}
 
 import css from './style.module.sass'
 

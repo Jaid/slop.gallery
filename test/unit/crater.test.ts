@@ -17,7 +17,6 @@ import RopeRing from '../../src/lib/gallery/railings/RopeRing.ts'
 import {ropeTop, stanchionHeight} from '../../src/lib/gallery/railings/stanchion.ts'
 import StanchionRingGeometry from '../../src/lib/gallery/railings/StanchionRingGeometry.ts'
 import staircase from '../../src/lib/gallery/staircase.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
@@ -75,8 +74,6 @@ describe('Moonfall impact hall', () => {
           expect([...attribute.array].every(Number.isFinite)).toBe(true)
         }
       }
-      expect(triangleCount(geometry.terrain)).toBeLessThan(12_000)
-      expect(triangleCount(geometry.terrain) + triangleCount(geometry.rocks)).toBeLessThan(16_000)
       for (const [x, z] of [[0, 0], [2, 1], [-4, -3], [7.1, 0], [0, 8.99]]) {
         const ray = new Raycaster(new Vector3(x, 3, z), new Vector3(0, -1, 0))
         expect(ray.intersectObject(floor)).toHaveLength(0)

@@ -27,25 +27,71 @@ const sent = (index = 0) => {
     form: init!.body as FormData,
   }
 }
-test('a caption posts the work’s image to the service and takes its JSON, as told', async () => {
+/** the service’s answer to a caption: an event per field, as the model wrote them */
+const captionEvents = (...events: Array<[string, unknown]>) => new Response(events.map(([name, value]) => `event: ${name}\ndata: ${JSON.stringify(value)}\n\n`).join(''), {headers: {'content-type': 'text/event-stream'}})
+test('a caption posts the work’s image to the service and takes its fields from the events it answers, telling each as it comes', async () => {
   const caption = {
     title: 'A remarkable misunderstanding',
+    description: 'Art survives\nthe test.',
     creator: 'The test curator',
-    description: 'Art survives the test.',
     year: 2026,
   }
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(caption))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(captionEvents(...Object.entries(caption), ['later', 'ignored']))
   const image = new Blob([webp], {type: 'image/webp'})
-  expect(await backend('https://example.test/slop/').caption(image, {signal: signal()})).toEqual(caption)
+  const partials: Array<unknown> = []
+  expect(await backend('https://example.test/slop/').caption(image, {
+    signal: signal(),
+    onPartial: partial => partials.push(partial),
+  })).toEqual(caption)
+  expect(partials).toEqual([
+    {title: caption.title},
+    {
+      title: caption.title,
+      description: caption.description,
+    },
+    {
+      title: caption.title,
+      description: caption.description,
+      creator: caption.creator,
+    },
+    caption,
+  ])
   const {url, form} = sent()
   expect(url).toBe('https://example.test/slop/caption')
   const sentImage = form.get('image') as File
   expect(sentImage.type).toBe('image/webp')
   expect(await sentImage.bytes()).toEqual(webp)
 })
-test('a caption that is no object fails', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(['Untitled']))
-  await expect(backend().caption(new Blob([webp], {type: 'image/webp'}), {signal: signal()})).rejects.toThrow('without an object')
+test('a caption answered without events or without any field fails, and so does one whose service fails midway, after the fields it already told', async () => {
+  const image = new Blob([webp], {type: 'image/webp'})
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({title: 'Untitled'})).mockResolvedValueOnce(captionEvents(['later', 'ignored']))
+  await expect(backend().caption(image, {signal: signal()})).rejects.toThrow('without events')
+  await expect(backend().caption(image, {signal: signal()})).rejects.toThrow('without any of its fields')
+  fetchSpy.mockResolvedValueOnce(captionEvents(['title', 'Honk'], ['error', {message: 'The model died.'}]))
+  const partials: Array<unknown> = []
+  await expect(backend().caption(image, {
+    signal: signal(),
+    onPartial: partial => partials.push(partial),
+  })).rejects.toThrow('The AI service failed the caption midway: The model died.')
+  expect(partials).toEqual([{title: 'Honk'}])
+})
+test('a caption takes each field the moment its event arrives, before the rest of the answer', async () => {
+  const stream = new TransformStream<string, string>
+  const writer = stream.writable.getWriter()
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(stream.readable.pipeThrough(new TextEncoderStream), {headers: {'content-type': 'text/event-stream'}}))
+  const titled = Promise.withResolvers<unknown>()
+  const captioning = backend().caption(new Blob([webp], {type: 'image/webp'}), {
+    signal: signal(),
+    onPartial: titled.resolve,
+  })
+  await writer.write('event: title\ndata: "Honk"\n\n')
+  expect(await titled.promise).toEqual({title: 'Honk'})
+  await writer.write('event: year\ndata: 1650\n\n')
+  await writer.close()
+  expect(await captioning).toEqual({
+    title: 'Honk',
+    year: 1650,
+  })
 })
 test('a merge posts every contributed image in the order of its ingredient, the hung portrait’s first, every instruction and the hung portrait’s shape, and takes the image the service answers', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(png, {headers: {'content-type': 'image/png'}}))
@@ -75,10 +121,12 @@ test('a merge posts every contributed image in the order of its ingredient, the 
       look: '/orbs/test.jxl',
     }),
   ])
-  const result = await backend().merge(recipe, {
+  const answered = await backend().merge(recipe, {
     aspect: 1.5,
     signal: signal(),
   })
+  expect(answered).toHaveLength(1)
+  const [result] = answered
   expect(result.type).toBe('image/png')
   expect(await result.bytes()).toEqual(png)
   const {url, form} = sent()

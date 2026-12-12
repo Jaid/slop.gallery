@@ -9,6 +9,7 @@ import fs from 'fs-extra'
 import {maximumSeed} from 'make-seed'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForGallery} from '../scripts/lib/headlessGallery.ts'
+import {maximumFrameReach} from '../src/frames/base/PortraitFrame.ts'
 import {portraitLabelLayout} from '../src/lib/gallery/portraitLabel.ts'
 import {wallCoordinates, wallPosition} from '../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../src/worlds/gallery/index.ts'
@@ -82,19 +83,15 @@ const paste = (page: Page, image: string, name: string) => page.evaluate((encode
     cancelable: true,
   }))
 }, image, name)
-const drag = (page: Page, type: string, image: string, name: string, offset = 0) => page.evaluate((eventType, encoded, fileName, horizontalOffset) => {
+const drag = (page: Page, type: string, image: string, name: string) => page.evaluate((eventType, encoded, fileName) => {
   const dataTransfer = new DataTransfer
   dataTransfer.items.add(new File([Uint8Array.fromBase64(encoded)], `${fileName}.png`, {type: 'image/png'}))
-  const canvas = document.querySelector('canvas')!
-  const bounds = canvas.getBoundingClientRect()
-  canvas.dispatchEvent(new DragEvent(eventType, {
+  document.querySelector('canvas')!.dispatchEvent(new DragEvent(eventType, {
     dataTransfer,
     bubbles: true,
     cancelable: true,
-    clientX: bounds.left + bounds.width / 2 + horizontalOffset,
-    clientY: bounds.top + bounds.height / 2,
   }))
-}, type, image, name, offset)
+}, type, image, name)
 /** Teleports round a prop until the view aims at it from about a meter and a half, and resolves with where it stood then. */
 const approach = async (page: Page, id: string) => {
   const {position} = await propOf(page, id)
@@ -178,7 +175,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     expect(work).toBeDefined()
     const wall = slopGallery.walls.find(candidate => candidate.id === work.wallId)!
     const u = wallCoordinates(wall, work.position)
-    const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.width, work.height).y)
+    const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.height, maximumFrameReach).y)
     await teleport(page, placard.eye, placard.target)
     await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().activeLabel === id, {}, work.id)
     expect(await page.$eval('[data-testid="artwork-overlay"]', element => element.textContent)).toContain(work.title!)
@@ -225,17 +222,25 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     await page.mouse.up({button: 'right'})
     await page.mouse.up({button: 'left'})
     await page.waitForFunction(id => !globalThis.slopGallery!.snapshot!().portraits.find(portrait => portrait.id === id)!.hung, {}, work.id)
-    // A file dropped onto the spot the work left hangs there, at the spot the drop itself aims at rather than the last preview’s.
+    // A file dropped while facing the spot the work left stands at the player’s feet rather than hanging there.
     const image = await imageFixture(page)
     await teleport(page, front.eye, front.target)
     await drag(page, 'dragenter', image, 'dropped fixture')
     await page.waitForSelector('[data-testid="drop-overlay"]')
-    await drag(page, 'dragover', image, 'dropped fixture')
-    await page.waitForFunction(() => globalThis.slopGallery!.snapshot!().placement?.valid)
-    await drag(page, 'drop', image, 'dropped fixture', -10)
-    const dropped = await arrivalOf(page, rendered.portraits.map(portrait => portrait.id))
+    await drag(page, 'drop', image, 'dropped fixture')
+    const arrived = await arrivalOf(page, rendered.portraits.map(portrait => portrait.id))
     // Its file name names nothing: an import has no title until its flavor text is written, which nobody writes without AI.
-    expect(dropped.title).toBeUndefined()
+    expect(arrived.title).toBeUndefined()
+    expect(arrived.hung).toBe(false)
+    // Picked up from there, it hangs on the spot like any other work.
+    await teleport(page, front.eye, arrived.position)
+    await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().active === id, {}, arrived.id)
+    await page.mouse.down({button: 'left'})
+    await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().held === id, {}, arrived.id)
+    await teleport(page, front.eye, front.target)
+    await page.waitForFunction(() => globalThis.slopGallery!.snapshot!().placement?.valid)
+    await page.mouse.up({button: 'left'})
+    const dropped = await portraitOf(page, arrived)
     expect(dropped.hung).toBe(true)
     expect(dropped.wallId).toBe(wall.id)
     // The menu of a lost focus leaves the world running, so the fusion below plays out behind it.

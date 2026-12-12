@@ -17,9 +17,7 @@ export function filteredCos(phase: Node<'float'>) {
   return phase.cos().mul(half.lessThan(Math.PI).select(half.sin().div(half), 0))
 }
 /**
- * Pixel-filtered product of sinusoidal gratings, expanded into a sum of cosines of phase sums and differences before
- * filtering. Fine carriers average away while slow beats – moiré – survive at any distance, exactly as an eye sees two
- * fine meshes laid over each other.
+ * Pixel-filtered product of sinusoidal gratings, expanded into a sum of cosines of phase sums and differences before filtering. Fine carriers average away while slow beats – moiré – survive at any distance, exactly as an eye sees two fine meshes laid over each other.
  */
 export function filteredProduct(factors: Array<GratingFactor>) {
   let sum: Node<'float'> = float(0)

@@ -9,7 +9,7 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} fro
 
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {corniceBands, vaultShellThickness, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
-import {bastionCrater, bastionCurve, bastionLinkStart} from '../../src/lib/gallery/bastion.ts'
+import {bastionCurve, bastionLinkStart} from '../../src/lib/gallery/bastion.ts'
 import {bastionLink, bastionLinkCrossfall, bastionLinkGate, climbMouthHollow} from '../../src/lib/gallery/bastionNetwork.ts'
 import {climbMouth} from '../../src/lib/gallery/climb.ts'
 import lodge from '../../src/lib/gallery/lodge.ts'
@@ -251,10 +251,10 @@ for (const returning of [false, true]) {
   for (const sprint of [false, true]) {
     test(`the player walks the link up to the gate from the landing’s doorway, or down to it from the mouth, but no further, returning ${returning}, sprint ${sprint}`, () => {
       const world = physicsWorld(colliders)
-      // from the level landing west of the crater in front of the doorway, round its edge into the doorway, at a walk there and through the first 3 m of the tunnel, so as not to run into the crater, then on toward the mouth’s elbow behind the gate
-      const [craterX, entranceY, craterZ] = bastionCrater.center
+      // from the level landing, through the pool in front of the doorway, into the doorway, at a walk there and through the first 3 m of the tunnel, then on toward the mouth’s elbow behind the gate
+      const {point: [doorwayX, doorwayZ], y: entranceY} = bastionLinkStart
       const tunnel = Array.from({length: Math.floor((route.length - 0.6) / 0.4) + 1}, (_, i) => [...route.at(i * 0.4).point, i * 0.4 < 3] as const)
-      const path: Array<readonly [x: number, z: number, careful?: boolean]> = returning ? [climbMouth.path[1], [route.end.point[0], gateZ + 0.6]] : [[craterX - 1.8, craterZ, true], [craterX - 1.3, route.start[1] - 0.4, true], ...tunnel]
+      const path: Array<readonly [x: number, z: number, careful?: boolean]> = returning ? [climbMouth.path[1], [route.end.point[0], gateZ + 0.6]] : [[doorwayX, doorwayZ - 2, true], ...tunnel]
       const beyond = returning ? route.at(-3).point : climbMouth.path[1]
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(path[0][0], (returning ? climbMouth.floorY : entranceY) + 0.04, path[0][1]))
       const collider = world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.3).setTranslation(0, 0.8, 0), body)

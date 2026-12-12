@@ -15,10 +15,23 @@ export type RestingSurface = (x: number, y: number) => number
 /** how a sheet ornament takes the frame’s shading, see {@link sheet} */
 export type SheetOptions = Omit<OrnamentOptions, 'cavity'>
 
+/** Fit whole repeats to two runs at nearly the same pitch, increasing the spacing together when the standard budget fills up. Each run keeps at least one. */
+export function fitRepeats(width: number, height: number, pitch: number, limit: number) {
+  const count = (length: number, gap: number) => Math.max(1, Math.round(length / gap))
+  // The format of the two runs always needs a repeat at each. Only their density is adjustable.
+  const capacity = Math.max(2, limit)
+  const length = width + height
+  let gap = Math.max(pitch, length / (capacity + 1))
+  while (count(width, gap) + count(height, gap) > capacity) {
+    gap *= 1.05
+  }
+  return [count(width, gap), count(height, gap)] as const
+}
+
 /**
  * A curved sheet like a leaf, a petal or a shell: the points `at` gives for every column from 0 to `columns` and every row from 0 to `rows`, joined into a grid that is smooth within, its front turned toward the viewer. Its `uv` are the column and the row as shares from 0 to 1, unless `ownUv` is false, and `cavity`, if given, tells how hollow each point counts as.
  *
- * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall.
+ * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. Wherever its points fall together, at a pole or a tip it closes to, the triangles left without area are dropped. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall.
  */
 export function sheet(columns: number, rows: number, at: (column: number, row: number) => OrnamentPoint, {back = false, cavity, ownUv = true, pole = false, wrap = false, ...options}: SheetOptions & {
   back?: boolean
@@ -155,6 +168,18 @@ export function smoothPath(points: ReadonlyArray<PlanePoint>, steps: number): Ar
   }
   return result
 }
+/** `value` kept between `a` and `b`, whichever is the smaller. */
+const within = (value: number, a: number, b: number) => Math.min(Math.max(value, Math.min(a, b)), Math.max(a, b))
+/**
+ * Points along a smooth curve through the control points like {@link smoothPath}, `steps` pieces between each two, but with every piece kept in the box its two control points span: an outline smoothed this way runs no thicker and no longer than drawn, where a plain spline bulges past a long piece’s ends. For the outlines of turned and lathed ornaments, whose points are their length along and their radius out.
+ */
+export function boundedSmoothPath(points: ReadonlyArray<PlanePoint>, steps: number): Array<PlanePoint> {
+  return smoothPath(points, steps).map(([x, y], index) => {
+    const [ax, ay] = points[Math.min(points.length - 2, Math.floor(index / steps))]
+    const [bx, by] = points[Math.min(points.length - 1, Math.floor(index / steps) + 1)]
+    return [within(x, ax, bx), within(y, ay, by)] as const
+  })
+}
 
 /** Points along a spiral round `center`, from the angle `from` to `to` in radians, its radius easing exponentially from `start` to `end`, in `steps` pieces. */
 export function spiralPath(center: PlanePoint, from: number, to: number, start: number, end: number, steps: number): Array<PlanePoint> {
@@ -182,7 +207,7 @@ export function triangles(part: BufferGeometry) {
   return part.getAttribute('position').count / 3
 }
 
-/** A turned ornament like a rosette, a boss or a stud: the outline revolved round the z axis, which faces the viewer, in `segments` sides. */
+/** A turned ornament like a rosette, a boss or a stud: the outline revolved round the z axis, which faces the viewer, in `segments` sides. Where the outline ends on the axis, the sides close to a point there, a single triangle each. */
 export function turned(outline: ReadonlyArray<TurnedPoint>, segments: number, options?: OrnamentOptions) {
   const lathe = new LatheGeometry(outline.map(([radius, height]) => new Vector2(radius, height)), segments)
   // A lathe turns about y; tipped forward, its axis points at the viewer.
@@ -210,17 +235,29 @@ export function block(width: number, height: number, depth: number, options?: Or
   return ornament(box, options)
 }
 
-/** A flat shape of points in meters, counterclockwise, raised `depth` toward the viewer from z = 0, its front edge eased by a bevel of `bevel` meters. */
-export function relief(points: ReadonlyArray<readonly [number, number]>, depth: number, {bevel = 0, ...options}: OrnamentOptions & {bevel?: number} = {}) {
+/**
+ * A flat shape of points in meters, counterclockwise, standing `bevel` meters out past them all round, its sides rising straight from its flat back on z = 0 to `depth`, then easing in over a bevel of `bevel` meters, in `bevelSegments` pieces, to its front, the shape itself, on `depth` + `bevel`.
+ */
+export function relief(points: ReadonlyArray<readonly [number, number]>, depth: number, {bevel = 0, bevelSegments = 2, ...options}: OrnamentOptions & {
+  bevel?: number
+  /** how many pieces the bevel eases in over */
+  bevelSegments?: number
+} = {}) {
   const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)))
   const extrusion = new ExtrudeGeometry(shape, {
-    depth: Math.max(1e-4, depth - bevel),
+    depth: Math.max(1e-4, depth),
     bevelEnabled: bevel > 0,
     bevelThickness: bevel,
     bevelSize: bevel,
-    bevelSegments: 2,
+    bevelSegments,
   })
-  // The bevel grows behind the back as well as in front; the back is against the frame, so it moves forward by it.
-  extrusion.translate(0, 0, bevel)
+  if (bevel > 0) {
+    // An extrusion bevels its back like its front, rounding it under where it meets the frame, which shows next to nothing of it. Pressed flat, the bevel’s rings widen the back out to the sides instead, and they lie on the frame with it, where a moulding buries them.
+    const position = extrusion.getAttribute('position')
+    for (let vertex = 0; vertex < position.count; vertex++) {
+      position.setZ(vertex, Math.max(0, position.getZ(vertex)))
+    }
+    extrusion.computeVertexNormals()
+  }
   return ornament(extrusion, options)
 }

@@ -1,29 +1,27 @@
-import type {Placement, Portrait, Vec3} from './types.ts'
+import type {Portrait, PortraitRatio, Vec3} from './types.ts'
 
 import {shiftVoices} from 'procedural-audio'
 
-import {frameBack} from '#src/frames/base/PortraitFrame.ts'
-import {cssHex} from '#src/lib/color.ts'
 import world from '#src/worlds/current.ts'
 
+import {modelImageType} from '../ai/modelImage.ts'
 import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
 import {defaultPortraitArea} from '../placement/portraitSlots.ts'
 import worldClock from '../worldClock.ts'
-import {arrivalFrame, bodyPose, cameraPose, loadBlob, newPortrait, notify, playSound, wallRebound} from './actions.ts'
+import {arrivalFrame, bodyPose, cameraPose, loadBlob, newPortrait, notify, playSound} from './actions.ts'
+import {expectArrivals} from './collectionArrivals.ts'
 import decodeImport from './decodeImport.ts'
-import {holdPoint, requestHanging} from './hanging/hangings.ts'
-import {hangingAnimation} from './hanging/index.ts'
 import {maximumArtworkEdge, maximumImportFiles, maximumPortraits} from './imagePolicy.ts'
 import {useGallery} from './store.ts'
 
-/** how far out from where it would have hung an imported work that does not fit there flips off its wall, in meters: its back clear of the fronts of the works hung beside it, which it would fuse with on touching them */
-const flipClearance = 0.03 - frameBack
-/** how much further out each further work of the same import flips off its wall or lands in front of the player, a little more than the deepest frame, so none starts inside another */
+/** how much further out each further work of the same import lands in front of the player, a little more than the deepest frame, so none starts inside another */
 const arrivalSpacing = 0.12
 /** how far in front of the player’s body a work dropped at their feet stands up, in meters past their capsule */
 const feetClearance = 0.3
-/** how fast a work flipping off its wall turns its top toward the room at most, in radians per second; a tall one turns slower, so its bottom edge swinging back still leaves the wall at a fifth of the speed it flies out at */
-const flipSpin = 4
+/** the fewest pixels a blank work’s image spans on either edge */
+const blankMinimumEdge = 32
+/** what both edges of a blank work’s image are a multiple of, in pixels */
+const blankEdgeStep = 4
 
 /** an image with its size in pixels */
 export type SizedImage = {
@@ -46,20 +44,6 @@ export function imageSize(width: number, height: number, area = defaultPortraitA
     width: Math.sqrt(squareMeters * ratio),
     height: Math.sqrt(squareMeters / ratio),
   }
-}
-
-/** The side in meters of the square an image dragged in previews as, before its shape is known: one at the portrait area it would take on the wall with the id `wallId` or dropped while the player is in the room with the id `room`. */
-export function importPreviewSide(wallId: string | undefined, room: string) {
-  return Math.sqrt(world.portraitArea(wallId, room) / 10_000)
-}
-
-/** Where the square an image dragged in previews as would hang, aimed along `direction` from `origin` while the player is in the room with the id `room`: at the portrait area of the room owning the wall it is aimed at, which the ray hits whatever the size. */
-export function importPreviewPlacement(origin: Vec3, direction: Vec3, room: string, portraits: ReadonlyArray<Portrait>) {
-  const aim = (side: number) => world.placement.findPlacement(origin, direction, side, side, portraits, {placard: importPlacard()})
-  const droppedSide = importPreviewSide(undefined, room)
-  const placement = aim(droppedSide)
-  const hungSide = placement && importPreviewSide(placement.wallId, room)
-  return hungSide && hungSide !== droppedSide ? aim(hungSide) : placement
 }
 
 /** The centered part of an image, as x, y, width and height, that is at most `limit` times as wide as tall or as tall as wide. */
@@ -100,8 +84,26 @@ export async function importedImage(source: Blob | string): Promise<SizedImage> 
   }
 }
 
-/** A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground. */
-export async function encodeGeneratedImage(source: Blob) {
+/** A blank work’s image: plain white, exactly in `ratio`, at the smallest size whose edges are both multiples of {@link blankEdgeStep} and at least {@link blankMinimumEdge} px. */
+export async function blankImage(ratio: PortraitRatio) {
+  // A ratio’s id is in lowest terms, so its multiples are all the sizes exactly in it.
+  const [across, down] = ratio.split(':').map(Number)
+  let times = 1
+  while (across * times % blankEdgeStep || down * times % blankEdgeStep || Math.min(across, down) * times < blankMinimumEdge) {
+    times++
+  }
+  const canvas = new OffscreenCanvas(across * times, down * times)
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  return canvasImage(canvas)
+}
+
+/**
+ * A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground.
+ * Where it leaves anything transparent, like an image model that cut the subject out of its background, `ground` shows through, the image it was made of, covering it; a plain color only where there is none or it can’t be decoded. A JPEG has no transparency, so its ground isn’t even decoded.
+ */
+export async function encodeGeneratedImage(source: Blob, ground?: Blob | string) {
   const bitmap = await createImageBitmap(source)
   try {
     imageSize(bitmap.width, bitmap.height)
@@ -110,6 +112,13 @@ export async function encodeGeneratedImage(source: Blob) {
     const context = canvas.getContext('2d')!
     context.fillStyle = '#eee8d7'
     context.fillRect(0, 0, canvas.width, canvas.height)
+    if (ground !== undefined && modelImageType(await source.slice(0, 12).bytes()) !== 'image/jpeg') {
+      const below = await loadBlob(ground).then(blob => createImageBitmap(blob)).catch(() => {})
+      if (below) {
+        drawCovering(context, below)
+        below.close()
+      }
+    }
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     return await canvasImage(canvas)
   } finally {
@@ -117,8 +126,8 @@ export async function encodeGeneratedImage(source: Blob) {
   }
 }
 
-/** The local stand-in for a fusion of several images: a cut-paper collage in the shape of the first, which every further one covers from a wavy cut on, each cut further right, the cuts gilded. */
-export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
+/** The local stand-in for a fusion of several images: a cut-paper collage in the shape of the first, which every further one covers from a wavy cut on, each cut further right, the cuts gilded, on a canvas, which is encoded once whatever else goes over it is drawn too, see {@link canvasImage}. */
+export async function collageImages(sources: ReadonlyArray<Blob | string>) {
   if (!sources.length) {
     throw new Error('A collage needs at least one image.')
   }
@@ -149,8 +158,7 @@ export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
       context.lineTo(w, 0)
       context.closePath()
       context.clip()
-      const fit = Math.max(w / image.width, h / image.height)
-      context.drawImage(image, (w - image.width * fit) / 2, (h - image.height * fit) / 2, image.width * fit, image.height * fit)
+      drawCovering(context, image)
       context.restore()
     }
     context.strokeStyle = '#d6b779'
@@ -160,38 +168,11 @@ export async function compositeImages(sources: ReadonlyArray<Blob | string>) {
       cut(index)
       context.stroke()
     }
-    return await canvasImage(canvas)
+    return canvas
   } finally {
     for (const bitmap of bitmaps) {
       bitmap.close()
     }
-  }
-}
-
-/** The local stand-in for the instructions an ingredient contributes, like an orb’s prompt: the image washed in the ingredient’s glow and darkened toward its edges by it. */
-export async function tintImage(source: Blob | string, tint: number) {
-  const color = cssHex(tint)
-  const bitmap = await createImageBitmap(await loadBlob(source))
-  try {
-    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height))
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
-    const context = canvas.getContext('2d')!
-    const {width: w, height: h} = canvas
-    context.drawImage(bitmap, 0, 0, w, h)
-    context.globalCompositeOperation = 'color'
-    context.globalAlpha = 0.5
-    context.fillStyle = color
-    context.fillRect(0, 0, w, h)
-    context.globalCompositeOperation = 'multiply'
-    context.globalAlpha = 1
-    const vignette = context.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2)
-    vignette.addColorStop(0, 'white')
-    vignette.addColorStop(1, color)
-    context.fillStyle = vignette
-    context.fillRect(0, 0, w, h)
-    return await canvasImage(canvas)
-  } finally {
-    bitmap.close()
   }
 }
 
@@ -216,11 +197,8 @@ export function atFeet(pose: {
   }
 }
 
-/** Where the placard of an imported work takes up room, which nobody has told anything about yet. */
-function importPlacard() {
-  return world.placement.placardOf({})
-}
-async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
+/** What is drawn on `canvas` as a work keeps it: a WebP at its size. */
+export async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
   return {
     image: await canvas.convertToBlob({
       type: 'image/webp',
@@ -229,6 +207,13 @@ async function canvasImage(canvas: OffscreenCanvas): Promise<SizedImage> {
     width: canvas.width,
     height: canvas.height,
   }
+}
+
+/** Draws `image` over the whole canvas of `context`, scaled to cover it and centered, its overhang cut off. */
+function drawCovering(context: OffscreenCanvasRenderingContext2D, image: ImageBitmap) {
+  const {width, height} = context.canvas
+  const fit = Math.max(width / image.width, height / image.height)
+  context.drawImage(image, (width - image.width * fit) / 2, (height - image.height * fit) / 2, image.width * fit, image.height * fit)
 }
 
 export default class ImageImporter {
@@ -244,13 +229,11 @@ export default class ImageImporter {
     this.disposed = true
   }
 
-  /** Brings in up to 12 works, each hung where `aimed` if it fits there, flipped off that wall if only the square previewing it fit, or else standing at the player’s feet (see {@link atFeet}). Under the pause menu, they go straight into the collection: aiming at nothing in the frozen scene, they wait at the player’s feet, already known to the player, who brought them in. */
-  import(files: Array<File>, aimed?: {
-    direction: Vec3
-    origin: Vec3
-  }) {
+  /** Brings in up to 12 works, each standing at the player’s feet (see {@link atFeet}). Under the pause menu, they go straight into the collection, already known to the player, who brought them in, leading it until the menu closes (see `collectionArrivals.ts`), and wait there once the game resumes. */
+  import(files: Array<File>) {
     const collecting = worldClock.frozen
-    const target = collecting ? undefined : aimed
+    const accepted = files.slice(0, maximumImportFiles)
+    const places = collecting ? expectArrivals(accepted.length) : []
     // Capture the drop location before decoding; walking must not move an in-flight import.
     const pose = {
       position: [...cameraPose.position] as Vec3,
@@ -260,16 +243,14 @@ export default class ImageImporter {
       center: [...bodyPose.center] as Vec3,
       radius: bodyPose.radius,
     }
-    const {room, portraits} = useGallery.getState()
-    // What the preview showed as the images were dropped: a square in place of each one’s shape, still unknown then.
-    const previewed = target && importPreviewPlacement(target.origin, target.direction, room, portraits)
+    // A work takes the portrait area of the room the player is in.
+    const area = world.portraitArea(undefined, useGallery.getState().room)
     this.queue = this.queue.catch(() => {}).then(async () => {
-      if (this.disposed) {
-        return
-      }
-      let flips = 0
       let drops = 0
-      for (const file of files.slice(0, maximumImportFiles)) {
+      for (const [index, file] of accepted.entries()) {
+        if (this.disposed) {
+          break
+        }
         try {
           if (useGallery.getState().portraits.length >= maximumPortraits) {
             throw new Error('The collection is full. Remove a work to make room.')
@@ -279,76 +260,36 @@ export default class ImageImporter {
           if (this.disposed as boolean) {
             break
           }
-          // Dropped into the room, a work takes the portrait area of the player’s room.
-          const dropped = imageSize(cropWidth, cropHeight, world.portraitArea(undefined, room))
-          const s = useGallery.getState()
-          let size = dropped
-          let place: Placement | null = null
-          if (target) {
-            const aim = ({width, height}: typeof size) => world.placement.findPlacement(target.origin, target.direction, width, height, s.portraits, {placard: importPlacard()})
-            place = aim(size)
-            // Aimed at a wall, it takes the portrait area of the room owning the wall, which the ray hits whatever the size.
-            const hungArea = place && world.portraitArea(place.wallId, room)
-            if (hungArea && hungArea !== world.portraitArea(undefined, room)) {
-              size = imageSize(cropWidth, cropHeight, hungArea)
-              place = aim(size)
-            }
-          }
-          // It only flips off its wall where its preview promised it would hang.
-          const flip = place && !place.valid && previewed?.valid ? place : null
-          if (!place?.valid && !flip) {
-            size = dropped
-          }
+          const size = imageSize(cropWidth, cropHeight, area)
           const p = newPortrait(source, size.width, size.height, pose)
           if (collecting) {
             p.interacted = true
           }
-          if (place?.valid) {
-            Object.assign(p, {
-              position: place.position,
-              rotation: place.rotation,
-              wallId: place.wallId,
-              labelAbove: place.placard === 'above' ? true : undefined,
-              hung: true,
-            })
-          } else if (flip) {
-            // In its own shape it does not fit where it was aimed, which the square previewing it could not tell: it flips off the wall back into the room as the player’s body bounces off a work it knocked down, its top tipping toward the room, each one after the first further out, clear of the one before.
-            const normal = [Math.sin(flip.rotation), Math.cos(flip.rotation)] as const
-            const out = flipClearance + flips * arrivalSpacing
-            const turn = Math.min(flipSpin, wallRebound.out * 0.8 / (size.height / 2))
-            Object.assign(p, {
-              position: [flip.position[0] + normal[0] * out, flip.position[1], flip.position[2] + normal[1] * out],
-              rotation: flip.rotation,
-              velocity: [normal[0] * wallRebound.out, wallRebound.lift, normal[1] * wallRebound.out],
-              spin: [normal[1] * turn, 0.6, -normal[0] * turn],
-            })
-            flips++
-          } else {
-            Object.assign(p, atFeet(pose, body, size.height, drops))
-            drops++
-          }
-          // Where it hangs or lands decides its frame, which may be another room’s than the player’s, through a doorway.
+          Object.assign(p, atFeet(pose, body, size.height, drops++))
+          // Where it lands decides its frame, which may be another room’s than the player’s, through a doorway.
           p.frame = arrivalFrame(p.position, pose.position, p.id)
-          s.add(p)
-          if (p.hung) {
-            requestHanging(p.id, p.position, p.rotation, holdPoint(pose))
-          }
-          this.arrive(p.hung)
+          useGallery.getState().add(p)
+          places.at(index)?.(p.id)
+          this.arrive()
           this.onImport(p)
         } catch (error) {
           notify(Error.isError(error) ? `${file.name}: ${error.message}` : 'That file could not be imported.')
         }
       }
+      // Those that never arrived give up their places.
+      for (const place of places) {
+        place()
+      }
     })
     return this.queue
   }
 
-  /** Sounds a work arriving, each tuned a little apart: one hung right away as its hanging slaps it onto its wall, one dropped into the room at least {@link arrivalGap} after the one before. */
-  private arrive(hung: boolean) {
+  /** Sounds a work arriving, each tuned a little apart and at least {@link arrivalGap} after the one before. */
+  private arrive() {
     const now = worldClock.now() / 1000
-    const delay = hung ? 0 : Math.max(0, this.lastArrival + arrivalGap - now)
-    this.lastArrival = Math.max(this.lastArrival, now + delay)
+    const delay = Math.max(0, this.lastArrival + arrivalGap - now)
+    this.lastArrival = now + delay
     const index = this.arrivals++
-    playSound(shiftVoices(arrivalVoices(hung, Math.sin(index * 2.39996), hung ? hangingAnimation.impact : undefined), delay), `arrival:${index}`)
+    playSound(shiftVoices(arrivalVoices(Math.sin(index * 2.39996)), delay), `arrival:${index}`)
   }
 }

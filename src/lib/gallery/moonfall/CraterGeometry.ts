@@ -1,13 +1,13 @@
 import type {BufferGeometry} from 'three/webgpu'
 
-import {mulberry32} from 'math/random'
 import {ExtrudeGeometry, Float32BufferAttribute, BufferGeometry as Geometry, IcosahedronGeometry, Path, Shape, Vector3} from 'three/webgpu'
 
 import {mergeParts} from '../../geometry.ts'
 import lowerGallery from '../lowerGallery.ts'
 import {moonfallCrater} from './config.ts'
+import {craterSurface} from './CraterSurface.ts'
 import {craterTerrain} from './CraterTerrain.ts'
-import DiscTerrainMesh from './DiscTerrainMesh.ts'
+import {ejectaBlocks} from './ejecta.ts'
 
 /** A true circular opening, rough impact bowl and scattered angular ejecta. */
 export default class CraterGeometry {
@@ -16,7 +16,7 @@ export default class CraterGeometry {
   readonly terrain: BufferGeometry
 
   constructor() {
-    const {radius, rimSegments, terrainTolerance, terrainSpacing} = moonfallCrater
+    const {radius, rimSegments} = moonfallCrater
     const [width, depth] = lowerGallery.moonfall.size
     const outline = new Shape
     outline.moveTo(-width / 2, -depth / 2)
@@ -34,15 +34,7 @@ export default class CraterGeometry {
       curveSegments: rimSegments / 2,
     })
     this.floor = floorSlab.rotateX(-Math.PI / 2).translate(0, -0.32, 0)
-    // Vertices concentrate where the relief needs them instead of on a dense polar grid.
-    const surface = new DiscTerrainMesh({
-      radius,
-      rimSegments,
-      tolerance: terrainTolerance,
-      spacing: terrainSpacing,
-      maxVertices: 6000,
-      height: (x, z) => craterTerrain.height(x, z),
-    })
+    const surface = craterSurface()
     const positions: Array<number> = []
     const normals: Array<number> = []
     const uv: Array<number> = []
@@ -67,25 +59,10 @@ export default class CraterGeometry {
     this.terrain.setIndex(surface.indices)
     this.terrain.computeBoundingBox()
     this.terrain.computeBoundingSphere()
-    const rocks: Array<BufferGeometry> = []
-    const randomState = mulberry32.create(907)
-    const random = () => mulberry32.sample(randomState)
-    for (let i = 0; i < 210; i++) {
-      const angle = random() * Math.PI * 2
-      const r = Math.sqrt(random()) * (radius - 0.45)
-      const x = Math.cos(angle) * r
-      const z = Math.sin(angle) * r
-      const size = 0.065 + random() ** 3 * 0.42
-      const rock = new IcosahedronGeometry(size, 0)
-      rock.scale(0.7 + random(), 0.55 + random() * 0.6, 0.7 + random()).rotateY(random() * Math.PI).rotateZ(random() * 0.5).translate(x, craterTerrain.height(x, z) + size * 0.35, z)
-      // Omit the boulder on the east rim after its draws so the rest of the scatter stays in place.
-      if (i === 190) {
-        rock.dispose()
-        continue
-      }
-      rocks.push(rock)
-    }
-    this.rocks = mergeParts(rocks)
+    this.rocks = mergeParts(ejectaBlocks.map(({position, scale, size, turn: [turnY, turnZ]}) => {
+      const block = new IcosahedronGeometry(size, 0)
+      return block.scale(...scale).rotateY(turnY).rotateZ(turnZ).translate(...position)
+    }))
   }
 
   dispose() {

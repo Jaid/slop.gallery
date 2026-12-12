@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import hsl from 'okhsl'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import GhostsOrbMaterial from './GhostsOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** Blinking ghosts drifting through green mist. It lets something supernatural slip into a work, and its ghosts escape the portal as the result flips out. */
-export default class SpookOrb extends PromptOrb {
+export default class SpookOrb extends RolledPromptOrb {
   readonly adjectives = [
     // presence
     'spooky',
@@ -27,7 +27,7 @@ export default class SpookOrb extends PromptOrb {
     ['occult', 'séance-like'],
     'possessed',
   ]
-  override readonly canvasMaterial = 'moire'
+  override readonly canvasMaterial = ['ectoplasm', 'spirit-plate'] as const
   readonly change = 'add something supernatural that makes it'
   readonly color = hsl.integer(156, 89, 75)
   override readonly effect = 'ghosts'

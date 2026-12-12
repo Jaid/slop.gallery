@@ -1,3 +1,4 @@
+import type {ScreenState} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -75,10 +76,9 @@ export default class ImpastoScreen extends MoodScreen {
     super()
   }
 
-  draw(frame: Node<'vec3'>): Node<'vec3'> {
-    const {arrival, presence} = this
+  draw(frame: Node<'vec3'>, {arrival, presence, stay}: ScreenState): Node<'vec3'> {
     /** the mood’s time in arrivals: how far it has arrived, counting on from 1 once it has */
-    const clock = arrival.add(this.stay.div(this.arrivalTime)).toVar('vignetteClock')
+    const clock = arrival.add(stay.div(this.arrivalTime)).toVar('vignetteClock')
     const aspect = screenSize.x.div(screenSize.y)
     const halfWidth = aspect.mul(0.5)
     /** the pixel in screen heights from the middle, x to the right and y up */

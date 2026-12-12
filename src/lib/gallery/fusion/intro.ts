@@ -8,7 +8,7 @@ import {clamp, fade} from 'math'
 /**
  * How a fusion opens, once and never looped, over its first {@link FusionTiming.intro} seconds. Its moments are choreographed in seconds of a {@link choreographed}-second intro and stretch with the timing’s.
  *
- * A singularity tears open in front of the work and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
+ * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
  * At that, the portal lashes a tether out to each and whirls them around itself like a hammer thrower, ever faster and a little pulled in, until the trails of silk they leave behind close into a ring around it while the room swirls along. At full speed it lets go: they coast on out into their orbit, two laps further along, while the ring of silk falls into the portal and lands just as the intro ends with a blaze, a shockwave and a burst of sparks, the room rippling out from it, which knocks them out along the wall, from where they drift back into their orbit.
  *
@@ -19,6 +19,8 @@ import {clamp, fade} from 'math'
 export const choreographed = 4.5
 /** the pulse every moment of the intro falls on, a third of it */
 export const pulse = choreographed / 3
+/** when the singularity has torn open as wide as it opens at once, after which it only grows as slowly as it feeds until it collapses: the portal’s emergence, which sends out its shockwave */
+export const tornOpen = 0.15
 /** when the singularity, full, collapses and bursts: on the first pulse */
 export const implosion = pulse
 /** when the ember’s last beat ignites the portal: on the second pulse */

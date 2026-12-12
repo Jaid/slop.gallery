@@ -1,12 +1,13 @@
 import hsl from 'okhsl'
 import {atan, float, select, smoothstep, vec2} from 'three/tsl'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {legible} from '../lib/materials/carving.ts'
 import FrameMetalMaterial, {brass} from '../lib/materials/FrameMetalMaterial.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
 import {turned} from '../lib/ornaments.ts'
 
@@ -52,7 +53,7 @@ export default class CofferFrame extends PortraitFrame {
   override createGeometry(width: number, height: number) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 16, {kind: 1})
+    const boss = turned([[0.019, 0], [0.019, 0.003], [0.016, 0.006], [0.012, 0.008], [0.009, 0.007], [0.006, 0.01], [0, 0.012]], 32, {kind: 1})
     return assembleFrame([
       ...sweepProfile(profile, halfWidth, halfHeight),
       [metal, place(boss, corners(halfWidth, halfHeight, 0.0475, frieze))],

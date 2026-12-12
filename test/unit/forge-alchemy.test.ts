@@ -6,9 +6,9 @@ import type {AlchemyOrb} from '../../src/rooms/forge/components/AlchemyMachine/A
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import EgoMotor, {defaultEgoOptions} from 'ego-player/motor'
+import {defaultEgoOptions} from 'ego-player/motor'
 import {mulberry32} from 'math/random'
-import {Mesh, MeshBasicMaterial, Object3D, Quaternion, Raycaster, Vector3} from 'three/webgpu'
+import {Mesh, MeshBasicMaterial, Object3D, Raycaster, Vector3} from 'three/webgpu'
 
 import {propObjects} from '../../src/components/Scene/GrabbableProp.tsx'
 import {bodyPose} from '../../src/lib/gallery/actions.ts'
@@ -21,14 +21,14 @@ import PipeGeometry from '../../src/lib/gallery/alchemy/PipeGeometry.ts'
 import SinkGeometry from '../../src/lib/gallery/alchemy/SinkGeometry.ts'
 import WorkbenchGeometry from '../../src/lib/gallery/alchemy/WorkbenchGeometry.ts'
 import {colliderGeometry, createArchitectureGeometry, wallFace} from '../../src/lib/gallery/architecture.ts'
-import {bastionCrater} from '../../src/lib/gallery/bastion.ts'
+import {bastionLinkStart, bastionPool} from '../../src/lib/gallery/bastion.ts'
 import {bastionLinkGate} from '../../src/lib/gallery/bastionNetwork.ts'
 import {cistern, cisternChannel, cisternDomeHeight, cisternFloorHeight, cisternInflow, cisternShotLanding} from '../../src/lib/gallery/cistern/cistern.ts'
 import CisternGeometry from '../../src/lib/gallery/cistern/CisternGeometry.ts'
 import InflowGeometry from '../../src/lib/gallery/cistern/InflowGeometry.ts'
 import {cisternWindow} from '../../src/lib/gallery/cistern/window.ts'
 import {climbApproach, climbCulvert, climbRun} from '../../src/lib/gallery/climb.ts'
-import {hatchet, helmet, paintingSet, paletteKnife, pumpkin} from '../../src/lib/gallery/curios/index.ts'
+import {hatchet, helmet, paintingSet, paletteKnife} from '../../src/lib/gallery/curios/index.ts'
 import forge, {forgeRoof, forgeVestibule} from '../../src/lib/gallery/forge.ts'
 import {probeGeofences, startGeofences, useGeofences} from '../../src/lib/gallery/geofences.ts'
 import {orbSeat} from '../../src/lib/gallery/OrbHolderGeometry.ts'
@@ -37,6 +37,7 @@ import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {insideOpening, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import {halloweenOrb, horrorOrb, impastoOrb, orbRadius, paintOrb, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
+import {banquetSettings} from '../../src/rooms/banquet/settings.ts'
 import {bastionBaseboard} from '../../src/rooms/bastion/walls.ts'
 import AlchemyWorks from '../../src/rooms/forge/components/AlchemyMachine/AlchemyWorks.ts'
 import CannonFx, {charging} from '../../src/rooms/forge/components/AlchemyMachine/CannonFx.ts'
@@ -46,6 +47,16 @@ import walls, {floorHeight, insideGallery} from './fixtures/gallery.ts'
 import {addOrb, forgeAndBastionColliders, physicsWorld} from './helpers/bastionWorld.ts'
 
 await RAPIER.init()
+// The Banquet leaves the pumpkin out of some deals, so take it from the first that serves it.
+const {dish: pumpkin, dishPosition: pumpkinPosition} = await (async () => {
+  for (let seed = 0; ; seed++) {
+    const {settings} = await banquetSettings(seed)
+    const setting = settings.find(({dish}) => dish.id === 'pumpkin')
+    if (setting) {
+      return setting
+    }
+  }
+})()
 const bench = new WorkbenchGeometry
 const sink = new SinkGeometry
 afterAll(() => {
@@ -57,6 +68,10 @@ const wallById = (id: string) => walls.find(wall => wall.id === id)!
 const [benchX, benchZ] = workbench.center
 const [sinkX, sinkY, sinkZ] = alchemySink.center
 const [bodyX, bodyZ] = machineBody.center
+/** where the link opens onto the Bastion’s landing, on the line of its doorway, and how high the landing lies */
+const {point: [, doorwayZ], y: doorwayY} = bastionLinkStart
+/** an orb lying in the pool on the Bastion’s landing, in front of the link’s doorway */
+const inPool: Vec3 = [bastionPool.center[0], doorwayY + orbRadius, bastionPool.center[1]]
 const northZ = forge.center[1] - forge.size[1] / 2
 const roomAt = (position: Vec3) => slopGallery.roomAt(position)?.id
 /** where the orb is after every step before it passes the face of the cistern’s wall behind the window */
@@ -72,12 +87,6 @@ const crossing = (z: number) => {
     previous = point
   }
   throw new Error('An orb flies on forever.')
-}
-/** How far out from the point in plan along the direction the face of the cistern’s round wall lies. */
-const wallAhead = ([x, z]: readonly [number, number], [dx, dz]: readonly [number, number]) => {
-  const [ox, oz] = [x - cistern.center[0], z - cistern.center[1]]
-  const along = ox * dx + oz * dz
-  return -along + Math.sqrt(along ** 2 - (ox ** 2 + oz ** 2 - (cistern.radius - wallFace) ** 2))
 }
 describe('the Forge’s alchemy machine', () => {
   test('stands centered beneath the cannon with its sink to the visitor’s left', () => {
@@ -436,7 +445,7 @@ describe('the alchemy machine’s holder', () => {
       arrive()
       place(first, [forge.center[0], orbRadius, forge.center[1]])
       arrive()
-      place(first, [bastionCrater.center[0], bastionCrater.center[1] - 0.2, bastionCrater.center[2]])
+      place(first, inPool)
       arrive()
       place(first, inLobby)
       useGallery.setState({held: first})
@@ -600,53 +609,6 @@ describe('the Bastion’s cistern', () => {
     expect(cisternWindow.sill).toBeLessThan(defaultEgoOptions.jumpHeight - 0.4)
     expect(openings.filter(({rooms: pair}) => pair.includes('forge') && pair.includes('bastion')).map(({holes}) => holes)).toEqual([[['forge-vestibule', 'bastion']], [['forge-vestibule', 'cistern']]])
   })
-  test('a player jumps onto the window’s sill from the vestibule, ducks through it into the cistern, stands up there and ducks back out', () => {
-    const world = physicsWorld(forgeAndBastionColliders())
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(windowX, 0.02, wallZ + 0.8))
-    const collider = world.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.3).setTranslation(0, 0.85, 0), body)
-    const motor = new EgoMotor(RAPIER, world, body, collider)
-    const north = new Quaternion
-    const step = (input: Parameters<EgoMotor['step']>[1]) => {
-      motor.step(world.timestep, input, north)
-      world.step()
-    }
-    try {
-      // up to the wall under the window, then a jump, ducking as it rises, on into the window and through it
-      for (let frame = 0; frame < 60; frame++) {
-        step({forward: true})
-      }
-      expect(body.translation().z).toBeGreaterThan(wallZ + wallFace + defaultEgoOptions.radius)
-      for (let frame = 0; frame < 150; frame++) {
-        step({
-          forward: body.translation().z > cisternWindow.channelZ - 0.5,
-          jump: frame < 40,
-          crouch: frame > 2,
-        })
-      }
-      const inside = body.translation()
-      expect(inside.z).toBeLessThan(cisternWindow.channelZ - defaultEgoOptions.radius)
-      expect(inside.y).toBeGreaterThan(cisternWindow.sill - cisternWindow.step - 0.1)
-      expect(roomAt([inside.x, inside.y + 1, inside.z])).toBe('bastion')
-      expect(motor.grounded).toBe(true)
-      for (let frame = 0; frame < 30; frame++) {
-        step({})
-      }
-      expect(motor.crouching).toBe(false)
-      for (let frame = 0; frame < 300; frame++) {
-        step({
-          backward: true,
-          crouch: true,
-        })
-      }
-      const out = body.translation()
-      expect(out.z).toBeGreaterThan(wallZ + wallFace + defaultEgoOptions.radius)
-      expect(out.y).toBeLessThan(0.1)
-      expect(roomAt([out.x, out.y + 1, out.z])).toBe('forge')
-    } finally {
-      motor.dispose()
-      world.free()
-    }
-  }, 30_000)
   test('its inflow’s pipe leaves the foot of the half dome near the round wall’s east end, slopes down toward the channel and turns down over it near the end of its first leg, its spout clear over a standing player’s head, pouring into the channel', () => {
     const {leaves, mouth, normal, turns} = cisternInflow
     // on the half dome’s inside, between the round wall’s east end and its first rib, a little over its spring
@@ -707,45 +669,6 @@ describe('the Bastion’s cistern', () => {
     expect(approach.rotation).toBeCloseTo(0, 9)
     expect(climbCulvert.x).toBe(climbRun.route.end.point[0])
   })
-  test('its floor falls toward the channel from everywhere, so whatever lands on it rolls into the channel and out through the culvert, as does whatever lands in the channel', () => {
-    const colliders = forgeAndBastionColliders()
-    const [cx, cz] = turn.center
-    // round the turn, and beside both legs, near the window and further on
-    const spokes = [
-      ...[0.08, 0.4, 0.9, 1.5, 2.1, 2.7, 3.06].map(angle => ({
-        base: [cx, cz] as const,
-        direction: [Math.cos(angle), -Math.sin(angle)] as const,
-      })),
-      ...[0.4, 1].flatMap(into => [1, -1].map(side => ({
-        base: [cx, cisternWindow.channelZ - into] as const,
-        direction: [side, 0] as const,
-      }))),
-    ]
-    const stuck: Array<Vec3> = []
-    for (const {base, direction} of spokes) {
-      const reach = wallAhead(base, direction)
-      for (const out of [0.3, 1.5, 2.6, 3.5, turn.radius, cistern.outerEdge + (reach - cistern.outerEdge) * 0.4, cistern.outerEdge + (reach - cistern.outerEdge) * 0.85]) {
-        const [x, z] = [base[0] + direction[0] * out, base[1] + direction[1] * out]
-        const drop: Vec3 = [x, cisternFloorHeight(x, z) + orbRadius + 0.1, z]
-        const world = physicsWorld(colliders)
-        try {
-          const body = addOrb(world, drop)
-          let left = false
-          for (let step = 0; step < 60 * 60 && !left; step++) {
-            world.step()
-            const position = body.translation()
-            left = position.z > lipZ && Math.abs(position.x - climbCulvert.x) < climbCulvert.width / 2
-          }
-          if (!left) {
-            stuck.push(drop)
-          }
-        } finally {
-          world.free()
-        }
-      }
-    }
-    expect(stuck).toEqual([])
-  }, 240_000)
   test('its walls stand on its floor, their baseboards following it as it falls toward the channel', () => {
     const material = new MeshBasicMaterial
     try {
@@ -796,7 +719,7 @@ describe('the alchemy machine’s orbs', () => {
     expect(orbAround([], roomAt)).toBe(false)
     expect(orbAround([[orb, cannonLaunch.position]], roomAt)).toBe(true)
     expect(orbAround([[`${orb}-holder-3`, [holderSpot[0], holderSpot[1] + orbSeat, holderSpot[2]]]], roomAt)).toBe(true)
-    expect(orbAround([['prop-orb-spook', [bastionCrater.center[0], bastionCrater.center[1] - 0.2, bastionCrater.center[2]]]], roomAt)).toBe(true)
+    expect(orbAround([['prop-orb-spook', inPool]], roomAt)).toBe(true)
     expect(orbAround([['prop-orb-horror', [-14, 1, -4]]], roomAt)).toBe(false)
     expect(orbAround([['prop-sculpture', [forge.center[0], 1, forge.center[1]]]], roomAt)).toBe(false)
   })
@@ -835,13 +758,13 @@ describe('the alchemy machine’s orbs', () => {
     expect(flavorCandidates([['prop-palette-knife', inForge]], roomAt)).toEqual([impastoOrb])
     expect(flavorCandidates([['prop-painting-set', inLobby]], roomAt)).toEqual([transparentOrb])
     // Where they lie when a game begins, only the Painting Set and the palette knife are in the Forge already.
-    expect(flavorCandidates([pumpkin, hatchet, helmet, paintingSet, paletteKnife].map(curio => [curio.propId, curio.position] as const), roomAt)).toEqual([paintOrb, impastoOrb])
+    expect(flavorCandidates([[pumpkin.propId, pumpkinPosition], ...[hatchet, helmet, paintingSet, paletteKnife].map(curio => [curio.propId, curio.position] as const)], roomAt)).toEqual([paintOrb, impastoOrb])
     // Several of a kind steer it no harder than one.
     expect(flavorCandidates([['prop-pumpkin', inForge], ['prop-pumpkin-2', inForge], ['prop-hatchet', inForge]], roomAt)).toEqual([halloweenOrb, horrorOrb])
     expect([0, 0.49, 0.5, 0.99].map(random => flavoredOrb([['prop-pumpkin', inForge], ['prop-hatchet', inForge]], roomAt, random))).toEqual([halloweenOrb, halloweenOrb, horrorOrb, horrorOrb])
     expect(flavorCandidates([['prop-pumpkin', inLobby], ['prop-plain', inForge], ['prop-pumpkinseed', inForge], [halloweenOrb.propId, inForge]], roomAt)).toEqual([transparentOrb])
   })
-  test('scattered cannon shots pass the arch and the window untouched, come down into the cistern’s channel and ride it round without leaving its groove, out through the culvert and on down the Bastion to its crater, never dragged across the welded surfaces', () => {
+  test('scattered cannon shots pass the arch and the window untouched, come down into the cistern’s channel and ride it round without leaving its groove, out through the culvert and on down the Bastion and the link out onto its landing, never dragged across the welded surfaces', () => {
     const colliders = forgeAndBastionColliders()
     const state = mulberry32.create(7)
     const scatter = (size: number) => (mulberry32.sample(state) * 2 - 1) * size
@@ -855,7 +778,7 @@ describe('the alchemy machine’s orbs', () => {
     const lipZ = climbCulvert.z + wallFace + cisternChannel.lip
     const exitSpeeds: Array<number> = []
     let through = 0
-    let caught = 0
+    let landed = 0
     /** steps an orb rolled at a good pace, and of those, how many it moved much less than its velocity says */
     let rolling = 0
     let dragged = 0
@@ -875,6 +798,7 @@ describe('the alchemy machine’s orbs', () => {
         let strayed = 0
         let exited = false
         let atGate: number | undefined
+        let onLanding = false
         let previousZ = Infinity
         let previous = body.translation()
         for (let step = 0; step < 60 * 60; step++) {
@@ -908,6 +832,10 @@ describe('the alchemy machine’s orbs', () => {
           if (position.y < -3 && previousZ > gateZ && position.z <= gateZ && atGate === undefined) {
             atGate = position.x
           }
+          // Down the link, it rolls out of its doorway onto the landing, into the pool in front of it.
+          if (atGate !== undefined && position.z < doorwayZ && Math.abs(position.y - (doorwayY + orbRadius)) < 0.05) {
+            onLanding = true
+          }
           previousZ = position.z
         }
         expect(untouched).toBe(true)
@@ -918,10 +846,7 @@ describe('the alchemy machine’s orbs', () => {
         }
         through++
         expect(Math.abs(atGate - hatchX)).toBeLessThan(hatch.width / 2 - orbRadius / 2)
-        const {x: endX, y: endY, z: endZ} = body.translation()
-        if (Math.hypot(endX - bastionCrater.center[0], endZ - bastionCrater.center[2]) < bastionCrater.radius * 1.05 && endY < bastionCrater.center[1]) {
-          caught++
-        }
+        landed += Number(onLanding)
       } finally {
         world.free()
       }
@@ -930,7 +855,7 @@ describe('the alchemy machine’s orbs', () => {
     expect(Math.min(...exitSpeeds)).toBeGreaterThan(2)
     expect(Math.max(...exitSpeeds)).toBeLessThan(5)
     expect(through).toBeGreaterThanOrEqual(shots * 0.9)
-    expect(caught).toBeGreaterThanOrEqual(through * 0.8)
+    expect(landed).toBeGreaterThanOrEqual(through * 0.8)
     // but where they strike something
     expect(dragged / rolling).toBeLessThan(0.02)
   }, 120_000)

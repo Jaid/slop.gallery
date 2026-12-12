@@ -5,11 +5,12 @@ import type {Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {abs, clamp, color, float, max, min, mix, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {pine} from 'wood-materials/timbers.ts'
 
 import {heightNormal} from '#src/lib/materials/filters.ts'
 import {circle, unite} from '#src/lib/materials/sdf.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -18,7 +19,7 @@ import {backSurface, galleryLabel, hangingWire, screwHead} from '../lib/material
 import FrameMetalMaterial, {blackIron} from '../lib/materials/FrameMetalMaterial.ts'
 import FramePaintMaterial from '../lib/materials/FramePaintMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {pine} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {block, dome, relief} from '../lib/ornaments.ts'
 
 type Vec2 = Node<'vec2'>
@@ -147,9 +148,10 @@ export default class CrateFrame extends PortraitFrame {
   override readonly tint = hsl.integer(73, 50, 69)
   override readonly title = 'Shipping crate'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget, 4)
     const {arm, thickness, width: armWidth} = protector
     const reach = profile.reach
     // An L over the front of every corner, from its outer corner inward, and a lip folded over either outer side.
@@ -178,7 +180,7 @@ export default class CrateFrame extends PortraitFrame {
       [cardboard, place(relief(front, thickness, {kind: 1}), corners(halfWidth, halfHeight, reach, face.z))],
       ...lips.map(({position, size}) => [cardboard, place(block(size[0], size[1], lipDepth + thickness, {kind: 1}), [{position}])] as const),
       [iron, place(dome(0.0035, 0.0012, {
-        segments: 6,
+        segments: 10 * detail,
         rings: 2,
         kind: 2,
       }), nails)],
@@ -192,9 +194,9 @@ export default class CrateFrame extends PortraitFrame {
         // Fresh, unfinished pine, paler than the varnished kind.
         stain: hsl.integer(77, 16, 86),
         roughness: 0.9,
-        grime: 0.25,
+        grime: 0.3,
         // Rough sawn: the arcs of the mill’s circular saw scored across every batten, and torn fibers.
-        relief: surface => {
+        carving: surface => {
           const arcs = vec2(surface.along.add(0.4), surface.reach.add(surface.position.z).add(0.3)).length().mul(700).sin().mul(0.5).add(0.5)
           const fibers = mx_noise_float(vec3(surface.along.mul(40), surface.reach.add(surface.position.z).mul(900), surface.member)).mul(0.5).add(0.5)
           return legible(surface, arcs, 0.009).mul(0.00012).add(legible(surface, fibers, 0.003).mul(0.00006))

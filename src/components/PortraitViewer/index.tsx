@@ -68,9 +68,9 @@ export default function PortraitViewer({className, faint = false, label, portrai
   const layer = useRef<HTMLDivElement>(null)
   const studio = useRef<StudioView>(undefined)
   const [outcome, setOutcome] = useState<Outcome>()
-  const {canvasMaterial, frame, height, source, width} = portrait
+  const {canvasMaterial, canvasParameters, frame, height, lightMap, source, width} = portrait
   // The model of another work is on its way until its own outcome is in.
-  const progress = outcome !== undefined && outcome.canvasMaterial === canvasMaterial && outcome.frame === frame && outcome.height === height && outcome.source === source && outcome.width === width ? outcome.progress : 'loading'
+  const progress = outcome !== undefined && outcome.canvasMaterial === canvasMaterial && outcome.canvasParameters === canvasParameters && outcome.frame === frame && outcome.height === height && outcome.lightMap === lightMap && outcome.source === source && outcome.width === width ? outcome.progress : 'loading'
   // The studio’s canvas lives on while this stage is not there, so it moves in and out.
   useEffect(() => {
     const element = stage.current!
@@ -121,8 +121,10 @@ export default function PortraitViewer({className, faint = false, label, portrai
   useEffect(() => {
     const subject = {
       canvasMaterial,
+      canvasParameters,
       frame,
       height,
+      lightMap,
       source,
       width,
     }
@@ -130,7 +132,7 @@ export default function PortraitViewer({className, faint = false, label, portrai
       ...subject,
       progress: ended,
     }))
-  }, [canvasMaterial, frame, height, source, width])
+  }, [canvasMaterial, canvasParameters, frame, height, lightMap, source, width])
   const handleKey = (event: KeyboardEvent) => {
     const act = keys[event.key] ?? orbitKeys[event.code]
     if (!act || !studio.current || event.ctrlKey || event.metaKey || event.altKey) {

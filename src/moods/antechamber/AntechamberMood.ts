@@ -1,9 +1,12 @@
 import reverberation from '#src/lib/audio/transformers/reverberation.ts'
 
-import RoomMood from '../base/RoomMood.ts'
+import RoomMood, {roomMusicFade} from '../base/RoomMood.ts'
+import DaisyStepsAmbience from './DaisyStepsAmbience.ts'
 
-/** The Antechamber’s own: a small room under a tall plaster dome, which sends a sound back down from its crown. */
+/** The Antechamber’s own: a small room under a tall plaster dome, which sends a sound back down from its crown, and a marimba taking the stairs, coming up slowly once the listener stays. */
 export default class AntechamberMood extends RoomMood {
+  override readonly ambience = DaisyStepsAmbience
+  override readonly ambienceFade = roomMusicFade
   readonly id = 'antechamber'
   readonly title = 'Plaster dome'
   // A small room under a tall plaster dome, which sends a sound back down from its crown.

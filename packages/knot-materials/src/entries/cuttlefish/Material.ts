@@ -25,9 +25,7 @@ type SacLayer = {
   seed: number
 }
 /**
- * One layer of chromatophores: elastic pigment sacs on a jittered lattice, each pulled open by radial muscles when the
- * activation field passes its own threshold. Returns pigment coverage, filtered to its mean when the sacs shrink below
- * a pixel, and a soft dome height for the skin relief.
+ * One layer of chromatophores: elastic pigment sacs on a jittered lattice, each pulled open by radial muscles when the activation field passes its own threshold. Returns pigment coverage, filtered to its mean when the sacs shrink below a pixel, and a soft dome height for the skin relief.
  */
 function chromatophores(tube: Node<'vec2'>, activation: Node<'float'>, layer: SacLayer) {
   const period = vec2(layer.along, layer.around)
@@ -62,10 +60,7 @@ function chromatophores(tube: Node<'vec2'>, activation: Node<'float'>, layer: Sa
   }
 }
 /**
- * Cuttlefish skin. Three layers of chromatophores – yellow, orange-red and dark brown – sit over iridophores that flash
- * blue and green at an angle and over patches of chalk-white leucophores. A neural field drives them: dark “passing
- * clouds” stream along the knot while it idles, a mottle drifts underneath, and a visitor who comes close is met with
- * the high-contrast zebra display, aimed at them, with the papillae raised.
+ * Cuttlefish skin. Three layers of chromatophores – yellow, orange-red and dark brown – sit over iridophores that flash blue and green at an angle and over patches of chalk-white leucophores. A neural field drives them: dark “passing clouds” stream along the knot while it idles, a mottle drifts underneath, and a visitor who comes close is met with the high-contrast zebra display, aimed at them, with the papillae raised.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

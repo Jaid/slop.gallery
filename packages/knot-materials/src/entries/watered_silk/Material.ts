@@ -21,11 +21,7 @@ const innerWarp = grating(2318, 4)
 const gap = 0.0042
 const billow = 0.0022
 /**
- * Moiré silk. Two sheer veils of fine thread lie a breath apart; neither is visible as a pattern on its own, but where
- * their threads fall in and out of step the eye sees broad tides of light – the beat of two gratings. The gap between
- * the veils makes the beat slide by many bands for a tiny change of viewpoint, and the outer veil is calendered into the
- * flowing wood-grain of moiré antique and stirs in a slow draft. Every grating is filtered analytically, so the threads
- * dissolve smoothly below a pixel while their beats remain sharp at any distance.
+ * Moiré silk. Two sheer veils of fine thread lie a breath apart; neither is visible as a pattern on its own, but where their threads fall in and out of step the eye sees broad tides of light – the beat of two gratings. The gap between the veils makes the beat slide by many bands for a tiny change of viewpoint, and the outer veil is calendered into the flowing wood-grain of moiré antique and stirs in a slow draft. Every grating is filtered analytically, so the threads dissolve smoothly below a pixel while their beats remain sharp at any distance.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {
@@ -49,8 +45,7 @@ export default class extends KnotMaterial {
     const warpA = x.dot(outerWarp).add(watermark.mul(TAU))
     const weftA = x.dot(outerWeft).add(mx_noise_float(p.mul(3.1)).mul(2))
     const warpB = inner.dot(innerWarp)
-// Optical stack. Where the veils fall in step, the inner threads hide behind the outer ones and the gaps line up onto the
-// dark lining; out of step, the inner threads fill every gap. Only the beat survives filtering at a distance.
+// Where the veils align, the gaps reveal the dark lining. Elsewhere the inner threads fill the gaps. Only the beat survives filtering at a distance.
     const beat = filteredCos(warpA.sub(warpB))
     const open = beat.mul(-0.5).add(0.5)
     const tide = open.smoothstep(0.08, 0.92)

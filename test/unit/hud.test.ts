@@ -12,16 +12,17 @@ import portraitLabel, {isPortraitLabelHit, portraitLabelLayout} from '../../src/
 import samplePortraits from './fixtures/portraits.ts'
 
 describe('title plate targeting', () => {
-  const layout = portraitLabelLayout(2, 2)
+  const layout = portraitLabelLayout(2, 0.09)
+  const labelWidth = 1.2
   const portrait = new Group
   const label = new Group
   label.userData.portraitLabel = true
   label.position.y = layout.y
   const material = new MeshBasicMaterial
   const frame = new Mesh(new BoxGeometry(2.18, 2.18, 0.16), material)
-  const backing = new Mesh(new BoxGeometry(layout.width, portraitLabel.height, portraitLabel.depth), material)
-  const text = new Mesh(new PlaneGeometry(layout.titleWidth, 0.135), material)
-  text.position.set(0, 0.047, 0.026)
+  const backing = new Mesh(new BoxGeometry(labelWidth, portraitLabel.height, portraitLabel.depth), material)
+  const text = new Mesh(new PlaneGeometry(labelWidth - 0.16, 0.087), material)
+  text.position.set(0, 0.03, 0.026)
   label.add(backing, text)
   portrait.add(frame, label)
   portrait.updateMatrixWorld(true)
@@ -36,10 +37,10 @@ describe('title plate targeting', () => {
     return ray.intersectObject(portrait, true)[0]
   }
   test('aiming at either lettering or the plate backing identifies the plate', () => {
-    const lettering = target(0, layout.y + 0.047)
+    const lettering = target(0, layout.y + 0.03)
     expect(lettering.object).toBe(text)
     expect(isPortraitLabelHit(lettering.object, portrait)).toBe(true)
-    const plate = target(layout.width / 2 - 0.01, layout.y - 0.12)
+    const plate = target(labelWidth / 2 - 0.01, layout.y - 0.08)
     expect(plate.object).toBe(backing)
     expect(isPortraitLabelHit(plate.object, portrait)).toBe(true)
   })

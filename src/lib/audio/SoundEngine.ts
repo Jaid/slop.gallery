@@ -2,7 +2,6 @@ import type {Vec3} from '../gallery/types.ts'
 import type {FootstepSurface} from './playerSoundEffects.ts'
 import type {AudioOutput, Hearing, Playback, Voice} from 'procedural-audio'
 
-import {clamp} from 'math'
 import playVoices, {osc} from 'procedural-audio'
 
 import worldClock from '../worldClock.ts'
@@ -37,14 +36,11 @@ export default class SoundEngine {
   readonly world: AudioOutput
 
   private contactIndex = 0
-  private extendedZoom = false
   private lastLanding = Number.NEGATIVE_INFINITY
   private muted = false
   /** whether the engine was let to sound, which it does again once a frozen world goes on */
   private sounding = false
   private viewMotion?: Playback
-  private zoomAmount = 0
-  private zoomBed?: Playback
   private zoomMotion?: Playback
 
   private constructor() {
@@ -120,24 +116,6 @@ export default class SoundEngine {
     }
   }
 
-  /** A single sustained bed follows the eased zoom amount, never one new sound per frame. */
-  setZoom(amount: number) {
-    this.zoomAmount = this.muted ? 0 : clamp(amount, 0, 1)
-    if (this.zoomAmount === 0) {
-      this.zoomBed?.stop(0.06)
-      this.zoomBed = undefined
-      this.zoomMotion?.stop()
-      this.zoomMotion = undefined
-      return
-    }
-    this.zoomBed ??= playVoices(this, playerSoundEffects.zoom.voices, {
-      seed: playerSoundEffects.zoom.id,
-      sustain: true,
-      gain: 0,
-    })
-    this.updateZoomGain()
-  }
-
   step(surface: FootstepSurface, speed: number, crouching: boolean) {
     if (this.muted || speed < 0.1 || this.context.currentTime - this.lastLanding < 0.1) {
       return
@@ -151,7 +129,8 @@ export default class SoundEngine {
   }
 
   stopPlayerSounds() {
-    this.setZoom(0)
+    this.zoomMotion?.stop()
+    this.zoomMotion = undefined
     this.viewMotion?.stop()
     this.viewMotion = undefined
   }
@@ -176,8 +155,6 @@ export default class SoundEngine {
   zoomTransition(extended: boolean, retract: boolean, duration: number) {
     this.zoomMotion?.stop()
     this.zoomMotion = undefined
-    this.extendedZoom = extended && !retract
-    this.updateZoomGain()
     if (this.muted || duration === 0) {
       return
     }
@@ -201,9 +178,5 @@ export default class SoundEngine {
       // Whatever state it reports: a suspension still underway only takes effect after this.
       void this.context.resume().catch(() => {})
     }
-  }
-
-  private updateZoomGain() {
-    this.zoomBed?.gain.setTargetAtTime(this.zoomAmount * (this.extendedZoom ? 1.35 : 1), this.context.currentTime, 0.025)
   }
 }

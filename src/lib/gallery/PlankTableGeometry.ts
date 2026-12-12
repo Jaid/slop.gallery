@@ -19,7 +19,7 @@ const alongY: GrainMapping = (x, y, z) => [y, x + z]
 
 /**
  * A table of planks, see {@link PlankTable}: a top of planks with eased edges running its length, each course butt-jointed at its own places, over aprons round its sides and ends and a cross rail at every pair of legs between the ends, on square legs standing a hair back from the aprons’ faces.
- * Every piece has its own grain, see `GrainedWoodMaterial`, drawn by the `seed`. The origin is on the floor under its middle.
+ * Every piece has its own grain, see `WoodMaterial`, drawn by the `seed`. The origin is on the floor under its middle.
  */
 export default class PlankTableGeometry {
   readonly timber: BufferGeometry

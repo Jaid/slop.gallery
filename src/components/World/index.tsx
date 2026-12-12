@@ -14,6 +14,7 @@ import {Vector3} from 'three/webgpu'
 import {useGallery} from '#src/lib/gallery.ts'
 import {clearRooms, endRoom, expectRooms, startRoom} from '#src/lib/gallery/roomLoading.ts'
 import {roomsAt} from '#src/lib/gallery/roomVisibility.ts'
+import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {trackLoadingPromise} from '#src/lib/loadingItems.ts'
 import perceptualDistance from '#src/lib/perceptualDistance.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
@@ -28,6 +29,7 @@ export type WorldMaterials = {
   lobbyWall: NodeMaterial
   lodge: LodgeMaterials
   oculus: NodeMaterial
+  picturePlaster: NodeMaterial
   stone: Texture
   windowReveal: NodeMaterial
   wood: Texture
@@ -47,7 +49,7 @@ const {reach} = slopGallery
 const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   lobby: async () => {
     const {default: Room} = await import('#src/rooms/lobby/components/LobbyRoom/index.tsx')
-    return ({glass, lobbyWall, stone, wood}) => <Room cladding={lobbyWall} glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, lobbyWall, picturePlaster, stone, wood}) => <Room cladding={lobbyWall} glass={glass.lobby} plaster={picturePlaster} stone={stone} wood={wood} />
   },
   vesper: async () => {
     const {default: Room} = await import('#src/rooms/vesper/components/VesperRoom/index.tsx')
@@ -60,6 +62,10 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   antechamber: async () => {
     const {default: Room} = await import('#src/rooms/antechamber/components/AntechamberRoom/index.tsx')
     return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+  },
+  hallway: async () => {
+    const {default: Room} = await import('#src/rooms/hallway/components/HallwayRoom/index.tsx')
+    return ({stone}) => <Room stone={stone} />
   },
   sienna: async () => {
     const {default: Room} = await import('#src/rooms/sienna/components/SiennaRoom/index.tsx')
@@ -89,8 +95,9 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
     return ({corridorWood, wood}) => <Room lining={corridorWood} wood={wood} />
   },
   moonfall: async () => {
-    const {default: Room} = await import('#src/rooms/moonfall/components/MoonfallRoom/index.tsx')
-    return () => <Room />
+    const {default: Room, loadRocks} = await import('#src/rooms/moonfall/components/MoonfallRoom/index.tsx')
+    const rocks = await loadRocks(environmentSeed)
+    return () => <Room rocks={rocks} />
   },
   oculus: async () => {
     const {default: Room} = await import('#src/rooms/oculus/components/OculusRoom/index.tsx')

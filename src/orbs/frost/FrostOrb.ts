@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import hsl from 'okhsl'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import BlizzardOrbMaterial from './BlizzardOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
-/** A snow globe in a blizzard: a great crystal of glowing ice and an ice cap set in the glass, which roll and tumble with it, and snowflakes whirling round the crystal under a faint aurora. It lets a winter storm sweep over a work, burying it in snow and hoarfrost, puts it on diamond dust, and a blizzard of snowflakes bursts out of the portal as the result flips out. */
-export default class FrostOrb extends PromptOrb {
+/** A snow globe in a blizzard: a great crystal of glowing ice and an ice cap set in the glass, which roll and tumble with it, and snowflakes whirling round the crystal under a faint aurora. It covers a work in snow and hoarfrost and raises the snow into a glittering crust. A blizzard of snowflakes bursts out of the portal as the result flips out. */
+export default class FrostOrb extends RolledPromptOrb {
   readonly adjectives = [
     // weather
     ['snowbound', 'snow-covered', 'snowed-in'],
@@ -29,8 +29,8 @@ export default class FrostOrb extends PromptOrb {
     'desolate',
     ['magical', 'enchanted'],
   ]
-  /** Its result glitters with crushed glass like hoarfrost catching the light. */
-  override readonly canvasMaterial = 'diamond-dust'
+  /** The snow in its result catches the lamps on tiny plates of ice. */
+  override readonly canvasMaterial = 'snow-crust'
   readonly change = 'let a fierce winter storm sweep over it, covering it in snow, frost and ice, keeping the original subject recognizable, so that it becomes'
   readonly color = hsl.integer(224, 92, 79)
   /** Its traits are all of one winter, so a prompt asks for every one it names. */

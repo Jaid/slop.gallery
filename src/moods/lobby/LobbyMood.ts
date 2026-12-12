@@ -1,9 +1,12 @@
 import reverberation from '#src/lib/audio/transformers/reverberation.ts'
 
-import RoomMood from '../base/RoomMood.ts'
+import RoomMood, {roomMusicFade} from '../base/RoomMood.ts'
+import SlowWaltzAmbience from './SlowWaltzAmbience.ts'
 
-/** The Lobby’s own: marble under a glass vault, long and bright. */
+/** The Lobby’s own: marble under a glass vault, long and bright, and a slow waltz on a piano somewhere under it, coming up slowly once the listener stays. */
 export default class LobbyMood extends RoomMood {
+  override readonly ambience = SlowWaltzAmbience
+  override readonly ambienceFade = roomMusicFade
   readonly id = 'lobby'
   readonly title = 'Glass vault'
   // Marble under a glass vault: long and bright.

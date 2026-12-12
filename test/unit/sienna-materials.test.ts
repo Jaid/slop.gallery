@@ -1,14 +1,13 @@
 import {describe, expect, test} from 'bun:test'
 
 import {wallFace, wallOpeningTrim} from '../../src/lib/gallery/architectureDimensions.ts'
-import {lodgeFloorOil, lodgeFloorPlanks} from '../../src/lib/gallery/lodge.ts'
-import {siennaCeilingPlanks, siennaRugSize, siennaRugThickness} from '../../src/lib/gallery/sienna.ts'
+import {lodgeFloorboards, lodgeFloorOil} from '../../src/lib/gallery/lodge.ts'
+import {siennaCeilingBoards, siennaRugSize, siennaRugThickness} from '../../src/lib/gallery/sienna.ts'
 import {siennaWainscot} from '../../src/lib/gallery/siennaWainscot.ts'
 import DamaskWallpaperMaterial, {damaskCoverage} from '../../src/lib/materials/DamaskWallpaperMaterial.ts'
-import JoineryWoodMaterial from '../../src/lib/materials/JoineryWoodMaterial.ts'
 import PersianRugMaterial, {rugBorder} from '../../src/lib/materials/PersianRugMaterial.ts'
-import PlankFloorMaterial, {siennaFloorPlanks} from '../../src/lib/materials/PlankFloorMaterial.ts'
-import PlankMaterial from '../../src/lib/materials/PlankMaterial.ts'
+import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
+import {createBoards, createJoinery, siennaFloorboards} from '../../src/lib/materials/woods.ts'
 import walls, {rooms} from './fixtures/gallery.ts'
 
 const sienna = rooms.find(room => room.id === 'sienna')!
@@ -61,8 +60,8 @@ describe('the Sienna’s wainscot', () => {
 })
 describe('the Sienna’s floor', () => {
   test('the varnish is glossier than the matte fast stand-in, but never a mirror', () => {
-    const heavy = new PlankFloorMaterial(siennaFloorPlanks, true)
-    const fast = new PlankFloorMaterial(siennaFloorPlanks, false)
+    const heavy = new PlankFloorMaterial(siennaFloorboards, true)
+    const fast = new PlankFloorMaterial(siennaFloorboards, false)
     try {
       expect(heavy.roughness).toBeLessThan(fast.roughness)
       expect(heavy.roughness).toBeGreaterThan(0.3)
@@ -73,29 +72,33 @@ describe('the Sienna’s floor', () => {
   })
   test('rejects boards without a size', () => {
     for (const layout of [{
-      ...siennaFloorPlanks,
+      ...siennaFloorboards.layout,
       width: 0,
     }, {
-      ...siennaFloorPlanks,
+      ...siennaFloorboards.layout,
       length: [2, 1] as const,
     }, {
-      ...siennaFloorPlanks,
+      ...siennaFloorboards.layout,
       length: [Number.NaN, 2] as const,
     }]) {
-      expect(() => new PlankFloorMaterial(layout, false)).toThrow(RangeError)
+      expect(() => new PlankFloorMaterial({
+        ...siennaFloorboards,
+        layout,
+      }, false)).toThrow(RangeError)
     }
   })
-  test('the Sienna’s boards are straighter-grained than the Lodge’s rustic ones, and the shared board shader still serves both', () => {
-    expect(siennaFloorPlanks.figure!.meander).toBeLessThan(9)
-    expect(siennaFloorPlanks.knots).toBeLessThan(lodgeFloorPlanks.knots)
-    expect('figure' in lodgeFloorPlanks).toBe(false)
-    for (const material of [new PlankFloorMaterial(lodgeFloorPlanks, false, lodgeFloorOil), new PlankMaterial(siennaCeilingPlanks)]) {
-      try {
-        expect(material.colorNode).not.toBeNull()
-        expect(material.normalNode).not.toBeNull()
-      } finally {
-        material.dispose()
-      }
+  test('the Sienna’s boards are straighter-grained than the Lodge’s rustic ones, and the shared board shader serves both, floors and ceilings alike', () => {
+    expect(siennaFloorboards.timber.meander).toBeLessThan(lodgeFloorboards.timber.meander!)
+    const floor = new PlankFloorMaterial(lodgeFloorboards, false, lodgeFloorOil)
+    const ceiling = createBoards(siennaCeilingBoards, {roughness: 0.7})
+    try {
+      expect(floor.colorNode).not.toBeNull()
+      expect(floor.normalNode).not.toBeNull()
+      expect(ceiling.colorNode).toBe(floor.colorNode)
+      expect(ceiling.roughnessNode).toBe(floor.roughnessNode)
+    } finally {
+      floor.dispose()
+      ceiling.dispose()
     }
   })
 })
@@ -142,15 +145,18 @@ describe('the Sienna’s rug', () => {
     expect(() => new PersianRugMaterial([Number.NaN, 4])).toThrow(RangeError)
   })
 })
-test('joinery wood builds for every grain axis', () => {
-  for (const grain of ['x', 'y', 'z'] as const) {
-    const wood = new JoineryWoodMaterial({grain})
-    try {
-      expect(wood.colorNode).not.toBeNull()
+test('joinery wood shares one graph whichever axis its grain runs along', () => {
+  const woods = (['x', 'z'] as const).map(axis => createJoinery(axis))
+  try {
+    for (const wood of woods) {
+      expect(wood.colorNode).toBe(woods[0].colorNode)
       expect(wood.roughnessNode).not.toBeNull()
       expect(wood.normalNode).not.toBeNull()
       expect(wood.metalness).toBe(0)
-    } finally {
+    }
+    expect(woods.map(wood => wood.wood.axis.toArray())).toEqual([[1, 0, 0, 0], [0, 0, 1, 0]])
+  } finally {
+    for (const wood of woods) {
       wood.dispose()
     }
   }

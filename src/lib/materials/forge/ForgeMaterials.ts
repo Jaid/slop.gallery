@@ -8,6 +8,7 @@ import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
 import MadeOnDemand from '../base/MadeOnDemand.ts'
 import {heightNormal, visibleDetail} from '../filters.ts'
+import metal, {metalFinishes} from '../metals.ts'
 import EndGrainMaterial from './EndGrainMaterial.ts'
 import FirebrickMaterial from './FirebrickMaterial.ts'
 
@@ -17,13 +18,9 @@ export default class ForgeMaterials extends MadeOnDemand {
     super()
   }
 
+  /** the page’s brass, borrowed rather than made and released here */
   get brass() {
-    return this.once('brass', () => new MeshStandardNodeMaterial({
-      name: 'Drawn brass',
-      color: hsl.integer(78, 60, 72),
-      metalness: 0.58,
-      roughness: 0.35,
-    }))
+    return metal(metalFinishes.brass)
   }
 
   /** Galvanized sheets with a shallow rolled flute every 14 cm and a pale mineral wash that picks up the light of the adjacent glass. */

@@ -1,7 +1,6 @@
 /**
  * The Antechamber’s dome: a hemisphere rising from a round opening in its flat ceiling, its corners left as flat pendentives.
- * Two rings of round stained-glass windows pierce it and a brass lattice of stars closes the oculus at its crown, so the sun
- * casts colored discs across the walls and floor. Angles are in degrees, lengths in meters.
+ * Two rings of round stained-glass windows pierce it and a brass lattice of stars closes the oculus at its crown, so the sun casts colored discs across the walls and floor. Angles are in degrees, lengths in meters.
  */
 const antechamberDome = {
   /** a hand’s width short of the walls’ faces, 3.895 m from the room’s center */

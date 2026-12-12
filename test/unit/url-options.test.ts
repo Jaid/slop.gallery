@@ -9,7 +9,6 @@ import {includesResult, readDownload, readWebhook, readWebhookEndpoint} from '..
 import {readPaused} from '../../src/lib/pauseMenu.ts'
 import {readShowColliders} from '../../src/lib/physics/colliderDisplay.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
-import {readAlbedo} from '../../src/lib/rendering/albedo.ts'
 import {getAntiAliasing, readAntiAliasing} from '../../src/lib/rendering/antiAliasing.ts'
 import {pageFov, readFov} from '../../src/lib/rendering/fov.ts'
 import {readNear} from '../../src/lib/rendering/near.ts'
@@ -17,7 +16,6 @@ import {readRatio} from '../../src/lib/rendering/ratio.ts'
 import {readScale, readWarmupScale} from '../../src/lib/rendering/scale.ts'
 import {readShowWireframe} from '../../src/lib/rendering/showWireframe.ts'
 import {readWireframeHighlight} from '../../src/lib/rendering/wireframeHighlight.ts'
-import {readRoomAnnouncements} from '../../src/lib/roomAnnouncements.ts'
 import {readDumpScreenshot} from '../../src/lib/telemetry/dumpScreenshot.ts'
 import {readTelemetry} from '../../src/lib/telemetry/telemetryParameter.ts'
 
@@ -55,7 +53,7 @@ describe('URL options', () => {
       }
     }
     expect(readWebhook('?download')).toBe(false)
-    const making = ['ai', 'collage', 'tint', 'unchanged'] as const
+    const making = ['ai', 'collage', 'mood', 'unchanged'] as const
     expect(making.filter(kind => includesResult(kind, false))).toEqual([])
     expect(making.filter(kind => includesResult(kind, true))).toEqual(['ai', 'collage'])
     expect(making.filter(kind => includesResult(kind, 'all'))).toEqual([...making])
@@ -155,13 +153,6 @@ describe('URL options', () => {
       expect(readShowWireframe(search)).toBe(false)
     }
   })
-  test('?albedo is enabled by a bare or true flag only', () => {
-    expect(readAlbedo('?albedo')).toBe(true)
-    expect(readAlbedo('?albedo=true')).toBe(true)
-    for (const search of ['', '?albedo=false', '?albedo=1', '?show_albedo=true']) {
-      expect(readAlbedo(search)).toBe(false)
-    }
-  })
   test('?anti_aliasing accepts traa and false only', () => {
     expect(readAntiAliasing('?anti_aliasing=traa')).toBe('traa')
     expect(readAntiAliasing('?anti_aliasing=false')).toBe(false)
@@ -181,14 +172,6 @@ describe('URL options', () => {
     }
     for (const search of ['', 'https://slop.gallery/', '?intro_narration=false', '?intro_narration=0', '?intro_narration=maybe', '?intro_narration=TRUE']) {
       expect(readIntroNarration(search)).toBe(false)
-    }
-  })
-  test('only ?room_announcements=false or 0 hides the room titles', () => {
-    for (const search of ['?room_announcements=false', '?room_announcements=0']) {
-      expect(readRoomAnnouncements(search)).toBe(false)
-    }
-    for (const search of ['', '?room_announcements', '?room_announcements=true', '?room_announcements=maybe']) {
-      expect(readRoomAnnouncements(search)).toBe(true)
     }
   })
   test('only ?fade=false or 0 cuts instead of fading', () => {

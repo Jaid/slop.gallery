@@ -4,6 +4,7 @@ import {antechamberZ} from './antechamber.ts'
 import {bastionOrigin} from './bastion.ts'
 import corridor from './corridor.ts'
 import forge from './forge.ts'
+import {hallwayOrigin} from './hallway.ts'
 import lobby from './lobby.ts'
 import lodge from './lodge.ts'
 import lowerGallery, {tunnelCenter} from './lowerGallery.ts'
@@ -12,8 +13,7 @@ import sienna from './sienna.ts'
 
 const {moonfall, oculus} = lowerGallery
 /**
- * Where the gallery’s layout puts the origin of each of its rooms, usually the middle of its main floor, in the museum’s meters. The geometry modules lay the museum out in these coordinates;
- * the rooms take what they need relative to their origin, and the gallery places them back at it.
+ * Where the gallery’s layout puts the origin of each of its rooms, usually the middle of its main floor, in the museum’s meters. The geometry modules lay the museum out in these coordinates; the rooms take what they need relative to their origin, and the gallery places them back at it.
  */
 const roomOrigins = {
   lobby: [0, 0, (lobby.northZ + lobby.southZ) / 2],
@@ -22,6 +22,7 @@ const roomOrigins = {
   // From the Salon’s south wall to the Vesper’s south wall’s line.
   banquet: [14, 0, (salonSouthZ + 8) / 2],
   antechamber: [0, 0, antechamberZ],
+  hallway: hallwayOrigin,
   sienna: [sienna.center[0], sienna.floorY, sienna.center[1]],
   salon: [salon.center[0], 0, salon.center[1]],
   forge: [forge.center[0], 0, forge.center[1]],

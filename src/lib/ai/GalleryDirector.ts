@@ -9,6 +9,7 @@ import type {Span} from 'victoria-browser-client'
 
 import {omit} from 'es-toolkit'
 
+import answerRoles from '#src/canvas_materials/blinking/answerRoles.ts'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 import {currentWorldId} from '#src/worlds/index.ts'
@@ -29,6 +30,9 @@ import {modelImageType, toWebp} from './modelImage.ts'
 
 /** how many remains fusions have left in the world so far, which numbers their prop ids */
 let remainsCount = 0
+
+/** a fusion’s result as a work keeps it, with the light map the image model drew along with it, if any */
+export type FusedImage = SizedImage & Pick<Portrait, 'lightMap'>
 
 export default class GalleryDirector {
   /** which results of its fusions the director saves as downloads, see `?download` */
@@ -279,15 +283,19 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, or locally without AI. */
-  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number): Promise<SizedImage> {
+  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the light map the model drew along with it, if any, as it came; or locally without AI. */
+  protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<FusedImage> {
     if (!this.usingAi) {
       return recipe.local()
     }
-    return encodeGeneratedImage(await this.backend.merge(recipe, {
+    const {lightMap, picture} = await answerRoles(await this.backend.merge(recipe, {
       aspect,
       signal,
     }))
+    return {
+      ...await encodeGeneratedImage(picture, ground),
+      ...lightMap ? {lightMap} : {},
+    }
   }
   protected async generateFlavor(image: Blob, onPartial: (partial: Partial<Portrait>) => void, signal: AbortSignal): Promise<Partial<Portrait>> {
     return this.backend.caption(image, {
@@ -363,23 +371,25 @@ export default class GalleryDirector {
     fusion.signal.addEventListener('abort', breakOff, {once: true})
     const trace = this.traces.get(fusion)
     const making: FusionMaking = recipe.unchanged ? 'unchanged' : (this.usingAi ? 'ai' : recipe.handmade)
-    let fused: Pick<Portrait, 'height' | 'source' | 'width'> | undefined
+    let fused: Pick<Portrait, 'height' | 'lightMap' | 'source' | 'width'> | undefined
     if (!recipe.unchanged) {
       try {
         // Image models take 15–40 s for most fusions, but now and then over 100 s.
         const signal = AbortSignal.any([this.controller.signal, fusion.signal, AbortSignal.timeout(180_000)])
         const generate = async (span?: Span) => {
-          const generated = this.generate(recipe, signal, a.width / a.height)
+          const generated = this.generate(recipe, signal, a.width / a.height, a.source)
           // Only the image model’s answers are held back, not local results.
-          const {image, width, height} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
+          const {image, height, lightMap, width} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
           span?.setAttributes({
             width,
             height,
+            light_map: lightMap !== undefined,
           })
           validateImage(image)
           return {
             source: image,
             ...imageSize(width, height, a.width * a.height * 10_000),
+            ...lightMap ? {lightMap} : {},
           }
         }
         fused = await Promise.race([trace ? trace.generate(generate) : generate(), broken.promise])
@@ -406,6 +416,7 @@ export default class GalleryDirector {
       ...a,
       ...fusion.launch(),
       canvasMaterial: fusion.resultCanvasMaterial,
+      canvasParameters: fusion.resultCanvasParameters,
       frame: fusion.resultFrame,
       fusing: false,
       fusionJob: undefined,
@@ -417,9 +428,9 @@ export default class GalleryDirector {
       orientation: undefined,
     }
     const fusedAt = new Date
-    // A new portrait, unless it is the hung portrait itself.
+    // A new portrait, unless it is the hung portrait itself, which keeps its light map along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'narration', 'title']),
+      ...omit(released, ['creator', 'description', 'lightMap', 'narration', 'portfolioTitle', 'title']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),
@@ -509,12 +520,15 @@ export default class GalleryDirector {
 
   /**
    * Opens the portal of a fusion of `recipe` and decides the frame its result will wear and the canvas material its image will be on right away, so the portal has them ready by the end.
-   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s diamond dust, otherwise a portrait’s, the hung one’s first.
+   * The frame is the one an ingredient contributed, otherwise that of the room the portal releases the result into. The canvas material is the page’s `?new_canvas_material`, otherwise the recipe’s: an item’s, like the Frost Orb’s snow crust, otherwise a portrait’s, the hung one’s first.
    */
   private startFusion(spec: FusionSpec, recipe: FusionRecipe) {
     const fusion = this.openFusion(spec)
     fusion.resultFrame = recipe.frame ?? arrivalFrame(fusion.launch().position, spec.work.position, spec.work.id)
-    fusion.resultCanvasMaterial = readCanvasMaterialParameters().new_canvas_material ?? recipe.canvasMaterial
+    const forced = readCanvasMaterialParameters().new_canvas_material
+    fusion.resultCanvasMaterial = forced ?? recipe.canvasMaterial
+    // The values belong to the recipe’s canvas material, not to another one the page forces.
+    fusion.resultCanvasParameters = fusion.resultCanvasMaterial === recipe.canvasMaterial ? recipe.canvasParameters : undefined
     this.fusions.add(fusion)
     if (telemetry) {
       const {partner} = spec

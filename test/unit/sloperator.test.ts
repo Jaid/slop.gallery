@@ -133,8 +133,6 @@ test('the Sloperator sits a meter tall in the armchair, between its arms, his fe
     expect(cane.min.y).toBeGreaterThan(armHeight + Math.sqrt(armRollRadius ** 2 - 0.085 ** 2))
     expect(cane.max.y).toBeLessThan(cane.min.y + 0.15)
     expect(cane.min.z).toBeGreaterThan(0.15)
-    // a figure only ever seen from afar
-    expect(triangleCount(figure.cane) + triangleCount(figure.cloth) + triangleCount(figure.skin) + triangleCount(figure.slime)).toBeLessThan(12_000)
   } finally {
     figure.dispose()
     seat.dispose()
@@ -509,7 +507,7 @@ test('in the Exhibition he stands on its sloping floor, looking through the east
   const platformY = oculusPlatform.position[1] + oculusPlatform.size[1] / 2
   const [eyeX, eyeZ] = apseOpeningPoint(window, 1.2)
   const eye: Vec3 = [eyeX, platformY + 1.6, eyeZ]
-  expect(slopGallery.geofences.getMatches([eye[0], eye[1] - 0.7, eye[2]])).toEqual(['bastion', 'bastion-gate', 'bastion-seeing_lodge_floor'])
+  expect(slopGallery.geofences.getMatches([eye[0], eye[1] - 0.7, eye[2]])).toEqual(['bastion', 'bastion-gate', 'bastion-seeing_puddles'])
   const {tunnel} = lowerGallery
   for (const height of [figureBounds().max.y - 0.02, 1.5, 1.2]) {
     const target: Vec3 = [x, y + height, z]

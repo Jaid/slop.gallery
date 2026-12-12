@@ -31,8 +31,7 @@ export default class StainedGlassShadowNode extends ShadowNode {
   }
 
   /**
-   * Glass writes depth, so the depth comparison counts the lookups that fall on glass as shadowed. Each of those adds back the glass’ color instead,
-   * taken on the shadow filter’s disk, so the colored light blurs at the same width as the shadow’s edges rather than showing the map’s texels.
+   * Glass writes depth, so the depth comparison counts the lookups that fall on glass as shadowed. Each of those adds back the glass’ color instead, taken on the shadow filter’s disk, so the colored light blurs at the same width as the shadow’s edges rather than showing the map’s texels.
    */
   setupShadowFilter(builder: NodeBuilder, inputs: FilterInputs) {
     const shadow = setupShadowFilter.call(this, builder, inputs)

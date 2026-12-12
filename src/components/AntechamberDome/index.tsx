@@ -4,6 +4,7 @@ import {useMemo} from 'react'
 import {CircleGeometry, DoubleSide, ExtrudeGeometry, Path, Quaternion, Shape, Vector3} from 'three/webgpu'
 
 import antechamberDome, {antechamberDomeGeometry, antechamberGlassPlacements, antechamberLatticeGeometry, antechamberLatticeY} from '#src/lib/gallery/antechamberDome.ts'
+import metal, {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import StainedGlassMaterial from '#src/lib/materials/StainedGlassMaterial.ts'
 import StarryVaultMaterial from '#src/lib/materials/StarryVaultMaterial.ts'
 
@@ -28,6 +29,8 @@ export default function AntechamberDome({height, size}: {
 }) {
   const {radius, springY} = antechamberDome
   const vault = useDisposable(useMemo(() => new StarryVaultMaterial, []))
+  // The lattice is a flat disc, seen from below as well as from above.
+  const latticeBrass = useDisposable(useMemo(() => createMetal(metalFinishes.brass, {side: DoubleSide}), []))
   const geometry = useDisposable(useMemo(() => {
     const outline = new Shape
     outline.moveTo(-size[0] / 2, -size[1] / 2)
@@ -81,7 +84,7 @@ export default function AntechamberDome({height, size}: {
     <group name='antechamber-dome-glass' position={[0, springY, 0]}>
       {geometry.panes.map(({center, material, quaternion, radius: paneRadius}, index) => <mesh key={index} castShadow geometry={geometry.pane} material={material} position={center} quaternion={quaternion} scale={paneRadius} />)}
     </group>
-    <mesh castShadow name='antechamber-dome-ring' position={[0, springY, 0]} receiveShadow rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius, 0.07, 12, 160]} /><meshStandardNodeMaterial color={hsl.integer(76, 52, 63)} metalness={0.8} roughness={0.35} /></mesh>
-    <mesh castShadow geometry={geometry.lattice} name='antechamber-oculus-lattice' position={[0, springY + antechamberLatticeY, 0]} receiveShadow><meshStandardNodeMaterial color={hsl.integer(76, 52, 63)} metalness={0.8} roughness={0.35} side={DoubleSide} /></mesh>
+    <mesh castShadow material={metal(metalFinishes.brass)} name='antechamber-dome-ring' position={[0, springY, 0]} receiveShadow rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[radius, 0.07, 12, 160]} /></mesh>
+    <mesh castShadow geometry={geometry.lattice} material={latticeBrass} name='antechamber-oculus-lattice' position={[0, springY + antechamberLatticeY, 0]} receiveShadow />
   </group>
 }

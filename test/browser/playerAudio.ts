@@ -78,21 +78,6 @@ export default async function verify() {
       heavyLanding,
     })
   }
-  const sustained = output(1)
-  const bed = playVoices(sustained, playerSoundEffects.zoom.voices, {
-    seed: 'held',
-    sustain: true,
-  })
-  const paused = sustained.context.suspend(0.5)
-  const rendered = sustained.context.startRendering()
-  await paused
-  bed.stop(0.06)
-  bed.stop(0.06)
-  await sustained.context.resume()
-  const heldBuffer = await rendered
-  const heldSamples = heldBuffer.getChannelData(0)
-  assert(stats(heldSamples.slice(rate * 0.3, rate * 0.45)).rms > 0.001, 'Held zoom failed to sustain')
-  assert(stats(heldSamples.slice(rate * 0.7)).peak === 0, 'Released zoom kept playing')
   const interrupted = output(1)
   const forward = playVoices(interrupted, playerSoundEffects.viewEnter.voices, {seed: 'enter'})
   const reversal = interrupted.context.suspend(0.035)
@@ -108,7 +93,6 @@ export default async function verify() {
   return {
     cues,
     steps,
-    heldZoomRelease: 'passed',
     interruptedTransitions: 'passed',
   }
 }

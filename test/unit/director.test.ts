@@ -17,6 +17,7 @@ import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {arrivalFrame, newPortrait} from '../../src/lib/gallery/actions.ts'
 import defaultPortraits from '../../src/lib/gallery/defaultPortraits.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
+import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
@@ -38,6 +39,7 @@ beforeEach(() => {
     portraits: original.portraits.slice(0, 2).map((p, i) => ({
       ...p,
       id: i ? 'b' : 'a',
+      portfolioTitle: 'Test Portfolio',
       source: i ? b : a,
       hung: !i,
       wallId: i ? undefined : p.wallId,
@@ -71,6 +73,7 @@ const testOrb: ThrownItem = {
     ],
     glow: hsl.integer(295, 100, 50.6),
     look: '/orbs/test.jxl',
+    mood: 'spook',
   }),
 }
 /** an orb without any contribution, like the Transparent Orb */
@@ -118,6 +121,9 @@ const instant: FusionTiming = {
   intro: 0,
   lull: 0,
   image: 1,
+  imageLead: 0,
+  imageFadeout: 0.24,
+  imageGap: 0,
   minimum: 0,
   climax: 0,
   afterglow: 0,
@@ -131,6 +137,8 @@ class TestDirector extends GalleryDirector {
   flavorResult = Promise.withResolvers<Partial<Portrait>>()
   /** keeps a result ready to show, like the gallery’s texture cache */
   hold: FusionOptions['hold']
+  /** the light map the image model draws along with the result, if any */
+  lightMap: Blob | undefined
   opened: Array<Fusion> = []
   partial: ((partial: Partial<Portrait>) => void) | undefined
   /** the recipe the result was asked to be made of, if one was asked for */
@@ -186,6 +194,7 @@ class TestDirector extends GalleryDirector {
       image,
       width,
       height,
+      ...this.lightMap ? {lightMap: this.lightMap} : {},
     }
   }
 }
@@ -204,6 +213,40 @@ test('fusion keeps both originals until success and commits one change', async (
   expect(useGallery.getState().portraits).toHaveLength(1)
   expect(useGallery.getState().portraits[0].source).toBe(fused)
   director.dispose()
+})
+test('a result keeps the light map the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
+  const own = new Blob(['its own light map'], {type: 'image/png'})
+  const drawn = new Blob(['the new light map'], {type: 'image/png'})
+  const fuse = async (item: ThrownItem, lightMap?: Blob) => {
+    useGallery.setState({
+      consumed: [],
+      portraits: [{
+        ...original.portraits[0],
+        id: 'a',
+        source: a,
+        hung: true,
+        lightMap: own,
+      }],
+    })
+    const director = new TestDirector({
+      ...defaults,
+      ai: false,
+    }, '')
+    director.lightMap = lightMap
+    try {
+      const job = director.fuseItem('a', item)
+      director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+      await job
+      return useGallery.getState().portraits.find(p => p.id === 'a')!
+    } finally {
+      director.dispose()
+    }
+  }
+  const lit = await fuse(testOrb, drawn)
+  expect(lit.lightMap).toBe(drawn)
+  expect(await fuse(testOrb)).not.toHaveProperty('lightMap')
+  const unchanged = await fuse(clearOrb, drawn)
+  expect(unchanged.lightMap).toBe(own)
 })
 test('native works, imports and fusion results take independent canvas material overrides', async () => {
   const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
@@ -438,7 +481,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
     hung: false,
   })
   // A new work, which tells nothing of what the hung portrait was called or told until its flavor text is written, only the year it was made in.
-  for (const key of ['title', 'creator', 'description', 'narration'] as const) {
+  for (const key of ['title', 'creator', 'description', 'narration', 'portfolioTitle'] as const) {
     expect(portraits[0][key]).toBeUndefined()
   }
   const now = new Date
@@ -533,12 +576,17 @@ const brief: FusionTiming = {
   intro: 0.02,
   lull: 0.02,
   image: 0.04,
+  imageLead: 0,
+  imageFadeout: 0.0096,
+  imageGap: 0,
   minimum: 0.15,
   climax: 0.05,
   afterglow: 0.05,
   fizzle: 0.05,
 }
 const sleep = (seconds: number) => new Promise(resolve => setTimeout(resolve, seconds * 1000))
+/** Waits for the singularity a fusion of this timing opens with to burst, before which the player can’t break it off yet. */
+const burst = (timing: FusionTiming) => sleep(introSeconds(implosion, timing) + 0.005)
 test('the result flips out of the portal as a loose portrait, no sooner than the fusion’s minimum and climax', async () => {
   const director = new TestDirector({
     ...defaults,
@@ -686,6 +734,7 @@ test('a result made at once, like a local one without AI, can still be broken of
     // The result is in, but its climax is still due.
     expect(fusion.outcome.kind).toBe('success')
     expect(fusion.elapsed()).toBeLessThan(fusion.outcome.at)
+    await burst(fusion.timing)
     expect(fusion.cancel()).toBe(true)
     expect(useGallery.getState().notice).toBe('You canceled the fusion. The original is still here.')
     await job
@@ -792,6 +841,59 @@ test('the result is on the canvas material a thrown item contributed, decided as
     }
   }
 })
+test('the result keeps the hung work’s values for shader parameters of its canvas material, unless another canvas material takes over', async () => {
+  const location = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  const tiled: Partial<Portrait> = {
+    canvasMaterial: 'azulejo',
+    canvasParameters: {scale: 2},
+  }
+  const cases: Array<[string, ThrownItem, Partial<Portrait>, Portrait['canvasParameters']]> = [
+    ['', testOrb, tiled, {scale: 2}],
+    ['new_canvas_material=azulejo', testOrb, tiled, {scale: 2}],
+    ['new_canvas_material=wax', testOrb, tiled, undefined],
+    ['', finishing(testOrb, 'diamond-dust'), tiled, undefined],
+    ['', testOrb, {canvasMaterial: 'azulejo'}, undefined],
+  ]
+  try {
+    for (const [query, item, work, expected] of cases) {
+      Object.defineProperty(globalThis, 'location', {
+        configurable: true,
+        value: new URL(`https://slop.gallery/?${query}`),
+      })
+      useGallery.setState(original, true)
+      useGallery.setState({
+        sound: false,
+        portraits: [{
+          ...original.portraits[0],
+          ...work,
+          id: 'a',
+          source: a,
+          hung: true,
+        }],
+      })
+      const director = new TestDirector({
+        ...defaults,
+        ai: false,
+      }, '')
+      try {
+        const job = director.fuseItem('a', item)
+        const [fusion] = director.opened
+        expect([query, fusion.resultCanvasParameters]).toEqual([query, expected])
+        director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+        await job
+        expect([query, useGallery.getState().portraits.find(p => p.id === 'a')?.canvasParameters]).toEqual([query, expected])
+      } finally {
+        director.dispose()
+      }
+    }
+  } finally {
+    if (location) {
+      Object.defineProperty(globalThis, 'location', location)
+    } else {
+      Reflect.deleteProperty(globalThis, 'location')
+    }
+  }
+})
 test('a success uses up a thrown orb, but not one the player caught again, nor anything else thrown', async () => {
   for (const [item, held, consumed] of [[testOrb, null, ['prop-orb-test']], [testOrb, 'prop-orb-test', []], [apple, null, []]] as const) {
     useGallery.setState({
@@ -864,7 +966,10 @@ test('the remains of a thrown orb enter the world in the portal’s middle as it
 })
 const remainsEndings = {
   'a failed fusion': (director: TestDirector) => director.result.reject(new Error('Provider unavailable')),
-  'a fusion broken off': (director: TestDirector) => director.opened[0].cancel(),
+  'a fusion broken off': async (director: TestDirector) => {
+    await burst(brief)
+    expect(director.opened[0].cancel()).toBe(true)
+  },
   'a success whose orb the player caught again': (director: TestDirector) => {
     useGallery.setState({held: filledOrb.id})
     director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
@@ -884,7 +989,7 @@ for (const [ending, end] of Object.entries(remainsEndings)) {
     const director = new TestDirector(defaults, 'test', brief)
     const job = director.fuseItem('a', filledOrb)
     expect(useGallery.getState().remains).toHaveLength(1)
-    end(director)
+    await end(director)
     await job
     expect(useGallery.getState().consumed).toEqual([])
     expect(useGallery.getState().remains).toEqual([])
@@ -922,7 +1027,8 @@ for (const ending of ['failed', 'broken off']) {
       if (ending === 'failed') {
         director.result.reject(new Error('Provider unavailable'))
       } else {
-        director.opened[0].cancel()
+        await burst(brief)
+        expect(director.opened[0].cancel()).toBe(true)
       }
       await job
       expect(useGallery.getState().consumed).toEqual([])
@@ -966,6 +1072,7 @@ for (const ai of [false, true]) {
         title: before.title,
         creator: before.creator,
         description: before.description,
+        portfolioTitle: before.portfolioTitle,
         narration: {audio: '/narration.opus'},
         hung: false,
         fusing: false,
@@ -1027,7 +1134,7 @@ const makings: Record<FusionMaking, {
     ingredients: ['a', 'b'],
     start: director => director.fuse('a', 'b'),
   },
-  tint: {
+  mood: {
     ingredients: ['a', 'Test Orb'],
     start: director => director.fuseItem('a', testOrb),
   },

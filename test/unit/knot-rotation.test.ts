@@ -71,8 +71,6 @@ test('showcase state blocks grabbing until the Knot has been physically released
   rotation.release(body)
   expect(carried.grab()).toBe(true)
   expect(body.isEnabled()).toBe(false)
-  carried.cancel()
-  expect(body.isDynamic()).toBe(true)
 })
 test('Knots that appear late turn in sync with the shared clock, which resets to the start', () => {
   const rotation = new KnotRotation

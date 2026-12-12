@@ -1,6 +1,7 @@
 import hsl from 'okhsl'
 import {abs, clamp, color, float, max, mix, mx_noise_float, mx_worley_noise_float, vec2} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {walnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
@@ -11,7 +12,7 @@ import {band, repeatPhase} from '../lib/materials/carving.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
 import FrameMetalMaterial, {brass} from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {dome} from '../lib/ornaments.ts'
 
 const imageDepth = -0.054
@@ -38,8 +39,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(0.122, frameBack)
   .line(-0.005, frameBack)
 const stud = () => dome(0.0045, 0.0035, {
-  segments: 6,
-  rings: 2,
+  segments: 12,
 })
 
 /** The Sienna’s: a walnut frame round a panel of tooled and gilded Spanish leather, studded with brass nails along both its edges. */

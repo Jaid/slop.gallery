@@ -47,7 +47,26 @@ type ElementTextProps = Omit<ThreeElements['mesh'], 'children'> & {
   text: string
   width: number
 }
-const textureWidth = 1536
+/** texels per meter of a face, which a line keeps whatever its size, so a placard’s lettering is about as sharp as the screen shows it from half a meter away */
+const texelsPerMeter = 2048
+/** the most texels a face spans across, beyond which a longer line gets fewer of them per meter */
+const maximumTextureWidth = 4096
+/** the size of the font {@link lineWidth} measures text in, in pixels */
+const measuredSize = 100
+let measuring: OffscreenCanvasRenderingContext2D | undefined
+
+/** How wide {@link ElementText} sets `text` with these props before shrinking it to fit, in meters, in the font the browser has for `fontFamily` right now. */
+export function lineWidth(text: string, {fontFamily = 'sans-serif', fontSize = 0.7, fontWeight = 400, height}: Pick<ElementTextProps, 'fontFamily' | 'fontSize' | 'fontWeight' | 'height'>) {
+  if (!text) {
+    return 0
+  }
+  if (!measuring) {
+    const canvas = new OffscreenCanvas(1, 1)
+    measuring = canvas.getContext('2d')!
+  }
+  measuring.font = `${fontWeight} ${measuredSize}px ${fontFamily}`
+  return measuring.measureText(text).width / measuredSize * fontSize * height
+}
 
 /** One centered line of text, shrunk until it fits. */
 export function Face({background, color, fontFamily, fontSize, fontWeight, height, maxWidth, text, width}: FaceProps) {
@@ -74,7 +93,9 @@ export function Face({background, color, fontFamily, fontSize, fontWeight, heigh
 const ElementText = ({color = '#ffffff', fontFamily = 'sans-serif', fontSize = 0.7, fontWeight = 400, height, maxWidth = 0.9, materialProps, onReady, surface, text, width, ...meshProps}: ElementTextProps) => {
   const background = surface && cssHex(surface.color)
   const texture = useLoadingElementTexture(`element-text:${text}`, useMemo(() => {
-    const textureHeight = Math.max(64, Math.round(textureWidth * height / width))
+    const density = Math.min(texelsPerMeter, maximumTextureWidth / width)
+    const textureWidth = Math.max(1, Math.round(width * density))
+    const textureHeight = Math.max(1, Math.round(height * density))
     return {
       width: textureWidth,
       height: textureHeight,

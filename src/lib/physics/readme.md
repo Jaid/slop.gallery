@@ -13,7 +13,7 @@ Every prop the player can pick up is a `GrabbableProp` (`src/components/Scene`) 
 
 The same `letGo` places a carried prop in front of the camera every frame (`GrabbableProp`), so it is never shown reaching into a wall, a pedestal or the floor, and letting go puts it right where it was seen. A player standing still reuses the last answer for up to 0.1 s, as a prop of many hulls takes a while to place.
 
-So a prop always leaves the hand near it. Nothing ever teleports back to where it was picked up anymore. That only happens to a prop that fell out of the world (`GrabbableBody.recover`), and to a canceled pluck or re-grab in the tests.
+So a prop always leaves the hand near it. Only a prop that falls out of the world returns to its home pose (`GrabbableBody.recover`).
 
 ## Passing through the player
 
@@ -33,6 +33,10 @@ A hand lets go of things within the body’s reach, so a prop often leaves the h
 
 The `throw_prop` tool throws at the prop’s own `throwSpeedFor` unless told a speed. `renderFusion.ts` keeps throwing orbs at `throwSpeed`.
 
+## Restless bodies
+
+A body that hangs and swings, like a chandelier (`SwingingFixture`), has `canSleep={false}`: its gentle swing moves slower than Rapier puts bodies to sleep at, which would stop it dead mid-swing. `useRestlessBody` makes it a `RestlessBody` of the room it is mounted in (`userData.room`), which lays it to rest: back in the pose it was made in, still, its object drawn there (react-three-rapier leaves a sleeping body’s object where it was last drawn), and asleep from the step after, costing the physics nothing until something touches it. It is laid to rest after its first step, since the joints made with it wake it in that one, and again whenever its room drops out of the rooms the player’s whereabouts keep on (`World.activeRooms`, in the gallery the player’s room and those its fences keep enabled in `activations.ts`), so nothing swings on out of sight. Falling asleep waits a step for its colliders to follow it back, as a sleeping body whose colliders move can wake again for good, like the Lobby chandeliers’ near the mesh of the vault over them. `?test=true` snapshots list every restless body with its room and whether it sleeps.
+
 ## Validation
 
-`test/unit/grabbable-body.test.ts` covers letting go into a wall and with no room, the grace (a player walking on through a prop dropped at its feet with `EgoMotor`; without the player’s own group, it shoves the prop along or climbs over it), drops and throws on the run and by mass. `test/unit/props.test.ts` covers `sweep` and `letGo`, `test/unit/throw-motion.test.ts` covers `toss` and its sound.
+`test/unit/grabbable-body.test.ts` covers letting go into a wall and with no room, the grace (a player walking on through a prop dropped at its feet with `EgoMotor`; without the player’s own group, it shoves the prop along or climbs over it), drops and throws on the run and by mass. `test/unit/props.test.ts` covers `sweep` and `letGo`, `test/unit/throw-motion.test.ts` covers `toss` and its sound. `test/unit/restless-body.test.ts` covers laying restless bodies to rest by the player’s whereabouts, and `test/unit/lobby-chandelier.test.ts` a Lobby chandelier laid to rest mid-swing under its vault.

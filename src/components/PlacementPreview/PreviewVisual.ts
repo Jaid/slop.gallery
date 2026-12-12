@@ -1,11 +1,10 @@
+import type {PlacardSize} from '#src/lib/gallery/PlacardRoll.ts'
 import type {Texture} from 'three/webgpu'
 
 import {clamp} from 'math'
 import hsl from 'okhsl'
 import {float, Fn, fwidth, luminance, max, mix, sin, smoothstep, texture, uniform, uv, vec2} from 'three/tsl'
 import {BufferGeometry, Color, Float32BufferAttribute, MeshBasicNodeMaterial} from 'three/webgpu'
-
-import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 
 export const previewColors = {
   valid: hsl.integer(148, 100, 85.7),
@@ -54,18 +53,17 @@ export default class PreviewVisual {
   readonly time = uniform(0)
   readonly tint = uniform(new Color)
 
-  /** The preview of a `width` × `height` work in a frame reaching `reach` out past its edges, which the border runs 2 cm outside of. */
+  /** The preview of a `width` × `height` work in a frame reaching `reach` out past its edges, which the border runs 2 cm outside of, and of its placard of the size `label`, which its own border runs round. */
   constructor(width: number, height: number, reach: number, artwork: Texture<{
     height: number
     width: number
-  }> | null) {
+  }> | null, label: PlacardSize) {
     const outerWidth = width + reach * 2 + 0.04
     const outerHeight = height + reach * 2 + 0.04
     this.border = previewBorderGeometry(outerWidth, outerHeight)
-    const label = portraitLabelLayout(width, height)
-    this.labelBorder = previewBorderGeometry(label.width, portraitLabel.height, 0.012)
+    this.labelBorder = previewBorderGeometry(label.width, label.height, 0.012)
     this.borderMaterial = this.createBorderMaterial(outerWidth, outerHeight)
-    this.labelBorderMaterial = this.createBorderMaterial(label.width, portraitLabel.height)
+    this.labelBorderMaterial = this.createBorderMaterial(label.width, label.height)
     const scan = sin(uv().y.mul(height * 320)).mul(0.025).add(0.975)
     let edges: ReturnType<typeof luminance> = float(0)
     if (artwork) {

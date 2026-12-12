@@ -26,8 +26,7 @@ const tolerance = 1e-6
 /**
  * Marks the wall ends that meet another wall in an inside corner, so `createArchitectureGeometry` miters their baseboards and cornices.
  *
- * Both walls of a corner run their trim to the corner, where the bands would otherwise overlap and share their tops, bottoms and
- * fronts. Mitered along the corner’s bisector, 45° in a right angle, the two bands only touch along the miter.
+ * Both walls of a corner run their trim to the corner, where the bands would otherwise overlap and share their tops, bottoms and fronts. Mitered along the corner’s bisector, 45° in a right angle, the two bands only touch along the miter.
  * Where either wall is opened down to the floor right at the corner, the baseboards run on square instead: the opened wall’s is all but cut away there, and the other’s runs on into whatever continues past the opening.
  */
 export default function miterCorners(walls: ReadonlyArray<Wall>): Array<Wall> {

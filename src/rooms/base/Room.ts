@@ -92,6 +92,8 @@ export type RoomOptions = {
   slots?: Record<string, RoomPortraitSlot>
   /** the spawn bookmarks by their id within the room, in snake_case; the empty id is the room’s default spawn, which goes by the room’s own id */
   spawns?: Record<string, RoomSpawn>
+  /** spaces of the room beyond its air, relative to its origin, which the sun’s shadow map has to cover as well while the room is {@link sunlit}, like Moonfall’s stairway: outside the map the sun shades nothing, so it would shine on them through every wall and roof */
+  sunCoveredAir?: ReadonlyArray<Box3>
   /** whether the sun may reach into the room anywhere, which keeps it in the sun’s shadow map; rooms deep underground, whose materials ignore the sun, leave it out; true by default */
   sunlit?: boolean
   /**
@@ -180,6 +182,7 @@ export default abstract class Room {
   /** where visitors arrive, usually the room’s default spawn, the empty id of {@link spawns} */
   abstract readonly spawn: RoomSpawn
   readonly spawns: ReadonlyMap<string, RoomSpawn>
+  readonly sunCoveredAir: ReadonlyArray<Box3>
   readonly sunlit: boolean
   readonly sunTight: boolean
   readonly title: string
@@ -188,7 +191,7 @@ export default abstract class Room {
   readonly volumetricSun: number
   readonly walls: ReadonlyMap<string, RoomWall>
 
-  constructor({title, mood, lamps = {}, ambience = {}, cameras = {}, fences = {}, frame, map, upperMap, portraitArea = defaultPortraitArea, slots = {}, spawns = {}, walls = {}, skybox, sunlit = true, sunTight = false, volumetricSun = 1}: RoomOptions) {
+  constructor({title, mood, lamps = {}, ambience = {}, cameras = {}, fences = {}, frame, map, upperMap, portraitArea = defaultPortraitArea, slots = {}, spawns = {}, walls = {}, skybox, sunCoveredAir = [], sunlit = true, sunTight = false, volumetricSun = 1}: RoomOptions) {
     this.title = title
     this.mood = mood
     this.frame = frame
@@ -206,6 +209,7 @@ export default abstract class Room {
     this.spawns = new Map(Object.entries(spawns))
     this.walls = new Map(Object.entries(walls))
     this.skybox = skybox
+    this.sunCoveredAir = sunCoveredAir
     this.sunlit = sunlit
     this.sunTight = sunTight
     this.volumetricSun = volumetricSun

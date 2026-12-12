@@ -4,7 +4,9 @@ import type NodeFrame from 'three/src/nodes/core/NodeFrame.js'
 import type {Camera, ColorRepresentation, MRTNode, Renderer, Scene, Texture} from 'three/webgpu'
 
 import {cos, float, Fn, frameId, If, int, interleavedGradientNoise, materialRoughness, mix, normalView, output, positionViewDirection, reflector, screenCoordinate, sin, textureBicubicLevel, uniform, vec2, vec4} from 'three/tsl'
-import {Box3, DepthTexture, Frustum, HalfFloatType, LinearMipMapLinearFilter, Matrix4, MeshStandardNodeMaterial, NodeUpdateType, Object3D, RenderTarget, Vector3, VelocityNode} from 'three/webgpu'
+import {Box3, DepthTexture, Frustum, HalfFloatType, LinearMipMapLinearFilter, Matrix4, MeshStandardNodeMaterial, NodeUpdateType, Object3D, PerspectiveCamera, RenderTarget, Vector3, VelocityNode} from 'three/webgpu'
+
+import {defaultFov} from '../rendering/fov.ts'
 
 /** what the reflection needs from the pass it is reflected into */
 export type ReflectionPass = {
@@ -18,7 +20,7 @@ export type ReflectionPass = {
 }
 
 export type PlanarReflection = {
-  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image; 0 leaves it unblurred */
+  /** radius of the Gaussian blur over the mirror, in pixels of a 1080-row image at the default field of view; 0 leaves it unblurred */
   gaussianBlur?: number
   grazingStrength: number
   /** mip level the mirror is read at, 0 being its full resolution and every step halving it */
@@ -71,20 +73,30 @@ const goldenAngle = Math.PI * (3 - Math.sqrt(5))
 export const mirrorReflectionRoughness = uniform(1)
 /** mip levels the reflection lacks when rendered below native resolution, which every surface’s loss already covers */
 const reflectionLevelBias = uniform(0)
+/** the focal length of a camera at the default field of view, which every surface’s blur is measured at */
+const defaultFocalLength = 1 / Math.tan(defaultFov * Math.PI / 360)
+/** how many times the camera of the pass magnifies the view over the default field of view, see {@link reflectionZoomOf} */
+const reflectionZoom = uniform(1)
 /** Renders the shared surface reflection for the main pass about to render, if a surface will be in view. */
 export function renderPlanarReflection(pass: ReflectionPass) {
   shared?.render(pass)
+}
+/** How many times a camera magnifies the view over the default field of view, which every surface’s blur grows by, so a narrower view magnifies it along with what the mirror shows instead of sharpening it. Its projection’s vertical focal length takes the zoom and view offsets in along with the field of view; 1 for a camera without one. */
+export function reflectionZoomOf(camera: Camera) {
+  return camera instanceof PerspectiveCamera ? camera.projectionMatrix.elements[5] / defaultFocalLength : 1
 }
 /**
  * Reads the mirror at a mip level through a B-spline filter: a plain lookup of a coarse mip magnifies its texels bilinearly, which shows as blocky stair-steps around bright shapes.
  *
  * With a blur radius, it averages Gaussian-weighted taps over a disk around the point instead. Each tap reads a mip with about two texels between neighboring taps, fine enough that its texels don’t show as blocks, and the disk turns by a noise that changes per pixel and frame, so the antialiasing’s history averages the gaps between the taps into a smooth blur.
+ *
+ * The radius is measured at the default field of view and grows with the zoom; the level doesn’t.
  */
 function sampleMirror(reflection: Reflection, level: Node<'float'>, gaussianBlur: Node<'float'>) {
   const smooth = textureBicubicLevel(reflection, level)
   return Fn(() => {
     const result = vec4(0).toVar('planarMirror')
-    const radius = mirrorReflectionBlur.mul(gaussianBlur).div(1080).toVar('planarMirrorBlur')
+    const radius = mirrorReflectionBlur.mul(gaussianBlur).mul(reflectionZoom).div(1080).toVar('planarMirrorBlur')
     If(radius.greaterThan(0), () => {
       const size = vec2(reflection.size(int(0)) as Node<'ivec2'>)
       const tapLevel = radius.mul(size.y).mul(1 / Math.sqrt(blurTaps)).max(1).log2().max(level)
@@ -141,9 +153,10 @@ function acquireReflection(surface: PlanarMirrorMaterial) {
     // The target takes the layout of the pass the reflection renders for, and holds color alone until there is one.
     let layout: RenderTarget | null = null
     base.getRenderTarget = camera => {
-      const count = layout?.textures.length ?? 1
+      const textures = layout?.textures
+      const count = textures?.length ?? 1
       let renderTarget = base.renderTargets.get(camera)
-      if (renderTarget?.textures.length !== count) {
+      if (renderTarget?.textures.length !== count || textures && renderTarget.textures.some((texture, i) => texture.name !== textures[i].name || texture.internalFormat !== textures[i].internalFormat)) {
         renderTarget?.dispose()
         renderTarget = new RenderTarget(1, 1, {
           type: HalfFloatType,
@@ -156,6 +169,7 @@ function acquireReflection(surface: PlanarMirrorMaterial) {
         if (layout) {
           for (const [i, texture] of renderTarget.textures.entries()) {
             texture.name = layout.textures[i].name
+            texture.internalFormat = layout.textures[i].internalFormat
           }
           if (layout.depthTexture) {
             renderTarget.depthTexture = new DepthTexture
@@ -187,6 +201,7 @@ function acquireReflection(surface: PlanarMirrorMaterial) {
       base.resolutionScale = resolutionScale
       // A surface sampling mip level n of a native-resolution target only sees a 2ⁿ-fold coarser image, so a smaller target loses nothing as long as the level shrinks along with it.
       reflectionLevelBias.value = Math.min(Math.log2(resolutionScale), 0)
+      reflectionZoom.value = reflectionZoomOf(camera)
       layout = target
       const visible = [...surfaces].map(candidate => candidate.visible)
       for (const candidate of surfaces) {
@@ -244,7 +259,7 @@ export default class PlanarMirrorMaterial extends MeshStandardNodeMaterial {
   /** 1 only after the pass selects this material’s plane */
   readonly mirrored = uniform(0)
   readonly reflection: Reflection | null
-  /** the radius of the Gaussian blur over this surface’s mirror, in pixels of a 1080-row image, as made unless set anew; 0 leaves it unblurred */
+  /** the radius of the Gaussian blur over this surface’s mirror, in pixels of a 1080-row image at the default field of view, as made unless set anew; 0 leaves it unblurred */
   readonly reflectionBlur = uniform(0)
   /** factor on this surface’s loss, the mip level of the mirror it reads, 1 as made */
   readonly reflectionLevel = uniform(1)

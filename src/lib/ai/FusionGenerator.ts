@@ -34,9 +34,10 @@ const toBlob = (file: {
  */
 export default class extends SdkGenerator {
   constructor(access: OpenRouterAccess, private readonly modelId: string, private readonly tier?: AiTier) {
-    super(access)
+    // Without a seed, which Nano Banana 3 turns away (“seed is not supported for this model”, 2026-12-10).
+    super(access, {temperature: 0})
   }
-  /** Makes the result of a fusion from the prompt its recipe wrote of the images and instructions its ingredients contributed (`FusionRecipe.content`). */
+  /** Makes the result of a fusion from the prompt its recipe wrote of the images and instructions its ingredients contributed (`FusionRecipe.content`): every image the model answered with, in its order, like a Christmas Orb’s picture and the light map drawn along with it. */
   async generate(prompt: ImagePrompt, {aspect, signal = AbortSignal.timeout(180_000)}: EditOptions = {}) {
     // Without a ratio, a 3:2 portrait fused with a prop’s square photograph came back 4:3 from Nano Banana 2.1 and Grok and square from Sunburst (2026-11-01).
     const ratio = aspect === undefined ? undefined : requestedRatio(this.modelId, aspect)
@@ -79,11 +80,11 @@ export default class extends SdkGenerator {
         },
       },
     })
-    const image = files.find(file => file.mediaType.startsWith('image/'))
-    if (!image) {
+    const drawn = files.filter(file => file.mediaType.startsWith('image/'))
+    if (!drawn.length) {
       throw new Error('The image model answered without an image.')
     }
-    return toBlob(image)
+    return drawn.map(image => toBlob(image))
   }
   private async images(prompt: ImagePrompt, ratio: RatioString | undefined, signal: AbortSignal) {
     const {image} = await generateImage({
@@ -94,6 +95,6 @@ export default class extends SdkGenerator {
       aspectRatio: ratio,
       prompt,
     })
-    return toBlob(image)
+    return [toBlob(image)]
   }
 }

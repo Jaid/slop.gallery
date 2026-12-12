@@ -3,13 +3,16 @@ import type {Node} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
-import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
+import {DataTexture, MeshPhysicalNodeMaterial, NodeMaterial, Texture, Vector2} from 'three/webgpu'
 
+import LitCanvasMaterial from '../../src/canvas_materials/base/LitCanvasMaterial.ts'
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
 import layKnifeStrokes, {ground} from '../../src/canvas_materials/impasto/knifeStrokes.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import {canvasMaterialIds, isCanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import readCanvasMaterialParameters from '../../src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {influenceBases} from '../../src/canvas_materials/lib/influence.ts'
+import {readCanvasParameters, shaderParameterNames, shaderParameters, shaderParametersOf} from '../../src/canvas_materials/lib/shaderParameters.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
 const entries = Object.entries(canvasMaterials) as Array<[CanvasMaterialId, typeof canvasMaterials[CanvasMaterialId]]>
@@ -41,8 +44,7 @@ const texels = (width: number, height: number) => {
 }
 /** whether a height is the bare ground’s, as closely as a half float holds it */
 const bare = (value: number) => Math.abs(value - ground) < 0.001
-/** the strokes on a 2 × 1 m work at this many texels per meter */
-const strokesAt = (density: number) => layKnifeStrokes({
+const strokeRequest = (density: number) => ({
   guide: guide(140, 70),
   width: 2 * density,
   height: density,
@@ -51,37 +53,36 @@ const strokesAt = (density: number) => layKnifeStrokes({
 })
 const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
-/** The code a canvas material shades with, without comments and strings: the files in its folder but its workers, and the foil base class if it is a foil. */
+/** The code a canvas material shades with, without comments and strings: the files in its folder and in those of the canvas materials it extends, like the blinking lights the snow crust, but their workers, and the foil helpers if it paints a foil. */
 const shaderCode = async (id: CanvasMaterialId) => {
-  const files = [...scripts.scanSync(`${materialsFolder}${id}`)].filter(file => !file.endsWith('.worker.ts'))
-  const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${id}/${file}`).text()))
-  if (texts.some(text => /extends FoilCanvasMaterial\b/.test(text))) {
-    texts.push(await Bun.file(`${materialsFolder}base/FoilCanvasMaterial.ts`).text())
+  const material = canvasMaterials[id]
+  const folders = entries.filter(([, other]) => material instanceof other.constructor).map(([folder]) => folder)
+  const files = folders.flatMap(folder => [...scripts.scanSync(`${materialsFolder}${folder}`)].filter(file => !file.endsWith('.worker.ts')).map(file => `${folder}/${file}`))
+  const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${file}`).text()))
+  if (texts.some(text => text.includes("from '../lib/foil.ts'"))) {
+    texts.push(await Bun.file(`${materialsFolder}lib/foil.ts`).text())
   }
   return texts.join('\n').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replaceAll(/'(?:[^\n'\\]|\\.)*'|`(?:[^\\`]|\\.)*`/g, "''")
 }
 /** what in a shader’s code shows it reads an influence: the view or the foil’s half vector, the pixel footprint in any form but the derivatives the normal helpers take, or the clock */
 const influenceSignals = {
   angle: /\b(?:half|view)\b/,
-  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bthis\.ink\(/,
+  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bfoilInk\(/,
   time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
 }
-/** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
-const constants = (material: MeshPhysicalNodeMaterial) => {
-  const found: Array<string> = []
-  const seen = new Set<Node>
+type ValueNode = Node & {
+  isConstNode?: true
+  isUniformNode?: true
+  value?: unknown
+}
+/** Every node in the node graphs a material shades with, each once, in the order they are met. */
+const nodesOf = (material: NodeMaterial) => {
+  const seen = new Set<ValueNode>
   const visit = (node: Node) => {
     if (seen.has(node)) {
       return
     }
     seen.add(node)
-    const literal = node as Node & {
-      isConstNode?: true
-      value?: unknown
-    }
-    if (literal.isConstNode) {
-      found.push(JSON.stringify(literal.value))
-    }
     for (const child of node.getChildren()) {
       visit(child)
     }
@@ -91,10 +92,13 @@ const constants = (material: MeshPhysicalNodeMaterial) => {
       visit(value as Node)
     }
   }
-  return found
+  return [...seen]
 }
+/** Every constant in the node graphs a material shades with, in the order they are met, which its shader code holds as literals: materials differing in one compile a pipeline each. */
+const constants = (material: NodeMaterial) => nodesOf(material).filter(node => node.isConstNode).map(node => JSON.stringify(node.value))
+/** the values of the uniforms a material shades with, which its pipeline reads as it draws */
+const uniformValues = (material: NodeMaterial) => nodesOf(material).filter(node => node.isUniformNode).map(node => node.value)
 const previousDocument = globalThis.document
-// The relief shrinks the image on a 2D canvas.
 beforeAll(() => {
   globalThis.document = {
     createElement: () => ({
@@ -117,55 +121,134 @@ describe('canvas materials', () => {
       expect(material.constructor.name.toLowerCase()).toBe(`${id.replaceAll('-', '')}canvasmaterial`)
       expect(material.title).toBeTruthy()
       expect(material.description).toBeTruthy()
+      expect(material.scale).toBeGreaterThan(0)
+      if (!(material instanceof LitCanvasMaterial)) {
+        continue
+      }
       expect(material.strength).toBeGreaterThan(0)
       expect(material.strength).toBeLessThanOrEqual(1)
-      expect(material.scale).toBeGreaterThan(0)
     }
     expect(isCanvasMaterialId('moire')).toBe(true)
     expect(isCanvasMaterialId('velvet')).toBe(false)
+    expect(isCanvasMaterialId('constructor')).toBe(false)
+    expect(isCanvasMaterialId('__proto__')).toBe(false)
     expect(isCanvasMaterialId(undefined)).toBe(false)
   })
-  test('each lists what changes its look as its shader reads it, once each in the order of the bases, the light and the image always', async () => {
+  test('the two URL overrides independently accept every registered finish', () => {
+    for (const [i, id] of canvasMaterialIds.entries()) {
+      const next = canvasMaterialIds[(i + 1) % canvasMaterialIds.length]
+      expect(readCanvasMaterialParameters(`http://localhost/?canvas_material=${id}&new_canvas_material=${next}`)).toEqual({
+        canvas_material: id,
+        new_canvas_material: next,
+      })
+    }
+  })
+  test('each lists what changes its look as its shader reads it, once each in the order of the bases, the image always and the light wherever it shades the image in it', async () => {
     for (const [id, material] of entries) {
       const bases = material.influences.map(({base}) => base)
       expect(bases).toEqual(influenceBases.filter(base => bases.includes(base)))
-      expect(bases).toContain('light')
+      expect(bases.includes('light'), id).toBe(material instanceof LitCanvasMaterial)
       expect(bases).toContain('texture')
       for (const {description} of material.influences) {
         expect(description === undefined || description.length > 0 && !/NaN|undefined/.test(description)).toBe(true)
       }
       const code = await shaderCode(id)
       for (const [base, signal] of Object.entries(influenceSignals)) {
-        expect([id, base, bases.includes(base as keyof typeof influenceSignals)]).toEqual([id, base, signal.test(code)])
+        expect(bases.includes(base as keyof typeof influenceSignals), `${id}: ${base}`).toBe(signal.test(code))
       }
     }
   })
-  test('each makes a material of its own for every image, which mixes its finish over the flat image', () => {
-    for (const [, kind] of entries) {
-      const map = artwork()
-      const material = kind.createMaterial(map, size)
-      expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
-      expect(material.outputNode).not.toBeNull()
-      expect(kind.createMaterial(map, size)).not.toBe(material)
-    }
-  })
-  test('each shades works and images of every size with the same constants, so they share one pipeline', () => {
+  test('each work gets its own material shading the image, with the same pipeline constants across dimensions and shader parameters', () => {
     const other = new Texture(Object.assign(new EventTarget, {
       width: 40,
       height: 50,
     }) as unknown as HTMLCanvasElement)
     for (const [id, kind] of entries) {
-      const one = kind.createMaterial(artwork(), size)
+      const map = artwork()
+      const one = kind.createMaterial(map, size)
+      const twin = kind.createMaterial(map, size)
       const two = kind.createMaterial(other, {
         width: 0.8,
         height: 1,
-      })
+      }, Object.fromEntries(Object.entries(kind.shaderParameters).map(([name, {max}]) => [name, max])))
       try {
-        expect([id, constants(two)]).toEqual([id, constants(one)])
+        expect(one, id).toBeInstanceOf(kind instanceof LitCanvasMaterial ? MeshPhysicalNodeMaterial : NodeMaterial)
+        expect(twin, id).not.toBe(one)
+        expect(one.outputNode, id).not.toBeNull()
+        expect(kind instanceof LitCanvasMaterial ? one.colorNode : one.map, id).not.toBeNull()
+        expect(constants(two), id).toEqual(constants(one))
       } finally {
+        twin.dispose()
         one.dispose()
         two.dispose()
       }
+    }
+  })
+  test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
+    for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
+      const kind = canvasMaterials[id]
+      const full = kind.createMaterial(artwork(), size)
+      const cropped = kind.createMaterial(artwork(), {
+        ...size,
+        visible: {
+          width: 0.6,
+          height: 1,
+        },
+      })
+      try {
+        expect(uniformValues(full)).toContainEqual(new Vector2(1, 0.5))
+        expect(uniformValues(cropped)).toContainEqual(new Vector2(0.3, 0.5))
+        expect(constants(cropped)).toEqual(constants(full))
+      } finally {
+        full.dispose()
+        cropped.dispose()
+      }
+    }
+  })
+  test('its shader parameters are fields of its own, holding values within their ranges, as the tools know them without loading a shader', () => {
+    expect(Object.keys(shaderParameters).every(id => isCanvasMaterialId(id))).toBe(true)
+    for (const [id, material] of entries) {
+      expect(material.shaderParameters, id).toEqual(shaderParametersOf(id))
+      for (const [name, {description, min, max}] of Object.entries(material.shaderParameters)) {
+        const value: unknown = Reflect.get(material, name)
+        expect(typeof value, `${id}: ${name}`).toBe('number')
+        expect(min).toBeLessThan(max)
+        expect(value).toBeGreaterThanOrEqual(min)
+        expect(value).toBeLessThanOrEqual(max)
+        expect(description).toBeTruthy()
+      }
+    }
+    expect(canvasMaterials.azulejo.shaderParameters).toHaveProperty('scale')
+    expect(shaderParameterNames()).toContain(shaderParameters.azulejo.scale.description)
+  })
+  test('a work’s value for a shader parameter reaches the shader as a uniform, and the field’s where it sets none', () => {
+    const own = canvasMaterials.azulejo.createMaterial(artwork(), size, {scale: 1.7})
+    const plain = canvasMaterials.azulejo.createMaterial(artwork(), size)
+    try {
+      expect(uniformValues(own)).toContain(1.7)
+      expect(uniformValues(plain)).toContain(canvasMaterials.azulejo.scale)
+      expect(uniformValues(plain)).not.toContain(1.7)
+    } finally {
+      own.dispose()
+      plain.dispose()
+    }
+  })
+  test('a work only sets the shader parameters its canvas material has, each within its range', () => {
+    const {min, max} = shaderParameters.azulejo.scale
+    for (const scale of [min, max]) {
+      const input = {scale}
+      const parameters = readCanvasParameters('azulejo', input)
+      expect(parameters).toEqual(input)
+      expect(parameters).not.toBe(input)
+    }
+    expect(readCanvasParameters('azulejo', {})).toEqual({})
+    expect(() => readCanvasParameters('azulejo', {grout: 1})).toThrow(`There is no shader parameter “grout”; azulejo has scale (${min}–${max}).`)
+    expect(() => readCanvasParameters('linen', {scale: 1})).toThrow('There is no shader parameter “scale”; linen has none.')
+    for (const scale of [min - 1, max + 1, Number.NaN, String(min), null]) {
+      expect(() => readCanvasParameters('azulejo', {scale})).toThrow(RangeError)
+    }
+    for (const parameters of [null, [], 2, 'scale']) {
+      expect(() => readCanvasParameters('azulejo', parameters)).toThrow(TypeError)
     }
   })
   test('the impasto’s strokes go along with its material', () => {
@@ -180,15 +263,9 @@ describe('canvas materials', () => {
     }
   })
   test('the knife lays the same strokes on the same picture every time, all over it, and larger strokes otherwise', () => {
-    const request = {
-      guide: guide(140, 70),
-      width: 1600,
-      height: 800,
-      density: 800,
-      size: 1,
-    }
+    const request = strokeRequest(800)
     const field = layKnifeStrokes(request)
-    expect(field).toHaveLength(1600 * 800)
+    expect(field).toHaveLength(request.width * request.height)
     expect(layKnifeStrokes(request)).toEqual(field)
     // The bare ground shows through only here and there.
     const bareShare = field.filter(value => bare(value)).length / field.length
@@ -199,29 +276,25 @@ describe('canvas materials', () => {
       size: 2,
     })).not.toEqual(field)
   })
-  test('a relief is flat bare ground at first and takes the strokes once the workers have laid them, at 1600 texels per meter for an ordinary print', async () => {
+  test('the relief starts bare and receives the same strokes from its workers as a single pass', async () => {
     const {relief, ready} = knifeRelief(artwork(), size)
     const {data, width, height} = relief.image as {
       data: Uint16Array
       height: number
       width: number
     }
-    // The texture holds half floats by their bits.
-    const heights = new Float16Array(data.buffer)
-    expect([width, height]).toEqual([3200, 1600])
-    expect(heights.every(value => bare(value))).toBe(true)
-    // Something still loading, which captures wait for.
-    expect(loadingItems().some(item => item.startsWith('knife-strokes:'))).toBe(true)
-    const version = relief.version
-    await ready
-    expect(relief.version).toBeGreaterThan(version)
-    expect(heights).toEqual(layKnifeStrokes({
-      guide: guide(140, 70),
-      width,
-      height,
-      density: 1600,
-      size: 1,
-    }))
+    const heights = new Float16Array(data.buffer, data.byteOffset, data.length)
+    try {
+      expect(width / height).toBeCloseTo(size.width / size.height)
+      expect(heights.every(bare)).toBe(true)
+      expect(loadingItems().some(item => item.startsWith('knife-strokes:'))).toBe(true)
+      const version = relief.version
+      await ready
+      expect(relief.version).toBeGreaterThan(version)
+      expect(heights).toEqual(layKnifeStrokes(strokeRequest(height / size.height)))
+    } finally {
+      relief.dispose()
+    }
   })
   test.each([[4096, 1, 78, 0.019, 4096, 1], [1, 4096, 0.019, 78, 1, 4096]])('a %i × %i strip %f × %f m large gets a drawable, bounded relief', async (w, h, meterWidth, meterHeight, expectedWidth, expectedHeight) => {
     const {relief, ready} = knifeRelief(new Texture({
@@ -240,16 +313,17 @@ describe('canvas materials', () => {
       relief.dispose()
     }
   })
-  test('a larger work gets a relief of more texels at the same density, and fewer per meter past 3.3 m², so the workers stay quick', () => {
-    expect(texels(1, 0.5)).toEqual([1600, 800])
-    expect(texels(2.4, 1.2)).toEqual([3840, 1920])
+  test('relief resolution scales with print size until the texel budget caps it', () => {
+    const [smallWidth, smallHeight] = texels(1, 0.5)
+    expect(texels(2, 1)).toEqual([2 * smallWidth, 2 * smallHeight])
     const [width, height] = texels(4, 2)
     expect(width / height).toBeCloseTo(2, 2)
+    expect(width).toBeLessThan(4 * smallWidth)
     expect(width * height).toBeLessThanOrEqual(2 ** 23)
   })
   test('the strokes are as large in meters whatever the relief’s density', () => {
-    const fine = strokesAt(800)
-    const coarse = strokesAt(400)
+    const fine = layKnifeStrokes(strokeRequest(800))
+    const coarse = layKnifeStrokes(strokeRequest(400))
     // Shrunk to the coarse relief’s texels, the fine relief shows the same paint.
     let difference = 0
     for (let row = 0; row < 400; row++) {
@@ -262,13 +336,7 @@ describe('canvas materials', () => {
     expect(difference / coarse.length).toBeLessThan(0.035)
   })
   test('workers laying a relief band by band lay the same strokes as one laying it whole', () => {
-    const request = {
-      guide: guide(140, 70),
-      width: 1600,
-      height: 800,
-      density: 800,
-      size: 1,
-    }
+    const request = strokeRequest(800)
     const whole = layKnifeStrokes(request)
     const bands = [[0, 213], [213, 600], [600, 800]].map(rows => layKnifeStrokes({
       ...request,

@@ -190,7 +190,7 @@ describe('his movable seats', () => {
       expect(body.isSleeping()).toBe(true)
     }
   })
-  test('they are heavy, 130 kg of teak and steel each and 80 kg of an upholstered walnut frame, and the Lodge’s armchair never moves', () => {
+  test('they are heavy, 130 kg of yew and steel each and 80 kg of an upholstered walnut frame, and the Lodge’s armchair never moves', () => {
     for (const {name} of fountainBenches) {
       expect(furnitureBody(mounted.physics, name)!.mass()).toBeCloseTo(130, 3)
     }

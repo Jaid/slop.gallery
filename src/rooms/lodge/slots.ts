@@ -8,14 +8,14 @@ const diagonalOffset = 0.22 * Math.SQRT1_2
 export default {
   northwest_0: {
     wallId: 'northwest',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 30_000,
     position: [-5 + bayDepth / 2 + diagonalOffset, 2, -5 - bayDepth / 2 + diagonalOffset],
     rotation: Math.PI / 4,
   },
   northeast_0: {
     wallId: 'northeast',
-    ratio: '3:2',
+    ratio: '4:3',
     area: 30_000,
     position: [5 - bayDepth / 2 - diagonalOffset, 2, -5 - bayDepth / 2 + diagonalOffset],
     rotation: -Math.PI / 4,

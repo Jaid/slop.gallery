@@ -28,8 +28,7 @@ const frond = (tube: Node<'vec2'>, p: Node<'vec3'>, cu: number, cv: number, arms
   return branch.mul(resolved).add(branch.oneMinus().mul(0.16)).add(side).mul(envelope).clamp()
 }
 /**
- * Midnight lacquer on a freezing window. Fern frost grows from four seeds, a fine crystalline web
- * fills the dark, and every needle waits for the angle at which it can return the moon.
+ * Midnight lacquer on a freezing window. Fern frost grows from four seeds, a fine crystalline web fills the dark, and every needle waits for the angle at which it can return the moon.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

@@ -1,3 +1,5 @@
+import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
+
 import hsl from 'okhsl'
 import {attribute, cameraWorldMatrix, color, float, min, mix, time, uv, vec3, vec4} from 'three/tsl'
 import {InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
@@ -149,8 +151,7 @@ export function fountainDroplets(count = fountain.sprayCount) {
 /**
  * Ballistic droplets animated entirely on the GPU, as soft camera-facing discs; no per-frame allocations or React updates.
  *
- * Each drop loops over its own flight with its own phase. It is lit by a simple sky gradient – bright on top – rather than the
- * scene’s lights, so the spray reads against the bright marble without costing a lit material per drop.
+ * Each drop loops over its own flight with its own phase. It is lit by a simple sky gradient – bright on top – rather than the scene’s lights, so the spray reads against the bright marble without costing a lit material per drop.
  */
 export default class MarbleFountainSpray extends InstancedMesh<PlaneGeometry, MeshBasicNodeMaterial> {
   constructor(count = fountain.sprayCount) {
@@ -171,12 +172,12 @@ export default class MarbleFountainSpray extends InstancedMesh<PlaneGeometry, Me
     geometry.setAttribute('sprayVelocity', new InstancedBufferAttribute(velocities, 3))
     geometry.setAttribute('sprayMotion', new InstancedBufferAttribute(motion, 4))
     geometry.setAttribute('sprayOpacity', new InstancedBufferAttribute(opacities, 1))
-    const material = new MeshBasicNodeMaterial({
+    const material = Object.assign(new MeshBasicNodeMaterial({
       transparent: true,
       depthWrite: false,
       fog: false,
       alphaTest: 0.004,
-    })
+    }), {focusTransparency: true} satisfies FocusTransparency)
     material.name = 'Fountain spray'
     // The soft disc leaves the geometry buffers of what is behind it alone, or the ambient occlusion would darken the quad to a black blot.
     material.mrtNode = new TransparentSpriteOutputsNode

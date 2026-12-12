@@ -1,10 +1,11 @@
 import hsl from 'okhsl'
+import {burlWalnut, walnut} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band, beadAndReel, legible, repeatPhase, ribbon} from '../lib/materials/carving.ts'
-import FrameWoodMaterial, {burlWalnut, walnut} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import GiltMaterial from '../lib/materials/GiltMaterial.ts'
 
 const imageDepth = -0.056
@@ -58,7 +59,7 @@ export default class BurlFrame extends PortraitFrame {
         timber: walnut,
         gloss: 0.3,
         roughness: 0.45,
-        relief: surface => {
+        carving: surface => {
           const torus = band(surface, 0.082, 0.1)
           return legible(surface, ribbon(repeatPhase(surface, 0.03, 0.091), torus.t), 0.008).mul(torus.inside).mul(0.004)
         },

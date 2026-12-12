@@ -1,0 +1,6 @@
+export * as finishes from './finishes.ts'
+export type {MetalFinish, MetalTint} from './MetalFinish.ts'
+export type {MetalGraph, MetalMask} from './metalGraph.ts'
+export {createMetalGraph, default as metalGraph} from './metalGraph.ts'
+export type {MetalMaterialOptions} from './MetalMaterial.ts'
+export {default} from './MetalMaterial.ts'

@@ -121,7 +121,7 @@ export function readLayer(input: unknown, source: 'code' | 'webmcp' = 'webmcp'):
   if (priority !== undefined && !Number.isFinite(priority)) {
     throw new TypeError('Layer priority must be finite.')
   }
-  if (lineStyle !== undefined && lineStyle !== 'aliased' && lineStyle !== 'barycentric') {
+  if (lineStyle !== undefined && !(typeof lineStyle === 'string' && layerSchema.properties.lineStyle.enum.includes(lineStyle))) {
     throw new TypeError('Layer lineStyle must be aliased or barycentric.')
   }
   if (lineWidth !== undefined && !(typeof lineWidth === 'number' && Number.isInteger(lineWidth) && lineWidth >= overlayLineWidth.min && lineWidth <= overlayLineWidth.max)) {

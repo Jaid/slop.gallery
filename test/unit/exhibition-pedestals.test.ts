@@ -116,9 +116,14 @@ test('a pedestal’s course follows the sloping floor around both lobes, while t
           expect(down(0.2, lobe.z + along * lobe.radius)[0].point.y).toBeCloseTo(lobe.height + tunnelSlope * lobe.z, 3)
         }
       }
+      // The course’s top is the lowest face under either lobe and between them, as nothing closes the course or the bodies on it at their feet.
       for (const z of [sidecar.z - sidecar.radius, sidecar.z, (sidecar.z + main.z - main.radius) / 2, -1, 0, 1, main.radius]) {
-        expect(down(0.1, z).at(-1)!.point.y).toBeCloseTo(-0.02 + z * tunnelSlope, 2)
+        expect(down(0.1, z).at(-1)!.point.y).toBeCloseTo(exhibitionPedestal.plinth + z * tunnelSlope, 2)
       }
+      // Its foot sinks 2 cm into the floor all round.
+      const stonePositions = geometry.stone.getAttribute('position')
+      const depths = Array.from({length: stonePositions.count}, (_, vertex) => stonePositions.getY(vertex) - stonePositions.getZ(vertex) * tunnelSlope)
+      expect(Math.min(...depths)).toBeCloseTo(-0.02, 5)
       const seamZ = sidecar.z + sidecar.radius * 0.8
       expect(down(sidecar.radius * 0.5, seamZ).length).toBeGreaterThan(0)
       expect(down(sidecar.length + sidecar.radius + pedestalOverhang + 0.05, sidecar.z)).toHaveLength(0)
@@ -127,6 +132,30 @@ test('a pedestal’s course follows the sloping floor around both lobes, while t
         expect([...part.getAttribute('normal').array].every(Number.isFinite)).toBe(true)
       }
       expect(geometry.collision).toHaveLength(3)
+      // Whatever the wall, the floor or another part shuts is left out: no face in the wall’s plane, no lid facing down in the stone and none at all in the shadow gaps.
+      for (const part of [geometry.stone, geometry.reveal, geometry.cap]) {
+        const positions = part.getAttribute('position')
+        const index = part.index!
+        let backs = 0
+        let downward = 0
+        let level = 0
+        for (let corner = 0; corner < index.count; corner += 3) {
+          const [a, b, c] = [0, 1, 2].map(offset => new Vector3(positions.getX(index.getX(corner + offset)), positions.getY(index.getX(corner + offset)), positions.getZ(index.getX(corner + offset))))
+          backs += Number([a, b, c].every(({x}) => Math.abs(x) < 1e-6))
+          const facing = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+          // The course’s lids tilt with the floor.
+          downward += Number(facing.y < -0.99)
+          level += Number(Math.abs(facing.y) > 0.99)
+        }
+        expect(backs).toBe(0)
+        if (part === geometry.stone) {
+          expect(downward).toBe(0)
+          expect(level).toBeGreaterThan(0)
+        }
+        if (part === geometry.reveal) {
+          expect(level).toBe(0)
+        }
+      }
     } finally {
       material.dispose()
       geometry.dispose()

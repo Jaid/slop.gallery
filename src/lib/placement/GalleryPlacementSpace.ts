@@ -2,6 +2,7 @@ import type {Vec3} from '../gallery/types.ts'
 import type {PlacementObstruction} from './base/PlacementSpace.ts'
 import type {Wall} from './wallGeometry.ts'
 
+import {lobbyBalconyRayDistance} from '../gallery/lobbyBalcony.ts'
 import {forgeWindow, lobbyWindowGlassDistance, salonWindow} from '../gallery/lobbyWindows.ts'
 import {lodgeWindowGlassDistance} from '../gallery/lodge.ts'
 import {PlacementSpace} from './base/PlacementSpace.ts'
@@ -54,8 +55,17 @@ export class GalleryPlacementSpace extends PlacementSpace {
     return this.navigation.floorHeight(position)
   }
 
-  /** The glass of the Lodge window and of the windows between the Lobby and the Salon and the Forge stops the aim before the walls behind it. */
+  /** The glass of the Lodge window and of the windows between the Lobby and the Salon and the Forge stops the aim before the walls behind it, and the Lobby balcony’s slab stops it short of the walls above or below it. */
   protected override obstruction(origin: Vec3, direction: Vec3): PlacementObstruction | null {
+    const deck = lobbyBalconyRayDistance(origin, direction)
+    const pane = this.pane(origin, direction)
+    if (deck !== undefined && !(pane && pane.distance < deck)) {
+      return {distance: deck}
+    }
+    return pane
+  }
+
+  private pane(origin: Vec3, direction: Vec3): PlacementObstruction | null {
     const panes = [
       {
         distance: lodgeWindowGlassDistance(origin, direction),

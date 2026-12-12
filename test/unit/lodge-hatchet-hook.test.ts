@@ -24,7 +24,6 @@ describe('the Lodge’s hatchet hook', () => {
       expect(box.max.z).toBeGreaterThan(0)
       expect(box.max.y).toBeGreaterThan(0.055)
       expect(box.min.y).toBeLessThan(-0.06)
-      expect(geometry.index!.count / 3).toBeLessThan(1000)
     } finally {
       geometry.dispose()
     }

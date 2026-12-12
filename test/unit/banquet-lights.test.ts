@@ -1,24 +1,16 @@
-import type {KnotLightImpact} from '../../src/lib/physics/KnotLightImpacts.ts'
-
 import {expect, test} from 'bun:test'
 
-import RAPIER from '@dimforge/rapier3d-compat'
 import KnotLightPanels, {knotLightDiffuserSize, knotLightDiffuserY, knotLightHousingSize, knotLightHousingY} from 'knot-materials/KnotLightPanels.ts'
-import KnotLightDamage from 'knot-materials/KnotLights.ts'
 import {Raycaster, Vector3} from 'three/webgpu'
 
 import {wallOpeningTrim} from '../../src/lib/gallery/architectureDimensions.ts'
 import {banquetBoiserie, banquetCeilingUnderside, banquetLedSlots, banquetWallPanels} from '../../src/lib/gallery/banquet.ts'
 import lightSwitch, {switchButtonY} from '../../src/lib/gallery/lightSwitch.ts'
-import KnotLightImpacts from '../../src/lib/physics/KnotLightImpacts.ts'
-import {beginBodyThrow} from '../../src/lib/physics/ThrowState.ts'
 import {obstructionIssue, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
-import {orbMass} from '../../src/orbs/index.ts'
 import {lightSwitchSpots} from '../../src/rooms/banquet/walls.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {rooms} from './fixtures/gallery.ts'
 
-await RAPIER.init()
 const banquet = rooms.find(room => room.id === 'banquet')!
 const half = [knotLightHousingSize[0] / 2, knotLightHousingSize[2] / 2] as const
 const up = new Vector3(0, 1, 0)
@@ -105,63 +97,5 @@ test('the buttons of a switch plate stay apart, inside the plate and clear of it
     expect(ys).toEqual(ys.toSorted((a, b) => b - a))
     expect(Math.max(...ys) + collar.radius).toBeLessThan(screw.offset - screw.radius)
     expect(Math.max(...ys) + collar.radius).toBeLessThan(plate[1] / 2)
-  }
-})
-test('a prop thrown at a banquet pane cracks it first, then knocks the diffuser loose', () => {
-  const world = new RAPIER.World({
-    x: 0,
-    y: -9.81,
-    z: 0,
-  })
-  try {
-    const target = 1
-    const [x, y, z] = banquetLedSlots[target].position
-    // The room’s ceiling collider, exactly as the architecture builds it.
-    world.createCollider(RAPIER.ColliderDesc.cuboid(banquet.size[0] / 2, 0.15, banquet.size[1] / 2).setTranslation(banquet.center[0], 5.9, banquet.center[1]))
-    const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
-    const impacts = new KnotLightImpacts
-    impacts.register(world.createCollider(RAPIER.ColliderDesc.cuboid(half[0], knotLightHousingSize[1] / 2, half[1]).setTranslation(x, y + knotLightHousingY, z), fixed), target)
-    impacts.register(world.createCollider(RAPIER.ColliderDesc.cuboid(knotLightDiffuserSize[0] / 2, knotLightDiffuserSize[1] / 2, knotLightDiffuserSize[2] / 2).setTranslation(x, y + knotLightDiffuserY, z), fixed), target)
-    const damage = new KnotLightDamage(banquetLedSlots.length)
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true))
-    // as heavy as an orb
-    world.createCollider(RAPIER.ColliderDesc.ball(0.15).setMass(orbMass), body)
-    const hits: Array<KnotLightImpact> = []
-    const throwAt = (time: number) => {
-      body.setTranslation({
-        x: x + 0.3,
-        y: 1.6,
-        z: z - 0.2,
-      }, true)
-      body.setLinvel({
-        x: 0,
-        y: 12,
-        z: 0,
-      }, true)
-      beginBodyThrow(body)
-      for (let step = 0; step < 90; step++) {
-        impacts.capture(world)
-        world.step()
-        impacts.collect(world, (index, impact) => {
-          if (damage.hit(index, impact.mass, impact.speed, time + step / 60, impact.attackId)) {
-            hits.push(impact)
-          }
-        })
-      }
-    }
-    throwAt(0)
-    expect(hits).toHaveLength(1)
-    expect(damage.stage(target)).toBe(1)
-    expect(hits[0].point.y).toBeCloseTo(y + knotLightDiffuserY - knotLightDiffuserSize[1] / 2, 2)
-    const flicker = Array.from({length: 120}, (_, frame) => damage.intensity(target, 1 + frame / 60))
-    expect(Math.min(...flicker)).toBeLessThan(0.6)
-    expect(Math.max(...flicker)).toBeLessThanOrEqual(1)
-    throwAt(5)
-    expect(hits).toHaveLength(2)
-    expect(damage.stage(target)).toBe(2)
-    expect(damage.intensity(target, 10)).toBe(0)
-    expect(banquetLedSlots.every((_, index) => index === target || damage.stage(index) === 0)).toBe(true)
-  } finally {
-    world.free()
   }
 })

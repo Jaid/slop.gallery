@@ -43,8 +43,7 @@ import Interaction from './Interaction.tsx'
 const {Scene: WorldScene} = world
 
 /**
- * The current world’s scene with everything every world shares. Until the world’s own scene has downloaded, it suspends the whole canvas, so the loading screen never lifts over an empty world,
- * and the render pipeline only builds once the scene is in, in the same commit, before the first frame, with the world’s sun to march.
+ * The current world’s scene with everything every world shares. Until the world’s own scene has downloaded, it suspends the whole canvas, so the loading screen never lifts over an empty world, and the render pipeline only builds once the scene is in, in the same commit, before the first frame, with the world’s sun to march.
  */
 export default function Scene() {
   const uiHidden = useHiddenUi(state => state.hidden)

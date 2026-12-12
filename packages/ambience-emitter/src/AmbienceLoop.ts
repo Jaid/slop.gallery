@@ -1,6 +1,8 @@
-import type {AudioOutput} from 'procedural-audio'
+import type {AudioOutput, Flyby} from 'procedural-audio'
 
-import {atContextTime, loopLength, swayCurve, whiteNoise} from 'procedural-audio'
+import {atContextTime, flybyPath, loopLength, swayCurve, whiteNoise} from 'procedural-audio'
+
+import OneShots from './OneShots.ts'
 
 /** the least and the most of something that varies at random */
 export type Range = readonly [number, number]
@@ -27,16 +29,6 @@ export type ToneBed = {
   type?: OscillatorType
   volume: number
 }
-/** how a {@link AmbienceLoop.swell} sounds besides its pitch */
-export type SwellOptions = {
-  /** seconds it takes to rise to full volume, by default a third of the swell */
-  attack?: number
-  /** the pitch it glides to by its end */
-  endFrequency?: number
-  type?: OscillatorType
-  /** how fast (per second) and how far (in hertz) the pitch wavers */
-  vibrato?: readonly [rate: number, depth: number]
-}
 export type AmbienceLoopOptions = {
   /** overall level */
   gain?: number
@@ -50,24 +42,18 @@ type Graph = {
   /** the last node before the output, which stopping disconnects */
   outlet: AudioNode
   scheduledUntil: number
+  /** the one-shots that sound on the loop itself */
+  shots: OneShots
   sources: Set<AudioScheduledSourceNode>
   timer: ReturnType<typeof setInterval>
-}
-type EnvelopeOptions = {
-  attack?: number
-  /** where in its buffer a buffer source starts */
-  offset?: number
-  /** the node the source reaches the envelope through, such as a filter */
-  through?: AudioNode
 }
 
 /** how far ahead one-shots are scheduled, in seconds */
 const lookahead = 0.25
 const scheduleInterval = 80
-const silence = 0.00001
 
 /**
- * An endlessly looping ambient sound, synthesized live with Web Audio: subclasses declare looping {@link NoiseBed}s and held {@link ToneBed}s and scatter one-shots like {@link chirp}, {@link burst} and {@link swell} over each scheduling window.
+ * An endlessly looping ambient sound, synthesized live with Web Audio: subclasses declare looping {@link NoiseBed}s and held {@link ToneBed}s and scatter one-shots like {@link chirp}, {@link burst}, {@link swell}, {@link sweep}, {@link sample} and their own, which they {@link play}, over each scheduling window, on the loop itself or along a {@link flyby}, which carries them past the listener.
  * Constructing one makes no sound; {@link start} builds its graph on an output, where it sounds centered unless a subclass routes it elsewhere, like an `AmbienceEmitter` through a panner. Nothing of it is prerecorded or seeded: every start sounds a little different.
  */
 export default abstract class AmbienceLoop {
@@ -88,6 +74,11 @@ export default abstract class AmbienceLoop {
     return []
   }
 
+  /** the context the loop sounds in while it plays, for the nodes of a one-shot of a subclass’s own, see {@link play}, or for buffers it renders ahead, like with `ringBuffer` of procedural-audio */
+  protected get context() {
+    return this.graph!.context
+  }
+
   get playing() {
     return Boolean(this.graph)
   }
@@ -97,36 +88,53 @@ export default abstract class AmbienceLoop {
     return []
   }
 
-  /** A short burst of band-passed noise; a longer `attack` blows it in softly, like a breath. */
-  protected burst(start: number, duration: number, volume: number, frequency: number, q = 1, attack?: number) {
-    const graph = this.graph!
-    const source = graph.context.createBufferSource()
-    source.buffer = whiteNoise(graph.context)
-    const filter = new BiquadFilterNode(graph.context, {
-      type: 'bandpass',
-      frequency,
-      Q: q,
-    })
-    source.connect(filter)
-    this.envelope(graph, source, start, duration, volume, {
-      attack,
-      offset: Math.random() * (loopLength - duration),
-      through: filter,
-    })
+  /** A short burst of band-passed noise on the loop itself, see {@link OneShots.burst}. */
+  protected burst(...shot: Parameters<OneShots['burst']>) {
+    this.graph!.shots.burst(...shot)
   }
 
-  /** A sine sweeping from `frequency` to `endFrequency` as it decays. */
-  protected chirp(start: number, duration: number, volume: number, frequency: number, endFrequency = frequency) {
-    const graph = this.graph!
-    const oscillator = graph.context.createOscillator()
-    oscillator.frequency.setValueAtTime(frequency, start)
-    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration)
-    this.envelope(graph, oscillator, start, duration, volume)
+  /** A sine sweeping as it decays on the loop itself, see {@link OneShots.chirp}. */
+  protected chirp(...shot: Parameters<OneShots['chirp']>) {
+    this.graph!.shots.chirp(...shot)
+  }
+
+  /**
+   * Something passing the listener by from `start` for `duration` seconds, in the context’s time, like a bird overhead: the one-shots it returns are heard from wherever it is by then, swelling as it comes closer, the air taking their highs with the distance, crossing from one ear to the other and falling in pitch as it passes, see `flybyPath` of `procedural-audio`.
+   * Its nodes are released once the last of them has reached the listener. The one-shots belong to the loop as it plays now: let go of them when it stops.
+   */
+  protected flyby(start: number, duration: number, course: Flyby) {
+    const {bus, context} = this.graph!
+    const path = flybyPath(context, start, duration, course)
+    path.travel.connect(bus)
+    const shots = new OneShots(context, path.level)
+    const release = () => {
+      // One-shots scheduled meanwhile ring on past what was known when the wait began, and take as long to get here as the longest way.
+      const rungOut = Math.max(path.end, shots.end + path.travel.delayTime.maxValue)
+      if (context.currentTime < rungOut) {
+        atContextTime(context, rungOut, release)
+        return
+      }
+      for (const node of [path.level, path.absorption, path.panner, path.travel]) {
+        node.disconnect()
+      }
+    }
+    atContextTime(context, path.end, release)
+    return shots
+  }
+
+  /** A one-shot of a subclass’s own making, built in the loop’s {@link context}, on the loop itself, see {@link OneShots.play}. */
+  protected play(...shot: Parameters<OneShots['play']>) {
+    this.graph!.shots.play(...shot)
   }
 
   /** Connects the loop’s level to the output, returning the last node before it. A plain loop goes straight through, centered. */
   protected route(level: GainNode, _context: BaseAudioContext): AudioNode {
     return level
+  }
+
+  /** A buffer played once on the loop itself, see {@link OneShots.sample}. */
+  protected sample(...shot: Parameters<OneShots['sample']>) {
+    this.graph!.shots.sample(...shot)
   }
 
   /** Random event times averaging `rate` per second within `from`–`until`. A Poisson process has no memory, so consecutive windows need no shared state. */
@@ -163,6 +171,7 @@ export default abstract class AmbienceLoop {
       level,
       outlet,
       scheduledUntil: context.currentTime,
+      shots: new OneShots(context, bus),
       sources: new Set,
       timer: setInterval(() => this.tick(graph), scheduleInterval),
     }
@@ -193,52 +202,19 @@ export default abstract class AmbienceLoop {
     atContextTime(graph.context, now + fade + lookahead + 0.1, () => graph.outlet.disconnect())
   }
 
-  /** A voice that rises slowly and dies away while gliding from `frequency` to its `endFrequency`, like a moan or a hoot. */
-  protected swell(start: number, duration: number, volume: number, frequency: number, {attack = duration / 3, endFrequency = frequency, type = 'sine', vibrato}: SwellOptions = {}) {
-    const graph = this.graph!
-    const oscillator = new OscillatorNode(graph.context, {type})
-    oscillator.frequency.setValueAtTime(frequency, start)
-    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration)
-    if (vibrato) {
-      const [rate, depth] = vibrato
-      const wobble = new OscillatorNode(graph.context, {frequency: rate})
-      const amount = new GainNode(graph.context, {gain: depth})
-      wobble.connect(amount).connect(oscillator.frequency)
-      wobble.addEventListener('ended', () => {
-        wobble.disconnect()
-        amount.disconnect()
-      }, {once: true})
-      wobble.start(start)
-      wobble.stop(start + duration + 0.01)
-    }
-    this.envelope(graph, oscillator, start, duration, volume, {attack})
+  /** Noise through a filter that follows curves on the loop itself, see {@link OneShots.sweep}. */
+  protected sweep(...shot: Parameters<OneShots['sweep']>) {
+    this.graph!.shots.sweep(...shot)
+  }
+
+  /** A voice that rises slowly and dies away while gliding, or holds on until its release, on the loop itself, see {@link OneShots.swell}. */
+  protected swell(...shot: Parameters<OneShots['swell']>) {
+    this.graph!.shots.swell(...shot)
   }
 
   /** a random value within `range` */
   protected vary(range: Range) {
     return range[0] + Math.random() * (range[1] - range[0])
-  }
-
-  private envelope(graph: Graph, source: AudioScheduledSourceNode, start: number, duration: number, volume: number, {attack = 0.004, offset, through = source}: EnvelopeOptions = {}) {
-    const envelope = graph.context.createGain()
-    envelope.gain.value = 0
-    envelope.gain.setValueAtTime(0, start)
-    // capped so ticks shorter than the attack still decay instead of the fade-out being scheduled before the fade-in
-    const rise = Math.min(attack, duration * 0.8)
-    envelope.gain.linearRampToValueAtTime(volume, start + rise)
-    envelope.gain.exponentialRampToValueAtTime(silence, start + duration)
-    through.connect(envelope).connect(graph.bus)
-    source.addEventListener('ended', () => {
-      source.disconnect()
-      through.disconnect()
-      envelope.disconnect()
-    }, {once: true})
-    if (source instanceof AudioBufferSourceNode) {
-      source.start(start, offset)
-    } else {
-      source.start(start)
-    }
-    source.stop(start + duration + 0.01)
   }
 
   private holdTone(graph: Graph, tone: ToneBed) {

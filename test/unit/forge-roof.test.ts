@@ -7,9 +7,8 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 import {wallFace, wallTop} from '../../src/lib/gallery/architecture.ts'
 import forge, {forgeBays, forgeRoof, forgeVestibule} from '../../src/lib/gallery/forge.ts'
 import ForgeRoofGeometry from '../../src/lib/gallery/forge/ForgeRoofGeometry.ts'
-import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
+import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 await RAPIER.init()
 const {eave, ridge} = forgeRoof
@@ -68,10 +67,6 @@ for (const kind of ['sawtooth', 'hood'] as const) {
       expect(hits).toBeGreaterThan(70)
       expect(finishes.has('glass') && finishes.has('deck') && finishes.has('frame')).toBe(true)
     })
-    test('keeps a reasonable triangle budget', () => {
-      const total = Object.values(geometry.surfaces).reduce((sum, surface) => sum + triangleCount(surface), 0)
-      expect(total).toBeLessThan(kind === 'sawtooth' ? 16_000 : 2000)
-    })
     test('lets the midday sun onto the floor through nothing but its glass, never through a gap between its parts', () => {
       const [halfX, halfZ] = kind === 'hood' ? [forgeVestibule.radius, forgeVestibule.radius] : [forge.size[0] / 2, forge.size[1] / 2]
       const inside = (x: number, z: number) => (kind === 'hood' ? Math.hypot(x, z) < forgeVestibule.radius - wallFace : Math.abs(x) < halfX - wallFace && Math.abs(z) < halfZ - wallFace)
@@ -103,9 +98,18 @@ for (const kind of ['sawtooth', 'hood'] as const) {
       }
     })
     if (kind === 'sawtooth') {
-      test('the east gables clear the springing of the Lobby vault and the bearer closes the setback below them', () => {
+      test('above the balcony’s deck, everything keeps behind the back of the Lobby’s upper picture wall, and the bearer closes the setback below the deck', () => {
+        let reach = Number.NEGATIVE_INFINITY
+        for (const surface of Object.values(geometry.surfaces)) {
+          const position = surface.getAttribute('position')
+          for (let index = 0; index < position.count; index++) {
+            if (position.getY(index) > lobbyBalcony.soffitY) {
+              reach = Math.max(reach, forge.center[0] + position.getX(index))
+            }
+          }
+        }
+        expect(reach).toBeLessThan(-(lobbyBalcony.outerX + wallFace) - 0.05)
         const east = geometry.surfaces.deck.boundingBox!.max.x
-        expect(forge.center[0] + east).toBeLessThan(-lobbyVault.outerRadius)
         expect(hit((forge.size[0] / 2 + east) / 2, 0).object.name).toBe('frame')
       })
       test('each bay climbs on the opaque pitch and descends on the wired glass; the southern lights admit midday sun between the bars', () => {

@@ -1,7 +1,6 @@
 import type {Texture} from 'three/webgpu'
 
 import {ConvexHullCollider, RigidBody} from '@react-three/rapier'
-import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
@@ -19,12 +18,10 @@ const thickness = 0.24
 export default function LodgeThreshold({wood}: {wood: Texture}) {
   const timber = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial(lodgeTimber(wood))), [wood]))
   const floor = useLodgeFloor()
-  const reflection = floor.reflectionTarget
   const saddle = useDisposable(useMemo(() => SaddleGeometry.across(lodgeThresholdSaddle, corridorPassage.floorY), []))
   return <group name='lodge-threshold'>
     <mesh castShadow material={floor} name='lodge-threshold' position={[lodgeThreshold.center[0], corridorPassage.floorY - thickness / 2, lodgeThreshold.center[1]]} receiveShadow>
       <boxGeometry args={[lodgeThreshold.size[0], thickness, lodgeThreshold.size[1]]} />
-      <Branch if={reflection}><group position-y={thickness / 2} rotation-x={-Math.PI / 2}><primitive object={reflection!} /></group></Branch>
     </mesh>
     <RigidBody colliders={false} type='fixed'>
       <ConvexHullCollider args={[saddle.getAttribute('position').array]} />

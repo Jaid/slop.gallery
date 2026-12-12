@@ -24,7 +24,7 @@ export const studioSteps = {
   lampBlur: 0.5,
   fill: 0.01,
   mirror: 0.05,
-  /** in pixels of a 1080-row image */
+  /** in pixels of a 1080-row image at the default field of view */
   mirrorBlur: 1,
 } as const satisfies Record<string, number>
 

@@ -31,6 +31,8 @@ export type MoodTarget = {
 /** a mood while it shows, also while it fades in or out */
 type Showing = {
   ambience?: AmbienceLoop
+  /** how far its loop has come, which follows `progress` unless the mood’s `ambienceFade` gives it a pace of its own */
+  ambienceProgress: number
   /** the furthest its fade came since it began showing, which its screen plays out by */
   arrival: number
   /** the level the loop was last set to */
@@ -68,14 +70,12 @@ const ease = (progress: number) => progress * progress * (3 - 2 * progress)
 /**
  * Blends the moods the world asks for over it, stacked: those of the listener’s room beneath the one cast over the world. Each fades in while it is asked for and out otherwise, at its own pace, while the others hold on.
  * The moods cast over the world take turns: only once the one showing is gone does the next one fade in, so two of them never mix. The moods of two rooms cross over as the listener walks from one into the other.
- * It paints the render pipeline’s gradient maps, shows the moods’ screens as far as each has come and in the order of the stack, keeps the tints of the lamps and of the fill and how much wider the view gets, sounds the moods’ loops and lets their transformers take the world’s sound, each mood’s at its own eased strength.
+ * It paints the render pipeline’s gradient maps, shows the moods’ screens as far as each has come and in the order of the stack, keeps the tints of the lamps and of the fill, sounds the moods’ loops and lets their transformers take the world’s sound, each mood’s at its own eased strength. A loop with a pace of its own, like a room’s music, follows its `ambienceFade` instead, and its mood holds on until both are gone.
  * Without `fade`, every mood shows in full while it is asked for and not at all otherwise, the next mood cast replacing the last one within the same frame.
  */
 export default class MoodMixer {
   /** what the fill and daylight are multiplied by now */
   readonly fillTint = new Color(1, 1, 1)
-  /** how many degrees wider the moods showing make the player’s view now, narrower where negative */
-  fov = 0
   /** what the lamps are multiplied by now */
   readonly lampTint = new Color(1, 1, 1)
   /** the mood cast over the world that shows, also while it fades out, which the next one cast waits for */
@@ -123,7 +123,9 @@ export default class MoodMixer {
       }
     }
     for (const mood of wanted) {
-      this.show(mood).progress = 1
+      const showing = this.show(mood)
+      showing.progress = 1
+      showing.ambienceProgress = 1
     }
     this.update(target, 0, output)
   }
@@ -150,12 +152,15 @@ export default class MoodMixer {
       const rising = wanted.has(showing.mood)
       if (this.fading) {
         const fade = showing.mood.fade ?? moodFade
+        const ambienceFade = showing.mood.ambienceFade ?? fade
         showing.progress = clamp(showing.progress + delta / (rising ? fade.in : -fade.out), 0, 1)
+        showing.ambienceProgress = clamp(showing.ambienceProgress + delta / (rising ? ambienceFade.in : -ambienceFade.out), 0, 1)
       } else {
         showing.progress = rising ? 1 : 0
+        showing.ambienceProgress = showing.progress
       }
       showing.arrival = Math.max(showing.arrival, showing.progress)
-      if (!rising && showing.progress === 0) {
+      if (!rising && showing.progress === 0 && showing.ambienceProgress === 0) {
         this.release(showing, this.smoothing())
         continue
       }
@@ -174,13 +179,11 @@ export default class MoodMixer {
     })))
     this.lampTint.setRGB(1, 1, 1)
     this.fillTint.setRGB(1, 1, 1)
-    this.fov = 0
     const screens: Array<MoodScreen> = []
     for (const {arrival, mood, progress} of stack) {
       const amount = ease(progress)
       tint(this.lampTint, mood.lamps, amount)
       tint(this.fillTint, mood.fill, amount)
-      this.fov += (mood.fov ?? 0) * amount
       if (!mood.screen) {
         continue
       }
@@ -215,6 +218,7 @@ export default class MoodMixer {
     let showing = this.showing.get(mood)
     if (!showing) {
       showing = {
+        ambienceProgress: 0,
         arrival: 0,
         level: 0,
         mood,
@@ -230,7 +234,7 @@ export default class MoodMixer {
     return this.fading ? seconds : 0
   }
 
-  /** Sounds a mood showing on `output` as strongly as it shows: its loop, started the first time, and its transformer. */
+  /** Sounds a mood showing on `output` as strongly as it shows: its loop, started the first time, as loud as its own pace has it if it has one, and its transformer. */
   private sound(showing: Showing, output: MoodOutput) {
     const {mood} = showing
     const amount = ease(showing.progress)
@@ -240,9 +244,10 @@ export default class MoodMixer {
       showing.ambience.setLevel(0)
       showing.ambience.start(output, this.smoothing())
     }
-    if (showing.ambience && amount !== showing.level) {
-      showing.level = amount
-      showing.ambience.setLevel(amount, this.smoothing(0.05))
+    const level = (mood.ambienceFade?.level ?? ease)(showing.ambienceProgress)
+    if (showing.ambience && level !== showing.level) {
+      showing.level = level
+      showing.ambience.setLevel(level, this.smoothing(0.05))
     }
     if (mood.transformer) {
       showing.transformers = output.transformers

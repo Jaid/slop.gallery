@@ -13,9 +13,7 @@ import knotData from './data.ts'
 
 const ridgeLine = (field: Node<'float'>, width: number) => field.abs().div(field.fwidth().mul(1.3).add(width)).oneMinus().clamp()
 /**
- * A polished pallasite: a nickel-iron matrix etched into Widmanstätten lamellae,
- * studded with peridot olivine crystals whose fractured interiors catch a green
- * afterglow. Fine Neumann bands and troilite flecks reward a closer look.
+ * A polished pallasite: a nickel-iron matrix etched into Widmanstätten lamellae, studded with peridot olivine crystals whose fractured interiors catch a green afterglow. Fine Neumann bands and troilite flecks reward a closer look.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

@@ -73,7 +73,7 @@ describe('rectangular floor openings', () => {
       center: [lobby.opening.center[0] - room.center[0], lobby.opening.center[1] - room.center[1]],
       size: lobby.opening.size,
     }
-    for (const rectangle of [...plan.slabs, ...plan.seams, ...plan.inlays]) {
+    for (const rectangle of Iterator.concat(plan.slabs, plan.seams, plan.inlays)) {
       expect(subtractFloorOpening(rectangle, opening)).toEqual([rectangle])
       expect(rectangle.size.every(value => value > 0 && Number.isFinite(value))).toBe(true)
     }

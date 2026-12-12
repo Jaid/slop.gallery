@@ -5,8 +5,7 @@ import {max, vec3} from 'three/tsl'
 import {TAU} from '../../../lib/TAU.ts'
 
 /**
- * A narrow, saturated slice of the visible spectrum on a repeating hue wheel. Peaks are normalized
- * so a domain keeps its energy while its hue slides with the viewing angle.
+ * A narrow, saturated slice of the visible spectrum on a repeating hue wheel. Peaks are normalized so a domain keeps its energy while its hue slides with the viewing angle.
  */
 export function spectralBand(hue: Node<'float'>, sharpness = 1.35) {
   const phase = hue.mul(TAU)

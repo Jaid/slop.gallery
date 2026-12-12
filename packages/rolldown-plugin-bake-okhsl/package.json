@@ -1,0 +1,36 @@
+{
+  "name": "rolldown-plugin-bake-okhsl",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Rolldown plugin that replaces okhsl integer colors known at build time with their packed sRGB values",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/rolldown-plugin-bake-okhsl"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "bun test --max-concurrency 1 ./test",
+    "test:all": "bun test --max-concurrency 1 ./test ./packages/babel-plugin-bake-okhsl/test"
+  },
+  "dependencies": {
+    "babel-plugin-bake-okhsl": "workspace:*"
+  },
+  "peerDependencies": {
+    "rolldown": "^1.5.0",
+    "@rolldown/plugin-babel": "^0.3.2"
+  },
+  "devDependencies": {
+    "fs-extra": "11.4.1",
+    "vite": "8.4.2",
+    "@types/fs-extra": "11.0.4"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}

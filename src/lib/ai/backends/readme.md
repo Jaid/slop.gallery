@@ -1,6 +1,6 @@
 # AI backends
 
-Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings, the player’s key and what serves `?ai_host`; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
+Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, answering every image the model drew, like a Christmas Orb’s picture and the light map of its bulbs, which `GalleryDirector` tells apart (`answerRoles` of the blinking canvas material), `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings, the player’s key and what serves `?ai_host`; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
 
 | Backend | Picked by | Models | Key |
 | - | - | - | - |
@@ -29,7 +29,7 @@ Answers JSON with `"engine": "slop-gallery-service"` to a request accepting `app
 | - | - |
 | `image` | the work’s image as a WebP of at most 2048 px on its longest edge |
 
-Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`, a title of 2–6 words, a witty description of 1–3 short sentences, who or what made the work and the year it was made in as a guess. The page takes every field that is a non-blank string (clipped to 300, 5000 and 200 characters) or, for `year`, an integer, and leaves out the rest.
+Answers server-sent events (`text/event-stream`), one per field, named after it and with its value as JSON, as soon as the model wrote it: `title`, a title of 2–6 words, `description`, a witty description of 1–3 short sentences, `creator`, who or what made the work, and `year`, the year it was made in as a guess, like `event: title` and `data: "A remarkable misunderstanding"`. They may come in any order, each at most once, and fields left out stay unknown. The page shows each as it comes, takes every field that is a non-blank string (clipped to 300, 5000 and 200 characters) or, for `year`, an integer, leaves out the rest and ignores events of other names. An `error` event of `{"message": …}` fails the caption where the service fails after the status went out, after the fields that came before it; otherwise a failure is a status other than 2xx like for every request. An answer that is no event stream, or whose events tell no field, fails as well.
 
 ### `POST paint`
 
@@ -39,7 +39,7 @@ Answers JSON: `{"title": …, "description": …, "creator": …, "year": …}`,
 | `instruction` | 0 or more, the instructions the ingredients contributed, like an orb’s prompt, verbatim and in their order |
 | `aspect` | width divided by height of the hung portrait, which the result should come close to |
 
-There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame.
+There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame. Wherever it is transparent, like a subject cut out of its background, the hung portrait’s image shows through, scaled to cover it, as it does under every backend’s answer (`encodeGeneratedImage`).
 
 ### `POST voice`
 

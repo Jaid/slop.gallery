@@ -1,4 +1,4 @@
-import type {PlankOptions} from './PlankMaterial.ts'
+import type {Boards} from './woods.ts'
 
 import hsl from 'okhsl'
 import {Material, NodeMaterial} from 'three/webgpu'
@@ -10,32 +10,30 @@ import LeatherMaterial from './LeatherMaterial.ts'
 import {lightIndoors} from './lights/index.ts'
 import LodgeTimberMaterial from './LodgeTimberMaterial.ts'
 import LogWallMaterial from './LogWallMaterial.ts'
-import PlankMaterial from './PlankMaterial.ts'
 import RugMaterial from './RugMaterial.ts'
-import WroughtIronMaterial from './WroughtIronMaterial.ts'
+import {boardTimber, createBoards} from './woods.ts'
 
 /** Narrow tongue-and-groove boards between the beams, darkened by decades of wood smoke. */
-const ceilingPlanks: PlankOptions = {
-  axis: 'z',
-  width: 0.14,
-  length: [2.4, 4.2],
-  knots: 0.25,
-  bevel: 0.006,
-  seam: 0.004,
-  seed: 11,
-  roughness: 0.8,
-  envMapIntensity: 0.1,
-  colors: {
-    dark: hsl.integer(54, 41, 20),
-    light: hsl.integer(60, 45, 35),
-    ring: hsl.integer(53, 44, 13),
-    seam: hsl.integer(58, 37, 6),
+const ceilingBoards: Boards = {
+  layout: {
+    axis: 'z',
+    width: 0.14,
+    length: [2.4, 4.2],
+    bevel: 0.006,
+    seam: 0.004,
+    seed: 11,
+    seamColor: hsl.integer(58, 37, 6),
   },
+  timber: boardTimber('Smoked lodge boards', [hsl.integer(54, 41, 20), hsl.integer(60, 45, 35)], hsl.integer(53, 44, 13), 0.5),
 }
-/** Every surface of the Lodge interior but its floor, which mirrors the room by the graphics mode (see `useLodgeFloor`), created once and disposed together. */
+/** Every surface of the Lodge interior but its floor (see `useLodgeFloor`), created once and disposed together. */
 export default class LodgeMaterials {
-  readonly ceiling = new PlankMaterial(ceilingPlanks)
-  readonly iron = new WroughtIronMaterial
+  readonly ceiling = createBoards(ceilingBoards, {
+    roughness: 0.8,
+    reflections: 0.1,
+    // Smoke has filled the grain, leaving the boards flat but for their joints.
+    relief: 0,
+  })
   readonly leather = new LeatherMaterial
   readonly logWall = new LogWallMaterial({floorY: lodge.floorY})
   readonly rug = new RugMaterial(lodgeInterior.rug.size)

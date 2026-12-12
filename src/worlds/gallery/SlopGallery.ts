@@ -7,16 +7,18 @@ import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
+import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
-import showcasedKnots from '#src/lib/gallery/showcasedKnots.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
+import {allPortfolios} from '#src/portfolios/index.ts'
 import Antechamber from '#src/rooms/antechamber/Antechamber.ts'
 import Banquet from '#src/rooms/banquet/Banquet.ts'
 import Bastion from '#src/rooms/bastion/Bastion.ts'
 import Corridor from '#src/rooms/corridor/Corridor.ts'
 import Exhibition from '#src/rooms/exhibition/Exhibition.ts'
 import Forge from '#src/rooms/forge/Forge.ts'
+import Hallway from '#src/rooms/hallway/Hallway.ts'
 import Lobby from '#src/rooms/lobby/Lobby.ts'
 import Lodge from '#src/rooms/lodge/Lodge.ts'
 import Moonfall from '#src/rooms/moonfall/Moonfall.ts'
@@ -28,12 +30,11 @@ import Vesper from '#src/rooms/vesper/Vesper.ts'
 import World from '../base/World.ts'
 import {worlds} from '../index.ts'
 import {audibleFences, enabledRooms, litFences} from './activations.ts'
-import artworks from './artworks.ts'
 import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
 /** a room of the gallery */
-export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
+export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Hallway | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
 export type GalleryRoomId = GalleryRoom['id']
 
 /**
@@ -45,6 +46,7 @@ const placements: ReadonlyArray<RoomPlacement<GalleryRoom>> = [
   new Vesper,
   new Banquet,
   new Antechamber,
+  new Hallway,
   new Sienna,
   new Salon,
   new Forge,
@@ -60,9 +62,8 @@ const lobbyRecovery: Vec3 = [0, 1, 4]
 const minimap = lazy(() => import('#component/GalleryMinimap'))
 const scene = lazy(() => import('#component/GalleryScene'))
 
-/** The museum: its upper floor of galleries around the Lobby, and the lower floor around Moonfall and the Oculus below. */
+/** The museum: its base floor of galleries around the Lobby, the upper floor of the Lobby’s balcony and the Hallway above, and the lower floor around Moonfall and the Oculus below. */
 export default class SlopGallery extends World<GalleryRoom> {
-  override readonly artworks = artworks
   override readonly defaultRoom = 'lobby'
   override readonly id = 'gallery'
   /** Round the Lobby’s fountain, past its benches and looking down on its basin, starting from the south-east between two benches, the fountain in focus. Eyes 4 m up drop the entering player 2.4 m onto the floor. */
@@ -77,9 +78,12 @@ export default class SlopGallery extends World<GalleryRoom> {
   override readonly Minimap = minimap
   override readonly narratesIntroduction = true
   override readonly placement: GalleryPlacementSpace
+  override readonly portfolios = allPortfolios
   override readonly Scene = scene
   /** the sun, the lamps and the fill on top of the lighting preset */
   override readonly tuning = [lightingTuning]
+  /** Rooms whose main floor lies as high as the Lobby’s balcony, like the Hallway, show on the upper floor of the map. */
+  override readonly upperFloorY = lobbyBalcony.floorY
 
   private readonly navigation: GalleryNavigation
 
@@ -99,6 +103,11 @@ export default class SlopGallery extends World<GalleryRoom> {
     })
   }
 
+  /** The player’s room and those the player’s fences keep enabled, see `activations.ts`. */
+  override activeRooms(whereabouts: ReadonlyArray<string>): ReadonlyArray<GalleryRoomId> {
+    return [...new Set(Iterator.concat(whereabouts.filter((id): id is GalleryRoomId => this.roomById(id) !== undefined), enabledRooms(whereabouts)))]
+  }
+
   /** An ambient sound is only audible while the player is in its own room or in a fence it carries into. */
   override ambienceFences(room: string, ambience: string) {
     return audibleFences(room as GalleryRoomId, ambience)
@@ -106,11 +115,6 @@ export default class SlopGallery extends World<GalleryRoom> {
 
   override contains(position: Vec3) {
     return this.navigation.contains(position)
-  }
-
-  /** The Knots the gallery showcases while their rooms are mounted. */
-  override dumpKnots() {
-    return showcasedKnots.values().toArray()
   }
 
   override floorHeight(position: Vec3) {
@@ -127,8 +131,9 @@ export default class SlopGallery extends World<GalleryRoom> {
     return enabledRooms(this.fencesIn(room))
   }
 
+  /** The floor of the map the room shows on: under the ground, on it, or as high as the Lobby’s balcony, like the Hallway. */
   override roomTagline(room: PlacedRoom<GalleryRoom>) {
-    return room.floorY < 0 ? 'lower floor room' : 'upper floor room'
+    return `${this.roomFloor(room)} floor room`
   }
 
   /** `sky` is the procedural sky in every weather: the lighting preset only repaints its uniforms, so switching presets never recompiles it. */
@@ -136,9 +141,11 @@ export default class SlopGallery extends World<GalleryRoom> {
     return id === 'sky' ? sky : null
   }
 
-  /** How far a ray from the origin travels until it meets a wall, a little farther than the wall itself. */
+  /** How far a ray from the origin travels until it meets a wall or the Lobby balcony’s slab, a little farther than either. */
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
-    return hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) + 0.3 : Infinity
+    const deck = lobbyBalconyRayDistance(origin, direction)
+    const wall = hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) : Infinity
+    return Math.min(wall, deck === undefined ? Infinity : deck * Math.hypot(...direction)) + 0.3
   }
 }

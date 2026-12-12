@@ -21,7 +21,7 @@
     "react": "^19.3.1",
     "three": "^0.187.0",
     "victoria-browser-client": "^0.4.0",
-    "@react-three/fiber": "^10.0.0-alpha.6"
+    "@react-three/fiber": "^10.0.0-beta.1"
   },
   "peerDependenciesMeta": {
     "react": {

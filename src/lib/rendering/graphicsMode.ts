@@ -1,7 +1,8 @@
 import type {GraphicsQuality} from './graphicsPreference.ts'
 import type {RenderPipelineSetting, RenderPipelineSettings} from './renderPipelineSettings.ts'
 
-import {isShowingAlbedo} from './albedo.ts'
+import {frameTriangleBudget} from '#src/frames/lib/frameBudget.ts'
+
 import {isHeavyCapable, readHeavyCapabilityHints} from './autoGraphics.ts'
 import {readGraphicsOverride, readStoredGraphics} from './graphicsPreference.ts'
 
@@ -82,8 +83,7 @@ const fastProfile: GraphicsProfile = {
   canvasTextureMipmaps: false,
   canvasTextureResolution: 0.5,
   curveDetail: 1,
-  // A frame’s `frameTriangleBudget`, which lays its ornaments out in every mode.
-  frameTriangles: 8192,
+  frameTriangles: frameTriangleBudget,
   noiseTextures: false,
   mirrorReflections: false,
   indirectLight: false,
@@ -103,7 +103,7 @@ const heavyProfile: GraphicsProfile = {
   canvasTextureMipmaps: false,
   canvasTextureResolution: 1,
   curveDetail: 1,
-  frameTriangles: 8192,
+  frameTriangles: frameTriangleBudget,
   noiseTextures: true,
   mirrorReflections: true,
   indirectLight: false,
@@ -145,7 +145,7 @@ const cinematicProfile: GraphicsProfile = {
     contactShadows: true,
   },
   curveDetail: 2,
-  frameTriangles: 32_768,
+  frameTriangles: 64 * frameTriangleBudget,
   indirectLight: true,
   ambientOcclusionResolutionScale: 2,
   ambientOcclusionSamples: 64,
@@ -193,7 +193,7 @@ export const graphicsProfiles = {
 /** The budget shared by the renderer, rooms, materials and telemetry. It never follows the menu’s next-load preference. */
 export const graphicsProfile = graphicsProfiles[graphicsQuality]
 /** A page that draws no shadow maps needs neither the point-light slots nor their per-frame bookkeeping. */
-export const renderShadows = graphicsProfile.shadows && !isShowingAlbedo
+export const renderShadows = graphicsProfile.shadows
 
 /** Resolve the sun’s independent shadow-map dimensions, PCF width and sample budget. */
 export function getSunShadowSettings(profile: GraphicsProfile, baseMapSize: number) {

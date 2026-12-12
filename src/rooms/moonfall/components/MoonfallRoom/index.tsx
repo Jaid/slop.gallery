@@ -1,3 +1,5 @@
+import type {LyingRock} from '../../rocks.ts'
+
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 
 import MoonfallCrater from '#component/MoonfallCrater'
@@ -8,15 +10,19 @@ import moonfallWallLeds, {wallLedHousing} from '#src/lib/gallery/moonfall/fixtur
 import {moonfallTheme} from '#src/lib/gallery/moonfall/palette.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import StrangeRocks from '../StrangeRocks/index.tsx'
 import CeilingMirror from './CeilingMirror.tsx'
+
+export {loadRocks} from '../../rocks.ts'
 
 const room = slopGallery.room('moonfall')
 
-/** Moonfall’s crater, ceiling, wall lights and orbit. */
-export default function MoonfallRoom() {
+/** Moonfall’s crater with the strange rocks lying in it, ceiling, wall lights and orbit. */
+export default function MoonfallRoom({rocks}: {rocks: ReadonlyArray<LyingRock>}) {
   const [width, depth] = room.size
   return <group name='moonfall-room' position={[room.center[0], room.floorY, room.center[1]]}>
     <MoonfallCrater />
+    <StrangeRocks rocks={rocks} />
     <RigidBody colliders={false} type='fixed'>
       <CuboidCollider args={[width / 2, ceilingSlab.thickness / 2, depth / 2]} position={[0, ceilingSlab.center, 0]} />
       <Box color={moonfallTheme.ceiling} envMapIntensity={0} name='moonfall-ceiling' position={[0, ceilingSlab.center, 0]} size={[width, ceilingSlab.thickness, depth]} />

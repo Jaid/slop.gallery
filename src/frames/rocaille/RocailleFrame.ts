@@ -179,7 +179,7 @@ export default class RocailleFrame extends PortraitFrame {
   override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
-    const detail = frameDetail(budget)
+    const detail = frameDetail(budget, 4)
     const middle = middleCartouche(detail)
     // Mirrored left to right and top to bottom, as rococo frames are, rather than turned round.
     const mirrored = ([sx, sy]: readonly [number, number]): Placement => ({

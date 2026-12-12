@@ -9,7 +9,7 @@ import InstancedPropVisuals from '../../src/lib/physics/InstancedPropVisuals.ts'
 import {throwSpeed, throwSpeedFor} from '../../src/lib/physics/throwMotion.ts'
 
 await RAPIER.init()
-test('a complete nameplate can be picked up, canceled, thrown and picked up again', () => {
+test('a complete nameplate can be picked up, thrown and picked up again', () => {
   const world = new RAPIER.World({
     x: 0,
     y: -9.81,
@@ -40,11 +40,8 @@ test('a complete nameplate can be picked up, canceled, thrown and picked up agai
     for (let i = 0; i < 90; i++) {
       world.step()
     }
-    carried.cancel()
     expect(body.translation()).toEqual(resting)
     expect(body.rotation()).toEqual(rotation)
-    expect(body.isDynamic()).toBe(true)
-    expect(carried.grab()).toBe(true)
     expect(carried.release([0, 1.5, 1], [0, 1.5, 2], {throwing: true})).toBeDefined()
     // A nameplate is twice as heavy as an orb, so it leaves slower and tumbles slower.
     const speed = throwSpeedFor(body.mass())
@@ -61,14 +58,7 @@ test('a complete nameplate can be picked up, canceled, thrown and picked up agai
     }
     expect(body.translation().z).toBeGreaterThan(3)
     expect(body.translation().y).toBeGreaterThan(-0.05)
-    const landed = body.translation()
     expect(carried.grab()).toBe(true)
-    for (let i = 0; i < 90; i++) {
-      world.step()
-    }
-    carried.cancel()
-    expect(body.translation()).toEqual(landed)
-    expect(body.isDynamic()).toBe(true)
   } finally {
     world.free()
   }

@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test'
 
-import {climaxMoment, confluence, impact, reboundTrail, reboundWarp} from '../../src/lib/gallery/fusion/climax.ts'
+import {climaxMoment, confluence, impact, reboundWarp} from '../../src/lib/gallery/fusion/climax.ts'
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 
 const success = {
@@ -10,7 +10,8 @@ const success = {
 test('a fusion is in its climax from its success on and after it once the result flipped out, and in neither before or when it fails', () => {
   expect(climaxMoment(11, success, undefined, fusionTiming)).toEqual({})
   expect(climaxMoment(12 + fusionTiming.climax / 2, success, undefined, fusionTiming).progress).toBeCloseTo(0.5)
-  expect(climaxMoment(14, success, 13.5, fusionTiming).after).toBeCloseTo(0.5)
+  const emergedAt = success.at + fusionTiming.climax
+  expect(climaxMoment(emergedAt + 0.5, success, emergedAt, fusionTiming).after).toBeCloseTo(0.5)
   expect(climaxMoment(14, {
     kind: 'failure',
     at: 12,
@@ -21,9 +22,6 @@ test('the warp pulls the room in through the climax, blasts it out as the result
   expect(reboundWarp({progress: 0.9})!.pull).toBeGreaterThan(0.5)
   expect(reboundWarp({after: 0})!.pull).toBeLessThan(0)
   expect(reboundWarp({after: 1.5})).toBeUndefined()
-  // The comet trails only wind in during the climax.
-  expect(reboundTrail({progress: 0.5}, 3)!.energy).toBeGreaterThan(0)
-  expect(reboundTrail({after: 0}, 3)).toBeUndefined()
 })
 test('the result has crystallized out of the confluence by the time it flips out, which ends the marbling', () => {
   expect(confluence({})).toBeUndefined()

@@ -12,7 +12,7 @@ type Entry = {
   url?: string
 }
 
-/** the length of a thumbnail’s longer side in pixels, enough for a cell of the collection’s grid on a dense screen */
+/** the length of a thumbnail’s sides in pixels, enough for a cell of the collection’s grid on a dense screen */
 export const thumbnailSize = 320
 
 /**
@@ -32,16 +32,17 @@ export async function makeThumbnail(source: Source, decoded: DecodedArtworkLooku
   }
 }
 
-/** The decoded image scaled down to at most {@link thumbnailSize} on its longer side, as a small WebP. It is drawn before this returns, so the image may go right after. */
+/** The middle square of the decoded image, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. It is drawn before this returns, so the image may go right after. */
 function encodeThumbnail(image: DecodedImage) {
-  const scale = Math.min(1, thumbnailSize / Math.max(image.width, image.height))
-  const canvas = new OffscreenCanvas(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)))
+  const side = Math.min(image.width, image.height)
+  const size = Math.max(1, Math.min(side, thumbnailSize))
+  const canvas = new OffscreenCanvas(size, size)
   const context = canvas.getContext('2d')
   if (!context) {
     throw new Error('Could not create a 2D canvas context for a thumbnail.')
   }
   context.imageSmoothingQuality = 'high'
-  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
   return canvas.convertToBlob({
     type: 'image/webp',
     quality: 0.9,

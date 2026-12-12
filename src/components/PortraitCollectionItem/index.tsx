@@ -23,7 +23,7 @@ export type PortraitCollectionItemProps = {
 }
 
 /**
- * A work of the collection as a small image in the shape of its frame: a click shows it up close, and a right click opens its menu.
+ * A work of the collection as a small square of the middle of its image: a click shows it up close, and a right click opens its menu.
  * Once the player has interacted with the work in the world, showing interest in it by hovering or focusing it also tells what the gallery knows about it, unless the menu already tells so up close; until then, it stays faint and pale and keeps even its title to itself.
  * A default work the player hasn’t interacted with yet offers no menu, only works that arrived since, which the player brought in, do from the start.
  */
@@ -36,7 +36,7 @@ export default function PortraitCollectionItem({menuOpen = false, onMenu, onSpec
   const hasTooltip = known && !spectated && hasDetails(p)
   return <>
     <button
-      className={clsx(css.container, p.width < p.height ? css.tall : css.wide, known && css.known, (menuOpen || spectated) && css.chosen)} aria-expanded={hasMenu ? menuOpen : undefined} aria-haspopup={hasMenu ? 'menu' : undefined} aria-label={known ? p.title ?? 'Untitled work' : 'Untouched work'} aria-pressed={spectated} data-interacted={known} data-portrait={p.id} interestfor={hasTooltip ? tooltipId : undefined} style={{aspectRatio: `${p.width} / ${p.height}`}} type='button' onClick={onSpectate} onContextMenu={event => {
+      className={clsx(css.container, known && css.known, (menuOpen || spectated) && css.chosen)} aria-expanded={hasMenu ? menuOpen : undefined} aria-haspopup={hasMenu ? 'menu' : undefined} aria-label={known ? p.title ?? 'Untitled work' : 'Untouched work'} aria-pressed={spectated} data-interacted={known} data-portrait={p.id} interestfor={hasTooltip ? tooltipId : undefined} type='button' onClick={onSpectate} onContextMenu={event => {
         // Not even the browser’s own menu for a work without one, whose “Save image as…” would hand out its thumbnail.
         event.preventDefault()
         if (hasMenu) {

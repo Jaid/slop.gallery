@@ -1,47 +1,41 @@
-import type {CanvasSurface, ImageSize} from '../lib/canvasSurface.ts'
+import type {Amount, CanvasSize} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
-import type {Texture} from 'three/webgpu'
+import type {CanvasParameters, ShaderParameters} from '../lib/shaderParameters.ts'
+import type {NodeMaterial, Texture} from 'three/webgpu'
 
-import {mix, output, vec4} from 'three/tsl'
-import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {uniform} from 'three/tsl'
 
-import frameStudio from '#src/frames/lib/materials/frameStudio.ts'
-
-import {canvasSurface} from '../lib/canvasSurface.ts'
+/** what a material paints its fields with */
+export type FieldAmounts<Material> = {
+  /** The amount of the field: a uniform of the work’s value where it is a shader parameter, otherwise the field itself. */
+  of: (field: keyof Material & string) => Amount
+}
 
 /**
- * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, which shows over the flat image the way the work’s image plane would catch the light.
+ * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, with whatever else it shows over it, like the fairy lights a Christmas Orb’s result switches on.
  *
- * A canvas material shades the image plane physically, lit by the room and mirroring the dim gallery its frames mirror, and then mixes that over the flat image, which every other work shows unlit, by its {@link strength}: a faint finish keeps the image’s own colors and only adds its relief and its sheen. The image plane lies around the image’s middle facing +z, in meters, so a material builds its features at their real size on a work of any size, and whatever it reads from the image, like a blur, a contour’s width or the strokes laid along it, it measures in meters as well.
+ * Each so far is a finish shading the image plane in the room’s light (`LitCanvasMaterial.ts`), and one may extend another, like the blinking lights the snow crust; a material that shows the image otherwise, like flat and unlit, would extend this class directly.
+ * The fields a material lists as {@link shaderParameters} each work may set for itself; the others hold for every work alike.
  */
 export default abstract class CanvasMaterial {
   /** a sentence on what it looks like and what it is made of */
   abstract readonly description: string
   /** how large its features are against the size they were made at */
   readonly scale: number = 1
-  /** how much of the lit finish shows over the flat image, 0 for the image alone and 1 for the finish as it was made */
-  abstract readonly strength: number
+  /** its fields each work may set for itself within a range, which its shader reads as uniforms, so works with differing values share its pipeline; the fields hold the values of every work that sets none, see `lib/shaderParameters.ts` */
+  readonly shaderParameters: ShaderParameters = {}
   abstract readonly title: string
-  /** how much of the lit surface the finish mixes over the flat image at full strength */
-  protected readonly weight: number = 1
 
-  /** what in the work’s surroundings changes how it looks, in the order of `influenceBases`, each with how it does on the material as it ships; every material answers the light and paints the image */
+  /** what in the work’s surroundings changes how it looks, in the order of `influenceBases`, each with how it does on the material as it ships; every material paints the image */
   abstract get influences(): ReadonlyArray<Influence>
 
-  /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it. */
-  createMaterial(map: Texture, size: ImageSize) {
-    const material = new MeshPhysicalNodeMaterial({
-      toneMapped: false,
-      envMap: frameStudio,
-      envMapIntensity: 0.7,
-    })
-    const surface = canvasSurface(map, size, this.scale)
-    this.paint(material, surface)
-    // Mixed in linear light after the shading, so the relief and the reflected light both go along.
-    material.outputNode = vec4(mix(surface.image, output.rgb, this.strength * this.weight), output.a)
-    return material
-  }
+  /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it, with the values the work sets for its shader parameters and the light map its image came with, if any, which only some materials read. */
+  abstract createMaterial(map: Texture, size: CanvasSize, parameters?: CanvasParameters, lightMap?: Blob): NodeMaterial
 
-  /** Paints the finish onto the material: its color, normals, roughness and whatever else the surface has. */
-  protected abstract paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface): void
+  /** Each field as the material paints with it: a uniform of the work’s value, or of the field’s where it sets none, for a shader parameter, so works with differing values share one pipeline, and the field itself otherwise. */
+  protected fieldsOf(parameters: CanvasParameters): FieldAmounts<this> {
+    const field = (name: string) => Reflect.get(this, name) as number
+    const uniforms = new Map(Object.keys(this.shaderParameters).map(name => [name, uniform(parameters[name] ?? field(name))]))
+    return {of: name => uniforms.get(name) ?? field(name)}
+  }
 }

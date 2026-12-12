@@ -3,6 +3,7 @@ import type {Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {color, float, hash, max, min, mix, mx_noise_float, mx_worley_noise_float, normalView, positionViewDirection, time, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
+import {ebony} from 'wood-materials/timbers.ts'
 
 import {heightNormal, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
@@ -13,7 +14,7 @@ import {band} from '../lib/materials/carving.ts'
 import {fittedPeriod, frameSurface} from '../lib/materials/frameAttributes.ts'
 import FrameMetalMaterial, {bronze} from '../lib/materials/FrameMetalMaterial.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import FrameWoodMaterial, {ebony} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {turned} from '../lib/ornaments.ts'
 
 type Float = Node<'float'>
@@ -87,11 +88,24 @@ export default class SeanceFrame extends PortraitFrame {
 
   protected override createMaterials() {
     return [
+      // Ebony gnarled with knots, burl and rays under a crimson stain, deeply cut and thick with grime.
       new FrameWoodMaterial({
-        timber: ebony,
-        gloss: 0.7,
-        roughness: 0.3,
-        grime: 0.4,
+        timber: {
+          ...ebony,
+          pores: 0.1,
+          figure: 1,
+          variation: 0,
+          rays: 1,
+          knots: 1,
+          burl: 1,
+        },
+        stain: hsl.integer(0, 100, 34),
+        gloss: 0.2,
+        glossRoughness: 0.2,
+        roughness: 0.25,
+        reflections: 1,
+        grime: 1,
+        relief: 8,
       }),
       new SigilMaterial,
       new CrystalMaterial,

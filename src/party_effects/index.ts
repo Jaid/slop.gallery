@@ -3,6 +3,7 @@ import BlizzardEffect from './blizzard/BlizzardEffect.ts'
 import BloodEffect from './blood/BloodEffect.ts'
 import EyesEffect from './eyes/EyesEffect.ts'
 import GhostsEffect from './ghosts/GhostsEffect.ts'
+import LightsEffect from './lights/LightsEffect.ts'
 import SmearsEffect from './smears/SmearsEffect.ts'
 import StrokesEffect from './strokes/StrokesEffect.ts'
 import TendrilsEffect from './tendrils/TendrilsEffect.ts'
@@ -14,6 +15,7 @@ export const partyEffects = {
   blood: new BloodEffect,
   eyes: new EyesEffect,
   ghosts: new GhostsEffect,
+  lights: new LightsEffect,
   smears: new SmearsEffect,
   strokes: new StrokesEffect,
   tendrils: new TendrilsEffect,

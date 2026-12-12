@@ -1,4 +1,4 @@
-import type {Artwork, Vec3} from '#src/lib/gallery/types.ts'
+import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {KnotDump} from '#src/lib/webmcp/tools.ts'
 
 import {knotExhibition, knotFloatHeight, knotLayout} from 'knot-materials/exhibition.ts'
@@ -6,6 +6,7 @@ import {lazy} from 'react'
 
 import {insideKnotGallery, knotGalleryBounds} from '#src/lib/gallery/knotGallery.ts'
 import {HallPlacementSpace} from '#src/lib/placement/HallPlacementSpace.ts'
+import {allPortfolios} from '#src/portfolios/index.ts'
 import Arena from '#src/rooms/arena/Arena.ts'
 
 import World from '../base/World.ts'
@@ -19,12 +20,13 @@ const scene = lazy(() => import('#src/rooms/arena/components/ArenaRoom/index.tsx
 export default class Knottingham extends World<Arena> {
   // Knottingham darkens contacts more tightly.
   override readonly ambientOcclusionThickness = 0.6
-  override readonly artworks: ReadonlyArray<Artwork> = []
   override readonly defaultRoom = 'arena'
   override readonly id = 'knottingham'
   override readonly Minimap = minimap
   // Artworks hang on any of the hall’s four walls, which nothing else occupies, and lost ones return to the spawn.
   override readonly placement: HallPlacementSpace
+  // The Arena has no portrait slots, so none of their works hang.
+  override readonly portfolios = allPortfolios
   override readonly Scene = scene
 
   constructor() {

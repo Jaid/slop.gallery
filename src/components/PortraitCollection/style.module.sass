@@ -1,3 +1,4 @@
+@use '../../style/colors'
 @use '../../style/ui'
 
 .container
@@ -20,12 +21,22 @@
   padding: 0
   list-style: none
 
-// a square the work lies in the middle of, in the shape of its frame
+// a square the work fills with the middle of its image
 .cell
-  display: grid
-  place-items: center
   aspect-ratio: 1
   min-width: 0
+
+// the place of a work still being dragged in or decoded, outlined like the drop overlay, breathing until the work is there
+.arriving
+  height: 100%
+  border: 1px dashed colors.$accent
+  border-radius: 2px
+  background: #fff1
+  animation: breathe 1.2s ease-in-out infinite alternate
+
+@keyframes breathe
+  to
+    opacity: 0.4
 
 .empty
   @include ui.copy

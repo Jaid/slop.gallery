@@ -1,13 +1,18 @@
 import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 import type {FloorSize} from '../base/Room.ts'
-import type {Material, Object3D} from 'three/webgpu'
+import type {StudioFloorFinish, StudioFloorOptions} from './floorStudies.ts'
+import type {Material} from 'three/webgpu'
+
+import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
+
+import {floor, northWest, studioFloorStudies} from './floorStudies.ts'
 
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
   load: () => Promise<Make>
-  /** the room it comes from and what it is, in a few words */
+  /** what it is and, for a borrowed finish, the room it comes from */
   title: string
 }
 /** the walls’ finish: what each wall’s face is surfaced with, what its baseboard is made of, or the plain trim of the shared wall surfaces for none, and what the ceiling is surfaced with, the walls’ own where it lays out on a ceiling too, or undefined for the plain plaster */
@@ -24,20 +29,6 @@ export type StudioWallOptions = {
   /** every wall of the room, in world meters */
   walls: ReadonlyArray<Wall>
 }
-/** the floor’s finish, with its mirror if it has one */
-export type StudioFloorFinish = Releasable & {
-  material: Material & {reflectionTarget?: Object3D | null}
-}
-/** what a floor’s finish is made for */
-export type StudioFloorOptions = {
-  /** how sharply textures show at grazing angles, the graphics profile’s */
-  anisotropy: number
-  /** the middle of the floor plan, in world meters */
-  center: readonly [x: number, z: number]
-  /** whether the floor mirrors the room, the graphics profile’s */
-  reflections: boolean
-  size: FloorSize
-}
 /** something made for the Studio, released with whatever else it made for it */
 type Releasable = {dispose: () => void}
 
@@ -51,19 +42,35 @@ const releasing = <Finish extends object>(finish: Finish, ...made: ReadonlyArray
   },
 })
 /** Walls all surfaced alike, over one baseboard, under a ceiling surfaced like them. */
-const wall = (surface: Material, trim?: Material): StudioWallFinish => releasing({
-  ceiling: surface,
+const wall = (surface: Material, trim?: Material, coverCeiling = true): StudioWallFinish => releasing({
+  ceiling: coverCeiling ? surface : undefined,
   surface: () => surface,
   trim: () => trim,
 }, surface, trim)
-const floor = (material: StudioFloorFinish['material']): StudioFloorFinish => releasing({material}, material)
+/** Load a swatch on selection; only claddings leave the plaster exposed overhead. */
+const swatch = (title: string, loadSurface: () => Promise<{default: new () => Material}>, options: {
+  cladding?: boolean
+  trim?: 'walnut' | number
+} = {}): StudioFinish<() => StudioWallFinish> => ({
+  title,
+  async load() {
+    const [{default: Surface}, wood] = await Promise.all([loadSurface(), options.trim === 'walnut' ? import('#src/lib/materials/woods.ts') : undefined])
+    return () => {
+      const surface = new Surface
+      surface.name = title
+      const trim = wood ? wood.createJoinery('x') : (typeof options.trim === 'number' ? new MeshStandardNodeMaterial({
+        color: options.trim,
+        roughness: 0.76,
+      }) : undefined)
+      return wall(surface, trim, !options.cladding)
+    }
+  },
+})
 /** how far off a crater’s fractures in a slate floor start, farther than any floor reaches */
 const noCrater = 1e4
-/** The north-western corner of the floor plan, where the floor’s tiles start whole. */
-const northWest = ({center: [x, z], size: [width, depth]}: StudioFloorOptions) => [x - width / 2, z - depth / 2] as const
 
 /**
- * The finishes of the Studio’s walls, each as some room of the game has them, by that room’s id, or by its own name for one whose room isn’t built yet: the Cell’s first, which the default environment keeps.
+ * The finishes of the Studio’s walls, by room id for those borrowed from a room or by finish id for the Studio’s own: the Cell’s first, which the default environment keeps.
  * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
  */
 export const studioWalls = {
@@ -71,8 +78,8 @@ export const studioWalls = {
     title: 'Cell damask',
     // The Cell’s damask over its walnut baseboard.
     async load() {
-      const [{default: DamaskWallpaperMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/DamaskWallpaperMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
-      return () => wall(new DamaskWallpaperMaterial, new JoineryWoodMaterial({grain: 'x'}))
+      const [{default: DamaskWallpaperMaterial}, {createJoinery}] = await Promise.all([import('#src/lib/materials/DamaskWallpaperMaterial.ts'), import('#src/lib/materials/woods.ts')])
+      return () => wall(new DamaskWallpaperMaterial, createJoinery('x'))
     },
   },
   lobby: {
@@ -134,8 +141,8 @@ export const studioWalls = {
     title: 'Clawds stickers',
     // The upstairs hall’s Clawds, smiling daisy stickers on terracotta paper, over the Cell’s walnut baseboard.
     async load() {
-      const [{default: ClawdsWallpaperMaterial}, {default: JoineryWoodMaterial}] = await Promise.all([import('#src/lib/materials/ClawdsWallpaperMaterial.ts'), import('#src/lib/materials/JoineryWoodMaterial.ts')])
-      return () => wall(new ClawdsWallpaperMaterial, new JoineryWoodMaterial({grain: 'x'}))
+      const [{default: ClawdsWallpaperMaterial}, {createJoinery}] = await Promise.all([import('#src/lib/materials/ClawdsWallpaperMaterial.ts'), import('#src/lib/materials/woods.ts')])
+      return () => wall(new ClawdsWallpaperMaterial, createJoinery('x'))
     },
   },
   salon: {
@@ -231,10 +238,27 @@ export const studioWalls = {
       }
     },
   },
+  zellige: swatch('Lagoon zellige', () => import('#src/lib/materials/walls/ZelligeMaterial.ts')),
+  'block-marquetry': swatch('Tumbling-block marquetry', () => import('#src/lib/materials/walls/BlockMarquetryMaterial.ts')),
+  'pressed-tin': swatch('Rosette pressed tin', () => import('#src/lib/materials/walls/PressedTinMaterial.ts')),
+  cyanotype: swatch('Herbarium cyanotype', () => import('#src/lib/materials/walls/CyanotypeMaterial.ts')),
+  celadon: swatch('Celadon fish scales', () => import('#src/lib/materials/walls/CeladonMaterial.ts')),
+  'starburst-marquetry': swatch('Starburst marquetry', () => import('#src/lib/materials/walls/StarburstMarquetryMaterial.ts'), {trim: 'walnut'}),
+  'pressed-copper': swatch('Pressed copper rosettes', () => import('#src/lib/materials/walls/PressedCopperMaterial.ts')),
+  sashiko: swatch('Indigo sashiko', () => import('#src/lib/materials/walls/SashikoMaterial.ts')),
+  'fluted-oak': swatch('Fluted oak', () => import('#src/lib/materials/walls/FlutedOakWallMaterial.ts'), {
+    cladding: true,
+    trim: 0x56_40_33,
+  }),
+  'indigo-resist': swatch('Indigo resist-dyed linen', () => import('#src/lib/materials/walls/IndigoResistWallMaterial.ts'), {
+    cladding: true,
+    trim: 0x34_37_42,
+  }),
+  'woven-rush': swatch('Woven rush', () => import('#src/lib/materials/walls/WovenRushWallMaterial.ts'), {cladding: true}),
 } satisfies Record<string, StudioFinish<(options: StudioWallOptions) => StudioWallFinish>>
 
 /**
- * The finishes of the Studio’s floor, each as some room of the game has it, by that room’s id: the Cell’s first, which the default environment keeps. Each resolves to what makes them for a floor plan.
+ * The Studio’s floor finishes: those borrowed from rooms by room id, then the Studio’s own. The Cell stays first for the default environment. Each loads only when picked.
  */
 export const studioFloors = {
   cell: {
@@ -328,8 +352,8 @@ export const studioFloors = {
     title: 'Lodge oiled planks',
     // The Lodge’s oiled boards, their faint, blurred mirror and all.
     async load() {
-      const [{default: PlankFloorMaterial}, {lodgeFloorOil, lodgeFloorPlanks}] = await Promise.all([import('#src/lib/materials/PlankFloorMaterial.ts'), import('#src/lib/gallery/lodge.ts')])
-      return ({reflections}: StudioFloorOptions) => floor(new PlankFloorMaterial(lodgeFloorPlanks, reflections, lodgeFloorOil))
+      const [{default: PlankFloorMaterial}, {lodgeFloorOil, lodgeFloorboards}] = await Promise.all([import('#src/lib/materials/PlankFloorMaterial.ts'), import('#src/lib/gallery/lodge.ts')])
+      return ({reflections}: StudioFloorOptions) => floor(new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil))
     },
   },
   moonfall: {
@@ -343,6 +367,7 @@ export const studioFloors = {
       }))
     },
   },
+  ...studioFloorStudies,
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
 
 export type StudioWallId = keyof typeof studioWalls

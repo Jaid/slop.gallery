@@ -40,7 +40,7 @@ export default class Bastion extends Room {
       volumetricSun: 0,
       walls,
       map,
-      // From the apex of the western hairpin on, the climb shows on the upper floor with the Forge it leads to: from where its floor rises over the floor in the middle of the apex, where its paving falls lowest.
+      // From the apex of the western hairpin on, the climb shows on the base floor with the Forge it leads to: from where its floor rises over the floor in the middle of the apex, where its paving falls lowest.
       upperMap: {
         from: climbHairpin.floorAt(...climbApex.point)! - bastionOrigin[1],
         map: upperMap,

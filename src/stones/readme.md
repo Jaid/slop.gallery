@@ -1,25 +1,9 @@
 # Stones
 
-The Salon’s sculpture and its socket are cut from the same kind of stone. The environment seed rolls it independently of the sculpture (`salonStoneId` in `src/lib/gallery/salonStone.ts`). Seed 0 still uses `sawn`. Use `?room=salon&stone=lapis-lazuli&sculpture=antiphon` to choose a stone and work directly.
+A stone is a kind of carving stone, the material the Salon’s sculpture and its socket are cut from: `sawn` (a chalk-white carving blank with the sweeps of the quarry saw), `statuario` (the whitest Carrara marble, translucent and satin-rubbed), `porphyry` (imperial red porphyry strewn with pink feldspar, polished), `larvikite` (Norwegian monzonite whose feldspar flashes blue), `weser` (red, cross-bedded Weser sandstone, matte), `verdantique` (verd antique, a polished breccia of green serpentine veined with calcite), `alabaster` (Volterra alabaster, honey-banded and deeply translucent), `estremoz` (the pink marble of Estremoz, satin-rubbed) and `tiger-iron` (folded beds of hematite and red jasper with threads of golden quartz). Every stone lives in a folder of its own, `src/stones/<id>`, with its material class `<Id>StoneMaterial.ts` and whatever only it needs, like the larvikite’s `SchillerLightingModel.ts`; `lib` holds what several share, like the Voronoi cells (`cells.ts`) the crystals and fragments pack in and the `TranslucentLightingModel` that lets light wrap past the terminator of the marbles and the alabaster. `index.ts` holds the class of each by its id, unbuilt, with `createStone(id)` to build one, and `lib/stoneIds.ts` lists the ids, so the URL parameter knows them without loading any shader.
 
-| `stone` ID | Appearance |
-| --- | --- |
-| `sawn` | A chalk-white carving blank with the sweeps of the quarry saw. |
-| `statuario` | White Carrara marble with soft gray veins and a satin finish. |
-| `porphyry` | Polished imperial red porphyry strewn with pink feldspar. |
-| `larvikite` | A dark Norwegian monzonite whose feldspar flashes blue. |
-| `weser` | Matte red Weser sandstone with cross-bedded laminae. |
-| `verdantique` | Polished breccia of green serpentine veined with calcite. |
-| `alabaster` | Honey-banded, translucent Volterra alabaster. |
-| `estremoz` | Shell-pink marble with broad salmon clouds. |
-| `lapis-lazuli` | Deep ultramarine mottled with calcite and clusters of brassy pyrite. |
-| `tiger-iron` | Folded hematite and jasper with quartz beds that catch bands of golden light as you move. |
-| `orthoceras` | Charcoal limestone cut through beds of chambered fossil shells. |
-| `paesina` | Florentine picture limestone with rust-colored fronts stepped across steep faults. Best seen on `block`. |
-| `nephrite` | Cloudy celadon jade with a waxy sheen and soft scattering. |
+Every stone is mapped in the meters of its geometry (`positionGeometry`), so a pattern lies in the block itself and runs on unbroken round every edge, chip and carved turn, and it moves with the sculpture when that is knocked about. Whatever gets too small for the pixels fades to its average before it can crawl.
 
-Every stone is mapped in the meters of its geometry (`positionGeometry`), so details continue around edges and move with the sculpture. Fine features are filtered by the pixel footprint. The socket builds the material and hands the same instance to the sculpture.
+The environment seed rolls the Salon’s stone (`salonStoneId` in `src/lib/gallery/salonStone.ts`) independently of its sculpture; the default seed cuts both from the first one, `sawn`, unless `?stone=<id>` names one (`lib/forcedStone.ts`), like `?room=salon&stone=larvikite&sculpture=antiphon`. The sculpture, its socket and the strange rocks in Moonfall’s crater share one instance of it for the page’s life (`salonStoneMaterial` in `src/lib/gallery/salonStoneMaterial.ts`), so whichever of them is drawn first compiles the pipelines of all of them: the rocks carry the socket’s attributes for that.
 
-To add a stone, create `src/stones/<id>/<Name>StoneMaterial.ts` and keep any helpers specific to that stone in its folder. Add the ID to the end of `lib/stoneIds.ts` and its class to `index.ts` in the same position; the separate list lets the URL parser validate IDs without loading shaders. The catalog holds unbuilt classes, and `createStone(id)` only constructs the selected material. Adding a stone changes the pool for nonzero seeds, so their stone picks can change.
-
-Run `bun test test/unit/stones.test.ts` to check the catalog and its seed and URL selection. With WebGPU Chromium on `BROWSER`, run `bun run test:live:sculptures` to check the mounted materials and draw a frame with each stone.
+To add a stone, give it a folder with its class, add its id to the end of `stoneIds` and its class to `index.ts`; adding it anywhere else, or reordering them, changes which stone most seeds roll.

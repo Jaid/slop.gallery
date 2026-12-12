@@ -9,6 +9,7 @@ import floorBox from '../lib/floorBox.ts'
 import footprint from '../lib/footprint.ts'
 import cameras from './cameras.ts'
 import map from './map.svg?raw'
+import slots from './slots.ts'
 import spawns from './spawns.ts'
 import walls from './walls.ts'
 
@@ -31,12 +32,13 @@ export default class Salon extends Room {
     super({
       title: 'The Salon',
       mood: 'salon',
-      frame: ['whistler', 'auricular'],
+      frame: ['whistler', 'auricular', 'ginkgo', 'prism'],
       cameras,
       spawns,
       skybox: 'sky',
       walls,
       map,
+      slots,
       // The lantern’s windows let the sun in as narrow shafts, which need thicker air than a whole glazed ceiling to show.
       volumetricSun: 3,
     })

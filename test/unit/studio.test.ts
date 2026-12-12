@@ -29,6 +29,7 @@ import {rollOnStep} from '../../src/rooms/studio/steps.ts'
 import {moonlight} from '../../src/worlds/sandbox/moon.ts'
 import {readRoomSize} from '../../src/worlds/sandbox/roomSize.ts'
 import StudioSandbox from '../../src/worlds/sandbox/StudioSandbox.ts'
+import {floorStudyIds} from '../fixtures/studioFloorStudies.ts'
 
 const studio = new StudioSandbox(0)
 const within = (value: number, [min, max]: readonly [number, number]) => value >= min && value <= max
@@ -229,10 +230,9 @@ test('the Studio’s lamps hang where the seed rolls them, their shadows blurred
     }
   }
 })
-test('the Studio’s work, spawn and overview keep their world positions and framing across room sizes', () => {
-  const [slot] = studio.portraitSlots()
+test('the Studio hangs nothing of its own, and its spawn and overview keep their world positions and framing across room sizes', () => {
   const [camera] = studio.cameraBookmarks()
-  expect(slot.wallId).toBe('studio-north')
+  expect(studio.portraitSlots()).toEqual([])
   expect(camera.id).toBe('studio-overview')
   expect(studio.spawn.position[0]).toBeCloseTo(camera.position[0])
   expect(studio.spawn.position[2]).toBeCloseTo(camera.position[2])
@@ -243,13 +243,7 @@ test('the Studio’s work, spawn and overview keep their world positions and fra
   })
   for (const seed of [3, 17, 42, 99]) {
     const sandbox = new StudioSandbox(seed)
-    const slots = sandbox.portraitSlots()
-    expect(slots).toHaveLength(1)
-    expect(slots[0].ratio).toBe(slot.ratio)
-    expect(slots[0].wallId).toBe(slot.wallId)
-    expect(rounded(slots[0].position)).toEqual(rounded(slot.position))
-    expect(sandbox.artworks.length).toBeGreaterThan(0)
-    expect(sandbox.artworks.every(artwork => artwork.ratio === slot.ratio)).toBe(true)
+    expect(sandbox.portraitSlots()).toEqual([])
     expect(rounded(sandbox.spawn.position)).toEqual(rounded(studio.spawn.position))
     expect(sandbox.spawn.yaw).toBe(studio.spawn.yaw)
     expect(sandbox.spawn.pitch).toBe(studio.spawn.pitch)
@@ -478,7 +472,10 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
-test('every finish of the Studio loads and makes the materials of each of its walls, a floor’s mirror only where reflections are on, but for the mirrorless concrete and slate', async () => {
+test('the Studio registers every selected floor alongside its nine borrowed finishes', () => {
+  expect(new Set(Object.keys(studioFloors))).toEqual(new Set(['cell', 'arena', 'lobby', 'sienna', 'salon', 'oculus', 'banquet', 'lodge', 'moonfall', ...floorStudyIds]))
+})
+test('every finish of the Studio loads and makes the materials of each of its walls, a polished floor’s mirror only where reflections are on', async () => {
   const walls = studio.walls.filter(wall => wall.room === room.id)
   for (const [id, wallFinish] of Object.entries(studioWalls)) {
     expect(wallFinish.title, id).toBeTruthy()
@@ -508,12 +505,15 @@ test('every finish of the Studio loads and makes the materials of each of its wa
         size: room.size,
       })
       expect(finish.material.isMaterial).toBe(true)
-      if (!reflections || id === 'oculus' || id === 'moonfall') {
+      if (!reflections || ['fan-setts', 'moonfall', 'oculus', 'sisal-basketweave'].includes(id)) {
         expect(finish.material.reflectionTarget ?? null, id).toBeNull()
       } else {
         expect(finish.material.reflectionTarget, id).toBeTruthy()
       }
+      let disposals = 0
+      finish.material.addEventListener('dispose', () => disposals++)
       finish.dispose()
+      expect(disposals, id).toBe(1)
     }
   }
 })
@@ -734,7 +734,7 @@ test('the world tuning’s Studio switches the openings off for a plain ceiling,
   geometry.dispose()
 })
 test('the Studio’s ceiling is surfaced like the walls but for the finishes laid out along each wall, which keep the plaster', async () => {
-  const plastered = new Set(['salon', 'banquet'])
+  const plastered = new Set(['salon', 'banquet', 'woven-rush', 'fluted-oak', 'indigo-resist'])
   for (const [id, finish] of Object.entries(studioWalls)) {
     const made = (await finish.load())({
       center: room.center,
@@ -818,8 +818,8 @@ test('the world tuning tells and takes the Studio’s colors as their OkHSL hue,
     saturation: 53,
     lightness: 76,
   })
-  expect(module.validate('primaryLampColor', {})).toBe(0xD7_00_71)
-  expect(module.validate('primaryLampColor', {hue: 360})).toBe(0xD7_00_71)
+  expect(module.validate('primaryLampColor', {})).toBe(hsl.integer(0, 100, 50))
+  expect(module.validate('primaryLampColor', {hue: 360})).toBe(hsl.integer(0, 100, 50))
   for (const value of ['#ffffff', {hue: 361}, {saturation: -1}, {lightness: '50'}, {
     hue: 0,
     alpha: 1,

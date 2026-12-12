@@ -9,7 +9,7 @@ import {portalRebound, touchesPortal} from '#src/lib/gallery/fusion/portalFrame.
 
 import PortalShow from './PortalShow.ts'
 
-/** A fusion’s portal, with its light, its sound and what orbits it, for as long as the fusion is open. The player breaks the fusion off by jumping into it, which throws them back the way they came; walking up to it does nothing, and neither does flying through it, out of the physics. */
+/** A fusion’s portal, with its light, its sound and what orbits it, for as long as the fusion is open. The player breaks the fusion off by jumping into it, which throws them back the way they came, once its singularity has burst and until its climax begins (see `Fusion.cancel`); walking up to it does nothing, and neither does flying through it, out of the physics. */
 export default function FusionPortal({fusion}: {fusion: Fusion}) {
   const show = useDisposable(useMemo(() => new PortalShow(fusion), [fusion]))
   useFrame(({camera}) => {

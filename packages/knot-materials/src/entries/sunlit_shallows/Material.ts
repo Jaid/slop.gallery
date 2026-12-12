@@ -61,9 +61,7 @@ function caustic(floor: Node<'vec2'>, spread: Node<'float'>) {
   return determinant.abs().add(0.06).reciprocal()
 }
 /**
- * Shallow water over rippled sand. The swell is a real height field: it bends the view of the bottom, focuses noon
- * light into caustic nets with rainbow fringes from dispersion, and reflects the gallery. Seen straight down it is a
- * window; toward the silhouette Fresnel turns it into a mirror and the deeper channels go teal.
+ * Shallow water over rippled sand. The swell is a real height field: it bends the view of the bottom, focuses noon light into caustic nets with rainbow fringes from dispersion, and reflects the gallery. Seen straight down it is a window; toward the silhouette Fresnel turns it into a mirror and the deeper channels go teal.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {

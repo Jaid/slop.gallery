@@ -5,7 +5,7 @@ import {afterEach, describe, expect, test} from 'bun:test'
 import {join, resolve} from 'node:path'
 
 import fs from 'fs-extra'
-import {build, createLogger} from 'vite'
+import {build, createLogger, createServer} from 'vite'
 
 import importVoiceSample, {defaultVoiceSampleBitrate, styleVoiceSampleText} from '../src/main.ts'
 
@@ -457,6 +457,35 @@ describe('vite-plugin-import-voice-sample', () => {
       })],
     })
     expect(calls).toHaveLength(1)
+  })
+  test('Vite’s cold scan discovers ordinary dependencies alongside voice imports', async () => {
+    const root = await temporaryDirectory()
+    await fs.outputFile(join(root, 'node_modules/greeting/index.js'), "module.exports = 'hello'")
+    await fs.writeFile(join(root, 'entry.ts'), `
+      import audio from 'voice:greeting' with {text: 'Hello'}
+      export {default as greeting} from 'greeting'
+      export {audio}
+    `)
+    const server = await createServer({
+      root,
+      configFile: false,
+      cacheDir: join(root, 'cache'),
+      optimizeDeps: {entries: ['entry.ts']},
+      plugins: [importVoiceSample({enabled: false})],
+      server: {
+        port: 0,
+        watch: null,
+        ws: false,
+      },
+    })
+    try {
+      await server.listen()
+      const optimizer = server.environments.client.depsOptimizer!
+      await optimizer.scanProcessing
+      expect(optimizer.metadata.depInfoList.map(dep => dep.id)).toContain('greeting')
+    } finally {
+      await server.close()
+    }
   })
   test('enabled: false leaves out every sample without fetching or storing anything', async () => {
     const root = await temporaryDirectory()

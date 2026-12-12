@@ -1,6 +1,8 @@
 import type {PlacardSide} from '../gallery/portraitLabel.ts'
 import type {Portrait, Vec3} from '../gallery/types.ts'
 
+import {maximumFrameReach} from '#src/frames/base/PortraitFrame.ts'
+
 import portraitLabel, {placardSide, portraitLabelLayout} from '../gallery/portraitLabel.ts'
 
 /** how far away, in meters along the aim ray, an artwork can still be hung */
@@ -245,19 +247,24 @@ export function wallRayDistance(targetWall: Wall, origin: Vec3, direction: Vec3)
   return Infinity
 }
 
+/** Where the placard of a work `height` meters high on the side `placard` takes up room on its wall: as a card with a line under its title in the deepest frame, so a work keeps it free whatever it wears and whatever its flavor text writes on it later. */
+function placardRoom(height: number, placard: PlacardSide) {
+  return portraitLabelLayout(height, maximumFrameReach, placard === 'above')
+}
 /** Whether a footprint from `bottom` to `top` comes too close above or below a hung work, its placard on the side `placard` included. */
 function overlapsVertically(p: Portrait, placard: PlacardSide, bottom: number, top: number) {
-  const label = portraitLabelLayout(p.width, p.height, placard === 'above')
+  const label = placardRoom(p.height, placard)
   const lowest = p.position[1] + (placard === 'below' ? label.bottom : -p.height / 2)
   const highest = p.position[1] + (placard === 'above' ? label.top : p.height / 2)
   return top > lowest - (placard === 'below' ? portraitLabel.neighborClearance : 0.23) && bottom < highest + (placard === 'above' ? portraitLabel.neighborClearance : 0.23)
 }
 /** The space an artwork of this size, centered at `position`, takes up on a wall, including its frame, its placard on the side `placard` and a little breathing space. */
 function footprint(targetWall: Wall, position: Vec3, width: number, height: number, placard: PlacardSide) {
-  const label = portraitLabelLayout(width, height, placard === 'above')
+  const label = placardRoom(height, placard)
   return {
     u: wallCoordinates(targetWall, position),
-    halfWidth: Math.max(width / 2 + 0.16, placard === 'none' ? 0 : label.width / 2),
+    // A placard is never wider than its frame, which never reaches past `maximumFrameReach`, within the breathing space.
+    halfWidth: width / 2 + 0.16,
     bottom: placard === 'below' ? position[1] + label.bottom - portraitLabel.clearance : position[1] - height / 2 - 0.16,
     top: placard === 'above' ? position[1] + label.top + portraitLabel.clearance : position[1] + height / 2 + 0.16,
   }

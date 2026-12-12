@@ -12,9 +12,7 @@ import knotData from './data.ts'
 
 const spotCenters = [[2.7, 0.36], [3.05, 0.69], [5.75, 0.22]] as const
 /**
- * The photosphere as a living convection experiment: polygonal granules with dark
- * intergranular lanes, a sunspot group with a filamentary penumbra, magnetic bright
- * points in the lanes and a hot chromospheric rim at the limb.
+ * The photosphere as a living convection experiment: polygonal granules with dark intergranular lanes, a sunspot group with a filamentary penumbra, magnetic bright points in the lanes and a hot chromospheric rim at the limb.
  */
 export default class extends KnotMaterial {
   constructor(environment: Texture) {
@@ -85,8 +83,7 @@ export default class extends KnotMaterial {
     const sun = mix(colored, spotColor, spotMask.mul(0.94))
       .add(color(hsl.integer(36.6, 100, 61)).mul(penumbraGlow).mul(0.55))
       .add(color(hsl.integer(252, 100, 93)).mul(brightPoints).mul(2.8))
-// At the limb we see higher, cooler layers: the continuum dims while the
-// chromosphere and its spicules rise into a thin red-gold fire.
+// At the limb we see higher, cooler layers: the continuum dims while the chromosphere and its spicules rise into a thin red-gold fire.
     const limb = facing.pow(0.38)
     const chromosphere = grazing.pow(3.1).mul(mx_noise_float(vec3(metric.mul(42), time.mul(0.2))).mul(0.45).add(0.72))
     const spicules = metric.y.div(0.13).mul(38).add(mx_noise_float(vec3(metric.mul(60), time.mul(0.17))).mul(7)).sin().mul(0.5).add(0.5).pow(3.2).mul(grazing.pow(2.2))

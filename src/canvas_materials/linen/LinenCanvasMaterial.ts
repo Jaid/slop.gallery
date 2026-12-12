@@ -2,12 +2,12 @@ import type {CanvasSurface} from '../lib/canvasSurface.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
-import CanvasMaterial from '../base/CanvasMaterial.ts'
+import LitCanvasMaterial from '../base/LitCanvasMaterial.ts'
 import {millimeters} from '../lib/influence.ts'
 import paintLinen from './paintLinen.ts'
 
 /** Linen canvas: the paint sinks between warp and weft, which cross over and under each other, and the unbleached threads show through where it lies thin. */
-export default class LinenCanvasMaterial extends CanvasMaterial {
+export default class LinenCanvasMaterial extends LitCanvasMaterial {
   override readonly description = 'Loom linen: paint sunk into a plain weave of warp and weft, with bare, unbleached threads showing through in its shadows.'
   /** how much of the bare threads shows, against what it was made with */
   readonly fibers = 0.7

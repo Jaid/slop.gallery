@@ -1,16 +1,23 @@
 import type {PortalFrame} from './portalFrame.ts'
 import type {Node} from 'three/webgpu'
 
-import {cameraPosition, cos, cross, exp, float, fract, mix, mx_noise_float, positionGeometry, sin, smoothstep, uniform, uv, vec3} from 'three/tsl'
+import {cameraPosition, cos, cross, exp, float, fract, mix, mx_noise_float, positionGeometry, sin, smoothstep, uniform, uv, varying, vec3} from 'three/tsl'
 import {AdditiveBlending, Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 
 /** how wide the ribbon its strands coil within is at a width of 1, in meters */
 const breadth = 0.78
+/** how close it may come to folding over itself, as a share of the width at which its inner edge would double back */
+const foldMargin = 0.8
+/** how far behind its head it glows in from nothing, in meters, which stays inside an orb its head streams out of, so even a flat work it streams out of edge-on shows no end cut across its glow */
+const headFade = 0.1
+/** how far apart along the orbit it measures how fast it turns, in radians */
+const turnStep = 0.01
 /** its strands’ colors: sapphire, coral and gold */
-const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
+export const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]] as const
 const toHead = new Vector3
+const upward = new Vector3(0, 1, 0)
 /** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
 const bell = (distance: Node<'float'>, size: Node<'float'> | number) => {
   const scaled = distance.div(size)
@@ -36,13 +43,13 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     energy: uniform(0),
     /** how many radians of the orbit it covers behind its head */
     length: uniform(0),
+    /** how many meters higher than the orbit its head lies, which it lets go of toward its tail */
+    lift: uniform(0),
     /** out of the wall */
     normal: uniform(new Vector3(0, 0, 1)),
     /** how far out on the orbit it lies, 1 on it and 0 in the portal’s middle */
     reach: uniform(1),
     rim: uniform(new Color),
-    /** how much farther out than its head its tail lies, as a share of the head’s reach, which winds it into a spiral */
-    spiral: uniform(0),
     swirl: uniform(new Color),
     /** along the wall */
     tangent: uniform(new Vector3(1, 0, 0)),
@@ -64,7 +71,7 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     material.mrtNode = new TransparentSpriteOutputsNode
     super(new PlaneGeometry(1, 1, 128, 1), material)
     this.name = 'fusion-orbit-trail'
-    const {across, along, angle, center, clock, energy, length, normal, reach, rim, spiral, swirl, tangent, tilt, width} = this.uniforms
+    const {across, along, angle, center, clock, energy, length, lift, normal, reach, rim, swirl, tangent, tilt, width} = this.uniforms
     // A uniform rather than a constant, so every trail shares one pipeline.
     const offset = uniform(seed)
     // 0 at its tail, 1 at its head
@@ -72,14 +79,25 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     const theta = angle.sub(length.mul(float(1).sub(share)))
     const up = vec3(0, 1, 0)
     /** the point of the orbit at `turn` radians, like `orbitPoint` */
-    const point = (turn: Node<'float'>) => center.add(tangent.mul(along.mul(cos(turn))).add(normal.mul(across.mul(sin(turn)))).sub(up.mul(tilt.mul(sin(turn)))).mul(reach.mul(spiral.mul(float(1).sub(share)).add(1))))
-    const base = point(theta)
-    const direction = tangent.mul(along.mul(sin(theta)).negate()).add(normal.mul(across.mul(cos(theta)))).sub(up.mul(tilt.mul(cos(theta)))).normalize()
-    // Across the trail, so that its front faces the camera.
-    const side = cross(cameraPosition.sub(base), direction).normalize()
+    const point = (turn: Node<'float'>) => center.add(tangent.mul(along.mul(cos(turn))).add(normal.mul(across.mul(sin(turn)))).sub(up.mul(tilt.mul(sin(turn)))).mul(reach))
+    /** which way the orbit runs at `turn` radians, per radian */
+    const heading = (turn: Node<'float'>) => tangent.mul(along.mul(sin(turn)).negate()).add(normal.mul(across.mul(cos(turn)))).sub(up.mul(tilt.mul(cos(turn)))).mul(reach)
+    /** across the trail at `turn` radians, where it passes `at`, so that its front faces the camera */
+    const sideAt = (turn: Node<'float'>, at: Node<'vec3'>) => cross(cameraPosition.sub(at), heading(turn)).normalize()
+    // Its head lies exactly where it was laid, off the orbit as far as that is.
+    const base = point(theta).add(up.mul(lift.mul(share.pow2())))
+    const side = sideAt(theta, base)
+    // Where it bends tighter as seen than it is wide, like its ends seen from above or all of it as the ring falls in, its inner edge would double back past its middle and smear its glow into sheets with straight edges. It narrows there instead: along the image, its side may turn no faster than it runs on.
+    const onward = cross(side, cameraPosition.sub(base).normalize())
+    const swing = sideAt(theta.add(turnStep), point(theta.add(turnStep))).sub(sideAt(theta.sub(turnStep), point(theta.sub(turnStep)))).div(2 * turnStep).dot(onward).abs()
+    const unfolded = heading(theta).dot(onward).mul(2 * foldMargin).div(swing.max(1e-4)).max(1e-5)
     // It thins toward its tail.
-    const thickness = width.mul(share.mul(0.65).add(0.35))
-    material.positionNode = base.add(side.mul(positionGeometry.y.mul(thickness).mul(breadth)))
+    const wanted = width.mul(share.mul(0.65).add(0.35)).mul(breadth)
+    // Narrowed smoothly, so it keeps its width wherever it bends gently.
+    const span = wanted.div(wanted.div(unfolded).pow(4).add(1).pow(0.25))
+    material.positionNode = base.add(side.mul(positionGeometry.y.mul(span)))
+    // about how many meters behind its head it lies
+    const behind = varying(float(1).sub(share).mul(length).mul(heading(theta).length()))
     const lengthwise = uv().x
     /** across the ribbon, from −0.5 to 0.5 */
     const fiber = uv().y.sub(0.5)
@@ -121,10 +139,12 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     const core = bell(fiber, 0.048).mul(1.4).add(bell(fiber, 0.152).mul(0.45))
     const heat = lengthwise.pow(1.6)
     const ember = mix(swirl, rim, heat).add(vec3(heat.pow(4).mul(0.8))).mul(core).mul(fray).mul(heat.mul(0.85).add(0.15)).mul(smoothstep(0, 0.12, lengthwise)).mul(energy).mul(0.176)
-    material.colorNode = braid.mul(glow).mul(lengthwise.mul(0.62).add(0.38)).mul(smoothstep(0, 0.09, lengthwise)).add(ember)
+    material.colorNode = braid.mul(glow).mul(lengthwise.mul(0.62).add(0.38)).mul(smoothstep(0, 0.09, lengthwise)).add(ember).mul(smoothstep(0, headFade, behind))
     material.opacityNode = float(1)
     // The vertex shader lays out the ribbon, so the source quad’s bounds say nothing.
     this.frustumCulled = false
+    // Right before the portal’s warp, at -1, which bends it along with the room and what it holds instead of cutting it where they stand unbent.
+    this.renderOrder = -2
   }
 
   dispose() {
@@ -132,7 +152,7 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     this.material.dispose()
   }
 
-  /** Lays it on the orbit of `frame`, its head where `head` is and `reach` times as far out from the portal’s middle. */
+  /** Lays it on the orbit of `frame`, its head where `head` is and `reach` times as far out from the portal’s middle, as high above or below its orbit as `head` lies until `reach` lets go of that. */
   follow({center, normal, orbit, tangent}: PortalFrame, head: Vector3, reach: number) {
     const {uniforms} = this
     uniforms.along.value = orbit.along
@@ -144,7 +164,10 @@ export default class OrbitTrail extends Mesh<PlaneGeometry, MeshBasicNodeMateria
     toHead.subVectors(head, uniforms.center.value)
     const x = toHead.dot(uniforms.tangent.value) / orbit.along
     const z = toHead.dot(uniforms.normal.value) / orbit.across
+    const out = Math.hypot(x, z)
     uniforms.angle.value = Math.atan2(z, x)
-    uniforms.reach.value = Math.hypot(x, z) * reach
+    uniforms.reach.value = out * reach
+    // Along the wall and out of it, its head lies where `head` does; the orbit passes it as high as its tilt says, which `head` need not.
+    uniforms.lift.value = (toHead.dot(upward) + orbit.tilt * z) * reach
   }
 }

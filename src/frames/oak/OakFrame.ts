@@ -1,10 +1,11 @@
 import hsl from 'okhsl'
+import {oak} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import FrameMetalMaterial, {blackIron} from '../lib/materials/FrameMetalMaterial.ts'
-import FrameWoodMaterial, {oak} from '../lib/materials/FrameWoodMaterial.ts'
+import FrameWoodMaterial from '../lib/materials/FrameWoodMaterial.ts'
 import {dome, relief} from '../lib/ornaments.ts'
 
 const imageDepth = -0.062
@@ -30,8 +31,8 @@ function bracketOutline() {
   const half = 0.016
   const spade = 0.024
   /** a half disc of the spade round the arm’s end, from angle `from` to `to` */
-  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: 7}, (_, index) => {
-    const angle = from + (to - from) * index / 6
+  const arc = (x: number, y: number, from: number, to: number) => Array.from({length: 15}, (_, index) => {
+    const angle = from + (to - from) * index / 14
     return [x + Math.cos(angle) * spade, y + Math.sin(angle) * spade] as const
   })
   return [

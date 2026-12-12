@@ -2,12 +2,12 @@ import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
 
 import hsl from 'okhsl'
 
-import PromptOrb from '../base/PromptOrb.ts'
+import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import ImpastoOrbMaterial from './ImpastoOrbMaterial.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A two-layer sculpture of curved, heavy-bodied palette-knife strokes suspended in warm amber linseed oil with trapped air bubbles inside clear glass, slowly turning as one piece. It has a work redone as a bold digital impasto artwork of its own content, every prompt asking for all of the traits it names, and an unseen palette knife slaps thick smears of paint into the air around the portal as the result flips out. */
-export default class ImpastoOrb extends PromptOrb {
+export default class ImpastoOrb extends RolledPromptOrb {
   readonly adjectives = [
     // craft
     ['detailed', 'richly detailed', 'intricately detailed'],
@@ -22,7 +22,7 @@ export default class ImpastoOrb extends PromptOrb {
     'bold',
     ['expressive', 'gestural'],
   ]
-  override readonly canvasMaterial = 'impasto'
+  override readonly canvasMaterial = 'linseed'
   readonly change = 'change it to a high-quality digital impasto artwork while keeping the original content intact. The artwork should be'
   readonly color = hsl.integer(48, 76, 71)
   override readonly conjunction = 'and'

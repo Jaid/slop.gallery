@@ -8,6 +8,7 @@ import {expect, test} from 'bun:test'
 import {Box3, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, Vector3} from 'three/webgpu'
 
 import {corridorLanding, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
+import {hallwayDoor, hallwayOrigin} from '../../src/lib/gallery/hallway.ts'
 import lobbyLayout from '../../src/lib/gallery/lobby.ts'
 import {ownerRoom, portals, roomContaining, roomsAt, screenRect, updatePickupRoom, visibleRegions, visibleRooms, whereaboutsAt} from '../../src/lib/gallery/roomVisibility.ts'
 import {siennaVestibule} from '../../src/lib/gallery/sienna.ts'
@@ -29,6 +30,26 @@ const view = (position: Vec3, target: Vec3) => {
   const frustum = new Frustum
   return frustum.setFromProjectionMatrix(viewProjection(position, target))
 }
+test('looking down into the Lobby floor still shows either upper doorway’s reflection, without opening a portal through the downstairs wall', () => {
+  const [x, y, z] = hallwayOrigin
+  const pair = portals.filter(portal => portal.rooms.includes('lobby') && portal.rooms.includes('hallway'))
+  const doorways = pair.filter(portal => !portal.reflectionOnly).map(portal => portal.box)
+  const reflections = pair.filter(portal => portal.reflectionOnly).map(portal => portal.box)
+  expect(doorways).toHaveLength(2)
+  expect(reflections).toHaveLength(2)
+  for (const [index, side] of [1, -1].entries()) {
+    const doorway = doorways[index]
+    const reflection = reflections[index]
+    expect(Math.sign(doorway.getCenter(new Vector3).x)).toBe(side)
+    expect(doorway.min.y).toBeCloseTo(y, 9)
+    expect(reflection.max.y).toBeCloseTo(-y, 9)
+    expect(reflection.min.y).toBeCloseTo(-y - hallwayDoor.height, 9)
+    const matrix = viewProjection([0, 1.65, 1], [side * x, -y - 1.4, z])
+    expect(screenRect(doorway, matrix)).toBeUndefined()
+    expect(screenRect(reflection, matrix)).toBeDefined()
+    expect(visibleRegions(['lobby'], matrix).has('hallway')).toBe(true)
+  }
+})
 test('every room contains its own center', () => {
   for (const room of rooms) {
     expect(roomContaining([room.center[0], room.floorY + 1.6, room.center[1]])).toBe(room.id)
@@ -90,7 +111,7 @@ test('a room shows the rooms behind the openings in view', () => {
   expect(lobby.has('bastion')).toBe(false)
   expect(lobby.has('lodge')).toBe(false)
   expect(lobby.has('antechamber')).toBe(true)
-  // From where a camera once saw the stairway out of the Lobby’s south part, the outlines of the openings in view still line up, though the arch into the lunar hall hides the stairway’s doorway now. The Lobby no longer keeps Moonfall enabled, so it stays hidden there.
+  // The openings line up from here, but the arch occludes the stairway. The Lobby keeps Moonfall disabled even when the portal test admits it.
   const reported: Vec3 = [-2.321, 1.62, 5.655]
   expect(visibleRegions(['lobby'], viewProjection(reported, [5.248, 0.815, 13.195])).has('moonfall')).toBe(true)
   expect(whereaboutsAt(reported)).toEqual(['lobby', 'lobby-south'])
@@ -98,17 +119,13 @@ test('a room shows the rooms behind the openings in view', () => {
 })
 test('a camera is in the rooms around it and in every other fence holding it, which keep rooms enabled together', () => {
   const lobby = activations.lobby.rooms
-  expect(whereaboutsAt([0, 1.6, -28])).toEqual(['lobby', 'lobby-north'])
-  expect(enabledRooms(whereaboutsAt([0, 1.6, -28]))).toEqual(lobby)
-  expect(whereaboutsAt([0, 4, -12])).toEqual(['lobby', 'lobby-middle'])
-  expect(enabledRooms(whereaboutsAt([0, 4, -12]))).toEqual(lobby)
-  expect(enabledRooms(whereaboutsAt([0, 1.6, 0]))).toEqual(lobby)
-  // On the line between two parts, it is in both.
-  expect(whereaboutsAt([0, 1.6, -20])).toEqual(['lobby', 'lobby-north', 'lobby-middle'])
-  expect(whereaboutsAt([0, 1.6, -1.5])).toEqual(['lobby', 'lobby-middle', 'lobby-south'])
+  const middle = whereaboutsAt([0, 4, -12])
+  expect(middle).toEqual(['lobby', 'lobby-middle'])
+  expect(enabledRooms(middle)).toEqual(lobby)
   // In the doorway between the Vesper and the Lobby, which neither room’s air takes in alone, it is in both rooms and in the part of the Lobby the doorway opens into.
-  expect(whereaboutsAt([-8, 1.6, lobbyLayout.sideDoorZ])).toEqual(['lobby', 'vesper', 'lobby-south'])
-  expect(enabledRooms(whereaboutsAt([-8, 1.6, lobbyLayout.sideDoorZ]))).toEqual([...new Set<GalleryRoomId>([...lobby, ...activations.vesper.rooms])])
+  const doorway = whereaboutsAt([-lobbyLayout.width / 2, 1.6, lobbyLayout.sideDoorZ])
+  expect(doorway).toEqual(['lobby', 'vesper', 'lobby-south'])
+  expect(enabledRooms(doorway)).toEqual([...new Set<GalleryRoomId>(Iterator.concat(lobby, activations.vesper.rooms))])
   // Given the rooms, it takes them as they are.
   expect(whereaboutsAt([0, 1.6, 0], ['vesper'])).toEqual(['vesper', 'lobby-south'])
   expect(whereaboutsAt([-14, 1.6, 0])).toEqual(['vesper'])

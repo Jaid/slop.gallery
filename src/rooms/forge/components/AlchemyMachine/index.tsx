@@ -23,13 +23,10 @@ import PipeGeometry, {pipeCenterline} from '#src/lib/gallery/alchemy/PipeGeometr
 import SinkGeometry from '#src/lib/gallery/alchemy/SinkGeometry.ts'
 import WorkbenchGeometry from '#src/lib/gallery/alchemy/WorkbenchGeometry.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
-import {ironTableColliders, ironTableFinish, ironTableSlabMass} from '#src/lib/gallery/ironTable.ts'
+import {ironTableColliders, ironTableSlabMass} from '#src/lib/gallery/ironTable.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
-import BronzeMaterial from '#src/lib/materials/BronzeMaterial.ts'
-import HammeredBrassMaterial from '#src/lib/materials/HammeredBrassMaterial.ts'
-import {studioEnvironment} from '#src/lib/materials/metal.ts'
+import metal, {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import SoapstoneMaterial from '#src/lib/materials/SoapstoneMaterial.ts'
-import WroughtIronMaterial from '#src/lib/materials/WroughtIronMaterial.ts'
 
 import AlchemyWorks from './AlchemyWorks.ts'
 import CannonFx from './CannonFx.ts'
@@ -122,10 +119,8 @@ export default function AlchemyMachine() {
   }, []))
   const materials = useDisposable(useMemo(() => {
     const stone = new SoapstoneMaterial({seed: 4391})
-    const brass = new HammeredBrassMaterial
-    const iron = new WroughtIronMaterial
-    const benchIron = new WroughtIronMaterial(ironTableFinish)
-    const bronze = new BronzeMaterial({environment: studioEnvironment})
+    // The barrel swells as it gathers itself, so it has a bronze of its own.
+    const bronze = createMetal(metalFinishes.bronze)
     // the swell running up the barrel as it gathers itself: wider round its axis where it is, but not out along the trunnions
     const {at, size} = fx.swell
     const around = positionLocal.xz.length()
@@ -140,13 +135,13 @@ export default function AlchemyMachine() {
     window.emissiveNode = color(hsl.integer(47.5, 100, 68)).mul(works.glow)
     return {
       stone,
-      brass,
-      iron,
-      benchIron,
+      brass: metal(metalFinishes.antiqueBrass),
+      iron: metal(metalFinishes.wroughtIron),
+      benchIron: metal(metalFinishes.tableIron),
       bronze,
       window,
       dispose() {
-        for (const material of [stone, brass, iron, benchIron, bronze, window]) {
+        for (const material of [stone, bronze, window]) {
           material.dispose()
         }
       },

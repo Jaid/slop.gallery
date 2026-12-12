@@ -137,7 +137,7 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
       <group ref={art}>
         {/* Only a held work fades; hung ones stay opaque so the floor glass, which refracts opaque surfaces only, shows them in the room below. */}
         <FramedImage frame={frame} height={h} held={held} width={w}><DynamicImageMaterial
-          canvasMaterial={p.canvasMaterial} opacity={held ? 0.3 : 1} size={{
+          canvasMaterial={p.canvasMaterial} canvasParameters={p.canvasParameters} lightMap={p.lightMap} opacity={held ? 0.3 : 1} size={{
             width: w,
             height: h,
           }} source={p.source} toneMapped={false} transparent={held}
@@ -145,7 +145,7 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
       </group>
       {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. */}
       <group ref={placard}>
-        <Branch if={p.hung && !p.fusing && hasPlacard(p)}><PortraitLabel above={p.labelAbove} creator={p.creator} height={h} pending={p.pending} title={p.title} width={w} year={p.year} /></Branch>
+        <Branch if={p.hung && !p.fusing && hasPlacard(p)}><PortraitLabel above={p.labelAbove} creator={p.creator} height={h} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
     </group>
   </RigidBody>

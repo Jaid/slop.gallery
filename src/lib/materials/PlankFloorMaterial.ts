@@ -1,12 +1,14 @@
 import type {PlanarReflection} from './PlanarMirrorMaterial.ts'
-import type {PlankLayout} from './planks.ts'
+import type {Boards} from './woods.ts'
+import type {BoardsGraph} from 'wood-materials'
 
 import hsl from 'okhsl'
-import {float, mx_noise_float, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
+import {max, mx_noise_float, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
+import {woodGraph, woodProperty, WoodUniforms} from 'wood-materials'
 
-import {visibleDetail, worldNormalToView} from './filters.ts'
+import {heightNormal, visibleDetail} from './filters.ts'
 import PlanarMirrorMaterial from './PlanarMirrorMaterial.ts'
-import {plankBoards} from './planks.ts'
+import {siennaFloorboards} from './woods.ts'
 
 /** How the finish on the boards shades them and how much of the room it mirrors in heavy mode. */
 export type PlankFinish = {
@@ -21,32 +23,11 @@ export type PlankFinish = {
   }
 }
 
-/** Long, warm oak boards under a satin varnish, for the Sienna. */
-export const siennaFloorPlanks: PlankLayout = {
-  axis: 'x',
-  width: 0.19,
-  length: [1.5, 2.8],
-  figure: {
-    meander: 2.5,
-    rings: 150,
-  },
-  knots: 0.08,
-  bevel: 0.003,
-  seam: 0.0016,
-  seed: 23,
-  colors: {
-    dark: hsl.integer(49, 60, 15),
-    light: hsl.integer(56, 58, 29),
-    ring: hsl.integer(47, 54, 11),
-    seam: hsl.integer(54, 40, 7),
-  },
-}
-
 /** The satin varnish fills the grain, so the reflection is soft but continuous across a board; without it, the boards turn rougher. */
 export const satinVarnish: PlankFinish = {
   roughness: {
-    mirrored: 0.52,
-    matte: 0.66,
+    mirrored: 0.5,
+    matte: 0.65,
   },
   reflection: {
     strength: 0.025,
@@ -55,31 +36,48 @@ export const satinVarnish: PlankFinish = {
   },
 }
 
+let rippled: ReturnType<typeof createRipple> | undefined
+/** A faint, broad waviness in the finish of every mirroring floor, which bends the mirrored lamps the way a hand-laid floor does. */
+function createRipple(boards: BoardsGraph) {
+  const footprint = max(positionWorld.x.fwidth(), positionWorld.z.fwidth())
+  const seed = woodProperty('joints', 'vec4').y.mod(997)
+  const waves = mx_noise_float(vec3(positionWorld.x.mul(2.3), positionWorld.z.mul(2.3), seed))
+  return heightNormal(waves.mul(0.0008).mul(visibleDetail(footprint, 0.04)), boards.normal)
+}
+
 /**
- * Finished boards (see {@link plankBoards}) that mirror the room in heavy mode, by default the Sienna’s under a satin varnish.
+ * Finished boards (see `createBoardsGraph`) that mirror the room in heavy mode, by default the Sienna’s under a satin varnish.
  *
- * The mirror is continuous across a board and only breaks at the joints, which stay matte. A faint, broad waviness in the finish bends the mirrored lamps the way a hand-laid floor does.
+ * The mirror is continuous across a board and only breaks at the joints, which stay matte. All of them share the boards’ graph, whatever their layout and timber, which live in the `wood` uniforms.
  */
 export default class PlankFloorMaterial extends PlanarMirrorMaterial {
-  constructor(readonly layout: PlankLayout = siennaFloorPlanks, reflections = true, readonly finish: PlankFinish = satinVarnish) {
-    if (!(layout.width > 0) || !(layout.length[0] > 0) || !(layout.length[1] >= layout.length[0])) {
-      throw new RangeError('Floor boards need a positive width and a shortest length no longer than the longest.')
-    }
+  readonly wood = new WoodUniforms
+
+  constructor(readonly boards: Boards = siennaFloorboards, reflections = true, readonly finish: PlankFinish = satinVarnish) {
+    const graph = woodGraph('boards') as BoardsGraph
     const roughness = reflections ? finish.roughness.mirrored : finish.roughness.matte
-    const boards = plankBoards(layout, roughness)
     super(null, {
       color: hsl.integer(0, 0, 100),
       envMapIntensity: finish.envMapIntensity,
       roughness,
       reflection: reflections ? {
         ...finish.reflection,
-        mask: boards.joint.oneMinus().mul(normalWorldGeometry.y.step(0.5)),
+        mask: graph.joint.oneMinus().mul(normalWorldGeometry.y.step(0.5)),
       } : undefined,
     })
-    this.colorNode = boards.color
-    this.roughnessNode = boards.roughness
-    const footprint = positionWorld.x.fwidth().max(positionWorld.z.fwidth())
-    const ripple = vec3(mx_noise_float(vec3(positionWorld.x.mul(2.3), positionWorld.z.mul(2.3), float(layout.seed))), 0, mx_noise_float(vec3(positionWorld.x.mul(2.3), positionWorld.z.mul(2.3), float(layout.seed + 7)))).mul(0.012).mul(visibleDetail(footprint, 0.04))
-    this.normalNode = worldNormalToView(reflections ? boards.normal.add(ripple).normalize() : boards.normal)
+    this.name = boards.timber.title
+    this.wood.setBoards(boards.layout)
+    this.wood.setFinish({
+      timber: boards.timber,
+      roughness,
+    })
+    this.colorNode = graph.color
+    this.roughnessNode = graph.roughness
+    if (reflections) {
+      rippled ??= createRipple(graph)
+      this.normalNode = rippled
+    } else {
+      this.normalNode = graph.normal
+    }
   }
 }

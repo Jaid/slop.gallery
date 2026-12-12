@@ -191,7 +191,10 @@ export default class MarbleFountainGeometry {
   readonly gilt: BufferGeometry
   readonly pools: BufferGeometry
   readonly stone: BufferGeometry
-  readonly water: BufferGeometry
+  /** the central jet and the arcs, which stay sharp in focus */
+  readonly streams: BufferGeometry
+  /** the sheets pouring over the bowls’ lips, which blur with the room behind them */
+  readonly veils: BufferGeometry
 
   constructor() {
     this.stone = mergeParts([
@@ -246,9 +249,11 @@ export default class MarbleFountainGeometry {
       lobedPool(lips.lower, lobes.lower, 5, pools.lower, 0.006),
       lobedPool(lips.upper, lobes.upper, 6, pools.upper, 0.004),
     ])
-    this.water = mergeParts([
+    this.veils = mergeParts([
       veil(veils.lower, lips.lower, lobes.lower, 5, 10),
       veil(veils.upper, lips.upper, lobes.upper, 6, 8),
+    ])
+    this.streams = mergeParts([
       jetColumn(12),
       ...basinNozzles.map(({jet: stream}) => arc(stream, 6, 16)),
       ...lilyJets.map(({jet: stream}) => arc(stream, 5, 10)),
@@ -259,6 +264,7 @@ export default class MarbleFountainGeometry {
     this.stone.dispose()
     this.gilt.dispose()
     this.pools.dispose()
-    this.water.dispose()
+    this.veils.dispose()
+    this.streams.dispose()
   }
 }

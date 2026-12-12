@@ -10,10 +10,9 @@ import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import CellCeilingGeometry, {cellCeilingSlab, cellOculus, cellRidge} from '#src/lib/gallery/CellCeilingGeometry.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
-import BrassMaterial from '#src/lib/materials/BrassMaterial.ts'
 import ClearGlassMaterial from '#src/lib/materials/ClearGlassMaterial.ts'
-import gold from '#src/lib/materials/gold.ts'
-import JoineryWoodMaterial from '#src/lib/materials/JoineryWoodMaterial.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
+import {createJoinery} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import sandbox from '#src/worlds/sandbox/cell.ts'
 
@@ -43,9 +42,8 @@ export default function CellCeiling({beams}: {
     heavy: isHeavy,
     roughness: 0.88,
   }), []))
-  const brass = useDisposable(useMemo(() => new BrassMaterial, []))
   // The beams’ walnut, its grain running level along the gables, from the hall’s north wall to its south wall.
-  const gableWood = useDisposable(useMemo(() => new JoineryWoodMaterial({grain: 'z'}), []))
+  const gableWood = useDisposable(useMemo(() => createJoinery('z'), []))
   const glass = useDisposable(useMemo(() => {
     const material = new ClearGlassMaterial({
       name: 'cell-skylight-glass',
@@ -70,7 +68,7 @@ export default function CellCeiling({beams}: {
       <mesh castShadow geometry={geometry.slab} material={plaster} name='cell-ceiling-hall' receiveShadow />
       <mesh castShadow geometry={geometry.beams} material={beams} name='cell-ceiling-beams' receiveShadow />
       <mesh castShadow geometry={geometry.crossBeams} material={beams} name='cell-ceiling-cross-beams' receiveShadow rotation={[0, Math.PI / 2, 0]} />
-      <mesh geometry={geometry.gilt} material={gold} name='cell-ceiling-gilt' receiveShadow />
+      <mesh geometry={geometry.gilt} material={metal(metalFinishes.gold)} name='cell-ceiling-gilt' receiveShadow />
       <mesh castShadow geometry={geometry.sash} material={beams} name='cell-skylight-sash' receiveShadow />
       <mesh castShadow geometry={geometry.sashStiles} material={beams} name='cell-skylight-sash-stiles' receiveShadow rotation={[0, Math.PI / 2, 0]} />
       {/* Letting the moon through. */}
@@ -83,15 +81,15 @@ export default function CellCeiling({beams}: {
       {vestibule && <CylinderCollider args={[cellCeilingSlab / 2, vestibule.radius]} position={[vestibule.center[0], layout.roundHeight, vestibule.center[1]]} />}
     </RigidBody>
     <mesh castShadow geometry={geometry.ridge} material={beams} name='cell-ceiling-ridge' receiveShadow />
-    <mesh castShadow geometry={geometry.plate} material={brass} name='cell-chandelier-plate' receiveShadow />
+    <mesh castShadow geometry={geometry.plate} material={metal(metalFinishes.brass)} name='cell-chandelier-plate' receiveShadow />
     <mesh castShadow geometry={geometry.gables} material={gableWood} name='cell-gables' receiveShadow />
     <mesh castShadow geometry={geometry.oculi} material={beams} name='cell-oculi' receiveShadow rotation={[0, Math.PI / 2, 0]} />
-    <mesh geometry={geometry.oculusGilt} material={gold} name='cell-oculus-gilt' receiveShadow />
+    <mesh geometry={geometry.oculusGilt} material={metal(metalFinishes.gold)} name='cell-oculus-gilt' receiveShadow />
     <mesh geometry={geometry.oculusGlass} material={glass} name='cell-oculus-glass' />
     <Branch if={vestibule}>
       <>
         <mesh castShadow geometry={geometry.rounds} material={plaster} name='cell-ceiling-rounds' receiveShadow />
-        <mesh geometry={geometry.roundGilt} material={gold} name='cell-ceiling-round-gilt' receiveShadow />
+        <mesh geometry={geometry.roundGilt} material={metal(metalFinishes.gold)} name='cell-ceiling-round-gilt' receiveShadow />
       </>
     </Branch>
   </group>

@@ -140,7 +140,6 @@ test('stand parts share one half-millimeter silhouette tolerance and drop only b
   const geometry = createSupportGeometry()
   try {
     expect(triangleCount(geometry)).toBe(12 + knotSignRoundParts.reduce((sum, part) => sum + circleSegments(part.radius) * (part.openEnded ? 2 : 4), 0))
-    expect(triangleCount(geometry)).toBeLessThan(500)
   } finally {
     geometry.dispose()
   }

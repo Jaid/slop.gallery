@@ -3,29 +3,33 @@ import type {Wall, WallOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {computeMeshVolume} from 'three-bvh-csg'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
-import {architectureGeometry, colliderGeometry, createArchitectureGeometry, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
+import {architectureGeometry, colliderGeometry, createArchitectureGeometry, openingSegments, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
 import {baseboardCapHeight, defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensions.ts'
 import {bastionCurve} from '../../src/lib/gallery/bastion.ts'
 import lowerGallery, {oculusPlatform, oculusRamps} from '../../src/lib/gallery/lowerGallery.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import {bastionBaseboard} from '../../src/rooms/bastion/walls.ts'
 import walls from './fixtures/gallery.ts'
+import {solidVolume} from './fixtures/geometry.ts'
 
 await RAPIER.init()
 const lowerBandHeight = defaultBaseboardHeight - baseboardCapHeight
-/** a half circle in the 128 chords the openings’ cutters and casings take */
-const halfDisc = (radius: number) => 64 * radius ** 2 * Math.sin(Math.PI / 128)
+/** the half circle over a half-round opening, `padding` further out round it, in the chords its cutter or its casing takes */
+const halfDisc = (hole: WallOpening, padding = 0) => {
+  const chords = openingSegments(hole, padding) * 2
+  return chords / 2 * (hole.width / 2 + padding) ** 2 * Math.sin(Math.PI / chords)
+}
 /** The area of the casing round a hole with a sill, on the wall’s face. */
-function casingArea({width, height, bottom = 0, profile}: WallOpening) {
+function casingArea(hole: WallOpening) {
+  const {width, height, bottom = 0, profile} = hole
   const trim = wallOpeningTrim
   if (profile === 'rectangle') {
     return (width + 2 * trim) * (height - bottom + 2 * trim) - width * (height - bottom)
   }
   const spring = height - width / 2
-  return (width + 2 * trim) * (spring - bottom + trim) + halfDisc(width / 2 + trim) - width * (spring - bottom) - halfDisc(width / 2)
+  return (width + 2 * trim) * (spring - bottom + trim) + halfDisc(hole, trim) - width * (spring - bottom) - halfDisc(hole)
 }
 /** Probes a plain wall’s baseboard from the room at `u`: the lower band up to its cap, the cap standing proud of it up to the top, and nothing above. */
 function expectBaseboard(wall: Wall, u: number, height: number, cap: number) {
@@ -105,7 +109,7 @@ describe('floor-following wall baseboards', () => {
           const topRay = new Raycaster(new Vector3(u, floor + 0.6, 0.23), new Vector3(0, -1, 0), 0, 1)
           expect(topRay.intersectObjects(meshes)[0].point.y).toBeCloseTo(floor + defaultBaseboardHeight, 5)
         }
-        const volume = geometry.trim.reduce((sum, part) => sum + computeMeshVolume(part), 0)
+        const volume = geometry.trim.reduce((sum, part) => sum + solidVolume(part), 0)
         // Besides the baseboard, the trim only cases the door at the balcony’s level, down to the sill buried in the balcony, and the arched doorway at the bridge’s end, into the Bastion’s mouth on the east and into its western climb on the west.
         expect(wall.holes!.map(hole => hole.name)).toEqual(['staff_door', 'bastion'])
         const casing = wall.holes!.reduce((sum, hole) => sum + casingArea(hole), 0) * (0.25 - wallFace)

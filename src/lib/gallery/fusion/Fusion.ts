@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
 import type {Portrait, Vec3} from '../types.ts'
@@ -7,6 +8,7 @@ import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
 import worldClock from '../../worldClock.ts'
+import {implosion, introSeconds} from './intro.ts'
 import {fusionTiming, nextTurn} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
@@ -86,6 +88,8 @@ export default class Fusion {
   result?: Blob | string
   /** the canvas material the result’s image will be on, or none for a flat image, which the director decides as the portal opens, so the portal has it compiled by the time the result flips out */
   resultCanvasMaterial?: CanvasMaterialId
+  /** the values the result’s image sets for shader parameters of its canvas material, which the director decides along with it */
+  resultCanvasParameters?: CanvasParameters
   /** the frame the result will wear, or the default frame for none, which the director rolls as the portal opens, so the portal has it ready by the time the result flips out */
   resultFrame?: PortraitFrameId
   /** aborted once the player breaks the fusion off, which makes the image model give up */
@@ -137,10 +141,10 @@ export default class Fusion {
   /**
    * Breaks the fusion off while it still brews, as the player does by jumping into its portal: the portal recoils at once, {@link signal} tells the image model to give up, and the fusion fails like one that went wrong as the next turn of the images begins, no sooner than the end of its intro.
    * A result that came in early, like one made locally without AI, which is ready at once, only shows once its climax begins, so until then it still brews as far as the player can tell, and breaking it off drops the result.
-   * Returns whether it broke off, which it no longer does once the climax or the fizzle has begun.
+   * Returns whether it broke off, which it doesn’t yet while the singularity it opens with sucks everything in, so a player who dunked what they threw in and is still in the air right in front of it doesn’t break it off as it opens, and no longer does once the climax or the fizzle has begun.
    */
   cancel() {
-    if (!this.brewing()) {
+    if (!this.brewing() || this.elapsed() < introSeconds(implosion, this.timing)) {
       return false
     }
     const elapsed = this.elapsed()

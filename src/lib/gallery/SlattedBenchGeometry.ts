@@ -6,7 +6,7 @@ import {CircleGeometry, CylinderGeometry, TorusGeometry} from 'three/webgpu'
 import {mergeParts} from '../geometry.ts'
 import {fountainBench, fountainBenchFrame} from './fountainBenches.ts'
 
-/** Lengthwise teak battens on two smoothly bent steel U-frames, shared by both benches. */
+/** Lengthwise yew battens on two smoothly bent steel U-frames, shared by both benches. */
 export default class SlattedBenchGeometry {
   readonly metal: BufferGeometry
   readonly wood: BufferGeometry

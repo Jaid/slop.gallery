@@ -48,7 +48,7 @@ export default function snapFrames() {
     input: {
       frame,
       size,
-      image: 'https://github.com/Jaid/slop.gallery/raw/HEAD/assets/avatar.jxl',
+      image: 'https://github.com/Jaid/slop.gallery/raw/HEAD/src/portfolios/slop_gallery/artworks/sloperator/image.jxl',
       target: {
         wall_id: 'studio-north',
         position: {
@@ -91,7 +91,7 @@ export default function snapFrames() {
 function framesByUsage() {
   const rooms = [...gallery.rooms, ...knottingham.rooms, ...cell.rooms]
   // The Studio rolls one frame for the entire room, so use its sampler rather than one seed’s result.
-  const roomFrames = new Set([...studioFrames, ...rooms.flatMap(({room}) => choiceFrames(room.frame ?? 'classic'))])
+  const roomFrames = new Set(Iterator.concat(studioFrames, rooms.flatMap(({room}) => choiceFrames(room.frame ?? 'classic'))))
   const orbFrames = new Set(orbs.flatMap(orb => choiceFrames(orb.frame ?? [])))
   const rank = (frame: PortraitFrameId) => (roomFrames.has(frame) ? 0 : (orbFrames.has(frame) ? 1 : 2))
   return frameIds.toSorted((a, b) => rank(a) - rank(b) || a.localeCompare(b))

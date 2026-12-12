@@ -17,11 +17,11 @@
     "test": "bun test --max-concurrency 1 ./test"
   },
   "dependencies": {
-    "@babel/helper-module-imports": "8.0.0",
-    "@babel/helper-plugin-utils": "8.0.1",
-    "@babel/template": "8.1.2"
+    "@babel/helper-module-imports": "8.1.5",
+    "@babel/helper-plugin-utils": "8.1.5",
+    "@babel/template": "8.1.5"
   },
   "peerDependencies": {
-    "@babel/core": "^8.1.4"
+    "@babel/core": "^8.1.7"
   }
 }

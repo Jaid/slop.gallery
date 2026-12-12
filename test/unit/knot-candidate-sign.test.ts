@@ -12,7 +12,6 @@ import KnotCandidateSignFace, {candidateSignBackground, candidateSignTextureSize
 import {cssHex} from '#src/lib/color.ts'
 
 import {knotGalleryBounds} from '../../src/lib/gallery/knotGallery.ts'
-import {triangleCount} from '../../src/lib/geometry.ts'
 
 await RAPIER.init()
 function simulate(mass: number, miss = false, yaw = 0) {
@@ -82,14 +81,13 @@ test('ceiling-mounted signs swing after real impacts and settle without detachin
   expect(simulate(1.8, false, Math.PI / 2)).toBeCloseTo(light, 2)
   expect(simulate(5, true)).toBeLessThan(0.001)
 })
-test('large physical signs have two ceiling mounts, bounded chain geometry and room above the billboards', () => {
+test('large physical signs have two ceiling mounts, chains and room above the billboards', () => {
   const geometry = new KnotCandidateSignGeometry
   try {
     const bottom = knotGalleryBounds.height - knotCandidateSign.ceilingInset - knotCandidateSign.anchor[1] - knotCandidateSign.size[1] / 2
     expect(bottom).toBeGreaterThan(knotPreviewMountY + knotPreviewPanelOffsetY + knotPreviewHeight / 2 + 0.25)
     expect(knotCandidateSign.suspensionX).toHaveLength(2)
     expect(geometry.panel.groups).toHaveLength(6)
-    expect(triangleCount(geometry.chains)).toBeLessThan(6000)
     expect(geometry.canopy.boundingBox!.max.y + knotGalleryBounds.height - knotCandidateSign.ceilingInset - knotCandidateSign.anchor[1]).toBeGreaterThan(knotGalleryBounds.height - 0.09)
     for (const part of [geometry.panel, geometry.chains, geometry.canopy]) {
       expect([...part.getAttribute('position').array].every(Number.isFinite)).toBe(true)

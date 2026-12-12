@@ -57,20 +57,33 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
   expect(dump.filter(fence => fence.relations).map(({id}) => id)).toEqual(['lobby'])
   // under its floor plan up to its ceiling, and its stairway at every height
   expect(boxes('moonfall').map(box => createBox(box).constructor)).toEqual([VoidBox, BeamBox, BeamBox])
+  // each with the balcony’s walks beside it, from their soffit up
   for (const part of ['lobby-north', 'lobby-middle', 'lobby-south']) {
-    expect(boxes(part).map(box => createBox(box).constructor)).toEqual([SkyBox])
+    expect(boxes(part).map(box => createBox(box).constructor)).toEqual([SkyBox, SkyBox, SkyBox])
   }
   expect(boxes('bastion').every(box => 'y' in box && box.y < box.y2)).toBe(true)
   expect(boxes('exhibition')).toHaveLength(3)
   expect(boxes('corridor')).toHaveLength(52)
   // its other fences: the Lobby’s parts from the slab up like the Lobby, the stairway beyond Moonfall’s hall at every height, the parts of the Bastion in the Bastion’s own boxes around them, and the Corridor’s hall abreast of the Lodge’s window between heights
-  expect(dump.slice(slopGallery.rooms.length).map(({id}) => id)).toEqual(['lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_lodge_floor', 'corridor-window', 'corridor-seeing_lodge_floor'])
+  expect(dump.slice(slopGallery.rooms.length).map(({id}) => id)).toEqual(['lobby-north', 'lobby-middle', 'lobby-south', 'moonfall-stairs', 'bastion-knight_alley', 'bastion-cistern', 'bastion-gate', 'bastion-seeing_puddles', 'bastion-seeing_climb_puddles', 'corridor-window'])
   expect(boxes('lobby-north')).toEqual([{
     x: -8,
     x2: 8,
     z: -32,
     z2: -20,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -32,
+    z2: -20,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -32,
+    z2: -20,
+    floor: 5.8,
   }])
   expect(boxes('lobby-middle')).toEqual([{
     x: -8,
@@ -78,6 +91,18 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     z: -20,
     z2: -1.5,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -20,
+    z2: -1.5,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -20,
+    z2: -1.5,
+    floor: 5.8,
   }])
   expect(boxes('lobby-south')).toEqual([{
     x: -8,
@@ -85,11 +110,23 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     z: -1.5,
     z2: 8,
     floor: -0.2,
+  }, {
+    x: -9,
+    x2: -8,
+    z: -1.5,
+    z2: 8,
+    floor: 5.8,
+  }, {
+    x: 8,
+    x2: 9,
+    z: -1.5,
+    z2: 8,
+    floor: 5.8,
   }])
   expect(boxes('moonfall-stairs').map(box => createBox(box).constructor)).toEqual([BeamBox, BeamBox])
   expect(boxes('bastion-knight_alley')).toHaveLength(1)
   expect(boxes('bastion-cistern')).toHaveLength(1)
-  for (const box of [...boxes('bastion-knight_alley'), ...boxes('bastion-cistern')]) {
+  for (const box of Iterator.concat(boxes('bastion-knight_alley'), boxes('bastion-cistern'))) {
     expect(boxes('bastion')).toContainEqual(box)
   }
   expect(boxes('bastion-gate').length).toBeGreaterThan(10)
@@ -112,7 +149,7 @@ test('the fences at a position are all that hold it, the rooms’ first, by defa
   // under the Lobby’s glazed floor
   expect(getGeofences(toPosition([0, -5, -27]))).toEqual(['oculus'])
   // in the knight’s alley, the Bastion’s blind branch beside the Lodge, which a fence of its own marks
-  expect(getGeofences(toPosition([-16.93, -4.1, -33]))).toEqual(['bastion', 'bastion-knight_alley', 'bastion-seeing_lodge_floor'])
+  expect(getGeofences(toPosition([-16.93, -4.1, -33]))).toEqual(['bastion', 'bastion-knight_alley'])
   // in the Bastion’s cistern, and on the turn of the stairway down to Moonfall
   expect(getGeofences(toPosition([-18.15, 1.8, -41]))).toEqual(['bastion', 'bastion-cistern'])
   expect(getGeofences(toPosition([21, -2.2, 15]))).toEqual(['moonfall', 'moonfall-stairs'])

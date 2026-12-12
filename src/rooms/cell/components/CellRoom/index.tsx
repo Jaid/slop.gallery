@@ -29,7 +29,7 @@ import {roundVestibuleFloorShape} from '#src/lib/gallery/roundVestibule.ts'
 import {sunGeometry, sunlitPoints} from '#src/lib/gallery/sun.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
-import JoineryWoodMaterial from '#src/lib/materials/JoineryWoodMaterial.ts'
+import {createJoinery} from '#src/lib/materials/woods.ts'
 import {renderShadows} from '#src/lib/rendering/graphicsMode.ts'
 import {cellLed} from '#src/rooms/cell/Cell.ts'
 import CellCeiling from '#src/rooms/cell/components/CellCeiling/index.tsx'
@@ -65,7 +65,7 @@ const polish: ArenaPolish = {
 }
 const slabThickness = varnishedFloorSlab
 const circleSegments = 96
-/** the Banquet’s LED panel in the middle of the vestibule’s ceiling and the lamp under it, which flickers and dies with it */
+/** the Banquet’s LED panel in the middle of the vestibule’s ceiling and the lamp under it, which goes out for good with it */
 const led = vestibule && {
   lamps: [{
     id: cell.room.globalId('led'),
@@ -101,7 +101,7 @@ export default function CellRoom() {
   const surfaces = useArenaSurfaces()
   // The Sienna’s damask, its baseboards, casings and cornice in one varnished timber, which the ceiling’s beams share.
   const damask = useDisposable(useMemo(() => new DamaskWallpaperMaterial, []))
-  const joinery = useDisposable(useMemo(() => new JoineryWoodMaterial({grain: 'x'}), []))
+  const joinery = useDisposable(useMemo(() => createJoinery('x'), []))
   return <group name='cell'>
     <ambientLight intensity={0.15} />
     <hemisphereLight color={hsl.integer(258, 100, 93)} groundColor={hsl.integer(72, 20, 48)} intensity={0.45} />

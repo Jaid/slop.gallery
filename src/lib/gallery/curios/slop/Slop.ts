@@ -1,15 +1,17 @@
+import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {GalleryRoomId} from '../../../../worlds/gallery/index.ts'
 import type {SloperatorPlacement} from '../../sloperator/placement.ts'
 import type {SloperatorSight} from '../../sloperator/sights.ts'
 import type {Vec3} from '../../types.ts'
-import type {CurioShape} from '../base/Curio.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type StableRandom from 'stable-random'
 
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
+
 import SlopMaterial from '../../../materials/SlopMaterial.ts'
-import Curio, {CurioModel} from '../base/Curio.ts'
+import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 
 /** how far its mound reaches from its middle before its lobes, and how high it stands, in meters */
@@ -38,7 +40,7 @@ export default class Slop extends Curio {
   readonly reach = 0.38
   readonly room: GalleryRoomId
   override readonly rotation: Vec3
-  readonly shapes: ReadonlyArray<CurioShape> = [{
+  readonly shapes: ReadonlyArray<PickupShape> = [{
     border: 0.03,
     height,
     kind: 'cylinder',
@@ -82,7 +84,7 @@ export default class Slop extends Curio {
         return {position: [r * Math.sin(u), y, r * Math.cos(u)]}
       })
     })
-    return new CurioModel([{
+    return new PickupModel([{
       name: 'slop-slime',
       geometry: latticeGeometry(rows, {
         start: {position: [0, height, 0]},

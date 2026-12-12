@@ -1,7 +1,9 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Orb} from '#src/orbs/index.ts'
+import type {portraitRatioIds} from '../placement/portraitSlots.ts'
 import type {PlacementIssue} from '../placement/wallGeometry.ts'
 import type {ItemIngredient} from './fusion/FusionRecipe.ts'
 import type {PlacardSide} from './portraitLabel.ts'
@@ -17,6 +19,8 @@ export type Narration = {
 export type Portrait = {
   /** the surface its image is painted or printed on; the image shows flat if left out */
   canvasMaterial?: CanvasMaterialId
+  /** the values it sets for shader parameters of its canvas material, like the azulejo’s tile size; the canvas material’s fields hold the others */
+  canvasParameters?: CanvasParameters
   /** who made it, left out until anyone tells, like a work brought in until its flavor text is written */
   creator?: string
   /** what the gallery tells about it, its flavor text, left out until it is written */
@@ -34,9 +38,13 @@ export type Portrait = {
   interacted?: boolean
   /** whether the placard hangs above the frame instead of below it, as in a low slot */
   labelAbove?: boolean
+  /** the light map the image model drew along with its image, if it did, like for a Christmas Orb’s result: every bulb of the picture, which shows them switched off, in the color and brightness of its light on transparency, for a canvas material that switches them on, like `blinking` */
+  lightMap?: Blob
   narration?: Narration
   orientation?: MathQuat
   pending?: boolean
+  /** the title of the portfolio this work comes from; imports and fusion results have none */
+  portfolioTitle?: string
   position: MathVec3
   reserved?: boolean
   rotation: number
@@ -73,9 +81,17 @@ export type FusionRemains = {
   position: MathVec3
 }
 /** the aspect ratios of default works and their slots, as width:height */
-export type PortraitRatio = '1:1' | '2:3' | '3:2' | '9:16' | '16:9'
-/** a default work of the world, before it hangs in a portrait slot */
-export type Artwork = Pick<Portrait, 'id' | 'narration' | 'year'> & Required<Pick<Portrait, 'creator' | 'description' | 'title'>> & {
+export type PortraitRatio = typeof portraitRatioIds[number]
+/** A recording reads the work’s description. A work without one can still have a title and byline. */
+export type ArtworkStory<Recording> = {
+  description: string
+  narration: Recording
+} | {
+  description?: string
+  narration?: never
+}
+/** a default work of the world, before it hangs in a portrait slot, on its own canvas material unless `?canvas_material` puts it on another */
+export type Artwork = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'creator' | 'id' | 'year'> & Required<Pick<Portrait, 'portfolioTitle' | 'title'>> & ArtworkStory<Narration> & {
   ratio: PortraitRatio
   source: string
 }

@@ -1,0 +1,35 @@
+{
+  "name": "wood-materials",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "One shared Three.js/TSL wood shader for any number of timbers and finishes, from oiled pine boards to French-polished burl, without a pipeline per look",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/wood-materials"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts",
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "material-graph-kit": "workspace:*",
+    "okhsl": "0.2.0"
+  },
+  "peerDependencies": {
+    "three": "^0.187.0"
+  },
+  "files": [
+    "src",
+    "readme.md",
+    "license.txt"
+  ],
+  "sideEffects": false,
+  "types": "./src/main.ts"
+}

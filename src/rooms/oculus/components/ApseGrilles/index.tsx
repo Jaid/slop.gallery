@@ -3,15 +3,14 @@ import type {Material} from 'three/webgpu'
 
 import {RigidBody, TrimeshCollider} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
-import hsl from 'okhsl'
 import {useMemo} from 'react'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import BarredOpeningGeometry from '#src/lib/gallery/BarredOpeningGeometry.ts'
 import {apseOpeningPoint, apseOpenings, bastionClearance} from '#src/lib/gallery/bastion.ts'
 import gateMouseHole from '#src/lib/gallery/gateMouseHole.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
+import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import {wallCoordinates} from '#src/lib/placement/wallGeometry.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -20,16 +19,10 @@ const apseWalls = ['oculus-northwest', 'oculus-north', 'oculus-northeast'] as co
 /** The apse’s barred gate and windows onto the Bastion: their iron bars and the stone that lines them through the gap between the apse’s wall and the Bastion’s. */
 export default function ApseGrilles({stone}: {stone: Material}) {
   const {reveal, bars, collision} = useDisposable(useMemo(createGrilles, []))
-  const iron = useDisposable(useMemo(() => new MeshStandardNodeMaterial({
-    color: hsl.integer(68, 7, 17),
-    metalness: 0.75,
-    roughness: 0.5,
-    envMapIntensity: 0.3,
-  }), []))
   return <RigidBody colliders={false} name='oculus-apse-grilles' type='fixed'>
     {collision.map((args, i) => <TrimeshCollider key={i} args={args} />)}
     <mesh castShadow geometry={reveal} material={stone} name='oculus-apse-reveals' receiveShadow />
-    <mesh castShadow geometry={bars} material={iron} name='oculus-apse-bars' receiveShadow />
+    <mesh castShadow geometry={bars} material={metal(metalFinishes.wroughtIron)} name='oculus-apse-bars' receiveShadow />
   </RigidBody>
 }
 

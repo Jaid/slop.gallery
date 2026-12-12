@@ -1,9 +1,6 @@
 import {environmentRandom} from '../environmentSeed.ts'
 
-/**
- * ordered from quiet and controlled to playful and energetic, so neighboring traits in an instruction belong together
- * Synonyms share an entry, of which an instruction names at most one.
- */
+/** Instructions follow this order from quiet to energetic and take at most one synonym from each group. */
 export const narratorTraits: ReadonlyArray<ReadonlyArray<string> | string> = [
   // composure
   ['calm', 'composed'],
@@ -23,7 +20,7 @@ export const narratorTraits: ReadonlyArray<ReadonlyArray<string> | string> = [
   // energy
   'lively',
 ]
-/** Gemini TTS voices the narrator speaks with */
+/** available Gemini TTS voices */
 export const narratorVoices = ['Alnilam', 'Iapetus', 'Rasalgethi', 'Sadaltager', 'Umbriel', 'Zubenelgenubi']
 const narratorNouns = ['narration', 'narrator', 'commentary', 'art gallery director']
 const narratorSuffixes = ['', 'pleasant to listen to', 'easy to listen to', 'hooking the listeners', 'easily hooking the listener']
