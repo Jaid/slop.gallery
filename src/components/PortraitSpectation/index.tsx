@@ -42,6 +42,7 @@ export default function PortraitSpectation({className, portrait: p}: {
   portrait: Portrait
 }) {
   const known = Boolean(p.interacted)
+  const finish = p.canvasMaterial && canvasMaterials[p.canvasMaterial].title
   const action = portraitAction(p, useGallery(s => s.ai))
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -67,7 +68,7 @@ export default function PortraitSpectation({className, portrait: p}: {
           <Branch if={p.creator}><div><dt>Creator</dt><dd>{p.creator}</dd></div></Branch>
           <Branch if={p.year !== undefined}><div><dt>Year</dt><dd>{p.year}</dd></div></Branch>
           <div><dt>Size</dt><dd data-testid='portrait-size'>{sizeOf(p)}</dd></div>
-          <div><dt>Finish</dt><dd>{p.canvasMaterial ? canvasMaterials[p.canvasMaterial].title : 'Flat'}</dd></div>
+          <Branch if={finish}><div><dt>Finish</dt><dd>{finish}</dd></div></Branch>
           <div><dt>Frame</dt><dd>{portraitFrame(p.frame).title}</dd></div>
         </Branch>
       </dl>

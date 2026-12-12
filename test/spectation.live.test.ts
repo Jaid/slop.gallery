@@ -177,7 +177,8 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: a work of the col
   const artwork = allArtworks.find(work => work.id === known!.id)!
   expect(terms.includes('Creator')).toBe(Boolean(artwork.creator))
   expect(terms.includes('Year')).toBe(artwork.year !== undefined)
-  for (const term of ['Portfolio', 'Finish', 'Frame']) {
+  expect(terms.includes('Finish')).toBe(Boolean(artwork.canvasMaterial))
+  for (const term of ['Portfolio', 'Frame']) {
     expect(terms).toContain(term)
   }
   expect(terms).not.toContain('Room')
