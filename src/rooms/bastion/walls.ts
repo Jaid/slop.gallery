@@ -13,6 +13,18 @@ export const bastionBaseboard = {
 
 // The connected passage network’s walls, the end of the spur toward the Lodge and the cistern’s, every one cut as coarsely as the routed passages’ curved walls, round its openings too.
 const walls = localWalls('bastion', roomOrigins.bastion, [...bastionNetwork.flatMap(passage => passage.walls), lodgeSpurEnd, ...cisternWalls])
+// The level north wall opposite the gate takes works up to where the lowest rib of the vault meets its face.
+const north = walls.curve_wall_2
+north.sticky = true
+north.reservations = [{
+  u: 0,
+  width: north.width,
+  bottom: 3.45,
+  height: north.height,
+  profile: 'rectangle',
+  reason: 'frame',
+}]
+
 export default Object.fromEntries(Object.entries(walls).map(([id, wall]) => [id, {
   curveTolerance: routeCurveTolerance,
   ...wall,
