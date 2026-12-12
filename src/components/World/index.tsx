@@ -14,6 +14,7 @@ import {Vector3} from 'three/webgpu'
 import {useGallery} from '#src/lib/gallery.ts'
 import {clearRooms, endRoom, expectRooms, startRoom} from '#src/lib/gallery/roomLoading.ts'
 import {roomsAt} from '#src/lib/gallery/roomVisibility.ts'
+import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {trackLoadingPromise} from '#src/lib/loadingItems.ts'
 import perceptualDistance from '#src/lib/perceptualDistance.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
@@ -94,8 +95,9 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
     return ({corridorWood, wood}) => <Room lining={corridorWood} wood={wood} />
   },
   moonfall: async () => {
-    const {default: Room} = await import('#src/rooms/moonfall/components/MoonfallRoom/index.tsx')
-    return () => <Room />
+    const {default: Room, loadRocks} = await import('#src/rooms/moonfall/components/MoonfallRoom/index.tsx')
+    const rocks = await loadRocks(environmentSeed)
+    return () => <Room rocks={rocks} />
   },
   oculus: async () => {
     const {default: Room} = await import('#src/rooms/oculus/components/OculusRoom/index.tsx')

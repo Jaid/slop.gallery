@@ -1,21 +1,15 @@
 import type {PickupShape} from '../pickups/Pickup.ts'
-import type RockForm from './RockForm.ts'
+import type {RockForm} from './stoneclay/cast.ts'
 
-import ovalFoot from '../pickups/ovalFoot.ts'
 import Pickup, {PickupModel} from '../pickups/Pickup.ts'
 import salonStoneMaterial from '../salonStoneMaterial.ts'
 import strangeRockGeometry from './StrangeRockGeometry.ts'
 
 /** how heavy a strange rock is for its size, in kilograms per cubic meter: about what the gallery’s carving stones weigh, from sandstone to marble */
 const density = 2500
-/** how much of its body’s least thickness is rounded off at every edge */
-const rounding = 0.3
-/** how high the patches it lies on are, and how far over the ground they keep the rest of its body, in meters */
-const footHeight = 0.008
-const footLift = 0.005
 /**
  * A strange rock: a loose piece of stone strewn over Moonfall’s crater, small enough to pick up and throw, unlike the ejecta blocks fixed to the crater’s ground, and strange there, as it is cut from the stone the seed rolled for the Salon’s sculpture, whose material it shares, see `salonStoneMaterial`. There are a few of them, each of a form of its own, which the environment seed rolls and lays out, see `src/rooms/moonfall/rocks.ts`.
- * It weighs what its form and its stone make it, so a small one flies far and a large one barely leaves the hand. Its body is the box round its form, its edges rounded off, on three patches under it that bear it: lying on the box’s broad face, it would creep across the triangles of the crater’s ground and never come to rest.
+ * It weighs what its form and its stone make it, so a small one flies far and a large one barely leaves the hand. Each surviving blob of the stone gives its body a rounded shape of its own, see `stoneclay/body.ts`.
  */
 export default class StrangeRock extends Pickup {
   readonly id: string
@@ -32,19 +26,13 @@ export default class StrangeRock extends Pickup {
     // to the next 10 g
     this.mass = Math.round(volume * density * 100) / 100
     this.reach = Math.round((0.14 + Math.max(...size)) * 100) / 100
-    const [width, height, depth] = size
-    this.shapes = [...ovalFoot(width / 2, depth / 2, footHeight), {
-      border: Math.min(width, height - footLift, depth) * rounding,
-      kind: 'box',
-      position: [0, (height + footLift) / 2, 0],
-      size: [width, height - footLift, depth],
-    }]
+    this.shapes = form.shapes
   }
 
-  createModel(detail = 1) {
+  createModel() {
     return new StrangeRockModel([{
       name: 'strange-rock',
-      geometry: strangeRockGeometry(this.form, detail),
+      geometry: strangeRockGeometry(this.form),
       material: salonStoneMaterial(),
     }])
   }

@@ -1,3 +1,4 @@
+import type {RockForm} from '#src/lib/gallery/moonfall/stoneclay/cast.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
@@ -6,7 +7,7 @@ import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {moonfallCrater} from '#src/lib/gallery/moonfall/config.ts'
 import {craterSurface} from '#src/lib/gallery/moonfall/CraterSurface.ts'
 import {ejectaBlocks} from '#src/lib/gallery/moonfall/ejecta.ts'
-import RockForm from '#src/lib/gallery/moonfall/RockForm.ts'
+import rollRecipe from '#src/lib/gallery/moonfall/stoneclay/recipe.ts'
 import StrangeRock from '#src/lib/gallery/moonfall/StrangeRock.ts'
 import {weldedSurfaceSkin} from '#src/lib/physics/weldedSurface.ts'
 
@@ -47,8 +48,8 @@ const zones: ReadonlyArray<Zone> = [
   shelf,
 ]
 /** how steep the ground under a rock may be, in radians, and how far it may stray from the plane the rock is laid on, from its highest to its lowest under the rock, as a share of how far the rock’s foot reaches from its middle: the rock tips onto whatever bears it there, a little, instead of sliding off or hanging in the air */
-const steepest = 22 * Math.PI / 180
-const unevenness = 0.18
+const steepest = 16 * Math.PI / 180
+const unevenness = 0.11
 /** how large a circle a triangle of the ground has to hold for a rock to be laid on its middle, in meters, so a good part of the rock’s foot lies on that one plane */
 const flatRadius = 0.04
 /** how far a rock keeps from the ejecta blocks and how far apart two rocks lie at least, between the balls round them, in meters */
@@ -65,19 +66,39 @@ const blocks = ejectaBlocks.map(({position, scale, size}) => ({
 /** the places of each zone a rock may be laid on, found when first asked for */
 const spots = new Map<Zone, ReadonlyArray<readonly [x: number, z: number]>>
 
+/** Roll the number of stones and each stone’s own recipe independently of its placement. */
+export function rockRecipes(seed: number) {
+  const random = environmentRandom(seed).makeChild(['moonfall', 'rocks'])
+  const [fewest, most] = moonfallCrater.rocks
+  const count = random.makeChild('count').rollInteger(fewest, most)
+  return Array.from({length: count}, (_, index) => rollRecipe(random.makeChild([index + 1, 'form'])))
+}
+
+/** Shape the deal off the render thread as part of loading Moonfall, then lay it out on the page’s crater. */
+export async function loadRocks(seed: number) {
+  const worker = new Worker(new URL('../../lib/gallery/moonfall/stoneclay/stoneclay.worker.ts', import.meta.url), {type: 'module'})
+  try {
+    const forms = await new Promise<Array<RockForm>>((resolve, reject) => {
+      worker.addEventListener('message', ({data}: MessageEvent<Array<RockForm>>) => resolve(data))
+      worker.addEventListener('error', event => reject(new Error(event.message)))
+      worker.postMessage(rockRecipes(seed))
+    })
+    return strangeRocks(seed, forms)
+  } finally {
+    worker.terminate()
+  }
+}
+
 /**
  * The strange rocks lying loose in Moonfall’s crater in the environment of `seed`: how many, between the fewest and the most of `moonfallCrater.rocks`, the form of each and where each lies, in the crater’s own frame.
  *
  * Every rock is laid on the crater’s ground as it is collided with, along the ground’s slope, on the middle of one of its gentler, larger triangles, where the ground is even enough to bear it, clear of the ejecta blocks and of the other rocks. The first always lies on the shelf inside the crater’s edge, where whoever walks round the rope sees it; each of the others rolls for its part of the crater, which the large ones seldom find a place in but on the shelf.
  */
-export default function strangeRocks(seed: number): ReadonlyArray<LyingRock> {
+export default function strangeRocks(seed: number, forms: ReadonlyArray<RockForm>): ReadonlyArray<LyingRock> {
   const random = environmentRandom(seed).makeChild(['moonfall', 'rocks'])
-  const [fewest, most] = moonfallCrater.rocks
-  const count = random.makeChild('count').rollInteger(fewest, most)
   const lying: Array<Lie> = []
-  return Array.from({length: count}, (_, index) => {
+  return forms.map((form, index) => {
     const own = random.makeChild(index + 1)
-    const form = new RockForm(own.makeChild('form'))
     const zone = index ? own.makeChild('zone').rollItem(zones, {weights: zones.map(({weight}) => weight)}) : shelf
     const yaw = own.makeChild('yaw').roll() * Math.PI * 2
     let lie: Lie | undefined

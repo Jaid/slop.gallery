@@ -72,6 +72,7 @@
     "material-graph-kit": "workspace:*",
     "math": "0.1.0",
     "media-encoding": "workspace:*",
+    "meshoptimizer": "1.1.1",
     "metal-materials": "workspace:*",
     "minimatch": "11.0.12",
     "mount-root": "0.5.0",
