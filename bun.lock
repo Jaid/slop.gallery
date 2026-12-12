@@ -13,6 +13,7 @@
         "@react-three/tsl": "10.0.0-beta.1",
         "ai": "7.1.4",
         "ambience-emitter": "workspace:*",
+        "blob-rock": "workspace:*",
         "branch-component": "0.4.0",
         "canvas-textures": "workspace:*",
         "capture-session": "workspace:*",
@@ -31,7 +32,6 @@
         "material-graph-kit": "workspace:*",
         "math": "0.1.0",
         "media-encoding": "workspace:*",
-        "meshoptimizer": "1.1.1",
         "metal-materials": "workspace:*",
         "minimatch": "11.0.12",
         "mount-root": "0.5.0",
@@ -123,6 +123,15 @@
       "version": "0.1.0",
       "dependencies": {
         "procedural-audio": "workspace:*",
+      },
+    },
+    "packages/blob-rock": {
+      "name": "blob-rock",
+      "version": "0.1.0",
+      "dependencies": {
+        "math": "0.1.0",
+        "meshoptimizer": "1.1.1",
+        "stable-random": "0.1.0",
       },
     },
     "packages/canvas-textures": {
@@ -1276,6 +1285,8 @@
     "baseline-browser-mapping": ["baseline-browser-mapping@2.11.42", "", { "bin": { "baseline-browser-mapping": "dist/cli.cjs" } }, "sha512-zZavzWoNo65+3gcv5AQetEgQ86Rbsge3QPe3wjQFjl1D4/mYzqreOR6DkE0SMMBqYr95w0mLi+69+V0SSeOStQ=="],
 
     "bidi-js": ["bidi-js@1.1.0", "", { "dependencies": { "require-from-string": "^2.0.2" } }, "sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg=="],
+
+    "blob-rock": ["blob-rock@workspace:packages/blob-rock"],
 
     "brace-expansion": ["brace-expansion@5.1.2", "", { "dependencies": { "balanced-match": "^4.0.2" } }, "sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw=="],
 

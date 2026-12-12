@@ -1,15 +1,22 @@
 import type {Frame} from './body.ts'
-import type {Field} from './field.ts'
+import type {Grid} from './field.ts'
 
 import {MeshoptSimplifier} from 'meshoptimizer/simplifier'
 
-/** Per stone, at every graphics setting. */
-const trianglesPerRock = 2048
+// Wait once at module load so neither constructing a rock nor requesting a mesh needs an async API.
+await MeshoptSimplifier.ready
+
+export type Mesh = {
+  indices: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>
+  normals: Float32Array<ArrayBuffer>
+  positions: Float32Array<ArrayBuffer>
+}
+
 /** Reduce a dense surface rather than sampling directly at the triangle budget, which would lose the narrow joins between blobs. */
-export default function stoneSurface(field: Field, frame: Frame) {
+export default function stoneSurface(field: Grid, frame: Frame, budget: number): Mesh {
   const dense = surfaceNets(field, frame)
   const smooth = surfaceNormals(dense.positions, dense.indices)
-  const [reduced] = MeshoptSimplifier.simplify(dense.indices, dense.positions, 3, trianglesPerRock * 3, 1, ['Regularize'])
+  const reduced = simplify(dense.indices, dense.positions, budget)
   const [remap, count] = MeshoptSimplifier.compactMesh(reduced)
   const positions = new Float32Array(count * 3)
   const normals = new Float32Array(count * 3)
@@ -27,7 +34,7 @@ export default function stoneSurface(field: Field, frame: Frame) {
   return {
     positions,
     normals,
-    indices: new Uint16Array(reduced),
+    indices: count <= 65_536 ? new Uint16Array(reduced) : new Uint32Array(reduced),
   }
 }
 
@@ -35,8 +42,60 @@ export default function stoneSurface(field: Field, frame: Frame) {
 function crosses(a: number, b: number) {
   return a < 0 ? b >= 0 : b < 0
 }
+/** An edge collapse can pinch a seam into two coincident faces. Retry from the original mesh with the affected neighborhoods locked, never from the damaged reduction. */
+function simplify(indices: Uint32Array, positions: Float32Array, budget: number) {
+  const target = budget * 3
+  if (indices.length <= target) {
+    return indices
+  }
+  const count = positions.length / 3
+  const locks = new Uint8Array(count)
+  const heads = new Int32Array(count)
+  const next = new Int32Array(target)
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const [reduced] = attempt ? MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, new Float32Array(0), 0, [], locks, target, 1, ['Regularize']) : MeshoptSimplifier.simplify(indices, positions, 3, target, 1, ['Regularize'])
+    if (reduced.length < 12 || reduced.length > target) {
+      break
+    }
+    // Index outgoing edges by their start vertex. Each directed edge must occur only once.
+    heads.fill(-1)
+    let pinched = false
+    for (let i = 0; i < reduced.length; i++) {
+      const a = reduced[i]
+      const b = reduced[i % 3 === 2 ? i - 2 : i + 1]
+      for (let j = heads[a]; j !== -1; j = next[j]) {
+        if (reduced[j % 3 === 2 ? j - 2 : j + 1] === b) {
+          locks[a] = 1
+          locks[b] = 1
+          pinched = true
+          break
+        }
+      }
+      next[i] = heads[a]
+      heads[a] = i
+    }
+    if (!pinched) {
+      return reduced
+    }
+    // Lock one more ring of the dense surface around each pinch.
+    const expanded = locks.slice()
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i]
+      const b = indices[i + 1]
+      const c = indices[i + 2]
+      if (!(locks[a] || locks[b] || locks[c])) {
+        continue
+      }
+      expanded[a] = 1
+      expanded[b] = 1
+      expanded[c] = 1
+    }
+    locks.set(expanded)
+  }
+  throw new RangeError('The mesh cannot be reduced to the requested budget while preserving its topology.')
+}
 /** Surface nets. A vertex at the average of each cell’s edge crossings, then a quad around each crossing. */
-function surfaceNets({field, nx, ny, nz}: Field, {centerX, centerZ, bottom, scale, squash}: Frame) {
+function surfaceNets({field, nx, ny, nz}: Grid, {centerX, centerZ, bottom, scale, squash}: Frame) {
   const plane = nx * ny
   const axes = [1, nx, plane]
   const cells = new Uint32Array(field.length)

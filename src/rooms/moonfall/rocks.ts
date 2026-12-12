@@ -1,15 +1,18 @@
-import type {RockForm} from '#src/lib/gallery/moonfall/stoneclay/cast.ts'
+import type {RockForm} from '#src/lib/gallery/moonfall/StrangeRock.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
+import type {RockRequest} from './rocks.worker.ts'
+import type {BlobRockOptions} from 'blob-rock'
 
+import {presets} from 'blob-rock/presets'
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {moonfallCrater} from '#src/lib/gallery/moonfall/config.ts'
 import {craterSurface} from '#src/lib/gallery/moonfall/CraterSurface.ts'
 import {ejectaBlocks} from '#src/lib/gallery/moonfall/ejecta.ts'
-import rollRecipe from '#src/lib/gallery/moonfall/stoneclay/recipe.ts'
 import StrangeRock from '#src/lib/gallery/moonfall/StrangeRock.ts'
 import {weldedSurfaceSkin} from '#src/lib/physics/weldedSurface.ts'
+import {graphicsProfile, graphicsProfiles} from '#src/lib/rendering/graphicsMode.ts'
 
 /** a strange rock where it lies when a game begins, in the crater’s own frame: its foot’s place and its turn, as Euler angles */
 export type LyingRock = Pick<Lie, 'position' | 'rotation'> & {rock: StrangeRock}
@@ -71,22 +74,37 @@ export function rockRecipes(seed: number) {
   const random = environmentRandom(seed).makeChild(['moonfall', 'rocks'])
   const [fewest, most] = moonfallCrater.rocks
   const count = random.makeChild('count').rollInteger(fewest, most)
-  return Array.from({length: count}, (_, index) => rollRecipe(random.makeChild([index + 1, 'form'])))
+  return Array.from({length: count}, (_, index) => {
+    const own = random.makeChild([index + 1, 'form'])
+    const preset = own.makeChild('family').rollItem(['meld', 'river', 'crag', 'colony'] as const, {weights: [60, 18, 15, 7]})
+    const shape = presets[preset]
+    const vary = (key: string, value: number) => Math.max(0, Math.min(100, own.makeChild(key).vary(value, 9)))
+    return {
+      seed,
+      id: own.ids,
+      length: 0.11 + 0.14 * own.makeChild('length').roll() ** 1.6,
+      preset,
+      blobs: own.makeChild('count').varyInteger(shape.blobs, 2),
+      spread: vary('spread', shape.spread),
+      facets: vary('cut', shape.facets),
+      noise: vary('noise', shape.noise),
+      fusion: vary('blend', shape.fusion),
+      flatten: vary('flat', shape.flatten),
+    } satisfies BlobRockOptions
+  })
 }
 
 /** Shape the deal off the render thread as part of loading Moonfall, then lay it out on the page’s crater. */
-export async function loadRocks(seed: number) {
-  const worker = new Worker(new URL('../../lib/gallery/moonfall/stoneclay/stoneclay.worker.ts', import.meta.url), {type: 'module'})
-  try {
-    const forms = await new Promise<Array<RockForm>>((resolve, reject) => {
-      worker.addEventListener('message', ({data}: MessageEvent<Array<RockForm>>) => resolve(data))
-      worker.addEventListener('error', event => reject(new Error(event.message)))
-      worker.postMessage(rockRecipes(seed))
-    })
-    return strangeRocks(seed, forms)
-  } finally {
-    worker.terminate()
-  }
+export async function loadRocks(seed: number, budget = graphicsProfile.rockTriangles) {
+  const recipes = rockRecipes(seed)
+  // Only Cinematic needs enough samples to justify several workers. Preserve deal order regardless of which batch finishes first.
+  const workers = budget > graphicsProfiles.heavy.rockTriangles ? Math.max(1, Math.min(3, navigator.hardwareConcurrency - 1)) : 1
+  const batches = Array.from({length: workers}, (_, i) => castBatch({
+    budget,
+    recipes: recipes.slice(Math.floor(i * recipes.length / workers), Math.floor((i + 1) * recipes.length / workers)),
+  }))
+  const forms = await Promise.all(batches)
+  return strangeRocks(seed, forms.flat())
 }
 
 /**
@@ -117,6 +135,19 @@ export default function strangeRocks(seed: number, forms: ReadonlyArray<RockForm
       rotation: lie.rotation,
     }
   })
+}
+
+async function castBatch(request: RockRequest) {
+  const worker = new Worker(new URL('rocks.worker.ts', import.meta.url), {type: 'module'})
+  try {
+    return await new Promise<Array<RockForm>>((resolve, reject) => {
+      worker.addEventListener('message', ({data}: MessageEvent<Array<RockForm>>) => resolve(data))
+      worker.addEventListener('error', event => reject(new Error(event.message)))
+      worker.postMessage(request)
+    })
+  } finally {
+    worker.terminate()
+  }
 }
 /** The middles of the gentler, larger triangles of the crater’s ground within the zone. */
 function spotsOf(zone: Zone) {

@@ -1,46 +1,7 @@
+import type {Shape} from './presets.ts'
 import type StableRandom from 'stable-random'
 
 const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-/** A family gives the rolls their middle values. Spread, fusion, noise, facets and flattening are percentages, as in the Stoneclay study. */
-const families = [
-  {
-    family: 'Meld',
-    count: 8,
-    spread: 81,
-    blend: 50,
-    noise: 55,
-    cut: 44,
-    flat: 26,
-  },
-  {
-    family: 'River',
-    count: 5,
-    spread: 42,
-    blend: 92,
-    noise: 23,
-    cut: 15,
-    flat: 69,
-  },
-  {
-    family: 'Crag',
-    count: 11,
-    spread: 71,
-    blend: 44,
-    noise: 78,
-    cut: 89,
-    flat: 14,
-  },
-  {
-    family: 'Colony',
-    count: 14,
-    spread: 99,
-    blend: 24,
-    noise: 26,
-    cut: 0,
-    flat: 21,
-  },
-] as const
-
 export type Recipe = ReturnType<typeof rollRecipe>
 export type Blob = ReturnType<typeof arrange>[number]
 
@@ -49,15 +10,9 @@ export function supportRadius({cos, sin, a, b, c}: Blob, x: number, y: number, z
   return Math.hypot((x * cos + z * sin) * a, y * b, (z * cos - x * sin) * c)
 }
 
-/** Roll each stone independently. Most are Meld, with an occasional river pebble or crag and the odd cluster whose blobs are barely fused. */
-export default function rollRecipe(random: StableRandom) {
-  const family = random.makeChild('family').rollItem(families, {weights: [60, 18, 15, 7]})
-  const vary = (key: 'blend' | 'cut' | 'flat' | 'noise' | 'spread') => Math.max(0, Math.min(100, random.makeChild(key).vary(family[key], 9)))
-  const count = random.makeChild('count').varyInteger(family.count, 2)
-  const spread = vary('spread')
-  const cut = vary('cut')
+export default function rollRecipe(random: StableRandom, {blobs: count, spread, facets, noise, fusion, flatten}: Shape, length: number) {
   const blobs = arrange(random.makeChild('clay'), count, spread)
-  const planes = cut === 0 ? [] : Array.from({length: 13}, (_, i) => {
+  const planes = facets === 0 ? [] : Array.from({length: 13}, (_, i) => {
     const own = random.makeChild(['press', i])
     const y = (i + 0.5) * 2 / 13 - 1
     const angle = i * goldenAngle + own.makeChild('turn').rollRadius(0.48)
@@ -68,19 +23,18 @@ export default function rollRecipe(random: StableRandom) {
       x,
       y,
       z,
-      limit: support * (1.095 - cut * own.makeChild('slice').vary(0.00385, 0.0011)),
+      limit: support * (1.095 - facets * own.makeChild('slice').vary(0.00385, 0.0011)),
     }
   })
   return {
     blobs,
     planes,
-    edge: 0.18 - cut * 0.00145,
-    family: family.family,
-    length: 0.11 + 0.14 * random.makeChild('length').roll() ** 1.6,
-    noise: vary('noise'),
-    seam: 0.006 + vary('blend') * 0.0068,
+    edge: 0.18 - facets * 0.00145,
+    length,
+    noise,
+    seam: 0.006 + fusion * 0.0068,
     seed: random.makeChild('grain').rollInteger(0x7F_FF_FF_FF),
-    squash: 1 - vary('flat') * 0.0076,
+    squash: 1 - flatten * 0.0076,
   }
 }
 
