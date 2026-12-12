@@ -139,7 +139,7 @@ const findOrbModule = async (id: string) => {
   }
   return found[id]
 }
-/** Assets imported with attributes, like an orb’s photo.jxl, which only the game’s Vite plugins build; their URL doesn’t matter for evaluating modules. */
+/** Assets an orb’s modules import, which only the game’s Vite plugins build; their URL doesn’t matter for evaluating modules. */
 const assetStubs: BunPlugin = {
   name: 'asset-stubs',
   setup(build) {

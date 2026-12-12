@@ -1,8 +1,9 @@
+import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {MomentRings} from './portalRings.ts'
-import type {Node, TextureNode} from 'three/webgpu'
+import type {BufferGeometry, Node, TextureNode} from 'three/webgpu'
 
-import {asin, atan, cameraFar, cameraNear, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, dot, exp, float, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, Color, DataTexture, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, SRGBColorSpace} from 'three/webgpu'
+import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
+import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector3} from 'three/webgpu'
 
 import {handover, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
@@ -15,6 +16,12 @@ import {momentRings} from './portalRings.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
+/** how far the filling paints the disc from the portal’s middle, in radii of the disc: past where the disc itself fades out, so beyond it, the disc only shows the lens, which the filling and the disc paint alike */
+const fillingReach = 1.05
+/** how far the ball of an orb’s contents reaches in the disc’s picture, as a share of the disc, so all of it shows within the disc’s fading rim, the vortex round it */
+const ballReach = 0.85
+/** how many straight edges the filling’s patch has round its middle */
+const fillingSegments = 64
 /** how far in front of the portal something has to stand to hide it entirely, in meters, so whatever passes through its plane fades in front of it instead of cutting a hard line */
 const hiddenOver = 0.04
 /** how clear a stirred image used to be by the time its first drops came through the vortex enough to see, where its clarity starts now */
@@ -25,6 +32,27 @@ const dropsFade = 0.06
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
 blank.needsUpdate = true
+/** A round patch of the portal’s quad about its middle, whose straight edges reach `share` of the way to the quad’s edges at their nearest, laid out like the quad, so the same nodes place and paint both. */
+const roundPatch = (share: number) => {
+  const patch = new CircleGeometry(share / Math.cos(Math.PI / fillingSegments), fillingSegments)
+  const position = patch.getAttribute('position')
+  const layout = patch.getAttribute('uv')
+  for (let index = 0; index < position.count; index++) {
+    layout.setXY(index, position.getX(index) / 2 + 0.5, position.getY(index) / 2 + 0.5)
+  }
+  return patch
+}
+/** A zero in a material’s graph that calls `onDrawn` after every render the material drew in, which it doesn’t while its pipeline compiles: three only updates a material’s nodes after a render it drew in. */
+class DrawnNode extends ConstNode<'float', number> {
+  constructor(private readonly onDrawn: () => void) {
+    super(0, 'float')
+    this.updateAfterType = NodeUpdateType.RENDER
+  }
+
+  override updateAfter(): undefined {
+    this.onDrawn()
+  }
+}
 /** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
 const bell = (distance: Node<'float'>, size: number) => {
   const scaled = distance.div(size)
@@ -44,11 +72,15 @@ export type PortalPalette = {
 /**
  * The glowing heart of a fusion: a disc of swirling energy that always faces the camera, so it reads as a ball from every side, with a hot, wobbling rim, a corona of rays, the shockwaves it sends out and the view around it bent toward it like light around a star.
  * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
+ * An orb among the ingredients shows no image: its contents fill the disc in its stead, the ball they are, nearly as big as the disc and seen from wherever the camera stands, the vortex showing through where they are thin, stirred out of it and back into it like an image, and marbled with the images through the confluence.
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
+ * A portal showing the contents of an orb has a third part between them, the filling: a round patch of the disc’s quad that paints the disc with the contents in its picture, march and all, while the disc leaves out the pixels it paints ({@link filled}), so every pixel is painted once; beyond the disc’s own fade, both paint the same lens, so no seam shows. It is a material of its own, so the disc of every portal stays the same pipeline and only the filling compiles for its orb’s contents, and it covers no pixel while they don’t show, so no other frame pays for their march.
  * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each as big and as fast as the feel has its moment’s and as long-lived. Every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, and the glow reaches as far as it runs out while it shows, also once the disc is gone, as the vanish’s outlives it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
  */
 export default class PortalCore extends Group {
+  /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
+  readonly contents?: OrbContents
   /** the image the disc shows, swapped for each of the images */
   readonly image: TextureNode
   /** the images of up to four ingredients, which the confluence marbles together */
@@ -60,6 +92,10 @@ export default class PortalCore extends Group {
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
     clock: uniform(0),
+    /** which of the ingredients the confluence marbles pours the contents of an orb into its arms instead of an image, by its place among them counting from 0; −1 for none */
+    contentsArm: uniform(-1),
+    /** the horizontal direction the contents of an orb face, in the world: out of the wall the portal opened in front of */
+    contentsFront: uniform(new Vector3(0, 0, 1)),
     core: uniform(new Color),
     /** how far out the image has crystallized out of the confluence, in radii of the disc */
     crystal: uniform(0),
@@ -69,6 +105,8 @@ export default class PortalCore extends Group {
     marble: uniform(0),
     /** how strongly the whole portal glows, about 1 while it brews */
     energy: uniform(0),
+    /** 1 while the filling paints the middle of the disc, with the contents of an orb in its picture, where the disc leaves its pixels out; 0 while the disc paints all of itself, see {@link filled} */
+    filled: uniform(0),
     /** a white blaze over the middle, for the moment the result flips out */
     flash: uniform(0),
     /** how far the rim flares up thick and white-hot, 0–1 */
@@ -114,12 +152,19 @@ export default class PortalCore extends Group {
   }
 
   private readonly disc: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
+  /** what paints the disc’s picture with the orb’s contents in it, over the disc, while they show */
+  private readonly filling?: Mesh<BufferGeometry, MeshBasicNodeMaterial>
+  /** whether the filling has drawn, which it does at a scale of 0 from the portal’s first frame on, once its pipeline compiled */
+  private fillingDrawn = false
   private readonly glow: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
 
-  constructor(rings: Readonly<MomentRings> = momentRings) {
+  /** A portal drawing the portal rings of `rings` at their moments, which shows the `contents` of an orb in the stead of that ingredient’s image, if given any. */
+  constructor(rings: Readonly<MomentRings> = momentRings, contents?: OrbContents) {
     super()
     this.name = 'fusion-portal'
+    this.contents = contents
     const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveScale, zoom} = this.uniforms
+    const {contentsArm, filled} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
@@ -165,7 +210,9 @@ export default class PortalCore extends Group {
     // The stirring also draws it out along its turn: fine rings of it slip past one another, until the picture is streaks of its own colors.
     const heading = still.div(max(rho, 0.001)).mul(0.6)
     const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4).mul(stirring)
-    const imageUV = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).div(half.mul(2)).add(0.5).toVar('portalImageUV')
+    /** where the point looks the picture up, in radii of the disc from the picture’s middle */
+    const lookup = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).toVar('portalLookup')
+    const imageUV = lookup.div(half.mul(2)).add(0.5).toVar('portalImageUV')
     const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007).add(splitting.mul(0.07))).mul(outward.mul(outward).mul(1.6).add(0.4))
     const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
     // The confluence: every ingredient’s image pours into arms of the vortex of its own and marbles into the others, until the image crystallizes out of the mix from the middle outward behind a glowing front.
@@ -174,20 +221,26 @@ export default class PortalCore extends Group {
     const stirred = swirled.add(warp).toVar('portalStirred')
     let total: Node<'float'> = float(0.0001)
     let strongest: Node<'float'> = float(0)
-    let mixed: Node<'vec3'> = vec3(0)
-    for (const [index, image] of this.ingredients.entries()) {
+    const weights = this.ingredients.map((_, index) => {
       // Two arms each, so they alternate around the vortex.
       const arm = cos(stirred.mul(2).sub(float(Math.PI * 2 * index).div(ingredientCount)))
       const weight = exp(arm.sub(1).mul(5)).mul(step(index + 0.5, ingredientCount))
-      mixed = mixed.add(sampled(image).mul(weight))
       total = total.add(weight)
       strongest = max(strongest, weight)
-    }
-    const marbled = mixed.div(total)
+      return weight
+    })
     // Where two arms meet, a vein of the swirl glows between them.
     const vein = smoothstep(0.8, 0.5, strongest.div(total)).mul(marble)
     const outsideCrystal = smoothstep(crystal.sub(0.07), crystal.add(0.07), rho)
-    const picture = mix(sampled(this.image), marbled.add(swirl.mul(vein).mul(1.6)), marble.mul(outsideCrystal))
+    /** The disc’s picture: the image, or through the confluence the ingredients’ images marbled into it. `scene`, what the contents of an orb show at the point, stands in for the image of their ingredient: for an ingredient’s image, which comes stirred, never the result’s, and in their arm of the confluence. */
+    const pictured = (scene?: Node<'vec3'>) => {
+      let mixed: Node<'vec3'> = vec3(0)
+      for (const [index, image] of this.ingredients.entries()) {
+        mixed = mixed.add((scene ? select(contentsArm.equal(index), scene, sampled(image)) : sampled(image)).mul(weights[index]))
+      }
+      const imaged = scene ? select(spherical.greaterThan(0.5), sampled(this.image), scene) : sampled(this.image)
+      return mix(imaged, mixed.div(total).add(swirl.mul(vein).mul(1.6)), marble.mul(outsideCrystal))
+    }
     const crystalFront = exp(rho.sub(crystal).abs().mul(-28)).mul(marble).mul(smoothstep(1.15, 0.95, crystal))
     const shimmer = sin(p.x.mul(7.2).add(p.y.mul(5.4)).sub(clock.mul(5))).mul(0.2).add(sin(rho.mul(14).sub(clock.mul(7))).mul(0.08)).add(1.12)
     const framed = smoothstep(0, 0.02, imageUV.x).mul(smoothstep(1, 0.98, imageUV.x)).mul(smoothstep(0, 0.02, imageUV.y)).mul(smoothstep(1, 0.98, imageUV.y))
@@ -202,13 +255,16 @@ export default class PortalCore extends Group {
     const surfaced = mix(smoothstep(soft, soft.negate(), gap), swollen, spherical)
     // The drops have milky edges, which the image darkens toward, and its colors deepen while it is stirred.
     const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed).mul(stirring).mul(emerging)
-    const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
     const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).mul(emerging).toVar('portalShown')
     // The ball darkens toward its rim, which glows, while it is round.
     const limb = rho.div(max(ballRim, 0.05)).min(1)
     const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
     const ballGlow = rim.mul(bell(rho.sub(ballRim), 0.04)).mul(spherize).mul(energy.min(1.5)).mul(framed)
-    const discColor = mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    /** The disc’s color: its vortex with `picture` in it as far as that shows, with everything that glows along with it. */
+    const painted = (picture: Node<'vec3'>) => {
+      const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
+      return mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+    }
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))
@@ -221,12 +277,35 @@ export default class PortalCore extends Group {
     const apart = screenUV.sub(middleUV).mul(splitting.mul(0.16))
     const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
+    // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
+    const unhidden = this.unhidden()
+    /** the disc’s `color` over the view bent around it */
+    const overLens = (color: Node<'vec3'>) => mix(lensed, color, discAlpha.div(max(discAlpha, lensAlpha).max(0.001)))
+    const opacity = max(discAlpha, lensAlpha).mul(unhidden)
+    /** whether the filling paints the pixel rather than the disc, the same for both */
+    const inFilling = step(rho, fillingReach)
     this.disc = new Mesh(geometry, this.material({
-      color: mix(lensed, discColor, discAlpha.div(max(discAlpha, lensAlpha).max(0.001))),
-      opacity: max(discAlpha, lensAlpha).mul(this.unhidden()),
+      color: overLens(painted(pictured())),
+      opacity: opacity.mul(float(1).sub(filled.mul(inFilling))),
       position: corner,
     }))
     this.disc.name = 'fusion-portal-disc'
+    if (contents) {
+      // The disc again, as far as the filling reaches, its picture painted with the contents in it: their march runs once for the point, ahead of everything it is mixed into.
+      this.filling = new Mesh(roundPatch(fillingReach / reach), this.material({
+        name: `fusion-portal-${contents.name}`,
+        color: Fn(() => overLens(painted(pictured(this.scene(contents, lookup, swirlColor).toVar('portalScene')))))().add(new DrawnNode(() => {
+          this.fillingDrawn = true
+        })),
+        opacity: opacity.mul(inFilling),
+        position: corner,
+      }))
+      this.filling.name = 'fusion-portal-filling'
+      // Over the disc, under the glow.
+      this.filling.renderOrder = 0.5
+      // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
+      this.filling.scale.setScalar(0)
+    }
     // The glow reaches as far as the disc, or as far as the latest shockwave runs out of a bigger circle for as long as it lives, like one outliving the disc: its own parts keep to the disc’s radii and the shockwaves to the radii of the circle they leave.
     const circle = waveRadius.mul(waveScale)
     const living = pulse.lessThan(pulseLife)
@@ -284,22 +363,43 @@ export default class PortalCore extends Group {
     this.glow.name = 'fusion-portal-glow'
     // The glow adds onto the disc.
     this.glow.renderOrder = 1
-    for (const mesh of [this.disc, this.glow]) {
+    for (const mesh of [this.disc, this.filling, this.glow]) {
+      if (!mesh) {
+        continue
+      }
       // The vertex shader places the quad, so its bounds say nothing.
       mesh.frustumCulled = false
       this.add(mesh)
     }
   }
 
+  /** whether the filling can paint the contents of the orb, as its pipeline compiled and it drew: until then, they can’t show, and the disc paints all of itself */
+  get canFill() {
+    return this.fillingDrawn
+  }
+
+  /** whether the filling paints the middle of the disc, as the contents of the orb show in it: as an ingredient’s image or poured into an arm of the confluence; never without contents or before it {@link canFill} */
+  get filled() {
+    return this.uniforms.filled.value > 0
+  }
+
+  set filled(filled: boolean) {
+    this.uniforms.filled.value = Number(filled && this.canFill)
+    this.filling?.scale.setScalar(this.uniforms.filled.value)
+  }
+
   dispose() {
     this.disc.geometry.dispose()
     this.disc.material.dispose()
+    this.filling?.geometry.dispose()
+    this.filling?.material.dispose()
     this.glow.material.dispose()
   }
 
-  private material({additive = false, color, opacity, position}: {
+  private material({additive = false, color, name = additive ? 'fusion-portal-glow' : 'fusion-portal-disc', opacity, position}: {
     additive?: boolean
     color: Node<'vec3'>
+    name?: string
     opacity: Node<'float'>
     position: Node<'vec3'>
   }) {
@@ -311,7 +411,7 @@ export default class PortalCore extends Group {
       fog: false,
       toneMapped: false,
     })
-    material.name = additive ? 'fusion-portal-glow' : 'fusion-portal-disc'
+    material.name = name
     if (additive) {
       material.blending = AdditiveBlending
     }
@@ -321,6 +421,42 @@ export default class PortalCore extends Group {
     // Energy has no surface: the normal and motion of what is behind stay for the ambient occlusion and the temporal antialiasing.
     material.mrtNode = new TransparentSpriteOutputsNode
     return material
+  }
+
+  /**
+   * What the contents show at the point `lookup` of the disc’s picture, in radii of the disc from the picture’s middle, over the `vortex`, which shows through them tinted by their liquid.
+   * They fill a ball whose outline lies at {@link ballReach} of the disc from wherever the camera stands, seen along the line from the camera to the portal’s middle, so the ball stays round off the middle of the view too. They stand upright and face out of the wall, so walking round the portal shows them from their side.
+   * It runs inside a shader function, as their march may loop.
+   */
+  private scene(contents: OrbContents, lookup: Node<'vec2'>, vortex: Node<'vec3'>) {
+    const {contentsFront, radius} = this.uniforms
+    const toEye = cameraPosition.sub(modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz).toVar('portalToEye')
+    const distance = toEye.length().max(1e-4)
+    // The view’s own axes about that line: toward the camera, to its right and up.
+    const back = toEye.div(distance).toVar('portalBack')
+    const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz
+    const side = right.sub(back.mul(right.dot(back))).normalize().toVar('portalSide')
+    const above = cross(back, side)
+    /** how far the camera is from the portal’s middle, in radii of the disc */
+    const away = distance.div(radius.max(1e-4)).toVar('portalAway')
+    /** the same in radii of the ball, which is that much smaller than the disc that its outline, as the camera sees it, lies at {@link ballReach} of it */
+    const far = away.mul(away).add(ballReach ** 2).sqrt().div(ballReach).toVar('portalFar')
+    const heading = vec3(lookup, away.negate()).normalize().toVar('portalHeading')
+    const approach = far.mul(heading.z.negate())
+    /** the square of half the way the ray runs through the ball, in its radii, negative where it misses the ball */
+    const chord = approach.mul(approach).sub(far.mul(far)).add(1).toVar('portalChord')
+    const entry = vec3(0, 0, far).add(heading.mul(approach.sub(chord.max(0).sqrt())))
+    // Into the contents’ own frame: x along the wall, y up and z out of the wall.
+    const along = vec3(contentsFront.z, 0, contentsFront.x.negate())
+    const own = (vector: Node<'vec3'>) => {
+      const world = side.mul(vector.x).add(above.mul(vector.y)).add(back.mul(vector.z))
+      return vec3(world.dot(along), world.y, world.dot(contentsFront))
+    }
+    const fill = contents.fill(contents.ray(own(vec3(0, 0, far)).toVar('orbEye'), own(entry).normalize().toVar('orbOrigin')))
+    // A ray that misses the ball, round it or as the stirring draws the picture out past it, sees the vortex alone.
+    const met = smoothstep(0, 0.02, chord)
+    const tint = new Color(contents.tint)
+    return fill.radiance.mul(met).add(vortex.mul(mix(vec3(1), vec3(tint.r, tint.g, tint.b).mul(fill.transmittance), met)))
   }
 
   /**

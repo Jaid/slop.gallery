@@ -2,7 +2,6 @@ import hsl from 'okhsl'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import BlizzardOrbContents from './BlizzardOrbContents.ts'
-import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A snow globe in a blizzard: a great crystal of glowing ice and an ice cap set in the glass, which roll and tumble with it, and snowflakes whirling round the crystal under a faint aurora. It covers a work in snow and hoarfrost and raises the snow into a glittering crust. A blizzard of snowflakes bursts out of the portal as the result flips out. */
 export default class FrostOrb extends RolledPromptOrb {
@@ -38,7 +37,6 @@ export default class FrostOrb extends RolledPromptOrb {
   readonly frame = ['glacier', 'frost'] as const
   readonly id = 'frost'
   readonly mood = 'frost'
-  readonly photo = photo
   readonly premise = 'This picture is in a game – and the deepest winter has just descended on it in a howling blizzard.'
   readonly title = 'Frost Orb'
 }

@@ -39,7 +39,7 @@ const open = (left = true) => {
       consumed: true,
       remains: id,
     },
-    images: ['/work.jxl'],
+    looks: ['/work.jxl'],
     latches: ['charge', 'glass'],
     effects: [],
   }, {frame})

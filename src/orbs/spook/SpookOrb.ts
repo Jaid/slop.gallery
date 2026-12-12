@@ -2,7 +2,6 @@ import hsl from 'okhsl'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import GhostsOrbContents from './GhostsOrbContents.ts'
-import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** Blinking ghosts drifting through green mist. It lets something supernatural slip into a work, and its ghosts escape the portal as the result flips out. */
 export default class SpookOrb extends RolledPromptOrb {
@@ -33,7 +32,6 @@ export default class SpookOrb extends RolledPromptOrb {
   readonly frame = ['abyss', 'maelstrom', 'rift', 'seance'] as const
   readonly id = 'spook'
   readonly mood = 'spook'
-  readonly photo = photo
   readonly premise = 'This picture is in a ghost story – something otherworldly has slipped into it.'
   readonly title = 'Spook Orb'
 }

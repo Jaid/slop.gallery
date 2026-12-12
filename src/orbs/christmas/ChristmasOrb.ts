@@ -2,7 +2,6 @@ import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
 import PromptOrb from '../base/PromptOrb.ts'
 import FirTreeOrbContents from './FirTreeOrbContents.ts'
-import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** what the image model is asked to do to the picture: Jaid’s Christmas prompt of 10.12.2026, made in the Christmas Orb playground, which leaves the decoration to the image model */
 const restyle = 'Please make a Christmas-themed variant of this image'
@@ -42,7 +41,6 @@ export default class ChristmasOrb extends PromptOrb {
   readonly frame = ['garland', 'velvet'] as const
   readonly id = 'christmas'
   readonly mood = 'christmas'
-  readonly photo = photo
   readonly title = 'Christmas Orb'
 
   /** the same for every environment: the restyle prompt and, a blank line between, the light map prompt */

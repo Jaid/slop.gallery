@@ -25,7 +25,7 @@ import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {attachDirector} from '../../src/lib/useGalleryAI.ts'
-import {transparentOrb} from '../../src/orbs/index.ts'
+import {spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
 const defaults: AiSettings = readAiSettings()
@@ -62,7 +62,7 @@ const apple: ThrownItem = {
     ],
   }),
 }
-/** an orb contributing a prompt and showing by a glow and an illustration of itself, which a success uses up */
+/** an orb contributing a prompt and showing by a glow and its contents, which a success uses up */
 const testOrb: ThrownItem = {
   id: 'prop-orb-test',
   title: 'Test Orb',
@@ -75,7 +75,7 @@ const testOrb: ThrownItem = {
       },
     ],
     glow: hsl.integer(295, 100, 50.6),
-    look: '/orbs/test.jxl',
+    look: spookOrb.contents,
     mood: 'spook',
   }),
 }
@@ -668,7 +668,7 @@ test('a failing photograph releases the portrait', async () => {
   })
   director.dispose()
 })
-test('a thrown orb contributes its prompt instead of a photograph, and its portal shows the photograph made of it in advance', async () => {
+test('a thrown orb contributes its prompt instead of a photograph, and its portal shows its contents in turn with the hung portrait’s image', async () => {
   const director = new TestDirector({
     ...defaults,
     ai: false,
@@ -680,12 +680,14 @@ test('a thrown orb contributes its prompt instead of a photograph, and its porta
     expect(await recipe.images()).toEqual([a])
     expect(recipe.instructions).toEqual(['Make it spooky.'])
     expect(recipe.text(1)).toBe('Make it spooky.')
-    // The orb’s illustration only surfaces in the portal, tinted in its glow, and never goes to the image model.
-    expect(director.opened[0].spec).toMatchObject({
+    // The orb’s contents only fill the portal, tinted in its glow, and nothing of them goes to the image model.
+    const {spec} = director.opened[0]
+    expect(spec).toMatchObject({
       color: hsl.integer(295, 100, 50.6),
-      images: [a, '/orbs/test.jxl'],
       latches: ['charge', 'charge'],
     })
+    expect(spec.looks).toEqual([a, spookOrb.contents])
+    expect(spec.looks[1]).toBe(spookOrb.contents)
     const fused = new Blob(['spooky'], {type: 'image/webp'})
     director.result.resolve(fused)
     await job
@@ -1200,7 +1202,7 @@ for (const ai of [false, true]) {
       const job = director.fuseItem('a', clearOrb)
       const [fusion] = director.opened
       // The portal shows the hung portrait alone, in its own colors.
-      expect(fusion.spec.images).toEqual([a])
+      expect(fusion.spec.looks).toEqual([a])
       expect(fusion.spec.color).toBeUndefined()
       expect(useGallery.getState().notice).toBe('')
       await job

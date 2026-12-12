@@ -36,6 +36,8 @@ export type FrameLoad = PreparationLoad & {
 export type OrbLoad = PreparationLoad & {
   /** the canvas material its result is on, if any */
   canvasMaterial?: CanvasMaterialId
+  /** whether the portal of its fusion shows its contents in its disc, which it prepares that portal for */
+  contents: boolean
   /** the party effect it lets burst out of the portal in this page’s game, if any */
   effect?: PartyEffectId
   /** the frame its result wears in this page’s game, unless the room it arrives in frames it */
@@ -43,8 +45,6 @@ export type OrbLoad = PreparationLoad & {
   /** the mood it casts while held, if any, which needs nothing prepared */
   mood?: MoodId
   orb: string
-  /** whether the portal shows a photograph of it, which it decodes */
-  photo: boolean
   /** the kind of orb a success leaves of it, if any, whose glass it prepares too */
   remains?: string
 }
@@ -92,14 +92,14 @@ export async function loadOrb({id}: LoadInput): Promise<OrbLoad> {
     throw new Error(`There is no orb “${id}”. Orbs: ${orbs.map(candidate => candidate.id).join(', ')}.`)
   }
   const prepared = prepare(`orb-${orb.id}`, (key, preparation) => new OrbPreparation(key, preparation, orb))
-  const {canvasMaterial, effect, frame, photo} = prepared.preparation
+  const {canvasMaterial, effect, frame, portal} = prepared.preparation
   return {
     ...answer(prepared),
     orb: orb.id,
     ...frame ? {frame: frameIdOf(frame)} : {},
     ...canvasMaterial ? {canvasMaterial} : {},
     ...effect ? {effect: effect.id} : {},
-    photo: photo !== undefined,
+    contents: portal !== undefined,
     ...orb.remains ? {remains: orb.remains.id} : {},
     ...orb.mood ? {mood: orb.mood} : {},
   }

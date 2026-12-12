@@ -3,6 +3,7 @@ import type {PortalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
+import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
 import type {Camera, NodeMaterial, Texture} from 'three/webgpu'
 
@@ -20,6 +21,7 @@ import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel from '#src/lib/gallery/fusion/feel.ts'
+import {isImage} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
@@ -63,6 +65,7 @@ const unforeseen = 1e4
 
 /**
  * One fusion as the scene shows it: its portal, its light, its sound, the choreography of what orbits it and the effects its ingredients contributed, all following the fusion’s clock frame by frame.
+ * The portal shows what the fusion has it show of each ingredient in turn: an image, or the contents of an orb, which fill its disc in an image’s stead, those of the first orb that shows any.
  * Disposing it hands back whatever still orbits, stops its sound and lets go of the images it showed.
  */
 export default class PortalShow {
@@ -101,11 +104,14 @@ export default class PortalShow {
     strength: number
   }
   private turn = -1
-  private readonly visuals = PortalVisuals.take()
+  private readonly visuals: PortalVisuals
 
   constructor(fusion: Fusion) {
     this.fusion = fusion
     this.satellites = new Satellites(fusion)
+    this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)))
+    // An orb’s contents stand in the portal as in the orb, upright, facing out of the wall.
+    this.visuals.core.uniforms.contentsFront.value.fromArray(fusion.frame.normal)
     this.palette = paletteOf(fusion.spec.color)
     this.embers = paletteOf()
     this.embers.core.set(emberPalette.core)
@@ -166,7 +172,7 @@ export default class PortalShow {
     this.rehearsal ??= this.rehearseFrame()
     this.canvasRehearsal ??= this.rehearseCanvas()
     const cast = {
-      images: fusion.spec.images.length,
+      images: fusion.spec.looks.length,
       ingredients: fusion.spec.latches.length,
     }
     const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, cast, fusion.canceledAt)
@@ -286,17 +292,26 @@ export default class PortalShow {
     } : undefined
   }
 
-  /** Marbled confluence: through the climax the disc marbles the images of two or more ingredients together while the result crystallizes out of them, instead of the last image sinking away before the result surfaces. */
+  /** Marbled confluence: through the climax the disc marbles what it showed of two or more ingredients together, their images and the contents of an orb, while the result crystallizes out of them, instead of the last of them sinking away before the result surfaces. */
   private confluence(moment: ClimaxMoment, envelope: PortalEnvelope) {
     const {core} = this.visuals
-    const state = this.fusion.spec.images.length > 1 ? confluence(moment) : undefined
+    const state = this.fusion.spec.looks.length > 1 ? confluence(moment) : undefined
+    core.uniforms.contentsArm.value = -1
     if (!state) {
       core.uniforms.marble.value = 0
       return
     }
     let count = 0
-    for (const source of this.fusion.spec.images.slice(0, core.ingredients.length)) {
-      const loaded = this.image(source)
+    for (const look of this.fusion.spec.looks.slice(0, core.ingredients.length)) {
+      if (!isImage(look)) {
+        // The contents pour into arms of their own, which the portal’s filling paints, once it can.
+        if (look === core.contents && core.canFill && core.uniforms.contentsArm.value < 0) {
+          core.uniforms.contentsArm.value = count
+          count++
+        }
+        continue
+      }
+      const loaded = this.image(look)
       if (!loaded) {
         continue
       }
@@ -422,8 +437,8 @@ export default class PortalShow {
    */
   private rehearseCanvas() {
     const {frame: portal, resultCanvasMaterial: kind, spec} = this.fusion
-    const source = spec.images.at(0)
-    const texture = kind && source !== undefined ? this.image(source) : undefined
+    const source = spec.looks.at(0)
+    const texture = kind && source !== undefined && isImage(source) ? this.image(source) : undefined
     if (!kind || !texture) {
       return
     }
@@ -459,23 +474,28 @@ export default class PortalShow {
     return mesh
   }
 
-  /** Shows the image or the result the envelope asks for, once its image is decoded, magnified or whipped around as it says. */
+  /** Shows what the envelope asks for, magnified or whipped around as it says: an ingredient’s image or the result, once its image is decoded, or the contents of an orb, which fill the disc as they are. */
   private show({image, twist, zoom}: PortalEnvelope) {
     const {core} = this.visuals
-    // Only an ingredient’s image is magnified or whipped around on the beat; the result has its own ways.
+    // Only what shows of an ingredient is magnified or whipped around on the beat; the result has its own ways.
     const turning = image !== undefined && !('result' in image)
     core.uniforms.zoom.value = turning ? zoom ?? 0 : 0
     core.uniforms.twist.value = turning ? twist ?? 0 : 0
-    const source = image && ('result' in image ? this.fusion.result : this.fusion.spec.images[image.index])
-    const texture = source === undefined ? undefined : this.image(source)
-    if (!image || !texture) {
+    const look = image && ('result' in image ? this.fusion.result : this.fusion.spec.looks[image.index])
+    const texture = look === undefined || !isImage(look) ? undefined : this.image(look)
+    // The contents only show once the filling can paint them; until then, their turn shows the vortex alone.
+    const contents = look !== undefined && look === core.contents && core.canFill
+    // The filling paints the disc’s picture wherever the contents show in it: in their own turn, as far as it is any clear, or poured into the confluence.
+    core.filled = contents && image!.clarity > 0 || core.uniforms.marble.value > 0 && core.uniforms.contentsArm.value >= 0
+    if (!image || !texture && !contents) {
       core.uniforms.clarity.value = 0
       return
     }
-    if (core.image.value !== texture) {
+    if (texture) {
       core.image.value = texture
-      core.uniforms.aspect.value = texture.image.width / Math.max(1, texture.image.height)
     }
+    // The contents fill the disc as a ball, as a square image would.
+    core.uniforms.aspect.value = texture ? texture.image.width / Math.max(1, texture.image.height) : 1
     const {clarity, spherical, surfacing} = core.uniforms
     const turn = 'result' in image ? 'result' : image.turn
     // The result comes and goes spherized, so it never looks like just another of the images.

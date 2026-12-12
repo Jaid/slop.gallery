@@ -2,7 +2,6 @@ import hsl from 'okhsl'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import ImpastoOrbContents from './ImpastoOrbContents.ts'
-import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A two-layer sculpture of curved, heavy-bodied palette-knife strokes suspended in warm amber linseed oil with trapped air bubbles inside clear glass, slowly turning as one piece. It has a work redone as a bold digital impasto artwork of its own content, every prompt asking for all of the traits it names, and an unseen palette knife slaps thick smears of paint into the air around the portal as the result flips out. */
 export default class ImpastoOrb extends RolledPromptOrb {
@@ -29,7 +28,6 @@ export default class ImpastoOrb extends RolledPromptOrb {
   readonly frame = ['impasto'] as const
   readonly id = 'impasto'
   readonly mood = 'impasto'
-  readonly photo = photo
   readonly premise = 'This picture is in a game – and a digital painter has just loaded a palette knife with thick paint to sculpt it anew.'
   readonly title = 'Impasto Orb'
 }

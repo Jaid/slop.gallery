@@ -6,6 +6,7 @@ import FlavorGenerator from '../../src/lib/ai/FlavorGenerator.ts'
 import FusionGenerator from '../../src/lib/ai/FusionGenerator.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import {spookOrb} from '../../src/orbs/index.ts'
 
 /** a chat completion answering with the PNGs `images` as its images, as OpenRouter answers image models */
 const chatImage = (...images: Array<Uint8Array>) => Response.json({
@@ -138,7 +139,7 @@ test('the real image adapter sends an orb’s prompt verbatim with the hung port
         },
       ],
       glow: hsl.integer(295, 100, 50.6),
-      look: '/orbs/test.jxl',
+      look: spookOrb.contents,
     }),
   ])
   const result = await fusionGenerator.generate(await recipe.content())

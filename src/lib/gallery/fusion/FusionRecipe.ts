@@ -2,6 +2,7 @@ import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {MoodId} from '#src/moods/index.ts'
+import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyEffectId} from '#src/party_effects/index.ts'
 import type {SizedImage} from '../ImageImporter.ts'
 import type {Portrait} from '../types.ts'
@@ -38,6 +39,8 @@ export type IngredientContribution = {
 }
 /** how the intro’s ember latches an ingredient on, see `FusionSound`: like a magnetic clamp charging up, or, for a glass ball like an orb, the same ending in a ping of glass */
 export type IngredientLatch = 'charge' | 'glass'
+/** what a fusion’s portal shows of an ingredient in its turn: an image, or the contents of an orb, which fill its disc */
+export type IngredientLook = Blob | OrbContents | string
 /** an item as an ingredient of a fusion: any number of contributions, none at all for the Transparent Orb, and how the portal shows it */
 export type ItemIngredient = {
   contributions: ReadonlyArray<IngredientContribution>
@@ -45,8 +48,8 @@ export type ItemIngredient = {
   glow?: number
   /** how the intro’s ember latches it on, by default charging up */
   latch?: IngredientLatch
-  /** what the portal shows of the ingredient instead of its images, like an orb’s illustration made in advance; never part of the result */
-  look?: string
+  /** what the portal shows of the ingredient instead of its images: the contents of an orb, which fill its disc; never part of the result */
+  look?: OrbContents
   /** the id of the mood it brings, like an orb’s, which, where the ingredient contributes instructions, stands in for them when the result is made locally, without AI: the mood is rendered into the result as it shows over the world, see `src/lib/rendering/moodArtwork.ts` */
   mood?: MoodId
 }
@@ -68,6 +71,11 @@ export const minimumIngredients = 2
 export const maximumIngredients = 4
 /** what the image model is asked to do when it gets several images to make one of, ahead of the instructions */
 export const fusionInstruction = 'Please merge the provided images into a single result. It’s up to you to decide how to merge them. For example, if one image is a character and another one is a scene, you can place the character in the scene. If several images show a character, you could come up with a cool fusion of them or you could insert one character into another’s scene or you could show them together – whatever makes sense to you. Feel free to be creative and artistic and come up with a result that is funny or interesting or clever or mind-blowing'
+
+/** Whether the portal shows the look as an image, which it decodes, rather than as what fills its disc otherwise, the contents of an orb. */
+export function isImage(look: IngredientLook): look is Blob | string {
+  return typeof look === 'string' || look instanceof Blob
+}
 
 /** A portrait as an ingredient, which contributes its image and its canvas material, if it has one, with its values for the material’s shader parameters. */
 export function portraitIngredient({canvasMaterial, canvasParameters, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'source' | 'title'>): FusionIngredient {
@@ -168,8 +176,8 @@ export default class FusionRecipe {
   }
 
   /** what the portal shows of the ingredients right away, in their order: each one’s look, or its contributed images that are at hand already */
-  get looks(): Array<Blob | string> {
-    return this.ingredients.flatMap(({contributions, look}) => look ?? contributions.flatMap(contribution => (contribution.kind === 'image' && !(contribution.image instanceof Promise) ? [contribution.image] : [])))
+  get looks(): Array<IngredientLook> {
+    return this.ingredients.flatMap<IngredientLook>(({contributions, look}) => look ?? contributions.flatMap(contribution => (contribution.kind === 'image' && !(contribution.image instanceof Promise) ? [contribution.image] : [])))
   }
 
   /** the moods that stand in for the instructions of their ingredients when the result is made locally, without AI, in the order of their ingredients, each once: those of ingredients that contribute instructions, as far as a mood changes anything in a picture */

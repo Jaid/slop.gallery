@@ -8,6 +8,7 @@ import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
+import {spookOrb} from '../../src/orbs/index.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
 const webp = await Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`).bytes()
@@ -118,7 +119,7 @@ test('a merge posts every contributed image in the order of its ingredient, the 
         },
       ],
       glow: hsl.integer(295, 100, 50.6),
-      look: '/orbs/test.jxl',
+      look: spookOrb.contents,
     }),
   ])
   const answered = await backend().merge(recipe, {

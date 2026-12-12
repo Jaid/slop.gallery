@@ -2,7 +2,6 @@ import hsl from 'okhsl'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import EyeOrbContents from './EyeOrbContents.ts'
-import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A bloodshot eye bleeding into its liquid. It corrupts a work into something disturbing, and as the result flips out, the portal spurts blood, eyes like its own open round it to stare or fleshy tendrils lash out of it, whichever the game rolled. */
 export default class HorrorOrb extends RolledPromptOrb {
@@ -38,7 +37,6 @@ export default class HorrorOrb extends RolledPromptOrb {
   readonly frame = ['maw', 'flesh', 'bleeding', 'butcher', 'infested', 'coffin'] as const
   readonly id = 'horror'
   readonly mood = 'horror'
-  readonly photo = photo
   readonly premise = 'This picture is in a horror game – suddenly turned into a corrupted version.'
   readonly title = 'Horror Orb'
 }

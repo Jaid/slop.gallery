@@ -217,7 +217,7 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   expect(preparation.canvasMaterial).toBe('linen')
   expect(isLoading(preparation)).toBe(true)
 })
-test('load_orb prepares the glass of an orb and of its remains, its effect, frame, canvas material and photograph, which later balls and shows take over', async () => {
+test('load_orb prepares the glass of an orb and of its remains, the portal showing its contents, its effect, frame and canvas material, which later balls, portals and shows take over', async () => {
   expect(await loadOrb({id: 'frost'})).toEqual({
     preparation: 'orb-frost-1',
     queued: true,
@@ -227,7 +227,7 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
     frame: pickFrame(environmentSeed, frostOrb.frame),
     canvasMaterial: 'snow-crust',
     effect: 'blizzard',
-    photo: true,
+    contents: true,
     remains: 'transparent',
     mood: 'frost',
   })
@@ -235,7 +235,16 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   expect(again.queued).toBe(false)
   await expect(loadOrb({id: 'plasma'})).rejects.toThrow(/There is no orb “plasma”\. Orbs: christmas, frost, .*transparent/u)
   const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
-  const {effect, glass: [frost, remains]} = preparation
+  const {effect, glass: [frost, remains], portal} = preparation
+  // The portal of its fusion shows its contents, so it has visuals of its own: a fusion without them takes none of these over.
+  expect(portal!.spare.core.contents).toBe(frostOrb.contents)
+  expect(portal!.keeper.core.contents).toBe(frostOrb.contents)
+  expect(PortalVisuals.isSpare(portal!.spare)).toBe(true)
+  expect(PortalVisuals.isSpare(portal!.keeper)).toBe(false)
+  const plain = PortalVisuals.take()
+  expect(plain).not.toBe(portal!.spare)
+  expect(plain.core.contents).toBeUndefined()
+  plain.dispose()
   expect(frost.orb).toBe(frostOrb)
   expect(frostOrb.isSpareGlass(frost.spare)).toBe(true)
   expect(frostOrb.isSpareGlass(frost.keeper)).toBe(false)
@@ -259,4 +268,16 @@ test('load_orb prepares the glass of an orb and of its remains, its effect, fram
   expect(next.preparation).toBe('orb-frost-2')
   other.dispose()
   show.dispose()
+})
+test('load_orb prepares no portal for an orb the portal shows nothing of, like the Transparent Orb, whose portal is any fusion’s', async () => {
+  expect(await loadOrb({id: 'transparent'})).toEqual({
+    preparation: 'orb-transparent-1',
+    queued: true,
+    done: false,
+    orb: 'transparent',
+    contents: false,
+  })
+  const [preparation] = usePreparations.getState().preparations as unknown as [OrbPreparation]
+  expect(preparation.portal).toBeUndefined()
+  expect(preparation.glass.map(glass => glass.orb)).toEqual([transparentOrb])
 })

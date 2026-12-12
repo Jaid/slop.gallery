@@ -214,7 +214,7 @@ const spec = (partner: FusionSpec['partner']): FusionSpec => ({
     rotation: 0,
   },
   partner,
-  images: [],
+  looks: [],
   latches: ['charge', 'charge'],
   effects: [],
 })

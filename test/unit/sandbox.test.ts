@@ -19,7 +19,7 @@ import {roundVestibuleFloorShape} from '../../src/lib/gallery/roundVestibule.ts'
 import {chandelierCanopyTop, chandelierLampY, chandelierPhysics} from '../../src/lib/physics/chandelier.ts'
 import {defaultPortraitArea, portraitRatios} from '../../src/lib/placement/portraitSlots.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
-import {orbs, promptOrbs} from '../../src/orbs/index.ts'
+import {orbs} from '../../src/orbs/index.ts'
 import cellBaseboard from '../../src/rooms/cell/baseboard.ts'
 import Cell, {cellLed} from '../../src/rooms/cell/Cell.ts'
 import CellLayout from '../../src/rooms/cell/CellLayout.ts'
@@ -151,14 +151,6 @@ describe('?turntable', () => {
       area: undefined,
     })).toThrow('Unknown Sandbox turntable artwork: gooze.')
   })
-})
-test('every orb with a prompt brings a JPEG XL photograph of itself for the portal of its fusions, in its own folder', async () => {
-  for (const orb of promptOrbs) {
-    expect(orb.photo.replaceAll('\\', '/')).toEndWith(`/orbs/${orb.id}/photo.jxl`)
-    const bytes = await Bun.file(orb.photo).bytes()
-    // A bare JPEG XL codestream.
-    expect([...bytes.subarray(0, 2)]).toEqual([0xFF, 0x0A])
-  }
 })
 describe('the Cell’s layout', () => {
   test('follows the number of items: a door for none, a vestibule for one, a rotunda for more', () => {

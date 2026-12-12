@@ -1,3 +1,4 @@
+import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {Vec3} from '../types.ts'
 import type {PortalPalette} from './PortalCore.ts'
 
@@ -9,6 +10,7 @@ import GatheringMotes from './GatheringMotes.ts'
 import PrismRipple from './impact/PrismRipple.ts'
 import OrbitTrail from './OrbitTrail.ts'
 import PortalCore from './PortalCore.ts'
+import {momentRings} from './portalRings.ts'
 import PortalSparks from './PortalSparks.ts'
 import RealityWarp from './RealityWarp.ts'
 import Tether from './Tether.ts'
@@ -48,6 +50,7 @@ export function paletteOf(color?: number): PortalPalette {
 
 /**
  * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the motes and a tether and a trail of silk for each of the two things orbiting it, or the intro and the climax, the warp. All but the tethers and the trails stand at the portal’s middle; those lay themselves out in the world.
+ * The portal of a fusion with an orb whose contents it shows in its disc is made for those contents, see `PortalCore`.
  * At radius 0 and without energy, nothing shows, but every part still draws, which lets their pipelines compile behind the loading screen.
  * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
  */
@@ -56,17 +59,17 @@ export default class PortalVisuals {
   static isSpare(visuals: PortalVisuals) {
     return spares.has(visuals)
   }
-  /** Visuals for a portal yet to open, kept for the next {@link take}, which takes them over: drawn ahead by whoever prepares them, they build nothing as the portal opens. */
-  static prepare() {
-    const visuals = new PortalVisuals
+  /** Visuals for a portal yet to open, which shows the `contents` of an orb, if given any, kept for the next {@link take} of the same, which takes them over: drawn ahead by whoever prepares them, they build nothing as the portal opens. */
+  static prepare(contents?: OrbContents) {
+    const visuals = new PortalVisuals(contents)
     spares.put(visuals)
     return visuals
   }
-  /** Visuals for a portal opening now, those {@link prepare} made if any are left, otherwise new ones. */
-  static take() {
-    return spares.take() ?? new PortalVisuals
+  /** Visuals for a portal opening now, which shows the `contents` of an orb, if given any: those {@link prepare} made for the same if any are left, otherwise new ones. */
+  static take(contents?: OrbContents) {
+    return spares.take(spare => spare.core.contents === contents) ?? new PortalVisuals(contents)
   }
-  readonly core = new PortalCore
+  readonly core: PortalCore
   readonly motes = new GatheringMotes
   /** the ripple the strike that opened it sends out from where it struck the work */
   readonly ripple = new PrismRipple
@@ -77,7 +80,8 @@ export default class PortalVisuals {
   readonly warp = new RealityWarp
   private readonly middle = new Group
 
-  constructor() {
+  constructor(contents?: OrbContents) {
+    this.core = new PortalCore(momentRings, contents)
     this.root.name = 'fusion'
     this.middle.add(this.warp, this.core, this.sparks, this.motes)
     this.root.add(this.middle, ...this.trails, ...this.tethers, this.ripple)

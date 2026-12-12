@@ -3,7 +3,7 @@ import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
 import type {Portrait, Vec3} from '../types.ts'
-import type {IngredientLatch} from './FusionRecipe.ts'
+import type {IngredientLatch, IngredientLook} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
@@ -35,12 +35,12 @@ export type FusionSpec = {
   color?: number
   /** the party effects the portal shows besides its own choreography as the result flips out, as the ingredients contributed them */
   effects: ReadonlyArray<PartyEffect>
-  /** the images the portal shows of the ingredients in turn, the hung portrait’s first; more can surface later, like a prop’s photograph; an ingredient with nothing to show, like the Transparent Orb, shows nothing */
-  images: Array<Blob | string>
   /** the strike that opened it, unless it was opened otherwise, like by a test */
   impact?: FusionImpact
   /** how the intro’s ember latches each ingredient on, the hung portrait first, one for each of the fusion’s 2–4 ingredients, which it yanks in on a beat of its own */
   latches: ReadonlyArray<IngredientLatch>
+  /** what the portal shows of the ingredients in turn, the hung portrait’s image first: their images, of which more can surface later, like a prop’s photograph, or what fills its disc in an image’s stead, the contents of an orb; an ingredient with nothing to show, like the Transparent Orb, shows nothing */
+  looks: Array<IngredientLook>
   partner: FusionPartner
   /** the hung portrait, the fusion’s first ingredient, which the portal opens in front of and the result replaces */
   work: Pick<Portrait, 'frame' | 'height' | 'id' | 'position' | 'rotation' | 'width'>
@@ -134,7 +134,7 @@ export default class Fusion {
   /** Adds an image the portal shows from its next turn on. */
   addImage(image: Blob | string) {
     if (!this.closed) {
-      this.spec.images.push(image)
+      this.spec.looks.push(image)
     }
   }
 

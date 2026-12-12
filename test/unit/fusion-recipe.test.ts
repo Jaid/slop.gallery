@@ -9,7 +9,7 @@ import hsl from 'okhsl'
 
 import {pickCanvasMaterial} from '../../src/canvas_materials/lib/canvasMaterialChoice.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
-import FusionRecipe, {fusionInstruction, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import FusionRecipe, {fusionInstruction, isImage, itemIngredient, maximumIngredients, minimumIngredients, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {moods} from '../../src/moods/index.ts'
 import {frostOrb, impastoOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
@@ -74,7 +74,7 @@ describe('fusion recipe', () => {
           frame: 'classic',
         }),
         glow: hsl.integer(29.2, 100, 56.8),
-        look: '/look.jxl',
+        look: spookOrb.contents,
       },
     ])
     expect(framed.unchanged).toBe(true)
@@ -136,10 +136,13 @@ describe('fusion recipe', () => {
           kind: 'instruction',
           instruction: 'Make it blue.',
         }),
-        look: '/orb.jxl',
+        look: spookOrb.contents,
       },
     ])
-    expect(recipe.looks).toEqual([image, '/orb.jxl'])
+    // The orb’s contents show in the place of its images, which it has none of; the photograph surfaces once it is made.
+    expect(recipe.looks).toEqual([image, spookOrb.contents])
+    expect(recipe.looks.map(isImage)).toEqual([true, false])
+    expect(isImage('/work.jxl')).toBe(true)
     expect(recipe.pendingLooks).toEqual([photograph.promise])
     const content = recipe.content()
     photograph.resolve(new Blob([png], {type: 'image/png'}))
@@ -280,7 +283,8 @@ describe('fusion recipe', () => {
       expect(recipe.effects).toEqual([pickEffect(7, orb.effect)])
       expect(recipe.glow).toBe(orb.color)
       expect(recipe.moods).toEqual([moods[orb.mood]])
-      expect(recipe.looks).toEqual([image, orb.photo])
+      expect(recipe.looks).toEqual([image, orb.contents])
+      expect(recipe.looks[1]).toBe(orb.contents)
       expect(recipe.latches).toEqual(['charge', 'glass'])
     })
   }

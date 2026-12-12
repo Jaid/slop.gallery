@@ -185,7 +185,7 @@ const bridge: WebmcpBridge = {
     frame: 'glacier',
     canvasMaterial: 'snow-crust',
     effect: 'blizzard',
-    photo: true,
+    contents: true,
     remains: 'transparent',
     mood: 'frost',
   }),
