@@ -66,7 +66,7 @@ export function bakeStrokeBox(shape: ImpastoStrokeShape) {
 }
 
 /**
- * Places the air bubbles: 32 hero and medium ones scrambled across all latitudes by the golden ratio, then up to 48 fizzy micro-bubbles round them, each kept only where it clears the dollops, the other bubbles and the refracted silhouette (r × fillIor < 0.95).
+ * Places the air bubbles: 32 hero and medium ones scrambled across all latitudes by the golden ratio, then up to 48 fizzy micro-bubbles round them, each kept only where it clears the dollops, the other bubbles and the refracted silhouette (r × the oil’s refractive index < 0.95).
  */
 export function bakeBubbles(shapes: ReadonlyArray<ImpastoStrokeShape>) {
   const bubbles: Array<ImpastoBubble> = []

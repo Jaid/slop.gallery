@@ -1,10 +1,10 @@
-import type {OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {array, atan, Break, exp, float, Fn, If, Loop, max, min, mix, smoothstep, time, vec2, vec3, vec4} from 'three/tsl'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {rgb, spinAroundY} from '../lib/fill.ts'
 import {orbNoise} from '../lib/noise.ts'
 import {impastoBubbles, impastoPalette, impastoStrokes, strokeBoundRadius, strokeSurfaceDistance} from './strokes.ts'
@@ -97,16 +97,12 @@ const strokeDistance = Fn(([p, shapeA, shapeB]: [Node<'vec3'>, Node<'vec4'>, Nod
  * A slowly turning two-layer sculpture of 12 thick, knife-sculpted heavy-body impasto dollops suspended in luminous golden-honey linseed oil with effervescent multi-scale air bubbles inside clear glass.
  * Eight bold outer dollops swirl around a square antiprism over four inner tetrahedral swirls with guaranteed 3D clearance so strokes never clip into each other. Constant physical-space bristle tracks, contrasted smooth knife scoops and rough craggy crests, radiant primary oil pigments with localized stretched marbling and 80 full-sphere bubbles bring the sculpture to life.
  */
-export default class ImpastoOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      fillIor: 1.28,
-      name: 'orb-impasto',
-      tint: hsl.integer(91, 85, 90.3),
-    })
-  }
+export default class ImpastoOrbContents extends OrbContents {
+  override readonly ior = 1.28
+  readonly name = 'impasto'
+  override readonly tint = hsl.integer(91, 85, 90.3)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const angle = time.mul(-0.085)
     const origin = spinAroundY(ray.origin, angle).toVar('impastoOrigin')
     const direction = spinAroundY(ray.direction, angle).toVar('impastoDirection')

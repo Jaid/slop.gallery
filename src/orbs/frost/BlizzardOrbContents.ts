@@ -1,4 +1,4 @@
-import type {FillLayer, OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {FillLayer, OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -7,7 +7,7 @@ import {atan, cross, float, fwidth, mix, modelWorldMatrixInverse, mx_cell_noise_
 import {frostColors} from '#src/lib/materials/frostColors.ts'
 import {snowflakeShape, stellarDendrite} from '#src/lib/materials/snowflake.ts'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {coverage, ellipsoidHit, globeFrame, planeDepth, rgb, spinAroundY, turn} from '../lib/fill.ts'
 import {orbFractalNoise, orbNoise} from '../lib/noise.ts'
 
@@ -139,16 +139,12 @@ function toLocal(vector: Node<'vec3'>) {
 /**
  * A snow globe in a blizzard: a great six-armed snow crystal of glowing ice is set in the glass, rolling and tumbling with it, snowflakes whirl round it in a vortex, sinking as they go, through wind-driven streaks of blowing snow under a faint aurora, over a glittering ice cap frozen to the bottom of the glass, which tumbles with it too; hoarfrost creeps in over the glass from its rim. Whichever way the orb lies, its falling snow and aurora keep to the world’s up.
  */
-export default class BlizzardOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-blizzard',
-      fillIor: 1.31,
-      tint: hsl.integer(232, 60, 88),
-    })
-  }
+export default class BlizzardOrbContents extends OrbContents {
+  override readonly ior = 1.31
+  readonly name = 'blizzard'
+  override readonly tint = hsl.integer(232, 60, 88)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const toGlobe = globeFrame()
     const fromGlobe = globeFrameInverse()
     const origin = toGlobe(ray.origin).toVar('frostOrigin')

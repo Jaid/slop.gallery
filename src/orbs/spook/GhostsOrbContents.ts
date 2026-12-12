@@ -1,5 +1,5 @@
 import type {GhostExpression} from '#src/lib/materials/ghost.ts'
-import type {FillLayer, OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {FillLayer, OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
@@ -7,7 +7,7 @@ import {color, cross, float, mix, mx_noise_float, smoothstep, time, vec2, vec3} 
 
 import {ghostBlink, ghostColors, ghostShape} from '#src/lib/materials/ghost.ts'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {coverage, rgb, spinAroundY, turn} from '../lib/fill.ts'
 import {orbNoise} from '../lib/noise.ts'
 
@@ -51,15 +51,11 @@ const mistColor = color(hsl.integer(156, 89, 75))
 const deepColor = color(hsl.integer(161, 84, 13))
 
 /** Pale ghosts under sheets drifting through green ectoplasmic mist, wailing, their hollow faces always turned toward whoever looks in. They blink, each at its own pace, glance around, and gape startled when someone leans in close; now and then one fades nearly out of sight and flickers back. */
-export default class GhostsOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-ghosts',
-      tint: hsl.integer(158, 82, 73),
-    })
-  }
+export default class GhostsOrbContents extends OrbContents {
+  readonly name = 'ghosts'
+  override readonly tint = hsl.integer(158, 82, 73)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const {origin, direction, eye} = ray
     const startle = smoothstep(7, 4, eye.length())
     // A ghost’s up is the orb’s, tilted toward the viewer so the face stays upright on screen.

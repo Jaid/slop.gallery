@@ -1,10 +1,8 @@
-import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
-
 import {impastoPaints} from '#src/lib/materials/impastoPaints.ts'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
-import RosetteOrbMaterial from './RosetteOrbMaterial.ts'
+import RosetteOrbContents from './RosetteOrbContents.ts'
 
 /** A double rosette of curled palette-knife strokes, slowly turning in clear glass. It has a work painted anew as an artistic painting of its own subject, every prompt asking for all of the traits it names, and unseen brushes paint a flourish of oil strokes into the air around the portal as the result flips out. */
 export default class PaintOrb extends RolledPromptOrb {
@@ -42,6 +40,7 @@ export default class PaintOrb extends RolledPromptOrb {
   readonly change = 'restyle it while keeping the original subject intact. The output should be a beautiful high-quality artistic painting that is'
   readonly color = impastoPaints.cobaltTeal
   override readonly conjunction = 'and'
+  readonly contents = new RosetteOrbContents
   override readonly effect = 'strokes'
   readonly frame = ['canvas', 'brushes'] as const
   readonly id = 'paint'
@@ -49,8 +48,4 @@ export default class PaintOrb extends RolledPromptOrb {
   readonly photo = photo
   readonly premise = 'This picture is in a game – and a painter has just taken it to the easel to paint it anew.'
   readonly title = 'Paint Orb'
-
-  createMaterial(options: OrbGlassOptions) {
-    return new RosetteOrbMaterial(options)
-  }
 }

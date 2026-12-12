@@ -56,7 +56,7 @@ const smoothstep = (edge0: number, edge1: number, value: number) => {
 /**
  * Signed distance in orb radii from `point` to a thick, heavy-bodied, knife-sculpted impasto paint dollop.
  * Bristle tracks are evaluated in constant physical cross-blade distance (`aShifted`) rather than normalized width so grooves exit cleanly across torn edges instead of pinching into leaf tips.
- * Matches the TSL field in `ImpastoOrbMaterial.ts` term for term.
+ * Matches the TSL field in `ImpastoOrbContents.ts` term for term.
  */
 export function strokeDistance(point: Vector3, stroke: Pick<ImpastoStroke, 'across' | 'along' | 'arc' | 'bend' | 'lift' | 'normal' | 'seed' | 'shell' | 'thick' | 'tilt' | 'width'>): number {
   const x = point.dot(stroke.along)

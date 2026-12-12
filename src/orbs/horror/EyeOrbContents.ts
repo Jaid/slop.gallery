@@ -1,10 +1,10 @@
-import type {OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {atan, color, cross, float, mix, mx_noise_float, mx_noise_vec3, normalize, smoothstep, time, vec2, vec3} from 'three/tsl'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {coverage, spinAroundY} from '../lib/fill.ts'
 import {orbFractalNoise, orbNoise} from '../lib/noise.ts'
 
@@ -36,15 +36,11 @@ function ink(point: Node<'vec3'>) {
 }
 
 /** A jaundiced, bloodshot eye floating in liquid it bleeds into: dark red smears of blood drift and curl through the glass like ink in water, a trail sinks from behind the eye and a clot settles at the bottom. The eye turns to stare at whoever looks into the glass, darting about now and then, its pupil widening as they come closer. */
-export default class EyeOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-eye',
-      tint: hsl.integer(35, 43, 61),
-    })
-  }
+export default class EyeOrbContents extends OrbContents {
+  readonly name = 'eye'
+  override readonly tint = hsl.integer(35, 43, 61)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const {origin, direction, eye} = ray
     // It bobs gently in the liquid.
     const center = vec3(time.mul(0.7).sin().mul(0.03), time.mul(0.9).sin().mul(0.04), 0).toVar('eyeCenter')

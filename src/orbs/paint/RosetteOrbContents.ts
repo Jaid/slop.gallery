@@ -1,10 +1,10 @@
-import type {OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {array, atan, Break, float, Fn, If, int, Loop, mix, select, time, vec2, vec3, vec4} from 'three/tsl'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {rgb, spinAroundY} from '../lib/fill.ts'
 import {orbNoise} from '../lib/noise.ts'
 import {blade, whorls} from './whorls.ts'
@@ -89,15 +89,11 @@ function cylinderInterval(o: Node<'vec3'>, d: Node<'vec3'>, cylinder: Node<'vec3
 }
 
 /** A double rosette sculpted entirely from thick knife-loads of paint. The ray passes through clear glass between them, including between the small curls at the heart. */
-export default class RosetteOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-rosette',
-      tint: hsl.integer(73, 100, 97.3),
-    })
-  }
+export default class RosetteOrbContents extends OrbContents {
+  readonly name = 'rosette'
+  override readonly tint = hsl.integer(73, 100, 97.3)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const angle = time.mul(-0.09).add(0.98)
     const origin = inBloom(ray.origin, angle).toVar('bloomOrigin')
     const dir = inBloom(ray.direction, angle).toVar('bloomDirection')

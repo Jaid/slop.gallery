@@ -170,7 +170,7 @@ export function firReach(y: number, angle: number) {
 }
 /**
  * The distance from the point to the outline of the fir’s needles and its trunk, in radii of the orb, negative inside them, without the tufts the shader roughens it by: every tier is a cone over a hollow underside, swept round the trunk, its branch tips standing out and drooping. The needles grow sparse toward the outline, so something may brush it without seeming to stick into the tree.
- * `FirTreeOrbMaterial` marches the same field on the GPU.
+ * `FirTreeOrbContents` marches the same field on the GPU.
  */
 export function firDistance([x, y, z]: readonly [number, number, number]) {
   const out = Math.hypot(x, z)

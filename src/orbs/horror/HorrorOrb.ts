@@ -1,9 +1,7 @@
-import type {OrbGlassOptions} from '../base/OrbGlassMaterial.ts'
-
 import hsl from 'okhsl'
 
 import RolledPromptOrb from '../base/RolledPromptOrb.ts'
-import EyeOrbMaterial from './EyeOrbMaterial.ts'
+import EyeOrbContents from './EyeOrbContents.ts'
 import photo from './photo.jxl' with {distance: '1', format: 'jxl', maximumLong: '512'}
 
 /** A bloodshot eye bleeding into its liquid. It corrupts a work into something disturbing, and as the result flips out, the portal spurts blood, eyes like its own open round it to stare or fleshy tendrils lash out of it, whichever the game rolled. */
@@ -35,6 +33,7 @@ export default class HorrorOrb extends RolledPromptOrb {
   override readonly canvasMaterial = 'prism-sweep'
   readonly change = 'provide traits that make it'
   readonly color = hsl.integer(27.6, 99, 38)
+  readonly contents = new EyeOrbContents
   override readonly effect = ['blood', 'eyes', 'tendrils'] as const
   readonly frame = ['maw', 'flesh', 'bleeding', 'butcher', 'infested', 'coffin'] as const
   readonly id = 'horror'
@@ -42,8 +41,4 @@ export default class HorrorOrb extends RolledPromptOrb {
   readonly photo = photo
   readonly premise = 'This picture is in a horror game – suddenly turned into a corrupted version.'
   readonly title = 'Horror Orb'
-
-  createMaterial(options: OrbGlassOptions) {
-    return new EyeOrbMaterial(options)
-  }
 }

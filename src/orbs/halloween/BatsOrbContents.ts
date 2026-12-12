@@ -1,10 +1,10 @@
-import type {FillLayer, OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {FillLayer, OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {color, cross, float, mix, mx_fractal_noise_float, select, smoothstep, time, vec3} from 'three/tsl'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {coverage, ellipsoidHit, planeDepth, rgb, spinAroundY} from '../lib/fill.ts'
 import {orbFractalNoise, orbNoise} from '../lib/noise.ts'
 
@@ -187,15 +187,11 @@ function wingBones(along: Node<'float'>, ahead: Node<'float'>) {
 }
 
 /** A harvest moon glowing in the middle of the glass through drifting orange haze, and a swarm of bats beating around it, black against the glow; a wing passing before the moon glows through, its bones dark against the light. */
-export default class BatsOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-bats',
-      tint: hsl.integer(47, 79, 53),
-    })
-  }
+export default class BatsOrbContents extends OrbContents {
+  readonly name = 'bats'
+  override readonly tint = hsl.integer(47, 79, 53)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const {origin, direction} = ray
     const layers: Array<FillLayer> = []
     // The moon: lit evenly from inside, with darker seas and a dimmer rim.

@@ -1,4 +1,4 @@
-import type {FillLayer, OrbGlassOptions, OrbRay} from '../base/OrbGlassMaterial.ts'
+import type {FillLayer, OrbRay} from '../base/OrbContents.ts'
 import type {FirTier} from './tree.ts'
 import type {Node} from 'three/webgpu'
 
@@ -7,7 +7,7 @@ import {array, atan, Break, cross, float, Fn, fwidth, If, Loop, mix, modelWorldM
 
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
-import OrbGlassMaterial from '../base/OrbGlassMaterial.ts'
+import OrbContents from '../base/OrbContents.ts'
 import {coverage, ellipsoidHit, globeFrame, planeDepth, rgb, turn} from '../lib/fill.ts'
 import {orbNoise} from '../lib/noise.ts'
 import {branchDroop, branchReach, firTiers, lightString, snowMound, tierHollow, tipSharpness, treeLayout, treeStar, trunk, tuftReach} from './tree.ts'
@@ -174,16 +174,12 @@ function boxHit(origin: Vec3, direction: Vec3, half: Vec3) {
  * Christmas Eve in a glass bauble: a little fir tree stands in a drift of snow in the middle of the glass, wound with a string of fairy lights that swell and fade each at its own pace, hung with lacquered and mirrored baubles and crowned with a glowing golden star, presents wrapped under it, while snow drifts down slowly round it toward the floor, out of the dark of a winter night glittering with distant lights.
  * The tree is set in the glass, so it rolls and tumbles with the ball; the falling snow keeps to the world’s up, like in a snow globe.
  */
-export default class FirTreeOrbMaterial extends OrbGlassMaterial {
-  constructor(options: OrbGlassOptions) {
-    super(options, {
-      name: 'orb-fir-tree',
-      fillIor: 1.24,
-      tint: hsl.integer(70, 30, 88),
-    })
-  }
+export default class FirTreeOrbContents extends OrbContents {
+  override readonly ior = 1.24
+  readonly name = 'fir-tree'
+  override readonly tint = hsl.integer(70, 30, 88)
 
-  protected override fill(ray: OrbRay) {
+  fill(ray: OrbRay) {
     const {direction, length, origin} = ray
     const {baubles, fairyLights, presents} = treeLayout()
     const lightPositions = array(fairyLights.map(light => vec4(...light.position, light.phase)))

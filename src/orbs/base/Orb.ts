@@ -3,13 +3,15 @@ import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {IngredientContribution, ItemIngredient} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import type {MoodId} from '#src/moods/index.ts'
 import type {PartyEffectChoice, PartyEffectId} from '#src/party_effects/index.ts'
-import type OrbGlassMaterial from './OrbGlassMaterial.ts'
+import type OrbContents from './OrbContents.ts'
 import type {OrbGlassOptions} from './OrbGlassMaterial.ts'
 
 import {pickCanvasMaterial} from '#src/canvas_materials/lib/canvasMaterialChoice.ts'
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
 import Spares from '#src/lib/gallery/preparation/Spares.ts'
 import {pickEffect} from '#src/party_effects/lib/effectChoice.ts'
+
+import OrbGlassMaterial from './OrbGlassMaterial.ts'
 
 /**
  * A kind of orb: a glass ball, which is an ingredient of the fusion of a portrait it is thrown into, contributing whatever it contributes instead of a studio photograph of itself, and which a success uses up.
@@ -18,6 +20,8 @@ import {pickEffect} from '#src/party_effects/lib/effectChoice.ts'
 export default abstract class Orb {
   /** the canvas material the orb contributes to a fusion, or several, of which every game picks one; without one, the result takes the finish of the first portrait that has one */
   readonly canvasMaterial?: CanvasMaterialChoice
+  /** what the orb holds inside its glass: a scene of its own, or nothing but crystal */
+  abstract readonly contents: OrbContents
   /** the party effect the orb contributes to the portal of its fusion and lets burst out of the alchemy machine’s cannon, or several, of which every game picks one, if any */
   readonly effect?: PartyEffectChoice
   /** the frame the orb contributes to a fusion, or several, of which every game picks one; without one, the room the result arrives in frames it */
@@ -36,7 +40,9 @@ export default abstract class Orb {
   }
 
   /** the glass with whatever the orb holds inside, for a ball of the given radius */
-  abstract createMaterial(options: OrbGlassOptions): OrbGlassMaterial
+  createMaterial(options: OrbGlassOptions) {
+    return new OrbGlassMaterial(options, this.contents)
+  }
 
   /** The glass for a new ball of the orb: one {@link prepareGlass} made for a ball of its radius, which a preparation drew, so its node graphs are built for every pass already, or else a new one. */
   glass(options: OrbGlassOptions) {
