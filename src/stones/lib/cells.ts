@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {float, Fn, If, Loop, mx_cell_noise_vec3, vec3, vec4} from 'three/tsl'
+import {float, Fn, If, Loop, mx_cell_noise_vec3, select, vec3, vec4} from 'three/tsl'
 
 type Vec3 = Node<'vec3'>
 
@@ -49,3 +49,57 @@ export const voronoiCell = Fn(([p]: [Vec3]) => {
   p: 'vec3',
   return: 'vec4',
 })
+
+/** a feature strewn on a lattice: the cell it belongs to, the point it lies at and the offset from there, in meters, and three random numbers of its own */
+export type ScatteredFeature = {
+  cell: Vec3
+  center: Vec3
+  offset: Vec3
+  random: Vec3
+}
+
+/**
+ * The one feature nearest to `p`, of those strewn on a lattice of `size` meters, at most one to each cell, each at a point anywhere in its cell: the one with the least `distance`, which tells how far `p` lies from a feature (as long as it is in meters or in shares of the feature’s size, any measure that grows away from it), and that distance.
+ *
+ * A cell holds a feature with the chance `share`, a number or one worked out from where in the block the feature lies, so features thin out or crowd together as a whole and are never cut off where the chance changes across one.
+ *
+ * Only the 2 × 2 × 2 cells nearest `p` are searched, so a feature must reach no farther than half a cell from its point. Unlike features kept well inside their cells, which every plane along the lattice misses, these lie anywhere, so every face cuts them alike.
+ */
+export function nearestFeature(p: Vec3, size: number, share: ((center: Vec3) => Node<'float'>) | number, stream: number, distance: (feature: ScatteredFeature) => Node<'float'>) {
+  const locate = (at: Vec3, cell: Vec3) => {
+    const center = cell.add(cellRandom(cell, stream + 1)).mul(size)
+    return {
+      center,
+      feature: {
+        cell,
+        center,
+        offset: at.sub(center),
+        random: cellRandom(cell, stream),
+      } satisfies ScatteredFeature,
+    }
+  }
+  // What the search reads of the fragment, it takes as a parameter: a function that captures a varying, like the position, leaves it undeclared in the shader.
+  const search = Fn(([at]: [Vec3]) => {
+    const base = at.div(size).sub(0.5).floor().toVar()
+    const nearestCell = vec3(0).toVar()
+    const nearest = float(1e6).toVar()
+    Loop(8, ({i}) => {
+      const {center, feature} = locate(at, base.add(vec3(float(i.mod(2)), float(i.div(2).mod(2)), float(i.div(4)))))
+      const chance = typeof share === 'number' ? float(share) : share(center)
+      const reach = select(feature.random.x.lessThan(chance), distance(feature), float(1e6))
+      If(reach.lessThan(nearest), () => {
+        nearest.assign(reach)
+        nearestCell.assign(feature.cell)
+      })
+    })
+    return vec4(nearestCell, nearest)
+  }, {
+    at: 'vec3',
+    return: 'vec4',
+  })
+  const found = search(p)
+  return {
+    ...locate(p, found.xyz).feature,
+    distance: found.w,
+  }
+}

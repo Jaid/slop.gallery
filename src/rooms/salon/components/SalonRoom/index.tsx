@@ -148,7 +148,7 @@ function WallDressing({fields, gilt, socle, wall}: {
     {rails.map(([start, end]) => <Box key={start} material={gilt} position={[(start + end) / 2, railBottom + railHeight / 2, wallFace + railDepth / 2]} size={[end - start, railHeight, railDepth]} />)}
   </StaticBatch>
 }
-/** The socket of sawn stone, the sculpture on it and, on its face toward the doorway, a brass plate naming the work, the model that made it and the year. */
+/** The sculpture and its socket share the selected stone. A brass plate on the socket faces the doorway and names the work, the model that made it and the year. */
 function SculptureSocket() {
   const {position, size} = salonSculptureSocket
   const [width, height, depth] = size
