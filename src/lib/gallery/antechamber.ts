@@ -56,7 +56,7 @@ const riseHeadZ = riseFootZ + headLanding + riseCount * antechamberTread
  */
 export const antechamberStairs = new StairFlight('up', [riseX, riseCount * antechamberRiser, riseHeadZ], [riseX, 0, riseFootZ], antechamberArch.width, riseCount, headLanding, 0, 'antechamber')
 /**
- * The flight’s blocks as they stand on the ground: none reaches below the underside of the ground floor’s slab, which Moonfall’s ceiling rises right up to under the flight.
+ * The flight’s blocks as they stand on the ground: none reaches below the underside of the ground floor’s slab.
  * The lowest, a tread level with the hall’s floor, is no thicker than the slab.
  */
 export const antechamberStairBlocks: ReadonlyArray<StairBlock> = antechamberStairs.blocks.map(block => {

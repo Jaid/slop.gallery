@@ -1,6 +1,3 @@
-import {floorThickness} from '../floors.ts'
-import lowerGallery from '../lowerGallery.ts'
-
 export const moonfallCrater = {
   radius: 9,
   depth: 3.6,
@@ -19,15 +16,13 @@ export const moonfallCrater = {
   terrainSpacing: 0.07,
 } as const
 
-// Flush with the underside of the ground floor’s slabs overhead: under the Lobby’s south end, the Antechamber, the Sienna and its vestibule. Nothing of the stairs hangs under it.
-const top = -floorThickness - lowerGallery.floorY
+/** height of the smoked mirror’s face above Moonfall’s floor, in meters */
+export const ceilingMirrorY = 7
 const thickness = 0.18
-/** the ceiling slab relative to Moonfall’s floor */
+/** The ceiling slab sits 1 cm above the mirror and keeps casting shadows during the reflection pass. */
 export const ceilingSlab = {
-  center: top - thickness / 2,
+  center: ceilingMirrorY + 0.01 + thickness / 2,
   thickness,
 } as const
 /** Height at which the walls meet the middle of the slab. */
 export const moonfallHeight = ceilingSlab.center
-/** the face of the smoked mirror lining, 1 cm below the slab that still casts shadows during the reflection pass */
-export const ceilingMirrorY = ceilingSlab.center - ceilingSlab.thickness / 2 - 0.01

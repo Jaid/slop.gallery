@@ -12,8 +12,7 @@ import {forgeVestibuleFloor} from '#src/lib/gallery/forgeVestibule.ts'
 import {hallwayFloor, insideHallway} from '#src/lib/gallery/hallway.ts'
 import {insideLobbyBalcony, lobbyBalconyFloor} from '#src/lib/gallery/lobbyBalcony.ts'
 import {insideLodgeWindow, lodgeBayFloor, lodgeWindowFloor} from '#src/lib/gallery/lodge.ts'
-import {rampFloorHeight, tunnelContains, tunnelFloorHeight} from '#src/lib/gallery/lowerGallery.ts'
-import {ceilingSlab} from '#src/lib/gallery/moonfall/config.ts'
+import lowerGallery, {rampFloorHeight, tunnelContains, tunnelFloorHeight} from '#src/lib/gallery/lowerGallery.ts'
 import {craterTerrain} from '#src/lib/gallery/moonfall/CraterTerrain.ts'
 import {insideApse, platformFloorHeight} from '#src/lib/gallery/oculusApse.ts'
 import {balconyFloorHeight} from '#src/lib/gallery/oculusBalcony.ts'
@@ -31,8 +30,8 @@ const annexCeilings: Partial<Record<Hall['id'], number>> = {
 }
 // Tunnel containment and floor height are provided by lowerGallery.
 const inPlan = ({center, size}: Hall, x: number, z: number) => Math.abs(x - center[0]) <= size[0] / 2 && Math.abs(z - center[1]) <= size[1] / 2
-/** how far under a floor a point still lies on it: through the ground floor’s slab and the ceiling slab of a room under it, like Moonfall’s or the Oculus’, right under which that room’s air begins */
-const underFloor = floorThickness + ceilingSlab.thickness
+/** how far under a floor a point still lies on it: through the ground floor’s slab and the Oculus’ ceiling directly beneath it, stopping short of the air below */
+const underFloor = floorThickness + lowerGallery.oculus.ceiling.thickness
 /** The ground under the point in the room: its floor, or Moonfall’s crater where it dips below. */
 const groundOf = (room: Hall, x: number, z: number) => room.floorY + (room.id === 'moonfall' ? craterTerrain.height(x - room.center[0], z - room.center[1]) : 0)
 

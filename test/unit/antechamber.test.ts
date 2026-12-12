@@ -120,11 +120,10 @@ describe('the Antechamber’s halls', () => {
     expect(stairTurn.top).toBe(upper.end[1])
     expect(lower.start[1]).toBe(upper.end[1])
   })
-  test('with nothing of the stairs over it, Moonfall’s ceiling rises right up to the underside of the ground floor’s slabs, 1.89 m higher than before', () => {
-    expect(lowerGallery.floorY + ceilingSlab.center + ceilingSlab.thickness / 2).toBeCloseTo(-floorThickness, 9)
-    // where the top of the slab used to be
-    expect(ceilingSlab.center + ceilingSlab.thickness / 2 - 5.87).toBeCloseTo(1.89, 9)
+  test('Moonfall’s mirror hangs 7 m above its floor, with its ceiling slab clear of the ground floor above', () => {
+    expect(ceilingMirrorY).toBe(7)
     expect(ceilingMirrorY).toBeCloseTo(ceilingSlab.center - ceilingSlab.thickness / 2 - 0.01, 9)
+    expect(lowerGallery.floorY + ceilingSlab.center + ceilingSlab.thickness / 2).toBeLessThan(-floorThickness)
     const room = slopGallery.room('moonfall')
     expect(room.height).toBe(moonfallHeight)
     expect(room.air[0].max.y - room.floorY).toBeCloseTo(moonfallHeight, 9)
@@ -136,7 +135,7 @@ describe('the Antechamber’s halls', () => {
       expect(top).toBeGreaterThan(lowerGallery.floorY + ceilingSlab.center - ceilingSlab.thickness / 2)
       expect(top).toBeLessThan(lowerGallery.floorY + ceilingSlab.center + ceilingSlab.thickness / 2)
     }
-    // Under the Lobby’s south part, the dome, the solar hall and its flight and the Sienna’s vestibule, Moonfall reaches up to the slab, and over it the room above begins.
+    // Moonfall’s fence still meets the rooms above inside the ground floor’s slab.
     const underMirror = lowerGallery.floorY + ceilingMirrorY - 0.05
     for (const [x, z] of [[-8, 6], [0, antechamberZ], solarHall.center, [antechamberStairs.end[0], antechamberStairs.end[2] + 0.2], [-20, 23]]) {
       expect(roomAt([x, -0.3, z])).toBe('moonfall')
@@ -233,7 +232,7 @@ describe('the flight up out of the solar hall', () => {
     expect(lobbyBalcony.floorY - antechamberStairs.rise - floorThickness).toBeLessThan(5.87)
     expect(antechamberStairs.count).toBe((risers - 1) / 2)
   })
-  test('its blocks and its walls stand on Moonfall’s ceiling without reaching under the ground floor’s slab, the walls closing every tread’s edge', () => {
+  test('its blocks and walls reach no lower than the ground floor’s slab, the walls closing every tread’s edge', () => {
     for (const block of antechamberStairBlocks) {
       expect(block.position[1] - block.size[1] / 2).toBeGreaterThanOrEqual(-floorThickness - 1e-9)
       expect(block.position[1] + block.size[1] / 2).toBeCloseTo(block.top, 9)
