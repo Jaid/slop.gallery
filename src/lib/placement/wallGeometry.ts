@@ -81,11 +81,15 @@ export type Wall = {
   curveRadius?: number
   /** how far, in meters, the straight facets a curved wall, its trim and its cornice are cut into may stand off its curve, see `curveSegments`; without one, they are cut every 1/32 radian and long faces, like those beside openings, within half a millimeter */
   curveTolerance?: number
+  /** how high a work’s footprint may reach over the foot, instead of keeping the usual margin for a cornice */
+  hangingTop?: number
   height: number
   holes?: Array<WallOpening>
   id: string
   /** How far the trim’s ends at the wall’s −x and +x ends slant back along the wall per meter they stand out of its plane, to meet another wall’s in an inside corner: 1 at a right angle and less at a wider one, 0 for a square end. */
   miters?: readonly [number, number]
+  /** how far the placard hangs from its frame here, for low walls with little room for both */
+  placardGap?: number
   /** Solid architectural features which must remain free of hanging artwork. */
   reservations?: Array<WallReservation>
   /** the id of the room the wall belongs to */
@@ -97,6 +101,9 @@ export type Wall = {
   trimStyle?: 'classic' | 'none' | 'plain'
   width: number
 }
+
+/** The upper limit of a work’s footprint over the wall’s foot, including its placard and breathing space. */
+export const hangingTop = (wall: Wall) => wall.hangingTop ?? wall.height - hangingMargins.top
 
 /** The circle an arched opening’s top follows, through its crown and the points where it springs from its jambs: its radius and its center’s height over the wall’s foot. */
 export function openingArc(hole: WallOpening) {
@@ -205,14 +212,14 @@ export function placementIssue(targetWall: Wall, position: Vec3, width: number, 
     return placementIssues.unsticky
   }
   const {u, halfWidth, bottom, top} = footprint(targetWall, position, width, height, placard)
-  if (Math.abs(u) + halfWidth > targetWall.width / 2 - hangingMargins.side || bottom < targetWall.center[1] + hangingMargins.bottom || top > targetWall.center[1] + targetWall.height - hangingMargins.top) {
+  if (Math.abs(u) + halfWidth > targetWall.width / 2 - hangingMargins.side || bottom < targetWall.center[1] + hangingMargins.bottom || top > targetWall.center[1] + hangingTop(targetWall)) {
     return placementIssues.frame
   }
   const obstruction = obstructionIssue(targetWall, position, width, height, placard)
   if (obstruction) {
     return obstruction
   }
-  if (portraits.some(p => p.id !== ignoreId && p.hung && p.wallId === targetWall.id && Math.abs(wallCoordinates(targetWall, p.position) - u) < halfWidth + p.width / 2 + 0.18 && overlapsVertically(p, placardSide(p, placardsPossible), bottom, top))) {
+  if (portraits.some(p => p.id !== ignoreId && p.hung && p.wallId === targetWall.id && Math.abs(wallCoordinates(targetWall, p.position) - u) < halfWidth + p.width / 2 + 0.18 && overlapsVertically(targetWall, p, placardSide(p, placardsPossible), bottom, top))) {
     return placementIssues.neighbor
   }
   return ''
@@ -248,19 +255,19 @@ export function wallRayDistance(targetWall: Wall, origin: Vec3, direction: Vec3)
 }
 
 /** Where the placard of a work `height` meters high on the side `placard` takes up room on its wall: as a card with a line under its title in the deepest frame, so a work keeps it free whatever it wears and whatever its flavor text writes on it later. */
-function placardRoom(height: number, placard: PlacardSide) {
-  return portraitLabelLayout(height, maximumFrameReach, placard === 'above')
+function placardRoom(wall: Wall, height: number, placard: PlacardSide) {
+  return portraitLabelLayout(height, maximumFrameReach, placard === 'above', portraitLabel.height, wall.placardGap)
 }
 /** Whether a footprint from `bottom` to `top` comes too close above or below a hung work, its placard on the side `placard` included. */
-function overlapsVertically(p: Portrait, placard: PlacardSide, bottom: number, top: number) {
-  const label = placardRoom(p.height, placard)
+function overlapsVertically(wall: Wall, p: Portrait, placard: PlacardSide, bottom: number, top: number) {
+  const label = placardRoom(wall, p.height, placard)
   const lowest = p.position[1] + (placard === 'below' ? label.bottom : -p.height / 2)
   const highest = p.position[1] + (placard === 'above' ? label.top : p.height / 2)
   return top > lowest - (placard === 'below' ? portraitLabel.neighborClearance : 0.23) && bottom < highest + (placard === 'above' ? portraitLabel.neighborClearance : 0.23)
 }
 /** The space an artwork of this size, centered at `position`, takes up on a wall, including its frame, its placard on the side `placard` and a little breathing space. */
 function footprint(targetWall: Wall, position: Vec3, width: number, height: number, placard: PlacardSide) {
-  const label = placardRoom(height, placard)
+  const label = placardRoom(targetWall, height, placard)
   return {
     u: wallCoordinates(targetWall, position),
     // A placard is never wider than its frame, which never reaches past `maximumFrameReach`, within the breathing space.

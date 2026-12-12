@@ -27,11 +27,11 @@ const portraitLabel = {
 
 /**
  * Where the placard of a work `height` meters high, in a frame reaching `reach` out past its edges, goes: below the frame or, for a low hang, above it, its edge nearest the frame {@link portraitLabel.gap} off the frame’s outer edge.
- * `edge` is that edge’s height over the work’s middle and `side` the way the card extends from it, −1 down or 1 up; `y`, `bottom` and `top` are those of a card `cardHeight` high.
+ * A low wall may set a shorter `gap`. `edge` is that edge’s height over the work’s middle and `side` the way the card extends from it, −1 down or 1 up; `y`, `bottom` and `top` are those of a card `cardHeight` high.
  */
-export function portraitLabelLayout(height: number, reach: number, above = false, cardHeight = portraitLabel.height) {
+export function portraitLabelLayout(height: number, reach: number, above = false, cardHeight = portraitLabel.height, gap = portraitLabel.gap) {
   const side = above ? 1 : -1
-  const edge = side * (height / 2 + reach + portraitLabel.gap)
+  const edge = side * (height / 2 + reach + gap)
   const y = edge + side * cardHeight / 2
   return {
     edge,

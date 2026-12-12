@@ -7,7 +7,7 @@ import {Box3, DoubleSide, Matrix4, Ray, Raycaster, Vector3} from 'three/webgpu'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 
-import {hangingMargins, hangingOffset, nearCutout, wallPosition} from './wallGeometry.ts'
+import {hangingMargins, hangingOffset, hangingTop, nearCutout, wallPosition} from './wallGeometry.ts'
 
 /** how far out of its wall’s center line a hung frame’s back lies: anything standing out less leaves it room behind */
 export const frameClearance = hangingOffset + frameBack
@@ -53,7 +53,7 @@ export default class WallObstructionScan {
       const patches: Array<WallPatch> = []
       const candidates = this.candidates(wall, meshes)
       const columns = Math.floor((wall.width - hangingMargins.side * 2) / this.step)
-      const rows = Math.floor((wall.height - hangingMargins.bottom - hangingMargins.top) / this.step)
+      const rows = Math.floor((hangingTop(wall) - hangingMargins.bottom) / this.step)
       for (let column = 0; column < columns && candidates.length > 0; column++) {
         const u = -columns * this.step / 2 + (column + 0.5) * this.step
         let run: WallPatch | null = null
@@ -118,7 +118,7 @@ export default class WallObstructionScan {
     const steps = Math.max(1, Math.ceil(wall.width / 0.5))
     for (let index = 0; index <= steps; index++) {
       const u = -wall.width / 2 + wall.width * index / steps
-      for (const y of [hangingMargins.bottom, wall.height - hangingMargins.top]) {
+      for (const y of [hangingMargins.bottom, hangingTop(wall)]) {
         const height = wall.center[1] + y + u * (wall.slope ?? 0)
         for (const offset of [frameClearance, frameDepth]) {
           slab.expandByPoint(this.point.set(...wallPosition(wall, u, height, offset)))

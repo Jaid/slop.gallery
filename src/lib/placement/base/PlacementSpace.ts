@@ -2,7 +2,7 @@ import type {Placement, Portrait, Vec3} from '../../gallery/types.ts'
 import type {PlacementOptions, Wall} from '../wallGeometry.ts'
 
 import {aiAvailable} from '../../ai/settings.ts'
-import {placardSide} from '../../gallery/portraitLabel.ts'
+import portraitLabel, {placardSide, portraitLabelLayout} from '../../gallery/portraitLabel.ts'
 import {insideOpening, placementIssue, placementIssues, placementReach, wallCoordinates, wallPosition, wallRayDistance} from '../wallGeometry.ts'
 
 /** something in front of the walls that a placement ray stops at, like a pane of glass or a floor slab */
@@ -96,6 +96,16 @@ export abstract class PlacementSpace {
   /** Something in front of the walls that stops a placement ray first. */
   protected obstruction(_origin: Vec3, _direction: Vec3): PlacementObstruction | null {
     return null
+  }
+
+  /** The gap between a placard and its frame on this wall, the usual one when there is no wall. */
+  placardGap(wallId?: string) {
+    return (wallId === undefined ? undefined : this.wall(wallId)?.placardGap) ?? portraitLabel.gap
+  }
+
+  /** Where the full-height placard of a work or slot lies against its wall. */
+  placardLayout({height, labelAbove, wallId}: Pick<Portrait, 'height' | 'labelAbove' | 'wallId'>, reach: number) {
+    return portraitLabelLayout(height, reach, labelAbove, portraitLabel.height, this.placardGap(wallId))
   }
 
   /** Where the placard of a work takes up room on this world’s walls, see {@link placardsPossible}. */

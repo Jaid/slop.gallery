@@ -51,6 +51,8 @@ type PortraitLabelProps = {
   /** hangs the placard above the frame, for a low hang */
   above?: boolean
   creator?: string
+  /** the gap between the frame and the card on this wall */
+  gap?: number
   height: number
   /** whether its flavor text is being written, which leaves the card as it was until it is */
   pending?: boolean
@@ -133,9 +135,9 @@ let rolls = 0
  * The card is as wide as its longer line needs, within its bounds and its frame’s width, and taller with a line under its title; its edge nearest the frame keeps its place.
  * A hung card that gets new text later waits until it is rasterized, then rolls round its long axis, changing its size along the way, and the text goes on its face while that points to the wall, to the sound of `placardVoices` from where it hangs.
  */
-export default function PortraitLabel({width, height, reach, title, creator, year, pending, preview, above}: PortraitLabelProps) {
+export default function PortraitLabel({width, height, reach, title, creator, year, pending, preview, above, gap}: PortraitLabelProps) {
   const frameWidth = width + 2 * reach
-  const {edge, side} = portraitLabelLayout(height, reach, above)
+  const {edge, side} = portraitLabelLayout(height, reach, above, portraitLabel.height, gap)
   const written = writtenLettering({
     creator,
     pending,

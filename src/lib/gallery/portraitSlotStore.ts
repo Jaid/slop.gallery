@@ -4,6 +4,7 @@ import optis from 'optis'
 import readPermalink from 'read-permalink'
 import {create} from 'zustand'
 
+import {maximumFrameReach} from '#src/frames/base/PortraitFrame.ts'
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 import world from '#src/worlds/current.ts'
 
@@ -169,8 +170,9 @@ export function aimedSlot(origin: Vec3, direction: Vec3, slots: ReadonlyArray<Po
     const hit = origin.map((value, index) => value + direction[index] * distance)
     const across = (hit[0] - slot.position[0]) * Math.cos(slot.rotation) - (hit[2] - slot.position[2]) * Math.sin(slot.rotation)
     const up = hit[1] - slot.position[1]
-    // The placard sits about 0.7 m beyond the frame on its side.
-    const [low, high] = slot.labelAbove ? [-slot.height / 2, slot.height / 2 + 0.7] : [-slot.height / 2 - 0.7, slot.height / 2]
+    // Include the placard on its side, with 5 cm to spare.
+    const label = world.placement.placardLayout(slot, maximumFrameReach)
+    const [low, high] = slot.labelAbove ? [-slot.height / 2, label.top + 0.05] : [label.bottom - 0.05, slot.height / 2]
     if (!(Math.abs(across) <= slot.width / 2 && up >= low && up <= high)) {
       continue
     }

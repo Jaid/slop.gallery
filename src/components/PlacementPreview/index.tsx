@@ -11,6 +11,7 @@ import {useGallery} from '#src/lib/gallery.ts'
 import {placardMiddle} from '#src/lib/gallery/PlacardRoll.ts'
 import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 import useArtworkTexture from '#src/lib/useArtworkTexture.ts'
+import world from '#src/worlds/current.ts'
 
 import PreviewVisual, {previewColors, previewOpacity} from './PreviewVisual.ts'
 
@@ -25,6 +26,7 @@ export default function PlacementPreview({portrait: {creator, frame: frameId, he
   const inReach = useGallery(s => s.placement?.inReach === true)
   // The placard previews on the side it would hang, which flips when only the placard blocks a spot, and not at all for a work that never gets one.
   const placard = useGallery(s => s.placement?.placard ?? 'below')
+  const gap = useGallery(s => world.placement.placardGap(s.placement?.wallId))
   const above = placard === 'above'
   const {width: labelWidth, height: labelHeight} = previewPlacardSize({
     creator,
@@ -34,7 +36,7 @@ export default function PlacementPreview({portrait: {creator, frame: frameId, he
     width,
     year,
   })
-  const label = portraitLabelLayout(height, frame.reach, above, labelHeight)
+  const label = portraitLabelLayout(height, frame.reach, above, labelHeight, gap)
   const visual = useDisposable(useMemo(() => new PreviewVisual(width, height, frame.reach, texture, {
     width: labelWidth,
     height: labelHeight,
@@ -54,7 +56,7 @@ export default function PlacementPreview({portrait: {creator, frame: frameId, he
     </mesh>
     <Branch if={placard !== 'none'}>
       <PortraitLabel
-        above={above} creator={creator} height={height} pending={pending} preview={{
+        above={above} creator={creator} gap={gap} height={height} pending={pending} preview={{
           color: fits ? previewColors.valid : previewColors.invalid,
           opacity: previewOpacity(inReach),
         }} reach={frame.reach} title={title} width={width} year={year}

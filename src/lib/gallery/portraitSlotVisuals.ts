@@ -3,8 +3,9 @@ import type {PortraitRatio, PortraitSlot} from './types.ts'
 import hsl from 'okhsl'
 
 import {maximumFrameReach} from '#src/frames/base/PortraitFrame.ts'
+import world from '#src/worlds/current.ts'
 
-import portraitLabel, {placardWidth, portraitLabelLayout} from './portraitLabel.ts'
+import portraitLabel, {placardWidth} from './portraitLabel.ts'
 
 /** Shared look of the portrait slot overlay and the editor’s preview. */
 export const slotColors: Record<PortraitRatio, number> = {
@@ -19,7 +20,7 @@ export const slotBorder = 0.04
 
 /** rectangles of a slot in its own frame, as center x, center y, width and height: the frame first, then its name plate, the narrowest and tallest one there is, where wall space is kept for it across the deepest frame */
 export function slotPanels(slot: PortraitSlot) {
-  const label = portraitLabelLayout(slot.height, maximumFrameReach, slot.labelAbove)
+  const label = world.placement.placardLayout(slot, maximumFrameReach)
   return [
     [0, 0, slot.width, slot.height],
     [0, label.y, placardWidth(0, slot.width + 2 * maximumFrameReach), portraitLabel.height],

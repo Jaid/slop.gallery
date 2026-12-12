@@ -4,8 +4,7 @@ import type {Portrait, Vec3} from './types.ts'
 import {degreesToRadians} from 'math'
 
 import {portraitFrame} from '#src/frames/index.ts'
-
-import {portraitLabelLayout} from './portraitLabel.ts'
+import world from '#src/worlds/current.ts'
 
 /** vertical field of view in degrees for portrait inspection */
 export const portraitFov = 40
@@ -27,7 +26,7 @@ export default function portraitOrbit(portrait: Portrait, label: boolean, aspect
   orbit: OrbitSettings
 } {
   const frame = portraitFrame(portrait.frame)
-  const layout = portraitLabelLayout(portrait.height, frame.reach, portrait.labelAbove)
+  const layout = world.placement.placardLayout(portrait, frame.reach)
   const bottom = label ? Math.min(-portrait.height / 2, layout.bottom) : -portrait.height / 2
   const top = label ? Math.max(portrait.height / 2, layout.top) : portrait.height / 2
   const normal: Vec3 = [Math.sin(portrait.rotation), 0, Math.cos(portrait.rotation)]
