@@ -8,7 +8,7 @@ const lateness = 0.3
 
 /**
  * One party effect playing at one site: its sprites, standing at the site’s center, and its sound.
- * It is staged before it bursts out, drawing nothing yet, so its pipelines compile meanwhile, and whoever staged it brings it along frame by frame by its own clock, like a fusion’s portal by the seconds since its result flipped out.
+ * It is staged before it bursts out, drawing nothing yet, so its pipelines compile meanwhile, and whoever staged it brings it along frame by frame by its own clock, like a fusion’s portal by the seconds since the moment around its result flipping out that the feel has its effects burst out.
  */
 export default class PartyShow {
   readonly effect: PartyEffect

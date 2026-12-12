@@ -3,7 +3,7 @@ import type {RingInputs} from './base/PortalRing.ts'
 import {float, floor, hash, mix, mx_fractal_noise_float, mx_noise_float, smoothstep, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
-import {bell, circle, coasted} from './lib/ringNodes.ts'
+import {bell, circle} from './lib/ringNodes.ts'
 
 /** how many times a second the arc jumps to a new shape */
 const crackle = 24
@@ -16,10 +16,10 @@ export default class EnergyRing extends PortalRing {
   readonly title = 'Energy'
 
   glow(inputs: RingInputs) {
-    const {age, angle, clock, rho, rim, speed, strength, swirl} = inputs
+    const {angle, clock, rho, rim, strength, swirl} = inputs
     // The next shockwave taking over, it crackles out: ever more of the arc goes out until none is left, and it lashes out no more forks.
     const ending = this.ending(inputs)
-    const out = coasted(age, speed)
+    const out = this.travelled(inputs)
     const front = out.add(1)
     const tick = floor(clock.mul(crackle))
     const jag = mx_fractal_noise_float(vec3(circle(angle, 6), tick.mul(1.73)), 3).mul(out.mul(0.05).add(0.1))

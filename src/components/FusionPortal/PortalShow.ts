@@ -33,7 +33,8 @@ import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
 import {shadowIntensityKey, softShadowKey} from '#src/lib/rendering/shadowPool.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
-import {shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
+import {shockwaveRing} from '#src/portal_rings/index.ts'
+import {plainShockwaveSpeed} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import Satellites from './Satellites.ts'
@@ -72,7 +73,7 @@ export default class PortalShow {
   readonly root = new Group
   /** an image on the canvas material the result will be on, shrunk to nothing, see {@link rehearseCanvas} */
   private canvasRehearsal?: Mesh<PlaneGeometry, NodeMaterial>
-  /** the party effects its ingredients contributed, staged as the portal opens, so their pipelines compile during the intro, and bursting out as the result flips out */
+  /** the party effects its ingredients contributed, staged as the portal opens, so their pipelines compile during the intro, and bursting out around the result flipping out, when the feel has them */
   private readonly effects: ReadonlyArray<PartyShow>
   private readonly embers: PortalPalette
   private readonly fusion: Fusion
@@ -122,7 +123,7 @@ export default class PortalShow {
     this.light.name = 'fusion-light'
     // The fusion’s mood darkens and cools the light around it, but its own glow shines on in the portal’s colors.
     this.light.userData.untinted = true
-    // The work and what was thrown into it sweep huge shadows over the walls and floor as they orbit and whirl, as long as it is among the shadow pool’s nearest lights, until the climax fades them out (see `update`).
+    // The work and what was thrown into it sweep huge shadows over the walls and floor as they orbit and whirl, as long as it is among the shadow pool’s nearest lights, from when they fade in as it opens until the climax has faded them out (see `update`).
     this.light.userData.shadow = true
     this.light.userData[softShadowKey] = portalShadow
     this.root.name = `fusion-${fusion.id}`
@@ -171,11 +172,8 @@ export default class PortalShow {
     this.last = elapsed
     this.rehearsal ??= this.rehearseFrame()
     this.canvasRehearsal ??= this.rehearseCanvas()
-    const cast = {
-      images: fusion.spec.looks.length,
-      ingredients: fusion.spec.latches.length,
-    }
-    const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, cast, fusion.canceledAt)
+    const images = fusion.spec.looks.length
+    const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, images, fusion.canceledAt)
     const moment = climaxMoment(elapsed, outcome, fusion.emergedAt, timing)
     this.confluence(moment, envelope)
     this.phase = (this.phase + envelope.spin * delta) % (Math.PI * 2000)
@@ -186,16 +184,17 @@ export default class PortalShow {
     visuals.paint(this.paint)
     const {uniforms} = visuals.core
     const radiusOf = (size: number) => frame.radius * feel.size * size
-    uniforms.radius.value = radiusOf(envelope.size)
-    // The latest shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, as big and as fast as its moment’s.
+    // The latest shockwave runs its moment’s way out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, unless it holds still; one like any other runs its own way.
     const left = radiusOf(envelope.pulseSize)
     uniforms.waveRadius.value = left
-    uniforms.waveScale.value = envelope.pulseScale ?? 1
-    uniforms.shockwaveSpeed.value = feel.shockwaveSpeed * (envelope.pulseSpeed ?? 1)
+    const ring = envelope.pulseMoment ? momentRings[envelope.pulseMoment] : shockwaveRing
+    const {speed, zoom} = ring.travel(envelope.pulse, envelope.pulseWay ?? ring.ownWay(plainShockwaveSpeed), envelope.pulseSwell)
+    uniforms.shockwaveSpeed.value = speed
+    uniforms.waveZoom.value = zoom
     // It lives as long as its moment’s portal ring by itself, or until the next one, as far as the portal foresees it, takes over, dying away its own way before.
-    const life = (envelope.pulseMoment ? momentRings[envelope.pulseMoment].lifetime : shockwaveLifetime) * (envelope.pulseLife ?? 1)
+    const life = ring.lifetime * (envelope.pulseLife ?? 1)
     uniforms.pulseLife.value = life
-    uniforms.pulseUntil.value = handedOver(elapsed, outcome, fusion.emergedAt, timing, cast, fusion.canceledAt, life) ?? unforeseen
+    uniforms.pulseUntil.value = handedOver(elapsed, outcome, fusion.emergedAt, timing, images, fusion.canceledAt, life) ?? unforeseen
     uniforms.energy.value = envelope.energy
     uniforms.lens.value = envelope.lens
     uniforms.flash.value = envelope.flash
@@ -203,6 +202,8 @@ export default class PortalShow {
     uniforms.pulseStrength.value = envelope.pulseStrength
     uniforms.pulseBeat.value = envelope.beatPulse ?? 0
     uniforms.pulseMoment.value = envelope.pulseMoment ? ringMoments.indexOf(envelope.pulseMoment) + 1 : 0
+    const {signal} = envelope
+    visuals.core.setDisc(radiusOf(signal?.unit ?? envelope.size), signal)
     uniforms.flare.value = envelope.flare ?? 0
     uniforms.split.value = envelope.split ?? 0
     uniforms.stirStrength.value = feel.stir
@@ -252,10 +253,10 @@ export default class PortalShow {
       trail.uniforms.length.value = blazing.length
       trail.uniforms.width.value = blazing.width
     }
-    this.rebound(moment, elapsed, left)
+    this.rebound(moment, elapsed, left, envelope.pulseSwell)
     this.impact(moment, elapsed, camera)
     this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
-    // Its shadows fade out as the climax draws the satellites into the light, where they would sweep ever larger over the room, and once they are gone, it gives up its slot of the shadow pool, which stops drawing them.
+    // Its shadows fade in as it opens, from when and over as long as the feel has them, and fade out as the climax draws the satellites into the light, where they would sweep ever larger over the room, until when the feel has them gone; while there are none, before and after, it holds no slot of the shadow pool, which draws nothing for it.
     const shadow = envelope.shadow ?? 1
     this.light.userData.shadow = shadow > 0
     this.light.userData[shadowIntensityKey] = shadow
@@ -272,9 +273,9 @@ export default class PortalShow {
       spin: envelope.spin,
     })
     const audio = this.audio()
-    const {emergedAt} = this.fusion
+    const bursting = fusion.effectsAt()
     for (const effect of this.effects) {
-      effect.update(emergedAt === undefined ? -1 : elapsed - emergedAt, audio)
+      effect.update(bursting === undefined ? -1 : elapsed - bursting, audio)
     }
   }
 
@@ -411,11 +412,11 @@ export default class PortalShow {
     return sound
   }
 
-  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion, a beat’s riding the latest shockwave out of the disc it left, `left` meters in radius. */
-  private rebound(moment: ClimaxMoment, elapsed: number, left: number) {
+  /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion, a beat’s riding the latest shockwave out of the disc it left, `left` meters in radius, which the disc is `swell` times as big as now. */
+  private rebound(moment: ClimaxMoment, elapsed: number, left: number, swell: number) {
     const {fusion: {outcome, timing}, visuals} = this
     const rebound = reboundWarp(moment)
-    const state = rebound ?? turnWarp(elapsed, timing, outcome?.at, left)
+    const state = rebound ?? turnWarp(elapsed, timing, outcome?.at, left, swell)
     if (!state) {
       return
     }

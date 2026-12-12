@@ -3,20 +3,23 @@ import type {RingInputs} from './base/PortalRing.ts'
 import {exp, float, mix, mx_noise_float, sin, smoothstep, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
-import {bell, circle, coasted} from './lib/ringNodes.ts'
+import {bell, circle} from './lib/ringNodes.ts'
 
 /** Curtains of an aurora unfurl out of the rim: a sharp lower border folding round the portal, rays rising out of it and shimmering along, with a fainter curtain behind it. */
 export default class AuroraRing extends PortalRing {
   readonly description = 'Curtains of an aurora unfurl out of the rim: a sharp, bright lower border in the rim’s color folds and ripples round the portal, rays rise out of it and fade into the swirl’s color, shimmering as they drift along, with a fainter curtain hanging behind it.'
   readonly id = 'aurora'
   readonly lifetime = 1.3
+  /** for its lower border */
+  override readonly pace = 0.75
+  override readonly reach = 1.05
   readonly title = 'Aurora'
 
   glow(inputs: RingInputs) {
-    const {age, angle, clock, rho, rim, speed, strength, swirl} = inputs
+    const {age, angle, clock, rho, rim, strength, swirl} = inputs
     // The next shockwave taking over, its curtains sink into their border and its veil fades.
     const ending = this.ending(inputs)
-    const front = coasted(age, speed.mul(0.75), 1.05).add(1)
+    const front = this.travelled(inputs).add(1)
     // The lower border folds and ripples round the portal; whole turns of the angle close round the ring without a seam.
     const fold = mx_noise_float(vec3(circle(angle, 1.8), clock.mul(0.5).add(age.mul(0.8)))).mul(0.15).add(sin(angle.mul(7).sub(clock.mul(1.6))).mul(0.03))
     const above = rho.sub(front).sub(fold)

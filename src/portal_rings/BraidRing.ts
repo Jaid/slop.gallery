@@ -6,7 +6,7 @@ import {cos, float, fract, mix, mx_noise_float, sin, smoothstep, vec3} from 'thr
 import {jewels} from '#src/lib/gallery/fusion/OrbitTrail.ts'
 
 import PortalRing from './base/PortalRing.ts'
-import {bell, circle, coasted, turn} from './lib/ringNodes.ts'
+import {bell, circle, turn} from './lib/ringNodes.ts'
 
 /** how wide the ribbon is that the strands coil within, in meters, about as wide as a trail’s */
 const ribbon = 0.7
@@ -22,12 +22,12 @@ export default class BraidRing extends PortalRing {
   readonly title = 'Braid'
 
   glow(inputs: RingInputs) {
-    const {age, angle, clock, radius, rho, rim, speed, strength, swirl} = inputs
+    const {age, angle, clock, radius, rho, rim, strength, swirl} = inputs
     // The next shockwave taking over, it frays at once, its strands springing apart and thinning into filaments as its ember goes out.
     const ending = this.ending(inputs)
     const frayed = smoothstep(0.08, 0.75, age).max(ending)
     // A little wavy, as a hand would lay it.
-    const front = coasted(age, speed).add(1).add(sin(angle.mul(3).add(clock.mul(2.3))).mul(0.025))
+    const front = this.travelled(inputs).add(1).add(sin(angle.mul(3).add(clock.mul(2.3))).mul(0.025))
     /** across the ribbon, from −0.5 to 0.5 */
     const fiber = rho.sub(front).mul(radius).div(ribbon)
     // The braid is tight as it bursts out and opens as it frays, looser in places than in others, and coils unevenly, as braided by hand.

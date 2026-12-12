@@ -10,11 +10,12 @@ import {Box3, Matrix4, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
+import {resultScale} from '#src/lib/gallery/fusion/climax.ts'
 import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import {handBack} from '#src/lib/gallery/fusion/handBack.ts'
-import {emberRhythm} from '#src/lib/gallery/fusion/intro.ts'
 import {fizzleRelease, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
 import {satelliteSize} from '#src/lib/gallery/fusion/portalFrame.ts'
+import {growResult} from '#src/lib/gallery/fusion/resultGrowth.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 
 import {propObjects} from '../Scene/GrabbableProp.tsx'
@@ -26,7 +27,7 @@ type Held = {
   id: string
   /** where it is this frame, in the world */
   pose: SatellitePose
-  /** seconds into the fusion that it was handed back, after which it grows back to its size, from `releasedScale` */
+  /** seconds into the fusion that it was handed back, after which it grows back to its size, from `releasedScale`, unless it is the work flipping out as the result, which its portrait grows */
   released?: number
   releasedScale: number
 }
@@ -40,7 +41,7 @@ type Satellite = Held & {
   volume: GripVolume
 }
 
-/** seconds a satellite takes to grow back to its size once it is handed back */
+/** seconds a satellite takes to grow back to its size once it is handed back, unless it is the result, which its portrait grows as the feel has it */
 const regrowth = 0.4
 /** the largest side an orbiting prop shrinks to, in meters */
 const propSize = 0.6
@@ -114,8 +115,8 @@ export default class Satellites {
       }
     }
     for (const satellite of this.list ?? []) {
-      // Gone with its prop, invisible in the portal’s middle until then.
-      if (satellite.consumed) {
+      // Gone with its prop, invisible in the portal’s middle until then, or the result, which its portrait grows on.
+      if (satellite.consumed || satellite.kind === 'work' && satellite.released !== undefined) {
         continue
       }
       if (satellite.released === undefined && satellite.kind !== 'work') {
@@ -167,7 +168,9 @@ export default class Satellites {
       }
       if (satellite.released !== undefined) {
         this.centers[satellite.orbit.index] = undefined
-        regrow(satellite, elapsed)
+        if (satellite.kind !== 'work') {
+          regrow(satellite, elapsed)
+        }
         continue
       }
       satellitePose(frame, timing, satellite.orbit, elapsed, outcome, satellite.pose)
@@ -185,12 +188,12 @@ export default class Satellites {
       }
       if (fusion.emergedAt !== undefined) {
         if (satellite.kind === 'work' && this.launched(satellite)) {
-          // The result flips out: the physics has its body at the portal now, so the group returns to it and grows to its size.
+          // The result flips out: the physics has its body at the portal now, so the group returns to it, as big as the feel has the result flip out, and its portrait grows it to its size from this frame on.
           satellite.group.position.set(0, 0, 0)
           satellite.group.quaternion.identity()
           satellite.released = elapsed
-          satellite.releasedScale = 0
-          satellite.group.scale.setScalar(0)
+          satellite.group.scale.setScalar(resultScale(0))
+          growResult(satellite.id)
           continue
         }
         if (satellite.kind === 'prop' && fusion.spec.partner.consumed) {
@@ -272,7 +275,6 @@ export default class Satellites {
     // The two circle opposite each other, side by side along the wall when the intro hands them to the orbit.
     const phase = -Math.PI / 2 - 0.7
     const portraits = useGallery.getState().portraits
-    const {beats} = emberRhythm(spec.latches.length)
     const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, volume: GripVolume, tumble?: Vector3) => {
       const start = poseOf(group)
       const index = kind === 'work' ? 0 : 1
@@ -283,7 +285,6 @@ export default class Satellites {
         group,
         volume,
         orbit: {
-          beat: beats[index],
           index,
           phase: kind === 'work' ? phase : phase + Math.PI,
           scale,

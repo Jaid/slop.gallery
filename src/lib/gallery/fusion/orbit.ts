@@ -6,7 +6,7 @@ import {clamp, fade} from 'math'
 import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
-import {choreographed, departure, dragged, drags, ignition, implosion, introClock, introSeconds, release, whirl, whirled, whirlRate, yank} from './intro.ts'
+import {dragged, drags, implosion, introClock, introSeconds, pulse, whirled, whirlRate, yank} from './intro.ts'
 import {fusionPulse} from './timing.ts'
 
 /** how many more radians per second cubed the satellites gain as they spiral into the portal during the climax */
@@ -26,8 +26,6 @@ const knockBack = 2 * fusionPulse
 
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {
-  /** when the ember beats to yank it in, in seconds of the intro’s choreography, see `emberRhythm` */
-  beat: number
   /** where it rests when the fusion hands it back, for the work its spot on the wall; others don’t return */
   home?: Pose
   /** the order of its ingredient, 0 for the work, which the pull drags them in by */
@@ -181,7 +179,7 @@ export function orbiting(frame: PortalFrame, satellite: SatelliteOrbit, elapsed:
 
 /** radians per second the satellites circle the portal at `elapsed` seconds into the intro: not at all until the last beat sets them off, and far faster while the portal whirls them */
 export function introOrbitRate(elapsed: number, timing: FusionTiming) {
-  return feel.orbitSpeed * clamp((introClock(elapsed, timing) - ignition) / departure, 0, 1) + whirlRate(elapsed, timing)
+  return feel.orbitSpeed * clamp((introClock(elapsed, timing) - timing.rhythm.ignition) / pulse, 0, 1) + whirlRate(elapsed, timing)
 }
 
 /** Pushes the point away from the portal’s middle along the wall, by `share` of how far from it it lies there, never toward the wall or away from it, the way the shockwave runs out over the portal’s disc. */
@@ -220,14 +218,15 @@ function spring(after: number, displaced: number, kick: number, seconds: number)
 function entering(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, out: SatellitePose) {
   const t = introClock(elapsed, timing)
   const {index} = satellite
-  const yanked = satellite.beat + yank
+  const yanked = timing.rhythm.beats[index] + yank
   if (t < yanked) {
     return loose(frame, timing, satellite, t, out)
   }
-  const angle = rampedAngle(satellite.phase, elapsed, introSeconds(ignition, timing), introSeconds(departure, timing))
+  const {ignition, landing, release} = timing.rhythm
+  const angle = rampedAngle(satellite.phase, elapsed, introSeconds(ignition, timing), introSeconds(pulse, timing))
   orbiting(frame, satellite, elapsed, angle, 1, out)
   // It bobs in its place until the last beat sets it off.
-  const dangling = 1 - fade(clamp((t - ignition) / departure, 0, 1))
+  const dangling = 1 - fade(clamp((t - ignition) / pulse, 0, 1))
   out.position.addScaledVector(tangent.fromArray(frame.tangent), 0.05 * Math.sin(t * 3.1 + index) * dangling).addScaledVector(up, 0.03 * Math.sin(t * 4.3 + index * 2) * dangling)
   // Yanked from where it drifted, it springs past its place and back.
   loose(frame, timing, satellite, yanked, from)
@@ -236,14 +235,14 @@ function entering(frame: PortalFrame, timing: FusionTiming, satellite: Satellite
   out.position.lerpVectors(from.position, out.position, pull)
   out.quaternion.slerpQuaternions(from.quaternion, target.copy(out.quaternion), clamp(pull, 0, 1))
   out.scale = from.scale + (out.scale - from.scale) * clamp(pull, 0, 1.1)
-  if (t <= whirl) {
+  if (t <= ignition) {
     return out
   }
   // The tether whirls it extra laps around the portal, pulled in a little, then lets go, and it coasts on out into the orbit, overshooting it and springing back.
   const letGo = t - release
-  const reach = letGo < 0 ? 1 - tightened * fade(clamp((t - whirl) / 0.2, 0, 1)) : 1 + spring(introSeconds(letGo, timing), -tightened, 0.1, introSeconds(choreographed - release, timing))
+  const reach = letGo < 0 ? 1 - tightened * fade(clamp((t - ignition) / 0.2, 0, 1)) : 1 + spring(introSeconds(letGo, timing), -tightened, 0.1, introSeconds(landing - release, timing))
   orbitPoint(frame, angle, 1, unwhirled)
-  orbitPoint(frame, angle + whirled(t), reach, whirledTo)
+  orbitPoint(frame, angle + whirled(t, timing.rhythm), reach, whirledTo)
   out.position.add(whirledTo).sub(unwhirled)
   if (!satellite.tumble) {
     // A work keeps facing the room from wherever the whirl takes it.
@@ -279,7 +278,7 @@ function loose(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrb
     // The burst knocks it out to its own side, a little beyond the orbit, where it drifts.
     const after = t - implosion
     const knock = 1 - Math.exp(-after * 6)
-    orbitPoint(frame, rampedAngle(satellite.phase, 0, introSeconds(ignition, timing), introSeconds(departure, timing)), drift, offset)
+    orbitPoint(frame, rampedAngle(satellite.phase, 0, introSeconds(timing.rhythm.ignition, timing), introSeconds(pulse, timing)), drift, offset)
     offset.y += 0.04 * Math.sin(after * 2.6 + satellite.index * 2)
     out.position.lerp(offset, knock)
   }

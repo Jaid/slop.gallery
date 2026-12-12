@@ -18,6 +18,9 @@ export default class CometsRing extends PortalRing {
   readonly description = 'Five comets race round the portal as the ring opens out, each with a white-hot head and a long tail cooling from the rim’s color to the swirl’s along the way it came, spiraling back in toward the rim, so together they draw the ring, until they slow and burn up.'
   readonly id = 'comets'
   readonly lifetime = 1.15
+  /** the middle comet’s, whose head the others’ lead and trail */
+  override readonly pace = 0.95
+  override readonly reach = 1.09
   readonly title = 'Comets'
 
   glow(inputs: RingInputs) {

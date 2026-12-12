@@ -5,7 +5,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import {atContextTime, whiteNoise} from 'procedural-audio'
 
-import {choreographed, drags, emberRhythm, gathering, grab, ignition, implosion, introSeconds, release, whirl, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
+import {drags, grab, implosion, introSeconds, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
 import {introTurns} from '../gallery/fusion/timing.ts'
 
 type Tone = {
@@ -341,7 +341,7 @@ export default class FusionSound {
     const ingredients = kinds.length
     const at = (seconds: number) => start + introSeconds(seconds, timing)
     const until = (from: number, to: number) => introSeconds(to - from, timing)
-    const {beats, dub} = emberRhythm(ingredients)
+    const {beats, dub, gathering, ignition, landing, release} = timing.rhythm
     // A pinprick of glass.
     this.tone(at(0), 0.25, {
       frequency: 3100,
@@ -494,7 +494,7 @@ export default class FusionSound {
     }
     // Each tether lashes out with a zip.
     for (let index = 0; index < ingredients; index++) {
-      this.hiss(at(grab(index)), 0.07, {
+      this.hiss(at(grab(index, timing.rhythm)), 0.07, {
         filter: 'bandpass',
         frequency: 2400,
         end: 5000,
@@ -504,8 +504,8 @@ export default class FusionSound {
       })
     }
     // The whirl: a whir climbing to a howl and whooshes passing ever faster, six a lap, each a little higher.
-    const whirlUp = until(whirl, release)
-    this.tone(at(whirl), whirlUp + 0.04, {
+    const whirlUp = until(ignition, release)
+    this.tone(at(ignition), whirlUp + 0.04, {
       frequency: 80,
       end: 420,
       volume: 0.03,
@@ -513,7 +513,7 @@ export default class FusionSound {
       type: 'triangle',
       vibrato: [8, 13],
     })
-    this.hiss(at(whirl), whirlUp + 0.03, {
+    this.hiss(at(ignition), whirlUp + 0.03, {
       filter: 'bandpass',
       frequency: 400,
       end: 3000,
@@ -522,13 +522,13 @@ export default class FusionSound {
       attack: whirlUp * 0.95,
     })
     let passes = 0
-    for (let moment: number = whirl; moment < choreographed; moment += 0.002) {
-      const due = Math.floor(whirled(moment) / (Math.PI / 3))
+    for (let moment: number = ignition; moment < landing; moment += 0.002) {
+      const due = Math.floor(whirled(moment, timing.rhythm) / (Math.PI / 3))
       if (due <= passes) {
         continue
       }
       passes = due
-      const speed = whirling(moment)
+      const speed = whirling(moment, timing.rhythm)
       this.hiss(at(moment), 0.07 + 0.12 * (1 - speed), {
         filter: 'bandpass',
         frequency: 500 + 1800 * speed,
@@ -551,7 +551,7 @@ export default class FusionSound {
       attack: 0.002,
       type: 'triangle',
     })
-    const falling = until(release, choreographed)
+    const falling = until(release, landing)
     this.hiss(at(release), falling + 0.02, {
       filter: 'lowpass',
       frequency: 300,
@@ -566,13 +566,13 @@ export default class FusionSound {
       attack: falling * 0.9,
     })
     // It lands: a boom, a blast of air, a bright chord and glitter.
-    this.tone(at(choreographed), 1.2, {
+    this.tone(at(landing), 1.2, {
       frequency: 120,
       end: 32,
       volume: 0.15,
       attack: 0.004,
     })
-    this.hiss(at(choreographed), 0.8, {
+    this.hiss(at(landing), 0.8, {
       filter: 'lowpass',
       frequency: 4500,
       end: 150,
@@ -580,10 +580,10 @@ export default class FusionSound {
       attack: 0.004,
     })
     for (const [index, frequency] of [659.25, 830.61, 987.77, 1318.51].entries()) {
-      this.bell(at(choreographed) + 0.02 + index * 0.03, frequency, 0.02, 2.2)
+      this.bell(at(landing) + 0.02 + index * 0.03, frequency, 0.02, 2.2)
     }
     for (let index = 0; index < 12; index++) {
-      this.tone(at(choreographed) + 0.04 + Math.random() * 0.7, 0.05 + Math.random() * 0.08, {
+      this.tone(at(landing) + 0.04 + Math.random() * 0.7, 0.05 + Math.random() * 0.08, {
         frequency: 2600 + Math.random() * 4200,
         volume: 0.008,
         attack: 0.002,

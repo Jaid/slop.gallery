@@ -1,11 +1,15 @@
+import type {EmberRhythm} from './intro.ts'
+
 import {clamp} from 'math'
 
-/** how long the parts of a fusion take, in seconds */
+import {emberRhythm, pulse} from './intro.ts'
+
+/** how long the parts of a fusion take, in seconds, and the rhythm of its intro */
 export type FusionTiming = {
-  /** The portal closes after the result flipped out of it. */
-  afterglow: number
   /** The work and what was thrown into it spiral into the portal before the result flips out. */
   climax: number
+  /** Once the result flipped out of it, the portal settles and holds at a moderate size for this long while the result is delivered, before its vanish. */
+  delivery: number
   /** A failed fusion hands the work back to its wall and spits out what was thrown into it. */
   fizzle: number
   /** After the lull, each of the images surfaces in the portal for this long, one after another, over and over until the outcome is in. */
@@ -22,6 +26,10 @@ export type FusionTiming = {
   lull: number
   /** A result never shows before this, however fast the image model answers; a failure, from the model or the player breaking the fusion off, only waits for the intro. */
   minimum: number
+  /** The intro’s choreography, one introduction per ingredient even where it has no image. */
+  rhythm: EmberRhythm
+  /** After its delivery, the portal plays Last Signal over this long, until the white dot goes out. */
+  vanish: number
 }
 
 /** how many turns of the images every fusion shows after its lull before its result may show */
@@ -30,26 +38,33 @@ export const minimumTurns = 4
 export const fusionTempo = 90
 /** the pulse the whole fusion keeps, two beats of its tempo, in seconds: the intro’s burst, ignition and landing, every turn of the images and the result flipping out after the climax fall on it */
 export const fusionPulse = 2 * 60 / fusionTempo
-const introDuration = 3 * fusionPulse
-const lullDuration = fusionPulse
 /** the share of an image’s turn it takes to surface from the swirl, and for the intro’s images also to sink back into it */
 export const surfacingShare = 0.24
 /** seconds two moments of a fusion may lie apart and still be one, like a turn of the images and the outcome falling on it: a pulse that is no binary fraction, like 4/3 s, adds up to a rounding error off its multiples */
 const sameMoment = 1e-9
 
-/** Every part that ends on a peak of its sound lasts whole pulses, so the burst falls on 1.33 s, the landing on 4 s, the bells on 5.33–9.33 s and the result flips out on 12 s. */
-export const fusionTiming: FusionTiming = {
-  intro: introDuration,
-  lull: lullDuration,
-  image: fusionPulse,
-  imageLead: 0.03,
-  imageFadeout: 0.67,
-  imageGap: 0,
-  minimum: introDuration + lullDuration + minimumTurns * fusionPulse,
-  climax: fusionPulse,
-  afterglow: 1.6,
-  fizzle: 1,
+/** The ring of silk lands on pulse four for two ingredients or five for three or four. The lull and four turns of the images follow in full either way. */
+export function fusionTimingFor(ingredients: number): FusionTiming {
+  const rhythm = emberRhythm(ingredients)
+  const intro = rhythm.landing / pulse * fusionPulse
+  return {
+    rhythm,
+    intro,
+    lull: fusionPulse,
+    image: fusionPulse,
+    imageLead: 0.03,
+    imageFadeout: 0.67,
+    imageGap: 0,
+    minimum: intro + fusionPulse + minimumTurns * fusionPulse,
+    climax: fusionPulse,
+    delivery: fusionPulse,
+    vanish: fusionPulse,
+    fizzle: 1,
+  }
 }
+
+/** the hung portrait and what was thrown into it */
+export const fusionTiming = fusionTimingFor(2)
 
 /** how many turns of the images the intro may show, one for each ingredient, at most four, which the turns after it count on from */
 export const introTurns = 4
@@ -61,6 +76,16 @@ export function clarityBetween(elapsed: number, from: number, to: number) {
     return 0
   }
   return Math.min(clamp(progress / surfacingShare, 0, 1), clamp((1 - progress) / surfacingShare, 0, 1))
+}
+
+/** Seconds after the result flipped out of the portal that the portal has vanished: the delivery followed by Last Signal. */
+export function vanished({delivery, vanish}: Pick<FusionTiming, 'delivery' | 'vanish'> = fusionTiming) {
+  return delivery + vanish
+}
+
+/** Seconds after the result flipped out of the portal that the party effects the ingredients contributed burst out of its middle, `start` seconds after it, as the feel has them, but no sooner than the climax begins, the moment the portal knows the fusion succeeds: a negative one bursts them out through the climax. */
+export function effectDelay(start: number, {climax}: Pick<FusionTiming, 'climax'> = fusionTiming) {
+  return Math.max(start, -climax)
 }
 
 /** seconds into a fusion that the images start taking turns, once the intro and the lull are over */

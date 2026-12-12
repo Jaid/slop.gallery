@@ -20,7 +20,7 @@ import defaultPortraits from '../../src/lib/gallery/defaultPortraits.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
-import {nextTurn} from '../../src/lib/gallery/fusion/timing.ts'
+import {fusionTiming, nextTurn, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
@@ -121,6 +121,7 @@ const finishing = (item: ThrownItem, canvasMaterial: CanvasMaterialId): ThrownIt
   },
 })
 const instant: FusionTiming = {
+  rhythm: fusionTiming.rhythm,
   intro: 0,
   lull: 0,
   image: 1,
@@ -129,7 +130,8 @@ const instant: FusionTiming = {
   imageGap: 0,
   minimum: 0,
   climax: 0,
-  afterglow: 0,
+  delivery: 0,
+  vanish: 0,
   fizzle: 0,
 }
 class TestDirector extends GalleryDirector {
@@ -720,6 +722,7 @@ test('generated image admission failure preserves both originals', async () => {
   }
 })
 const brief: FusionTiming = {
+  rhythm: fusionTiming.rhythm,
   intro: 0.02,
   lull: 0.02,
   image: 0.04,
@@ -728,7 +731,8 @@ const brief: FusionTiming = {
   imageGap: 0,
   minimum: 0.15,
   climax: 0.05,
-  afterglow: 0.05,
+  delivery: 0.02,
+  vanish: 0.03,
   fizzle: 0.05,
 }
 const sleep = (seconds: number) => new Promise(resolve => setTimeout(resolve, seconds * 1000))
@@ -766,9 +770,9 @@ test('the result flips out of the portal as a loose portrait, no sooner than the
     })
     expect(portrait.velocity?.[1]).toBeGreaterThan(3)
     expect(Math.hypot(...portrait.spin!)).toBeGreaterThan(5)
-    // The portal glows on after the result is out, then closes.
+    // The portal delivers the result and vanishes before it closes.
     expect(fusion.closed).toBe(false)
-    await sleep(brief.afterglow + 0.12)
+    await sleep(vanished(brief) + 0.12)
     expect(fusion.closed).toBe(true)
   } finally {
     director.dispose()

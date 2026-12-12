@@ -9,7 +9,7 @@ import {bell, circle, coasted, settling} from './lib/ringNodes.ts'
 /** how many rings run out one after another */
 const echoes = 4
 
-/** Like a stone dropped into still water: thin rings run out one after another, each fainter, slower and nearer than the one before, their crests wobbling a little and glinting where the light catches them. */
+/** Like a stone dropped into still water: thin rings run out one after another, each fainter, slower and nearer than the one before, their crests wobbling a little and glinting where the light catches them. Its first ring is its body, as far and as fast as any ring’s by itself. */
 export default class RipplesRing extends PortalRing {
   readonly description = 'Like a stone dropped into still water: four thin rings run out one after another, each fainter, slower and nearer than the one before and cooling from the rim’s color to the swirl’s, their crests wobbling a little and glinting where the light catches them.'
   readonly id = 'ripples'

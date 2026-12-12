@@ -1,10 +1,14 @@
+import type {ElasticCurve} from '../../tweens.ts'
 import type {FusionOutcome} from './Fusion.ts'
 import type {FusionTiming} from './timing.ts'
 
 import {clamp, fade} from 'math'
 
+import {ease, elasticCurves} from '../../tweens.ts'
+import feel from './feel.ts'
+
 /**
- * How a successful fusion plays its climax and the moment its result flips out: the room imploding into the portal and rebounding, the ingredients’ images marbling together in its disc and the blow the view takes. Everything here is a pure function of where the fusion is.
+ * How a successful fusion plays its climax and the moment its result flips out: the room imploding into the portal and rebounding, the ingredients’ images marbling together in its disc, the blow the view takes and the result growing to its size. Everything here is a pure function of where the fusion is and of its feel.
  * `progress` runs from 0 to 1 over the climax, while the satellites spiral into the portal; `after` counts seconds since the result flipped out.
  */
 export type ClimaxMoment = {
@@ -21,6 +25,10 @@ export type WarpState = {
   ripple: number
   twist: number
 }
+
+/** the ways the result can grow to its size, which the feel’s `resultCurve` picks, each as elastic as its `resultElasticness` says, see `tweenCurves` of `src/lib/tweens.ts` */
+export const resultCurves = elasticCurves
+export type ResultCurve = ElasticCurve
 
 /** Where the fusion is in its climax `elapsed` seconds in: nothing before it, `progress` during it and `after` once the result flipped out. */
 export function climaxMoment(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: Pick<FusionTiming, 'climax'>): ClimaxMoment {
@@ -102,4 +110,15 @@ export function impact({after, progress}: ClimaxMoment, distance: number) {
       shake: 0.011 * Math.exp(-after * 6) * nearness * settle,
     }
   }
+}
+
+/** How big the result is `after` seconds after it flipped out of the portal, as a share of its size: as big as the feel’s `resultStartSize` as it flips out, it grows to its size over the feel’s `resultGrowth` along its `resultCurve`, as elastic as its `resultElasticness`; without any growth, it flips out at its size. */
+export function resultScale(after: number) {
+  const {resultCurve, resultElasticness, resultGrowth, resultStartSize} = feel
+  const progress = resultGrowth > 0 ? clamp(after / resultGrowth, 0, 1) : 1
+  return resultStartSize + (1 - resultStartSize) * ease({
+    curve: resultCurve,
+    elasticness: resultElasticness,
+    superellipse: 1,
+  }, progress)
 }

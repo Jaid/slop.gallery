@@ -4,7 +4,7 @@ import type {Node} from 'three/webgpu'
 import {abs, float, floor, fract, hash, mix, smoothstep, step, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
-import {bell, coasted, turn} from './lib/ringNodes.ts'
+import {bell, turn} from './lib/ringNodes.ts'
 
 /** where round the inner and the outer tube its electrodes break it, in radians */
 const electrodes = [[0.6, 3.9], [2.2, 5.3]] as const
@@ -16,15 +16,18 @@ export default class NeonRing extends PortalRing {
   readonly description = 'Two tubes of neon run out of the rim and strike like a sign switching on: they stutter, catch and glow steady, white-hot along their cores in a haze of the rim’s and the swirl’s colors, broken where their electrodes are, one stretch of the outer tube never quite catching.'
   readonly id = 'neon'
   readonly lifetime = 1.2
+  /** for its inner tube */
+  override readonly pace = 1.1
+  override readonly reach = 0.4
   readonly title = 'Neon'
 
   glow(inputs: RingInputs) {
-    const {age, angle, clock, rho, rim, speed, strength, swirl} = inputs
+    const {age, angle, clock, rho, rim, strength, swirl} = inputs
     // The next shockwave taking over, it switches off like a sign: its tubes stutter out, the outer one first.
     const ending = this.ending(inputs)
     /** whether a tube is still lit as it switches off from `from` on in its handover, stuttering 36 times a second until it is out */
     const lit = (from: number, salt: number) => step(smoothstep(from, from + 0.5, ending), hash(floor(clock.mul(36)).add(salt)))
-    const inner = coasted(age, speed.mul(1.1), 0.4).add(1)
+    const inner = this.travelled(inputs).add(1)
     const outer = inner.add(0.075)
     /** radians round the ring from `at` */
     const away = (at: number) => abs(fract(angle.sub(at).div(turn).add(0.5)).sub(0.5)).mul(turn)

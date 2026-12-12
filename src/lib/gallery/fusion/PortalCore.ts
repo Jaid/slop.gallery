@@ -1,18 +1,19 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
+import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'
 import type {BufferGeometry, CanvasTarget, Node, RenderTarget, Texture, TextureNode} from 'three/webgpu'
 
 import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector3, ViewportDepthTextureNode} from 'three/webgpu'
+import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode} from 'three/webgpu'
 
-import {handover, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
+import {bell, glowReach, handover, plainShockwaveSpeed, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import SharedViewportDepthNode from '../../rendering/SharedViewportDepthNode.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
-import feel from './feel.ts'
+import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
 
 /** The filling draws after the disc, so its depth snapshot must survive any draws in between. Free the copies Three makes per target with the disc. */
@@ -34,7 +35,7 @@ class DiscDepthNode extends ViewportDepthTextureNode {
   }
 }
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
-const reach = 3.2
+const reach = glowReach
 /** how far the filling paints the disc from the portal’s middle, in radii of the disc: past where the disc itself fades out, so beyond it, the disc only shows the lens, which the filling and the disc paint alike */
 const fillingReach = 1.05
 /** how far the ball of an orb’s contents reaches in the disc’s picture, as a share of the disc, so all of it shows within the disc’s fading rim, the vortex round it */
@@ -61,23 +62,6 @@ const roundPatch = (share: number) => {
   }
   return patch
 }
-/** A zero in a material’s graph that calls `onDrawn` after every render the material drew in, which it doesn’t while its pipeline compiles: three only updates a material’s nodes after a render it drew in. */
-class DrawnNode extends ConstNode<'float', number> {
-  constructor(private readonly onDrawn: () => void) {
-    super(0, 'float')
-    this.updateAfterType = NodeUpdateType.RENDER
-  }
-
-  override updateAfter(): undefined {
-    this.onDrawn()
-  }
-}
-/** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
-const bell = (distance: Node<'float'>, size: number) => {
-  const scaled = distance.div(size)
-  return exp(scaled.mul(scaled).negate())
-}
-
 /** the colors a portal glows in */
 export type PortalPalette = {
   /** the deep middle of the disc */
@@ -93,9 +77,9 @@ export type PortalPalette = {
  * Filling it, the image of an ingredient is stirred out of the vortex like paint and stirred back into it, bulging like the inside of a ball, shimmering, wavy and split into its colors while it is half there. The result instead swells out of the middle spherized, as if wrapped round a ball, which unrolls flat as it comes clear, and shrinks back into it the same way.
  * An orb among the ingredients shows no image: its contents fill the disc in its stead, the ball they are, nearly as big as the disc and seen from wherever the camera stands, the vortex showing through where they are thin, stirred out of it and back into it like an image, and marbled with the images through the confluence.
  *
- * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. Everything the frame changes is a uniform; the group itself only moves.
+ * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. The same two quads play Last Signal as a successful portal vanishes, the disc drawing the collapsing screen and the glow the beam and the last white dot.
  * A portal showing the contents of an orb has a third part between them, the filling: a round patch of the disc’s quad that paints the disc with the contents in its picture, march and all, while the disc leaves out the pixels it paints ({@link filled}), so every pixel is painted once; beyond the disc’s own fade, both paint the same lens, so no seam shows. It is a material of its own, so the disc of every portal stays the same pipeline and only the filling compiles for its orb’s contents, and it covers no pixel while they don’t show, so no other frame pays for their march.
- * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each as big and as fast as the feel has its moment’s and as long-lived. Every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, and the glow reaches as far as it runs out while it shows, also once the disc is gone, as the vanish’s outlives it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
+ * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each running the way the feel has its moment’s run and as long-lived. Every shockwave runs out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, unless it holds still, and the glow reaches as far as it runs out while it shows, also once the disc has shrunk away under it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
  */
 export default class PortalCore extends Group {
   /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
@@ -146,15 +130,19 @@ export default class PortalCore extends Group {
     pulseBeat: uniform(0),
     /** which of the fusion’s moments that shockwave belongs to, by its place in `ringMoments` counting from 1, whose portal ring draws it its own way; 0 for one like any other */
     pulseMoment: uniform(0),
-    /** the radius in meters of the disc that shockwave leaves, as the disc was the moment it left the rim, however it swelled, shrank or vanished since, or the disc’s full radius for the vanish’s, which outlives it */
+    /** the radius in meters of the disc that shockwave leaves, as the disc was the moment it left the rim, however it swelled, shrank or vanished since */
     waveRadius: uniform(0),
-    /** how big that shockwave is as a whole, as a share of the disc it leaves, as its moment’s scale has it: it leaves a circle that much the disc’s size, which the glow reaches out for while it shows if it is bigger than the disc is now, and its portal ring’s parts that are a size in meters scale along */
-    waveScale: uniform(1),
-    /** how fast that shockwave runs out from the rim, in radii of the circle it leaves per second, as fast as its moment’s */
-    shockwaveSpeed: uniform(feel.shockwaveSpeed),
-    /** the disc’s radius in meters; 0 hides the portal */
+    /** how much bigger or smaller than by itself that shockwave is drawn about the portal’s middle, as it runs its moment’s way from its start radius to its end radius, so it keeps its proportions to the circle its body lies on (see `travel` of `PortalRing`): the glow reaches out for its circle while it shows if that is bigger than the disc is now, and its portal ring’s parts that are a size in meters scale along */
+    waveZoom: uniform(1),
+    /** how fast that shockwave runs out by itself, in radii of its own circle per second, to run its own way in as long as its moment’s way takes (see `travel` of `PortalRing`) */
+    shockwaveSpeed: uniform(plainShockwaveSpeed),
+    /** the disc’s radius in meters, the delivered disc’s during Last Signal, 0 once it has gone */
     radius: uniform(0),
     rim: uniform(new Color),
+    /** Last Signal’s progress through the vanish, horizontal and vertical deflection and the charge of the last dot */
+    signal: uniform(new Vector4(0, 1, 1, 0)),
+    /** shares of the quads still in use as the beam narrows */
+    crop: uniform(new Vector2(1, 1)),
     /** 1 while the image surfaces, 0 while it sinks back, which sets the way it is stirred */
     surfacing: uniform(1),
     /** how hard an ingredient’s image is stirred while it is half there, as a share of the usual: wound up about 105° at the rim, 220° halfway in and 475° near the middle as its first drops come through the vortex, and unwound as it surfaces */
@@ -183,7 +171,7 @@ export default class PortalCore extends Group {
     super()
     this.name = 'fusion-portal'
     this.contents = contents
-    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveScale, zoom} = this.uniforms
+    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveZoom, zoom} = this.uniforms
     const {contentsArm, filled} = this.uniforms
     this.image = texture(blank)
     this.ingredients = Array.from({length: 4}, () => texture(blank))
@@ -191,10 +179,14 @@ export default class PortalCore extends Group {
     // Facing the camera: the corners lie along its right and up in the world, which the group is only shifted from.
     const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz
     const upward = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz
-    const corner = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(radius.mul(reach))
+    const {crop, signal} = this.uniforms
+    const closing = signal.x.greaterThan(0)
+    const corner = right.mul(positionGeometry.x.mul(crop.x)).add(upward.mul(positionGeometry.y.mul(crop.y)))
     // in radii of the disc, from its middle
-    const p = uv().sub(0.5).mul(2 * reach).toVar('portalPoint')
-    const rho = p.length().toVar('portalDistance')
+    const p = uv().sub(0.5).mul(2 * reach).mul(crop).toVar('portalPoint')
+    // The picture zooms back a little behind the scanlines. The screen and beam themselves stay in the delivered disc’s coordinates.
+    const distance = p.length()
+    const rho = distance.div(float(1).sub(signal.x.pow2()).max(0.001)).toVar('portalDistance')
     const angle = atan(p.y, p.x).toVar('portalAngle')
     // The vortex winds tighter toward the middle.
     const swirled = angle.add(float(2.4).div(rho.add(0.3))).sub(phase).toVar('portalSwirl')
@@ -286,11 +278,14 @@ export default class PortalCore extends Group {
       return mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
     }
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
+    const screen = signalScreen(p, signal, swirlColor, discAlpha, swirl)
+    const faceAlpha = select(closing, screen.a, discAlpha)
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))
     const middleUV = middle.xy.div(middle.w).mul(vec2(0.5, -0.5)).add(0.5)
-    const bent = rotate(screenUV.sub(middleUV), float(0.8).div(rho.mul(rho).add(0.25)).mul(energy)) as unknown as Node<'vec2'>
-    const lensing = float(1).sub(float(0.55).mul(energy.min(1.2)).div(rho.mul(rho).add(0.15)))
+    const refraction = select(closing, energy.mul(lens), energy)
+    const bent = rotate(screenUV.sub(middleUV), float(0.8).div(rho.mul(rho).add(0.25)).mul(refraction)) as unknown as Node<'vec2'>
+    const lensing = float(1).sub(float(0.55).mul(refraction.min(1.2)).div(rho.mul(rho).add(0.15)))
     const lensUV = middleUV.add(bent.mul(lensing)).toVar('portalLensUV')
     const view = viewportSharedTexture(lensUV.clamp(0, 1))
     // Only this node copies the view each render; the split colors read its copy instead of copying it again.
@@ -299,41 +294,17 @@ export default class PortalCore extends Group {
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
     // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
     this.depth = contents ? new DiscDepthNode(warpedScreenUV().uv, null, new DepthTexture) : new SharedViewportDepthNode(warpedScreenUV().uv)
-    const unhidden = this.unhidden(this.depth)
-    /** the disc’s `color` over the view bent around it */
-    const overLens = (color: Node<'vec3'>) => mix(lensed, color, discAlpha.div(max(discAlpha, lensAlpha).max(0.001)))
-    const opacity = max(discAlpha, lensAlpha).mul(unhidden)
-    /** whether the filling paints the pixel rather than the disc, the same for both */
-    const inFilling = step(rho, fillingReach)
-    this.disc = new Mesh(geometry, this.material({
-      color: overLens(painted(pictured())),
-      opacity: opacity.mul(float(1).sub(filled.mul(inFilling))),
-      position: corner,
-    }))
-    this.disc.name = 'fusion-portal-disc'
-    if (contents) {
-      // The disc again, as far as the filling reaches, its picture painted with the contents in it: their march runs once for the point, ahead of everything it is mixed into.
-      this.filling = new Mesh(roundPatch(fillingReach / reach), this.material({
-        name: `fusion-portal-${contents.name}`,
-        color: Fn(() => overLens(painted(pictured(this.scene(contents, lookup, swirlColor).toVar('portalScene')))))().add(new DrawnNode(() => {
-          this.fillingDrawn = true
-        })),
-        opacity: opacity.mul(inFilling),
-        position: corner,
-      }))
-      this.filling.name = 'fusion-portal-filling'
-      // Over the disc, under the glow.
-      this.filling.renderOrder = 0.5
-      // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
-      this.filling.scale.setScalar(0)
-    }
-    // The glow reaches as far as the disc, or as far as the latest shockwave runs out of a bigger circle for as long as it lives, like one outliving the disc: its own parts keep to the disc’s radii and the shockwaves to the radii of the circle they leave.
-    const circle = waveRadius.mul(waveScale)
+    const coverage = max(faceAlpha, lensAlpha)
+    const overLens = (color: Node<'vec3'>) => mix(lensed, color, faceAlpha.div(coverage.max(0.001)))
+    let discOpacity = coverage.mul(this.unhidden(this.depth))
+    let glowOpacity: Node<'float'> = float(1)
+    // The glow reaches as far as the disc, or as far as the latest shockwave runs out in a bigger circle for as long as it lives, like one the disc shrinks away under: its own parts keep to the disc’s radii and the shockwaves to the radii of the circle they are drawn in.
+    const circle = waveRadius.mul(waveZoom)
     const living = pulse.lessThan(pulseLife)
     const span = select(living, max(radius, circle), radius)
-    const glowCorner = right.mul(positionGeometry.x).add(upward.mul(positionGeometry.y)).mul(span.mul(reach))
-    const discRho = rho.mul(select(span.greaterThan(radius), span.div(radius.max(1e-6)), float(1))).toVar('portalDiscDistance')
-    const waveRho = rho.mul(span.div(circle.max(1e-6))).toVar('portalWaveDistance')
+    const discScale = select(span.greaterThan(radius), span.div(radius.max(1e-6)), float(1))
+    const discRho = rho.mul(discScale).toVar('portalDiscDistance')
+    const waveRho = distance.mul(span.div(circle.max(1e-6))).toVar('portalWaveDistance')
     // The rim ripples with noise; the corona’s rays turn with the vortex.
     const outside = discRho.sub(1).max(0)
     const edge = discRho.sub(float(1).add(mx_noise_float(vec3(cos(angle).mul(2.2), sin(angle).mul(2.2), clock.mul(1.1))).mul(0.045))).abs()
@@ -350,36 +321,75 @@ export default class PortalCore extends Group {
     const dying = float(1).sub(pulse.div(pulseLife)).clamp(0, 1).mul(float(1).sub(ending))
     const cooled = mix(rim, swirl, smoothstep(0.03, coolingLength, pulse).mul(pulseBeat))
     const wave = cooled.mul(exp(waveRho.sub(front).abs().mul(-9).div(widening))).mul(dying).div(widening.div(start).sqrt()).mul(pulseStrength)
-    // Each moment’s shockwave is drawn by its portal ring, unless that is a shockwave like any other: only while the latest shockwave is that moment’s, until the next one takes over or its life is over, so no other frame pays for it.
-    let shockwave: Node<'vec3'> = wave.mul(3)
+    // Everything fades out well before the quad’s edge, or its square would show through the bloom.
+    const bounds = smoothstep(reach, reach * 0.7, distance)
+    // A shockwave like any other fades out at the edge of the glow of the circle it is drawn in, however small its way has that, as it passes its end radius. Each moment’s shockwave is drawn by its portal ring, unless that is a shockwave like any other: only while the latest shockwave is that moment’s, until the next one takes over or its life is over, so no other frame pays for it.
+    let shockwave: Node<'vec3'> = wave.mul(3).mul(smoothstep(reach, reach * 0.7, waveRho))
+    const inputs = {
+      age: pulse,
+      angle,
+      clock,
+      life: pulseLife,
+      radius: waveRadius,
+      rho: waveRho,
+      rim,
+      speed: shockwaveSpeed,
+      strength: pulseStrength,
+      swirl,
+      until: pulseUntil,
+    }
     for (const portalRing of new Set(Object.values(rings))) {
-      const light = portalRing.glow({
-        age: pulse,
-        angle,
-        clock,
-        life: pulseLife,
-        radius: waveRadius,
-        rho: waveRho,
-        rim,
-        speed: shockwaveSpeed,
-        strength: pulseStrength,
-        swirl,
-        until: pulseUntil,
-      })
-      if (!light) {
+      const ownMoment = ringMoments.flatMap((moment, index) => (rings[moment] === portalRing ? [pulseMoment.equal(index + 1)] : [])).reduce((either, other) => either.or(other))
+      const active = ownMoment.and(living)
+      const light = portalRing.glow(inputs)
+      if (light) {
+        shockwave = select(active, light.mul(bounds), shockwave)
+      }
+      if (!portalRing.mask) {
         continue
       }
-      const ownMoment = ringMoments.flatMap((moment, index) => (rings[moment] === portalRing ? [pulseMoment.equal(index + 1)] : [])).reduce((either, other) => either.or(other))
-      shockwave = select(ownMoment.and(living), light, shockwave)
+      // The disc and the glow span different distances, but the same point on the ring must cover both.
+      const masking = active.and(circle.greaterThan(0))
+      const discMask = portalRing.mask({
+        ...inputs,
+        rho: distance.mul(radius.div(circle.max(1e-6))),
+      })
+      discOpacity = discOpacity.mul(select(masking, discMask, float(1)))
+      glowOpacity = select(masking, portalRing.mask(inputs), glowOpacity)
+    }
+    // The disc and its filling use the same mask, position and snapshot. Only one paints each pixel.
+    const discCorner = corner.mul(radius.mul(reach))
+    const inFilling = step(rho, fillingReach)
+    this.disc = new Mesh(geometry, this.material({
+      color: overLens(select(closing, screen.rgb, painted(pictured()))),
+      opacity: discOpacity.mul(float(1).sub(filled.mul(inFilling))),
+      position: discCorner,
+    }))
+    this.disc.name = 'fusion-portal-disc'
+    if (contents) {
+      // The disc again, as far as the filling reaches, its picture painted with the contents in it: their march runs once for the point, ahead of everything it is mixed into.
+      this.filling = new Mesh(roundPatch(fillingReach / reach), this.material({
+        name: `fusion-portal-${contents.name}`,
+        color: Fn(() => overLens(painted(pictured(this.scene(contents, lookup, swirlColor).toVar('portalScene')))))().add(new DrawnNode(() => {
+          this.fillingDrawn = true
+        })),
+        opacity: discOpacity.mul(inFilling),
+        position: discCorner,
+      }))
+      this.filling.name = 'fusion-portal-filling'
+      // Over the disc, under the glow.
+      this.filling.renderOrder = 0.5
+      // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
+      this.filling.scale.setScalar(0)
     }
     const blaze = exp(discRho.mul(-2.4)).mul(flash).mul(3)
-    // Everything fades out well before the quad’s edge, or its square would show through the bloom.
-    const bounds = smoothstep(reach, reach * 0.7, rho)
     const glowDepth = new SharedViewportDepthNode(warpedScreenUV().uv)
+    const aura = rim.mul(ring.mul(energy).mul(2.4)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds)
+    const light = select(closing, signalLight(p.mul(discScale), signal, aura, rim, swirl), aura)
     this.glow = new Mesh(geometry, this.material({
-      color: rim.mul(ring.mul(energy).mul(2.4)).add(shockwave).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden(glowDepth)),
-      opacity: float(1),
-      position: glowCorner,
+      color: light.add(shockwave).mul(this.unhidden(glowDepth)),
+      opacity: glowOpacity,
+      position: corner.mul(span.mul(reach)),
       additive: true,
     }))
     this.glow.name = 'fusion-portal-glow'
@@ -417,6 +427,26 @@ export default class PortalCore extends Group {
     this.filling?.geometry.dispose()
     this.filling?.material.dispose()
     this.glow.material.dispose()
+  }
+
+  /** Set the quads after the latest shockwave. Once the lens has let go, crop the empty space above and below the beam unless a ring still needs it. Only the glow draws the last line and dot. */
+  setDisc(radius: number, closing?: LastSignal) {
+    const {crop, pulse, pulseLife, signal} = this.uniforms
+    this.uniforms.radius.value = closing?.progress === 1 ? 0 : radius
+    this.disc.visible = !closing || closing.height > 0
+    const ringing = pulse.value < pulseLife.value
+    this.glow.visible = !closing || closing.progress < 1 || ringing
+    crop.value.set(1, 1)
+    if (!closing || closing.progress === 1) {
+      signal.value.set(0, 1, 1, 0)
+      return
+    }
+    const {charge, height, progress, width} = closing
+    signal.value.set(progress, width, height, charge)
+    if (!ringing && closing.lens === 0) {
+      // Allow for the spread of the phosphors and the long horizontal and shorter vertical diffraction spikes.
+      crop.value.set(Math.min(1, Math.max(width, charge, 0.12)), Math.min(1, Math.max(height, charge * 0.6, 0.18)))
+    }
   }
 
   private material({additive = false, color, name = additive ? 'fusion-portal-glow' : 'fusion-portal-disc', opacity, position}: {
@@ -489,5 +519,17 @@ export default class PortalCore extends Group {
   private unhidden(depth: ViewportDepthTextureNode) {
     const backdrop = perspectiveDepthToViewZ(depth, cameraNear, cameraFar)
     return smoothstep(0, hiddenOver, positionView.z.sub(backdrop))
+  }
+}
+
+/** A zero in a material’s graph that calls `onDrawn` after every render the material drew in, which it doesn’t while its pipeline compiles: three only updates a material’s nodes after a render it drew in. */
+class DrawnNode extends ConstNode<'float', number> {
+  constructor(private readonly onDrawn: () => void) {
+    super(0, 'float')
+    this.updateAfterType = NodeUpdateType.RENDER
+  }
+
+  override updateAfter(): undefined {
+    this.onDrawn()
   }
 }

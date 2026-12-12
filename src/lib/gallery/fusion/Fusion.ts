@@ -8,8 +8,10 @@ import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
 import worldClock from '../../worldClock.ts'
+import {vanishRingOver} from './envelope.ts'
+import feel from './feel.ts'
 import {implosion, introSeconds} from './intro.ts'
-import {fusionTiming, nextTurn} from './timing.ts'
+import {effectDelay, fusionTimingFor, nextTurn, vanished} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
 export type FusionPartner = {
@@ -33,7 +35,7 @@ export type FusionImpact = {
 export type FusionSpec = {
   /** the swirl’s color, like an orb’s glow; the portal’s own otherwise */
   color?: number
-  /** the party effects the portal shows besides its own choreography as the result flips out, as the ingredients contributed them */
+  /** the party effects the portal shows besides its own choreography around the result flipping out, when the feel has them burst out (see {@link Fusion.effectsAt}), as the ingredients contributed them */
   effects: ReadonlyArray<PartyEffect>
   /** the strike that opened it, unless it was opened otherwise, like by a test */
   impact?: FusionImpact
@@ -63,6 +65,9 @@ export type FusionOptions = {
   onClose?: (fusion: Fusion) => void
   timing?: FusionTiming
 }
+
+/** seconds into the fusion that a wait lasts until, or a function telling them anew every time it looks at the clock */
+type Due = (() => number) | number
 
 /** how long a wait sleeps at most before it looks at the clock again, in ms; a frozen or throttled clock must not oversleep the timeline */
 const poll = 100
@@ -105,7 +110,7 @@ export default class Fusion {
   /** resolves when the fusion closes, which wakes every wait */
   private readonly over = Promise.withResolvers<void>()
 
-  constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTiming}: FusionOptions) {
+  constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
@@ -114,9 +119,14 @@ export default class Fusion {
     this.onClose = onClose
   }
 
-  /** seconds the portal stays open after the result flipped out: its own afterglow, or longer while an effect goes on */
-  get afterglow() {
-    return Math.max(this.timing.afterglow, ...this.spec.effects.map(effect => effect.duration))
+  /** seconds after the result flipped out that the party effects burst out of the portal’s middle, as the feel has them, negative for before it, through the climax, though no sooner than the climax begins */
+  get effectDelay() {
+    return effectDelay(feel.effectStart, this.timing)
+  }
+
+  /** seconds the portal stays open after the result flipped out: until it has vanished after its delivery, or longer while the vanish’s shockwave, which outlives the disc, or an effect goes on, however late it burst out */
+  get outro() {
+    return Math.max(vanished(this.timing), vanishRingOver(this.timing), ...this.spec.effects.map(effect => this.effectDelay + effect.duration))
   }
 
   /** Ends the fusion right away, wherever it is: everything snaps back, and the portal closes. Does nothing once it is over. */
@@ -154,19 +164,28 @@ export default class Fusion {
     return true
   }
 
+  /** Seconds into the fusion that the party effects burst out of the portal’s middle, once it succeeds: {@link effectDelay} after the result flips out, which the climax foresees until the director commits it; none for a fusion that fails or has no outcome yet. */
+  effectsAt() {
+    const {emergedAt, outcome, timing} = this
+    if (outcome?.kind !== 'success') {
+      return
+    }
+    return (emergedAt ?? outcome.at + timing.climax) + this.effectDelay
+  }
+
   /** seconds since the fusion started */
   elapsed(now = worldClock.now()) {
     return (now - this.startedAt) / 1000
   }
 
-  /** Marks the result as committed: it flips out of the portal now, which closes after its {@link afterglow}. */
+  /** Marks the result as committed: it flips out of the portal now, which closes once its {@link outro} is over, as the feel has it by then, which the fusion editor may change meanwhile. */
   emerge() {
     if (this.closed || this.outcome?.kind !== 'success' || this.emergedAt !== undefined) {
       return
     }
     const emergedAt = Math.max(this.elapsed(), this.outcome.at + this.timing.climax)
     this.emergedAt = emergedAt
-    this.closeAt(emergedAt + this.afterglow).catch(() => this.close())
+    this.closeAt(() => emergedAt + this.outro).catch(() => this.close())
   }
 
   /** Shows the failure, no sooner than the end of the intro, as it need not wait for the minimum: the portal fizzles out, the hung portrait flies back to its wall and what was thrown into it is spat out. Resolves once all of it is back, also when the fusion was already failing, like one the player broke off. */
@@ -181,7 +200,7 @@ export default class Fusion {
     await this.failAt(Math.max(this.elapsed(), this.timing.intro))
   }
 
-  /** Ends the fusion once its director is done with it. One whose result flipped out keeps glowing until its afterglow is over; any other is aborted. */
+  /** Ends the fusion once its director is done with it. One whose result flipped out stays open until its outro is over; any other is aborted. */
   finish() {
     if (this.emergedAt === undefined) {
       this.abort()
@@ -241,7 +260,7 @@ export default class Fusion {
     this.onClose?.(this)
   }
 
-  private async closeAt(seconds: number) {
+  private async closeAt(seconds: Due) {
     await this.reach(seconds)
     this.close()
   }
@@ -255,12 +274,13 @@ export default class Fusion {
     await this.closeAt(at + this.timing.fizzle)
   }
 
-  /** Resolves once the fusion is `seconds` old or over. */
-  private async reach(seconds: number) {
-    while (!this.closed && this.elapsed() < seconds) {
+  /** Resolves once the fusion is `seconds` old or over, telling them anew every time it looks at the clock where they are told by a function. */
+  private async reach(seconds: Due) {
+    const due = typeof seconds === 'number' ? () => seconds : seconds
+    while (!this.closed && this.elapsed() < due()) {
       let timer: ReturnType<typeof setTimeout> | undefined
       await Promise.race([this.over.promise, new Promise(resolve => {
-        timer = setTimeout(resolve, Math.min(poll, Math.max(1, (seconds - this.elapsed()) * 1000)))
+        timer = setTimeout(resolve, Math.min(poll, Math.max(1, (due() - this.elapsed()) * 1000)))
       })])
       clearTimeout(timer)
     }

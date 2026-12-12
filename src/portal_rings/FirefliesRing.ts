@@ -15,6 +15,9 @@ export default class FirefliesRing extends PortalRing {
   readonly description = 'A swarm of fireflies bursts out of the rim in a flash, each flying out as fast and as far as its own and wandering on, blinking on and off at a pace of its own in the rim’s color or the swirl’s, until the swarm has drifted apart and gone dark.'
   readonly id = 'fireflies'
   readonly lifetime = 1.3
+  /** an average firefly’s, each flying out as fast and as far as its own */
+  override readonly pace = 0.7
+  override readonly reach = 0.95
   readonly title = 'Fireflies'
 
   glow(inputs: RingInputs) {

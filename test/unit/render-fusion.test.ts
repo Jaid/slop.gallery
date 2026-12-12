@@ -12,6 +12,9 @@ import fs from 'fs-extra'
 import {keyedShot, throughKeys} from '../../scripts/lib/fusionCamera.ts'
 import {partyShot} from '../../scripts/lib/fusionEmphasis.ts'
 import renderFusion, {findLanding, orbitDistance, partyLength, resultView, throwMotion} from '../../scripts/renderFusion.ts'
+import {vanishRingOver} from '../../src/lib/gallery/fusion/envelope.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
+import {effectDelay, fusionTiming, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import {horrorOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
@@ -132,10 +135,23 @@ test('the result is the work that no longer hangs and no fusion holds, or a new 
   expect(findLanding(dumps.slice(0, 2), 'work')).toBeUndefined()
 })
 const bloodEffect = partyEffects.blood
-test('a party lasts until the ingredient’s effect is over, at least until the portal has closed', () => {
-  expect(partyLength()).toBe(1.6)
-  expect(partyLength(bloodEffect)).toBe(bloodEffect.duration)
-  expect(bloodEffect.duration).toBeGreaterThan(1.6)
+test('a party lasts until the ingredient’s effect is over, however late or soon the feel has it burst out, at least until the portal has closed', () => {
+  expect(partyLength()).toBe(vanished())
+  expect(bloodEffect.duration).toBeGreaterThan(vanished())
+  const own = feel.effectStart
+  try {
+    // bursting out with the result
+    feel.effectStart = 0
+    expect(partyLength(bloodEffect)).toBe(bloodEffect.duration)
+    feel.effectStart = 1.5
+    expect(partyLength(bloodEffect)).toBe(1.5 + bloodEffect.duration)
+    expect(partyLength()).toBe(vanished())
+    // no sooner than the climax begins
+    feel.effectStart = -5
+    expect(partyLength(bloodEffect)).toBe(Math.max(vanished(), bloodEffect.duration - fusionTiming.climax))
+  } finally {
+    feel.effectStart = own
+  }
 })
 test('the camera looks down on a result lying face up from its bottom edge, so its image stands upright', () => {
   // in the middle of the Banquet, far from its walls
@@ -206,7 +222,7 @@ test('a camera path given by hand replaces the film’s camera, the throw leavin
     expect(plan.frames[180].fov).toBeCloseTo(third.fov, 3)
     // The orb strikes the work once it flew from in front of the camera.
     expect(plan.timeline.strike).toBeGreaterThan(plan.timeline.throwAt)
-    expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(12, 9)
+    expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(10 * fusionTiming.image, 9)
     expect(Math.hypot(...plan.flight.from.map((value, axis) => value - keyedShot(path.keys, 1).position[axis]))).toBeLessThan(0.6)
   } finally {
     await fs.remove(folder)
@@ -240,7 +256,7 @@ test('a fusion in the Sandbox’s Cell opens the Sandbox and keeps the camera wi
     await fs.remove(folder)
   }
 })
-test('every emphasis ends the same camera path, which holds where it stepped aside for the result, 20 s long: party keeps the effect in view from there, until a second after it is over', async () => {
+test('every emphasis ends the same camera path, which holds where it stepped aside for the result, 20 s long: party keeps the effect in view from there, until a second after it is over and the portal has closed', async () => {
   const folder = await fs.mkdtemp(join(tmpdir(), 'render-fusion-'))
   try {
     const plans: Record<string, FusionPlan> = {}
@@ -256,14 +272,14 @@ test('every emphasis ends the same camera path, which holds where it stepped asi
     }
     const {neutral, party} = plans
     expect(neutral.timeline.end).toBe(20)
-    // The Horror Orb brings the effect seed 1 rolled for it.
-    const {duration} = partyEffects[pickEffect(1, horrorOrb.effect)]
+    // The Horror Orb brings the effect seed 1 rolled for it, which bursts out as long after the result as the feel has it, and the party lasts until it is over, at least until the portal has closed.
+    const lasting = Math.max(effectDelay(feel.effectStart) + partyEffects[pickEffect(1, horrorOrb.effect)].duration, vanished(), vanishRingOver(fusionTiming))
     expect(party.timeline).toEqual({
       ...neutral.timeline,
-      end: Math.ceil((neutral.timeline.emergence + duration + 1) * 60 - 1e-6) / 60,
+      end: Math.ceil((neutral.timeline.emergence + lasting + 1) * 60 - 1e-6) / 60,
     })
-    expect(party.timeline.end - party.timeline.emergence - duration).toBeGreaterThanOrEqual(1 - 1e-6)
-    expect(party.timeline.end - party.timeline.emergence - duration).toBeLessThan(1 + 1 / 60)
+    expect(party.timeline.end - party.timeline.emergence - lasting).toBeGreaterThanOrEqual(1 - 1e-6)
+    expect(party.timeline.end - party.timeline.emergence - lasting).toBeLessThan(1 + 1 / 60)
     expect(party.frames).toHaveLength(Math.round(party.timeline.end * 60) + 1)
     expect((party.closing as PartyClosing).lasts).toBeCloseTo(party.timeline.end - party.timeline.emergence, 9)
     // The path’s keys are the same up to its last two, which follow the film to its end, where it still holds.

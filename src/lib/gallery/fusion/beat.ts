@@ -5,6 +5,7 @@ import {clamp, fade} from 'math'
 
 import feel from './feel.ts'
 import {portalRadius} from './portalFrame.ts'
+import {momentRings} from './portalRings.ts'
 import {firstTurn, turnAt, turnFrom, turnStart} from './timing.ts'
 
 /** how far around the portal a beat bends the room, in meters */
@@ -62,19 +63,19 @@ export function zoomAt(since: number) {
 }
 
 /**
- * How the room around the portal is bent `elapsed` seconds into a fusion of the beats before `until`, as the warp’s uniforms: a ring of bent space runs out from the portal after each beat, riding the beat’s shockwave out of the disc it left, `radius` meters in radius as it was the moment it left, as big and as fast as {@link feel} has the brewing’s, pushing the view out and twisting it a little and splitting it into its colors, about a third of the result’s rebound at its `beatWarp` of 1. Nothing while it bends nothing.
+ * How the room around the portal is bent `elapsed` seconds into a fusion of the beats before `until`, as the warp’s uniforms: a ring of bent space runs out from the portal after each beat, riding the beat’s shockwave wherever its body is, out of the disc it left, `radius` meters in radius as it was the moment it left and `swell` times as big now, along the way {@link feel} has the brewing’s run, whichever its curve and however long it takes, pushing the view out and twisting it a little and splitting it into its colors, about a third of the result’s rebound at its `beatWarp` of 1. Nothing while it bends nothing.
  */
-export function turnWarp(elapsed: number, timing: Pick<FusionTiming, 'image' | 'intro' | 'lull'>, until = Infinity, radius = portalRadius): WarpState | undefined {
+export function turnWarp(elapsed: number, timing: Pick<FusionTiming, 'image' | 'intro' | 'lull'>, until = Infinity, radius = portalRadius, swell = 1): WarpState | undefined {
   const since = sinceTurn(elapsed, timing, until)
   if (since >= rippleLength) {
     return
   }
   const quaking = (1 - fade(clamp((since - rippleLength * 2 / 3) / (rippleLength / 3), 0, 1))) * feel.beatWarp
-  const {scale, speed} = feel.rings.brewing
+  const {body} = momentRings.brewing.travel(since, feel.rings.brewing, swell)
   return {
     chroma: 0.05 * Math.exp(-since * 5) * quaking,
     darkness: 0,
-    front: radius * scale * (1 + since * feel.shockwaveSpeed * speed) / beatReach,
+    front: radius * body / beatReach,
     pull: -0.19 * Math.exp(-since * 6) * Math.cos(since * 14) * quaking,
     ripple: 0.075 * Math.exp(-since * 3) * quaking,
     twist: -0.375 * Math.exp(-since * 7) * Math.cos(since * 9) * quaking,

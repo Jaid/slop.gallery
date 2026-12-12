@@ -3,7 +3,7 @@ import type {FusionOutcome} from '../../src/lib/gallery/fusion/Fusion.ts'
 import FusionSound from '../../src/lib/audio/FusionSound.ts'
 import {portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import {introOrbitRate, orbitAngle} from '../../src/lib/gallery/fusion/orbit.ts'
-import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
+import {fusionTiming, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import wav from './wav.ts'
 
 type Outcome = Exclude<FusionOutcome['kind'], 'abort'>
@@ -64,9 +64,9 @@ async function check(outcome: Outcome, resultAt: number, listen: boolean) {
 }
 /** Renders one fusion’s sound offline, heard from four meters in front of its portal, with the portal’s own envelope driving it every 50 ms like the frames do. */
 async function render(outcome: Outcome, resultAt: number) {
-  const {afterglow, climax, fizzle} = fusionTiming
+  const {climax, fizzle} = fusionTiming
   const at = Math.max(resultAt, outcome === 'success' ? fusionTiming.minimum : fusionTiming.intro)
-  const end = outcome === 'success' ? at + climax + afterglow : at + fizzle
+  const end = outcome === 'success' ? at + climax + vanished() : at + fizzle
   const seconds = end + 3
   const context = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate)
   const master = context.createGain()
@@ -94,10 +94,7 @@ async function render(outcome: Outcome, resultAt: number) {
       } else {
         const known = moment >= resultAt ? settled : undefined
         const emerged = outcome === 'success' && moment >= emergedAt ? emergedAt : undefined
-        const envelope = portalEnvelope(moment, known, emerged, fusionTiming, {
-          images: 2,
-          ingredients: 2,
-        })
+        const envelope = portalEnvelope(moment, known, emerged, fusionTiming, 2)
         if (moment === 0) {
           sound.open(fusionTiming, ['charge', 'glass'])
         }

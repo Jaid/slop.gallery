@@ -4,7 +4,7 @@ import type {Node} from 'three/webgpu'
 import {atan, cos, float, floor, fract, hash, mix, sin, step, vec2, vec3} from 'three/tsl'
 
 import PortalRing from './base/PortalRing.ts'
-import {bell, coasted, settling, turn} from './lib/ringNodes.ts'
+import {bell, turn} from './lib/ringNodes.ts'
 
 /** how many arcs the ring is broken into, how many blocks of noise fit round it and how many times a second the signal jumps */
 const arcs = 28
@@ -21,10 +21,10 @@ export default class GlitchRing extends PortalRing {
   readonly title = 'Glitch'
 
   glow(inputs: RingInputs) {
-    const {age, angle, clock, rho, rim, speed, strength} = inputs
+    const {angle, clock, rho, rim, strength} = inputs
     // The next shockwave taking over, the signal cuts out: ever more of its arcs drop out until none is left.
     const ending = this.ending(inputs)
-    const front = coasted(age, speed, settling).add(1)
+    const front = this.travelled(inputs).add(1)
     const tick = floor(clock.mul(rate))
     // Now and then a band across the screen, which the quad faces, slides sideways.
     const height = rho.mul(sin(angle))

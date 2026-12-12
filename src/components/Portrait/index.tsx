@@ -15,6 +15,7 @@ import {portraitFrame} from '#src/frames/index.ts'
 import {impactSounds} from '#src/lib/audio/impactSounds.ts'
 import {requestFusion, useGallery} from '#src/lib/gallery.ts'
 import {impactOf} from '#src/lib/gallery/fusion/impact/strike.ts'
+import {forgetResult, resultGrowth} from '#src/lib/gallery/fusion/resultGrowth.ts'
 import {hasPlacard} from '#src/lib/gallery/portraitFlavor.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import world from '#src/worlds/current.ts'
@@ -56,6 +57,8 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
   useEffect(() => {
     body.current?.setEnabled(!held && !p.reserved && !p.fusing)
   }, [held, p.reserved, p.fusing])
+  // A fusion’s result grows to its size since it flipped out of its portal, until a fusion takes it over, by its group, or it leaves the world.
+  useEffect(() => () => forgetResult(p.id), [p.id, p.fusing, p.reserved])
   useEffect(() => {
     if (!body.current) {
       return
@@ -85,6 +88,10 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
     }
   }, [p.hung, p.velocity, p.spin])
   useFrame(() => {
+    const grown = p.fusing || p.reserved ? undefined : resultGrowth(p.id)
+    if (grown !== undefined) {
+      group.current?.scale.setScalar(grown)
+    }
     const position = body.current?.translation()
     if (body.current && position && !p.hung && position.y < world.placement.floorHeight([position.x, position.y, position.z]) - 4) {
       const [x, y, z] = world.placement.recoveryPosition

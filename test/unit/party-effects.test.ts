@@ -5,10 +5,11 @@ import type {AudioOutput} from 'procedural-audio'
 import {describe, expect, test} from 'bun:test'
 
 import {galleryEvents, spawnPartyEffect} from '../../src/lib/gallery.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {portalFrame, portalRadius} from '../../src/lib/gallery/fusion/portalFrame.ts'
-import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
+import {effectDelay, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import spawnThroughTool from '../../src/lib/webmcp/spawnPartyEffect.ts'
 import worldClock from '../../src/lib/worldClock.ts'
 import {horrorOrb, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
@@ -146,7 +147,7 @@ describe('party effects', () => {
         latches: ['charge', 'glass'] as const,
         effects: [effect],
       }, {frame})
-      expect(fusion.afterglow).toBe(effect.duration)
+      expect(fusion.outro).toBe(Math.max(effectDelay(feel.effectStart) + effect.duration, vanished()))
       fusion.abort()
       for (const site of sites) {
         const show = effect.stage(site)
@@ -327,10 +328,7 @@ describe('party effects', () => {
     })).toThrow(/no party effect/)
     expect(useParties.getState().parties).toEqual([])
   })
-  test('every effect keeps the portal open until the last of it is gone, and all of them longer than its own afterglow', () => {
-    for (const effect of effects) {
-      expect(effect.duration).toBeGreaterThan(fusionTiming.afterglow)
-    }
+  test('every effect keeps the portal open until the last of it is gone', () => {
     expect(batsEffect.duration).toBe(Math.max(...flyingBats.map(({delay, life}) => delay + life)))
     expect(ghostsEffect.duration).toBeGreaterThanOrEqual(Math.max(...escapingGhosts.map(({delay, life}) => delay + life)))
     expect(strokesEffect.duration).toBe(strokeDrying.start + strokeDrying.stagger + strokeDrying.seconds)

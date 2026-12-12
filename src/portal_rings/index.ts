@@ -1,10 +1,15 @@
+import AccretionRing from './AccretionRing.ts'
 import AuroraRing from './AuroraRing.ts'
+import BokehRing from './BokehRing.ts'
 import BraidRing from './BraidRing.ts'
+import CausticsRing from './CausticsRing.ts'
 import CometsRing from './CometsRing.ts'
 import EclipseRing from './EclipseRing.ts'
 import EnergyRing from './EnergyRing.ts'
 import FirefliesRing from './FirefliesRing.ts'
+import GalaxyRing from './GalaxyRing.ts'
 import GlitchRing from './GlitchRing.ts'
+import IrisRing from './IrisRing.ts'
 import NeonRing from './NeonRing.ts'
 import NoneRing from './NoneRing.ts'
 import PrismRing from './PrismRing.ts'
@@ -14,13 +19,15 @@ import ShootingStarsRing from './ShootingStarsRing.ts'
 import SpeckleRing from './SpeckleRing.ts'
 import VaporRing from './VaporRing.ts'
 
+/** the portal’s own shockwave, which also draws the shockwaves that are none of the moments’, the recoil’s and a fizzle’s pop */
+export const shockwaveRing = new ShockwaveRing
 /**
  * Every portal ring there is, of which each moment of a fusion draws one in every portal of a game, see `moments.ts`, unless it draws none.
- * The order counts: seeds roll the landing’s by their place in it, and the default seed takes the first.
+ * The order counts: seeds roll a moment’s ring by its place in this list, and the default seed takes the first.
  */
 export const portalRings = [
   new SpeckleRing,
-  new ShockwaveRing,
+  shockwaveRing,
   new BraidRing,
   new ShootingStarsRing,
   new PrismRing,
@@ -33,6 +40,11 @@ export const portalRings = [
   new AuroraRing,
   new FirefliesRing,
   new NeonRing,
+  new AccretionRing,
+  new BokehRing,
+  new IrisRing,
+  new GalaxyRing,
+  new CausticsRing,
 ] as const
 /** no ring at all, for a moment that sends out no shockwave, which no seed rolls */
 export const noneRing = new NoneRing
@@ -44,4 +56,4 @@ export type PortalRingId = typeof ringChoices[number]['id']
 /** what a moment of a fusion draws by itself: one of the portal rings or none, by its id, or `rolled` for the one the environment seed rolls for it */
 export type RingDesign = PortalRingId | 'rolled'
 
-export type {default as PortalRing, RingInputs} from './base/PortalRing.ts'
+export type {default as PortalRing, RingInputs, RingWay} from './base/PortalRing.ts'

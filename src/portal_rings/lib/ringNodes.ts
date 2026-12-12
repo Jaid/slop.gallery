@@ -5,10 +5,14 @@ import {cos, exp, float, sin, vec2} from 'three/tsl'
 /** a size in a node graph: a number, or a node that tells it */
 export type Size = Node<'float'> | number
 
-/** how far beyond the rim a portal ring comes to rest, in radii of the disc, short of where the glow fades out */
+/** how far the portal’s glow reaches from its middle, in radii of its disc, or of the circle the latest shockwave’s ring is drawn in while that is bigger, fading out over its last 30%: the halo, the lens and the shockwaves keep within it */
+export const glowReach = 3.2
+/** how far beyond the rim a portal ring comes to rest by itself, in radii of its circle, short of where the glow fades out */
 export const settling = 1.25
 /** seconds after it left the rim by which every shockwave the portal’s glow draws by itself has died away */
 export const shockwaveLifetime = 0.65
+/** how fast a shockwave none of a fusion’s moments sends out runs out by itself, the recoil’s or a fizzle’s pop, in radii of the disc it leaves per second */
+export const plainShockwaveSpeed = 6
 /** seconds over which a shockwave that the next one takes over before it has died away by itself dies away its own way, gone right as the next one leaves the rim */
 export const handover = 0.1
 /** a whole turn, in radians */

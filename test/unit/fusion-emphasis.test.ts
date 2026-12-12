@@ -8,10 +8,11 @@ import {Euler, PerspectiveCamera, Quaternion, Vector3} from 'three'
 
 import {radians, shotAngles} from '../../scripts/lib/fusionCamera.ts'
 import {emphasized, fitShot, outermost, partyShot, resultShot} from '../../scripts/lib/fusionEmphasis.ts'
-import {partyClosing, partyViews, resultClosing} from '../../scripts/renderFusion.ts'
+import {partyClosing, partyLength, partyViews, resultClosing} from '../../scripts/renderFusion.ts'
 import {classicFrame} from '../../src/frames/index.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import {portalIn} from '../../src/lib/gallery/fusion/portalFrame.ts'
-import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
+import {effectDelay, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import {portraitFov} from '../../src/lib/gallery/portraitOrbit.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {offsetPosition} from '../../src/party_effects/lib/partySite.ts'
@@ -85,14 +86,22 @@ describe('fitting a shot to points', () => {
   })
 })
 describe('--emphasis party', () => {
-  const closing = partyClosing(partyViews(portal, partyEffects.blood, timeline), timeline, framing)
+  /** the film --emphasis party makes of the Horror Orb’s blood, unless told its end: on until the first frame a second after the party is over */
+  const partyTimeline = {
+    ...timeline,
+    end: Math.ceil((timeline.emergence + partyLength(partyEffects.blood) + 1) * 60 - 1e-6) / 60,
+  }
+  const closing = partyClosing(partyViews(portal, partyEffects.blood, partyTimeline), partyTimeline, framing)
   const floor = portal.floor - portal.center[1]
   test('keeps everything the Horror Orb’s blood still reaches in view all through its drift, from inside the Cell, pushing in once, calmly, as it settles', () => {
-    for (let time = timeline.emergence; time <= timeline.end; time += 1 / 30) {
-      const shot = partyShot(closing, time, timeline)
-      const since = time - timeline.emergence
-      const coming = [...since < fusionTiming.afterglow ? Array.from({length: 8}, (_, index): [number, number, number] => [Math.cos(index * Math.PI / 4) * portal.radius, Math.sin(index * Math.PI / 4) * portal.radius, 0]) : [], ...partyEffects.blood.extent(floor, since)].map(offset => offsetPosition(portal, offset))
-      expect(coming.length).toBeGreaterThan(0)
+    for (let time = partyTimeline.emergence; time <= partyTimeline.end; time += 1 / 30) {
+      const shot = partyShot(closing, time, partyTimeline)
+      const since = time - partyTimeline.emergence
+      const coming = [...since < vanished() ? Array.from({length: 8}, (_, index): [number, number, number] => [Math.cos(index * Math.PI / 4) * portal.radius, Math.sin(index * Math.PI / 4) * portal.radius, 0]) : [], ...partyEffects.blood.extent(floor, Math.max(0, since - effectDelay(feel.effectStart)))].map(offset => offsetPosition(portal, offset))
+      // Something is still to come until the party is over; the film goes on a second after it, with nothing left to keep in view.
+      if (since < partyLength(partyEffects.blood)) {
+        expect(coming.length).toBeGreaterThan(0)
+      }
       const view = projector(shot)
       const edge = Math.max(...coming.map(point => {
         const [x, y] = view(point)
@@ -108,16 +117,16 @@ describe('--emphasis party', () => {
     // It looks from in front of the work, and closer once the jets and the portal are over.
     expect(closing.from[2] * portal.normal[2]).toBeGreaterThan(0.9)
     const reach = (time: number) => {
-      const shot = partyShot(closing, time, timeline)
+      const shot = partyShot(closing, time, partyTimeline)
       return Math.hypot(...shot.position.map((value, axis) => value - shot.target[axis]))
     }
-    expect(reach(timeline.end)).toBeLessThan(reach(timeline.emergence) * 0.8)
+    expect(reach(partyTimeline.end)).toBeLessThan(reach(partyTimeline.emergence) * 0.8)
     // It only ever comes closer, over a few seconds, never faster than a slow walk.
     const {move} = closing
     expect(move!.to - move!.from).toBeGreaterThan(2)
-    for (let time = timeline.emergence; time < timeline.end; time += 1 / 60) {
+    for (let time = partyTimeline.emergence; time < partyTimeline.end; time += 1 / 60) {
       expect(reach(time + 1 / 60)).toBeLessThanOrEqual(reach(time) + 1e-3)
-      const [before, after] = [partyShot(closing, time, timeline), partyShot(closing, time + 1 / 60, timeline)]
+      const [before, after] = [partyShot(closing, time, partyTimeline), partyShot(closing, time + 1 / 60, partyTimeline)]
       expect(Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 60).toBeLessThan(1.25)
     }
   })
@@ -128,12 +137,12 @@ describe('--emphasis party', () => {
       fov: 70,
       roll: -4,
     }
-    expect(emphasized(base, closing, timeline.emergence - 0.5, timeline)).toEqual(base)
-    expect(emphasized(base, undefined, timeline.end, timeline)).toEqual(base)
-    sameShot(emphasized(base, closing, timeline.end, timeline), partyShot(closing, timeline.end, timeline))
-    let previous = emphasized(base, closing, timeline.emergence, timeline)
-    for (let time = timeline.emergence; time <= timeline.end; time += 1 / 60) {
-      const shot = emphasized(base, closing, time, timeline)
+    expect(emphasized(base, closing, partyTimeline.emergence - 0.5, partyTimeline)).toEqual(base)
+    expect(emphasized(base, undefined, partyTimeline.end, partyTimeline)).toEqual(base)
+    sameShot(emphasized(base, closing, partyTimeline.end, partyTimeline), partyShot(closing, partyTimeline.end, partyTimeline))
+    let previous = emphasized(base, closing, partyTimeline.emergence, partyTimeline)
+    for (let time = partyTimeline.emergence; time <= partyTimeline.end; time += 1 / 60) {
+      const shot = emphasized(base, closing, time, partyTimeline)
       expect(Math.hypot(...shot.position.map((value, axis) => value - previous.position[axis]))).toBeLessThan(0.06)
       previous = shot
     }

@@ -18,8 +18,10 @@ import {av1Crf, av1Preset} from 'media-encoding'
 import {portraitFrame} from '#src/frames/index.ts'
 import {coerceEnvironmentSeed} from '#src/lib/environmentSeed.ts'
 import {hangDefaultWorks} from '#src/lib/gallery/defaultPortraits.ts'
+import {vanishRingOver} from '#src/lib/gallery/fusion/envelope.ts'
+import feel from '#src/lib/gallery/fusion/feel.ts'
 import {portalIn, satelliteSize} from '#src/lib/gallery/fusion/portalFrame.ts'
-import {fusionTiming} from '#src/lib/gallery/fusion/timing.ts'
+import {effectDelay, fusionTiming, vanished} from '#src/lib/gallery/fusion/timing.ts'
 import {portraitFov} from '#src/lib/gallery/portraitOrbit.ts'
 import {aimThrow, flightPoint} from '#src/lib/physics/aimThrow.ts'
 import {throwSpeed} from '#src/lib/physics/throwMotion.ts'
@@ -308,16 +310,19 @@ export type PathContext = {
 }
 
 /**
- * What --emphasis party has to keep in view from moment to moment, cut down to the outermost of it: everything the ingredient’s `effect` still reaches and the portal’s rim while it glows, or without an effect, where the fusion took place, the satellites’ orbit; and what of it is left once the effect has settled.
+ * What --emphasis party has to keep in view from moment to moment, cut down to the outermost of it: everything the ingredient’s `effect` still reaches, all of it until it bursts out when the feel has it, and the portal’s rim while it glows, or without an effect, where the fusion took place, the satellites’ orbit; and what of it is left once the effect has settled.
  */
 export function partyViews(portal: PortalFrame, effect: PartyEffect | undefined, {emergence, end}: Pick<Timeline, 'emergence' | 'end'>) {
+  const delay = effectDelay(feel.effectStart)
+  // The portal glows until it has vanished, or until the vanish’s shockwave, which outlives it, has faded out.
+  const glowing = Math.max(vanished(), vanishRingOver(fusionTiming))
   const ring = (along: number, up: number, out: number) => Array.from({length: 16}, (_, index): [number, number, number] => {
     const angle = index / 16 * Math.PI * 2
     return [Math.cos(angle) * along, Math.sin(angle) * up, Math.sin(angle) * out]
   })
   const {orbit, radius} = portal
   const floor = portal.floor - portal.center[1]
-  const reach = (since: number) => outermost((effect ? [...since < fusionTiming.afterglow ? ring(radius, radius, 0) : [], ...effect.extent(floor, since)] : ring(orbit.along, -orbit.tilt, orbit.across)).map(offset => offsetPosition(portal, offset)))
+  const reach = (since: number) => outermost((effect ? [...since < glowing ? ring(radius, radius, 0) : [], ...effect.extent(floor, Math.max(0, since - delay))] : ring(orbit.along, -orbit.tilt, orbit.across)).map(offset => offsetPosition(portal, offset)))
   const views: Array<PartyView> = []
   for (let time = emergence; time < end + partyStep; time += partyStep) {
     views.push({
@@ -325,7 +330,7 @@ export function partyViews(portal: PortalFrame, effect: PartyEffect | undefined,
       points: reach(time - emergence),
     })
   }
-  const settled = reach(Math.min((effect?.duration ?? 0) * partySettles, end - emergence))
+  const settled = reach(Math.min(effect ? delay + effect.duration * partySettles : 0, end - emergence))
   return {
     views,
     settled: settled.length ? settled : views[0].points,
@@ -459,8 +464,8 @@ export function partyClosing({settled, views}: ReturnType<typeof partyViews>, ti
   } : closing
 }
 
-/** How long the party of a fusion lasts once its result flipped out, in seconds: until the ingredient’s `effect` is over, at least until the portal has closed. */
-export const partyLength = (effect?: PartyEffect) => Math.max(fusionTiming.afterglow, effect?.duration ?? 0)
+/** How long the party of a fusion lasts once its result flipped out, in seconds: until the ingredient’s `effect` is over, however late the feel has it burst out, at least until the portal has closed, once the vanish’s shockwave, which outlives the disc, has faded out. */
+export const partyLength = (effect?: PartyEffect) => Math.max(vanished(), vanishRingOver(fusionTiming), effect ? effectDelay(feel.effectStart) + effect.duration : 0)
 
 /** Where the camera is and what it looks at `time` seconds into the film, before it is held by hand and the emphasis ends the film: its path round the portal, which holds where it stepped aside for the result, looking at the portal. */
 export function pathAt(time: number, {flight, portal, timeline, work, world}: PathContext): Shot {

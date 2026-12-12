@@ -6,6 +6,7 @@ import {afterEach, expect, test} from 'bun:test'
 
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
+import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import FusionTrace from '../../src/lib/telemetry/FusionTrace.ts'
 import {describeEnvironment} from '../../src/lib/telemetry/recordEnvironment.ts'
 import recordStaleChunkReload from '../../src/lib/telemetry/recordStaleChunkReload.ts'
@@ -194,6 +195,7 @@ test('the environment names the GPU, the display, the hardware and the browser, 
   expect(environment).not.toHaveProperty('host.cpu.performance')
 })
 const brief: FusionTiming = {
+  rhythm: fusionTiming.rhythm,
   intro: 0.02,
   lull: 0.02,
   image: 0.04,
@@ -202,7 +204,8 @@ const brief: FusionTiming = {
   imageGap: 0,
   minimum: 0.05,
   climax: 0.02,
-  afterglow: 0.02,
+  delivery: 0.01,
+  vanish: 0.01,
   fizzle: 0.02,
 }
 const spec = (partner: FusionSpec['partner']): FusionSpec => ({

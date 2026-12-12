@@ -14,6 +14,9 @@ export default class ShootingStarsRing extends PortalRing {
   readonly id = 'shooting-stars'
   /** as long as the last of the stars shines */
   readonly lifetime = 1.05
+  /** an average star’s, each shooting out as fast and as far as its own */
+  override readonly pace = 0.925
+  override readonly reach = 1.125
   readonly title = 'Shooting Stars'
 
   glow(inputs: RingInputs) {
