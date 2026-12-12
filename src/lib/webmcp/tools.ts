@@ -442,7 +442,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
       annotations: {readOnlyHint: false},
       execute: (input: unknown, {signal}) => {
         signal.throwIfAborted()
-        if (!isRecord(input) || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).some(key => key !== 'text' && key !== 'position' && key !== 'anchor')) {
+        if (!isRecord(input) || typeof input.text !== 'string' || !input.text.trim() || Object.keys(input).some(key => !['anchor', 'position', 'text'].includes(key))) {
           throw new TypeError('Expected nonblank text with optional position and anchor.')
         }
         const {anchor, position} = input

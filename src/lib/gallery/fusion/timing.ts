@@ -53,10 +53,6 @@ export const fusionTiming: FusionTiming = {
 
 /** how many turns of the images the intro may show, one for each ingredient, at most four, which the turns after it count on from */
 export const introTurns = 4
-/** Seconds into a fusion of the beat of the image the brewing portal shows `elapsed` seconds in, which it starts to surface `imageLead` ahead of. */
-export function imageBeat(elapsed: number, timing: Pick<FusionTiming, 'image' | 'imageLead' | 'intro' | 'lull'> = fusionTiming) {
-  return turnStart(turnAt(elapsed + timing.imageLead, timing), timing)
-}
 
 /** How clearly an image whose turn lasts from `from` to `to` seconds shows `elapsed` seconds in, from 0, lost in the swirl, to 1. */
 export function clarityBetween(elapsed: number, from: number, to: number) {

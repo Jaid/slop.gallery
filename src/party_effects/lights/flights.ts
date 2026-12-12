@@ -182,8 +182,6 @@ export const pathLength = path.length
 export const leadLength = path.lead
 /** how many bulbs the string holds behind its star, from just behind it all the way down its lead to just short of the origin, so they flow out of it and back into it */
 export const bulbCount = Math.floor((pathLength - bulbSpacing / 2) / bulbSpacing)
-/** how long the string is from its star to its last bulb, in meters */
-export const stringLength = bulbCount * bulbSpacing
 
 /** How far the tree rises over a floor `floor` meters below the origin (negative), so its foot keeps clear of it. */
 export function treeLift(floor: number) {
