@@ -1,8 +1,8 @@
 import type {Portrait} from './types.ts'
 
-/** Whether the narrator has anything to read about the work, which only its flavor text gives it, once written. */
+/** Whether the work has flavor text for the overlay to show and the narrator to read. */
 export function isTellable<Work extends Pick<Portrait, 'description'>>(work: Work): work is Work & {description: string} {
-  return Boolean(work.description)
+  return Boolean(work.description?.trim())
 }
 
 /** Whether anyone told anything about the work: its title, description, creator or year. */

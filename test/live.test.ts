@@ -170,15 +170,17 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     }
     // The mouse buttons only act on the canvas under the pointer.
     await page.mouse.move(viewport.width / 2, viewport.height / 2)
-    // A work hanging where the game starts: its placard names it, the work itself can be picked up and hung elsewhere.
-    const work = rendered.portraits.find(portrait => portrait.hung && portrait.wallId && slopGallery.walls.find(wall => wall.id === portrait.wallId)?.room === rendered.room)!
+    // A work without a caption: aiming at its placard shows the interaction hint but no second copy of the title.
+    const uncaptioned = new Set(slopGallery.artworks.filter(artwork => !artwork.description).map(artwork => artwork.id))
+    const work = rendered.portraits.find(portrait => uncaptioned.has(portrait.id) && portrait.hung && portrait.wallId && slopGallery.walls.find(wall => wall.id === portrait.wallId)?.room === rendered.room)!
     expect(work).toBeDefined()
     const wall = slopGallery.walls.find(candidate => candidate.id === work.wallId)!
     const u = wallCoordinates(wall, work.position)
     const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.height, maximumFrameReach).y)
     await teleport(page, placard.eye, placard.target)
     await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().activeLabel === id, {}, work.id)
-    expect(await page.$eval('[data-testid="artwork-overlay"]', element => element.textContent)).toContain(work.title!)
+    await page.waitForFunction(title => document.querySelector('[data-testid="interaction-hint"][data-visible="true"]')?.textContent.includes(title), {}, work.title!)
+    expect(await page.$('[data-testid="artwork-overlay"]')).toBeNull()
     const front = facingWall(wall.id, u, work.position[1])
     await teleport(page, front.eye, front.target)
     await page.waitForFunction(id => globalThis.slopGallery!.snapshot!().active === id && globalThis.slopGallery!.snapshot!().activeLabel === null, {}, work.id)

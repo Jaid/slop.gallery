@@ -1,3 +1,5 @@
+import type {Portrait} from '../../src/lib/gallery/types.ts'
+
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import {createElement} from 'react'
@@ -11,6 +13,7 @@ import NarrationIndicator, {NarrationIndicatorStack} from '#component/NarrationI
 import portraitLabel, {isPortraitLabelHit, portraitLabelLayout} from '../../src/lib/gallery/portraitLabel.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
+const overlay = (portrait: Portrait) => renderToStaticMarkup(createElement(ArtworkOverlay, {portrait}))
 describe('title plate targeting', () => {
   const layout = portraitLabelLayout(2, 0.09)
   const labelWidth = 1.2
@@ -75,42 +78,60 @@ describe('contextual HUD', () => {
       ...samplePortraits[0],
       year: 1924,
     }
-    const html = renderToStaticMarkup(createElement(ArtworkOverlay, {portrait: p}))
+    const html = overlay(p)
     for (const value of [p.title, p.description, p.creator, p.year]) {
       expect(html).toContain(String(value))
     }
     expect(html).not.toContain('Undated')
   })
   test('year zero is not mistaken for a missing year', () => {
-    const html = renderToStaticMarkup(createElement(ArtworkOverlay, {
-      portrait: {
-        ...samplePortraits[0],
-        year: 0,
-      },
-    }))
+    const html = overlay({
+      ...samplePortraits[0],
+      year: 0,
+    })
     expect(html).toContain('<span>0</span>')
     expect(html).not.toContain('Undated')
   })
   test('a missing year is left out', () => {
-    const html = renderToStaticMarkup(createElement(ArtworkOverlay, {portrait: samplePortraits[0]}))
+    const html = overlay(samplePortraits[0])
     expect(html).toContain(`<span>${samplePortraits[0].creator}</span></p>`)
     expect(html).not.toContain('Undated')
     expect(html).not.toContain(' · ')
   })
-  test('a work nobody told anything about has no overlay, and one being written about shows only what is written so far', () => {
+  test('the artwork overlay stays hidden when it would only repeat the name plate', () => {
     const {creator, description, title, ...untold} = samplePortraits[0]
-    expect(renderToStaticMarkup(createElement(ArtworkOverlay, {portrait: untold}))).toBe('')
-    const html = renderToStaticMarkup(createElement(ArtworkOverlay, {
-      portrait: {
-        ...untold,
-        pending: true,
-        title,
-      },
-    }))
-    expect(html).toContain(`<h2>${title}</h2>`)
+    const named = {
+      ...untold,
+      title,
+    }
+    expect(overlay(untold)).toBe('')
+    expect(overlay(named)).toBe('')
+    expect(overlay({
+      ...named,
+      creator,
+      year: 1924,
+    })).toBe('')
+    for (const blank of ['', '   ']) {
+      expect(overlay({
+        ...named,
+        description: blank,
+      })).toBe('')
+    }
+  })
+  test('the artwork overlay appears as soon as the flavor caption starts coming in', () => {
+    const {creator, description, ...named} = samplePortraits[0]
+    const pending = {
+      ...named,
+      pending: true,
+    }
+    expect(overlay(pending)).toBe('')
+    const html = overlay({
+      ...pending,
+      description,
+    })
+    expect(html).toContain(`<h2>${named.title}</h2>`)
+    expect(html).toContain(description)
     expect(html).not.toContain(creator)
-    expect(html).not.toContain(description)
-    expect(html).not.toContain('<p')
   })
   test('recorded and provider audio show the real five-band visualization', () => {
     const html = renderToStaticMarkup(createElement(NarrationIndicator, {
