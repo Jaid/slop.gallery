@@ -47,7 +47,7 @@ export default class ForgeMaterials extends MadeOnDemand {
     return this.once('floor', () => new EndGrainMaterial(this.reflections))
   }
 
-  /** the enameled iron of the roofs’ framing, of the walls’ baseboards, casings and cornices and of the reveals lining every opening */
+  /** the enameled iron of the roofs’ framing, of the walls’ baseboards, casings and cornices and of the reveals except the stone-lined arch toward the Bastion */
   get frame() {
     return this.once('frame', () => new MeshStandardNodeMaterial({
       name: 'Petrol enamel on iron',

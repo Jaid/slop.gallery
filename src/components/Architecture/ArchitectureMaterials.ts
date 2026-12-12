@@ -1,12 +1,12 @@
 import type {Wall} from '#src/lib/gallery.ts'
-import type {LiningFor, OpeningLining} from '#src/lib/gallery/openingReveals.ts'
+import type {LiningFor} from '#src/lib/gallery/openingReveals.ts'
+import type {LiningFinish} from './linings.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
 import hsl from 'okhsl'
 
 import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {hallwayFloors} from '#src/lib/gallery/hallway.ts'
-import {pairedLinings} from '#src/lib/gallery/openingReveals.ts'
 import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
@@ -20,12 +20,16 @@ import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
+import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
-import {createJoinery} from '#src/lib/materials/woods.ts'
+import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
+import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
+
+import liningOf from './linings.ts'
 
 const vesper = slopGallery.room('vesper')
 /** the long walls of the Corridor’s hall, wainscoted and plastered between its frames */
@@ -36,43 +40,36 @@ const lobbyCladding = {
   length: 2.2,
 }
 
-// Name the materials, not their instances: a room out of reach need not make its finish for the other half of an opening.
-type LiningFinish = 'joinery' | 'lobbyTrim'
-const [balcony, hall] = pairedLinings<LiningFinish>('lobbyTrim', 'joinery', 0.1)
-type WallLinings = Partial<Record<string, OpeningLining<LiningFinish>>>
-const linings: Partial<Record<string, WallLinings>> = {
-  'lobby-upper_south': {
-    hallway_east: balcony,
-    hallway_west: balcony,
-  },
-  'hallway-north_east': {lobby: hall},
-  'hallway-north_west': {lobby: hall},
-}
-
 /**
  * The materials of the gallery’s walls and of the rooms that share them, which need nothing but themselves: each is made the first time a wall or a room asks for it, so the rooms out of the world’s reach never make theirs. Released together.
  */
 export default class ArchitectureMaterials extends MadeOnDemand {
   /** What lines each opening instead of the finishes of the wall and its trim. */
-  readonly lining: LiningFor = (wall, hole) => {
-    const finish = hole.name && linings[wall.id]?.[hole.name]
+  readonly lining: LiningFor = (wall, hole, trim) => {
+    const finish = hole.name && liningOf(wall.id, hole.name)
     if (finish) {
+      const resolve = (name: LiningFinish) => (name === 'trim' ? trim : this[name])
       const {edge} = finish
       return {
-        material: this[finish.material],
+        material: resolve(finish.material),
         edge: edge && edge !== 'casing' ? {
-          material: this[edge.material],
+          material: resolve(edge.material),
           share: edge.share,
         } : edge,
       }
     }
-    // The Forge’s openings are lined with the enameled iron of their casings, as its vestibule’s arch is beyond them.
+    // The other openings in the Forge keep the enameled iron of their casings.
     return wall.room === 'forge' ? {material: this.forge.frame} : undefined
   }
 
   /** the Banquet’s gilt boiserie, laid out around each wall’s doorways, for its walls’ surfaces and trim */
   get banquet() {
     return this.once('banquet', () => new BanquetMaterials)
+  }
+
+  /** The cut of marble used in the Banquet’s surrounds, veined through the wall. */
+  get calacatta() {
+    return this.once('calacatta', () => new MarbleWallMaterial(calacatta, 17))
   }
 
   /** the castle stone of the Lodge, the Bastion with its western climb and the corridor, which run underground, beyond the reach of the sun */
@@ -156,6 +153,11 @@ export default class ArchitectureMaterials extends MadeOnDemand {
       center: vesper.center,
       size: vesper.size,
     }))
+  }
+
+  /** The Sienna’s continuous walnut lining through to the Vesper and through to its vestibule. */
+  get walnutLining() {
+    return this.once('walnutLining', () => new WoodLiningMaterial(woodFinishes.joinery))
   }
 
   /** the reveal of the Lodge’s windows */
