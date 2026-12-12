@@ -2,8 +2,8 @@ import type {Voice} from '../src/main.ts'
 
 import {afterEach, beforeEach, expect, mock, test} from 'bun:test'
 
+import audioFixture from '../../../test/browserAudioFixture.ts'
 import playVoices, {absorptionCutoff, atContextTime, flybyPath, hearingPath, hearingShare, listenerPosition, loopLength, noise, openCutoff, osc, ringBuffer, scaleVoices, shiftVoices, speedOfSound, swayCurve, swaySampleRate, whiteNoise} from '../src/main.ts'
-import audioFixture from './audioFixture.ts'
 
 let fixture: ReturnType<typeof audioFixture>
 beforeEach(() => {

@@ -1,6 +1,7 @@
 import type {Mood} from '../../src/moods/index.ts'
 
 import {moods} from '../../src/moods/index.ts'
+import wav from './wav.ts'
 
 const rate = 48_000
 const effectsGain = 0.6 * 10 ** (12 / 20)
@@ -89,35 +90,4 @@ export default async function verify({listen = false, seconds = 20}: {
     })
   }
   return results
-}
-/** 16-bit stereo WAV of the buffer, for listening to a render. */
-function wav(buffer: AudioBuffer) {
-  const channels = buffer.numberOfChannels
-  const frames = buffer.length
-  const bytes = new DataView(new ArrayBuffer(44 + frames * channels * 2))
-  const text = (offset: number, value: string) => {
-    for (let index = 0; index < value.length; index++) {
-      bytes.setUint8(offset + index, value.codePointAt(index)!)
-    }
-  }
-  text(0, 'RIFF')
-  bytes.setUint32(4, 36 + frames * channels * 2, true)
-  text(8, 'WAVEfmt ')
-  bytes.setUint32(16, 16, true)
-  bytes.setUint16(20, 1, true)
-  bytes.setUint16(22, channels, true)
-  bytes.setUint32(24, rate, true)
-  bytes.setUint32(28, rate * channels * 2, true)
-  bytes.setUint16(32, channels * 2, true)
-  bytes.setUint16(34, 16, true)
-  text(36, 'data')
-  bytes.setUint32(40, frames * channels * 2, true)
-  const data = Array.from({length: channels}, (_, channel) => buffer.getChannelData(channel))
-  for (let frame = 0; frame < frames; frame++) {
-    for (let channel = 0; channel < channels; channel++) {
-      bytes.setInt16(44 + (frame * channels + channel) * 2, Math.max(-1, Math.min(1, data[channel][frame])) * 32_767, true)
-    }
-  }
-  const encoded = new Uint8Array(bytes.buffer)
-  return encoded.toBase64()
 }

@@ -4,6 +4,7 @@ import FusionSound from '../../src/lib/audio/FusionSound.ts'
 import {portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import {introOrbitRate, orbitAngle} from '../../src/lib/gallery/fusion/orbit.ts'
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
+import wav from './wav.ts'
 
 type Outcome = Exclude<FusionOutcome['kind'], 'abort'>
 
@@ -60,37 +61,6 @@ async function check(outcome: Outcome, resultAt: number, listen: boolean) {
     tail: Number(tail.toFixed(6)),
     ...listen ? {wav: wav(buffer)} : {},
   }
-}
-/** 16-bit stereo WAV of the buffer, for listening to a render. */
-function wav(buffer: AudioBuffer) {
-  const channels = buffer.numberOfChannels
-  const frames = buffer.length
-  const bytes = new DataView(new ArrayBuffer(44 + frames * channels * 2))
-  const text = (offset: number, value: string) => {
-    for (let index = 0; index < value.length; index++) {
-      bytes.setUint8(offset + index, value.codePointAt(index)!)
-    }
-  }
-  text(0, 'RIFF')
-  bytes.setUint32(4, 36 + frames * channels * 2, true)
-  text(8, 'WAVEfmt ')
-  bytes.setUint32(16, 16, true)
-  bytes.setUint16(20, 1, true)
-  bytes.setUint16(22, channels, true)
-  bytes.setUint32(24, rate, true)
-  bytes.setUint32(28, rate * channels * 2, true)
-  bytes.setUint16(32, channels * 2, true)
-  bytes.setUint16(34, 16, true)
-  text(36, 'data')
-  bytes.setUint32(40, frames * channels * 2, true)
-  const data = Array.from({length: channels}, (_, channel) => buffer.getChannelData(channel))
-  for (let frame = 0; frame < frames; frame++) {
-    for (let channel = 0; channel < channels; channel++) {
-      bytes.setInt16(44 + (frame * channels + channel) * 2, Math.max(-1, Math.min(1, data[channel][frame])) * 32_767, true)
-    }
-  }
-  const encoded = new Uint8Array(bytes.buffer)
-  return encoded.toBase64()
 }
 /** Renders one fusion’s sound offline, heard from four meters in front of its portal, with the portal’s own envelope driving it every 50 ms like the frames do. */
 async function render(outcome: Outcome, resultAt: number) {

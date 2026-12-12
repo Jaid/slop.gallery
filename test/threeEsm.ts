@@ -1,5 +1,4 @@
-// Rapier and Drei’s maath have no exports maps, so Bun imports their CommonJS mains, which require Three’s deprecated CommonJS build and a second Fiber.
-// Serve their ESM builds beside them instead, as Vite does; Fiber’s own exports map already resolves to ESM.
+// Match Vite’s ESM resolution. Without exports maps, Bun selects the CommonJS builds of Rapier and maath, loading a second Fiber and Three’s deprecated CommonJS build.
 await Bun.plugin({
   name: 'esm-mains',
   setup(build) {

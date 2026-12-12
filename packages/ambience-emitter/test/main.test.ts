@@ -4,8 +4,8 @@ import {afterEach, beforeEach, expect, jest, spyOn, test} from 'bun:test'
 
 import {absorptionCutoff, loopLength, openCutoff} from 'procedural-audio'
 
+import audioFixture from '../../../test/browserAudioFixture.ts'
 import AmbienceEmitter, {AmbienceLoop, OneShots as Shots} from '../src/main.ts'
-import audioFixture from './audioFixture.ts'
 
 const beds: ReadonlyArray<NoiseBed> = [
   {

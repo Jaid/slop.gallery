@@ -44,9 +44,7 @@ export type FakeStereoPanner = ReturnType<typeof node> & {pan: ReturnType<typeof
 export type FakeDelay = ReturnType<typeof node> & {delayTime: ReturnType<typeof param>}
 export type FakeSource = ReturnType<typeof source>
 
-/**
- * An audio context that only keeps book: every node it makes, by its factories or by the node constructors, which it puts in place of the browser’s until `restore` is called.
- */
+/** Records nodes made by context factories and browser constructors. Call `restore` to put the original constructors back. */
 export default function audioFixture() {
   const gains: Array<FakeGain> = []
   const sources: Array<FakeSource> = []
