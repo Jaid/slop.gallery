@@ -306,13 +306,13 @@ const minifiedNumberBytes = (value: number) => {
   }
   const text = String(value).replace(/^0\./u, '.').replace('e+', 'e')
   const representations = [text]
-  const trailingZeros = /^(\d+?)(0+)$/u.exec(text)
+  const trailingZeros = /^(\d*[1-9])(0+)$/u.exec(text)
   if (trailingZeros) {
     representations.push(`${trailingZeros[1]}e${trailingZeros[2].length}`)
   }
-  const fraction = /^\.(0*)(\d+)$/u.exec(text)
+  const fraction = /^\.0*([1-9]\d*)$/u.exec(text)
   if (fraction) {
-    representations.push(`${fraction[2]}e-${fraction[1].length + fraction[2].length}`)
+    representations.push(`${fraction[1]}e-${text.length - 1}`)
   }
   if (Number.isSafeInteger(value)) {
     representations.push(`0x${value.toString(16)}`)
