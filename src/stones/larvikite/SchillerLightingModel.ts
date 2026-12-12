@@ -1,7 +1,8 @@
-import type {LightingModelDirectInput, Node, NodeBuilder} from 'three/webgpu'
+import type {Node} from 'three/webgpu'
 
-import {cameraViewMatrix, normalView, positionViewDirection, refract, vec4} from 'three/tsl'
-import {PhysicalLightingModel} from 'three/webgpu'
+import {normalView, positionViewDirection, refract} from 'three/tsl'
+
+import FlashLightingModel from '../lib/FlashLightingModel.ts'
 
 type Vec3 = Node<'vec3'>
 
@@ -12,29 +13,16 @@ type Vec3 = Node<'vec3'>
  *
  * The light of the room round it, which comes from everywhere, makes the flashes too, only fainter and broader: they are worked out as though it all came from overhead, the way the light of a room mostly falls.
  */
-export default class SchillerLightingModel extends PhysicalLightingModel {
-  constructor(readonly lamella: Vec3, readonly schiller: Vec3, readonly sharpness: number, readonly ior: number) {
-    super()
+export default class SchillerLightingModel extends FlashLightingModel {
+  constructor(readonly lamella: Vec3, schiller: Vec3, sharpness: number, readonly ior: number) {
+    super(schiller, {
+      directFocus: sharpness,
+      indirectFocus: sharpness / 4,
+      indirectStrength: 0.25,
+    })
   }
-  override direct(input: LightingModelDirectInput, builder: NodeBuilder) {
-    super.direct(input, builder)
-    const lightColor = input.lightColor as Vec3
-    const lightDirection = input.lightDirection as Vec3
-    const irradiance = normalView.dot(lightDirection).clamp().mul(lightColor)
-    const directSpecular = input.reflectedLight.directSpecular as Vec3
-    directSpecular.addAssign(irradiance.mul(this.flash(lightDirection, this.sharpness)).mul(this.schiller))
-  }
-  override indirectSpecular(builder: NodeBuilder) {
-    super.indirectSpecular(builder)
-    const {irradiance, reflectedLight} = builder.context as {
-      irradiance: Vec3
-      reflectedLight: {indirectSpecular: Vec3}
-    }
-    const overhead = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz
-    reflectedLight.indirectSpecular.addAssign(irradiance.mul(this.flash(overhead, this.sharpness / 4)).mul(this.schiller).mul(0.25))
-  }
-  /** How strongly the layers mirror light from `direction` (view space, toward the light) into the eye. */
-  private flash(direction: Vec3, sharpness: number) {
+
+  protected override flash(direction: Vec3, sharpness: number) {
     const inward = (toward: Vec3) => refract(toward.negate(), normalView, 1 / this.ior).negate()
     const half = inward(direction).add(inward(positionViewDirection)).normalize()
     return half.dot(this.lamella).abs().pow(sharpness)
