@@ -1,11 +1,15 @@
-import type {Node, NodeFrame} from 'three/webgpu'
+import type {Node, Renderer, Texture} from 'three/webgpu'
 
 import {afterEach, describe, expect, test} from 'bun:test'
+
+import {screenUV} from 'three/tsl'
+import {NodeFrame, RenderTarget, ViewportDepthTextureNode} from 'three/webgpu'
 
 import PortalCore from '../../src/lib/gallery/fusion/PortalCore.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
+import SharedViewportDepthNode from '../../src/lib/rendering/SharedViewportDepthNode.ts'
 import {orbRadius, orbs, promptOrbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import ClearOrbContents from '../../src/orbs/transparent/ClearOrbContents.ts'
 
@@ -28,6 +32,57 @@ afterEach(() => {
   for (const thing of made.splice(0)) {
     thing.dispose()
   }
+})
+test('glass shares storage per target but refreshes the depth for each ball, not each sample', () => {
+  const view = kept(new RenderTarget(20, 10))
+  const reflection = kept(new RenderTarget(10, 5))
+  const first = new SharedViewportDepthNode(screenUV)
+  const second = new SharedViewportDepthNode(screenUV)
+  const copies: Array<Texture> = []
+  const frame = new NodeFrame
+  frame.renderer = {
+    getRenderTarget: () => view,
+    getCanvasTarget: () => null,
+    copyFramebufferToTexture: (texture: Texture) => copies.push(texture),
+  } as unknown as Renderer
+  frame.renderId++
+  frame.updateBeforeNode(first)
+  frame.updateBeforeNode(first.sample(screenUV))
+  frame.updateBeforeNode(second)
+  expect(copies).toHaveLength(2)
+  expect(copies[1]).toBe(copies[0])
+  expect(first.getTextureForReference(reflection)).not.toBe(copies[0])
+  frame.renderId++
+  frame.updateBeforeNode(first)
+  expect(copies).toHaveLength(3)
+})
+test('the filling keeps the disc’s depth separate from later draws and frees both targets’ copies with the portal', () => {
+  const core = new PortalCore(momentRings, spookOrb.contents)
+  const [disc, filling] = core.children as unknown as Array<{material: {opacityNode: Node}}>
+  const depthOf = (node: Node) => {
+    const depths = new Set<ViewportDepthTextureNode>
+    node.traverse(child => {
+      if (child instanceof ViewportDepthTextureNode) {
+        depths.add(child)
+      }
+    })
+    expect(depths.size).toBe(1)
+    return [...depths][0]
+  }
+  const depth = depthOf(disc.material.opacityNode)
+  expect(depthOf(filling.material.opacityNode)).toBe(depth)
+  const scratch = new SharedViewportDepthNode
+  let released = 0
+  for (const target of [kept(new RenderTarget), kept(new RenderTarget)]) {
+    const copy = depth.getTextureForReference(target)
+    expect(depth.getTextureForReference(target)).toBe(copy)
+    expect(copy).not.toBe(scratch.getTextureForReference(target))
+    copy.addEventListener('dispose', () => {
+      released++
+    })
+  }
+  core.dispose()
+  expect(released).toBe(2)
 })
 describe('the contents of an orb', () => {
   test('every orb holds contents of its own, which its glass is named after, a prompt orb a scene and the Transparent Orb nothing but crystal', () => {

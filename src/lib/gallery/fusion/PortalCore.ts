@@ -1,19 +1,38 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {MomentRings} from './portalRings.ts'
-import type {BufferGeometry, Node, TextureNode} from 'three/webgpu'
+import type {BufferGeometry, CanvasTarget, Node, RenderTarget, Texture, TextureNode} from 'three/webgpu'
 
-import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector3} from 'three/webgpu'
+import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector3, ViewportDepthTextureNode} from 'three/webgpu'
 
 import {handover, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
+import SharedViewportDepthNode from '../../rendering/SharedViewportDepthNode.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
 import feel from './feel.ts'
 import {momentRings} from './portalRings.ts'
 
+/** The filling draws after the disc, so its depth snapshot must survive any draws in between. Free the copies Three makes per target with the disc. */
+class DiscDepthNode extends ViewportDepthTextureNode {
+  readonly #copies = new Set<Texture>
+
+  override dispose() {
+    for (const copy of this.#copies) {
+      copy.dispose()
+    }
+    this.#copies.clear()
+    super.dispose()
+  }
+
+  override getTextureForReference(reference: CanvasTarget | RenderTarget | null = null) {
+    const copy = super.getTextureForReference(reference)
+    this.#copies.add(copy)
+    return copy
+  }
+}
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = 3.2
 /** how far the filling paints the disc from the portal’s middle, in radii of the disc: past where the disc itself fades out, so beyond it, the disc only shows the lens, which the filling and the disc paint alike */
@@ -151,6 +170,7 @@ export default class PortalCore extends Group {
     zoom: uniform(0),
   }
 
+  private readonly depth: ViewportDepthTextureNode
   private readonly disc: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
   /** what paints the disc’s picture with the orb’s contents in it, over the disc, while they show */
   private readonly filling?: Mesh<BufferGeometry, MeshBasicNodeMaterial>
@@ -278,7 +298,8 @@ export default class PortalCore extends Group {
     const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
     // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
-    const unhidden = this.unhidden()
+    this.depth = contents ? new DiscDepthNode(warpedScreenUV().uv, null, new DepthTexture) : new SharedViewportDepthNode(warpedScreenUV().uv)
+    const unhidden = this.unhidden(this.depth)
     /** the disc’s `color` over the view bent around it */
     const overLens = (color: Node<'vec3'>) => mix(lensed, color, discAlpha.div(max(discAlpha, lensAlpha).max(0.001)))
     const opacity = max(discAlpha, lensAlpha).mul(unhidden)
@@ -354,8 +375,9 @@ export default class PortalCore extends Group {
     const blaze = exp(discRho.mul(-2.4)).mul(flash).mul(3)
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.
     const bounds = smoothstep(reach, reach * 0.7, rho)
+    const glowDepth = new SharedViewportDepthNode(warpedScreenUV().uv)
     this.glow = new Mesh(geometry, this.material({
-      color: rim.mul(ring.mul(energy).mul(2.4)).add(shockwave).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden()),
+      color: rim.mul(ring.mul(energy).mul(2.4)).add(shockwave).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds).mul(this.unhidden(glowDepth)),
       opacity: float(1),
       position: glowCorner,
       additive: true,
@@ -389,6 +411,7 @@ export default class PortalCore extends Group {
   }
 
   dispose() {
+    this.depth.dispose()
     this.disc.geometry.dispose()
     this.disc.material.dispose()
     this.filling?.geometry.dispose()
@@ -463,8 +486,8 @@ export default class PortalCore extends Group {
    * How much of a quad of it shows past what stands in front of it, 0–1: through a fusion’s warp, the room shows where the warp bent it, so it hides behind what stands in front of it where that shows rather than where it stands unbent, which would cut it in the shape of things that aren’t there.
    * Each quad reads the depth anew as it draws, so a quad drawn later is also hidden by what wrote depth in between, like a glass orb passing in front.
    */
-  private unhidden() {
-    const backdrop = perspectiveDepthToViewZ(viewportDepthTexture(warpedScreenUV().uv), cameraNear, cameraFar)
+  private unhidden(depth: ViewportDepthTextureNode) {
+    const backdrop = perspectiveDepthToViewZ(depth, cameraNear, cameraFar)
     return smoothstep(0, hiddenOver, positionView.z.sub(backdrop))
   }
 }

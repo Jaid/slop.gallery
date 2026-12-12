@@ -2,7 +2,7 @@ import type {Vec3} from '../../types.ts'
 import type {PortalPalette} from '../PortalCore.ts'
 import type {Node, Object3D} from 'three/webgpu'
 
-import {cameraProjectionMatrix, cameraViewMatrix, cos, exp, float, mix, modelWorldMatrix, positionGeometry, screenUV, select, sin, smoothstep, uniform, vec2, vec3, vec4, viewportTexture} from 'three/tsl'
+import {cameraProjectionMatrix, cameraViewMatrix, cos, exp, float, mix, modelWorldMatrix, positionGeometry, screenUV, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {Color, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../../rendering/TransparentSpriteOutputsNode.ts'
@@ -32,7 +32,7 @@ const project = (point: Node<'vec2'>) => {
 
 /**
  * The ripple the strike that opens a fusion sends out over the hung portrait, its frame and the wall around it, from the point of the wall nearest the middle of what was thrown: broad rings, several following each other, run out 3 m within 1.5 s and split the view behind them into its colors like a prism, red bent furthest and blue least, staining it between the portal’s swirl and its rim along every ring, so an orb’s glow colors them too, and glowing faintly in those colors.
- * A sheet just in front of the work’s frame, left where it struck as the fusion tears the work away, that shows the view behind it bent and stained. Whatever stands in front of it, like a portrait thrown into the work, hides it. It draws from its own copy of the view right before the portal’s warp, which then bends the rippled view along with everything behind it, so whatever hides the ripple, like the work torn off its wall, hides it where the warp shows it, and before the portal’s quads, which blend over it.
+ * A sheet just in front of the work’s frame, left where it struck as the fusion tears the work away, that shows the view behind it bent and stained. Whatever stands in front of it, like a portrait thrown into the work, hides it. It draws from a fresh copy of the view right before the portal’s warp, which then bends the rippled view along with everything behind it, so whatever hides the ripple, like the work torn off its wall, hides it where the warp shows it, and before the portal’s quads, which blend over it.
  */
 export default class PrismRipple extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
   readonly uniforms = {
@@ -67,10 +67,10 @@ export default class PrismRipple extends Mesh<PlaneGeometry, MeshBasicNodeMateri
     const amplitude = smoothstep(-0.02, 0.03, behind).mul(exp(behind.max(0).mul(-calming))).mul(exp(age.mul(-1.5))).mul(smoothstep(length, length * 0.6, age)).mul(strength)
     const phase = behind.mul(Math.PI * 2 / wavelength)
     const bent = outward.mul(sin(phase).mul(amplitude).mul(bend).mul(bending))
-    const view = viewportTexture()
-    /** the view behind the point as if the sheet bent it `by` meters along it */
-    const seen = (by: Node<'vec2'>) => view.sample(screenUV.add(project(local.add(by)).sub(project(local))).clamp(0, 1))
-    const parted = vec3(seen(bent.mul(red)).r, seen(bent).g, seen(bent.mul(blue)).b)
+    // The warp copies the rippled view over this one only after the sheet has drawn.
+    const seen = (by: Node<'vec2'>) => screenUV.add(project(local.add(by)).sub(project(local))).clamp(0, 1)
+    const view = viewportSharedTexture(seen(bent))
+    const parted = vec3(texture(view.value, seen(bent.mul(red))).r, (view as unknown as Node<'vec4'>).g, texture(view.value, seen(bent.mul(blue))).b)
     // Stained between the portal’s swirl and its rim along every ring, brightening on one flank and darkening on the other, and glowing faintly in them.
     const tint = mix(swirl, rim, sin(phase).mul(0.5).add(0.5))
     const stained = parted.mul(mix(vec3(1), tint.mul(1.7), amplitude.mul(1.4).min(0.7)))
