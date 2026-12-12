@@ -62,11 +62,15 @@ function area(geometry: BufferGeometry) {
   }
   return sum
 }
+const finishes = {
+  surface: 'wall',
+  trim: 'frame',
+}
 const paint = (name: string) => new MeshBasicMaterial({name})
 /** Probe both meshes together. A gap or a second visible surface is a failure even if we got the right finish. */
 function probe(target: Wall, lining: LiningFor<string>) {
   const {surface, trim: [trim]} = architectureGeometry(target)
-  const parts = [withOpeningReveals(surface, target, 'surface', 'wall', lining), withOpeningReveals(trim, target, 'trim', 'frame', lining)]
+  const parts = [withOpeningReveals(surface, target, 'surface', finishes, lining), withOpeningReveals(trim, target, 'trim', finishes, lining)]
   const meshes = parts.map(({geometry, material}) => new Mesh(geometry, Array.isArray(material) ? material.map(paint) : paint(material)))
   return {
     parts,
@@ -171,7 +175,7 @@ test('either side may own the seam and the split moves through the center withou
   }
   for (const share of [Number.NaN, -0.01, 1.01]) {
     expect(() => pairedLinings('a', 'b', share)).toThrow(RangeError)
-    expect(() => withOpeningReveals(architectureGeometry(wall).surface, wall, 'surface', 'wall', () => ({
+    expect(() => withOpeningReveals(architectureGeometry(wall).surface, wall, 'surface', finishes, () => ({
       material: 'a',
       edge: {
         material: 'b',

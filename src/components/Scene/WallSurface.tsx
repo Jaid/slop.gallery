@@ -74,22 +74,26 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
   const casing = material ?? plainTrim
   const finish = useDisposable(useMemo(() => {
     const owned: Array<BufferGeometry> = []
-    const line = (source: BufferGeometry, part: 'surface' | 'trim', base: Material) => {
+    const finishes = {
+      surface: face,
+      trim: casing ?? face,
+    }
+    const line = (source: BufferGeometry, part: 'surface' | 'trim') => {
       if (!lining || !wall.holes?.length) {
         return {
           geometry: source,
-          material: base,
+          material: finishes[part],
         }
       }
-      const lined = withOpeningReveals(source, wall, part, base, lining)
+      const lined = withOpeningReveals(source, wall, part, finishes, lining)
       if (lined.geometry !== source) {
         owned.push(lined.geometry)
       }
       return lined
     }
     return {
-      surface: line(geometry.surface, 'surface', face),
-      trim: geometry.trim.map(part => line(part, 'trim', casing!)),
+      surface: line(geometry.surface, 'surface'),
+      trim: geometry.trim.map(part => line(part, 'trim')),
       dispose: () => {
         for (const resource of owned) {
           resource.dispose()

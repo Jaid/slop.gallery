@@ -33,7 +33,10 @@ import {moonDirection} from '../../src/worlds/sandbox/moon.ts'
 import {readTurntable} from '../../src/worlds/sandbox/turntable.ts'
 
 await RAPIER.init()
-const linedSurface = (wall: Wall) => withOpeningReveals<number>(architectureGeometry(wall).surface, wall, 'surface', 0, () => ({material: 1})).geometry
+const linedSurface = (wall: Wall) => withOpeningReveals<number>(architectureGeometry(wall).surface, wall, 'surface', {
+  surface: 0,
+  trim: 1,
+}, (_, __, trim) => ({material: trim})).geometry
 const ids = orbs.map(orb => orb.propId)
 const distance = ([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number]) => Math.hypot(ax - bx, az - bz)
 describe('?item', () => {

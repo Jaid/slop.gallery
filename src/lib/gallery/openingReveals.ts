@@ -16,7 +16,8 @@ export type OpeningLining<T = Material> = {
   } | 'casing'
   material: T
 }
-export type LiningFor<T = Material> = (wall: Wall, hole: WallOpening) => OpeningLining<T> | undefined
+/** A lining can reuse the actual casing, including a world’s default trim, without having to duplicate its material. */
+export type LiningFor<T = Material> = (wall: Wall, hole: WallOpening, trim: T) => OpeningLining<T> | undefined
 
 type Part = 'surface' | 'trim'
 type Cut = {
@@ -50,12 +51,13 @@ export function pairedLinings<T>(first: T, second: T, secondShare: number): read
 }
 
 /** Group the visible triangles of a wall or its trim by finish. Only split triangles inside the chosen openings that actually straddle a seam. The cached solid, including the hidden back used for collision, stays intact. */
-export default function withOpeningReveals<T>(source: BufferGeometry, wall: Wall, part: Part, face: T, lining: LiningFor<T>) {
+export default function withOpeningReveals<T>(source: BufferGeometry, wall: Wall, part: Part, finishes: Record<Part, T>, lining: LiningFor<T>) {
+  const face = finishes[part]
   const unchanged = {
     geometry: source,
     material: face,
   }
-  const openings = wall.holes?.map(hole => partLining(wall, hole, part, face, lining(wall, hole))).filter(opening => opening !== undefined)
+  const openings = wall.holes?.map(hole => partLining(wall, hole, part, face, lining(wall, hole, finishes.trim))).filter(opening => opening !== undefined)
   if (!openings?.length) {
     return unchanged
   }
