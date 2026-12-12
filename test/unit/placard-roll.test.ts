@@ -1,6 +1,5 @@
 import {expect, test} from 'bun:test'
 
-import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import PlacardRoll, {placardClearance, placardLandings, placardMiddle, placardQuarters, placardRoll} from '../../src/lib/gallery/PlacardRoll.ts'
 import portraitLabel from '../../src/lib/gallery/portraitLabel.ts'
@@ -83,10 +82,10 @@ test('no edge of a rolling placard reaches its wall', () => {
   }
   expect(Math.max(...frames.map(frame => placardClearance(frame.angle, frame.height)))).toBeGreaterThan(0)
 })
-test('a hung placard’s back stays 2 cm off the face of its wall, as the backs of the frames, and rests there without lifting', () => {
-  const back = placardMiddle - portraitLabel.depth / 2
-  expect(back - (wallFace - hangingOffset)).toBeCloseTo(0.02, 9)
-  expect(back).toBeCloseTo(frameBack, 9)
+test('a hung placard rests with its back 1 cm and its front 3 cm off the wall face', () => {
+  const center = hangingOffset + placardMiddle - wallFace
+  expect(center - portraitLabel.depth / 2).toBeCloseTo(0.01, 9)
+  expect(center + portraitLabel.depth / 2).toBeCloseTo(0.03, 9)
   expect(placardClearance(0, portraitLabel.height)).toBe(0)
 })
 test('it changes from its old size to its new one along the spin, nearly done once the new text goes on, and rests at exactly the new one', () => {
