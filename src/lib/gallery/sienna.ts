@@ -6,20 +6,16 @@ import hsl from 'okhsl'
 import {boardTimber} from '../materials/woods.ts'
 import {wallFace} from './architectureDimensions.ts'
 import {salonCeiling} from './salon.ts'
-import {siennaWainscotPanel} from './siennaWainscot.ts'
 
 /** how long each of the walls round the Sienna’s square floor plan is */
 const side = 12
-/**
- * How far the middle of an opening by one of the Sienna’s corners lies from the line of the wall across that corner, where it takes the place of the `panels` wainscot panels nearest the corner: halfway between the end of the paneling and that wall’s face, so equal strips of damask flank the opening’s casing.
- * The 12 m walls take six 2 m panels from corner to corner, so the paneling ends a whole number of panels short of the corner’s line.
- */
-const besideCorner = (panels: number) => (panels * siennaWainscotPanel.width + wallFace) / 2
+/** The Vesper’s arch is centered between the face of the east wall and a line 4 m west of that wall’s center line. */
+const archFromEast = (4 + wallFace) / 2
 /** where the layout puts the Vesper’s middle along x, and with it the arch in the middle of its south wall */
 const vesperX = -14
-/** The Sienna’s square floor plan, under the Vesper’s south wall and west of it, so the Vesper’s centered south arch opens by the Sienna’s north-east corner, in the place of its north wall’s two easternmost wainscot panels. */
+/** The Sienna’s square floor plan, under the Vesper’s south wall and west of it, so the Vesper’s centered south arch opens by the Sienna’s north-east corner. */
 const sienna = {
-  center: [vesperX + besideCorner(2) - side / 2, 14],
+  center: [vesperX + archFromEast - side / 2, 14],
   size: [side, side],
   floorY: 0,
   height: 5.8,
@@ -29,8 +25,8 @@ const sienna = {
 }
 const westX = sienna.center[0] - side / 2
 const southZ = sienna.center[1] + side / 2
-/** the vestibule’s width and depth: centered on the Sienna’s arch into it, which takes the place of the south wall’s three westernmost wainscot panels, and flush with the Sienna’s west wall */
-const vestibuleSize = besideCorner(3) * 2
+/** From the face of the Sienna’s west wall to the line of the vestibule’s east wall is 6 m. */
+const vestibuleSize = 6 + wallFace
 /**
  * The vestibule south of the Sienna’s arch by its south-west corner, still the Sienna’s: a square anteroom at the Sienna’s floor, centered on that arch and flush with the Sienna’s west wall, with a second arch in its west wall, where the Corridor arrives up its stair flight.
  * Its ceiling is as low as the arches’ casings and the cornice above them allow.

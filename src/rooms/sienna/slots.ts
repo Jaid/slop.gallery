@@ -1,7 +1,7 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
 export default {
-  // Over the middle of the paneling west of the arch to the Vesper by the north-east corner.
+  // West of the arch to the Vesper by the north-east corner.
   north_0: {
     wallId: 'north',
     ratio: '1:1',
@@ -23,7 +23,7 @@ export default {
     position: [5.78, 3.15, 3],
     rotation: -Math.PI / 2,
   },
-  // Over the middle of the paneling east of the arch into the vestibule by the south-west corner.
+  // East of the arch into the vestibule by the south-west corner.
   south_0: {
     wallId: 'south',
     ratio: '1:1',

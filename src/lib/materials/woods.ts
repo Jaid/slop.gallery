@@ -151,12 +151,24 @@ export const woodFinishes = {
     roughness: 0.65,
     reflections: 0.7,
   },
-  /** the darker raised fields of the Sienna’s wainscot */
-  wainscotFields: {
-    title: 'Wainscot fields',
-    timber: fieldWalnut,
+  /** The Sienna’s walnut cut fine for the stiles, rails and moldings. */
+  wainscotFrame: {
+    title: 'Wainscot walnut',
+    timber: joineryWalnut,
     roughness: 0.45,
     reflections: 0.7,
+    scale: 0.4,
+  },
+  /** the darker bookmatched fields of the Sienna’s wainscot */
+  wainscotFields: {
+    title: 'Wainscot fields',
+    timber: {
+      ...fieldWalnut,
+      meander: 10,
+    },
+    roughness: 0.45,
+    reflections: 0.7,
+    scale: 0.4,
   },
   /** the Lodge’s dark, oil-stained, hand-hewn timber of its beams, mantel and furniture */
   lodgeTimber: {

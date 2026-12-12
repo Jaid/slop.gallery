@@ -21,7 +21,7 @@ import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
-import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
+import {createJoinery} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -76,25 +76,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('forge', () => new ForgeMaterials)
   }
 
-  /**
-   * The Sienna’s one varnished timber of its baseboards, reveals, cornice, wainscot and joists: with its grain along each mesh’s x axis, along its z axis for the joists, left in their oiled, unvarnished state, and the darker raised fields of the wainscot.
-   */
+  /** The Sienna’s and the Hallway’s varnished walnut baseboards, reveals and cornices. */
   get joinery() {
-    return this.once('joinery', () => {
-      const materials = {
-        panel: createJoinery('x', woodFinishes.wainscotFields),
-        x: createJoinery('x'),
-        z: createJoinery('z', woodFinishes.oiledJoinery),
-      }
-      return {
-        ...materials,
-        dispose() {
-          for (const material of Object.values(materials)) {
-            material.dispose()
-          }
-        },
-      }
-    })
+    return this.once('joinery', () => createJoinery('x'))
   }
 
   /** the Lobby’s baseboards, cornice, pilasters and reveals, carved from the same stone as its slabs without joints */
@@ -216,7 +200,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
       }
       case 'sienna':
       case 'hallway': {
-        return this.joinery.x
+        return this.joinery
       }
       case 'banquet': {
         return this.banquet.trim(wall)

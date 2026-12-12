@@ -21,7 +21,7 @@ const disposing = (materials: ReadonlyArray<{dispose: () => void}>, check: () =>
   }
 }
 test('every gallery wood with grain baked into its geometry shares one graph', () => {
-  const baked = [woodFinishes.banquetTable, woodFinishes.hatchetHaft, woodFinishes.paintingBox, woodFinishes.palette, woodFinishes.knifeHandle, woodFinishes.hallOak, woodFinishes.entranceWalnut].map(finish => new WoodMaterial(finish))
+  const baked = [woodFinishes.banquetTable, woodFinishes.hatchetHaft, woodFinishes.paintingBox, woodFinishes.palette, woodFinishes.knifeHandle, woodFinishes.hallOak, woodFinishes.entranceWalnut, woodFinishes.wainscotFrame, woodFinishes.wainscotFields].map(finish => new WoodMaterial(finish))
   disposing(baked, () => {
     for (const material of baked) {
       expect(material.colorNode).toBe(baked[0].colorNode)

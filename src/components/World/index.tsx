@@ -1,7 +1,6 @@
 import type ArchitecturalGlassMaterials from '#src/lib/materials/ArchitecturalGlassMaterials.ts'
 import type ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import type LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
-import type SiennaRoom from '#src/rooms/sienna/components/SiennaRoom/index.tsx'
 import type WorldReach from '#src/worlds/base/WorldReach.ts'
 import type {GalleryRoomId as RoomId} from '#src/worlds/gallery/index.ts'
 import type {ReactNode} from 'react'
@@ -25,7 +24,6 @@ export type WorldMaterials = {
   corridorWood: NodeMaterial
   forge: ForgeMaterials
   glass: ArchitecturalGlassMaterials
-  joinery: Parameters<typeof SiennaRoom>[0]['joinery']
   lobbyWall: NodeMaterial
   lodge: LodgeMaterials
   oculus: NodeMaterial
@@ -69,7 +67,7 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   },
   sienna: async () => {
     const {default: Room} = await import('#src/rooms/sienna/components/SiennaRoom/index.tsx')
-    return ({joinery}) => <Room joinery={joinery} />
+    return () => <Room />
   },
   salon: async () => {
     const {default: Room} = await import('#src/rooms/salon/components/SalonRoom/index.tsx')

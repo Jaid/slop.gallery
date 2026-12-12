@@ -40,9 +40,6 @@ export default function Architecture() {
       return shared.forge
     },
     glass,
-    get joinery() {
-      return shared.joinery
-    },
     get lobbyWall() {
       return shared.lobbyWall
     },

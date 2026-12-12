@@ -1,5 +1,3 @@
-import type {Material} from 'three/webgpu'
-
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
@@ -14,23 +12,17 @@ import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaC
 import rugFringeGeometry from '#src/lib/gallery/sienna/RugFringeGeometry.ts'
 import PersianRugMaterial from '#src/lib/materials/PersianRugMaterial.ts'
 import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
-import {createBoards} from '#src/lib/materials/woods.ts'
+import {createBoards, createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 const {mirrorReflections} = graphicsProfile
 const room = slopGallery.room('sienna')
+const walls = slopGallery.walls.filter(wall => wall.room === room.id)
 
 /** The Sienna’s floor, rug, beams, wainscot and chandelier, and its vestibule’s floor, ceiling and joists; its papered walls and their trim come from the shared wall surfaces. */
-export default function SiennaRoom({joinery}: {
-  /** dark wood with its grain along each mesh’s x axis (varnished, shared with the walls’ trim) and z axis (oiled, for the joists) */
-  joinery: {
-    /** the darker raised fields of the wainscot */
-    panel: Material
-    x: Material
-    z: Material
-  }
-}) {
+export default function SiennaRoom() {
+  const joists = useDisposable(useMemo(() => createJoinery('z', woodFinishes.oiledJoinery), []))
   // The planks blur a reflection to a faint smear, not worth a mirrored pass of the scene.
   const floor = useDisposable(useMemo(() => new PlankFloorMaterial(undefined, false), []))
   const ceiling = useDisposable(useMemo(() => createBoards(siennaCeilingBoards, {
@@ -54,7 +46,7 @@ export default function SiennaRoom({joinery}: {
         <primitive attach='material' object={floor} />
         <Branch if={reflection}><primitive object={reflection!} /></Branch>
       </mesh>
-      {siennaCeilingBeamOffsets(room.size[0]).map(x => <Box key={x} material={joinery.z} name='sienna-ceiling-beam' position={[x, siennaCeilingBeamY(room.height), 0]} size={[siennaCeilingBeam.width, siennaCeilingBeam.height, room.size[1]]} />)}
+      {siennaCeilingBeamOffsets(room.size[0]).map(x => <Box key={x} material={joists} name='sienna-ceiling-beam' position={[x, siennaCeilingBeamY(room.height), 0]} size={[siennaCeilingBeam.width, siennaCeilingBeam.height, room.size[1]]} />)}
       <mesh material={rug} name='sienna-carpet' position={[0, siennaRugThickness / 2, 0]} receiveShadow>
         <boxGeometry args={[siennaRugSize[0], siennaRugThickness, siennaRugSize[1]]} />
       </mesh>
@@ -74,8 +66,8 @@ export default function SiennaRoom({joinery}: {
         <planeGeometry args={[vestibuleWidth, vestibuleDepth]} />
         <primitive attach='material' object={floor} />
       </mesh>
-      {siennaCeilingBeamOffsets(vestibuleWidth, 2).map(x => <Box key={x} material={joinery.z} name='sienna-vestibule-ceiling-beam' position={[x, siennaCeilingBeamY(siennaVestibule.height), 0]} size={[siennaCeilingBeam.width, siennaCeilingBeam.height, vestibuleDepth]} />)}
+      {siennaCeilingBeamOffsets(vestibuleWidth, 2).map(x => <Box key={x} material={joists} name='sienna-vestibule-ceiling-beam' position={[x, siennaCeilingBeamY(siennaVestibule.height), 0]} size={[siennaCeilingBeam.width, siennaCeilingBeam.height, vestibuleDepth]} />)}
     </group>
-    {slopGallery.walls.filter(wall => wall.room === 'sienna').map(wall => <SiennaWainscot key={wall.id} field={joinery.panel} frame={joinery.x} wall={wall} />)}
+    <SiennaWainscot walls={walls} />
   </>
 }
