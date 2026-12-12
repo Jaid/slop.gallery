@@ -1,9 +1,12 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 
+import useDisposable from 'disposable-lifetime/react'
+import {useMemo} from 'react'
+
 import DynamicImageMaterial from '#component/DynamicImageMaterial'
 import PortraitLabel from '#component/PortraitLabel'
-import FramedImage from '#src/components/Portrait/FramedImage.tsx'
+import {frameSample} from '#src/frames/lib/frameGeometry.ts'
 
 /** a pixel of gray as a PNG, which decodes into a texture like any work’s image, so the images preparations draw are on the materials a work’s are */
 export const preparedImage = new File([Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVQI12NoAAAAggCB3UNq9AAAAABJRU5ErkJggg==')], 'preparation.png', {type: 'image/png'})
@@ -39,10 +42,8 @@ export function CanvasParts({canvasMaterial}: {canvasMaterial: CanvasMaterialId}
   </mesh>
 }
 
-/** A frame round a work as `Portrait` draws it, hung and as the faint ghost the player carries, each with the work’s image in it. */
+/** The materials of a frame, hung and carried, one per frame of the preparation. WorkParts already draws the images. */
 export function FrameParts({frame}: {frame: PortraitFrame}) {
-  const {width, height} = preparedWork
-  return [false, true].map(held => <FramedImage key={String(held)} frame={frame} height={height} held={held} width={width}>
-    <DynamicImageMaterial opacity={held ? 0.3 : 1} size={preparedWork} source={preparedImage} toneMapped={false} transparent={held} />
-  </FramedImage>)
+  const geometry = useDisposable(useMemo(() => frameSample(), []))
+  return [...frame.materials, frame.heldMaterial].map((material, index) => <mesh key={index} castShadow geometry={geometry} material={material} receiveShadow />)
 }

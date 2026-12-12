@@ -13,6 +13,7 @@ import {Color, Group, Mesh, PlaneGeometry, PointLight, Vector3} from 'three/webg
 
 import {canvasMaterials} from '#src/canvas_materials/index.ts'
 import {portraitFrame} from '#src/frames/index.ts'
+import {frameSample} from '#src/frames/lib/frameGeometry.ts'
 import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
@@ -29,7 +30,6 @@ import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
 import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/PortalVisuals.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
-import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
 import {shadowIntensityKey, softShadowKey} from '#src/lib/rendering/shadowPool.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
@@ -461,9 +461,9 @@ export default class PortalShow {
    * The director rolls the frame as the portal opens, before this first runs.
    */
   private rehearseFrame() {
-    const {frame: portal, resultFrame, spec} = this.fusion
+    const {frame: portal, resultFrame} = this.fusion
     const frame = portraitFrame(resultFrame)
-    const mesh = new Mesh(frame.createGeometry(spec.work.width, spec.work.height, graphicsProfile.frameTriangles), frame.materials)
+    const mesh = new Mesh(frameSample(frame.materials.length), frame.materials)
     mesh.name = 'fusion-frame-rehearsal'
     mesh.castShadow = true
     mesh.receiveShadow = true

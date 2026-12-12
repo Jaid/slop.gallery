@@ -350,6 +350,21 @@ export function joinFrame(parts: FrameParts) {
   return geometry
 }
 
+/** One triangle per material, with the same vertex layout as a frame, for compiling its pipelines without carving a frame nobody will see. */
+export function frameSample(materials = 1) {
+  const attributes = newAttributes()
+  for (let index = 0; index < materials; index++) {
+    attributes.position.push(0, 0, 0, 1, 0, 0, 0, 1, 0)
+    attributes.normal.push(0, 0, 1, 0, 0, 1, 0, 0, 1)
+    attributes.uv.push(0, 0, 1, 0, 0, 1)
+    attributes.frameShape.push(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+  }
+  const geometry = toGeometry(attributes)
+  for (let index = 0; index < materials; index++) {
+    geometry.addGroup(index * 3, 3, index)
+  }
+  return geometry
+}
 /**
  * The geometry with only the triangles `keep` wants, each with corners of its own, so without an index: the geometry itself if it had none and keeps them all, otherwise a new one, the old one disposed. Its attributes must be plain ones, as those of every part of a frame are.
  */

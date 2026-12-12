@@ -5,7 +5,7 @@ import {describe, expect, test} from 'bun:test'
 
 import {PlaneGeometry} from 'three/webgpu'
 
-import {assembleFrame, joinFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
+import {assembleFrame, frameSample, joinFrame, ornament, place, sweepProfile, unburied} from '../../src/frames/lib/frameGeometry.ts'
 import FrameProfile from '../../src/frames/lib/FrameProfile.ts'
 import {block, dome, relief, sheet, triangles, tube, turned} from '../../src/frames/lib/ornaments.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
@@ -18,6 +18,24 @@ const bar = () => FrameProfile.from([0, 0])
   .line(0.04, 0.02)
   .line(0.04, -0.02)
   .line(0, -0.02)
+const layout = (geometry: BufferGeometry) => Object.entries(geometry.attributes).map(([name, attribute]) => [name, attribute.itemSize, attribute.array.constructor.name, attribute.normalized])
+test('a frame rehearsal draws one triangle per material in the vertex layout of a full frame', () => {
+  const frame = assembleFrame([...sweepProfile(bar(), halfWidth, halfHeight)])
+  const sample = frameSample(3)
+  try {
+    expect(sample.index).toBeNull()
+    expect(layout(sample)).toEqual(layout(frame))
+    expect(triangles(sample)).toBe(3)
+    expect(sample.groups).toEqual([0, 1, 2].map(materialIndex => ({
+      start: materialIndex * 3,
+      count: 3,
+      materialIndex,
+    })))
+  } finally {
+    sample.dispose()
+    frame.dispose()
+  }
+})
 /** how many triangles the frame holds besides its moulding’s */
 const ornamentTriangles = (profile: FrameProfile, part: BufferGeometry) => {
   const mouldingTriangles = sweepProfile(profile, halfWidth, halfHeight).values().reduce((sum, member) => sum + triangles(member), 0)
