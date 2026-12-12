@@ -189,7 +189,7 @@ test('it opens into the mouth’s elbow through a bare arch the size of its vaul
   // Its west jamb stands in line with the face of the mouth’s west wall.
   expect(wall.center[0] + hole.u - hole.width / 2).toBeCloseTo(mouthWestX + wallFace, 9)
   const {geometry} = architecture.find(entry => entry.wall === wall)!
-  // No cornice runs across it, but it still runs beside it, mitered round the corner into the mouth’s west wall.
+  // The cornice stops at the corner instead of turning onto the mouth’s west wall.
   const corner = mouthWestX + 0.3 - wall.center[0]
   for (const {drop} of corniceBands) {
     const y = wall.height - drop
@@ -198,12 +198,13 @@ test('it opens into the mouth’s elbow through a bare arch the size of its vaul
   }
   // No casing frames it: right beside its east jamb, the wall’s face is all there is.
   expect(casted(geometry.trim, hole.u + hole.width / 2 + 0.05, 1)).toHaveLength(0)
-  // Its west jamb opens the corner down to the floor, so both baseboards there run on square, the mouth’s west wall’s straight into the tunnel’s, and only the cornices are mitered.
+  // The west wall keeps its baseboard, running on square into the tunnel’s, but no cornice above the works there.
   const west = wallById('bastion-climb_mouth_wall_3')
-  expect(west.miters).toEqual([0, 1])
-  expect(west.baseboardMiters).toEqual([0, 0])
-  expect(wall.miters).toEqual([1, 0])
-  expect(wall.baseboardMiters).toEqual([0, 0])
+  const {geometry: westGeometry} = architecture.find(entry => entry.wall === west)!
+  expect(westGeometry.cornice).toHaveLength(0)
+  expect(casted(westGeometry.trim, 0, 0.35).length).toBeGreaterThan(0)
+  expect(west.miters).toBeUndefined()
+  expect(wall.miters).toBeUndefined()
 })
 test('its vault rises to the gate’s arch, so no sky shows over the gate', () => {
   const wall = wallById('bastion-climb_mouth_wall_2')

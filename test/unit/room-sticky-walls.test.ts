@@ -1,6 +1,9 @@
 import {expect, test} from 'bun:test'
 
+import {maximumFrameReach} from '../../src/frames/base/PortraitFrame.ts'
+import portraitLabel from '../../src/lib/gallery/portraitLabel.ts'
 import {slotFrame} from '../../src/lib/placement/portraitSlots.ts'
+import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls from './fixtures/gallery.ts'
 
@@ -13,22 +16,71 @@ test('only the stairways, passages, tunnel, Oculus’ apse and Forge’s vestibu
     expect(sticky.some(wall => wall.room === room)).toBe(true)
   }
 })
-test('the Bastion’s level north wall takes portraits below the ribs of its vault', () => {
-  const wallId = 'bastion-curve_wall_2'
-  expect(sticky.filter(wall => wall.room === 'bastion').map(wall => wall.id)).toEqual([wallId])
-  const {width, height} = slotFrame('1:1', slopGallery.portraitArea(wallId, 'bastion'))
-  // From behind the apse’s east shoulder, aiming at the wall and then higher up into the vault.
-  const aim = (rise: number) => slopGallery.placement.findPlacement([7.519, -4.38, -39.953], [1.507, rise, -4.242], width, height, [])
-  expect(aim(0.317)).toMatchObject({
+test('the Bastion takes works with their placards at the marked spots on the curve, in the spur and in both elbows', () => {
+  const square = slotFrame('1:1', 15_000)
+  const small = slotFrame('1:1', 7500)
+  const landscape = slotFrame('16:9', 7500)
+  // From each eye to the point on the wall’s face, not the walls behind it.
+  const spots = [
+    ['curve_wall_1', [9.217, -4.38, -39.832], [3.978, 0.321, -0.18], square],
+    ['curve_wall_2', [7.519, -4.38, -39.953], [1.507, 0.317, -4.242], square],
+    ['curve_wall_3', [-9.733, -4.38, -38.008], [-0.839, 0.487, -3.452], square],
+    ['curve_wall_15', [-14.19, -4.272, -36.302], [0.205, 0.234, -3.323], small],
+    ['lodge-spur_wall_3', [-17.86, -3.382, -31.658], [2.325, 0.047, -1.116], small],
+    ['mouth_wall_2', [11.122, -2.28, -25.408], [0.1, -0.317, 3.303], landscape],
+    ['climb_mouth_wall_3', [-27.664, -2.398, -23.74], [-2.531, -0.142, -0.166], landscape],
+  ] as const
+  for (const [id, eye, direction, {width, height}] of spots) {
+    expect(slopGallery.placement.findPlacement([...eye], [...direction], width, height, []), id).toMatchObject({
+      wallId: `bastion-${id}`,
+      valid: true,
+      placard: 'below',
+    })
+  }
+  expect(sticky.filter(wall => wall.room === 'bastion').map(wall => wall.id).toSorted()).toEqual(spots.map(([id]) => `bastion-${id}`).toSorted())
+})
+const issue = (id: string, u: number, y: number) => {
+  const wall = slopGallery.placement.wall(`bastion-${id}`)!
+  return slopGallery.placement.placementIssue(wall, wallPosition(wall, u, wall.center[1] + y), 0.8, 0.8, [], {placard: 'none'})
+}
+test('a work on the Bastion’s walls has to clear the rising skirting, the falling vault and the arches beside the elbows', () => {
+  expect(issue('curve_wall_2', 6.35, 3.05)).toBe('frame')
+  expect(issue('curve_wall_1', -4, 1.6)).toBe('')
+  expect(issue('curve_wall_1', 4, 1.6)).toBe('frame')
+  expect(issue('curve_wall_15', 2, 2.4)).toBe('')
+  expect(issue('curve_wall_15', -2, 2.4)).toBe('frame')
+  expect(issue('lodge-spur_wall_3', 0, 1.9)).toBe('')
+  expect(issue('lodge-spur_wall_3', -1.1, 1.9)).toBe('frame')
+  expect(issue('mouth_wall_2', 1.3, 1.2)).toBe('frame')
+  expect(issue('climb_mouth_wall_3', -1.5, 1.2)).toBe('frame')
+})
+test('only the west elbow takes works up to the ceiling, stopping short of the adjoining cornice', () => {
+  expect(issue('mouth_wall_2', 0, 1.65)).toBe('frame')
+  expect(issue('climb_mouth_wall_3', 0, 1.65)).toBe('')
+  expect(issue('climb_mouth_wall_3', 1.5, 1.65)).toBe('frame')
+})
+test('a square at the west elbow can put its placard above the frame where the cornice used to be', () => {
+  const {placement} = slopGallery
+  const wallId = 'bastion-climb_mouth_wall_3'
+  const {width, height} = slotFrame('1:1', 7500)
+  const placed = placement.findPlacement([-27.664, -2.398, -23.74], [-2.531, -0.142, -0.166], width, height, [])!
+  expect(placed).toMatchObject({
     wallId,
     valid: true,
-    placard: 'below',
+    placard: 'above',
   })
-  expect(aim(1.4)).toMatchObject({
+  const card = placement.placardLayout({
+    height,
     wallId,
-    valid: false,
-    reason: 'frame',
-  })
+    labelAbove: true,
+  }, maximumFrameReach)
+  const wall = placement.wall(wallId)!
+  const y = placed.position[1] - wall.center[1]
+  // The former cornice was hit 2.136 m above the paving.
+  expect(y + card.bottom).toBeLessThan(2.136)
+  expect(y + card.top).toBeGreaterThan(2.136)
+  expect(y + card.top + portraitLabel.clearance).toBeLessThan(wall.height)
+  expect(placement.placardGap('bastion-curve_wall_2')).toBe(portraitLabel.gap)
 })
 test('every portrait slot hangs in front of a sticky wall of its own room, within its width', () => {
   for (const slot of slopGallery.portraitSlots()) {

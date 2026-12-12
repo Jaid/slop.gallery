@@ -1,30 +1,93 @@
-import {bastionNetwork, lodgeSpurEnd} from '#src/lib/gallery/bastionNetwork.ts'
+import type {Wall, WallReservation} from '#src/lib/placement/wallGeometry.ts'
+import type {RoomWall} from '../base/Room.ts'
+
+import {corniceBands} from '#src/lib/gallery/architectureDimensions.ts'
+import {bastionCurve, bastionMouth} from '#src/lib/gallery/bastion.ts'
+import {bastionNetwork, lodgeSpur, lodgeSpurEnd} from '#src/lib/gallery/bastionNetwork.ts'
 import {cisternWalls} from '#src/lib/gallery/cistern/cistern.ts'
+import {climbMouth} from '#src/lib/gallery/climb.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
-import {routeCurveTolerance} from '#src/lib/gallery/passages/RoutedPassage.ts'
+import {routeCurveTolerance, routeRibDepth} from '#src/lib/gallery/passages/RoutedPassage.ts'
+import vaultOpening from '#src/lib/gallery/passages/vaultOpening.ts'
+import {wallPosition} from '#src/lib/placement/wallGeometry.ts'
 
 import {localWalls} from '../lib/walls.ts'
 
-/** The Bastion's taller stone skirting: 30 cm lower band and 10 cm projecting cap. */
+/** The Bastion’s taller stone skirting: 30 cm lower band and 10 cm projecting cap. */
 export const bastionBaseboard = {
   baseboardCapHeight: 0.1,
   baseboardHeight: 0.4,
 } as const
 
-// The connected passage network’s walls, the end of the spur toward the Lodge and the cistern’s, every one cut as coarsely as the routed passages’ curved walls, round its openings too.
-const walls = localWalls('bastion', roomOrigins.bastion, [...bastionNetwork.flatMap(passage => passage.walls), lodgeSpurEnd, ...cisternWalls])
-// The level north wall opposite the gate takes works up to where the lowest rib of the vault meets its face.
-const north = walls.curve_wall_2
-north.sticky = true
-north.reservations = [{
-  u: 0,
-  width: north.width,
-  bottom: 3.45,
-  height: north.height,
+/** A strip behind the passage’s stonework, in meters along the wall and above its foot. */
+const reserve = (from: number, to: number, bottom: number, height: number): WallReservation => ({
+  u: (from + to) / 2,
+  width: to - from,
+  bottom,
+  height,
   profile: 'rectangle',
   reason: 'frame',
-}]
+})
+/** The straight outer walls round the apse and up the ramp toward the Lodge. */
+const pictureWalls = new Set(['bastion-curve_wall_1', 'bastion-curve_wall_2', 'bastion-curve_wall_3', 'bastion-curve_wall_15'])
+/**
+ * Along the ramps the floor rises as the vault falls. Between each pair of knots of the skirting, keep the higher end of its cap and the lower end of the vault clear.
+ * The ribs emerge from the wall’s face at least 25 cm above the spring, 3.45 m above the paving on the level stretch behind the gate.
+ */
+const pictureWall = (wall: Wall): Wall => {
+  const profile = wall.baseboardProfile ?? [[-wall.width / 2, 0], [wall.width / 2, 0]]
+  const limits = profile.map(([u, floor]) => {
+    const [x, , z] = wallPosition(wall, u, 0, 0)
+    const {y, height} = bastionCurve.stationAt(x, z)!
+    return {
+      u,
+      floor,
+      vault: y + height - wall.center[1] - bastionCurve.width / 2 + 0.25,
+    }
+  })
+  const reservations = limits.slice(1).flatMap((right, index) => {
+    const left = limits[index]
+    const floor = Math.max(left.floor, right.floor)
+    return [
+      ...floor > 0 ? [reserve(left.u, right.u, 0, floor + bastionBaseboard.baseboardHeight)] : [],
+      reserve(left.u, right.u, Math.min(left.vault, right.vault), wall.height),
+    ]
+  })
+  return {
+    ...wall,
+    sticky: true,
+    reservations,
+  }
+}
+// The connected passage network’s walls, the end of the spur toward the Lodge and the cistern’s.
+const network = bastionNetwork.flatMap(passage => passage.walls).map(wall => (pictureWalls.has(wall.id) ? pictureWall(wall) : wall))
+const walls = localWalls('bastion', roomOrigins.bastion, [...network, lodgeSpurEnd, ...cisternWalls])
+// Opposite the Lodge’s side window the barrel is bare up to the last rib at the blind end, which meets the wall’s face 2.27 m up.
+const spur = walls['lodge-spur_wall_3']
+const arch = vaultOpening(lodgeSpur.width, lodgeSpur.route.end.height)
+const rib = -spur.width / 2 + (lodgeSpur.route.length - lodgeSpur.ribs.at(-1)!)
+spur.sticky = true
+spur.hangingTop = arch.height - arch.rise
+spur.reservations = [reserve(rib - routeRibDepth / 2, rib + routeRibDepth / 2, 2.27, spur.height)]
+/** The flat-roofed elbow takes works, but not the short stretch past it under the arch. Keep the placard close enough for a small landscape to fit under the cornice. */
+function elbow(wall: RoomWall, width: number, end: -1 | 1, beside: Array<WallReservation> = []) {
+  const half = wall.width / 2
+  wall.sticky = true
+  wall.placardGap = 0.06
+  wall.reservations = [end === 1 ? reserve(width - half, half, 0, wall.height) : reserve(-half, half - width, 0, wall.height), ...beside]
+}
+elbow(walls.mouth_wall_2, bastionMouth.width, 1)
+// The west wall is bare up to the ceiling. The cornice over the gate still ends against it.
+const west = walls.climb_mouth_wall_3
+const corner = west.width / 2
+elbow(west, climbMouth.width, -1, corniceBands.map(({drop, front, height}) => {
+  const y = west.height - drop
+  return reserve(corner - front, corner, y - height / 2, y + height / 2)
+}))
+west.cornice = false
+west.hangingTop = west.height
 
+// Every wall is cut as coarsely as the routed passages’ curved walls, round its openings too.
 export default Object.fromEntries(Object.entries(walls).map(([id, wall]) => [id, {
   curveTolerance: routeCurveTolerance,
   ...wall,
