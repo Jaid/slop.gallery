@@ -10,7 +10,7 @@ import {pine} from 'wood-materials/timbers.ts'
 import {heightNormal} from '#src/lib/materials/filters.ts'
 import {circle, unite} from '#src/lib/materials/sdf.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -148,9 +148,10 @@ export default class CrateFrame extends PortraitFrame {
   override readonly tint = hsl.integer(73, 50, 69)
   override readonly title = 'Shipping crate'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget, 4)
     const {arm, thickness, width: armWidth} = protector
     const reach = profile.reach
     // An L over the front of every corner, from its outer corner inward, and a lip folded over either outer side.
@@ -179,7 +180,7 @@ export default class CrateFrame extends PortraitFrame {
       [cardboard, place(relief(front, thickness, {kind: 1}), corners(halfWidth, halfHeight, reach, face.z))],
       ...lips.map(({position, size}) => [cardboard, place(block(size[0], size[1], lipDepth + thickness, {kind: 1}), [{position}])] as const),
       [iron, place(dome(0.0035, 0.0012, {
-        segments: 6,
+        segments: 10 * detail,
         rings: 2,
         kind: 2,
       }), nails)],

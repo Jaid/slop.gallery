@@ -12,13 +12,13 @@ const imageDepth = -0.062
 /** an astragal at the sight edge, a tall ogee rising to a ribboned torus, and a deep cove falling away to the wall */
 const profile = FrameProfile.from([-0.005, imageDepth])
   .line(-0.005, -0.052)
-  .arc(0.009, -0.052, 0.5, {steps: 4})
+  .arc(0.009, -0.052, 0.5, {steps: 16})
   .line(0.012, -0.055)
   .line(0.016, -0.055)
-  .ogee(0.07, -0.012, {steps: 8})
+  .ogee(0.07, -0.012, {steps: 32})
   .line(0.074, -0.012)
-  .arc(0.1, -0.012, 0.5, {steps: 6})
-  .arc(0.14, -0.07, -0.25, {steps: 4})
+  .arc(0.1, -0.012, 0.5, {steps: 24})
+  .arc(0.14, -0.07, -0.25, {steps: 20})
   .line(0.14, frameBack)
   .line(-0.005, frameBack)
 /** how far out the shells sit on the miters, over the ogee’s shoulder */
@@ -27,7 +27,7 @@ const shellRadius = 0.046
 /** A scallop shell fanning out over the miter of the top right corner, toward the outside, its edge scalloped into lobes. */
 function shellOutline() {
   const lobes = 7
-  const count = 2 * lobes + 1
+  const count = 8 * lobes + 1
   const points: Array<readonly [number, number]> = []
   for (let index = 0; index < count; index++) {
     const t = index / (count - 1)

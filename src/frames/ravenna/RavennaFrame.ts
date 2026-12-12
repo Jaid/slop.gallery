@@ -47,7 +47,7 @@ export default class RavennaFrame extends PortraitFrame {
 
   override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const r = roundelRadius
-    const bezel = turned([[r + 0.002, seat - 0.001], [r + 0.002, bezelTop - 0.002], [r + 0.0005, bezelTop], [r - 0.001, bezelTop], [r - 0.0025, bezelTop - 0.002], [r - 0.0025, seat - 0.001]], 40 * frameDetail(budget))
+    const bezel = turned([[r + 0.002, seat - 0.001], [r + 0.002, bezelTop - 0.002], [r + 0.0005, bezelTop], [r - 0.001, bezelTop], [r - 0.0025, bezelTop - 0.002], [r - 0.0025, seat - 0.001]], 40 * frameDetail(budget, 4))
     return assembleFrame([
       ...sweepProfile(profile, width / 2, height / 2),
       [gold, place(bezel, corners(width / 2, height / 2, field.middle, 0))],

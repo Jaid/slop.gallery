@@ -8,7 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {circle, leaf} from '#src/lib/materials/sdf.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
 import {assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
@@ -38,17 +38,17 @@ const middle = (cushion.from + cushion.to) / 2
 /** a gilt bead at the sight edge, a broad swelling cushion of porcelain, a gilt fillet, a porcelain cove and a gilt bead at the outer edge */
 const profile = FrameProfile.from([-0.005, imageDepth], gilt)
   .line(-0.005, -0.048)
-  .arc(0.006, -0.048, 0.5, {steps: 6})
+  .arc(0.006, -0.048, 0.5, {steps: 16})
   .line(cushion.from, cushion.z, {material: porcelain})
   .arc(cushion.to, cushion.z, 0.16, {steps: 14})
   .line(0.08, -0.046, {material: gilt})
   .line(0.085, -0.046)
   .arc(0.1, -0.062, -0.3, {
-    steps: 6,
+    steps: 12,
     material: porcelain,
   })
   .arc(0.108, -0.07, 0.5, {
-    steps: 6,
+    steps: 16,
     material: gilt,
   })
   .line(0.108, frameBack)
@@ -60,9 +60,9 @@ const mount = {
 }
 /** half the reserves’ height across the cushion */
 const reserveHeight = 0.026
-/** An ormolu palmette for the corners, a fan of five lobes spreading up the diagonal from a round foot, as points counterclockwise. */
-function palmette() {
-  const count = 20
+/** An ormolu palmette for the corners, a fan of five lobes spreading up the diagonal from a round foot, as points counterclockwise, `detail` times as many as within the frame’s own budget. */
+function palmette(detail: number) {
+  const count = 60 * detail
   return Array.from({length: count}, (_, index): readonly [number, number] => {
     const angle = index / count * Math.PI * 2
     const toward = Math.cos(angle - Math.PI / 4)
@@ -129,13 +129,17 @@ export default class SevresFrame extends PortraitFrame {
   override readonly tint = hsl.integer(209, 58, 68)
   override readonly title = 'Sèvres bleu céleste'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget, 4)
     return assembleFrame([
       ...withOpening(sweepProfile(profile, halfWidth, halfHeight), back, halfWidth, halfHeight),
-      [gilt, place(relief(palmette(), mount.depth, {
+      [gilt, place(relief(palmette(detail), mount.depth, {
         bevel: 0.002,
+        bevelSegments: 3 * detail,
+        // Near a lobe’s inflection the triangulation leaves slivers that collapse at the precision of a large frame’s coordinates.
+        minimumWidth: 1e-6,
         kind: 1,
       }), corners(halfWidth, halfHeight, middle, mount.back))],
     ])

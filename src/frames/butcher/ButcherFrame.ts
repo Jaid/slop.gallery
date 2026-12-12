@@ -8,7 +8,7 @@ import {walnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
@@ -37,7 +37,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], wood)
   .line(-0.005, -0.04)
   .line(face.from, face.z)
   .line(face.to, face.z)
-  .arc(0.114, -0.047, 0.3, {steps: 6})
+  .arc(0.114, -0.047, 0.3, {steps: 12})
   .line(0.114, frameBack)
   .line(-0.005, frameBack)
 /** the rail across the top that the hooks hang from: how far out past the opening and in front of the face it runs, and how thick it is */
@@ -81,25 +81,34 @@ const cleaverSteel: Metal = {
     color: hsl.integer(29, 87, 13),
   },
 }
-/** The S-hook’s wire as a line of points, its top curled over the rail round the origin and its shank `shank` meters long, ending in a curl up to its point. */
-function hookLine(shank: number) {
-  const top = Array.from({length: 8}, (_, index) => {
-    const angle = (210 - index / 7 * 270) * Math.PI / 180
+/** The S-hook’s wire as a line of points, its top curled over the rail round the origin and its shank `shank` meters long, ending in a curl up to its point, both curls `detail` times as finely bent as within the frame’s own budget. */
+function hookLine(shank: number, detail: number) {
+  const pieces = 20 * detail
+  const top = Array.from({length: pieces + 1}, (_, index) => {
+    const angle = (210 - index / pieces * 270) * Math.PI / 180
     return [Math.cos(angle) * 0.0078, Math.sin(angle) * 0.0078] as const
   })
-  const bottom = Array.from({length: 8}, (_, index) => {
-    const angle = (180 + index / 7 * 220) * Math.PI / 180
+  const bottom = Array.from({length: pieces + 1}, (_, index) => {
+    const angle = (180 + index / pieces * 220) * Math.PI / 180
     return [0.012 + Math.cos(angle) * 0.012, -shank + Math.sin(angle) * 0.012] as const
   })
   return [...top, [0.0016, -0.016] as const, [0, -shank * 0.6] as const, ...bottom]
 }
 /** The outline of the wire along the points, as thick as {@link hook}’s wire and tapering to the point at its end, counterclockwise. */
 function wireOutline(points: ReadonlyArray<readonly [number, number]>) {
+  // How far along the wire every point lies from its point, which the last 2 cm taper to.
+  // Measure the taper along the wire, starting at its tip.
+  const remaining = new Float64Array(points.length)
+  for (let i = points.length - 2; i >= 0; i--) {
+    const [x, y] = points[i]
+    const [nextX, nextY] = points[i + 1]
+    remaining[i] = remaining[i + 1] + Math.hypot(nextX - x, nextY - y)
+  }
   const sides = points.map(([x, y], index) => {
     const [ax, ay] = points[Math.max(0, index - 1)]
     const [bx, by] = points[Math.min(points.length - 1, index + 1)]
     const length = Math.hypot(bx - ax, by - ay)
-    const width = hook.wire * Math.min(1, (points.length - 1 - index) / 3 + 0.25)
+    const width = hook.wire * Math.min(1, remaining[index] / 0.02 + 0.25)
     const normal = [-(by - ay) / length * width, (bx - ax) / length * width] as const
     return [[x + normal[0], y + normal[1]], [x - normal[0], y - normal[1]]] as const
   })
@@ -152,9 +161,10 @@ export default class ButcherFrame extends PortraitFrame {
   override readonly tint = hsl.integer(43, 48, 27)
   override readonly title = 'Butcher’s block'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget, 4)
     const railY = halfHeight + rail.r
     const railLength = width + 0.2
     const count = Math.min(hook.most, Math.max(2, Math.floor(width / hook.spacing)))
@@ -164,7 +174,7 @@ export default class ButcherFrame extends PortraitFrame {
     }))
     const hooksOf = (long: boolean) => {
       const own = spots.filter(({index}) => scatter(index, 2) < 0.5 === long)
-      return own.length > 0 ? place(relief(wireOutline(hookLine(long ? 0.075 : 0.06)), hook.thickness, {kind: long ? 2 : 1}), own.map(({position}) => ({position}))) : undefined
+      return own.length > 0 ? place(relief(wireOutline(hookLine(long ? 0.075 : 0.06, detail)), hook.thickness, {kind: long ? 2 : 1}), own.map(({position}) => ({position}))) : undefined
     }
     const bladeOutline = [[-0.046, -0.012], [0.04, -0.012], [0.04, 0.036], [0.034, 0.046], [-0.037, 0.046], [-0.046, 0.038]] as const
     const corner = [halfWidth + cleaver.r, -(halfHeight + cleaver.r), face.z] as const

@@ -7,7 +7,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
+import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {along, assembleFrame, corners, place, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {frameSurface} from '../lib/materials/frameAttributes.ts'
@@ -87,12 +87,13 @@ export default class FleshFrame extends PortraitFrame {
   override readonly tint = hsl.integer(32, 29, 63)
   override readonly title = 'Watching flesh'
 
-  override createGeometry(width: number, height: number) {
+  override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const halfWidth = width / 2
     const halfHeight = height / 2
+    const detail = frameDetail(budget)
     const eyeball = (radius: number, kind: number) => dome(radius, eyes.bulge * radius / eyes.radius, {
-      segments: 14,
-      rings: 4,
+      segments: 28 * detail,
+      rings: 8 * detail,
       kind,
     })
     return assembleFrame([

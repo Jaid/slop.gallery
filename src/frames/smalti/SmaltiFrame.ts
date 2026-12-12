@@ -53,7 +53,7 @@ export default class SmaltiFrame extends PortraitFrame {
 
   override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     const spots = corners(width / 2, height / 2, at, seat)
-    const coin = turned([[0.0235, -0.002], [0.0235, 0.003], [0.0218, 0.0068], [0.0201, 0.0073], [0.0188, 0.0058], [0, 0.0058]], 32 * frameDetail(budget))
+    const coin = turned([[0.0235, -0.002], [0.0235, 0.003], [0.0218, 0.0068], [0.0201, 0.0073], [0.0188, 0.0058], [0, 0.0058]], 32 * frameDetail(budget, 4))
     return assembleFrame([
       ...sweepProfile(profile, width / 2, height / 2),
       [0, place(coin, spots)],

@@ -1,5 +1,5 @@
 import type FrameProfile from './FrameProfile.ts'
-import type {ProfileVertex} from './FrameProfile.ts'
+import type {ProfileVertex, SectionPoint} from './FrameProfile.ts'
 import type ProfileSolid from './ProfileSolid.ts'
 
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -77,6 +77,8 @@ export type OrnamentOptions = {
   cavity?: ((normal: Vector3, position: Vector3) => number) | number
   /** which ornament it is, so materials can tell them apart; 0 by default */
   kind?: number
+  /** Drop slivers narrower than this altitude in meters before translating a fine outline out to the corners. */
+  minimumWidth?: number
   /** whether it keeps the `uv` of its own geometry, like a rod’s round its axis, instead of its front face mapped in meters */
   ownUv?: boolean
 }
@@ -90,15 +92,25 @@ export type Placement = {
   /** a turn about x before the turn about z, which tips an ornament lying flat up toward the viewer */
   tilt?: number
 }
+/** A faceted cut along a member, with its miters left at the original section. */
+export type SectionCarving = {
+  /** Move a point of the cross-section for this cut. */
+  cut: (point: Readonly<ProfileVertex>, depth: number) => SectionPoint
+  /** Stations from −1 to 1 along a member, with depth 0 at the miters. */
+  stations: (member: number) => ReadonlyArray<CarvingStation>
+}
+
 type FrameParts = ReadonlyArray<readonly [material: number, geometry: BufferGeometry | null | undefined]>
+type CarvingStation = readonly [along: number, depth: number]
+const miters = [[-1, 0], [1, 0]] as const
 
 /**
  * Sweeps the profile round an opening of `halfWidth` × `halfHeight` meters around the frame’s middle, the four members meeting in miters at the corners, and closes the opening’s back with a board. Each run of the profile goes to the group of its material.
  *
- * Every member is a single strip along its length, so the triangles only grow with the profile: two per run and member.
+ * Without carving, each member is a single strip: two triangles per run of the refined profile. For carved sections each pair of stations takes two triangles per run of the original profile.
  */
-export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeight: number) {
-  const points = refine(profile.points)
+export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeight: number, carving?: SectionCarving) {
+  const points = carving ? profile.points : refine(profile.points)
   const lengths = [0]
   for (let index = 1; index < points.length; index++) {
     lengths.push(lengths[index - 1] + Math.hypot(points[index].r - points[index - 1].r, points[index].z - points[index - 1].z))
@@ -115,9 +127,11 @@ export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeigh
     // The member runs from one corner to the next; at offset r, its ends lie on the miters.
     const halfLength = (r: number) => (run[0] === 0 ? halfHeight : halfWidth) + r
     const across = (r: number) => (out[0] === 0 ? halfHeight : halfWidth) + r
-    const vertex = (attributes: Attributes, point: number, end: -1 | 1, normal: readonly [number, number]) => {
-      const {r, z} = points[point]
-      const offset = halfLength(r) * end
+    const stations = carving?.stations(memberIndex) ?? miters
+    const vertex = (attributes: Attributes, point: number, [fraction, depth]: CarvingStation, normal: readonly [number, number]) => {
+      const section = points[point]
+      const [r, z] = carving && depth ? carving.cut(section, depth) : [section.r, section.z]
+      const offset = halfLength(r) * fraction
       const distance = across(r)
       attributes.position.push(out[0] * distance + run[0] * offset, out[1] * distance + run[1] * offset, z)
       attributes.normal.push(out[0] * normal[0], out[1] * normal[0], normal[1])
@@ -136,14 +150,18 @@ export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeigh
         attributes = newAttributes()
         groups.set(material, attributes)
       }
-      // Seen from the outside, the quad runs from the start point’s end along the member to its other end, then back along the end point.
-      const quad = [[index, -1, startNormal], [index, 1, startNormal], [index + 1, 1, endNormal], [index + 1, -1, endNormal]] as const
       const before = attributes.position.length / 3
-      for (const corner of [0, 1, 2, 0, 2, 3]) {
-        const [point, end, normal] = quad[corner]
-        vertex(attributes, point, end, normal)
+      for (let station = 1; station < stations.length; station++) {
+        const start = stations[station - 1]
+        const end = stations[station]
+        vertex(attributes, index, start, startNormal)
+        vertex(attributes, index, end, startNormal)
+        vertex(attributes, index + 1, end, endNormal)
+        vertex(attributes, index, start, startNormal)
+        vertex(attributes, index + 1, end, endNormal)
+        vertex(attributes, index + 1, start, endNormal)
       }
-      orientTriangles(attributes, before, out, own)
+      orientTriangles(attributes, before, out, own, Boolean(carving))
     }
   }
   const {r: backReach, z: back} = points.at(-1)!
@@ -176,8 +194,8 @@ export function sweepProfile(profile: FrameProfile, halfWidth: number, halfHeigh
 /**
  * Prepares a part like a rosette, a boss or a strap for a frame: drops its index and its triangles without area, gives it a `frameShape` of an ornament and maps its front face onto its `uv` in meters, its middle at 0, unless it keeps its own.
  */
-export function ornament(geometry: BufferGeometry, {kind = 0, cavity, ownUv = false}: OrnamentOptions = {}) {
-  const part = sift(geometry, hasArea)
+export function ornament(geometry: BufferGeometry, {kind = 0, cavity, ownUv = false, minimumWidth = 0}: OrnamentOptions = {}) {
+  const part = sift(geometry, (position, a, b, c) => hasArea(position, a, b, c, minimumWidth))
   if (!part.hasAttribute('normal')) {
     part.computeVertexNormals()
   }
@@ -369,9 +387,12 @@ function sift(geometry: BufferGeometry, keep: TriangleTest) {
   return sifted
 }
 /** Whether the triangle has area, see {@link leastTriangleArea}. */
-function hasArea(position: Coordinates, a: number, b: number, c: number) {
+function hasArea(position: Coordinates, a: number, b: number, c: number, minimumWidth: number) {
   faceEdge.set(position[b] - position[a], position[b + 1] - position[a + 1], position[b + 2] - position[a + 2])
-  return faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2]).cross(faceEdge).length() / 2 > leastTriangleArea
+  faceNormal.set(position[c] - position[a], position[c + 1] - position[a + 1], position[c + 2] - position[a + 2])
+  // The shortest altitude is twice the area divided by the longest side.
+  const longestSquared = minimumWidth ? Math.max(faceEdge.lengthSq(), faceNormal.lengthSq(), faceNormal.distanceToSquared(faceEdge)) : 0
+  return faceNormal.cross(faceEdge).lengthSq() > Math.max((2 * leastTriangleArea) ** 2, minimumWidth ** 2 * longestSquared)
 }
 /**
  * Whether the moulding buries the triangle, so nothing of it can show: all of it lies within the moulding’s solid or on its surface, and so does the air right in front of its middle, which a triangle lying in the surface and facing out of it has free.
@@ -480,8 +501,8 @@ function finishMember(geometry: BufferGeometry, halfWidth: number, halfHeight: n
   }
   return geometry
 }
-/** Turns the two triangles last added so their fronts face the outside of the run, whose section normal `own` points out along `out`. */
-function orientTriangles(attributes: Attributes, first: number, out: readonly [number, number], own: readonly [number, number]) {
+/** Turns the triangles just added so their fronts face the outside of the run, whose section normal `own` points out along `out`. */
+function orientTriangles(attributes: Attributes, first: number, out: readonly [number, number], own: readonly [number, number], faceted: boolean) {
   const p = attributes.position
   const a = new Vector3
   const b = new Vector3
@@ -491,8 +512,17 @@ function orientTriangles(attributes: Attributes, first: number, out: readonly [n
     a.fromArray(p, triangle * 3)
     b.fromArray(p, triangle * 3 + 3).sub(a)
     c.fromArray(p, triangle * 3 + 6).sub(a)
-    if (b.cross(c).dot(facing) < 0) {
+    b.cross(c)
+    if (b.dot(facing) < 0) {
       swapVertices(attributes, triangle + 1, triangle + 2)
+      b.negate()
+    }
+    if (!faceted) {
+      continue
+    }
+    b.normalize()
+    for (let corner = 0; corner < 3; corner++) {
+      b.toArray(attributes.normal, (triangle + corner) * 3)
     }
   }
 }

@@ -147,6 +147,15 @@ describe('ornaments', () => {
     // Without a bevel, it is a plain slab.
     expect(triangles(relief([[-0.01, -0.01], [0.01, -0.01], [0.01, 0.01], [-0.01, 0.01]], 0.004))).toBe(12)
   })
+  test('a fine outline can discard slivers that would collapse when placed at a distant corner', () => {
+    const strip = () => new PlaneGeometry(0.01, 5e-7)
+    const whole = ornament(strip())
+    const trimmed = ornament(strip(), {minimumWidth: 1e-6})
+    expect(triangles(whole)).toBe(2)
+    expect(triangles(trimmed)).toBe(0)
+    whole.dispose()
+    trimmed.dispose()
+  })
   test('an ornament drops its index and the triangles without area of whatever it is handed', () => {
     const plane = new PlaneGeometry(1, 1, 2, 1)
     // Its middle column pulled onto its left edge leaves the two triangles between them flat.
