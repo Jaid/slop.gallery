@@ -2,7 +2,7 @@
 
 A portfolio is a collection of default works. Each work has a folder of its own under `<portfolio>/artworks/`, whose name is its ID, unique across all portfolios. The folder holds `image.jxl`, cropped to exactly the aspect of the work’s ratio, and `meta.ts` with its title, image source and ratio. Creator, year and description are optional. Without a creator or year the title is vertically centered on the name plate; without a description the work has no Listen action and aiming at its name plate opens no artwork overlay.
 
-With AI enabled and connected, aim at a work without a description or at its name plate and press **E** to **Interpret** it. The gallery generates a caption for this session without changing the existing title or byline. As soon as the first words arrive, **E** offers **Listen** instead.
+With AI enabled and connected, aim at a work without a description or at its name plate and press **E** to **Interpret** it. The gallery generates a caption for this session, replacing the title, creator and year as the model supplies them. As soon as the first words of the description arrive, **E** offers **Listen** instead.
 
 The meta may also name the `canvasMaterial` its image is on (`src/canvas_materials`), with `canvasParameters` for that material’s shader parameters, like `{scale: 1.5}` for larger azulejo tiles. `?canvas_material` puts every default work on another canvas material instead, which leaves those values behind. A narrated work adds `narration.opus` and its letter timing `narration.json`, which `bun scripts/alignNarrations.ts` measures. The portfolio’s `index.ts` lists its works. Their order decides which work takes which slot, so append new works instead of reordering.
 

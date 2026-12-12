@@ -376,19 +376,14 @@ const aimAtWork = (ai = true, key = 'test') => {
     },
   }
 }
-test('E interprets a portfolio work once, keeps its name plate throughout the stream and leaves listening to the next press', async () => {
+test('E interprets a portfolio work once, rewrites its title and byline as the caption arrives and leaves listening to the next press', async () => {
   using target = aimAtWork()
   const {director, work} = target
   using flavor = spyOn(director, 'flavor')
   using listen = spyOn(director.narrator, 'enqueue')
   using sound = spyOn(SoundEngine, 'get').mockReturnValue({resume: async () => {}} as unknown as SoundEngine)
-  const {id, title, creator, year} = work()
+  const {id, creator, year} = work()
   const plate = {
-    title,
-    creator,
-    year,
-  }
-  const guesses = {
     title: 'Another title',
     creator: 'Someone else',
     year: 2026,
@@ -401,11 +396,15 @@ test('E interprets a portfolio work once, keeps its name plate throughout the st
   interactWithTarget()
   expect(flavor).toHaveBeenCalledTimes(1)
   await Promise.resolve()
-  director.partial!(guesses)
-  expect(work()).toMatchObject(plate)
+  director.partial!({title: 'Another'})
+  expect(work()).toMatchObject({
+    title: 'Another',
+    creator,
+    year,
+  })
   expect(work().description).toBeUndefined()
   director.partial!({
-    ...guesses,
+    ...plate,
     description: 'First words',
   })
   expect(work()).toMatchObject({
@@ -413,14 +412,16 @@ test('E interprets a portfolio work once, keeps its name plate throughout the st
     description: 'First words',
     pending: true,
   })
-  director.flavorResult.resolve({
-    ...guesses,
+  const final = {
+    title: 'The final title',
+    creator: 'The curator',
+    year: 2025,
     description: 'First words and last.',
-  })
+  }
+  director.flavorResult.resolve(final)
   await flavor.mock.results[0].value
   expect(work()).toMatchObject({
-    ...plate,
-    description: 'First words and last.',
+    ...final,
     pending: false,
   })
   expect(listen).not.toHaveBeenCalled()
@@ -445,12 +446,16 @@ test('an answer without a caption leaves Interpret available for another try', a
   interactWithTarget()
   await flavor.mock.results[0].value
   expect(work().description).toBeUndefined()
-  expect(work().creator).toBeUndefined()
+  expect(work().creator).toBe('A guess')
   director.flavorResult = Promise.withResolvers()
   interactWithTarget()
-  director.flavorResult.resolve({description: 'A second try.'})
+  director.flavorResult.resolve({
+    creator: '  ',
+    description: 'A second try.',
+  })
   await flavor.mock.results[1].value
   expect(work().description).toBe('A second try.')
+  expect(work().creator).toBe('A guess')
 })
 test('E leaves an untold work untouched without AI or a connected backend', () => {
   for (const [ai, key] of [[false, 'test'], [true, '']] as const) {

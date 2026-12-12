@@ -22,7 +22,6 @@ import {openFusion} from '../gallery/fusion/fusions.ts'
 import {downloadedResults, includesResult, postedResults, webhookEndpoint, webhookForm} from '../gallery/fusion/resultSharing.ts'
 import {encodeGeneratedImage, imageSize} from '../gallery/ImageImporter.ts'
 import {validateImage} from '../gallery/imagePolicy.ts'
-import {hasPlacard} from '../gallery/portraitFlavor.ts'
 import {useGallery} from '../gallery/store.ts'
 import FusionTrace from '../telemetry/FusionTrace.ts'
 import {telemetry} from '../telemetry/index.ts'
@@ -84,7 +83,7 @@ export default class GalleryDirector {
     this.flavors.clear()
   }
 
-  /** Writes the work’s caption. An existing name plate, like a portfolio work’s, keeps its title and byline instead of taking the model’s guesses. */
+  /** Writes the work’s caption, replacing any existing title, creator and year as the model supplies each field. */
   async flavor(portrait: Portrait) {
     if (this.controller.signal.aborted) {
       return
@@ -96,8 +95,6 @@ export default class GalleryDirector {
     const token = Symbol(portrait.id)
     this.flavors.set(portrait.id, token)
     const source = portrait.source
-    // Decide once, before the first partial gives an untitled work a name.
-    const writePlate = !hasPlacard(portrait)
     const current = () => !this.controller.signal.aborted && this.flavors.get(portrait.id) === token && useGallery.getState().portraits.some(p => p.id === portrait.id && p.source === source && p.pending && p.flavorJob === token)
     useGallery.getState().update(portrait.id, {
       pending: true,
@@ -109,19 +106,17 @@ export default class GalleryDirector {
           return
         }
         const patch: Partial<Portrait> = {}
-        if (writePlate) {
-          if (typeof partial.title === 'string' && partial.title.trim()) {
-            patch.title = partial.title.slice(0, 300)
-          }
-          if (typeof partial.creator === 'string' && partial.creator.trim()) {
-            patch.creator = partial.creator.slice(0, 200)
-          }
-          if (typeof partial.year === 'number' && Number.isSafeInteger(partial.year)) {
-            patch.year = partial.year
-          }
+        if (typeof partial.title === 'string' && partial.title.trim()) {
+          patch.title = partial.title.slice(0, 300)
+        }
+        if (typeof partial.creator === 'string' && partial.creator.trim()) {
+          patch.creator = partial.creator.slice(0, 200)
         }
         if (typeof partial.description === 'string' && partial.description.trim()) {
           patch.description = partial.description.slice(0, 5000)
+        }
+        if (typeof partial.year === 'number' && Number.isSafeInteger(partial.year)) {
+          patch.year = partial.year
         }
         if (Object.keys(patch).length) {
           useGallery.getState().update(portrait.id, patch)
