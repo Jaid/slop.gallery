@@ -1,13 +1,13 @@
 import type {Pixels} from '../../src/canvas_materials/blinking/lightMap.ts'
 import type {Node, NodeMaterial} from 'three/webgpu'
 
-import {describe, expect, spyOn, test} from 'bun:test'
+import {describe, expect, mock, spyOn, test} from 'bun:test'
 
 import {time} from 'three/tsl'
 import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
 
 import answerRoles from '../../src/canvas_materials/blinking/answerRoles.ts'
-import blinkingLights from '../../src/canvas_materials/blinking/blinkingLights.ts'
+import blinkingLights, {readingOf} from '../../src/canvas_materials/blinking/blinkingLights.ts'
 import {alternate, blackShare, depthsOf, mapBlackness, mergePieces, overBlack, readingSettings, readLightMap, rolesOf, shapesOf} from '../../src/canvas_materials/blinking/lightMap.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
 import SnowCrustCanvasMaterial from '../../src/canvas_materials/snow-crust/SnowCrustCanvasMaterial.ts'
@@ -240,6 +240,7 @@ describe('blinking canvas material', () => {
       expect(material.normalNode).not.toBeNull()
       expect(constants(material).length).toBeGreaterThan(constants(plain).length)
       expect(nodesOf(plain).has(time)).toBe(false)
+      expect(blinking.tempo).toBe(45)
       expect(blinking.period).toBe(8 / 3)
       expect(blinking.softness).toBe(1 / 3)
       expect(nodesOf(material).has(time)).toBe(true)
@@ -267,6 +268,22 @@ describe('blinking canvas material', () => {
       expect(disposing).toHaveBeenCalledTimes(3)
     } finally {
       disposing.mockRestore()
+    }
+  })
+  test('a light map is read once for whatever asks for its reading', () => {
+    const previous = globalThis.createImageBitmap
+    // Never decoded, so no worker starts.
+    const decoding = mock(() => new Promise<ImageBitmap>(() => {}))
+    globalThis.createImageBitmap = decoding
+    try {
+      const drawn = new Blob(['a light map'], {type: 'image/png'})
+      const image = artwork().image as ImageBitmapSource
+      const reading = readingOf(drawn, image)
+      expect(readingOf(drawn, image)).toBe(reading)
+      expect(readingOf(new Blob(['another light map'], {type: 'image/png'}), image)).not.toBe(reading)
+      expect(decoding).toHaveBeenCalledTimes(2)
+    } finally {
+      globalThis.createImageBitmap = previous
     }
   })
   test('a light map it can’t read leaves the lights off, and the material the same pipeline as without one', async () => {

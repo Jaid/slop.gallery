@@ -9,9 +9,6 @@ import blinkingLights from './blinkingLights.ts'
 import {readingSettings} from './lightMap.ts'
 import paintBlinking from './paintBlinking.ts'
 
-/** the beats per minute the lights blink to, one string lit per beat */
-const tempo = 45
-
 /**
  * The Christmas Orb’s: the Frost Orb’s snow crust, whose snow stands in relief crusted with glinting ice, with the picture’s fairy lights blinking over it. The image model paints the picture with every bulb switched off and draws a light map along with it, every bulb in the color and brightness of its light, which the work keeps (`Portrait.lightMap`); the bulbs blink in two strings taking turns, neighbors along a string in different ones.
  * A work on it without a light map, or with one too few of whose bulbs agree with the picture, shows the snow crust alone. The lights are a layer of their own (`paintBlinking`) over whatever the snow crust shows, light the work emits, which the room’s light doesn’t dim.
@@ -26,12 +23,12 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
   readonly glowRange = 5
   /** how bright the glow of a lit bulb is right at its edge, as a share of the bulb’s light */
   readonly glowStrength = 0.5
-  /** the seconds from string A lighting up to its next lighting up: a beat for each string */
-  readonly period = 2 * 60 / tempo
   /** how brightly a lit bulb shines, in multiples of the light the light map drew for it */
   readonly shine = 2
   /** how gently one string hands over to the other, 0 for a hard switch, 1 for a sine */
   readonly softness = 1 / 3
+  /** the beats per minute the lights blink to, one string lit per beat */
+  readonly tempo = 45
   override readonly title = 'Blinking'
 
   /** the snow crust’s, with the clock the lights blink along and the light map they come from */
@@ -39,7 +36,7 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
     const lights: Partial<Record<Influence['base'], Influence>> = {
       time: {
         base: 'time',
-        description: `two strings of bulbs take turns, each lit for a beat at ${tempo} beats a minute`,
+        description: `two strings of bulbs take turns, each lit for a beat at ${this.tempo} beats a minute`,
       },
     }
     const finish = super.influences
@@ -49,6 +46,11 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
       description: `${texture?.description ?? 'RGB'}; the light map it came with lights its bulbs, ${this.shine} times their color over the picture, burnt white toward their hearts and glowing up to ${this.glowRange} radii round them, once at least ${Math.round(readingSettings.agreement * 100)}% of its bulbs run along the picture’s outlines`,
     }
     return influenceBases.flatMap(base => lights[base] ?? finish.filter(influence => influence.base === base))
+  }
+
+  /** the seconds from string A lighting up to its next lighting up: a beat for each string */
+  get period() {
+    return 2 * 60 / this.tempo
   }
 
   override createMaterial(map: Texture, size: CanvasSize, parameters: CanvasParameters = {}, lightMap?: Blob) {

@@ -28,6 +28,26 @@ const jobs = new Map<number, PromiseWithResolvers<LightReading>>
 let lastJob = 0
 let lastLights = 0
 let worker: Worker | undefined
+/** The reading of `lightMap`, which came with the image `picture` shows, read once for every material showing it and whatever else asks what it holds, like the proof editor, which tells its bulbs. */
+export function readingOf(lightMap: Blob, picture: ImageBitmapSource) {
+  let reading = readings.get(lightMap)
+  if (!reading) {
+    reading = createImageBitmap(picture).then(bitmap => {
+      const id = ++lastJob
+      const job = Promise.withResolvers<LightReading>()
+      jobs.set(id, job)
+      const message: LightMapJob = {
+        id,
+        lightMap,
+        picture: bitmap,
+      }
+      lightMapWorker().postMessage(message, [bitmap])
+      return job.promise
+    })
+    readings.set(lightMap, reading)
+  }
+  return reading
+}
 /** The worker that reads the light maps, which starts with the first and stays for the page. */
 function lightMapWorker() {
   if (worker) {
@@ -54,26 +74,6 @@ function lightMapWorker() {
     jobs.clear()
   })
   return worker
-}
-/** The reading of `lightMap`, which came with the image `picture` shows, read once for every material showing it. */
-function readingOf(lightMap: Blob, picture: ImageBitmapSource) {
-  let reading = readings.get(lightMap)
-  if (!reading) {
-    reading = createImageBitmap(picture).then(bitmap => {
-      const id = ++lastJob
-      const job = Promise.withResolvers<LightReading>()
-      jobs.set(id, job)
-      const message: LightMapJob = {
-        id,
-        lightMap,
-        picture: bitmap,
-      }
-      lightMapWorker().postMessage(message, [bitmap])
-      return job.promise
-    })
-    readings.set(lightMap, reading)
-  }
-  return reading
 }
 /** A texture of a single texel, which lights nothing: no bulb in `masks`, and the light of either string out of reach. As sharp and as colored as the texture it stands in for, so its material compiles to the same pipeline. */
 const unlit = (color: boolean) => textureFromPixels({
