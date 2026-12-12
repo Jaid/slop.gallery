@@ -2,6 +2,8 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {BoxGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 
+import splitPolygon from './splitPolygon.ts'
+
 /** Bend local X around a vertical axis at Z = radius, preserving sharp profile edges. */
 export function bendGeometry(geometry: BufferGeometry, radius: number) {
   const positions = geometry.getAttribute('position')
@@ -127,28 +129,11 @@ export function sliceGeometry(geometry: BufferGeometry, axis: 0 | 1 | 2, extra: 
     }
     planes.sort((a, b) => a - b)
     for (const plane of planes) {
-      const below: Array<Vertex> = []
-      const above: Array<Vertex> = []
-      for (const [i, a] of polygon.entries()) {
-        const b = polygon[(i + 1) % polygon.length]
-        const da = a[coordinate] - plane
-        const db = b[coordinate] - plane
-        if (da <= 0) {
-          below.push(a)
-        }
-        if (da >= 0) {
-          above.push(a)
-        }
-        // Where the edge to the next corner crosses the plane, both sides get the crossing.
-        if (da * db >= 0) {
-          continue
-        }
-        const t = da / (da - db)
+      const [below, above] = splitPolygon(polygon, vertex => vertex[coordinate] - plane, (a, b, t) => {
         const cut = a.map((value, component) => value + (b[component] - value) * t)
         cut[coordinate] = plane
-        below.push(cut)
-        above.push(cut)
-      }
+        return cut
+      })
       if (below.length >= 3) {
         emit(below)
       }
