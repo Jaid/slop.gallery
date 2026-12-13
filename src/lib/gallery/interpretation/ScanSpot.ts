@@ -8,6 +8,7 @@ import {maskTexture} from 'wireframe-mask/three'
 import TransparentSpriteOutputsNode from '#src/lib/rendering/TransparentSpriteOutputsNode.ts'
 
 import feel from './feel.ts'
+import {lightOf} from './light.ts'
 
 /** how many spots the eye moved on from still glow after it, see {@link ScanSpot.trail} */
 export const trailLength = 16
@@ -27,7 +28,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     /** seconds, which the scanlines roll by */
     clock: uniform(0),
     /** the light of the wireframe and the ring */
-    color: uniform(new Color(feel.light)),
+    color: uniform(new Color(lightOf(feel.light).color)),
     /** how much of the spot’s radius its edge fades out over */
     feather: uniform(0.55),
     /** seconds since the eye came to rest on the spot, which a ring runs out from its middle over, or long ago while it darts on */

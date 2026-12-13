@@ -1,3 +1,5 @@
+import type {WireframeOptions} from 'wireframe-mask'
+
 import hsl from 'okhsl'
 
 /**
@@ -5,8 +7,10 @@ import hsl from 'okhsl'
  * The game only reads it, every frame, so the parts that read a knob into a uniform follow it live.
  */
 const feel = {
-  /** the eyeball’s radius, as a share of the work’s size, though never under 3.5 cm or over 7.5 cm */
+  /** the eyeball’s radius, as a share of the work’s size, though never under 3.5 cm or over `eyeMax` */
   eyeSize: 0.1,
+  /** the eyeball’s radius on a large work at most, in meters */
+  eyeMax: 0.075,
   /** how far to the side of the work’s middle the eye floats, as a share of half its width, to the left or the right as each work rolls, so it shows its gaze in profile and its beam crosses the work */
   across: 1.12,
   /** where the eye floats above the work’s middle, as a share of half its height */
@@ -24,27 +28,43 @@ const feel = {
   /** how brightly the iris glows from within */
   irisGlow: 1.4,
   /** how brightly the pupil shines while it casts its beam */
-  pupilGlow: 2.4,
+  pupilGlow: 1,
   /** how bloodshot the white of the eye is, from 0 for none to 1 */
   bloodshot: 0.5,
-  /** the light of the gaze, packed sRGB, which the beam, the wireframe in the spot and the pupil glow in: a vivid azure */
-  light: hsl.integer(220, 100, 70),
+  /** how far the iris’ hue follows the light’s, from 0 for its own green to 1 for the light’s */
+  irisHue: 0,
+  /** the light of the gaze, which the beam, the wireframe in the spot and the pupil glow in, in OkHSL */
+  light: {
+    /** its hue on a work without color to speak of, like a gray one: a vivid azure; on any other, it takes the hue farthest from all the work shows much of, so it stands apart from the work */
+    hue: 220,
+    saturation: 100,
+    lightness: 70,
+  },
   /** how bright the beam is */
   beam: 0.1,
   /** how wide the beam’s glow is where it meets the work, as a share of the spot’s radius */
-  beamWidth: 0.55,
+  beamWidth: 0.4,
   /** how much dust drifts in the beam, from 0 for a clean beam */
   haze: 0.3,
   /** the radius of the spot the eye looks at, which shows the work’s wireframe, as a share of the work’s shorter side */
   spot: 0.4,
   /** how much of the spot’s radius its edge fades out over */
-  feather: 0.8,
+  feather: 0.5,
   /** how brightly the wireframe’s lines glow in the spot */
   lines: 4,
   /** how brightly the ring round the spot glows */
-  rim: 0.35,
+  rim: 0.2,
   /** how many seconds a spot the eye moved on from takes to fade to a third */
-  afterglow: 0.7,
+  afterglow: 0.5,
+  /** the options of `wireframe-mask` the wireframe in the spot is drawn with, any left out at the package’s defaults: a sparse mesh, dim but along the work’s edges, which it traces far apart, with fine lines and dots; a new object draws it anew, as the review sets it */
+  wireframe: {
+    spacing: 20,
+    relax: 4,
+    trace: 20,
+    width: 1,
+    vertices: 2,
+    mesh: 0.1,
+  } as WireframeOptions,
   /** how deep the scanlines across the spot are */
   scanlines: 1,
   /** how many seconds the eye rests on a spot, the middle of how long, give or take */
@@ -60,9 +80,9 @@ const feel = {
   /** how far the eye drifts about the spot it rests on, as a share of the spot’s radius */
   drift: 0.12,
   /** how many seconds the eye takes to pop in and turn to the work */
-  appear: 0.6,
+  appear: 0.4,
   /** how many seconds the eye takes to look up from the work and shrink away */
-  vanish: 0.5,
+  vanish: 0.4,
 }
 
 export type GazeFeel = typeof feel
@@ -72,10 +92,15 @@ export const gazePalette = {
   sclera: hsl.integer(84, 34, 90),
   vein: hsl.integer(27, 97.5, 38),
   blush: hsl.integer(22, 70, 72),
-  irisInner: hsl.integer(96, 92, 74),
-  irisOuter: hsl.integer(142, 96, 48),
-  limbus: hsl.integer(150, 60, 9),
   nerve: hsl.integer(18, 62, 58),
 }
+/** the iris’ colors in OkHSL, green round the hue of `irisHome`, which `irisHue` turns toward the light’s */
+export const irisPalette = {
+  inner: [96, 92, 74],
+  outer: [142, 96, 48],
+  limbus: [150, 60, 9],
+} as const satisfies Record<string, readonly [number, number, number]>
+/** the hue the iris’ colors are green round */
+export const irisHome = 145
 
 export default feel

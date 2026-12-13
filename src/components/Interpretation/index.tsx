@@ -1,6 +1,7 @@
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
-import type {Group} from 'three/webgpu'
+import type {Group, Texture} from 'three/webgpu'
+import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
 import Branch from 'branch-component'
@@ -8,6 +9,7 @@ import makeSeed from 'make-seed'
 import {useEffect, useRef, useState} from 'react'
 import {Vector3} from 'three/webgpu'
 
+import artworkHues from '#src/lib/artworkHues.ts'
 import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
 import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
@@ -26,6 +28,18 @@ type GazedWork = {
   rotation: number
   source: Blob | string
   width: number
+}
+
+/** what a gaze knows of the work’s wireframe */
+type Sight = {
+  /** the work’s image, once loaded, which the wireframe is drawn of */
+  artwork?: Texture<HTMLCanvasElement>
+  /** stops waiting for the wireframe once the gaze is over */
+  readonly controller: AbortController
+  /** whether a wireframe is drawing */
+  drawing: boolean
+  /** the options of the wireframe drawn last, shown unless it failed */
+  drawn?: WireframeOptions
 }
 
 /** whoever watches, in the space of the work, which the eye glances at */
@@ -58,12 +72,37 @@ function roomBeside(position: Vec3, rotation: number, front: number, size: numbe
   const probe: Vec3 = [position[0] + normal[0] * out, position[1] + feel.lift * height / 2, position[2] + normal[2] * out]
   return [world.wallDistance(probe, [-tangent[0], 0, -tangent[2]]), world.wallDistance(probe, tangent)] as const
 }
+/** Has the gaze show the work’s wireframe drawn with `feel.wireframe`, unless it is drawing one already or drew the last one with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then. */
+function drawWireframe(sight: Sight, gaze: Gaze) {
+  const options = feel.wireframe
+  if (!sight.artwork || sight.drawing || sight.drawn === options) {
+    return
+  }
+  const {signal} = sight.controller
+  sight.drawing = true
+  artworkWireframe(sight.artwork, {
+    options,
+    signal,
+  }).then(mask => {
+    if (!signal.aborted) {
+      gaze.see(mask)
+    }
+  }).finally(() => {
+    sight.drawing = false
+    sight.drawn = options
+  }).catch((error: unknown) => {
+    if (!signal.aborted) {
+      console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error)
+    }
+  })
+}
 function Gazing({active, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
   active: boolean
   onGone: () => void
 }) {
   const holder = useRef<Group>(null)
   const gaze = useRef<Gaze>(null)
+  const sight = useRef<Sight>(null)
   const gone = useRef(false)
   const camera = useThree(state => state.camera)
   useEffect(() => {
@@ -80,31 +119,48 @@ function Gazing({active, frame, height, id, onGone, position, rotation, source, 
       front: frame.front,
       room: roomBeside(position, rotation, frame.front, Math.sqrt(width * height), height),
     }, makeSeed(id))
+    const seen: Sight = {
+      controller: new AbortController,
+      drawing: false,
+    }
     gaze.current = current
+    sight.current = seen
     group.add(visuals.root)
     const artwork = holdArtworkTexture(source)
-    let live = true
-    artwork.texture.then(texture => artworkWireframe(texture)).then(mask => {
-      if (live) {
-        current.see(mask)
+    // Its wireframe draws from the next frame on, see drawWireframe.
+    artwork.texture.then(texture => {
+      if (seen.controller.signal.aborted) {
+        return
       }
-    }).catch((error: unknown) => console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error))
+      seen.artwork = texture
+      return artworkHues(texture).then(hues => {
+        if (!seen.controller.signal.aborted) {
+          current.tint(hues)
+        }
+      })
+    }).catch(() => {
+      // The work shows its own placeholder; the gaze has no wireframe to show and keeps its light’s own hue.
+    })
     return () => {
-      live = false
+      seen.controller.abort()
       artwork.release()
       group.remove(visuals.root)
       visuals.release()
       if (gaze.current === current) {
         gaze.current = null
       }
+      if (sight.current === seen) {
+        sight.current = null
+      }
     }
   }, [frame, height, id, position, rotation, source, width])
   useFrame((_, delta) => {
     const current = gaze.current
     const group = holder.current
-    if (!current || !group) {
+    if (!current || !group || !sight.current) {
       return
     }
+    drawWireframe(sight.current, current)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
     current.update(delta, viewer, active)

@@ -1,12 +1,15 @@
+import type {Color} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
 import {afterEach, describe, expect, test} from 'bun:test'
 
+import hsl from 'okhsl'
 import {Vector3} from 'three/webgpu'
 
-import feel from '../../src/lib/gallery/interpretation/feel.ts'
-import Gaze, {sideOf} from '../../src/lib/gallery/interpretation/Gaze.ts'
+import feel, {irisHome, irisPalette} from '../../src/lib/gallery/interpretation/feel.ts'
+import Gaze, {eyeRadiusOf, sideOf} from '../../src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '../../src/lib/gallery/interpretation/GazeVisuals.ts'
+import {irisColorsOf, lightOf} from '../../src/lib/gallery/interpretation/light.ts'
 import {saliencyOf} from '../../src/lib/gallery/interpretation/saliency.ts'
 import ScanPath from '../../src/lib/gallery/interpretation/ScanPath.ts'
 import {trailLength} from '../../src/lib/gallery/interpretation/ScanSpot.ts'
@@ -58,6 +61,8 @@ function rests(path: ScanPath, seconds: number, radius = 0.1) {
   }
   return points
 }
+/** The color a uniform holds, packed sRGB. */
+const packed = (color: Color) => color.getHex()
 /** Which way the eye looks, in the work’s space. */
 const gazeOf = (visuals: GazeVisuals) => {
   const forward = new Vector3(0, 0, 1)
@@ -131,12 +136,12 @@ describe('gaze', () => {
       gaze.update(step, viewer, true)
       const {eye, beam} = visuals
       expect(eye.scale.x).toBeGreaterThan(0)
-      expect(eye.scale.x).toBeLessThan(0.02)
+      expect(eye.scale.x).toBeLessThan(eyeRadiusOf(Math.sqrt(work.width * work.height)) / 2)
       const forward = gazeOf(visuals)
       expect(forward.dot(viewer.clone().sub(eye.position).normalize())).toBeGreaterThan(0.99)
       expect(beam.uniforms.energy.value).toBe(0)
       run(gaze, feel.appear + 0.2)
-      expect(eye.scale.x).toBeCloseTo(Math.min(0.075, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
+      expect(eye.scale.x).toBeCloseTo(Math.min(feel.eyeMax, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
       // It looks at the work now, and the beam runs from in front of its middle to the work’s image.
       forward.copy(gazeOf(visuals))
       expect(forward.z).toBeLessThan(0)
@@ -236,6 +241,66 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
+  test('sizes the eye by the work, within 3.5 cm and the most the feel allows', () => {
+    feel.eyeSize = 0.1
+    feel.eyeMax = 0.075
+    expect(eyeRadiusOf(0.2)).toBe(0.035)
+    expect(eyeRadiusOf(0.6)).toBeCloseTo(0.06)
+    expect(eyeRadiusOf(2)).toBe(0.075)
+    feel.eyeMax = 0.15
+    expect(eyeRadiusOf(2)).toBeCloseTo(0.15)
+    feel.eyeMax = 0.02
+    expect(eyeRadiusOf(0.2)).toBe(0.02)
+  })
+  test('glows in the light the work lacks, as the feel has it, once it knows the work’s hues', () => {
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 7)
+      run(gaze, step)
+      expect(packed(visuals.beam.uniforms.color.value)).toBe(hsl.integer(feel.light.hue, feel.light.saturation, feel.light.lightness))
+      gaze.tint({
+        dominant: 30,
+        lacking: 120,
+      })
+      run(gaze, step)
+      const lacking = hsl.integer(120, feel.light.saturation, feel.light.lightness)
+      for (const uniform of [visuals.beam.uniforms.color, visuals.spot.uniforms.color, visuals.eye.uniforms.light]) {
+        expect(packed(uniform.value)).toBe(lacking)
+      }
+      // A new light from the review takes over at once.
+      feel.light = {
+        ...feel.light,
+        lightness: 50,
+      }
+      run(gaze, step)
+      expect(packed(visuals.spot.uniforms.color.value)).toBe(hsl.integer(120, feel.light.saturation, 50))
+      // The iris keeps its green, unless told to follow the light.
+      expect(packed(visuals.eye.uniforms.irisOuter.value)).toBe(hsl.integer(...irisPalette.outer))
+      feel.irisHue = 1
+      run(gaze, step)
+      expect(packed(visuals.eye.uniforms.irisOuter.value)).toBe(hsl.integer(irisPalette.outer[0] + 120 - irisHome, irisPalette.outer[1], irisPalette.outer[2]))
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('shows a wireframe once, however often it is told to', () => {
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 8)
+      const mask = maskOf(8, 10, () => 255)
+      gaze.see(mask)
+      const shown = visuals.spot.material.colorNode
+      const texture = (visuals.spot as unknown as {mask: unknown}).mask
+      gaze.see(mask)
+      expect((visuals.spot as unknown as {mask: unknown}).mask).toBe(texture)
+      gaze.see(maskOf(8, 10, () => 0))
+      expect((visuals.spot as unknown as {mask: unknown}).mask).not.toBe(texture)
+      // The same material, its texture swapped, which keeps its pipeline.
+      expect(visuals.spot.material.colorNode).toBe(shown)
+    } finally {
+      visuals.dispose()
+    }
+  })
   test('floats on a side of the work with room for it', () => {
     // Room for it on the left only, then on neither side, but more on the right.
     for (const [room, expected] of [[[2, 0.2], -1], [[0.2, 0.3], 1]] as const) {
@@ -267,6 +332,38 @@ describe('gaze', () => {
       }
     }
     expect(sides).toEqual(new Set([-1, 1]))
+  })
+})
+describe('light', () => {
+  const light = {
+    hue: 220,
+    saturation: 100,
+    lightness: 70,
+  }
+  test('takes the hue the work lacks', () => {
+    const shown = lightOf(light, {
+      dominant: 300,
+      lacking: 40,
+    })
+    expect(shown.hue).toBe(40)
+    expect(shown.color).toBe(hsl.integer(40, 100, 70))
+    expect(lightOf(light, {
+      dominant: 10,
+      lacking: 370,
+    }).hue).toBe(10)
+  })
+  test('keeps its own hue on a work without color to speak of', () => {
+    expect(lightOf(light).hue).toBe(220)
+    expect(lightOf(light).color).toBe(hsl.integer(220, 100, 70))
+  })
+  test('turns the iris toward the light’s hue the shorter way round, as far as told', () => {
+    const own = irisColorsOf(30, 0)
+    expect(own.outer).toBe(hsl.integer(...irisPalette.outer))
+    // From its home at 145° to 30°, the shorter way is back by 115°.
+    expect(irisColorsOf(30, 1).outer).toBe(hsl.integer(irisPalette.outer[0] - 115, irisPalette.outer[1], irisPalette.outer[2]))
+    expect(irisColorsOf(30, 0.5).inner).toBe(hsl.integer(irisPalette.inner[0] - 57.5, irisPalette.inner[1], irisPalette.inner[2]))
+    // From 145° to 300°, the shorter way is forward by 155°.
+    expect(irisColorsOf(300, 1).limbus).toBe(hsl.integer(irisPalette.limbus[0] + 155, irisPalette.limbus[1], irisPalette.limbus[2]))
   })
 })
 describe('gaze visuals', () => {

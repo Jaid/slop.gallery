@@ -4,6 +4,7 @@ import {Color, Mesh, MeshPhysicalNodeMaterial, SphereGeometry} from 'three/webgp
 import {coverage} from '#src/orbs/lib/fill.ts'
 
 import feel, {gazePalette} from './feel.ts'
+import {irisColorsOf, lightOf} from './light.ts'
 
 /** how far the cornea reaches round the eyeball from the middle of its gaze, in radians: the limbus, where the iris ends */
 const limbusAngle = 0.6
@@ -17,6 +18,10 @@ const corneaRadius = 0.65
 const corneaCenter = Math.cos(limbusAngle) - Math.sqrt(corneaRadius ** 2 - Math.sin(limbusAngle) ** 2)
 /** the index of refraction of the cornea, which the iris shows through, bent as the eye turns */
 const corneaIor = 1.376
+/** the light new eyes start with, until a gaze tints them */
+const startLight = lightOf(feel.light)
+/** the iris’ colors new eyes start with, likewise */
+const startIris = irisColorsOf(startLight.hue, feel.irisHue)
 /** A unit sphere whose front, round +z, bulges out into a cornea, its normals following the bulge. */
 function eyeballGeometry() {
   const geometry = new SphereGeometry(1, 64, 48)
@@ -37,7 +42,7 @@ function eyeballGeometry() {
 }
 
 /**
- * The curator’s eye, a wet eyeball floating free, gazing along its +z through a bulging cornea: a white veined from the raw back, where its optic nerve was torn off, toward an iris of green fibers that glows from within and shows through the cornea bent as the eye turns, and a pupil that shines the curator’s gaze out as a beam of light.
+ * The curator’s eye, a wet eyeball floating free, gazing along its +z through a bulging cornea: a white veined from the raw back, where its optic nerve was torn off, toward an iris of fibers, green unless told otherwise, that glows from within and shows through the cornea bent as the eye turns, and a pupil that shines the curator’s gaze out as a beam of light.
  * A sphere of radius 1, which its scale sizes; lit by the room like anything else in it, it glows on in the dark.
  */
 export default class CuratorEye extends Mesh<SphereGeometry, MeshPhysicalNodeMaterial> {
@@ -46,8 +51,14 @@ export default class CuratorEye extends Mesh<SphereGeometry, MeshPhysicalNodeMat
     bloodshot: uniform(0.5),
     /** how brightly the iris glows from within */
     irisGlow: uniform(1),
+    /** the color of the iris round the pupil */
+    irisInner: uniform(new Color(startIris.inner)),
+    /** the color of the iris toward its edge */
+    irisOuter: uniform(new Color(startIris.outer)),
     /** the light of the gaze, which the pupil shines and the eye glows with inside */
-    light: uniform(new Color(feel.light)),
+    light: uniform(new Color(startLight.color)),
+    /** the dark ring round the iris */
+    limbus: uniform(new Color(startIris.limbus)),
     /** how far the pupil is open, as a share of the iris’ radius */
     pupil: uniform(0.4),
     /** how brightly the pupil shines while it casts its beam */
@@ -65,7 +76,7 @@ export default class CuratorEye extends Mesh<SphereGeometry, MeshPhysicalNodeMat
     material.name = 'curator-eye'
     super(eyeballGeometry(), material)
     this.name = 'curator-eye'
-    const {bloodshot, irisGlow, light, pupil, power, pupilGlow} = this.uniforms
+    const {bloodshot, irisGlow, irisInner, irisOuter, light, limbus, pupil, power, pupilGlow} = this.uniforms
     // Where on the eyeball, as a direction from its middle, and how far toward its gaze.
     const toward = positionLocal.normalize().toVar('eyeToward')
     const facing = toward.z
@@ -83,9 +94,9 @@ export default class CuratorEye extends Mesh<SphereGeometry, MeshPhysicalNodeMat
     const crypts = mx_noise_float(around.mul(3.5).add(vec3(1.7, 0.3, radial.mul(5).add(4.1)))).smoothstep(0.25, 0.65)
     const ragged = mx_noise_float(around.mul(6).add(vec3(3.3, 1.1, 0.5))).mul(0.05)
     const collarette = exp(radial.sub(ragged.add(0.48)).div(0.05).pow2().negate())
-    const tone = mix(color(gazePalette.irisInner), color(gazePalette.irisOuter), radial.smoothstep(0.3, 0.95))
-    const fibrous = tone.mul(fibers.mul(0.6).add(fine.mul(0.3)).add(0.3)).mul(crypts.mul(-0.4).add(1)).add(color(gazePalette.irisInner).mul(collarette.mul(0.5)))
-    const iris = mix(fibrous, color(gazePalette.limbus), radial.smoothstep(0.82, 1)).toVar('eyeIris')
+    const tone = mix(irisInner, irisOuter, radial.smoothstep(0.3, 0.95))
+    const fibrous = tone.mul(fibers.mul(0.6).add(fine.mul(0.3)).add(0.3)).mul(crypts.mul(-0.4).add(1)).add(irisInner.mul(collarette.mul(0.5)))
+    const iris = mix(fibrous, limbus, radial.smoothstep(0.82, 1)).toVar('eyeIris')
     // Through the cornea the iris shows, and beyond its edge, seen from aside, the dark inside of the eye.
     const cornea = smoothstep(Math.cos(limbusAngle) - 0.03, Math.cos(limbusAngle) + 0.04, facing)
     const irisShare = radial.lessThan(1).select(coverage(float(1).sub(radial)), radial.smoothstep(1.6, 1).mul(0.9)).mul(cornea).toVar('eyeIrisShare')

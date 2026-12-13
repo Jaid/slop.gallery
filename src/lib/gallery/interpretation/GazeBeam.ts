@@ -5,6 +5,7 @@ import SharedViewportDepthNode from '#src/lib/rendering/SharedViewportDepthNode.
 import TransparentSpriteOutputsNode from '#src/lib/rendering/TransparentSpriteOutputsNode.ts'
 
 import feel from './feel.ts'
+import {lightOf} from './light.ts'
 
 /** how many points along a ray through the beam its light is gathered from */
 const samples = 12
@@ -49,7 +50,7 @@ export default class GazeBeam extends Mesh<BufferGeometry, MeshBasicNodeMaterial
     /** seconds, which the dust drifts and the light streams by */
     clock: uniform(0),
     /** the light it glows in */
-    color: uniform(new Color(feel.light)),
+    color: uniform(new Color(lightOf(feel.light).color)),
     /** how wide its glow is where it meets the work, in meters, the distance from its axis at which it fades to 1/e */
     end: uniform(0.05),
     /** how bright it is, 0 for nothing */

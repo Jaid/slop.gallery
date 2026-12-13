@@ -1,3 +1,4 @@
+import type {Hues} from '#src/lib/hues.ts'
 import type {Tween} from '#src/lib/tweens.ts'
 import type GazeVisuals from './GazeVisuals.ts'
 import type {Vector3Like} from 'three/webgpu'
@@ -11,6 +12,7 @@ import {ease} from '#src/lib/tweens.ts'
 
 import {pupilPlace} from './CuratorEye.ts'
 import feel from './feel.ts'
+import {irisColorsOf, lightOf} from './light.ts'
 import {saliencyOf} from './saliency.ts'
 import ScanPath from './ScanPath.ts'
 import {trailLength} from './ScanSpot.ts'
@@ -34,11 +36,8 @@ type TrailSample = {
   y: number
 }
 
-/** the eyeball’s radius in meters at least and at most, whatever the size of the work */
-const eyeRadius = {
-  min: 0.035,
-  max: 0.075,
-}
+/** the eyeball’s radius in meters at least, however small the work, unless `feel.eyeMax` is smaller still */
+const eyeMin = 0.035
 /** how far the spot lies in front of the image, in meters, so the two never fight for depth */
 const spotLift = 0.003
 /** how wide the beam’s glow is as it leaves the pupil, as a share of the pupil’s radius */
@@ -67,7 +66,7 @@ const smoothstep = (from: number, to: number, value: number) => {
 const sideClearance = 0.08
 
 /** the eyeball’s radius in meters on a work of the given size */
-export const eyeRadiusOf = (size: number) => clamp(feel.eyeSize * size, eyeRadius.min, eyeRadius.max)
+export const eyeRadiusOf = (size: number) => Math.min(Math.max(feel.eyeSize * size, eyeMin), feel.eyeMax)
 
 /** The side of the work the eye floats on: the `rolled` one, unless only the other has room for the eye, or neither has and the other has more. */
 export function sideOf({room, width, height}: GazedWork, rolled: number) {
@@ -90,19 +89,27 @@ const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in in front of the work, off to a side with room for it, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written it looks up a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in in front of the work, off to a side with room for it, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue the work lacks, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written it looks up a last time and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in.
  */
 export default class Gaze {
   /** seconds since it appeared */
   private age = 0
   private clock = 0
+  /** the work’s hues, once counted, whose lacking one its light takes */
+  private hues: Hues | undefined
   /** how far the eye leans after the spot it looks at, from where it floats, in meters */
   private readonly lean = new Vector3
   /** seconds since it began to vanish, while it does */
   private leaving: number | undefined
-  /** the light its visuals glow in, as `feel.light` had it when they last took it on */
-  private lit: number | undefined
+  /** what its visuals took their light and the iris’ colors from last: `feel.light`, the work’s hues and `feel.irisHue` */
+  private lit: {
+    hues: Hues | undefined
+    iris: number
+    light: typeof feel.light
+  } | undefined
+  /** the wireframe the spot shows */
+  private mask: WireframeMask | undefined
   /** when it glances at whoever watches next, on its clock */
   private nextGlance: number
   private readonly path: ScanPath
@@ -140,11 +147,20 @@ export default class Gaze {
     return Math.sqrt(this.work.width * this.work.height)
   }
 
-  /** Shows the work’s wireframe in the spot, fading it in, and lets the eye know where the work is busy. */
+  /** Shows the work’s wireframe in the spot, fading it in the first time, and lets the eye know where the work is busy. */
   see(mask: WireframeMask) {
+    if (mask === this.mask) {
+      return
+    }
+    this.mask = mask
     this.visuals.spot.show(mask)
     this.path.saliency = saliencyOf(mask)
     this.seen = true
+  }
+
+  /** Lets the gaze know the work’s hues, of which its light takes the one the work lacks, see `feel.light`. */
+  tint(hues: Hues | undefined) {
+    this.hues = hues
   }
 
   /**
@@ -165,11 +181,20 @@ export default class Gaze {
     const {eye, beam, spot} = this.visuals
     const {width, height, imageDepth, front} = this.work
     const size = this.size
-    if (this.lit !== feel.light) {
-      this.lit = feel.light
-      for (const light of [eye.uniforms.light, beam.uniforms.color, spot.uniforms.color]) {
-        light.value.set(feel.light)
+    if (this.lit?.light !== feel.light || this.lit.hues !== this.hues || this.lit.iris !== feel.irisHue) {
+      this.lit = {
+        light: feel.light,
+        hues: this.hues,
+        iris: feel.irisHue,
       }
+      const light = lightOf(feel.light, this.hues)
+      for (const uniform of [eye.uniforms.light, beam.uniforms.color, spot.uniforms.color]) {
+        uniform.value.set(light.color)
+      }
+      const iris = irisColorsOf(light.hue, feel.irisHue)
+      eye.uniforms.irisInner.value.set(iris.inner)
+      eye.uniforms.irisOuter.value.set(iris.outer)
+      eye.uniforms.limbus.value.set(iris.limbus)
     }
     const radius = feel.spot * Math.min(width, height)
     this.path.update(step, radius)
