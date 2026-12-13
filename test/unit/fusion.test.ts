@@ -676,10 +676,15 @@ describe('timeline', () => {
       late?: boolean
       outcome?: FusionOutcome
     } = {}) => handedOver(elapsed, outcome, !late && outcome.kind === 'success' && elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair, canceledAt, lasting)
-    // The inhalation takes over at the burst only if it sends out a ring. Otherwise the first introduction is next.
+    // The inhalation takes over at the burst only if it sends out a ring. Otherwise the first introduction is next, if it sends out one.
     const opening = introSeconds(tornOpen + 0.1, fusionTiming)
-    expect(over(opening, 2)).toBeUndefined()
-    expect(over(opening, 3)).toBeCloseTo(introSeconds(beats[0] - tornOpen, fusionTiming), 9)
+    drawing({
+      inhalation: noneRing,
+      introduction: shockwave,
+    }, () => {
+      expect(over(opening, 2)).toBeUndefined()
+      expect(over(opening, 3)).toBeCloseTo(introSeconds(beats[0] - tornOpen, fusionTiming), 9)
+    })
     drawing({inhalation: shockwave}, () => {
       expect(over(opening, 2)).toBeCloseTo(introSeconds(implosion - tornOpen, fusionTiming), 9)
     })
@@ -808,8 +813,11 @@ describe('timeline', () => {
     expect(portalEnvelope(success.at + 0.01, success, undefined, fusionTiming, pair).light).toBeLessThan(light(success.at - 0.01) * 1.5)
   })
   test('the portal brews after its intro, closes after the result is out and dies down when it fizzles', () => {
-    // It swells while an image shows.
-    expect(portalEnvelope(firstTurn() + fusionTiming.image / 2, undefined, undefined, fusionTiming, pair).size).toBeGreaterThan(1.1)
+    // It swells while an image shows clearly, once it has surfaced and before it starts sinking back.
+    const {image, imageFadeout, imageGap, imageLead} = fusionTiming
+    const shown = portalEnvelope(firstTurn() - imageLead + (image * surfacingShare + image - imageGap - imageFadeout) / 2, undefined, undefined, fusionTiming, pair)
+    expect(shown.image?.clarity).toBe(1)
+    expect(shown.size).toBeGreaterThan(1.1)
     const success = {
       kind: 'success' as const,
       at: fusionTiming.minimum,
@@ -880,7 +888,11 @@ describe('rhythm', () => {
       expect(peak / fusionPulse).toBeCloseTo(Math.round(peak / fusionPulse), 9)
     }
   })
-  test('inhalation pads the half-pulse introductions to a whole pulse before the whirl', () => drawing({inhalation: shockwave}, () => {
+  test('inhalation pads the half-pulse introductions to a whole pulse before the whirl', () => drawing({
+    inhalation: shockwave,
+    introduction: shockwave,
+    catch: shockwave,
+  }, () => {
     for (const [ingredients, inhalation, caught] of [[2, 1, 3], [3, 1.5, 4], [4, 1, 4]]) {
       const timing = fusionTimingFor(ingredients)
       const {beats, dub, turns} = timing.rhythm

@@ -53,7 +53,7 @@ export function fusionTimingFor(ingredients: number): FusionTiming {
     lull: fusionPulse,
     image: fusionPulse,
     imageLead: 0.03,
-    imageFadeout: 0.67,
+    imageFadeout: 0.8,
     imageGap: 0,
     minimum: intro + fusionPulse + minimumTurns * fusionPulse,
     climax: fusionPulse,
