@@ -1,10 +1,10 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'
-import type {BufferGeometry, CanvasTarget, Node, RenderTarget, Texture, TextureNode} from 'three/webgpu'
+import type {BufferGeometry, Node, TextureNode, ViewportDepthTextureNode} from 'three/webgpu'
 
 import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode} from 'three/webgpu'
+import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4} from 'three/webgpu'
 
 import {bell, glowReach, handover, plainShockwaveSpeed, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
@@ -12,28 +12,11 @@ import {ringMoments} from '#src/portal_rings/moments.ts'
 import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import SharedViewportDepthNode from '../../rendering/SharedViewportDepthNode.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
+import ViewportDepthSnapshot from '../../rendering/ViewportDepthSnapshot.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
 
-/** The filling draws after the disc, so its depth snapshot must survive any draws in between. Free the copies Three makes per target with the disc. */
-class DiscDepthNode extends ViewportDepthTextureNode {
-  readonly #copies = new Set<Texture>
-
-  override dispose() {
-    for (const copy of this.#copies) {
-      copy.dispose()
-    }
-    this.#copies.clear()
-    super.dispose()
-  }
-
-  override getTextureForReference(reference: CanvasTarget | RenderTarget | null = null) {
-    const copy = super.getTextureForReference(reference)
-    this.#copies.add(copy)
-    return copy
-  }
-}
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = glowReach
 /** how far the filling paints the disc from the portal’s middle, in radii of the disc: past where the disc itself fades out, so beyond it, the disc only shows the lens, which the filling and the disc paint alike */
@@ -293,7 +276,7 @@ export default class PortalCore extends Group {
     const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
     const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
     // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
-    this.depth = contents ? new DiscDepthNode(warpedScreenUV().uv, null, new DepthTexture) : new SharedViewportDepthNode(warpedScreenUV().uv)
+    this.depth = contents ? new ViewportDepthSnapshot(warpedScreenUV().uv, null, new DepthTexture) : new SharedViewportDepthNode(warpedScreenUV().uv)
     const coverage = max(faceAlpha, lensAlpha)
     const overLens = (color: Node<'vec3'>) => mix(lensed, color, faceAlpha.div(coverage.max(0.001)))
     let discOpacity = coverage.mul(this.unhidden(this.depth))
@@ -377,7 +360,8 @@ export default class PortalCore extends Group {
         position: discCorner,
       }))
       this.filling.name = 'fusion-portal-filling'
-      // Over the disc, under the glow.
+      // After the windows at order 0, so none can overwrite the shared color between the disc and its filling.
+      this.disc.renderOrder = 0.25
       this.filling.renderOrder = 0.5
       // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
       this.filling.scale.setScalar(0)

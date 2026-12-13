@@ -3,10 +3,12 @@ import type {ClearGlassOptions} from './ClearGlassMaterial.ts'
 import type {ColorRepresentation, Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {cameraFar, cameraNear, cameraProjectionMatrix, cross, dFdx, dFdy, float, fwidth, max, min, mx_fractal_noise_float, mx_noise_float, normalViewGeometry, perspectiveDepthToViewZ, positionView, screenUV, smoothstep, uv, vec2, vec3, vec4, viewportDepthTexture, viewportSafeUV, viewportTexture} from 'three/tsl'
+import {cameraProjectionMatrix, cross, dFdx, dFdy, float, fwidth, max, min, mx_fractal_noise_float, mx_noise_float, normalViewGeometry, positionView, smoothstep, uv, vec2, vec3, vec4} from 'three/tsl'
 import {Color} from 'three/webgpu'
 
+import ViewportColorCopy from '../rendering/ViewportColorCopy.ts'
 import ClearGlassMaterial, {paneFresnelTransmittance} from './ClearGlassMaterial.ts'
+import glassBackdrop from './glassBackdrop.ts'
 
 export type CrownGlassOptions = ClearGlassOptions & {
   /** color the view picks up through the iron in the glass, on top of the neutral {@link ClearGlassOptions.absorption} */
@@ -119,15 +121,15 @@ export default class CrownGlassMaterial extends ClearGlassMaterial implements Tr
     this.roughnessNode = dullness
     this.clearcoatRoughnessNode = dullness.add(0.02)
     // Each ripple deviates the ray like a thin prism, and the ray keeps drifting across the whole gap to whatever lies behind the pane.
-    const backdropViewZ = perspectiveDepthToViewZ(viewportDepthTexture(screenUV), cameraNear, cameraFar)
+    const {backdropViewZ, safeUV} = glassBackdrop(this)
     const gap = backdropViewZ.sub(positionView.z).negate().clamp(0, maximumRefractionGap)
     const backdrop = positionView.mul(backdropViewZ.div(positionView.z))
     const drift = rippledNormal.xy.sub(normalViewGeometry.xy).mul((options.ior - 1) * wedge).mul(gap)
     const clip = cameraProjectionMatrix.mul(vec4(backdrop.xy.add(drift), backdrop.z, 1))
     const refractedUV = clip.xy.div(clip.w).mul(vec2(0.5, -0.5)).add(0.5).clamp(0, 1)
-    // Anything in front of the pane, like its own frame, must not be pulled into it.
-    // A fresh copy includes transparent objects behind the pane, like the fire, even if other glass already took the shared opaque copy. No mipmaps keeps the view sharp.
-    const transmitted = (viewportTexture(viewportSafeUV(refractedUV)) as Node<'vec4'>).rgb
+    // The Lodge’s two windows share a material, not a view. Refresh the scratch color before each pane, including any transparency already drawn behind it.
+    const view = new ViewportColorCopy(safeUV(refractedUV))
+    const transmitted = (view as unknown as Node<'vec4'>).rgb
     const transmittance = float(1 - options.absorption).mul(paneFresnelTransmittance(options.ior)).mul(float(1).sub(scatter))
     const body = new Color(bodyColor)
     this.emissiveNode = transmitted.mul(vec3(body.r, body.g, body.b)).mul(transmittance)

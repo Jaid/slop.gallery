@@ -119,6 +119,8 @@ describe('a portal showing the contents of an orb', () => {
       }>
       expect(filling.material.name).toBe(`fusion-portal-${orb.contents.name}`)
       expect(disc.material.name).toBe('fusion-portal-disc')
+      // The windows at order 0 must finish copying the view before the disc and filling share it.
+      expect(disc.renderOrder).toBeGreaterThan(0)
       expect(filling.renderOrder).toBeGreaterThan(disc.renderOrder)
       expect(filling.renderOrder).toBeLessThan(glow.renderOrder)
       expect(filling.frustumCulled).toBe(false)

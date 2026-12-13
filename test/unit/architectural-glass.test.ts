@@ -1,6 +1,8 @@
+import type {Node, Renderer, Texture, Vector2} from 'three/webgpu'
+
 import {expect, spyOn, test} from 'bun:test'
 
-import {MeshStandardNodeMaterial} from 'three/webgpu'
+import {MeshStandardNodeMaterial, NodeFrame, RenderTarget, ViewportDepthTextureNode, ViewportSharedTextureNode} from 'three/webgpu'
 
 import {lodgeWindow} from '../../src/lib/gallery/lodge.ts'
 import LodgeWindowGeometry from '../../src/lib/gallery/LodgeWindowGeometry.ts'
@@ -8,7 +10,102 @@ import ArchitecturalGlassMaterials from '../../src/lib/materials/ArchitecturalGl
 import CastFloorGlassMaterial from '../../src/lib/materials/CastFloorGlassMaterial.ts'
 import ClearGlassMaterial from '../../src/lib/materials/ClearGlassMaterial.ts'
 import CrownGlassMaterial from '../../src/lib/materials/CrownGlassMaterial.ts'
+import VaultGlassMaterial from '../../src/lib/materials/VaultGlassMaterial.ts'
 
+/** Visit shared parts of a shader only once, including the depth samples inside the refracted UVs. */
+const nodesOf = (root: Node) => {
+  const nodes = new Set<Node>
+  const visit = (node: Node) => {
+    if (nodes.has(node)) {
+      return
+    }
+    nodes.add(node)
+    for (const child of node.getChildren()) {
+      visit(child)
+    }
+  }
+  visit(root)
+  return [...nodes]
+}
+test('all rays through a pane share one depth copy per target, independent of other panes and freed with the material', () => {
+  const materials = new ArchitecturalGlassMaterials(true)
+  const vault = new VaultGlassMaterial
+  const view = new RenderTarget(20, 10)
+  const reflection = new RenderTarget(10, 5)
+  const copies = new Set<Texture>
+  let released = 0
+  try {
+    for (const glass of [materials.lobby as CastFloorGlassMaterial, vault, materials.cabin as CrownGlassMaterial]) {
+      const depths = nodesOf(glass.emissiveNode!).filter(node => node instanceof ViewportDepthTextureNode)
+      expect(depths).toHaveLength(glass instanceof CrownGlassMaterial ? 2 : 4)
+      const frame = new NodeFrame
+      for (const target of [view, reflection]) {
+        const drawn: Array<Texture> = []
+        frame.renderer = {
+          getRenderTarget: () => target,
+          getCanvasTarget: () => null,
+          copyFramebufferToTexture: (texture: Texture) => drawn.push(texture),
+        } as unknown as Renderer
+        frame.renderId++
+        // A sample can be the first to request the snapshot.
+        for (const depth of depths.toReversed()) {
+          frame.updateBeforeNode(depth)
+        }
+        expect(drawn).toHaveLength(1)
+        expect(copies.has(drawn[0])).toBe(false)
+        copies.add(drawn[0])
+        drawn[0].addEventListener('dispose', () => {
+          released++
+        })
+      }
+    }
+    expect(released).toBe(0)
+    reflection.dispose()
+    expect(released).toBe(3)
+  } finally {
+    materials.dispose()
+    vault.dispose()
+    view.dispose()
+    reflection.dispose()
+  }
+  expect(released).toBe(6)
+})
+test('the Lodge windows refresh the shared color for each draw, even with one material and one camera', () => {
+  const materials = new ArchitecturalGlassMaterials(true)
+  const target = new RenderTarget(20, 10)
+  const mirror = new RenderTarget(40, 20)
+  try {
+    const cabin = materials.cabin as CrownGlassMaterial
+    const view = nodesOf(cabin.emissiveNode!).find(node => node instanceof ViewportSharedTextureNode)!
+    const copies: Array<Texture> = []
+    const frame = new NodeFrame
+    let active = target
+    frame.renderer = {
+      getRenderTarget: () => active,
+      getDrawingBufferSize: (size: Vector2) => size.set(target.width, target.height),
+      getCanvasTarget: () => null,
+      copyFramebufferToTexture: (texture: Texture) => copies.push(texture),
+    } as unknown as Renderer
+    frame.updateBeforeNode(view)
+    frame.updateBeforeNode(view)
+    expect(copies).toHaveLength(2)
+    expect(copies[1]).toBe(copies[0])
+    // Alternate the native view and Cinematic’s 2× mirror. Neither must resize the other’s storage.
+    for (active of [mirror, target, mirror]) {
+      frame.renderId++
+      frame.updateBeforeNode(view)
+    }
+    expect(copies[2]).not.toBe(copies[0])
+    expect(copies[3]).toBe(copies[0])
+    expect(copies[4]).toBe(copies[2])
+    const dispose = spyOn(copies[2], 'dispose')
+    mirror.dispose()
+    expect(dispose).toHaveBeenCalledTimes(1)
+  } finally {
+    materials.dispose()
+    target.dispose()
+  }
+})
 test('fast glass shares one plain pane between lobby and cabin and gives the tunnel its own', () => {
   const materials = new ArchitecturalGlassMaterials(false)
   expect(materials.lobby).toBe(materials.cabin)
