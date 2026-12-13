@@ -5,6 +5,8 @@ import playVoices, {shiftVoices} from 'procedural-audio'
 
 import arrivalVoices, {arrivalGap} from '../../src/lib/audio/arrivalVoices.ts'
 import {frameImpactSounds, frameImpactVoices} from '../../src/lib/audio/frameImpacts.ts'
+import {gazeCue} from '../../src/lib/audio/GazeSound.ts'
+import gazeVoices from '../../src/lib/audio/gazeVoices.ts'
 import hangingVoices from '../../src/lib/audio/hangingVoices.ts'
 import {orbImpactVoices} from '../../src/lib/audio/orbImpacts.ts'
 import placardVoices from '../../src/lib/audio/placardVoices.ts'
@@ -12,6 +14,7 @@ import {footstepVoices, impactFootstepStrength} from '../../src/lib/audio/player
 import tossVoices from '../../src/lib/audio/tossVoices.ts'
 import TransformerChain from '../../src/lib/audio/transformers/TransformerChain.ts'
 import {hangingAnimation} from '../../src/lib/gallery/hanging/index.ts'
+import feel from '../../src/lib/gallery/interpretation/feel.ts'
 import {toss} from '../../src/lib/physics/throwMotion.ts'
 import {moods} from '../../src/moods/index.ts'
 import {orbMass} from '../../src/orbs/index.ts'
@@ -75,8 +78,25 @@ async function render(name: string, seconds: number, play: (output: {
   }
 }
 const recipe = (name: string, voices: ReadonlyArray<Voice>) => render(name, length(voices) + 0.15, output => playVoices(output, voices, {seed: name}))
+/** The curator’s eye darting `distance` work sizes on, as long as its feel makes it take, and landing. */
+const skim = (distance: number) => {
+  const dart = {
+    distance,
+    duration: feel.saccade + feel.saccadeSpan * distance,
+  }
+  return [
+    ...gazeVoices.dart(gazeCue({
+      kind: 'dart',
+      ...dart,
+    }, 0)),
+    ...shiftVoices(gazeVoices.land(gazeCue({
+      kind: 'land',
+      ...dart,
+    }, 0)), dart.duration),
+  ]
+}
 
-/** Renders every strike, arrival, placard roll and room of the world, through the transformers of its rooms’ moods, into silent offline buffers: no audible output, DOM, input, focus or viewport changes. */
+/** Renders every strike, arrival, placard roll, curator’s gaze and room of the world, through the transformers of its rooms’ moods, into silent offline buffers: no audible output, DOM, input, focus or viewport changes. */
 export default async function verify() {
   const strikes: Record<string, Measure> = {}
   for (const surface of ['generic', 'stone', 'hollow', 'fabric', 'glass', 'orb'] as const) {
@@ -134,6 +154,13 @@ export default async function verify() {
       width: 1.65,
     })),
   }
+  const gaze = {
+    appear: await recipe('the curator’s eye popping in', gazeVoices.appear(gazeCue({kind: 'appear'}, 0))),
+    slow: await recipe('the curator’s eye darting a little way and landing', skim(0.06)),
+    fast: await recipe('the curator’s eye darting across the work and landing', skim(1.2)),
+    leave: await recipe('the curator’s eye shrinking away', gazeVoices.leave(gazeCue({kind: 'leave'}, 0))),
+  }
+  assert(gaze.fast.loudest > gaze.slow.loudest, 'The curator’s eye must skim the louder the faster it darts')
   // throws and drops of a leaf, an orb and a pumpkin, standing, sprinting and in a jump shot
   const tosses: Record<string, Measure> = {}
   for (const [thing, mass] of [['a leaf', 0.008], ['an orb', orbMass], ['a pumpkin', 4.5]] as const) {
@@ -190,6 +217,7 @@ export default async function verify() {
     arrivals,
     hanging,
     placards,
+    gaze,
     tosses,
     rooms,
   }

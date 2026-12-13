@@ -13,6 +13,11 @@ export type WorkPoint = {
   x: number
   y: number
 }
+/** a dart of the eye on to its next spot: how far it goes, in work sizes, and how many seconds it takes */
+export type Dart = Readonly<{
+  distance: number
+  duration: number
+}>
 
 /** how a glance from one spot to the next runs, as an eye’s does: slow off the mark, fastest halfway, a little past the spot and back onto it */
 const saccade: Tween = {
@@ -34,13 +39,15 @@ const plainness = 0.02
 const dwellSpread = 0.4
 /** how many seconds the eye takes to settle into its drift about a spot it came to rest on */
 const settling = 0.25
+/** how long the eye rests on its spot at least once it may skim on again after it was held there, as a share of `feel.dwell`, so it looks at it anew before it darts on */
+const regard = 0.5
 const smoothstep = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from), 0, 1)
   return t * t * (3 - 2 * t)
 }
 
 /**
- * Where an eye looks on a work over time as it takes it in: it rests on a spot for a while, drifting about it a little, then darts on to the next, the busy parts of the work drawing it far more than its plain ones once their {@link saliency} is known, and the spots it rested on lately far less. It likes to look on not too far from where it looks, but leaps across the work now and then.
+ * Where an eye looks on a work over time as it takes it in: it rests on a spot for a while, drifting about it a little, then darts on to the next, the busy parts of the work drawing it far more than its plain ones once their {@link saliency} is known, and the spots it rested on lately far less. It likes to look on not too far from where it looks, but leaps across the work now and then. Held, like while the eye looks elsewhere, it lands on its spot and rests there until let go.
  * Everything it does it rolls from its seed, so the same seed on the same work looks the same way.
  */
 export default class ScanPath {
@@ -56,6 +63,8 @@ export default class ScanPath {
   /** how much the eye is at rest: 1 while it rests on a spot, down to 0 halfway through darting on to the next */
   settled = 1
   private clock = 0
+  /** how far the eye darts on to its next spot, in work sizes, while it does */
+  private distance = 0
   /** seconds the eye takes to dart on to its next spot, 0 while it rests */
   private duration = 0
   /** seconds the eye rests on its spot */
@@ -86,13 +95,21 @@ export default class ScanPath {
     this.dwell = this.rollDwell()
   }
 
+  /** the dart on to the next spot the eye makes right now, none while it rests */
+  get dart(): Dart | undefined {
+    return this.duration > 0 ? {
+      distance: this.distance,
+      duration: this.duration,
+    } : undefined
+  }
+
   /** the work’s size, the square root of its area, which distances on it are measured in */
   private get size() {
     return Math.sqrt(this.width * this.height)
   }
 
-  /** Moves the eye on by `delta` seconds, keeping the middle of the spot it looks at, `radius` meters round, about half of that inside the work’s edges. */
-  update(delta: number, radius: number) {
+  /** Moves the eye on by `delta` seconds, keeping the middle of the spot it looks at, `radius` meters round, about half of that inside the work’s edges, and darting on only while `roaming`. */
+  update(delta: number, radius: number, roaming = true) {
     const step = Math.max(0, delta)
     this.clock += step
     if (this.duration > 0) {
@@ -119,13 +136,16 @@ export default class ScanPath {
     const time = this.clock
     this.point.x = this.inside(this.to.x + drift * (Math.sin(time * 1.9 + a) * 0.6 + Math.sin(time * 3.7 + b) * 0.4) / this.width, radius / this.width)
     this.point.y = this.inside(this.to.y + drift * (Math.sin(time * 2.3 + c) * 0.6 + Math.sin(time * 3.1 + d) * 0.4) / this.height, radius / this.height)
+    if (!roaming) {
+      this.dwell = Math.max(this.dwell, this.resting + feel.dwell * regard)
+    }
     if (this.resting < this.dwell) {
       return
     }
     Object.assign(this.from, this.point)
     Object.assign(this.to, this.pick(radius))
-    const distance = Math.hypot((this.to.x - this.from.x) * this.width, (this.to.y - this.from.y) * this.height) / this.size
-    this.duration = Math.max(0.01, feel.saccade + feel.saccadeSpan * distance)
+    this.distance = Math.hypot((this.to.x - this.from.x) * this.width, (this.to.y - this.from.y) * this.height) / this.size
+    this.duration = Math.max(0.01, feel.saccade + feel.saccadeSpan * this.distance)
     this.progress = 0
     this.resting = 0
   }

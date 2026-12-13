@@ -3,7 +3,7 @@ import type {WireframeOptions} from 'wireframe-mask'
 import hsl from 'okhsl'
 
 /**
- * How the curator’s gaze looks and moves while it interprets a work: every knob of it that is a matter of taste, in one place, each in the units it has or as a share of the work it looks at, whose size is the square root of its area.
+ * How the curator’s gaze looks, moves and sounds while it interprets a work: every knob of it that is a matter of taste, in one place, each in the units it has or as a share of the work it looks at, whose size is the square root of its area.
  * The game only reads it, every frame, so the parts that read a knob into a uniform follow it live.
  */
 const feel = {
@@ -24,9 +24,11 @@ const feel = {
   /** how far the eye leans after what it looks at, as a share of the way there */
   lean: 0.12,
   /** how often the eye glances at whoever watches it, on average every that many seconds, or never at 0 */
-  glanceEvery: 5,
+  glanceEvery: 6,
   /** how many seconds a glance at whoever watches lasts */
   glanceFor: 1,
+  /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
+  startle: 0.8,
   /** how brightly the iris glows from within */
   irisGlow: 1.4,
   /** how brightly the pupil shines while it casts its beam */
@@ -70,23 +72,33 @@ const feel = {
   /** how deep the scanlines across the spot are */
   scanlines: 1,
   /** how many seconds the eye rests on a spot, the middle of how long, give or take */
-  dwell: 0.6,
+  dwell: 0.8,
   /** how many seconds a glance from one spot to the next takes at least */
-  saccade: 0.07,
+  saccade: 0.1,
   /** how many seconds longer a glance takes across the whole work’s size */
-  saccadeSpan: 0.14,
+  saccadeSpan: 0.2,
   /** how far the eye likes to look on from where it looks, as a share of the work’s size */
-  reach: 0.4,
+  reach: 0.3,
   /** how much the eye prefers the busy parts of a work, the ones its wireframe draws dense, to its plain ones */
-  focus: 1.5,
+  focus: 4,
   /** how far the eye drifts about the spot it rests on, as a share of the spot’s radius */
   drift: 0.2,
+  /** how many octaves higher the eye’s fastest darts sound than its slowest, and their landings, around a middling one, as `GazeSound` has them follow how fast the eye moves */
+  skimPitch: 1,
+  /** how many decibels louder the eye’s fastest darts sound than its slowest, and their landings, around a middling one */
+  skimLoudness: 12,
   /** how many seconds the eye takes to pop in and turn to the work */
-  appear: 0.4,
-  /** how many seconds the eye stays at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; the work’s name plate only rolls to the caption once the eye is gone */
+  appear: 0.6,
+  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches before it shrinks away */
   minimum: 8,
-  /** how many seconds the eye takes to look up from the work and shrink away */
-  vanish: 0.4,
+  /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
+  notice: 0.25,
+  /** how many seconds the eye watches the name plate roll, from when it noticed until it turns to whoever watches it, a little past the end of the roll, which takes 1.6 s */
+  watch: 2,
+  /** how many seconds the eye looks at whoever watches it after the name plate, before it shrinks away */
+  farewell: 0.3,
+  /** how many seconds the eye takes to shrink away */
+  vanish: 0.3,
 }
 
 export type GazeFeel = typeof feel

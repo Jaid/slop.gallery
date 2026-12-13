@@ -1,6 +1,7 @@
 import {mock} from 'bun:test'
 
-const param = () => ({
+/** An `AudioParam` recording its automation. */
+export const param = () => ({
   value: 1,
   setValueAtTime: mock((_value: number, _time: number) => {}),
   setTargetAtTime: mock((_value: number, _time: number, _constant: number) => {}),
@@ -8,7 +9,8 @@ const param = () => ({
   exponentialRampToValueAtTime: mock((_value: number, _time: number) => {}),
   cancelAndHoldAtTime: mock((_time: number) => {}),
 })
-const node = () => ({
+/** An `AudioNode` recording what it is connected to and from. */
+export const node = () => ({
   connect: mock((target: unknown) => target),
   disconnect: mock(() => {}),
 })

@@ -155,12 +155,12 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
           }} source={p.source} toneMapped={false} transparent={held}
         /></FramedImage>
       </group>
-      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye looks at the work, which it rolls to the caption after. */}
+      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye skims the work, and rolls to the caption once the eye is done, as the eye watches. */}
       <group ref={placard}>
-        <Branch if={p.hung && !p.fusing && (hasPlacard(p) || gaze.shown)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.shown} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
+        <Branch if={p.hung && !p.fusing && (hasPlacard(p) || gaze.shown)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.holding} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
       {/* The curator’s gaze skims the work while its caption is being written, and a while at least. */}
-      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} position={p.position} rotation={p.rotation} source={p.source} width={w} onGone={gaze.gone} /></Branch>
+      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} placard={placard} position={p.position} rotation={p.rotation} source={p.source} width={w} onDone={gaze.done} onGone={gaze.gone} /></Branch>
     </group>
   </RigidBody>
 }

@@ -1,4 +1,4 @@
-import type {EyePlace} from '../../src/lib/gallery/interpretation/Gaze.ts'
+import type {EyePlace, GazeMoment} from '../../src/lib/gallery/interpretation/Gaze.ts'
 import type {Color} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
@@ -131,6 +131,32 @@ describe('scan path', () => {
     expect(glances).toBeGreaterThan(30)
     expect(glances).toBeLessThan(70)
   })
+  test('held, it lands on its spot and darts on no more, resting there a while once let go', () => {
+    feel.dwell = 0.3
+    const path = new ScanPath(1, 1, 5)
+    for (let frame = 0; frame < 600 && !path.dart; frame++) {
+      path.update(step, 0.1)
+    }
+    expect(path.dart).toBeDefined()
+    // Held mid-dart, it lands all the same.
+    for (let frame = 0; frame < 60; frame++) {
+      path.update(step, 0.1, false)
+    }
+    expect(path.dart).toBeUndefined()
+    let darted = false
+    for (let frame = 0; frame < 600; frame++) {
+      path.update(step, 0.1, false)
+      darted ||= path.dart !== undefined
+    }
+    expect(darted).toBe(false)
+    let rested = 0
+    while (!path.dart && rested < 10) {
+      path.update(step, 0.1)
+      rested += step
+    }
+    expect(rested).toBeGreaterThanOrEqual(feel.dwell * 0.5 - 1e-9)
+    expect(rested).toBeLessThan(10)
+  })
 })
 describe('gaze', () => {
   test('pops the eye in looking at whoever watches, then turns it to the work and lights its beam', () => {
@@ -228,50 +254,212 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('vanishes once the caption is written, unless it is written again meanwhile', () => {
+  test('once done, watches the name plate roll with its beam out, looks at whoever watches and vanishes, unless the caption is written again meanwhile', () => {
     feel.glanceEvery = 0
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 5)
-      run(gaze, feel.minimum)
-      run(gaze, feel.vanish / 2, false)
-      expect(gaze.gone).toBe(false)
-      expect(visuals.beam.uniforms.energy.value).toBe(0)
-      run(gaze, 0.5)
+      // the middle of a name plate hanging below the work, near its wall
+      const plate = new Vector3(0, -0.95, -0.12)
+      const watch = (seconds: number, active: boolean) => {
+        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
+          gaze.update(step, viewer, active, plate)
+        }
+      }
+      /** How straight the eye looks at the point. */
+      const toward = (point: Vector3) => gazeOf(visuals).dot(point.clone().sub(visuals.eye.position).normalize())
+      watch(feel.minimum, true)
+      expect(gaze.done).toBe(false)
+      // Done, it skims on a moment, until it notices, then turns to the name plate, its beam going out.
+      watch(feel.notice / 2, false)
+      expect(gaze.done).toBe(true)
       expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
-      run(gaze, feel.vanish + step, false)
+      watch(feel.notice / 2 + 0.35, false)
+      expect(visuals.beam.uniforms.energy.value).toBe(0)
+      expect(toward(plate)).toBeGreaterThan(0.999)
+      // It follows the name plate as it rolls off its wall.
+      plate.z += 0.3
+      watch(step, false)
+      expect(toward(plate)).toBeGreaterThan(0.999)
+      // Written again, it turns back to the work rather than jumping there, and skims on.
+      watch(step, true)
+      expect(gaze.done).toBe(false)
+      expect(toward(plate)).toBeGreaterThan(0.95)
+      watch(0.5, true)
+      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
+      expect(gaze.done).toBe(false)
+      // Done again, it looks at whoever watches once it has watched the name plate, before it shrinks away.
+      watch(feel.notice + feel.watch + 0.3, false)
+      expect(toward(viewer)).toBeGreaterThan(0.999)
+      expect(gaze.gone).toBe(false)
+      expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 3)
+      watch(feel.farewell - 0.3 + feel.vanish + step, false)
       expect(gaze.gone).toBe(true)
       expect(visuals.eye.scale.x).toBeCloseTo(0)
     } finally {
       visuals.dispose()
     }
   })
-  test('stays as long as the feel’s minimum, however soon the caption is written', () => {
+  test('keeps looking where it looked without a name plate to watch', () => {
     feel.glanceEvery = 0
     const visuals = new GazeVisuals
     try {
-      // Written right as the eye popped in, it skims on until its minimum is up, then shrinks away at its own pace.
+      const gaze = new Gaze(visuals, work, 5)
+      run(gaze, feel.minimum)
+      const before = gazeOf(visuals)
+      run(gaze, feel.notice + 0.5, false)
+      expect(visuals.beam.uniforms.energy.value).toBe(0)
+      expect(gazeOf(visuals).dot(before)).toBeGreaterThan(0.99)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('starts as it notices the caption is written: its pupil opens wide and it swells a little for a moment', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 15)
+      const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
+      run(gaze, feel.minimum)
+      run(gaze, feel.notice - step, false)
+      const pupil = visuals.eye.uniforms.pupil.value
+      expect(visuals.eye.scale.x).toBeCloseTo(radius, 6)
+      run(gaze, 0.07 + step, false)
+      expect(visuals.eye.uniforms.pupil.value).toBeGreaterThan(pupil + 0.05)
+      expect(visuals.eye.scale.x).toBeGreaterThan(radius * 1.08)
+      run(gaze, 1.2, false)
+      expect(visuals.eye.scale.x).toBeCloseTo(radius, 3)
+      // Told not to start, it doesn’t.
+      feel.startle = 0
+      const calm = new Gaze(visuals, work, 15)
+      run(calm, feel.minimum)
+      run(calm, feel.notice + 0.07, false)
+      expect(visuals.eye.scale.x).toBeCloseTo(radius, 6)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('skims as long as the feel’s minimum, however soon the caption is written', () => {
+    feel.glanceEvery = 0
+    const after = feel.notice + feel.watch + feel.farewell + feel.vanish
+    const visuals = new GazeVisuals
+    try {
+      // Written right as the eye popped in, it skims on until its minimum is up, then is done and takes its own time to go.
       const gaze = new Gaze(visuals, work, 12)
       run(gaze, feel.minimum - 0.1, false)
-      expect(gaze.gone).toBe(false)
+      expect(gaze.done).toBe(false)
       expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
       expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 3)
-      run(gaze, 0.1 + feel.vanish - 0.05, false)
+      run(gaze, 0.1 + step, false)
+      expect(gaze.done).toBe(true)
+      run(gaze, after - 0.05, false)
       expect(gaze.gone).toBe(false)
       run(gaze, 0.05 + step, false)
       expect(gaze.gone).toBe(true)
     } finally {
       visuals.dispose()
     }
-    // Without a minimum, it shrinks away as soon as the caption is written.
+    // Without a minimum, it is done as soon as the caption is written.
     feel.minimum = 0
     const quick = new GazeVisuals
     try {
       const gaze = new Gaze(quick, work, 13)
-      run(gaze, feel.vanish + step, false)
+      run(gaze, step, false)
+      expect(gaze.done).toBe(true)
+      run(gaze, after, false)
       expect(gaze.gone).toBe(true)
     } finally {
       quick.dispose()
+    }
+  })
+  test('tells what it does as it does it, and how brightly its beam shines, for its sound to follow', () => {
+    feel.glanceEvery = 1
+    feel.glanceFor = 0.6
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 14)
+      // Before its time runs, it hasn’t popped in.
+      gaze.update(0, viewer, true)
+      expect(gaze.moments).toEqual([])
+      expect(gaze.power).toBe(0)
+      const told: Array<GazeMoment & {at: number}> = []
+      let clock = 0
+      let brightest = 0
+      const watch = (seconds: number, active: boolean) => {
+        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
+          gaze.update(step, viewer, active)
+          clock += step
+          told.push(...gaze.moments.map(moment => ({
+            ...moment,
+            at: clock,
+          })))
+          brightest = Math.max(brightest, gaze.power)
+          // The beam shines as brightly as the gaze tells, a little brighter while the eye rests on its spot.
+          expect(visuals.beam.uniforms.energy.value).toBeCloseTo(gaze.power * feel.beam * (0.75 + 0.25 * gaze.settled))
+        }
+      }
+      const written = feel.minimum + 2
+      watch(written, true)
+      watch(feel.notice + feel.watch + feel.farewell + feel.vanish + step, false)
+      expect(gaze.gone).toBe(true)
+      expect(brightest).toBeGreaterThan(0.99)
+      expect(gaze.power).toBe(0)
+      // It popped in once, as its time first ran, and once done, it noticed the caption, looked at whoever watches a last time and began to shrink away, once each.
+      expect(told[0]).toEqual({
+        kind: 'appear',
+        at: step,
+      })
+      expect(told.filter(moment => moment.kind === 'appear')).toHaveLength(1)
+      for (const [kind, after] of [['notice', feel.notice], ['leave', feel.notice + feel.watch + feel.farewell]] as const) {
+        const found = told.filter(moment => moment.kind === kind)
+        expect(found).toHaveLength(1)
+        expect(found[0].at).toBeCloseTo(written + after, 1)
+      }
+      const farewell = told.findLast(moment => moment.kind === 'glance')
+      expect(farewell?.at).toBeCloseTo(written + feel.notice + feel.watch, 1)
+      // Darts and landings take turns, each dart as long as the feel makes one so far and each landing telling the dart it ends; done, it darts on no more.
+      const skims = told.filter(moment => moment.kind === 'dart' || moment.kind === 'land')
+      expect(skims.length).toBeGreaterThan(8)
+      for (const [index, moment] of skims.entries()) {
+        expect(moment.kind).toBe(index % 2 ? 'land' : 'dart')
+        const before = skims.at(index - 1)
+        if (moment.kind === 'land') {
+          expect(before?.kind === 'dart' && before.distance).toBe(moment.distance)
+          continue
+        }
+        if (moment.kind !== 'dart') {
+          continue
+        }
+        expect(moment.distance).toBeGreaterThan(0)
+        expect(moment.duration).toBeCloseTo(feel.saccade + feel.saccadeSpan * moment.distance)
+        expect(moment.at).toBeLessThanOrEqual(written + step)
+      }
+      // It lands on its spot before it glances at whoever watches and darts on no more until it looks back at the work.
+      let glancing = false
+      let flying = false
+      for (const moment of told) {
+        if (moment.kind === 'glance') {
+          expect(flying).toBe(false)
+          glancing = true
+        } else if (moment.kind === 'return') {
+          glancing = false
+        } else if (moment.kind === 'dart' || moment.kind === 'land') {
+          expect(glancing).toBe(false)
+          flying = moment.kind === 'dart'
+        }
+      }
+      // Every glance turns to whoever watches and back to the work, but for the last, after which it shrinks away.
+      const glances = told.filter(moment => moment !== farewell && (moment.kind === 'glance' || moment.kind === 'return'))
+      expect(glances.length).toBeGreaterThanOrEqual(2)
+      for (const [index, moment] of glances.entries()) {
+        expect(moment.kind).toBe(index % 2 ? 'return' : 'glance')
+        if (moment.kind !== 'return') {
+          continue
+        }
+        expect(moment.at - glances[index - 1].at).toBeCloseTo(feel.glanceFor - 0.18, 1)
+      }
+    } finally {
+      visuals.dispose()
     }
   })
   test('sizes the eye by the work, within 3.5 cm and the most the feel allows', () => {

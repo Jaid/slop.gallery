@@ -54,7 +54,7 @@ type PortraitLabelProps = {
   /** the gap between the frame and the card on this wall */
   gap?: number
   height: number
-  /** whether a hung card holds off rolling to new text, which it readies meanwhile, like while the curator’s eye still looks at the work */
+  /** whether a hung card holds off rolling to new text, which it readies meanwhile, like until the curator’s eye is done with the work */
   hold?: boolean
   /** whether its flavor text is being written, which leaves the card as it was until it is */
   pending?: boolean

@@ -2,7 +2,7 @@ import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {RefObject} from 'react'
-import type {Group, Texture} from 'three/webgpu'
+import type {Group, Object3D, Texture} from 'three/webgpu'
 import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
@@ -13,6 +13,9 @@ import {Vector3} from 'three/webgpu'
 
 import artworkHues from '#src/lib/artworkHues.ts'
 import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
+import GazeSound from '#src/lib/audio/GazeSound.ts'
+import SoundEngine from '#src/lib/audio/SoundEngine.ts'
+import {useGallery} from '#src/lib/gallery.ts'
 import eyeRoom from '#src/lib/gallery/interpretation/eyeRoom.ts'
 import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
@@ -48,35 +51,56 @@ type Sight = {
 
 /** whoever watches, in the space of the work, which the eye glances at */
 const viewer = new Vector3
+/** the middle of the work’s name plate as it hangs or rolls, in the space of the work, which the eye watches once it is done */
+const plate = new Vector3
+/** where the eye floats, in the world, which the gaze is heard from */
+const eyeAt = new Vector3
 
 /**
- * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless it can’t `linger` that long, like on a work leaving its wall, which it leaves at once. The work’s name plate waits for it before it rolls to the caption.
+ * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless it can’t `linger` that long, like on a work leaving its wall, which it leaves at once. The work’s name plate holds off its roll to the caption while `holding`, until the gaze tells it is `done`, and the eye watches it roll before it shrinks away.
  */
 export function useGaze(active: boolean, linger: boolean) {
   const [shown, setShown] = useState(active)
+  const [finished, setFinished] = useState(false)
   if (active && !shown) {
     setShown(true)
   }
   if (shown && !active && !linger) {
     setShown(false)
   }
+  // Written anew, the caption waits for the eye again.
+  if (active && finished) {
+    setFinished(false)
+  }
   return {
     shown,
-    gone: () => setShown(false),
+    holding: shown && !finished,
+    done: () => setFinished(true),
+    gone: () => {
+      setShown(false)
+      setFinished(false)
+    },
   }
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, and calls `onGone` once its eye has shrunk away after that.
+ * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
-export default function Interpretation({active, body, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
+export default function Interpretation({active, body, frame, height, id, onDone, onGone, placard, position, rotation, source, width}: GazedWork & {
   /** whether the curator writes the work’s caption right now */
   active: boolean
+  onDone: () => void
   onGone: () => void
+  /** what holds the work’s name plate, if it has one, which the eye watches roll to the caption once it is done */
+  placard: RefObject<Group | null>
 }) {
   const holder = useRef<Group>(null)
   const gaze = useRef<Gaze>(null)
   const sight = useRef<Sight>(null)
+  const sound = useRef<GazeSound>(null)
+  /** whether it told it was done last, which it tells anew once it is done again after it was turned active meanwhile */
+  const done = useRef(false)
   const gone = useRef(false)
   const camera = useThree(state => state.camera)
   // Only these two of the physics, which stay the same while it pauses and resumes.
@@ -129,6 +153,9 @@ export default function Interpretation({active, body, frame, height, id, onGone,
       artwork.release()
       group.remove(visuals.root)
       visuals.release()
+      // Its sound goes with it, while whatever it played last rings out.
+      sound.current?.stop()
+      sound.current = null
       if (gaze.current === current) {
         gaze.current = null
       }
@@ -146,7 +173,22 @@ export default function Interpretation({active, body, frame, height, id, onGone,
     drawWireframe(sight.current, current)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
-    current.update(delta, viewer, active)
+    // Done, the eye watches the name plate, also as it rolls.
+    const card = current.done ? cardOf(placard.current) : undefined
+    current.update(delta, viewer, active, card && group.worldToLocal(card.getWorldPosition(plate)))
+    if (current.done !== done.current) {
+      done.current = current.done
+      if (current.done) {
+        onDone()
+      }
+    }
+    current.visuals.eye.getWorldPosition(eyeAt)
+    const at: Vec3 = [eyeAt.x, eyeAt.y, eyeAt.z]
+    if (!sound.current) {
+      const output = audio()
+      sound.current = output ? new GazeSound(output, at) : null
+    }
+    sound.current?.follow(at, current)
     if (current.gone && !gone.current) {
       gone.current = true
       onGone()
@@ -178,4 +220,13 @@ function drawWireframe(sight: Sight, gaze: Gaze) {
       console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error)
     }
   })
+}
+/** The card of the work’s name plate in what holds it, whose middle it rolls round, if it hangs one. */
+function cardOf(placard: Group | null): Object3D | undefined {
+  return placard?.getObjectByName('portrait-label')
+}
+/** Where the gaze sounds: in the world, once the player’s first click made the sound engine, while the sound is on. */
+function audio() {
+  const engine = SoundEngine.existing()
+  return engine && useGallery.getState().sound ? engine.world : undefined
 }
