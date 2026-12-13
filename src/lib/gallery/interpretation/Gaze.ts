@@ -129,7 +129,7 @@ const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue the work lacks, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written it looks up a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it looks up a last time and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in.
  */
 export default class Gaze {
@@ -205,13 +205,13 @@ export default class Gaze {
   }
 
   /**
-   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` in the work’s space: while `active`, it appears and skims the work, otherwise it vanishes, until it is {@link gone}; turned active again meanwhile, it skims on.
+   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` in the work’s space: while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it vanishes, until it is {@link gone}; turned active again meanwhile, it skims on.
    */
   update(delta: number, viewer: Vector3Like, active: boolean) {
     const step = clamp(delta, 0, 0.1)
     this.clock += step
     this.age += step
-    if (active) {
+    if (active || this.age < feel.minimum) {
       this.leaving = undefined
     } else {
       this.leaving = (this.leaving ?? 0) + step

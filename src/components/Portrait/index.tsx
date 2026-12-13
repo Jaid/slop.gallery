@@ -9,7 +9,7 @@ import {useEffect, useRef} from 'react'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import DynamicImageMaterial from '#component/DynamicImageMaterial'
-import Interpretation from '#component/Interpretation'
+import Interpretation, {useGaze} from '#component/Interpretation'
 import PortraitLabel from '#component/PortraitLabel'
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 import {portraitFrame} from '#src/frames/index.ts'
@@ -35,6 +35,8 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
   const frame = portraitFrame(p.frame)
   // The curator’s eye only floats in front of a work that stays on its wall, where nothing seizes it.
   const settled = p.hung && !p.fusing && !p.reserved && !held
+  const interpreting = settled && Boolean(p.pending)
+  const gaze = useGaze(interpreting, settled)
   useHanging(p, frame, held, art, placard)
   useEffect(() => {
     if (body.current && group.current) {
@@ -153,12 +155,12 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
           }} source={p.source} toneMapped={false} transparent={held}
         /></FramedImage>
       </group>
-      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. */}
+      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye looks at the work, which it rolls to the caption after. */}
       <group ref={placard}>
-        <Branch if={p.hung && !p.fusing && hasPlacard(p)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
+        <Branch if={p.hung && !p.fusing && (hasPlacard(p) || gaze.shown)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.shown} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
-      {/* The curator’s gaze skims the work while its caption is being written. */}
-      <Interpretation id={p.id} active={settled && Boolean(p.pending)} body={body} frame={frame} height={h} linger={settled} position={p.position} rotation={p.rotation} source={p.source} width={w} />
+      {/* The curator’s gaze skims the work while its caption is being written, and a while at least. */}
+      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} position={p.position} rotation={p.rotation} source={p.source} width={w} onGone={gaze.gone} /></Branch>
     </group>
   </RigidBody>
 }

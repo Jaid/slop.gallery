@@ -83,6 +83,8 @@ const feel = {
   drift: 0.2,
   /** how many seconds the eye takes to pop in and turn to the work */
   appear: 0.4,
+  /** how many seconds the eye stays at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; the work’s name plate only rolls to the caption once the eye is gone */
+  minimum: 4,
   /** how many seconds the eye takes to look up from the work and shrink away */
   vanish: 0.4,
 }

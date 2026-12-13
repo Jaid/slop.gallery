@@ -54,6 +54,8 @@ type PortraitLabelProps = {
   /** the gap between the frame and the card on this wall */
   gap?: number
   height: number
+  /** whether a hung card holds off rolling to new text, which it readies meanwhile, like while the curator’s eye still looks at the work */
+  hold?: boolean
   /** whether its flavor text is being written, which leaves the card as it was until it is */
   pending?: boolean
   preview?: Preview
@@ -133,9 +135,9 @@ let rolls = 0
 /**
  * The placard of a work: its title over its creator and year on a painted card, or as a placement preview, the same on a tinted card. While its flavor text is being written, the card stays as it was, blank for a work that had none.
  * The card is as wide as its longer line needs, within its bounds and its frame’s width, and taller with a line under its title; its edge nearest the frame keeps its place.
- * A hung card that gets new text later waits until it is rasterized, then rolls round its long axis, changing its size along the way, and the text goes on its face while that points to the wall, to the sound of `placardVoices` from where it hangs.
+ * A hung card that gets new text later waits until it is rasterized and nothing `hold`s it, then rolls round its long axis, changing its size along the way, and the text goes on its face while that points to the wall, to the sound of `placardVoices` from where it hangs.
  */
-export default function PortraitLabel({width, height, reach, title, creator, year, pending, preview, above, gap}: PortraitLabelProps) {
+export default function PortraitLabel({width, height, reach, title, creator, year, pending, preview, above, gap, hold}: PortraitLabelProps) {
   const frameWidth = width + 2 * reach
   const {edge, side} = portraitLabelLayout(height, reach, above, portraitLabel.height, gap)
   const written = writtenLettering({
@@ -153,13 +155,14 @@ export default function PortraitLabel({width, height, reach, title, creator, yea
     </group>
   }
   return <group position={[0, edge, placardMiddle]} userData={{portraitLabel: true}}>
-    <RollingCard frameWidth={frameWidth} side={side} written={written} />
+    <RollingCard frameWidth={frameWidth} hold={hold} side={side} written={written} />
   </group>
 }
 
-/** The hung card, which shows the lettering it is mounted with right away and rolls to show any `written` later, its edge at its origin and the rest of it toward `side`. */
-function RollingCard({frameWidth, side, written}: {
+/** The hung card, which shows the lettering it is mounted with right away and rolls to show any `written` later, once it is rasterized and unless it is told to `hold`, its edge at its origin and the rest of it toward `side`. */
+function RollingCard({frameWidth, hold, side, written}: {
   frameWidth: number
+  hold?: boolean
   /** −1 for a card hanging down from its origin, 1 for one standing up from it */
   side: number
   written?: Lettering
@@ -180,7 +183,7 @@ function RollingCard({frameWidth, side, written}: {
     motion: PlacardRoll
   }>(null)
   useFrame((_, delta) => {
-    if (!roll.current && incoming && drawn === incoming.key) {
+    if (!roll.current && !hold && incoming && drawn === incoming.key) {
       const target = layouts.get(incoming.key)!
       roll.current = {
         lettering: incoming,

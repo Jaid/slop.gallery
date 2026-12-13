@@ -233,7 +233,7 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 5)
-      run(gaze, 2)
+      run(gaze, feel.minimum)
       run(gaze, feel.vanish / 2, false)
       expect(gaze.gone).toBe(false)
       expect(visuals.beam.uniforms.energy.value).toBe(0)
@@ -244,6 +244,34 @@ describe('gaze', () => {
       expect(visuals.eye.scale.x).toBeCloseTo(0)
     } finally {
       visuals.dispose()
+    }
+  })
+  test('stays as long as the feel’s minimum, however soon the caption is written', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      // Written right as the eye popped in, it skims on until its minimum is up, then shrinks away at its own pace.
+      const gaze = new Gaze(visuals, work, 12)
+      run(gaze, feel.minimum - 0.1, false)
+      expect(gaze.gone).toBe(false)
+      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
+      expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 3)
+      run(gaze, 0.1 + feel.vanish - 0.05, false)
+      expect(gaze.gone).toBe(false)
+      run(gaze, 0.05 + step, false)
+      expect(gaze.gone).toBe(true)
+    } finally {
+      visuals.dispose()
+    }
+    // Without a minimum, it shrinks away as soon as the caption is written.
+    feel.minimum = 0
+    const quick = new GazeVisuals
+    try {
+      const gaze = new Gaze(quick, work, 13)
+      run(gaze, feel.vanish + step, false)
+      expect(gaze.gone).toBe(true)
+    } finally {
+      quick.dispose()
     }
   })
   test('sizes the eye by the work, within 3.5 cm and the most the feel allows', () => {

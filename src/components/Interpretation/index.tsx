@@ -7,7 +7,6 @@ import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
-import Branch from 'branch-component'
 import makeSeed from 'make-seed'
 import {useEffect, useRef, useState} from 'react'
 import {Vector3} from 'three/webgpu'
@@ -51,14 +50,9 @@ type Sight = {
 const viewer = new Vector3
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, while the curator writes the work’s caption, see `Gaze`: from when it begins until the eye has shrunk away after it, unless the gaze can’t `linger` that long, like on a work leaving its wall, which it leaves at once.
+ * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless it can’t `linger` that long, like on a work leaving its wall, which it leaves at once. The work’s name plate waits for it before it rolls to the caption.
  */
-export default function Interpretation({active, linger, ...work}: GazedWork & {
-  /** whether the curator writes the work’s caption right now */
-  active: boolean
-  /** whether the gaze may vanish at its own pace once the caption is written, rather than at once */
-  linger: boolean
-}) {
+export function useGaze(active: boolean, linger: boolean) {
   const [shown, setShown] = useState(active)
   if (active && !shown) {
     setShown(true)
@@ -66,34 +60,17 @@ export default function Interpretation({active, linger, ...work}: GazedWork & {
   if (shown && !active && !linger) {
     setShown(false)
   }
-  return <Branch if={shown}><Gazing active={active} onGone={() => setShown(false)} {...work} /></Branch>
+  return {
+    shown,
+    gone: () => setShown(false),
+  }
 }
 
-/** Has the gaze show the work’s wireframe drawn with `feel.wireframe`, unless it is drawing one already or drew the last one with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then. */
-function drawWireframe(sight: Sight, gaze: Gaze) {
-  const options = feel.wireframe
-  if (!sight.artwork || sight.drawing || sight.drawn === options) {
-    return
-  }
-  const {signal} = sight.controller
-  sight.drawing = true
-  artworkWireframe(sight.artwork, {
-    options,
-    signal,
-  }).then(mask => {
-    if (!signal.aborted) {
-      gaze.see(mask)
-    }
-  }).finally(() => {
-    sight.drawing = false
-    sight.drawn = options
-  }).catch((error: unknown) => {
-    if (!signal.aborted) {
-      console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error)
-    }
-  })
-}
-function Gazing({active, body, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
+/**
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, and calls `onGone` once its eye has shrunk away after that.
+ */
+export default function Interpretation({active, body, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
+  /** whether the curator writes the work’s caption right now */
   active: boolean
   onGone: () => void
 }) {
@@ -176,4 +153,29 @@ function Gazing({active, body, frame, height, id, onGone, position, rotation, so
     }
   })
   return <group ref={holder} />
+}
+
+/** Has the gaze show the work’s wireframe drawn with `feel.wireframe`, unless it is drawing one already or drew the last one with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then. */
+function drawWireframe(sight: Sight, gaze: Gaze) {
+  const options = feel.wireframe
+  if (!sight.artwork || sight.drawing || sight.drawn === options) {
+    return
+  }
+  const {signal} = sight.controller
+  sight.drawing = true
+  artworkWireframe(sight.artwork, {
+    options,
+    signal,
+  }).then(mask => {
+    if (!signal.aborted) {
+      gaze.see(mask)
+    }
+  }).finally(() => {
+    sight.drawing = false
+    sight.drawn = options
+  }).catch((error: unknown) => {
+    if (!signal.aborted) {
+      console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error)
+    }
+  })
 }
