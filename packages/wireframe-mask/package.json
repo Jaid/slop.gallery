@@ -1,0 +1,40 @@
+{
+  "name": "wireframe-mask",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Draws any picture as the triangle mesh a modeler would build of it, an 8-bit mask for placeholders and previews, in WebAssembly workers",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/wireframe-mask"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts",
+    "./three": "./src/three/main.ts"
+  },
+  "scripts": {
+    "build:wasm": "bun scripts/buildWasm.ts",
+    "test": "bun test ./test"
+  },
+  "peerDependencies": {
+    "three": "^0.187.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "files": [
+    "src",
+    "crate/src",
+    "crate/Cargo.toml",
+    "crate/Cargo.lock",
+    "readme.md",
+    "license.txt"
+  ],
+  "sideEffects": false,
+  "types": "./src/main.ts"
+}

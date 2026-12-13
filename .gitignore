@@ -9,6 +9,7 @@
 # Generated or temporary content
 /out/
 /packages/knot-materials/out/
+/packages/wireframe-mask/crate/target/
 /dist/
 /temp/
 /private/

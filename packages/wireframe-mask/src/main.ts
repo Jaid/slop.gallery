@@ -1,0 +1,6 @@
+export {encodeOptions, wireframeDefaults, wireframeParameters} from './parameters.ts'
+export type {WireframeOptions, WireframeParameter, WireframeParameterKey} from './parameters.ts'
+export {default as WireframeModule, wireframeWasm} from './WireframeModule.ts'
+export type {Pixels, WireframeMask} from './WireframeModule.ts'
+export {default} from './WireframePool.ts'
+export type {DrawnWireframe, WireframePicture} from './WireframePool.ts'

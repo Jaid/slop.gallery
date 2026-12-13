@@ -1,0 +1,20 @@
+[package]
+name = "wireframe-mask"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Draws any picture as the triangle mesh a modeler would build of it, as an 8-bit mask."
+repository = "https://github.com/Jaid/slop.gallery"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+delaunator = "1.1.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
