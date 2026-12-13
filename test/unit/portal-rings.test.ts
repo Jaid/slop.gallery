@@ -249,27 +249,29 @@ describe('the ways of the portal rings', () => {
       }
     }
   })
-  test('held still, a ring keeps to the disc as it is, so at 1 and 1 it stays on the rim however the disc swells or shrinks, letting go of it the further its way runs, until it runs in radii of the disc it left from a fifth of a radius on', () => {
+  test('only the link selects the radius reference, even for equal, nearby and inward endpoints', () => {
     for (const ring of ringChoices) {
-      for (const age of ages) {
-        for (const swell of [0.2, 1, 1.24, 1.64]) {
-          const held = ring.travel(age, wayOf(ring, 1, 1), swell)
-          expect(held.body).toBeCloseTo(swell, 12)
-          expect(held.zoom).toBeCloseTo(swell / (1 + ring.reach * ring.progress(age, speed)), 12)
-          expect(ring.travel(age, wayOf(ring, 1.2, 1.2), swell).body).toBeCloseTo(1.2 * swell, 12)
-          // Running a fifth of a radius or more, it runs in radii of the disc it left.
-          for (const way of [wayOf(ring, 1, 1.2), wayOf(ring, 0.5, 3)]) {
-            expect(ring.travel(age, way, swell).body).toBeCloseTo(ring.travel(age, way).body, 12)
+      for (const [start, end] of [[1, 1], [1, 1.05], [0.5, 3], [1.3, 0.2]]) {
+        const fixed = wayOf(ring, start, end, {
+          curve: 'smooth',
+          duration: 0.4,
+        })
+        const linked = {
+          ...fixed,
+          linked: true,
+        }
+        for (const age of ages) {
+          const reference = ring.travel(age, fixed)
+          for (const swell of [0, 0.2, 1, 1.64]) {
+            expect(ring.travel(age, fixed, swell)).toEqual(reference)
+            const following = ring.travel(age, linked, swell)
+            expect(following.body).toBeCloseTo(reference.body * swell, 12)
+            expect(following.zoom).toBeCloseTo(reference.zoom * swell, 12)
+            expect(following.speed).toBe(reference.speed)
           }
         }
-        // In between, it keeps to the disc as it is the less, the further it runs.
-        const keeping = [0, 0.05, 0.1, 0.15, 0.2].map(span => {
-          const way = wayOf(ring, 1, 1 + span)
-          return ring.travel(age, way, 1.5).body / ring.travel(age, way).body
-        })
-        expect(keeping[0]).toBeCloseTo(1.5, 12)
-        expect(keeping.slice(1).every((kept, index) => kept < keeping[index])).toBe(true)
-        expect(keeping.at(-1)).toBeCloseTo(1, 12)
+        expect(ring.travel(0, linked).body).toBe(start)
+        expect(ring.travel(1, linked, 2).body).toBeCloseTo(end * 2, 12)
       }
     }
   })

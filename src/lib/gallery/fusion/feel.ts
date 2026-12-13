@@ -4,7 +4,7 @@ import type {ResultCurve} from './climax.ts'
 
 /**
  * How one of a fusion’s moments sends out its shockwave, and which portal ring draws it.
- * Its way runs from its start to its end, each a share of the radius of the disc it leaves, as the disc was the moment it left the rim, along its tween’s curve over its duration: its ring is drawn as much bigger or smaller about the portal’s middle as keeps its proportions to the circle its body lies on, and runs its own way in as long, so coasting from `s` to `s` times one plus the ring’s own reach draws it `s` times as big all along, as it is by itself. Held still, at a start as big as its end, it keeps to the disc as it is now instead, so at 1 and 1 it stays on the rim; see `travel` of `PortalRing`.
+ * Its way runs from its start to its end along its tween. Both are multiples of the portal’s radius at emission, or of its current radius on every frame if `linked`; see `travel` of `PortalRing`.
  */
 export type RingEmission = RingWay & {
   /** which portal ring draws it, unless the query or the fusion editor’s scenario names another: one of them or none, by its id, or `rolled` for the one the environment seed rolls */
@@ -40,6 +40,7 @@ const feel = {
   rings: {
     emergence: {
       design: 'comets',
+      linked: false,
       start: 1,
       end: 2.5,
       duration: 0.7,
@@ -51,6 +52,7 @@ const feel = {
     },
     inhalation: {
       design: 'none',
+      linked: false,
       start: 1.5,
       end: 15,
       duration: 1,
@@ -62,6 +64,7 @@ const feel = {
     },
     introduction: {
       design: 'shockwave',
+      linked: false,
       start: 0.8,
       end: 4,
       duration: 0.53,
@@ -73,6 +76,7 @@ const feel = {
     },
     catch: {
       design: 'caustics',
+      linked: false,
       start: 1,
       end: 2.25,
       duration: 0.62,
@@ -84,6 +88,7 @@ const feel = {
     },
     landing: {
       design: 'iris',
+      linked: false,
       start: 1,
       end: 2.1,
       duration: 0.62,
@@ -95,6 +100,7 @@ const feel = {
     },
     brewing: {
       design: 'shockwave',
+      linked: false,
       start: 1,
       end: 3,
       duration: 1,
@@ -106,6 +112,7 @@ const feel = {
     },
     consumption: {
       design: 'galaxy',
+      linked: false,
       start: 0.8,
       end: 2.54,
       duration: 0.33,
@@ -117,6 +124,7 @@ const feel = {
     },
     climax: {
       design: 'shockwave',
+      linked: false,
       start: 0.8,
       end: 3,
       duration: 0.29,
@@ -128,6 +136,7 @@ const feel = {
     },
     vanish: {
       design: 'none',
+      linked: false,
       start: 1.3,
       end: 0.2,
       duration: 1.33,

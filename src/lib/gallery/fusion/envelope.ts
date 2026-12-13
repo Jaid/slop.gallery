@@ -54,10 +54,10 @@ export type PortalEnvelope = {
   pulseLife?: number
   /** the moment of the fusion the latest shockwave belongs to, whose portal ring draws it; none for one like any other, the recoil’s and a fizzle’s pop */
   pulseMoment?: RingMoment
-  /** the size of the disc the latest shockwave leaves, as for {@link size}: as the disc was the moment it left the rim, so it runs out of that disc however the disc swells, shrinks or vanishes after; {@link portalEnvelope} always tells it */
+  /** the disc’s size at the latest shockwave’s emission, in the same units as {@link size} */
   pulseSize?: number
   pulseStrength: number
-  /** how many times as big as the disc it left the disc is now, which the latest shockwave keeps to while it holds still, see `travel` of `PortalRing`; {@link portalEnvelope} always tells it */
+  /** the current size divided by the emission size, for rings linked to the portal’s radius */
   pulseSwell?: number
   /** the way the latest shockwave runs, as {@link feel} has its moment’s, see `RingEmission`: where its body leaves from and comes to rest, along which tween and over how long; none for one like any other, which runs its own way */
   pulseWay?: RingWay
@@ -106,7 +106,7 @@ const flicker = (seconds: number) => {
   return hash - Math.floor(hash)
 }
 
-/** The portal `elapsed` seconds into a fusion showing `images` images, which its intro, the outcome, the moment its result emerged and the moment the player broke it off shape; it has only emerged from `emergedAt` on. Its latest shockwave runs out of the disc as it was the moment it left the rim. */
+/** The portal `elapsed` seconds into a fusion showing `images` images, which its intro, the outcome, the moment its result emerged and the moment the player broke it off shape; it has only emerged from `emergedAt` on. Sample the emission radius from the clock so seeking needs no frame history. */
 export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number, canceledAt?: number): PortalEnvelope & Required<Pick<PortalEnvelope, 'pulseSize' | 'pulseSwell'>> {
   const envelope = undimmed(elapsed, outcome, emergedAt, timing, images, canceledAt)
   const pulseSize = undimmed(elapsed - envelope.pulse + leaving, outcome, emergedAt, timing, images, canceledAt).size

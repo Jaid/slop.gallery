@@ -33,7 +33,7 @@ export function lastSignal(elapsed: number, emergedAt: number, timing: Pick<Fusi
     height,
     charge,
     unit,
-    // The horizontal radius for the timeline and rings held at the rim, excluding the spikes around the dot.
+    // The horizontal radius for the timeline and linked rings, excluding the spikes around the dot.
     size: unit * Math.max(width, charge * spikeLength * dotRadius),
     lens: 1 - rise(0, 0.38),
   }

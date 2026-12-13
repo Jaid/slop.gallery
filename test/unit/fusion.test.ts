@@ -539,6 +539,7 @@ describe('timeline', () => {
       for (const [index, moment] of ringMoments.entries()) {
         feel.rings[moment] = {
           ...kept[moment],
+          linked: index % 2 === 0,
           start: 0.3 + index * 0.2,
           end: 0.8 + index * 0.45,
           duration: 0.2 + index * 0.1,
@@ -570,14 +571,18 @@ describe('timeline', () => {
       }
       const {end, start} = feel.rings.brewing
       expect(warp(beat)).toBeCloseTo(portalRadius * (start + (end - start) * Math.sqrt(1 - 0.6 ** 2)) / beatReach, 12)
-      // Held still, the brewing’s keeps to the disc as it is, and the ripple along with it.
+      // The ripple follows the same link as the brewing ring even while traveling.
+      feel.rings.brewing.linked = true
+      expect(warp(beat, 1.12)).toBeCloseTo(warp(beat) * 1.12, 12)
       feel.rings.brewing = {
         ...feel.rings.brewing,
         start: 1.1,
         end: 1.1,
       }
       expect(warp(beat, 1.12)).toBeCloseTo(portalRadius * 1.1 * 1.12 / beatReach, 12)
-      // Held rings track the disc’s horizontal radius, even as the screen flattens to a wider line.
+      feel.rings.brewing.linked = false
+      expect(warp(beat, 1.12)).toBeCloseTo(portalRadius * 1.1 / beatReach, 12)
+      // Linked rings track the disc’s horizontal radius, even as the screen flattens to a wider line.
       const consumed = at(minimum + 0.2)
       expect(consumed.pulseMoment).toBe('consumption')
       expect(consumed.pulseSwell).toBeCloseTo(consumed.size / consumed.pulseSize, 12)

@@ -184,7 +184,7 @@ export default class PortalShow {
     visuals.paint(this.paint)
     const {uniforms} = visuals.core
     const radiusOf = (size: number) => frame.radius * feel.size * size
-    // The latest shockwave runs its moment’s way out of the disc as it was the moment it left the rim, however the disc swells, shrinks or vanishes after, unless it holds still; one like any other runs its own way.
+    // Keep the emission radius as the shader’s unit. For a linked ring, travel folds the disc’s change in size into the zoom.
     const left = radiusOf(envelope.pulseSize)
     uniforms.waveRadius.value = left
     const ring = envelope.pulseMoment ? momentRings[envelope.pulseMoment] : shockwaveRing

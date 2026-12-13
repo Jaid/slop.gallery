@@ -1,7 +1,6 @@
 import type {Tween, TweenCurve} from '#src/lib/tweens.ts'
 import type {Node} from 'three/webgpu'
 
-import {clamp, fade} from 'math'
 import {float, smoothstep} from 'three/tsl'
 
 import {coastRate, ease} from '#src/lib/tweens.ts'
@@ -32,16 +31,16 @@ export type RingInputs = {
   until: Node<'float'>
 }
 
-/** how far a ring’s way from its start radius to its end radius may run for it to keep to the disc as it is, in radii of the disc: held still, it keeps to it wholly, and the further it runs, the more it lets go of it, until it runs in radii of the disc as it was the moment it left */
-const letGo = 0.2
 /** the fewest seconds a way takes, so a ring that runs it at once still has a pace of its own */
 const quickest = 0.01
 
-/** the way a moment’s shockwave runs: from where its body leaves to where it comes to rest, each a share of the radius of the disc it leaves, along the curve of its tween over its duration */
+/** the way a moment’s shockwave runs from one multiple of the portal radius to another along its tween */
 export type RingWay = Tween & {
   /** seconds its body takes to run its way: by when it has come to its end, or 95% of the way there for one coasting, as a ring does by itself */
   duration: number
   end: number
+  /** Use the portal’s current radius throughout the tween and afterward, rather than its radius at emission. */
+  linked: boolean
   start: number
 }
 
@@ -90,6 +89,7 @@ export default abstract class PortalRing {
       duration: this.speedFor(1) / speed,
       elasticness: 0,
       end: 1 + this.reach,
+      linked: false,
       start: 1,
       superellipse: 1,
     }
@@ -112,7 +112,7 @@ export default abstract class PortalRing {
 
   /**
    * Where its body lies `age` seconds after it left the rim, on its `way` from its start to its end, in radii of the disc it left, as far along it as the way’s tween has come; how much bigger or smaller than by itself it is drawn about the portal’s middle, so it keeps its proportions to the circle its body lies on; and how fast it runs its own way meanwhile, in as long as the way takes, which its nodes run it at.
-   * Along its own curve from `s` to `s` times one plus its reach, it is drawn `s` times as big all along. Held still, it keeps to the disc as it is now, `swell` times the disc it left, so at a start and an end of 1 it stays on the rim however the disc swells or shrinks; the further its way runs, the more it lets go of that disc, and from a fifth of a radius on, it runs in radii of the disc as it was the moment it left.
+   * A linked ring measures every point of its way against the current disc, `swell` times the disc it left. At 1 → 1 it stays on the moving rim. An unlinked ring at 1 → 1 stays where the rim was at emission.
    */
   travel(age: number, way: RingWay, swell = 1) {
     const {end, start} = way
@@ -120,8 +120,7 @@ export default abstract class PortalRing {
     const speed = this.speedFor(duration)
     const share = age / duration
     const along = this.runsOn && way.curve === 'linear' ? share : ease(way, share)
-    const holding = 1 - fade(clamp(Math.abs(end - start) / letGo, 0, 1))
-    const body = (start + (end - start) * along) * (1 + (swell - 1) * holding)
+    const body = (start + (end - start) * along) * (way.linked ? swell : 1)
     return {
       body,
       speed,
