@@ -6,7 +6,7 @@ import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeo
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
-import {branchReach, firDistance, firTiers, hangingClearance, nestledSink, snowHeight, snowMound, treeLayout, treeStar, trunk} from '../../src/orbs/christmas/tree.ts'
+import {culledFirDistance, firBranches, firDistance, firExtent, firLeader, firOutline, firWhorls, hangingClearance, leaderBottom, leaderDistance, nestledSink, snowHeight, treeLayout, treeStar, trunk, twigRolls, twigVariety, whorlDistance, whorlMargin, whorlRows} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {bulbCount, bulbSpacing, emergence, headDistance, jingleBellsTune, leadLength, lightsDone, lightsSparks, lightsTiming, lightTree, pathLength, pathPoint, pathStep, sparkOffset, stringPoint, treeLift, treeSpin} from '../../src/party_effects/lights/flights.ts'
@@ -40,29 +40,96 @@ describe('Christmas Orb', () => {
 describe('Christmas tree in the glass', () => {
   const layout = treeLayout()
   const {baubles, fairyLights, presents} = layout
-  test('reuses the tree’s layout', () => {
+  const extent = firExtent()
+  test('reuses the tree’s layout and its branches', () => {
     expect(treeLayout()).toBe(layout)
+    expect(firBranches()).toBe(firBranches())
+    expect(firExtent()).toBe(extent)
   })
-  test('stands within the glass, its tiers rising one out of the next to the star', () => {
-    for (const [index, tier] of firTiers.entries()) {
-      expect(tier.top).toBeGreaterThan(tier.base)
-      const reach = tier.radius * (1 + branchReach)
-      expect(Math.hypot(reach, tier.base)).toBeLessThan(0.98)
-      if (index === 0) {
+  test('stands within the glass and above the snow, its whorls rising one above the next, each spreading less far, up to the star', () => {
+    const {cone, down, reaches, up} = extent
+    for (const [index, whorl] of firWhorls.entries()) {
+      // every needle of the whorl, as far out and up or down as they reach, inside the glass
+      const reach = reaches[index]
+      expect(Math.hypot(reach.out, whorl.height - reach.down)).toBeLessThan(0.98)
+      expect(Math.hypot(reach.out, whorl.height + reach.up)).toBeLessThan(0.98)
+      expect(reach.up).toBeLessThanOrEqual(up)
+      expect(reach.down).toBeLessThanOrEqual(down)
+      if (index > 0) {
+        expect(whorl.height).toBeGreaterThan(firWhorls[index - 1].height)
+        expect(reach.out).toBeLessThan(reaches[index - 1].out)
+      }
+      expect(whorl.first).toBe(index === 0 ? 0 : firWhorls[index - 1].first + firWhorls[index - 1].branches)
+    }
+    expect(firBranches()).toHaveLength(firWhorls.at(-1)!.first + firWhorls.at(-1)!.branches)
+    // the lowest needles clear of the snow out to where they reach
+    expect(firWhorls[0].height - reaches[0].down).toBeGreaterThan(snowHeight(0, 0))
+    expect(trunk.bottom).toBeLessThan(snowHeight(0, 0))
+    expect(trunk.top).toBeLessThan(firOutline.top)
+    const star = treeStar.center
+    expect(star[1] - treeStar.radius).toBeLessThan(firOutline.top)
+    expect(star[1]).toBeGreaterThan(firOutline.top)
+    expect(length(star) + treeStar.radius).toBeLessThan(0.98)
+    expect(cone.apex).toBeGreaterThan(firOutline.top)
+  })
+  test('lets the shader look at no more than two whorls at any height, finding the needles near the point as the full field does, and bounding the rest by where they lie', () => {
+    const {cone, down, reaches, up} = extent
+    expect(up + down + 2 * (whorlRows.stray + whorlMargin)).toBeLessThan(2 * whorlRows.spacing)
+    // Points all through the cone round the fir, in a fixed pseudo-random spread.
+    const points = Array.from({length: 40_000}, (_, index) => {
+      const roll = (seed: number) => {
+        const value = Math.sin(index * 12.9898 + seed * 78.233) * 43_758.5453
+        return value - Math.floor(value)
+      }
+      const y = trunk.bottom + roll(1) * (cone.apex - trunk.bottom)
+      const out = Math.sqrt(roll(2)) * cone.slope * (cone.apex - y)
+      const angle = roll(3) * Math.PI * 2
+      return [Math.cos(angle) * out, y, Math.sin(angle) * out] as const
+    })
+    let near = 0
+    for (const point of points) {
+      const [x, y, z] = point
+      const out = Math.hypot(x, z)
+      const exact = firDistance(point)
+      const {distance} = culledFirDistance(point)
+      // Near the needles, it finds the same as the full field.
+      if (exact < whorlMargin) {
+        near++
+        expect(distance).toBeCloseTo(exact, 9)
+      }
+      // Whatever lies among the needles of a whorl lies in the box it bounds them by, and among those of the leader in its cylinder.
+      for (const [index, whorl] of firWhorls.entries()) {
+        if (whorlDistance(whorl, x, y, z) > 0) {
+          continue
+        }
+        expect(out).toBeLessThanOrEqual(reaches[index].out + 1e-9)
+        expect(y).toBeLessThanOrEqual(whorl.height + reaches[index].up + 1e-9)
+        expect(y).toBeGreaterThanOrEqual(whorl.height - reaches[index].down - 1e-9)
+      }
+      if (leaderDistance(point) > 0) {
         continue
       }
-      const below = firTiers[index - 1]
-      expect(tier.base).toBeLessThan(below.top)
-      expect(tier.base).toBeGreaterThan(below.base)
-      expect(tier.radius).toBeLessThan(below.radius)
+      expect(out).toBeLessThanOrEqual(firLeader.reach + firLeader.thickness)
+      expect(y).toBeGreaterThanOrEqual(leaderBottom - firLeader.thickness)
     }
-    expect(firTiers[0].base).toBeGreaterThan(trunk.bottom)
-    expect(trunk.top).toBeGreaterThan(firTiers[0].base)
-    expect(trunk.bottom).toBeLessThan(snowHeight(0, 0))
-    const star = treeStar.center
-    expect(star[1]).toBeGreaterThan(firTiers.at(-1)!.top - treeStar.radius)
-    expect(length(star) + treeStar.radius).toBeLessThan(0.98)
-    expect(snowMound.center[1] + snowMound.radii[1]).toBeLessThan(firTiers[0].base)
+    expect(near).toBeGreaterThan(1000)
+  })
+  test('rolls every twig’s length alike in the GPU’s single precision', () => {
+    // every operation rounded to single precision, as the shader takes them
+    const f = Math.fround
+    const triangle = (value: number) => f(Math.abs(f(f(2) * f(value - Math.floor(value))) - 1))
+    let worst = 0
+    for (let branch = 0; branch < firBranches().length; branch++) {
+      for (let blade = 0; blade < 4; blade++) {
+        for (let station = -2; station < 48; station++) {
+          const first = triangle(f(f(f(branch * f(twigRolls.branch)) + f(blade * f(twigRolls.blade))) + f(station * f(twigRolls.station))))
+          const roll = f(f(f(branch * 128) + f(blade * 32)) + station)
+          const single = triangle(f(f(first * f(13.37)) + f(roll * f(0.0123))))
+          worst = Math.max(worst, Math.abs(single - twigVariety(branch, blade, station)))
+        }
+      }
+    }
+    expect(worst).toBeLessThan(0.01)
   })
   test('hangs its baubles inside the glass, clear of each other and in among the outer needles only as far as they may sink', () => {
     expect(baubles.length).toBeGreaterThan(1)
