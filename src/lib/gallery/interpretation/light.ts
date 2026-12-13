@@ -1,5 +1,5 @@
-import type {Hues} from '#src/lib/hues.ts'
 import type {GazeFeel} from './feel.ts'
+import type {Hues} from 'absent-hue'
 
 import hsl from 'okhsl'
 
@@ -8,9 +8,9 @@ import {irisHome, irisPalette} from './feel.ts'
 /** The hue in degrees from 0 up to 360. */
 const wrapped = (hue: number) => (hue % 360 + 360) % 360
 
-/** The light of the curator’s gaze on a work of the given hues, as the feel’s `light` has it, see `feel.light`: in the hue the work lacks, or its own on a work without color to speak of; its hue in degrees and its color, packed sRGB. */
+/** The light of the curator’s gaze on a work of the given hues, as the feel’s `light` has it, see `feel.light`: in the hue absent from the work, or its own on a work without color to speak of; its hue in degrees and its color, packed sRGB. */
 export function lightOf({hue, lightness, saturation}: GazeFeel['light'], hues?: Hues) {
-  const chosen = wrapped(hues?.lacking ?? hue)
+  const chosen = wrapped(hues?.absent ?? hue)
   return {
     hue: chosen,
     color: hsl.integer(chosen, saturation, lightness),

@@ -52,6 +52,7 @@
     "@react-three/rapier@2.2.0": "patches/@react-three%2Frapier@2.2.0.patch"
   },
   "dependencies": {
+    "absent-hue": "workspace:*",
     "ai": "7.1.4",
     "ambience-emitter": "workspace:*",
     "blob-rock": "workspace:*",

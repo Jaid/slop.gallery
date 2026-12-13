@@ -265,12 +265,12 @@ describe('gaze', () => {
       expect(packed(visuals.beam.uniforms.color.value)).toBe(hsl.integer(feel.light.hue, feel.light.saturation, feel.light.lightness))
       gaze.tint({
         dominant: 30,
-        lacking: 120,
+        absent: 120,
       })
       run(gaze, step)
-      const lacking = hsl.integer(120, feel.light.saturation, feel.light.lightness)
+      const absent = hsl.integer(120, feel.light.saturation, feel.light.lightness)
       for (const uniform of [visuals.beam.uniforms.color, visuals.spot.uniforms.color, visuals.eye.uniforms.light]) {
-        expect(packed(uniform.value)).toBe(lacking)
+        expect(packed(uniform.value)).toBe(absent)
       }
       // A new light from the review takes over at once.
       feel.light = {
@@ -454,13 +454,13 @@ describe('light', () => {
   test('takes the hue the work lacks', () => {
     const shown = lightOf(light, {
       dominant: 300,
-      lacking: 40,
+      absent: 40,
     })
     expect(shown.hue).toBe(40)
     expect(shown.color).toBe(hsl.integer(40, 100, 70))
     expect(lightOf(light, {
       dominant: 10,
-      lacking: 370,
+      absent: 370,
     }).hue).toBe(10)
   })
   test('keeps its own hue on a work without color to speak of', () => {

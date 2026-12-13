@@ -1,0 +1,31 @@
+{
+  "name": "absent-hue",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Finds the hue a picture lacks, the one farthest from every hue it shows much of, weighing each pixel by its chroma in Oklab, in a worker",
+  "funding": "https://github.com/sponsors/Jaid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jaid/slop.gallery.git",
+    "directory": "packages/absent-hue"
+  },
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "bun test ./test"
+  },
+  "devDependencies": {
+    "okhsl": "0.2.0",
+    "puppeteer-core": "26.1.0"
+  },
+  "files": [
+    "src",
+    "readme.md",
+    "license.txt"
+  ],
+  "sideEffects": false,
+  "types": "./src/main.ts"
+}

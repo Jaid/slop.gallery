@@ -1,6 +1,6 @@
-import type {Hues} from '#src/lib/hues.ts'
 import type {Tween} from '#src/lib/tweens.ts'
 import type GazeVisuals from './GazeVisuals.ts'
+import type {Hues} from 'absent-hue'
 import type {Vector3Like} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
@@ -136,7 +136,7 @@ export default class Gaze {
   /** seconds since it appeared */
   private age = 0
   private clock = 0
-  /** the work’s hues, once counted, whose lacking one its light takes */
+  /** the work’s hues, once counted, whose absent one its light takes */
   private hues: Hues | undefined
   /** how far the eye leans after the spot it looks at, from where it floats, in meters */
   private readonly lean = new Vector3
@@ -199,7 +199,7 @@ export default class Gaze {
     this.seen = true
   }
 
-  /** Lets the gaze know the work’s hues, of which its light takes the one the work lacks, see `feel.light`. */
+  /** Lets the gaze know the work’s hues, of which its light takes the one absent from the work, see `feel.light`. */
   tint(hues: Hues | undefined) {
     this.hues = hues
   }

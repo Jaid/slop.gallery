@@ -1,36 +1,47 @@
-/** the hues a picture shows, in OkHSL degrees, which are Oklab’s hue angles */
+/** the hues a picture shows, in degrees round Oklab’s hue circle, which OkHSL, OkHSV and OkLCh share */
 export type Hues = {
+  /** the hue farthest from every hue the picture shows much of */
+  absent: number
   /** the hue most of its colorful parts show */
   dominant: number
-  /** the hue farthest from all it shows much of */
-  lacking: number
 }
-/** pixels as `ImageData` has them: row by row, red, green, blue and alpha, a byte each */
-type Pixels = {
+/** how the hues are counted, each at {@link hueDefaults} where left out */
+export type HueOptions = {
+  /** how far every hue a picture shows keeps others away, in degrees, as the standard deviation of a Gaussian round the hue circle: the absent hue is the one they leave the most room round */
+  absentSpread?: number
+  /** how colorful a picture must be at least, as the chroma its pixels have past `grayChroma`, on average over all of them, for it to have hues to speak of */
+  colorfulness?: number
+  /** how far a hue a picture shows spreads over its neighbors, in degrees, likewise: the dominant hue is the middle of the most colorful band about that wide */
+  dominantSpread?: number
+  /** how colorful a pixel must be, as its chroma in Oklab, before its hue counts, so that grays and the noise in them stay out */
+  grayChroma?: number
+}
+/** pixels as `ImageData` has them: row by row, red, green, blue and alpha, a byte each, in sRGB */
+export type Pixels = {
   data: ArrayLike<number>
   height: number
   width: number
 }
 
+/** how the hues are counted where the options leave it out */
+export const hueDefaults: Readonly<Required<HueOptions>> = {
+  absentSpread: 45,
+  colorfulness: 0.004,
+  dominantSpread: 12,
+  grayChroma: 0.03,
+}
 /** how many hues round the circle the count tells apart */
 const bins = 72
-/** how colorful a pixel must be, as its chroma in Oklab, before its hue counts; grays and the noise in them stay below */
-const grayChroma = 0.03
-/** how much of a picture must be colorful past {@link grayChroma}, on average over all its pixels, for it to have hues to speak of */
-const colorless = 0.004
-/** how wide a hue a picture shows spreads over its neighbors, in degrees, as the standard deviation of a Gaussian: a dominant hue is the middle of the most colorful band about that wide */
-const dominantSpread = 12
-/** how wide every hue a picture shows keeps others away, in degrees, likewise: the hue it lacks is the one these leave the most room round */
-const lackingSpread = 45
 /** each value of an sRGB byte in linear light */
 const linear = Float32Array.from({length: 256}, (_, byte) => {
   const value = byte / 255
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
 })
+
 /**
- * The hues the pixels show, each pixel’s by how colorful it is, as its chroma in Oklab past that of grays, and how opaque: the one the colorful parts of the picture show most, and the one farthest from all the picture shows much of. Undefined for a picture without color to speak of, like a gray one.
+ * The hues the pixels show, each pixel’s weighed by how colorful it is, as its chroma in Oklab past that of grays, and how opaque: the one the colorful parts of the picture show most, and the one farthest from every hue it shows much of. Undefined for a picture without color to speak of, like a gray one.
  */
-export function huesOf({data, height, width}: Pixels): Hues | undefined {
+export default function huesOf({data, height, width}: Pixels, {absentSpread = hueDefaults.absentSpread, colorfulness = hueDefaults.colorfulness, dominantSpread = hueDefaults.dominantSpread, grayChroma = hueDefaults.grayChroma}: HueOptions = {}): Hues | undefined {
   const counts = new Float64Array(bins)
   let total = 0
   const pixels = width * height
@@ -61,17 +72,18 @@ export function huesOf({data, height, width}: Pixels): Hues | undefined {
     counts[(lower + 1) % bins] += weight * share
     total += weight
   }
-  if (!(total > colorless * pixels)) {
+  if (!(total > colorfulness * pixels)) {
     return undefined
   }
   return {
+    absent: peak(blurred(counts, absentSpread), -1),
     dominant: peak(blurred(counts, dominantSpread), 1),
-    lacking: peak(blurred(counts, lackingSpread), -1),
   }
 }
+
 /** The counts blurred by a Gaussian `spread` degrees wide all the way round the circle, so that even far from any hue they fall off toward the farthest point rather than lying flat. */
 function blurred(counts: Float64Array, spread: number) {
-  const sigma = spread / (360 / bins)
+  const sigma = Math.max(spread, 1e-3) / (360 / bins)
   const kernel = Array.from({length: bins}, (_, offset) => Math.exp(-0.5 * (Math.min(offset, bins - offset) / sigma) ** 2))
   const out = new Float64Array(bins)
   for (let bin = 0; bin < bins; bin++) {
