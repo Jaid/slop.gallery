@@ -13,7 +13,7 @@ import {ssr} from 'three/addons/tsl/display/SSRNode.js'
 import {sss} from 'three/addons/tsl/display/SSSNode.js'
 import {traa} from 'three/addons/tsl/display/TRAANode.js'
 import {convertToTexture, diffuseColor, exp, float, int, interleavedGradientNoise, length, luminance, max, metalness, min, mix, mrt, normalView, output, pass, renderOutput, roughness, rtt, screenCoordinate, screenSize, screenUV, select, smoothstep, uniform, uv, vec2, vec3, vec4, velocity} from 'three/tsl'
-import {BlendMode, DirectionalLight, HalfFloatType, NoBlending, NormalBlending, PerspectiveCamera, RenderPipeline, Vector2} from 'three/webgpu'
+import {BlendMode, DirectionalLight, HalfFloatType, NoBlending, NormalBlending, PerspectiveCamera, RenderPipeline, RTTNode, Vector2} from 'three/webgpu'
 
 import {moodScreens} from '#src/moods/index.ts'
 
@@ -70,6 +70,11 @@ export default class GalleryRenderPipeline extends RenderPipeline {
     const own = <T extends {dispose: () => void}>(effect: T) => {
       this.effects.push(effect)
       return effect
+    }
+    // Keep an existing texture (e.g. scene output with all preceding effects off). Only a new color pass needs an owner, never a depth attachment.
+    const colorTexture = (input: Node<'vec4'>) => {
+      const texture = convertToTexture(input, null, null, {depthBuffer: false})
+      return texture instanceof RTTNode && texture !== input ? own(texture) : texture
     }
     const set = (node: {value: number}, key: RenderPipelineUniform) => {
       node.value = settings[key]
@@ -300,7 +305,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         for (const target of [raysTargets._godraysRenderTarget, blurTargets._horizontalRT, blurTargets._verticalRT]) {
           target.texture.type = HalfFloatType
         }
-        current = vec4(depthAwareBlend(convertToTexture(current), blurred.getTextureNode(), depth, camera, {
+        current = vec4(depthAwareBlend(colorTexture(current), blurred.getTextureNode(), depth, camera, {
           blendColor: sun.color,
           edgeRadius: 2,
           edgeStrength: 2,
@@ -382,7 +387,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
       const resolved = current
       const zoomEnabled = () => zoom() > 0
       // With no AA, only the blur and a fusion’s impact need a texture; keep the sharp path inline and skip its RTT outside them.
-      const zoomSource = antiAliasing ? convertToTexture(resolved) : own(new ConditionalTexture(resolved, () => zoomEnabled() || impactActive()))
+      const zoomSource = antiAliasing ? colorTexture(resolved) : own(new ConditionalTexture(resolved, () => zoomEnabled() || impactActive()))
       if (!antiAliasing) {
         zoomSource.name = 'zoomSource'
       }
