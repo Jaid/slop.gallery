@@ -58,7 +58,11 @@ export class MoodArtworkRenderer extends DetachedRenderer {
   })
 
   constructor() {
-    super({antialias: false})
+    // compileAsync takes depth from the renderer, the draw from the target. They must agree to reuse the pipeline.
+    super({
+      antialias: false,
+      depth: false,
+    })
     this.target.texture.colorSpace = NoColorSpace
   }
 
@@ -103,7 +107,8 @@ export class MoodArtworkRenderer extends DetachedRenderer {
       // The screens read the moods’ held state instead of the shaders’ time and their uniforms, so the renderer’s own clock never shows.
       this.renderer.setRenderTarget(this.target)
       await this.renderer.compileAsync(this.quad, this.quad.camera)
-      this.quad.render(this.renderer)
+      // QuadMesh.render swaps in a different vertex shader, forcing a second, synchronous compile on the GPU thread.
+      this.renderer.render(this.quad, this.quad.camera)
       const pixels = await this.renderer.readRenderTargetPixelsAsync(this.target, 0, 0, width, height) as Uint8Array
       await this.device.queue.onSubmittedWorkDone()
       if (this.errors.length) {

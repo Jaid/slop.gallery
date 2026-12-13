@@ -25,13 +25,12 @@ const hole = {
   width: 60,
   height: 40,
 }
-
 /**
  * Renders the mood of every prompt orb into the same test card with the production `MoodArtworkRenderer`, as a fusion made without AI does, and checks the WebPs: the card’s size and its transparent hole, every mood changing the card along its edges, the screens alone leaving its middle as it was, the same render twice and the card as a canvas or as a PNG coming out alike, and Blizzard at its peak time differing from Blizzard just arrived.
  * Every render is compared with the world’s own path over the same card, its gradient maps and its screens fed by their live uniforms at the mood’s peak time, encoded alike, also for two moods stacked, whose gradient maps go before either screen; baking must leave that path’s frame as it was. Run it standalone, so the live uniforms are the fixture’s own.
  */
 export default async function verifyMoodArtwork() {
-  const renderer = new MoodArtworkRenderer
+  const renderer = new CheckedArtworkRenderer
   const live = new LiveMoods
   const canvas = testCard()
   const card = await canvas.convertToBlob({type: 'image/png'})
@@ -39,6 +38,7 @@ export default async function verifyMoodArtwork() {
   const report: Record<string, unknown> = {}
   const images: Record<string, string> = {}
   try {
+    await renderer.requireAsyncPipelines()
     await live.init(canvas)
     const cases: Array<ReadonlyArray<Mood>> = [...promptOrbs.map(orb => [moods[orb.mood]]), [moods.paint, moods.horror], [moods.horror, moods.frost]]
     for (const stack of cases) {
@@ -176,6 +176,15 @@ function difference(a: ImageData, b: ImageData) {
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(message)
+  }
+}
+/** A cold synchronous pipeline can stall the entire gallery for seconds. Check the artwork device alone, regardless of the driver’s cache. */
+class CheckedArtworkRenderer extends MoodArtworkRenderer {
+  async requireAsyncPipelines() {
+    await this.init()
+    this.device.createRenderPipeline = descriptor => {
+      throw new Error(`The artwork renderer compiled ${descriptor.label} synchronously.`)
+    }
   }
 }
 /** The world’s path of the moods over a picture, as `GalleryRenderPipeline` draws them over its finished frame: every gradient map and then every screen, fed by their uniforms, on a renderer whose clock the fixture sets. */
