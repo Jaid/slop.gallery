@@ -4,9 +4,9 @@ import type GazeVisuals from './GazeVisuals.ts'
 import type {Vector3Like} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
-import {clamp} from 'math'
+import {clamp, lerp} from 'math'
 import {mulberry32} from 'math/random'
-import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import {ease} from '#src/lib/tweens.ts'
 
@@ -17,13 +17,22 @@ import {saliencyOf} from './saliency.ts'
 import ScanPath from './ScanPath.ts'
 import {trailLength} from './ScanSpot.ts'
 
-/** what of a work its gaze needs to know: its size and how far in front of its middle its image and the front of its frame lie */
+/** a place the eye may float at in front of a work, in meters in the work’s space */
+export type EyePlace = Readonly<{
+  /** the box the eye keeps within there as it drifts about and leans after what it looks at, grown by its radius as it pops in and some room to spare */
+  bounds: Box3
+  /** where it floats, about which it drifts, and which its beam leaves for the work from */
+  home: Vector3
+}>
+/** how the eye came by its place in front of a work, see {@link placeEye}: rolled anywhere from `feel.beyond` past the work’s edges, rolled again within `feel.within` of them, or in front of the work’s middle */
+export type EyeRoll = 'beyond' | 'middle' | 'within'
+/** what of a work its gaze needs to know: its size, how far in front of its middle its image and the front of its frame lie, and where the eye has room in front of it */
 export type GazedWork = Readonly<{
+  /** whether the eye has room at the place in front of the work, as far as the world knows: nothing in the way of it or of its beam; without it, it has room anywhere */
+  fits?: (place: EyePlace) => boolean
   front: number
   height: number
   imageDepth: number
-  /** how much room there is to either side of the work, in meters from its middle, out where the eye floats, as far as the world knows: the eye floats on a side with room for it */
-  room?: readonly [left: number, right: number]
   width: number
 }>
 type TrailSample = {
@@ -62,24 +71,55 @@ const smoothstep = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from), 0, 1)
   return t * t * (3 - 2 * t)
 }
-/** how much room the eye keeps from a wall to the side of the work, in meters, beyond where it floats and its radius */
-const sideClearance = 0.08
+/** how far the eye drifts about where it floats along each axis of the work, as a share of `feel.wander`: across it, up it and out of it */
+const sway = new Vector3(1, 0.7, 0.4)
+/** how much room the eye keeps from anything in its way, in meters, beyond the box it keeps within and its radius */
+const clearance = 0.05
 
 /** the eyeball’s radius in meters on a work of the given size */
 export const eyeRadiusOf = (size: number) => Math.min(Math.max(feel.eyeSize * size, eyeMin), feel.eyeMax)
 
-/** The side of the work the eye floats on: the `rolled` one, unless only the other has room for the eye, or neither has and the other has more. */
-export function sideOf({room, width, height}: GazedWork, rolled: number) {
-  if (!room) {
-    return rolled
-  }
+/** The place in front of the work at `across` and `up` of its width and height from its left and bottom edges, `out` of its size in front of its frame, see {@link EyePlace}. */
+export function eyePlaceAt({front, height, width}: GazedWork, across: number, up: number, out: number): EyePlace {
   const size = Math.sqrt(width * height)
-  const needed = feel.across * width / 2 + feel.wander * size + eyeRadiusOf(size) + sideClearance
-  const roomy = (side: number) => room[side < 0 ? 0 : 1] >= needed
-  if (roomy(rolled) || !roomy(-rolled) && room[rolled < 0 ? 0 : 1] >= room[rolled < 0 ? 1 : 0]) {
-    return rolled
+  const home = new Vector3((across - 0.5) * width, (up - 0.5) * height, front + out * size)
+  // It pops in at its home and leans from there `lean` of the way toward any point of the work it looks at, drifting about wherever it is; popping in, it overshoots its radius by the pop’s elasticness.
+  const middle = new Vector3(home.x * (1 - feel.lean), home.y * (1 - feel.lean), home.z)
+  const lean = new Vector3(feel.lean * width / 2, feel.lean * height / 2, 0)
+  const bounds = new Box3
+  bounds.setFromPoints([home, middle.clone().sub(lean), middle.add(lean)])
+  const spare = sway.clone().multiplyScalar(feel.wander * size).addScalar(eyeRadiusOf(size) * (1 + popping.elasticness) + clearance)
+  return {
+    home,
+    bounds: bounds.expandByVector(spare),
   }
-  return -rolled
+}
+
+/**
+ * Where the eye floats in front of the work, rolled by `rolls`, six numbers from 0 up to 1: anywhere from `feel.beyond` past its edges, as far out as `feel.out` give or take `feel.outSpread`, where the work `fits` it; else rolled again within `feel.within` of its edges; else in front of its middle, `feel.out` in front of its frame, whether it fits there or not.
+ */
+export function placeEye(work: GazedWork, [across, up, out, acrossWithin, upWithin, outWithin]: ReadonlyArray<number>): EyePlace & {roll: EyeRoll} {
+  const spread = (roll: number) => feel.out * (1 + feel.outSpread * (2 * roll - 1))
+  const beyond = (roll: number) => lerp(-feel.beyond, 1 + feel.beyond, roll)
+  const within = (roll: number) => lerp(feel.within, 1 - feel.within, roll)
+  const first = eyePlaceAt(work, beyond(across), beyond(up), spread(out))
+  if (!work.fits || work.fits(first)) {
+    return {
+      ...first,
+      roll: 'beyond',
+    }
+  }
+  const second = eyePlaceAt(work, within(acrossWithin), within(upWithin), spread(outWithin))
+  if (work.fits(second)) {
+    return {
+      ...second,
+      roll: 'within',
+    }
+  }
+  return {
+    ...eyePlaceAt(work, 0.5, 0.5, feel.out),
+    roll: 'middle',
+  }
 }
 
 const up = new Vector3(0, 1, 0)
@@ -89,7 +129,7 @@ const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in in front of the work, off to a side with room for it, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue the work lacks, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written it looks up a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue the work lacks, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it glances at whoever watches, its beam going out meanwhile, and once the caption is written it looks up a last time and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in.
  */
 export default class Gaze {
@@ -114,21 +154,22 @@ export default class Gaze {
   private nextGlance: number
   private readonly path: ScanPath
   private readonly phases: ReadonlyArray<number>
+  /** where the eye floats in front of the work */
+  private readonly place: EyePlace
   private readonly random: () => number
   /** how much of the spot shows, as its wireframe fades in once drawn */
   private reveal = 0
   /** whether it has the work’s wireframe to show */
   private seen = false
-  /** which side of the work the eye floats on, -1 for the left and 1 for the right */
-  private readonly side: number
   private readonly trail: Array<TrailSample> = []
 
   constructor(readonly visuals: GazeVisuals, readonly work: GazedWork, seed: number) {
     const state = mulberry32.create(seed)
     this.random = () => mulberry32.sample(state)
     this.phases = Array.from({length: 4}, () => this.random() * Math.PI * 2)
-    this.side = sideOf(work, this.random() < 0.5 ? -1 : 1)
     this.path = new ScanPath(work.width, work.height, Math.floor(this.random() * 2 ** 31))
+    // Rolled for both tries whether it takes the second, so the rest it rolls stays the same either way.
+    this.place = placeEye(work, Array.from({length: 6}, () => this.random()))
     this.nextGlance = this.rollGlance(feel.appear)
     const {beam, spot} = visuals
     beam.uniforms.surface.value = work.imageDepth
@@ -179,7 +220,7 @@ export default class Gaze {
       this.reveal = Math.min(1, this.reveal + step / revealing)
     }
     const {eye, beam, spot} = this.visuals
-    const {width, height, imageDepth, front} = this.work
+    const {width, height, imageDepth} = this.work
     const size = this.size
     if (this.lit?.light !== feel.light || this.lit.hues !== this.hues || this.lit.iris !== feel.irisHue) {
       this.lit = {
@@ -210,10 +251,9 @@ export default class Gaze {
     const [a, b, c, d] = this.phases
     const time = this.clock
     const wander = feel.wander * size
-    const across = feel.across * this.side * width / 2
-    const lift = feel.lift * height / 2
-    this.lean.lerp(target.set((spotX - across) * feel.lean, (spotY - lift) * feel.lean, 0), 1 - Math.exp(-leaning * step))
-    eye.position.set(across + wander * Math.sin(time * 0.31 + a), lift + wander * 0.7 * Math.sin(time * 0.43 + b), front + feel.out * size + wander * 0.4 * Math.sin(time * 0.23 + c)).add(this.lean)
+    const {home} = this.place
+    this.lean.lerp(target.set((spotX - home.x) * feel.lean, (spotY - home.y) * feel.lean, 0), 1 - Math.exp(-leaning * step))
+    eye.position.set(home.x + wander * sway.x * Math.sin(time * 0.31 + a), home.y + wander * sway.y * Math.sin(time * 0.43 + b), home.z + wander * sway.z * Math.sin(time * 0.23 + c)).add(this.lean)
     const ball = eyeRadiusOf(size)
     const shrinking = smoothstep(0.45, 1, vanished)
     eye.scale.setScalar(ball * Math.max(0, ease(popping, clamp(appeared / 0.6, 0, 1))) * (1 - shrinking * shrinking))

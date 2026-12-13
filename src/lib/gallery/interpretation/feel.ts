@@ -11,12 +11,14 @@ const feel = {
   eyeSize: 0.1,
   /** the eyeball’s radius on a large work at most, in meters */
   eyeMax: 0.075,
-  /** how far to the side of the work’s middle the eye floats, as a share of half its width, to the left or the right as each work rolls, so it shows its gaze in profile and its beam crosses the work */
-  across: 1.12,
-  /** where the eye floats above the work’s middle, as a share of half its height */
-  lift: 0.35,
+  /** how far past the work’s edges the eye may float, as a share of its width and its height: anywhere from that far left of its left edge to that far right of its right one, and as far below and above it, as each work rolls */
+  beyond: 0.1,
+  /** how far inside the work’s edges the eye floats where it had no room so, as a share of its width and its height, rolled again; where it has none there either, it floats in front of the work’s middle */
+  within: 0.1,
   /** how far in front of the frame the eye floats, as a share of the work’s size */
   out: 0.4,
+  /** how much nearer or farther than `out` the eye may float, as a share of it, as each work rolls */
+  outSpread: 0.2,
   /** how far the eye drifts about where it floats, as a share of the work’s size */
   wander: 0.05,
   /** how far the eye leans after what it looks at, as a share of the way there */
@@ -32,7 +34,7 @@ const feel = {
   /** how bloodshot the white of the eye is, from 0 for none to 1 */
   bloodshot: 0.5,
   /** how far the iris’ hue follows the light’s, from 0 for its own green to 1 for the light’s */
-  irisHue: 0,
+  irisHue: 0.5,
   /** the light of the gaze, which the beam, the wireframe in the spot and the pupil glow in, in OkHSL */
   light: {
     /** its hue on a work without color to speak of, like a gray one: a vivid azure; on any other, it takes the hue farthest from all the work shows much of, so it stands apart from the work */
@@ -68,17 +70,17 @@ const feel = {
   /** how deep the scanlines across the spot are */
   scanlines: 1,
   /** how many seconds the eye rests on a spot, the middle of how long, give or take */
-  dwell: 0.55,
+  dwell: 0.6,
   /** how many seconds a glance from one spot to the next takes at least */
   saccade: 0.07,
   /** how many seconds longer a glance takes across the whole work’s size */
   saccadeSpan: 0.14,
   /** how far the eye likes to look on from where it looks, as a share of the work’s size */
-  reach: 0.45,
+  reach: 0.4,
   /** how much the eye prefers the busy parts of a work, the ones its wireframe draws dense, to its plain ones */
   focus: 1.5,
   /** how far the eye drifts about the spot it rests on, as a share of the spot’s radius */
-  drift: 0.12,
+  drift: 0.2,
   /** how many seconds the eye takes to pop in and turn to the work */
   appear: 0.4,
   /** how many seconds the eye takes to look up from the work and shrink away */

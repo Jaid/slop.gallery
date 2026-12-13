@@ -1,19 +1,23 @@
+import type {EyePlace} from '../../src/lib/gallery/interpretation/Gaze.ts'
 import type {Color} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
 import {afterEach, describe, expect, test} from 'bun:test'
 
+import RAPIER from '@dimforge/rapier3d-compat'
 import hsl from 'okhsl'
-import {Vector3} from 'three/webgpu'
+import {Box3, Quaternion, Vector3} from 'three/webgpu'
 
+import eyeRoom from '../../src/lib/gallery/interpretation/eyeRoom.ts'
 import feel, {irisHome, irisPalette} from '../../src/lib/gallery/interpretation/feel.ts'
-import Gaze, {eyeRadiusOf, sideOf} from '../../src/lib/gallery/interpretation/Gaze.ts'
+import Gaze, {eyePlaceAt, eyeRadiusOf, placeEye} from '../../src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '../../src/lib/gallery/interpretation/GazeVisuals.ts'
 import {irisColorsOf, lightOf} from '../../src/lib/gallery/interpretation/light.ts'
 import {saliencyOf} from '../../src/lib/gallery/interpretation/saliency.ts'
 import ScanPath from '../../src/lib/gallery/interpretation/ScanPath.ts'
 import {trailLength} from '../../src/lib/gallery/interpretation/ScanSpot.ts'
 
+await RAPIER.init()
 const defaults = structuredClone(feel)
 afterEach(() => {
   Object.assign(feel, defaults)
@@ -148,9 +152,10 @@ describe('gaze', () => {
       expect(beam.uniforms.energy.value).toBeGreaterThan(0)
       expect(beam.uniforms.to.value.z).toBeCloseTo(work.imageDepth + 0.003)
       expect(beam.uniforms.from.value.distanceTo(eye.position)).toBeLessThan(eye.scale.x)
-      // It floats off to one side of the work, in front of its frame.
-      expect(Math.abs(eye.position.x)).toBeGreaterThan(work.width / 2 * 0.8)
-      expect(eye.position.z).toBeGreaterThan(work.front)
+      // It floats in front of its frame, over the work or a little past its edges.
+      expect(Math.abs(eye.position.x)).toBeLessThan(work.width * (0.5 + feel.beyond) + 0.05)
+      expect(Math.abs(eye.position.y)).toBeLessThan(work.height * (0.5 + feel.beyond) + 0.05)
+      expect(eye.position.z).toBeGreaterThan(work.front + eye.scale.x)
     } finally {
       visuals.dispose()
     }
@@ -274,7 +279,10 @@ describe('gaze', () => {
       }
       run(gaze, step)
       expect(packed(visuals.spot.uniforms.color.value)).toBe(hsl.integer(120, feel.light.saturation, 50))
-      // The iris keeps its green, unless told to follow the light.
+      // The iris turns as far toward the light as told, keeping its green when told not to.
+      expect(packed(visuals.eye.uniforms.irisOuter.value)).toBe(irisColorsOf(120, feel.irisHue).outer)
+      feel.irisHue = 0
+      run(gaze, step)
       expect(packed(visuals.eye.uniforms.irisOuter.value)).toBe(hsl.integer(...irisPalette.outer))
       feel.irisHue = 1
       run(gaze, step)
@@ -301,37 +309,140 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('floats on a side of the work with room for it', () => {
-    // Room for it on the left only, then on neither side, but more on the right.
-    for (const [room, expected] of [[[2, 0.2], -1], [[0.2, 0.3], 1]] as const) {
-      for (const rolled of [-1, 1]) {
-        expect(sideOf({
-          ...work,
-          room,
-        }, rolled)).toBe(expected)
-      }
-    }
-    for (const rolled of [-1, 1]) {
-      expect(sideOf({
-        ...work,
-        room: [3, 3],
-      }, rolled)).toBe(rolled)
-      expect(sideOf(work, rolled)).toBe(rolled)
-    }
-  })
-  test('floats on either side of the work, as each work rolls', () => {
-    const sides = new Set<number>
-    for (let seed = 1; seed <= 12; seed++) {
+})
+describe('eye place', () => {
+  const size = Math.sqrt(work.width * work.height)
+  test('lies anywhere in front of the work from a tenth past its edges, as near or far as each work rolls', () => {
+    const lowest = placeEye(work, [0, 0, 0, 0, 0, 0])
+    expect(lowest.roll).toBe('beyond')
+    expect(lowest.home.x).toBeCloseTo(-work.width * (0.5 + feel.beyond))
+    expect(lowest.home.y).toBeCloseTo(-work.height * (0.5 + feel.beyond))
+    expect(lowest.home.z).toBeCloseTo(work.front + feel.out * size * (1 - feel.outSpread))
+    const highest = placeEye(work, [1, 1, 1, 1, 1, 1])
+    expect(highest.home.x).toBeCloseTo(work.width * (0.5 + feel.beyond))
+    expect(highest.home.y).toBeCloseTo(work.height * (0.5 + feel.beyond))
+    expect(highest.home.z).toBeCloseTo(work.front + feel.out * size * (1 + feel.outSpread))
+    // Each work rolls its own, over the work and past each of its edges.
+    const homes = Array.from({length: 24}, (_, index) => {
       const visuals = new GazeVisuals
       try {
-        const gaze = new Gaze(visuals, work, seed)
-        run(gaze, 0.2)
-        sides.add(Math.sign(visuals.eye.position.x))
+        return (new Gaze(visuals, work, index + 1) as unknown as {place: EyePlace}).place.home
+      } finally {
+        visuals.dispose()
+      }
+    })
+    const quadrants = new Set(homes.map(home => `${Math.sign(home.x)} ${Math.sign(home.y)}`))
+    expect(quadrants.size).toBe(4)
+    expect(homes.some(home => Math.abs(home.x) > work.width / 2 || Math.abs(home.y) > work.height / 2)).toBe(true)
+    expect(homes.some(home => Math.abs(home.x) < work.width / 2 && Math.abs(home.y) < work.height / 2)).toBe(true)
+  })
+  test('rolls again within the work’s edges where it had no room, and lies in front of its middle where it had none there either', () => {
+    const asked: Array<EyePlace> = []
+    const nowhere = placeEye({
+      ...work,
+      fits: place => {
+        asked.push(place)
+        return false
+      },
+    }, [0, 0.5, 0.5, 0, 1, 0.5])
+    expect(nowhere.roll).toBe('middle')
+    expect(asked.length).toBe(2)
+    expect(asked[1].home.x).toBeCloseTo(-work.width * (0.5 - feel.within))
+    expect(asked[1].home.y).toBeCloseTo(work.height * (0.5 - feel.within))
+    expect(nowhere.home.x).toBeCloseTo(0)
+    expect(nowhere.home.y).toBeCloseTo(0)
+    expect(nowhere.home.z).toBeCloseTo(work.front + feel.out * size)
+    // Room only over the work, as far out as `out`: the first roll lies past its left edge, the second over it.
+    const within = placeEye({
+      ...work,
+      fits: ({home}) => Math.abs(home.x) <= work.width / 2 && Math.abs(home.y) <= work.height / 2,
+    }, [0, 0.5, 0.5, 0.25, 0.75, 1])
+    expect(within.roll).toBe('within')
+    expect(within.home.x).toBeCloseTo(work.width * (feel.within + 0.25 * (1 - 2 * feel.within) - 0.5))
+    expect(within.home.z).toBeCloseTo(work.front + feel.out * size * (1 + feel.outSpread))
+    // Where the first roll has room, it asks no further.
+    asked.length = 0
+    expect(placeEye({
+      ...work,
+      fits: place => {
+        asked.push(place)
+        return true
+      },
+    }, [0.3, 0.6, 0.5, 0, 0, 0]).roll).toBe('beyond')
+    expect(asked.length).toBe(1)
+  })
+  test('keeps the eye within the box it has room for, drifting about and leaning after what it looks at', () => {
+    feel.lean = 0.4
+    feel.wander = 0.1
+    feel.glanceEvery = 0
+    for (const seed of [9, 10, 11]) {
+      const visuals = new GazeVisuals
+      try {
+        let taken: EyePlace | undefined
+        const gaze = new Gaze(visuals, {
+          ...work,
+          fits: place => {
+            taken = place
+            return true
+          },
+        }, seed)
+        gaze.see(maskOf(80, 100, (x, y) => (x + y) % 7 * 40))
+        // Inside the box but for the room it keeps to spare.
+        const kept = taken!.bounds.clone().expandByScalar(-0.05 + 1e-9)
+        let outside = 0
+        for (let frame = 0; frame < 60 * 20; frame++) {
+          gaze.update(step, viewer, true)
+          const diameter = visuals.eye.scale.x * 2
+          const ball = new Box3
+          ball.setFromCenterAndSize(visuals.eye.position, new Vector3(diameter, diameter, diameter))
+          outside += kept.containsBox(ball) ? 0 : 1
+        }
+        expect(outside).toBe(0)
       } finally {
         visuals.dispose()
       }
     }
-    expect(sides).toEqual(new Set([-1, 1]))
+  })
+  test('has room where nothing but sensors and the work’s own frame stands in the box it keeps within or in its beam’s way', () => {
+    const world = new RAPIER.World({
+      x: 0,
+      y: -9.81,
+      z: 0,
+    })
+    try {
+      // A work hanging at 1.5 m, facing −x, on a wall 15 cm behind its middle, with a wall standing out of that one 15 cm past its right edge.
+      const position = [2, 1.5, -3] as const
+      const rotation = -Math.PI / 2
+      const turn = new Quaternion
+      turn.setFromAxisAngle(new Vector3(0, 1, 0), rotation)
+      const fixed = () => world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(...position).setRotation(turn))
+      const room = fixed()
+      world.createCollider(RAPIER.ColliderDesc.cuboid(3, 2, 0.05).setTranslation(0, 0, -0.2), room)
+      world.createCollider(RAPIER.ColliderDesc.cuboid(0.05, 2, 2).setTranslation(work.width / 2 + 0.2, 0, 1.85), room)
+      const own = fixed()
+      world.createCollider(RAPIER.ColliderDesc.cuboid(work.width / 2 + 0.05, work.height / 2 + 0.05, 0.08).setTranslation(0, 0, -0.02), own)
+      world.step()
+      const physics = {
+        rapier: RAPIER,
+        world,
+      }
+      const fits = eyeRoom(physics, [...position], rotation, work, own)
+      const middle = eyePlaceAt(work, 0.5, 0.5, feel.out)
+      expect(fits(middle)).toBe(true)
+      expect(fits(eyePlaceAt(work, -0.1, 0.9, feel.out))).toBe(true)
+      expect(fits(eyePlaceAt(work, 1.1, 0.5, feel.out))).toBe(false)
+      // Its beam would end in the work’s own frame, unless that leaves it room.
+      expect(eyeRoom(physics, [...position], rotation, work)(middle)).toBe(false)
+      // A ball between it and the work’s middle is in its beam’s way, unless it is a sensor.
+      const ball = world.createCollider(RAPIER.ColliderDesc.ball(0.05).setTranslation(0, 0, 0.2), room)
+      world.step()
+      expect(fits(middle)).toBe(false)
+      ball.setSensor(true)
+      world.step()
+      expect(fits(middle)).toBe(true)
+    } finally {
+      world.free()
+    }
   })
 })
 describe('light', () => {

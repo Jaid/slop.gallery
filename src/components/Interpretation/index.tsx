@@ -1,9 +1,12 @@
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
+import type {RapierRigidBody} from '@react-three/rapier'
+import type {RefObject} from 'react'
 import type {Group, Texture} from 'three/webgpu'
 import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
+import {useRapier} from '@react-three/rapier'
 import Branch from 'branch-component'
 import makeSeed from 'make-seed'
 import {useEffect, useRef, useState} from 'react'
@@ -11,13 +14,15 @@ import {Vector3} from 'three/webgpu'
 
 import artworkHues from '#src/lib/artworkHues.ts'
 import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
+import eyeRoom from '#src/lib/gallery/interpretation/eyeRoom.ts'
 import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '#src/lib/gallery/interpretation/GazeVisuals.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
-import world from '#src/worlds/current.ts'
 
 type GazedWork = {
+  /** the work’s body, whose frame the eye floats in front of, which leaves the eye room all the same */
+  body: RefObject<RapierRigidBody | null>
   frame: PortraitFrame
   height: number
   /** the work’s id, which rolls how the eye skims it, the same way every time */
@@ -64,14 +69,6 @@ export default function Interpretation({active, linger, ...work}: GazedWork & {
   return <Branch if={shown}><Gazing active={active} onGone={() => setShown(false)} {...work} /></Branch>
 }
 
-/** How much room there is to either side of the work hanging at `position`, facing the way `rotation` turns it, out where the eye floats in front of the frame reaching `front` in front of the work’s middle: how far a wall or anything the player can’t aim through stands to the left and to the right. */
-function roomBeside(position: Vec3, rotation: number, front: number, size: number, height: number) {
-  const normal: Vec3 = [Math.sin(rotation), 0, Math.cos(rotation)]
-  const tangent: Vec3 = [normal[2], 0, -normal[0]]
-  const out = front + feel.out * size
-  const probe: Vec3 = [position[0] + normal[0] * out, position[1] + feel.lift * height / 2, position[2] + normal[2] * out]
-  return [world.wallDistance(probe, [-tangent[0], 0, -tangent[2]]), world.wallDistance(probe, tangent)] as const
-}
 /** Has the gaze show the work’s wireframe drawn with `feel.wireframe`, unless it is drawing one already or drew the last one with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then. */
 function drawWireframe(sight: Sight, gaze: Gaze) {
   const options = feel.wireframe
@@ -96,7 +93,7 @@ function drawWireframe(sight: Sight, gaze: Gaze) {
     }
   })
 }
-function Gazing({active, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
+function Gazing({active, body, frame, height, id, onGone, position, rotation, source, width}: GazedWork & {
   active: boolean
   onGone: () => void
 }) {
@@ -105,6 +102,8 @@ function Gazing({active, frame, height, id, onGone, position, rotation, source, 
   const sight = useRef<Sight>(null)
   const gone = useRef(false)
   const camera = useThree(state => state.camera)
+  // Only these two of the physics, which stay the same while it pauses and resumes.
+  const {rapier, world: physics} = useRapier()
   useEffect(() => {
     const group = holder.current
     if (!group) {
@@ -112,12 +111,19 @@ function Gazing({active, frame, height, id, onGone, position, rotation, source, 
     }
     // Visuals another gaze left behind have built their node graphs and compiled their pipelines already.
     const visuals = GazeVisuals.take()
-    const current = new Gaze(visuals, {
+    const work = {
       width,
       height,
       imageDepth: frame.imageDepth,
       front: frame.front,
-      room: roomBeside(position, rotation, frame.front, Math.sqrt(width * height), height),
+    }
+    // The eye finds its place as it pops in, where nothing stands in its way as things stand now.
+    const current = new Gaze(visuals, {
+      ...work,
+      fits: eyeRoom({
+        rapier,
+        world: physics,
+      }, position, rotation, work, body.current ?? undefined),
     }, makeSeed(id))
     const seen: Sight = {
       controller: new AbortController,
@@ -153,7 +159,7 @@ function Gazing({active, frame, height, id, onGone, position, rotation, source, 
         sight.current = null
       }
     }
-  }, [frame, height, id, position, rotation, source, width])
+  }, [body, frame, height, id, physics, position, rapier, rotation, source, width])
   useFrame((_, delta) => {
     const current = gaze.current
     const group = holder.current

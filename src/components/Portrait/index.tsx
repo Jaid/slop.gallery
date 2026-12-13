@@ -158,7 +158,7 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
         <Branch if={p.hung && !p.fusing && hasPlacard(p)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
       {/* The curator’s gaze skims the work while its caption is being written. */}
-      <Interpretation id={p.id} active={settled && Boolean(p.pending)} frame={frame} height={h} linger={settled} position={p.position} rotation={p.rotation} source={p.source} width={w} />
+      <Interpretation id={p.id} active={settled && Boolean(p.pending)} body={body} frame={frame} height={h} linger={settled} position={p.position} rotation={p.rotation} source={p.source} width={w} />
     </group>
   </RigidBody>
 }
