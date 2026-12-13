@@ -26,7 +26,7 @@ const feel = {
   /** how often the eye glances at whoever watches it, on average every that many seconds, or never at 0 */
   glanceEvery: 5,
   /** how many seconds a glance at whoever watches lasts */
-  glanceFor: 0.8,
+  glanceFor: 1,
   /** how brightly the iris glows from within */
   irisGlow: 1.4,
   /** how brightly the pupil shines while it casts its beam */
@@ -84,7 +84,7 @@ const feel = {
   /** how many seconds the eye takes to pop in and turn to the work */
   appear: 0.4,
   /** how many seconds the eye stays at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; the work’s name plate only rolls to the caption once the eye is gone */
-  minimum: 4,
+  minimum: 8,
   /** how many seconds the eye takes to look up from the work and shrink away */
   vanish: 0.4,
 }
