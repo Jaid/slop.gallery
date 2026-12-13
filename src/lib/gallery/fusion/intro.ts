@@ -1,5 +1,3 @@
-import type {Vec3} from '../types.ts'
-import type GatheringMotes from './GatheringMotes.ts'
 import type RealityWarp from './RealityWarp.ts'
 import type {FusionTiming} from './timing.ts'
 
@@ -14,7 +12,7 @@ import {clamp, fade} from 'math'
  *
  * The singularity takes one pulse, then the ember inhales for one pulse or, for an odd number of ingredients, one and a half. Only then does it introduce each ingredient for half a pulse. That puts the ignition on a whole pulse and the landing one pulse later.
  *
- * The portal’s envelope, the satellites’ orbit and the fusion’s sound play their parts of it; this module holds its moments and drives the warp, the motes, the tethers and the trails.
+ * The portal’s envelope, the satellites’ orbit and the fusion’s sound play their parts of it; this module holds its moments and drives the warp, the inhalation, the tethers and the trails.
  */
 export const pulse = 1.5
 /** when the singularity has torn open as wide as it opens at once, after which it only grows as slowly as it feeds until it collapses: the portal’s emergence, which sends out its shockwave */
@@ -87,8 +85,6 @@ const longestTrail = 2.8
 const aftershock = 0.9
 /** how far the view bends around the singularity, in meters */
 const warpReach = 4.6
-/** seconds on the motes’ own clock by which even the latest streak has landed */
-const moteDuration = 1.4
 
 /** seconds into the choreography, `elapsed` real seconds into the fusion */
 export function introClock(elapsed: number, {intro, rhythm}: FusionTiming) {
@@ -135,13 +131,16 @@ export function ringFall(t: number, {release}: EmberRhythm) {
   return fade(clamp((t - release) / fallTime, 0, 1))
 }
 
-/** Drives the warp and the motes `elapsed` seconds into the fusion, showing each only while it plays. */
-export function decorateIntro({motes, warp}: {
-  motes: GatheringMotes
-  warp: RealityWarp
-}, elapsed: number, timing: FusionTiming, normal: Vec3) {
+/** From the burst to the first introduction, with the extra half pulse for three ingredients. Slipstream’s motes set off just after the burst. */
+export function inhalationProgress(elapsed: number, timing: FusionTiming, from = implosion) {
+  const start = introSeconds(from, timing)
+  return (elapsed - start) / (introSeconds(timing.rhythm.beats[0], timing) - start)
+}
+
+/** Drives the warp `elapsed` seconds into the fusion, showing it only while it plays. */
+export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTiming) {
   const t = introClock(elapsed, timing)
-  const {gathering, ignition, landing} = timing.rhythm
+  const {ignition, landing} = timing.rhythm
   warp.visible = t < implosion + wobble || t > ignition && t < landing + aftershock
   if (warp.visible) {
     const {chroma, darkness, front, pull, reach, ripple, twist} = warp.uniforms
@@ -184,13 +183,6 @@ export function decorateIntro({motes, warp}: {
       ripple.value = 0.11 * Math.exp(-landed * 2.2) * (1 - fade(clamp((landed - 0.6) / (aftershock - 0.6), 0, 1)))
       front.value = landed * 1.8
     }
-  }
-  const streaming = (t - gathering[0]) / (gathering[1] - gathering[0])
-  motes.visible = streaming > 0 && streaming < 1
-  if (motes.visible) {
-    motes.uniforms.clock.value = streaming * moteDuration
-    motes.uniforms.energy.value = 1
-    motes.uniforms.normal.value.fromArray(normal)
   }
 }
 

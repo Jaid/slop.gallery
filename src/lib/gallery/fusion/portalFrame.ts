@@ -4,6 +4,8 @@ import {clamp} from 'math'
 
 /** where a fusion’s portal floats in front of its work and how the work and what was thrown into it orbit around it */
 export type PortalFrame = {
+  /** height of the room’s ceiling, where it has a known one */
+  ceiling?: number
   center: Vec3
   /** the floor’s height under the portal */
   floor: number
@@ -19,9 +21,12 @@ export type PortalFrame = {
   radius: number
   /** horizontal, along the wall, to the right of someone facing it */
   tangent: Vec3
+  /** distance back to the work’s wall, along the normal */
+  wall: number
 }
 /** how much free room surrounds the work, in meters, as far as the world knows */
 export type PortalSurroundings = {
+  ceiling?: number
   /** the floor’s height under the work */
   floor: number
   /** how far the room reaches out from the work, along its normal */
@@ -57,13 +62,19 @@ const sideProbe = 0.3
 /** The portal that opens in front of the work in `world`, sized to the room around it, see {@link portalFrame}. */
 export function portalIn(work: Pick<Portrait, 'position' | 'rotation'>, world: {
   floorHeight: (position: Vec3) => number
+  roomAt: (position: Vec3) => {
+    floorY: number
+    height?: number
+  } | undefined
   wallDistance: (origin: Vec3, direction: Vec3) => number
 }) {
   const {position, rotation} = work
   const normal: Vec3 = [Math.sin(rotation), 0, Math.cos(rotation)]
   const tangent: Vec3 = [normal[2], 0, -normal[0]]
   const probe: Vec3 = [position[0] + normal[0] * sideProbe, position[1], position[2] + normal[2] * sideProbe]
+  const room = world.roomAt(probe)
   return portalFrame(work, {
+    ceiling: room?.height === undefined ? undefined : room.floorY + room.height,
     floor: world.floorHeight(position),
     room: world.wallDistance(position, normal),
     sides: [world.wallDistance(probe, [-tangent[0], 0, -tangent[2]]), world.wallDistance(probe, tangent)],
@@ -71,14 +82,16 @@ export function portalIn(work: Pick<Portrait, 'position' | 'rotation'>, world: {
 }
 
 /** The portal opens in front of the work at about eye height, as far out as the room lets its orbit pass clear of the wall. */
-export function portalFrame(work: Pick<Portrait, 'position' | 'rotation'>, {floor, room, sides}: PortalSurroundings): PortalFrame {
+export function portalFrame(work: Pick<Portrait, 'position' | 'rotation'>, {ceiling, floor, room, sides}: PortalSurroundings): PortalFrame {
   const normal: Vec3 = [Math.sin(work.rotation), 0, Math.cos(work.rotation)]
   const tangent: Vec3 = [normal[2], 0, -normal[0]]
   const distance = clamp(room * 0.45, 0.95, 1.45)
   const height = clamp(work.position[1], floor + 1.55, floor + 2.05)
   return {
     center: [work.position[0] + normal[0] * distance, height, work.position[2] + normal[2] * distance],
+    ceiling,
     floor,
+    wall: distance,
     normal,
     tangent,
     radius: portalRadius,

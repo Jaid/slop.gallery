@@ -24,7 +24,7 @@ import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel from '#src/lib/gallery/fusion/feel.ts'
 import {isImage} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
-import {decorateIntro, introTether, introTrail} from '#src/lib/gallery/fusion/intro.ts'
+import {introTether, introTrail, warpIntro} from '#src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
 import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
@@ -118,7 +118,7 @@ export default class PortalShow {
     this.embers.core.set(emberPalette.core)
     this.embers.swirl.set(emberPalette.swirl)
     this.embers.rim.set(emberPalette.rim)
-    this.visuals.place(fusion.frame.center)
+    this.visuals.place(fusion.frame, fusion.spec.color)
     this.light.position.fromArray(fusion.frame.center)
     this.light.name = 'fusion-light'
     // The fusion’s mood darkens and cools the light around it, but its own glow shines on in the portal’s colors.
@@ -219,7 +219,8 @@ export default class PortalShow {
     sparks.energy.value = envelope.size > 0.05 ? envelope.energy * (1 - envelope.embers) * feel.sparkGlow : 0
     sparks.burst.value = envelope.burst * feel.sparkSpeed
     sparks.burstStrength.value = envelope.burstStrength * feel.sparkGlow
-    decorateIntro(visuals, elapsed, timing, frame.normal)
+    warpIntro(visuals.warp, elapsed, timing)
+    visuals.inhalation.update(elapsed, timing, uniforms.radius.value)
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
     for (const [index, tether] of visuals.tethers.entries()) {
