@@ -9,6 +9,7 @@ import {useEffect, useRef} from 'react'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import DynamicImageMaterial from '#component/DynamicImageMaterial'
+import Interpretation from '#component/Interpretation'
 import PortraitLabel from '#component/PortraitLabel'
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 import {portraitFrame} from '#src/frames/index.ts'
@@ -32,6 +33,8 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
   const w = p.width
   const h = p.height
   const frame = portraitFrame(p.frame)
+  // The curator’s eye only floats in front of a work that stays on its wall, where nothing seizes it.
+  const settled = p.hung && !p.fusing && !p.reserved && !held
   useHanging(p, frame, held, art, placard)
   useEffect(() => {
     if (body.current && group.current) {
@@ -154,6 +157,8 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
       <group ref={placard}>
         <Branch if={p.hung && !p.fusing && hasPlacard(p)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
+      {/* The curator’s gaze skims the work while its caption is being written. */}
+      <Interpretation id={p.id} active={settled && Boolean(p.pending)} frame={frame} height={h} linger={settled} position={p.position} rotation={p.rotation} source={p.source} width={w} />
     </group>
   </RigidBody>
 }

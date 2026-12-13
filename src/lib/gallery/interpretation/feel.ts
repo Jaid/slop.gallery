@@ -1,0 +1,81 @@
+import hsl from 'okhsl'
+
+/**
+ * How the curator’s gaze looks and moves while it interprets a work: every knob of it that is a matter of taste, in one place, each in the units it has or as a share of the work it looks at, whose size is the square root of its area.
+ * The game only reads it, every frame, so the parts that read a knob into a uniform follow it live.
+ */
+const feel = {
+  /** the eyeball’s radius, as a share of the work’s size, though never under 3.5 cm or over 7.5 cm */
+  eyeSize: 0.1,
+  /** how far to the side of the work’s middle the eye floats, as a share of half its width, to the left or the right as each work rolls, so it shows its gaze in profile and its beam crosses the work */
+  across: 1.12,
+  /** where the eye floats above the work’s middle, as a share of half its height */
+  lift: 0.35,
+  /** how far in front of the frame the eye floats, as a share of the work’s size */
+  out: 0.4,
+  /** how far the eye drifts about where it floats, as a share of the work’s size */
+  wander: 0.05,
+  /** how far the eye leans after what it looks at, as a share of the way there */
+  lean: 0.12,
+  /** how often the eye glances at whoever watches it, on average every that many seconds, or never at 0 */
+  glanceEvery: 5,
+  /** how many seconds a glance at whoever watches lasts */
+  glanceFor: 0.8,
+  /** how brightly the iris glows from within */
+  irisGlow: 1.4,
+  /** how brightly the pupil shines while it casts its beam */
+  pupilGlow: 2.4,
+  /** how bloodshot the white of the eye is, from 0 for none to 1 */
+  bloodshot: 0.5,
+  /** the light of the gaze, packed sRGB, which the beam, the wireframe in the spot and the pupil glow in: a vivid azure */
+  light: hsl.integer(220, 100, 70),
+  /** how bright the beam is */
+  beam: 0.1,
+  /** how wide the beam’s glow is where it meets the work, as a share of the spot’s radius */
+  beamWidth: 0.55,
+  /** how much dust drifts in the beam, from 0 for a clean beam */
+  haze: 0.3,
+  /** the radius of the spot the eye looks at, which shows the work’s wireframe, as a share of the work’s shorter side */
+  spot: 0.4,
+  /** how much of the spot’s radius its edge fades out over */
+  feather: 0.8,
+  /** how brightly the wireframe’s lines glow in the spot */
+  lines: 4,
+  /** how brightly the ring round the spot glows */
+  rim: 0.35,
+  /** how many seconds a spot the eye moved on from takes to fade to a third */
+  afterglow: 0.7,
+  /** how deep the scanlines across the spot are */
+  scanlines: 1,
+  /** how many seconds the eye rests on a spot, the middle of how long, give or take */
+  dwell: 0.55,
+  /** how many seconds a glance from one spot to the next takes at least */
+  saccade: 0.07,
+  /** how many seconds longer a glance takes across the whole work’s size */
+  saccadeSpan: 0.14,
+  /** how far the eye likes to look on from where it looks, as a share of the work’s size */
+  reach: 0.45,
+  /** how much the eye prefers the busy parts of a work, the ones its wireframe draws dense, to its plain ones */
+  focus: 1.5,
+  /** how far the eye drifts about the spot it rests on, as a share of the spot’s radius */
+  drift: 0.12,
+  /** how many seconds the eye takes to pop in and turn to the work */
+  appear: 0.6,
+  /** how many seconds the eye takes to look up from the work and shrink away */
+  vanish: 0.5,
+}
+
+export type GazeFeel = typeof feel
+
+/** the eye’s colors */
+export const gazePalette = {
+  sclera: hsl.integer(84, 34, 90),
+  vein: hsl.integer(27, 97.5, 38),
+  blush: hsl.integer(22, 70, 72),
+  irisInner: hsl.integer(96, 92, 74),
+  irisOuter: hsl.integer(142, 96, 48),
+  limbus: hsl.integer(150, 60, 9),
+  nerve: hsl.integer(18, 62, 58),
+}
+
+export default feel

@@ -1,0 +1,57 @@
+import {Group} from 'three/webgpu'
+
+import CuratorEye from './CuratorEye.ts'
+import GazeBeam from './GazeBeam.ts'
+import ScanSpot from './ScanSpot.ts'
+
+/** visuals no gaze shows right now, kept for the next */
+const idle: Array<GazeVisuals> = []
+
+/**
+ * Everything the curator’s gaze draws in front of a work it interprets: the eye, its beam and the spot it lights, in the space of the work, its middle at the origin and its front facing +z.
+ * Nothing shows until a gaze moves them, but every part draws, so visuals drawn behind the loading screen have compiled their pipelines by the first gaze. Each part has a material of its own, whose node graphs it builds as it first draws, so visuals live on once their gaze is over, for the next one to take over with everything built, see {@link take}.
+ */
+export default class GazeVisuals {
+  /** Visuals that show no gaze right now, or new ones if every one does. */
+  static take() {
+    return idle.pop() ?? new GazeVisuals
+  }
+
+  readonly beam = new GazeBeam
+  readonly eye = new CuratorEye
+  readonly root = new Group
+  readonly spot = new ScanSpot
+
+  constructor() {
+    this.root.name = 'gaze'
+    this.root.add(this.spot, this.beam, this.eye)
+    this.reset()
+  }
+
+  dispose() {
+    this.eye.dispose()
+    this.beam.dispose()
+    this.spot.dispose()
+  }
+
+  /** Keeps the visuals for the next gaze, showing nothing, once they are out of the scene. */
+  release() {
+    this.reset()
+    if (!idle.includes(this)) {
+      idle.push(this)
+    }
+  }
+
+  /** Shows nothing, which every part still draws. */
+  private reset() {
+    this.eye.scale.setScalar(0)
+    this.eye.uniforms.power.value = 0
+    this.beam.uniforms.energy.value = 0
+    this.spot.uniforms.reveal.value = 0
+    this.spot.uniforms.spot.value.set(0, 0, 0, 0)
+    for (const spot of this.spot.trail) {
+      spot.set(0, 0, 0, 0)
+    }
+    this.spot.show()
+  }
+}
