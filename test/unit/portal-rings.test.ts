@@ -48,7 +48,7 @@ describe('portal rings', () => {
     }
   })
   test('the rings come in the order the seed rolls them in, Speckle first, with none a choice but never a roll', () => {
-    expect(ids).toEqual(['speckle', 'shockwave', 'braid', 'shooting-stars', 'prism', 'energy', 'ripples', 'comets', 'vapor', 'eclipse', 'glitch', 'aurora', 'fireflies', 'neon', 'accretion', 'bokeh', 'iris', 'galaxy', 'caustics'])
+    expect(ids).toEqual(['speckle', 'shockwave', 'braid', 'shooting-stars', 'prism', 'energy', 'ripples', 'comets', 'vapor', 'eclipse', 'glitch', 'aurora', 'fireflies', 'neon', 'accretion', 'bokeh', 'iris', 'galaxy', 'caustics', 'crown', 'remnant', 'molten'])
     expect(choices).toEqual([...ids, 'none'])
   })
   test('every portal ring has faded out within a turn of the images and within the lull, before the next shockwave of the images takes over', () => {
