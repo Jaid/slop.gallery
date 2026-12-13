@@ -16,6 +16,8 @@ export type LightsSpark = {
   delay: number
   /** whether it is a flash: a soft burst of light that swells and fades where it is, rather than a spark that flies */
   flash: boolean
+  /** how strongly it is pulled down, in m/s², glitter falling and the motes the string dissolves into rising, where negative */
+  gravity: number
   /** which of the sparks’ colors it takes, 0–1: gold below 0.3, then red, green, blue and warm white */
   hue: number
   /** seconds it flies and twinkles before it is gone */
@@ -55,15 +57,15 @@ export const jingleBellsTune: ReadonlyArray<LightsNote> = chorus.map(([beat, bea
   frequency,
 }))
 /**
- * When the string of lights does what, in seconds after the burst: the star leads it out of the origin and winds it up round the tree while “Jin-gle bells, jin-gle bells” plays, crowns the tree on the downbeat of “jin-gle all the way”, and the long “way” lights the whole tree up; then the string is pulled back into the origin, the star last, which vanishes with a pop.
+ * When the string of lights does what, in seconds after the burst: the star leads it out of the origin and winds it up round the tree while “Jin-gle bells, jin-gle bells” plays, crowns the tree on the downbeat of “jin-gle all the way”, and the long “way” lights the whole tree up; a beat into it, the tree dissolves into glitter from its foot up, and the star bursts as the note ends.
  */
 export const lightsTiming = {
   /** when the star sets out of the origin and when it crowns the tree */
   winding: [0.02, songStart + 8 * quarter],
   /** when the long last note sets in, which lights the whole tree up */
   glowing: songStart + 12 * quarter,
-  /** when the string starts being pulled back into the origin, as the last note ends, and when the star vanishes into it */
-  rewinding: [songStart + 16 * quarter, songStart + 16 * quarter + 1.7],
+  /** when the tree starts dissolving at its foot, a beat into the long last note, and when that reaches the star, which bursts as the note ends */
+  dissolving: [songStart + 13 * quarter, songStart + 16 * quarter],
 } as const
 /**
  * The cone the string of lights winds round, from its foot up to the star, like a tree made of nothing but a spiral of fairy lights, in meters from the origin: its axis stands upright a little in front of the origin, so the string winds round the portal it bursts out of, and the result of a fusion, which comes down right under its portal, lands under the tree like a present.
@@ -131,7 +133,7 @@ function leadPoint(share: number): Point {
   return [0, 1, 2].map(axisIndex => controls.reduce((sum, control, index) => sum + control[axisIndex] * weights[index], 0)) as unknown as Point
 }
 /**
- * The path the string of lights follows, which its star leads it along out of the origin and which it is pulled back along: from the origin down to the tree’s foot, its lead, then round and round the tree up to where the star sits, as samples {@link pathStep} apart along it.
+ * The path the string of lights follows, which its star leads it along out of the origin: from the origin down to the tree’s foot, its lead, then round and round the tree up to where the star sits, as samples {@link pathStep} apart along it.
  * Every sample holds where it lies, along the wall, up and out into the room from the origin, and how much it belongs to the tree rather than to the origin, from 0 at the origin to 1 from the tree’s foot on: as much as it does, it turns with the tree and rises with it over a high floor.
  */
 function layOutPath() {
@@ -193,21 +195,34 @@ export function treeSpin(seconds: number) {
   const since = Math.max(0, seconds - lightsTiming.winding[1])
   return lightTree.spin * (since - (1 - Math.exp(-3 * since)) / 3)
 }
-
-/** where the curve of how much of the string is reeled in starts bending, see {@link reeling}: a third of how fast it sets off, against the average pace */
-export const reelingStart = 0.15
-/** How much of the string has been reeled back in by `share` of the time that takes, from 0 to 1: it sets off gently, is soon pulled in fast and slows down toward the end, so the last of it, round the tree’s foot and up its lead, goes in where it can be followed. */
-export function reeling(share: number) {
-  const rest = 1 - share
-  return 3 * rest * rest * share * reelingStart + 3 * rest * share * share + share * share * share
+/** How fast the tree turns round its axis `seconds` after the burst, in radians a second, as {@link treeSpin} turns it. */
+export function treeTurning(seconds: number) {
+  const since = Math.max(0, seconds - lightsTiming.winding[1])
+  return lightTree.spin * (1 - Math.exp(-3 * since))
 }
-/** How far along its path the star at the head of the string is `seconds` after the burst, in meters: it shoots out of the origin and slows down as it winds up round the tree, crowns it, waits there through the song and is reeled back in, see {@link reeling}, until it vanishes into the origin. */
+
+/** How far along its path the star at the head of the string is `seconds` after the burst, in meters: it shoots out of the origin and slows down as it winds up round the tree, crowns it and stays there until it bursts. */
 export function headDistance(seconds: number) {
   const [windFrom, windTo] = lightsTiming.winding
-  const [rewindFrom, rewindTo] = lightsTiming.rewinding
   const winding = Math.min(1, Math.max(0, (seconds - windFrom) / (windTo - windFrom)))
-  const rewinding = Math.min(1, Math.max(0, (seconds - rewindFrom) / (rewindTo - rewindFrom)))
-  return pathLength * Math.min(1 - (1 - winding) ** 2, 1 - reeling(rewinding))
+  return pathLength * (1 - (1 - winding) ** 2)
+}
+
+/** how much later than the front rising up the tree a point of the string dissolves at most, in seconds, so the string breaks up unevenly rather than in rings */
+export const dissolveJitter = 0.16
+/** the waves along the string, as how many radians they turn every meter and where they start, that tell how much later than the front each point of it dissolves */
+export const dissolveWaves = [[23.3, 0], [9.1, 2]] as const
+/** where the front of the dissolve lies on the way from the tree’s foot to the star, from 0 to 1, at the height `up` above the origin, unlifted, as the path’s samples have it */
+export const dissolveHeight = (up: number) => Math.min(1, Math.max(0, (up - lightTree.base) / (lightTree.top + lightTree.crown - lightTree.base)))
+/**
+ * Seconds after the burst that the point of the string `along` meters from the origin dissolves: a front rises up the tree from its foot to just below the star, which each point dissolves up to {@link dissolveJitter} after, by waves along the string, so it burns away in pieces; the lead dissolves at the heights it runs through, like the tree.
+ * `WindingLights` dissolves the string the same way on the GPU.
+ */
+export function dissolution(along: number) {
+  const [from, to] = lightsTiming.dissolving
+  const [, up] = pathPoint(along)
+  const lateness = dissolveWaves.reduce((sum, [rate, start]) => sum + Math.sin(along * rate + start) / 4, 0.5)
+  return from + dissolveHeight(up) * (to - from - dissolveJitter) + lateness * dissolveJitter
 }
 
 /** Seconds after the burst that the point `behind` meters behind the string’s star comes out of the origin, as the star winds the string out. */
@@ -236,21 +251,22 @@ export function stringPoint(along: number, spin: number, floor: number): PartyOf
   return [side * Math.cos(turn) - fromAxis * Math.sin(turn), up + treeLift(floor) * tree, side * Math.sin(turn) + fromAxis * Math.cos(turn) + lightTree.axis]
 }
 
-/** how strongly the sparks are pulled down, in m/s², and how fast the air slows them, a rate per second: they are light, like glitter */
+/** how strongly glitter is pulled down, in m/s², how strongly the motes the string dissolves into are buoyed up, and how fast the air slows either, a rate per second: they are light */
 export const sparkFall = {
   gravity: 1.6,
+  buoyancy: 0.45,
   drag: 2.6,
 } as const
 
 /**
- * Where a spark lies `seconds` after it was thrown off, over a floor `floor` meters below the origin: thrown off from where its path lay then, it is slowed by the air at once and sinks ever faster, never below the floor.
+ * Where a spark lies `seconds` after it was thrown off, over a floor `floor` meters below the origin: thrown off from where its path lay then, it is slowed by the air at once and sinks, or rises, ever faster, never below the floor.
  * `WindingLights` flies them the same way on the GPU.
  */
-export function sparkOffset({above, delay, size, spawn, velocity}: LightsSpark, seconds: number, floor: number): PartyOffset {
+export function sparkOffset({above, delay, gravity, size, spawn, velocity}: LightsSpark, seconds: number, floor: number): PartyOffset {
   const since = Math.max(0, seconds)
   const [along, up, out] = stringPoint(spawn, treeSpin(delay), floor)
   const flown = (1 - Math.exp(-sparkFall.drag * since)) / sparkFall.drag
-  return [along + velocity[0] * flown, Math.max(floor + size / 2, up + above + velocity[1] * flown - sparkFall.gravity / 2 * since * since), out + velocity[2] * flown]
+  return [along + velocity[0] * flown, Math.max(floor + size / 2, up + above + velocity[1] * flown - gravity / 2 * since * since), out + velocity[2] * flown]
 }
 
 const goldenRatio = (Math.sqrt(5) - 1) / 2
@@ -273,6 +289,7 @@ function burst(count: number, spawn: number, above: number, delay: number, speed
       above,
       spawn,
       delay: delay + scramble(index, seed + 0.31) * 0.05,
+      gravity: sparkFall.gravity,
       life: 0.7 + scramble(index, seed + 0.53) * 0.55,
       velocity: [Math.cos(angle) * fast, Math.sin(angle) * fast + 0.3, 0.2 + scramble(index, seed + 0.71) * 0.9],
       size: 0.06 + scramble(index, seed + 0.13) * 0.05,
@@ -287,17 +304,33 @@ const flash = (spawn: number, above: number, delay: number, size: number, life: 
   above,
   spawn,
   delay,
+  gravity: 0,
   life,
   velocity: [0, 0, 0],
   size,
   hue: 0,
   phase: 0,
 })
+/** How fast a mote leaves the point of the string `along` meters from the origin as it dissolves there at `moment`, in m/s: carried round by the turning tree, as much as it belongs to it, and thrown `outward` away from its axis and `upward`. */
+function peelOff(along: number, moment: number, outward: number, upward: number): PartyOffset {
+  const [side, , out] = stringPoint(along, treeSpin(moment), -Infinity)
+  const fromAxis = out - lightTree.axis
+  const radius = Math.max(1e-6, Math.hypot(side, fromAxis))
+  const turning = treeTurning(moment) * pathPoint(along)[3]
+  return [side / radius * outward - fromAxis * turning, upward, fromAxis / radius * outward + side * turning]
+}
+/** How far behind the star along the string the bulb `index` sits, in meters, the first just behind it. */
+export const bulbBehind = (index: number) => (index + 1) * bulbSpacing
+/** the colors of the bulbs along the string, one after another, as the hues of the sparks that match them: red, amber, green and blue */
+export const bulbSparkHues = [0.4, 0.15, 0.6, 0.78] as const
 const [windFrom, windTo] = lightsTiming.winding
+const [, burstAt] = lightsTiming.dissolving
 const trailCount = 44
 const glitterCount = 48
+/** how many motes every bulb bursts into as it dissolves */
+const motesPerBulb = 3
 /**
- * Every spark and flash of the show: a flash and a burst of sparks as the string pops out of the origin, glitter the star sheds as it winds the string up round the tree, a flash and a burst as it crowns the tree, and another as it vanishes back into the origin.
+ * Every spark and flash of the show: a flash and a burst of sparks as the string pops out of the origin, glitter the star sheds as it winds the string up round the tree, a flash and a burst as it crowns the tree, glitter as it all lights up, the motes of their colors the bulbs burst into and the gold dust the wire burns into as the tree dissolves, and a flash and a burst as the star bursts last.
  */
 export const lightsSparks: ReadonlyArray<LightsSpark> = [
   flash(0, 0, 0, 0.55, 0.35),
@@ -312,6 +345,7 @@ export const lightsSparks: ReadonlyArray<LightsSpark> = [
       above: 0,
       spawn: headDistance(delay),
       delay,
+      gravity: sparkFall.gravity,
       life: between(index * 7, 0.19, 0.55, 1.1),
       velocity: [Math.cos(angle) * fast, Math.sin(angle) * fast, between(index * 11, 0.83, -0.2, 0.3)],
       size: between(index * 13, 0.37, 0.04, 0.07),
@@ -330,6 +364,7 @@ export const lightsSparks: ReadonlyArray<LightsSpark> = [
       above: 0,
       spawn: leadLength + (index + 0.5) / glitterCount * (pathLength - leadLength),
       delay: lightsTiming.glowing + between(index * 7, 0.41, 0, 0.18),
+      gravity: sparkFall.gravity,
       life: between(index * 11, 0.13, 0.7, 1.2),
       velocity: [Math.cos(angle) * fast, Math.sin(angle) * fast + 0.2, between(index * 13, 0.77, 0, 0.5)],
       size: between(index * 17, 0.91, 0.05, 0.09),
@@ -337,10 +372,48 @@ export const lightsSparks: ReadonlyArray<LightsSpark> = [
       phase: sequence(index * 23, 0.61) * Math.PI * 2,
     }
   }),
-  // a moment early, so it is already there as the star goes in
-  flash(0, 0, lightsTiming.rewinding[1] - 0.03, 0.9, 0.4),
-  ...burst(44, 0, 0, lightsTiming.rewinding[1], [1.2, 3.4], 0.73),
+  // Every bulb bursts into motes of its color as it dissolves, which peel off the turning tree and float up, each a little its own way.
+  ...Array.from({length: bulbCount * motesPerBulb}, (_, index): LightsSpark => {
+    const bulb = Math.floor(index / motesPerBulb)
+    const along = pathLength - bulbBehind(bulb)
+    const moment = dissolution(along)
+    const [side, up, out] = peelOff(along, moment, between(index * 3, 0.17, 0.15, 0.55), between(index * 5, 0.53, 0.05, 0.4))
+    const angle = scramble(index, 0.29) * Math.PI * 2
+    return {
+      flash: false,
+      above: 0.05,
+      spawn: along,
+      delay: moment + scramble(index, 0.61) * 0.05,
+      gravity: -sparkFall.buoyancy,
+      life: between(index * 7, 0.33, 0.6, 1.05),
+      velocity: [side + Math.cos(angle) * 0.18, up, out + Math.sin(angle) * 0.18],
+      size: between(index * 11, 0.71, 0.035, 0.06),
+      hue: bulbSparkHues[bulb % bulbSparkHues.length],
+      phase: scramble(index, 0.83) * Math.PI * 2,
+    }
+  }),
+  // The wire burns into fine gold and white dust between the bulbs.
+  ...Array.from({length: bulbCount + 1}, (_, index): LightsSpark => {
+    const along = pathLength - (index + 0.5) * bulbSpacing
+    const moment = dissolution(along)
+    const [side, up, out] = peelOff(along, moment, between(index * 3, 0.47, 0.05, 0.25), between(index * 5, 0.11, 0, 0.2))
+    return {
+      flash: false,
+      above: 0,
+      spawn: along,
+      delay: moment,
+      gravity: -sparkFall.buoyancy * 0.6,
+      life: between(index * 7, 0.67, 0.4, 0.75),
+      velocity: [side, up, out],
+      size: between(index * 11, 0.29, 0.022, 0.035),
+      hue: scramble(index, 0.37) < 0.6 ? 0.1 : 0.95,
+      phase: scramble(index, 0.59) * Math.PI * 2,
+    }
+  }),
+  // The star bursts last, as the long last note ends, a moment after its flash, so it bursts out of the light.
+  flash(pathLength, starRadius, burstAt - 0.02, 1, 0.5),
+  ...burst(40, pathLength, starRadius, burstAt, [0.6, 2.6], 0.73),
 ]
 
 /** seconds until the last spark of the show is gone */
-export const lightsDone = Math.max(lightsTiming.rewinding[1], ...lightsSparks.map(({delay, life}) => delay + life))
+export const lightsDone = Math.max(burstAt, ...lightsSparks.map(({delay, life}) => delay + life))

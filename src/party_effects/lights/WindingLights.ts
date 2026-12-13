@@ -9,7 +9,7 @@ import {coverage, rgb} from '#src/orbs/lib/fill.ts'
 
 import {cameraRight, cameraUp, partyPoint, screenAxes} from '../lib/billboards.ts'
 import EffectSprites, {instanceAttribute} from '../lib/EffectSprites.ts'
-import {bulbCount, bulbSpacing, jingleBellsTune, lightsTiming, lightTree, pathLength, pathSamples, pathStep, quarter, reelingStart, songStart, sparkFall, starRadius, waveSpeed} from './flights.ts'
+import {bulbBehind, bulbCount, bulbSpacing, dissolveJitter, dissolveWaves, jingleBellsTune, lightsTiming, lightTree, pathLength, pathSamples, pathStep, quarter, songStart, sparkFall, starRadius, waveSpeed} from './flights.ts'
 
 type Float = Node<'float'>
 
@@ -35,6 +35,15 @@ const bulbLean = 0.45
 const farSide = 0.3
 /** how many bulbs apart the bands of light chasing up the string run */
 const chaseRun = 14
+/** how long a bulb takes to burst once the dissolve reaches it, in seconds, and the star once it is the last left */
+const bursting = {
+  bulb: 0.16,
+  star: 0.08,
+} as const
+/** how long the star swells and brightens, spinning up ever faster, before it bursts, in seconds */
+const starCharge = 0.3
+/** how long a burning ember glows on the wire where the dissolve eats it away, about, in seconds */
+const emberLife = 0.035
 /** how far the quad of each kind reaches in its own units to either side of its middle: the wire’s along it, in its lengths, a bulb’s in bulb lengths with room for its glow, the star’s in its radii with room for its rays, a spark’s and a flash’s in half their size */
 const halfWidths = {
   wire: 0.5,
@@ -43,9 +52,9 @@ const halfWidths = {
   spark: 1.3,
   flash: 1,
 } as const
-/** where the quad of each kind reaches in its own units from its middle line down, across the wire or the way a bulb sticks out from it */
+/** where the quad of each kind reaches in its own units from its middle line down, across the wire, with room for the glow of its embers, or the way a bulb sticks out from it */
 const bottoms = {
-  wire: -1.5,
+  wire: -4,
   bulb: -1,
   star: -3.4,
   spark: -1.3,
@@ -53,7 +62,7 @@ const bottoms = {
 } as const
 /** and up */
 const tops = {
-  wire: 1.5,
+  wire: 4,
   bulb: 2.2,
   star: 3.4,
   spark: 1.3,
@@ -90,7 +99,7 @@ function byKind<Value extends Node>(kind: Float, values: Record<keyof typeof kin
 }
 
 /**
- * A string of fairy lights winding itself up into a Christmas tree round its origin, the Christmas Orb’s party effect: a golden star shoots out of the origin trailing glitter and leads a string of red, amber, green and blue bulbs down and round and round an unseen cone up to its top, each bulb lighting up as it comes out; the star crowns the tree with a flash, a flash of light runs down the string, bands of light chase up the spiral in time with “Jingle Bells” while the tree turns, the long last note lights it all up with a shower of glitter, and then the string is reeled back into the origin, the star last, which vanishes in a flash and a burst of sparks.
+ * A string of fairy lights winding itself up into a Christmas tree round its origin, the Christmas Orb’s party effect: a golden star shoots out of the origin trailing glitter and leads a string of red, amber, green and blue bulbs down and round and round an unseen cone up to its top, each bulb lighting up as it comes out; the star crowns the tree with a flash, a flash of light runs down the string, bands of light chase up the spiral in time with “Jingle Bells” while the tree turns, the long last note lights it all up with a shower of glitter, and then the tree dissolves from its foot up: the wire burns away in glowing embers, every bulb flares and bursts into motes of its color that float up off the turning tree, and the star, left last, swells, spins up and bursts in a flash of glitter as the note ends.
  * Animated in one instanced draw on the GPU: the wire in straight pieces between the bulbs, the bulbs, the star and the sparks, each quad flat in the view, all along the path `flights.ts` lays out.
  */
 export default class WindingLights extends EffectSprites {
@@ -103,7 +112,7 @@ export default class WindingLights extends EffectSprites {
       flight: [0, 0, 0, 0],
     }))
     const bulbs = Array.from({length: bulbCount}, (_, index) => ({
-      role: [kinds.bulb, (index + 1) * bulbSpacing, index % 4, index * 0.618034 % 1 * Math.PI * 2],
+      role: [kinds.bulb, bulbBehind(index), index % 4, index * 0.618034 % 1 * Math.PI * 2],
       // each stands up off the wire, leaning a little its own way
       timing: [0, 0, bulbLength, Math.sin(index * 2.399963) * bulbLean],
       flight: [0, 0, 0, 0],
@@ -113,9 +122,9 @@ export default class WindingLights extends EffectSprites {
       timing: [0, 0, starRadius, 0],
       flight: [0, 0, 0, 0],
     }
-    const flying = sparks.map(({above, delay, flash, hue, life, phase, size, spawn, velocity}) => ({
+    const flying = sparks.map(({above, delay, flash, gravity, hue, life, phase, size, spawn, velocity}) => ({
       role: [flash ? kinds.flash : kinds.spark, spawn, hue, phase],
-      timing: [delay, life, size, 0],
+      timing: [delay, life, size, gravity],
       flight: [...velocity, above],
     }))
     const instances = [...wires, ...bulbs, star, ...flying]
@@ -129,9 +138,10 @@ export default class WindingLights extends EffectSprites {
     const timing = attribute<'vec4'>('lightsTiming', 'vec4')
     const flight = attribute<'vec4'>('lightsFlight', 'vec4')
     const [kind, behind, hue, phase] = [role.x, role.y, role.z, role.w]
+    // A bulb’s fourth number is how far it leans, a spark’s how strongly it is pulled down.
     const [delay, life, size, lean] = [timing.x, timing.y, timing.z, timing.w]
     const [winding, crowned] = lightsTiming.winding
-    const [rewinding, vanished] = lightsTiming.rewinding
+    const [dissolving, burst] = lightsTiming.dissolving
     // As `flights.ts` has them.
     const samples = Array.from({length: pathSamples.length / 4}, (_, index) => {
       const sample = new Vector4
@@ -141,11 +151,7 @@ export default class WindingLights extends EffectSprites {
     const lift = floor.add(lightTree.clearance - lightTree.base).max(0)
     const headAt = (seconds: Float) => {
       const out = seconds.sub(winding).div(crowned - winding).clamp(0, 1).oneMinus()
-      const back = seconds.sub(rewinding).div(vanished - rewinding).clamp(0, 1)
-      // as `reeling` has it
-      const rest = back.oneMinus()
-      const reeled = rest.mul(rest).mul(back).mul(3 * reelingStart).add(rest.mul(back).mul(back).mul(3)).add(back.mul(back).mul(back))
-      return min(out.mul(out).oneMinus(), reeled.oneMinus()).mul(pathLength)
+      return out.mul(out).oneMinus().mul(pathLength)
     }
     const spinAt = (seconds: Float) => {
       const since = seconds.sub(crowned).max(0)
@@ -162,6 +168,12 @@ export default class WindingLights extends EffectSprites {
       const turn = spin.mul(point.w)
       const fromAxis = point.z.sub(lightTree.axis)
       return partyPoint(tangent, normal, point.x.mul(cos(turn)).sub(fromAxis.mul(sin(turn))), point.y.add(lift.mul(point.w)), point.x.mul(sin(turn)).add(fromAxis.mul(cos(turn))).add(lightTree.axis))
+    }
+    /** seconds after the burst that the point of the string `along` meters from the origin dissolves, `up` meters above the origin, unlifted, as `dissolution` has it */
+    const dissolveAt = (along: Float, up: Float) => {
+      const height = up.sub(lightTree.base).div(lightTree.top + lightTree.crown - lightTree.base).clamp(0, 1)
+      const lateness = dissolveWaves.reduce<Float>((sum, [rate, start]) => sum.add(sin(along.mul(rate).add(start)).mul(0.25)), float(0.5))
+      return height.mul(burst - dissolving - dissolveJitter).add(lateness.mul(dissolveJitter)).add(dissolving)
     }
     const isWire = kind.lessThan(0.5)
     const isBulb = kind.greaterThan(0.5).and(kind.lessThan(1.5))
@@ -189,16 +201,23 @@ export default class WindingLights extends EffectSprites {
     const facing = fromAxis.dot(vec3(toCamera.x, 0, toCamera.z)).div(fromAxis.length().mul(vec2(toCamera.x, toCamera.z).length()).max(1e-4))
     // Only as much as it belongs to the tree: the lead into the origin has no far side.
     const nearness = mix(float(1), mix(float(farSide), float(1), smoothstep(-0.7, 0.7, facing)), smoothstep(0.7, 1, pathAt(along).w))
-    // A spark, thrown off where its path was then, slowed by the air and sinking, as `sparkOffset` flies it.
+    // A spark, thrown off where its path was then, slowed by the air and sinking, or rising, as `sparkOffset` flies it.
     const sparkAge = clock.sub(delay)
     const sparkSince = sparkAge.max(0)
     const flown = exp(sparkSince.mul(-sparkFall.drag)).oneMinus().div(sparkFall.drag)
-    const thrown = first.add(vec3(0, flight.w, 0)).add(partyPoint(tangent, normal, flight.x, flight.y, flight.z).mul(flown)).sub(vec3(0, sparkFall.gravity / 2, 0).mul(sparkSince.mul(sparkSince)))
+    const thrown = first.add(vec3(0, flight.w, 0)).add(partyPoint(tangent, normal, flight.x, flight.y, flight.z).mul(flown)).sub(vec3(0, 1, 0).mul(lean.mul(0.5).mul(sparkSince.mul(sparkSince))))
     const spark = vec3(thrown.x, thrown.y.max(floor.add(size.mul(0.5))), thrown.z)
-    // Things on the string shrink into the origin as they go into it and swell out of it as they come out.
+    // Things on the string swell out of the origin as they come out of it.
     const outOfOrigin = smoothstep(0, 0.15, along)
-    // The star spins as it shoots out, easing upright as it crowns the tree, and spins off again as it is pulled back.
-    const roll = select(clock.lessThan(crowned), clock.sub(crowned).pow2().mul(4), clock.sub(rewinding).max(0).pow2().mul(-8))
+    // How long ago the dissolve reached a bulb, negative until it does: it brightens as the dissolve comes, flares up white hot as it gets there, swelling, and bursts.
+    const bulbBurnt = clock.sub(dissolveAt(along, pathAt(along).y))
+    const flaring = exp(bulbBurnt.div(0.06).pow2().negate())
+    const burstingBulb = smoothstep(-0.1, 0, bulbBurnt).mul(0.35).add(1).mul(smoothstep(bursting.bulb, 0.02, bulbBurnt))
+    // The star, left last, swells and brightens, spinning up ever faster, and bursts.
+    const charge = smoothstep(burst - starCharge, burst, clock)
+    const burstingStar = charge.mul(0.35).add(1).mul(smoothstep(burst + bursting.star, burst, clock))
+    // The star spins as it shoots out, easing upright as it crowns the tree, and spins up again before it bursts.
+    const roll = select(clock.lessThan(crowned), clock.sub(crowned).pow2().mul(4), clock.sub(burst - starCharge).max(0).pow2().mul(-20))
     const starAxes = screenAxes(roll)
     const flatAxes = screenAxes(phase)
     const bulbAxes = screenAxes(lean)
@@ -227,8 +246,8 @@ export default class WindingLights extends EffectSprites {
     const flashGrowth = smoothstep(0, 0.06, sparkSince).mul(0.5).add(0.5)
     const unit = byKind(kind, {
       wire: wireWidth,
-      bulb: size.mul(outOfOrigin).mul(nearness.mul(0.3).add(0.7)),
-      star: size.mul(smoothstep(0, 0.015, head)),
+      bulb: size.mul(outOfOrigin).mul(nearness.mul(0.3).add(0.7)).mul(burstingBulb),
+      star: size.mul(smoothstep(0, 0.015, head)).mul(burstingStar),
       spark: size.mul(0.5),
       flash: size.mul(0.5).mul(flashGrowth),
     })
@@ -238,10 +257,17 @@ export default class WindingLights extends EffectSprites {
     const corner = vec2(positionGeometry.x, positionGeometry.y)
     const across = yAxis.mul(mix(bottom, top, corner.y.add(0.5)).mul(unit))
     // The wire’s piece reaches from one end to the other, a little past both so the pieces meet; everything else spreads round its anchor.
-    const placed = select(isWire, first.add(chord.mul(corner.x.mul(1.06).add(0.5))), anchor.add(xAxis.mul(corner.x.mul(2).mul(halfWidth).mul(unit)))).add(across)
-    const shown = select(isSpark, sparkAge.greaterThan(0).and(sparkAge.lessThan(life)), along.greaterThan(0))
+    const lengthShare = corner.x.mul(1.06).add(0.5)
+    const placed = select(isWire, first.add(chord.mul(lengthShare)), anchor.add(xAxis.mul(corner.x.mul(2).mul(halfWidth).mul(unit)))).add(across)
+    // The string is gone once it has dissolved, every bulb once it has burst, the star last.
+    const lasting = select(isBulb, bulbBurnt.lessThan(bursting.bulb), clock.lessThan(burst + bursting.star))
+    const shown = select(isSpark, sparkAge.greaterThan(0).and(sparkAge.lessThan(life)), along.greaterThan(0).and(lasting))
     material.positionNode = select(shown, placed, vec3(0, 0, 0))
-    // How brightly a bulb shines: lit with a flash as it comes out of the origin, as `emergence` has it, flashing again as the flash of light the star crowns the tree with runs down the string, then mostly dark while bands of light chase up the spiral two bulbs an eighth note, all of them up at once for the long last note, pulsing on every note before the chase, and dimmer on the far side of the tree.
+    // Where along the string each end of the wire’s piece lies, and how high, which the dissolve eats it away by.
+    const cornerAlong = along.sub(lengthShare.mul(wireStep))
+    const wireAlong = varying(cornerAlong)
+    const wireUp = varying(pathAt(cornerAlong).y)
+    // How brightly a bulb shines: lit with a flash as it comes out of the origin, as `emergence` has it, flashing again as the flash of light the star crowns the tree with runs down the string, then mostly dark while bands of light chase up the spiral two bulbs an eighth note, all of them up at once for the long last note, pulsing on every note before the chase, flaring up as it bursts, and dimmer on the far side of the tree.
     const comingOut = clock.sub(float(1).sub(float(1).sub(behind.div(pathLength)).max(0).sqrt()).mul(crowned - winding).add(winding))
     const switching = exp(comingOut.max(0).mul(-5))
     const wave = exp(clock.sub(behind.div(waveSpeed).add(crowned)).abs().mul(-30))
@@ -253,11 +279,10 @@ export default class WindingLights extends EffectSprites {
     const lastNote = jingleBellsTune.reduce<Float>((latest, {at}) => select(clock.greaterThanEqual(at), float(at), latest), float(-100))
     const note = exp(clock.sub(lastNote).mul(-7))
     const twinkle = sin(clock.mul(6).add(phase.mul(7))).mul(mix(float(0.08), float(0.01), chasing))
-    const bulbGlow = mix(float(0.85), float(0.02), chasing).add(twinkle).add(chase.mul(chasing).mul(3.6)).add(note.mul(mix(float(0.4), float(0.15), chasing))).add(glowing.mul(2.2)).add(wave.mul(3)).add(switching.mul(2.4)).mul(nearness)
-    // The star shines as it leads the string out, blazes up as it crowns the tree and pulses on every note from then on.
+    const bulbGlow = mix(float(0.85), float(0.02), chasing).add(twinkle).add(chase.mul(chasing).mul(3.6)).add(note.mul(mix(float(0.4), float(0.15), chasing))).add(glowing.mul(2.2)).add(wave.mul(3)).add(switching.mul(2.4)).add(flaring.mul(4.5)).mul(nearness)
+    // The star shines as it leads the string out, blazes up as it crowns the tree, pulses on every note from then on and blazes up again before it bursts.
     const ignited = smoothstep(crowned - 0.05, crowned, clock)
-    const reelingIn = smoothstep(rewinding, rewinding + 0.2, clock)
-    const starGlow = float(1).add(reelingIn.mul(0.8)).add(exp(clock.sub(crowned).max(0).mul(-4)).mul(ignited).mul(3)).add(note.mul(ignited).mul(0.7)).add(glowing.mul(0.6))
+    const starGlow = float(1).add(exp(clock.sub(crowned).max(0).mul(-4)).mul(ignited).mul(3)).add(note.mul(ignited).mul(0.7)).add(glowing.mul(0.6)).add(charge.mul(charge).mul(3.5))
     const sparkPresence = smoothstep(0, 0.04, sparkAge).mul(smoothstep(life, life.mul(0.55), sparkAge))
     const glow = varying(byKind(kind, {
       wire: nearness,
@@ -267,9 +292,15 @@ export default class WindingLights extends EffectSprites {
       flash: exp(sparkSince.div(life).mul(-3)).mul(smoothstep(0, 0.03, sparkAge)),
     }))
     const point = vec2(mix(halfWidth.negate(), halfWidth, uv().x), mix(bottom, top, uv().y))
-    // 1. The wire, dark green, its middle catching a little of the bulbs’ light.
-    const wireAlpha = coverage(float(0.5).sub(point.y.abs())).mul(glow.mul(0.4).add(0.45))
-    const wireColor = fir.mul(0.3).add(warm.mul(exp(point.y.div(0.22).pow2().negate()).mul(0.05)))
+    // 1. The wire, dark green, its middle catching a little of the bulbs’ light, eaten away by the dissolve in pieces, glowing embers burning where it goes.
+    const wireBurnt = clock.sub(dissolveAt(wireAlong, wireUp))
+    const ember = exp(wireBurnt.add(emberLife * 0.3).div(emberLife).pow2().negate())
+    const hot = mix(gold, warm, 0.5).mul(5)
+    const wireBodyAlpha = coverage(float(0.5).sub(point.y.abs())).mul(glow.mul(0.4).add(0.45).max(ember)).mul(smoothstep(0, -0.02, wireBurnt))
+    const wireBody = mix(fir.mul(0.3).add(warm.mul(exp(point.y.div(0.22).pow2().negate()).mul(0.05))), hot, ember)
+    const emberAlpha = exp(point.y.div(1.6).pow2().negate()).mul(ember).mul(0.9).mul(wireBodyAlpha.oneMinus())
+    const wireAlpha = wireBodyAlpha.add(emberAlpha)
+    const wireColor = wireBody.mul(wireBodyAlpha).add(hot.mul(emberAlpha)).div(wireAlpha.max(1e-4))
     // 2. A bulb, a little flame of colored glass on its dark green socket, its filament glowing white hot in it, a window mirrored on its shoulder, in a glow of its own color.
     // Red glows as brightly as the others, though it is darker as a color.
     const bulbHue = select(hue.lessThan(0.5), red.mul(1.7), select(hue.lessThan(1.5), amber, select(hue.lessThan(2.5), green, blue)))

@@ -20,7 +20,7 @@ function moments(from: number, to: number) {
   return Array.from({length: Math.max(0, last - first) + 1}, (_, index) => Math.min(to, (first + index) * extentStep))
 }
 
-/** A string of fairy lights winds itself up into a Christmas tree out of its origin, led by a golden star, and chases its colors up the spiral in time with “Jingle Bells” before it is pulled back in. */
+/** A string of fairy lights winds itself up into a Christmas tree out of its origin, led by a golden star, and chases its colors up the spiral in time with “Jingle Bells” before it dissolves into glitter. */
 export default class LightsEffect extends PartyEffect {
   readonly duration = lightsDone
   readonly id = 'lights'
@@ -31,15 +31,15 @@ export default class LightsEffect extends PartyEffect {
   }
 
   /**
-   * Every point of the string the star has led out of the origin from `since` until it is pulled back in, turned all the way round the tree’s axis, as the tree turns, with the star and the room for the bulbs’ glow round it, and every spark along its flight until it is gone, at or above `floor`.
+   * Every point of the string the star has led out of the origin from `since` until the star bursts, turned all the way round the tree’s axis, as the tree turns, with the star and the room for the bulbs’ glow round it, and every spark along its flight until it is gone, at or above `floor`.
    * Moments lie on one fixed grid of {@link extentStep}, so what is still to come always lies inside the whole show’s extent.
    */
   extent(floor: number, since = 0) {
     const points: Array<readonly [number, number, number]> = []
-    const [, vanished] = lightsTiming.rewinding
-    if (since <= vanished) {
+    const [, burst] = lightsTiming.dissolving
+    if (since <= burst) {
       // The string turns with the tree, so whatever of it is out sweeps round the axis; the farthest it ever reaches is how far it came out by then.
-      const reach = Math.max(...moments(since, vanished).map(headDistance))
+      const reach = Math.max(...moments(since, burst).map(headDistance))
       for (let along = 0; along <= reach + 1e-9; along += alongStep) {
         for (let angle = 0; angle < Math.PI * 2; angle += aroundStep) {
           points.push(...around(stringPoint(along, angle, floor), bulbReach))

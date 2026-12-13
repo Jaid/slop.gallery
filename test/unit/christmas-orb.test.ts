@@ -9,7 +9,7 @@ import {moods} from '../../src/moods/index.ts'
 import {culledFirDistance, firBranches, firDistance, firExtent, firLeader, firOutline, firWhorls, hangingClearance, leaderBottom, leaderDistance, nestledSink, snowHeight, treeLayout, treeStar, trunk, twigRolls, twigVariety, whorlDistance, whorlMargin, whorlRows} from '../../src/orbs/christmas/tree.ts'
 import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
-import {bulbCount, bulbSpacing, emergence, headDistance, jingleBellsTune, leadLength, lightsDone, lightsSparks, lightsTiming, lightTree, pathLength, pathPoint, pathStep, sparkOffset, stringPoint, treeLift, treeSpin} from '../../src/party_effects/lights/flights.ts'
+import {bulbBehind, bulbCount, bulbSpacing, dissolution, dissolveJitter, emergence, headDistance, jingleBellsTune, leadLength, lightsDone, lightsSparks, lightsTiming, lightTree, pathLength, pathPoint, pathStep, sparkOffset, stringPoint, treeLift, treeSpin, treeTurning} from '../../src/party_effects/lights/flights.ts'
 
 type Point = readonly [number, number, number]
 const length = ([x, y, z]: Point) => Math.hypot(x, y, z)
@@ -204,7 +204,9 @@ describe('fairy lights', () => {
       expect(bulbCount).toBeGreaterThan(40)
       expect(sprites.count).toBe(Math.ceil(pathLength / (bulbSpacing / 2)) + bulbCount + 1 + lightsSparks.length)
       expect(effect.duration).toBe(lightsDone)
-      expect(lightsDone).toBeGreaterThanOrEqual(Math.max(lightsTiming.rewinding[1], ...lightsSparks.map(({delay, life}) => delay + life)))
+      expect(lightsDone).toBeGreaterThanOrEqual(Math.max(lightsTiming.dissolving[1], ...lightsSparks.map(({delay, life}) => delay + life)))
+      // over soon after the star bursts
+      expect(lightsDone - lightsTiming.dissolving[1]).toBeLessThan(1.3)
     } finally {
       sprites.dispose()
     }
@@ -227,30 +229,66 @@ describe('fairy lights', () => {
     expect(pathLength - bulbCount * bulbSpacing).toBeGreaterThan(0)
     expect(pathLength - bulbCount * bulbSpacing).toBeLessThan(leadLength)
   })
-  test('the star leads the string out of the origin up to the top of the tree by the beat the tune crowns it on, waits there through the chorus and is pulled back into the origin, the string coming out bit by bit behind it', () => {
+  test('the star leads the string out of the origin up to the top of the tree by the beat the tune crowns it on and waits there through the chorus, the string coming out bit by bit behind it', () => {
     const [windFrom, windTo] = lightsTiming.winding
-    const [rewindFrom, rewindTo] = lightsTiming.rewinding
     expect(headDistance(windFrom)).toBe(0)
     expect(headDistance(windTo)).toBeCloseTo(pathLength, 9)
     expect(headDistance(lightsTiming.glowing)).toBeCloseTo(pathLength, 9)
-    expect(headDistance(rewindFrom)).toBeCloseTo(pathLength, 9)
-    expect(headDistance(rewindTo)).toBeCloseTo(0, 9)
+    expect(headDistance(lightsDone)).toBeCloseTo(pathLength, 9)
     for (let seconds = windFrom; seconds < windTo; seconds += 0.05) {
       expect(headDistance(seconds + 0.05)).toBeGreaterThan(headDistance(seconds))
     }
     for (const behind of [0.5, 3, pathLength - 0.1]) {
       expect(headDistance(emergence(behind))).toBeCloseTo(behind, 6)
     }
-    // the tune crowns the tree on “jin-gle all the way”, lights it all up on its long last note and the string goes back in as it ends
+    // the tune crowns the tree on “jin-gle all the way”, lights it all up on its long last note, and the star bursts as it ends
     const notes = jingleBellsTune.map(({at}) => at)
     expect(notes.some(at => Math.abs(at - windTo) < 1e-9)).toBe(true)
     expect(notes.at(-1)).toBeCloseTo(lightsTiming.glowing, 9)
     const last = jingleBellsTune.at(-1)!
-    expect(last.at + last.length).toBeCloseTo(rewindFrom, 9)
+    expect(last.at + last.length).toBeCloseTo(lightsTiming.dissolving[1], 9)
+  })
+  test('the tree dissolves once it is all lit up, from its foot up, the string in pieces and every bulb into motes of its own that float up off it, before the star bursts last', () => {
+    const [from, to] = lightsTiming.dissolving
+    expect(from).toBeGreaterThan(lightsTiming.glowing)
+    const moments = Array.from({length: Math.floor(pathLength / 0.01) + 1}, (_, index) => {
+      const along = index * 0.01
+      return {
+        along,
+        up: pathPoint(along)[1],
+        moment: dissolution(along),
+      }
+    })
+    for (const {moment} of moments) {
+      expect(moment).toBeGreaterThanOrEqual(from)
+      expect(moment).toBeLessThan(to)
+    }
+    // From the foot up, give or take how unevenly it breaks up.
+    const foot = moments.filter(({up}) => up < lightTree.base + 0.1)
+    const top = moments.filter(({up}) => up > lightTree.top - 0.1)
+    expect(Math.max(...foot.map(({moment}) => moment))).toBeLessThan(Math.min(...top.map(({moment}) => moment)))
+    expect(Math.max(...moments.map(({moment}) => moment)) - Math.min(...moments.map(({moment}) => moment))).toBeGreaterThan(to - from - dissolveJitter)
+    // In pieces: neighbors along the string go at different moments.
+    expect(Math.abs(dissolution(5) - dissolution(5.07))).toBeGreaterThan(0.01)
+    // Every bulb bursts into motes where it is as it dissolves, which float up; the wire’s dust too.
+    const motes = lightsSparks.filter(({gravity}) => gravity < 0)
+    expect(motes.length).toBeGreaterThanOrEqual(bulbCount * 2)
+    for (let bulb = 0; bulb < bulbCount; bulb++) {
+      const along = pathLength - bulbBehind(bulb)
+      expect(motes.some(({spawn}) => Math.abs(spawn - along) < 1e-9)).toBe(true)
+    }
+    for (const mote of motes) {
+      expect(mote.delay).toBeGreaterThanOrEqual(dissolution(mote.spawn) - 1e-9)
+      expect(mote.delay).toBeLessThanOrEqual(dissolution(mote.spawn) + 0.05 + 1e-9)
+      expect(sparkOffset(mote, mote.life, floor)[1]).toBeGreaterThan(sparkOffset(mote, 0, floor)[1])
+    }
+    // carried round the way the tree turns
+    expect(treeTurning(from)).toBeGreaterThan(0)
+    expect(treeTurning(from)).toBeCloseTo((treeSpin(from + 1e-4) - treeSpin(from - 1e-4)) / 2e-4, 3)
   })
   test('the tree stands round the portal, turning only once the star crowns it, and keeps its foot clear of a floor however high it lies', () => {
     expect(treeSpin(lightsTiming.winding[1])).toBe(0)
-    expect(treeSpin(lightsTiming.rewinding[0])).toBeGreaterThan(0)
+    expect(treeSpin(lightsTiming.dissolving[0])).toBeGreaterThan(0)
     for (const level of [-2.05, floor, -1.1, -0.6]) {
       const lift = treeLift(level)
       expect(lightTree.base + lift).toBeGreaterThanOrEqual(level + lightTree.clearance - 1e-9)
