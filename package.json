@@ -106,6 +106,7 @@
     "vite-plugin-rapier": "workspace:*",
     "voice-sample-store": "workspace:*",
     "webgpu-capture-bridge": "workspace:*",
+    "wireframe-mask": "workspace:*",
     "wood-materials": "workspace:*",
     "zustand": "5.1.0",
     "@dimforge/rapier3d-compat": "0.21.0",

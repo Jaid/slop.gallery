@@ -65,6 +65,7 @@
         "vite-plugin-rapier": "workspace:*",
         "voice-sample-store": "workspace:*",
         "webgpu-capture-bridge": "workspace:*",
+        "wireframe-mask": "workspace:*",
         "wood-materials": "workspace:*",
         "zustand": "5.1.0",
       },

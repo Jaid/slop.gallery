@@ -1,10 +1,12 @@
 import type {Color} from 'three/webgpu'
+import type {WireframeMask} from 'wireframe-mask'
 
 import {describe, expect, test} from 'bun:test'
 
-import {DataTexture, Vector3} from 'three/webgpu'
+import {Vector3} from 'three/webgpu'
+import {wireframeNode} from 'wireframe-mask/three'
 
-import PreviewVisual, {previewBorderGeometry, previewOpacity} from '../../src/components/PlacementPreview/PreviewVisual.ts'
+import PreviewVisual, {previewBorderGeometry, previewOpacity, wireframeFadeIn} from '../../src/components/PlacementPreview/PreviewVisual.ts'
 import portraitLabel, {portraitLabelLayout} from '../../src/lib/gallery/portraitLabel.ts'
 
 /** whether the tint reads red, as where a work can’t go, or green */
@@ -119,18 +121,61 @@ describe('placement preview', () => {
       }
     }
   })
-  test('disposes its own resources without disposing the shared artwork texture', () => {
-    const texture = new DataTexture(new Uint8Array(16), 2, 2)
-    const visual = new PreviewVisual(1, 2, 0.09, texture, placard)
+  test('the wireframe fades in once it is drawn', async () => {
+    const drawing = Promise.withResolvers<WireframeMask>()
+    const wireframe = wireframeNode(drawing.promise)
+    const visual = new PreviewVisual(1, 2, 0.09, wireframe, placard)
+    try {
+      visual.update(true, 1 / 60)
+      expect(visual.reveal.value).toBe(0)
+      drawing.resolve({
+        data: new Uint8Array(6),
+        width: 3,
+        height: 2,
+      })
+      await wireframe.ready
+      expect((wireframe.node.value.image as {width: number}).width).toBe(3)
+      visual.update(true, 0.05)
+      expect(visual.reveal.value).toBeCloseTo(0.05 / wireframeFadeIn)
+      // A long frame counts no more than any.
+      visual.update(true, 5)
+      expect(visual.reveal.value).toBeCloseTo(0.11 / wireframeFadeIn)
+      for (let frame = 0; frame < 60; frame++) {
+        visual.update(false, 1 / 60)
+      }
+      expect(visual.reveal.value).toBe(1)
+    } finally {
+      visual.dispose()
+    }
+  })
+  test('a wireframe that fails to draw leaves the preview dark', async () => {
+    const wireframe = wireframeNode(Promise.reject(new Error('no picture')))
+    const visual = new PreviewVisual(1, 2, 0.09, wireframe, placard)
+    try {
+      await wireframe.ready.catch(() => {})
+      visual.update(true, 1)
+      expect(visual.reveal.value).toBe(0)
+      expect(visual.imageMaterial.colorNode).not.toBeNull()
+    } finally {
+      visual.dispose()
+    }
+  })
+  test('disposes its own resources and the wireframe it took over', async () => {
+    const wireframe = wireframeNode({
+      data: new Uint8Array(4),
+      width: 2,
+      height: 2,
+    })
+    await wireframe.ready
+    const visual = new PreviewVisual(1, 2, 0.09, wireframe, placard)
     const disposed: Array<string> = []
     visual.border.addEventListener('dispose', () => disposed.push('border'))
     visual.labelBorder.addEventListener('dispose', () => disposed.push('label border'))
     visual.labelBorderMaterial.addEventListener('dispose', () => disposed.push('label border material'))
     visual.borderMaterial.addEventListener('dispose', () => disposed.push('border material'))
     visual.imageMaterial.addEventListener('dispose', () => disposed.push('image material'))
-    texture.addEventListener('dispose', () => disposed.push('texture'))
+    wireframe.node.value.addEventListener('dispose', () => disposed.push('wireframe'))
     visual.dispose()
-    expect(disposed).toEqual(['border', 'label border', 'border material', 'label border material', 'image material'])
-    texture.dispose()
+    expect(disposed).toEqual(['border', 'label border', 'border material', 'label border material', 'image material', 'wireframe'])
   })
 })

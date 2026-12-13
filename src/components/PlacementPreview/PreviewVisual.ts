@@ -1,9 +1,10 @@
 import type {PlacardSize} from '#src/lib/gallery/PlacardRoll.ts'
-import type {Texture} from 'three/webgpu'
+import type {Node} from 'three/webgpu'
+import type {WireframeNode} from 'wireframe-mask/three'
 
 import {clamp} from 'math'
 import hsl from 'okhsl'
-import {float, Fn, fwidth, luminance, max, mix, sin, smoothstep, texture, uniform, uv, vec2} from 'three/tsl'
+import {float, fwidth, max, mix, sin, smoothstep, uniform, uv} from 'three/tsl'
 import {BufferGeometry, Color, Float32BufferAttribute, MeshBasicNodeMaterial} from 'three/webgpu'
 
 export const previewColors = {
@@ -11,6 +12,8 @@ export const previewColors = {
   invalid: hsl.integer(24, 100, 60),
 }
 export const previewOpacity = (inReach: boolean) => (inReach ? 1 : 0.18)
+/** how long the work’s wireframe takes to fade in once it is drawn, in seconds */
+export const wireframeFadeIn = 0.25
 
 /** A closed ribbon whose U coordinate measures distance around the frame. */
 export function previewBorderGeometry(width: number, height: number, thickness = 0.028) {
@@ -50,14 +53,19 @@ export default class PreviewVisual {
   readonly labelBorder: BufferGeometry
   readonly labelBorderMaterial: MeshBasicNodeMaterial
   readonly opacity = uniform(1)
+  /** how far the wireframe has faded in, 0 to 1 */
+  readonly reveal = uniform(0)
   readonly time = uniform(0)
   readonly tint = uniform(new Color)
+  private readonly wireframe: WireframeNode | null
+  /** whether the wireframe is drawn, from when on it fades in */
+  private wireframeShown = false
 
-  /** The preview of a `width` × `height` work in a frame reaching `reach` out past its edges, which the border runs 2 cm outside of, and of its placard of the size `label`, which its own border runs round. */
-  constructor(width: number, height: number, reach: number, artwork: Texture<{
-    height: number
-    width: number
-  }> | null, label: PlacardSize) {
+  /**
+   * The preview of a `width` × `height` work in a frame reaching `reach` out past its edges, which the border runs 2 cm outside of, and of its placard of the size `label`, which its own border runs round.
+   * The work’s `wireframe` lights its image, see `artworkWireframeNode`, fading in once drawn; the preview takes it over and disposes it with itself.
+   */
+  constructor(width: number, height: number, reach: number, wireframe: WireframeNode | null, label: PlacardSize) {
     const outerWidth = width + reach * 2 + 0.04
     const outerHeight = height + reach * 2 + 0.04
     this.border = previewBorderGeometry(outerWidth, outerHeight)
@@ -65,26 +73,12 @@ export default class PreviewVisual {
     this.borderMaterial = this.createBorderMaterial(outerWidth, outerHeight)
     this.labelBorderMaterial = this.createBorderMaterial(label.width, label.height)
     const scan = sin(uv().y.mul(height * 320)).mul(0.025).add(0.975)
-    let edges: ReturnType<typeof luminance> = float(0)
-    if (artwork) {
-      const image = texture(artwork)
-      // Keep contours readable at a distance without depending on the source resolution.
-      const texel = max(vec2(1 / artwork.image.width, 1 / artwork.image.height), fwidth(uv()).mul(1.15))
-      edges = Fn(() => {
-        const sample = (x: number, y: number) => luminance(image.sample(uv().add(texel.mul(vec2(x, y)))).rgb).toVar()
-        const a = sample(-1, -1)
-        const b = sample(0, -1)
-        const c = sample(1, -1)
-        const d = sample(-1, 0)
-        const f = sample(1, 0)
-        const g = sample(-1, 1)
-        const h = sample(0, 1)
-        const i = sample(1, 1)
-        const gx = c.add(f.mul(2)).add(i).sub(a.add(d.mul(2)).add(g))
-        const gy = g.add(h.mul(2)).add(i).sub(a.add(b.mul(2)).add(c))
-        return smoothstep(0.035, 0.65, vec2(gx, gy).length())
-      })()
-    }
+    this.wireframe = wireframe
+    // Whoever made the node tells of a failure; the preview just stays dark then.
+    wireframe?.ready.then(shown => {
+      this.wireframeShown = shown
+    }, () => {})
+    const edges: Node<'float'> = wireframe ? wireframe.node.r.mul(this.reveal) : float(0)
     this.imageMaterial.colorNode = this.tint.mul(edges.mul(1.15).add(0.025)).mul(scan)
     this.imageMaterial.opacityNode = edges.mul(0.3).add(0.65).mul(this.opacity)
     this.update(false, 0)
@@ -96,12 +90,17 @@ export default class PreviewVisual {
     this.borderMaterial.dispose()
     this.labelBorderMaterial.dispose()
     this.imageMaterial.dispose()
+    this.wireframe?.dispose()
   }
 
   update(fits: boolean, delta: number, inReach = true) {
     this.tint.value.set(fits ? previewColors.valid : previewColors.invalid)
     this.opacity.value = previewOpacity(inReach)
-    this.time.value = (this.time.value + clamp(delta, 0, 0.06)) % 1024
+    const step = clamp(delta, 0, 0.06)
+    this.time.value = (this.time.value + step) % 1024
+    if (this.wireframeShown) {
+      this.reveal.value = Math.min(1, this.reveal.value + step / wireframeFadeIn)
+    }
   }
 
   private createBorderMaterial(width: number, height: number) {

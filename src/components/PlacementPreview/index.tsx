@@ -7,6 +7,7 @@ import {useMemo} from 'react'
 
 import PortraitLabel, {previewLift, previewPlacardSize} from '#component/PortraitLabel'
 import {portraitFrame} from '#src/frames/index.ts'
+import artworkWireframeNode from '#src/lib/artworkWireframes.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import {placardMiddle} from '#src/lib/gallery/PlacardRoll.ts'
 import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
@@ -37,7 +38,7 @@ export default function PlacementPreview({portrait: {creator, frame: frameId, he
     year,
   })
   const label = portraitLabelLayout(height, frame.reach, above, labelHeight, gap)
-  const visual = useDisposable(useMemo(() => new PreviewVisual(width, height, frame.reach, texture, {
+  const visual = useDisposable(useMemo(() => new PreviewVisual(width, height, frame.reach, texture && artworkWireframeNode(texture), {
     width: labelWidth,
     height: labelHeight,
   }), [frame, height, labelHeight, labelWidth, texture, width]))
