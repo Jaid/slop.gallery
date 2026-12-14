@@ -27,6 +27,8 @@ const feel = {
   glanceEvery: 6,
   /** how many seconds a glance at whoever watches lasts */
   glanceFor: 1,
+  /** how far the eye perceives whoever watches, in meters: within that, in front of the work and with nothing in between, it glances at them, looks at them as it pops in and before it shrinks away; otherwise it keeps to the work, looking out into the room instead */
+  perception: 8,
   /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
   startle: 0.8,
   /** how brightly the iris glows from within */

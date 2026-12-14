@@ -16,7 +16,7 @@ import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
 import GazeSound from '#src/lib/audio/GazeSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
-import eyeRoom from '#src/lib/gallery/interpretation/eyeRoom.ts'
+import eyeRoom, {eyeSight} from '#src/lib/gallery/interpretation/eyeRoom.ts'
 import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '#src/lib/gallery/interpretation/GazeVisuals.ts'
@@ -129,13 +129,18 @@ export default function Interpretation({active, body, frame, height, id, onDone,
       imageDepth: frame.imageDepth,
       front: frame.front,
     }
-    // The eye finds its place as it pops in, where nothing stands in its way as things stand by then.
+    // The eye finds its place as it pops in, where nothing stands in its way as things stand by then, and sees whoever watches where nothing stands between them.
+    const own = body.current ?? undefined
     const current = new Gaze(visuals, {
       ...work,
       fits: eyeRoom({
         rapier,
         world: physics,
-      }, position, rotation, work, body.current ?? undefined),
+      }, position, rotation, work, own),
+      sees: eyeSight({
+        rapier,
+        world: physics,
+      }, position, rotation, own),
     }, makeSeed(id), (performance.now() - settledSince.current) / 1000)
     const seen: Sight = {
       controller: new AbortController,

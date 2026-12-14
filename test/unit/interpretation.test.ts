@@ -254,6 +254,58 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
+  test('glances only at whoever it perceives: within its perception, in front of the work and in sight', () => {
+    feel.glanceEvery = 1
+    feel.glanceFor = 0.6
+    /** How often the eye glances at whoever watches at `watcher` in 10 s of skimming, seeing them as `sees` has it. */
+    const glancesAt = (watcher: Vector3, sees?: () => boolean) => {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, {
+          ...work,
+          sees,
+        }, 4)
+        let glances = 0
+        for (let frame = 0; frame < 60 * 10; frame++) {
+          gaze.update(step, watcher, true)
+          glances += gaze.moments.filter(({kind}) => kind === 'glance').length
+        }
+        return glances
+      } finally {
+        visuals.dispose()
+      }
+    }
+    expect(glancesAt(new Vector3(0, 0, 3))).toBeGreaterThan(0)
+    expect(glancesAt(new Vector3(0, 0, feel.perception + 1))).toBe(0)
+    // behind the wall the work hangs on
+    expect(glancesAt(new Vector3(0.5, 0, -3))).toBe(0)
+    // with something in the way
+    expect(glancesAt(new Vector3(0, 0, 3), () => false)).toBe(0)
+  })
+  test('turns back to the work from a glance as it loses whoever watches, and looks out into the room as it pops in where it perceives nobody', () => {
+    feel.glanceEvery = 1
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 4)
+      const far = new Vector3(3, 0, feel.perception + 4)
+      gaze.update(step, far, true)
+      // Popping in, it looks straight out of the wall rather than at whoever stands far off.
+      expect(gazeOf(visuals).z).toBeGreaterThan(0.999)
+      for (let frame = 0; frame < 60 * 10 && !gaze.moments.some(({kind}) => kind === 'glance'); frame++) {
+        gaze.update(step, viewer, true)
+      }
+      expect(gaze.moments.some(({kind}) => kind === 'glance')).toBe(true)
+      run(gaze, 0.1)
+      // whoever watches walks away while it glances at them
+      for (let frame = 0; frame < 30; frame++) {
+        gaze.update(step, far, true)
+      }
+      expect(gaze.power).toBeGreaterThan(0.5)
+      expect(gazeOf(visuals).dot(far.clone().sub(visuals.eye.position).normalize())).toBeLessThan(0.9)
+    } finally {
+      visuals.dispose()
+    }
+  })
   test('once done, watches the name plate roll with its beam out, looks at whoever watches and vanishes, unless the caption is written again meanwhile', () => {
     feel.glanceEvery = 0
     const visuals = new GazeVisuals

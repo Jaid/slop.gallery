@@ -35,13 +35,15 @@ export type GazeMoment = Dart & {
 } | Readonly<{
   kind: 'appear' | 'glance' | 'leave' | 'notice' | 'return'
 }>
-/** what of a work its gaze needs to know: its size, how far in front of its middle its image and the front of its frame lie, and where the eye has room in front of it */
+/** what of a work its gaze needs to know: its size, how far in front of its middle its image and the front of its frame lie, where the eye has room in front of it and what it sees from there */
 export type GazedWork = Readonly<{
   /** whether the eye has room at the place in front of the work, as far as the world knows: nothing in the way of it or of its beam; without it, it has room anywhere */
   fits?: (place: EyePlace) => boolean
   front: number
   height: number
   imageDepth: number
+  /** whether the eye at `from` sees whoever watches at `to`, both in the work’s space, as far as the world knows: nothing in the way between them; without it, it sees them from anywhere in front of the work */
+  sees?: (from: Vector3Like, to: Vector3Like) => boolean
   width: number
 }>
 type TrailSample = {
@@ -78,6 +80,10 @@ const glanceTurn = 0.18
 const plateTurn = 0.3
 /** how many seconds the eye takes to turn from the name plate to whoever watches it before it shrinks away */
 const farewellTurn = 0.25
+/** how many seconds the eye’s regard takes to turn most of the way, two thirds, to whoever watches as it comes to perceive them, or away from them as it loses them, see `feel.perception` */
+const regardTime = 0.15
+/** which way the eye looks out into the room, in the work’s space, where it would look at whoever watches but perceives nobody */
+const outward = new Vector3(0, 0, 1)
 /** how the eye starts as it notices the caption is written, at a `feel.startle` of 1: how much wider its pupil opens and how much it swells, never past the room it keeps for its pop, and the seconds that takes to rise and then to die down to a third */
 const startling = {
   pupil: 0.08,
@@ -170,11 +176,12 @@ const up = new Vector3(0, 1, 0)
 const facing = new Matrix4
 const toViewer = new Quaternion
 const toPlate = new Quaternion
+const toRoom = new Quaternion
 const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or out into the room, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -206,10 +213,14 @@ export default class Gaze {
   /** when it glances at whoever watches next, on its clock */
   private nextGlance: number
   private readonly path: ScanPath
+  /** whether it perceives whoever watches, as its last update found, see {@link perceives} */
+  private perceived = false
   private readonly phases: ReadonlyArray<number>
   /** where the eye floats in front of the work, which it finds as it pops in */
   private place: EyePlace | undefined
   private readonly random: () => number
+  /** how much it regards whoever watches, from 0 while it perceives nobody to 1 while it perceives them, turning between the two over `regardTime`; whichever it found as it popped in at once */
+  private regard: number | undefined
   /** how far it had turned and shrunk as it was turned active again while it was done, which it turns back from over a glance’s turn, and the seconds since */
   private resumed: {
     since: number
@@ -299,6 +310,10 @@ export default class Gaze {
     }
     // It finds its place as it pops in, where nothing stands in its way as things stand by then, like whoever just hung the work.
     this.place ??= placeEye(this.work, this.rolls)
+    // It regards whoever watches only while it perceives them, turning its regard to them and away gently as they come and go.
+    this.perceived = this.perceives(viewer)
+    const perceiving = this.perceived ? 1 : 0
+    this.regard = this.regard === undefined ? perceiving : perceiving + (this.regard - perceiving) * Math.exp(-step / regardTime)
     // It pops in as its time first runs.
     if (this.age === 0 && step > 0) {
       moments.push({kind: 'appear'})
@@ -346,7 +361,8 @@ export default class Gaze {
       })
     }
     const {plate: watching, vanished, viewer: farewell} = this.turned()
-    const glance = Math.max(1 - smoothstep(0.45, 0.9, appeared), glanced, farewell)
+    // It looks at whoever watches as it pops in, now and then while it skims and before it shrinks away, or out into the room where it perceives nobody; a glance it lost them during it ends.
+    const glance = Math.max(1 - smoothstep(0.45, 0.9, appeared), glanced * this.regard, farewell)
     const {settled} = this.path
     const power = smoothstep(0.7, 1, appeared) * (1 - smoothstep(0, 0.3, vanished)) * (1 - glance) ** 2 * (1 - watching) ** 2
     this.beaming = power
@@ -372,6 +388,10 @@ export default class Gaze {
       eye.quaternion.slerp(toPlate, watching)
     }
     toViewer.setFromRotationMatrix(facing.lookAt(target.copy(viewer), eye.position, up))
+    if (this.regard < 1) {
+      toRoom.setFromRotationMatrix(facing.lookAt(target.copy(eye.position).add(outward), eye.position, up))
+      toViewer.slerpQuaternions(toRoom, toViewer, this.regard)
+    }
     eye.quaternion.slerp(toViewer, glance)
     // Its pupil narrows as it rests on a spot, as if it focused, widens to look at whoever watches and opens wide for a moment as it notices the caption is written.
     eye.uniforms.pupil.value = 0.38 - 0.08 * settled * (1 - glance) + 0.03 * glance + startling.pupil * startled + 0.012 * Math.sin(time * 1.3 + d)
@@ -461,7 +481,7 @@ export default class Gaze {
     }
   }
 
-  /** How much the eye looks at whoever watches by now, as it glances at them now and then while it skims the work, telling the moments it turns to them and back: darting on, it lands on its spot first, and done, it begins no glance, though one it began goes on. */
+  /** How much the eye looks at whoever watches by now, as it glances at them now and then while it skims the work, telling the moments it turns to them and back: darting on, it lands on its spot first, done, it begins no glance, though one it began goes on, and perceiving nobody, it skips it. */
   private glancing() {
     if (this.age < feel.appear || !(feel.glanceEvery > 0)) {
       return 0
@@ -481,6 +501,11 @@ export default class Gaze {
         this.nextGlance = this.clock
         return 0
       }
+      // Perceiving nobody, it skips the glance.
+      if (!this.perceived) {
+        this.nextGlance = this.rollGlance(this.clock)
+        return 0
+      }
       this.glanced = 'away'
       this.moments.push({kind: 'glance'})
     }
@@ -489,6 +514,15 @@ export default class Gaze {
       this.moments.push({kind: 'return'})
     }
     return smoothstep(0, glanceTurn, since) * (1 - smoothstep(lasting - glanceTurn, lasting, since))
+  }
+
+  /** Whether the eye perceives whoever watches at `viewer`, in the work’s space, from where it floats: in front of the work, no farther than `feel.perception`, and in sight. */
+  private perceives(viewer: Vector3Like) {
+    const {home} = this.place!
+    if (viewer.z <= this.work.front || home.distanceTo(viewer) > feel.perception) {
+      return false
+    }
+    return this.work.sees?.(home, viewer) ?? true
   }
 
   /** When the eye glances at whoever watches next, some seconds after `from`: `feel.glanceEvery` on average, never sooner than a quarter of that. */
