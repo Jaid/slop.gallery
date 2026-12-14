@@ -7,10 +7,13 @@ import type {PartyEffectId} from '#src/party_effects/index.ts'
 import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frameIdOf, portraitFrame} from '#src/frames/index.ts'
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
+import FusionSound from '#src/lib/audio/FusionSound.ts'
+import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import CanvasMaterialPreparation from '#src/lib/gallery/preparation/CanvasMaterialPreparation.tsx'
 import FramePreparation from '#src/lib/gallery/preparation/FramePreparation.tsx'
 import FusionPreparation from '#src/lib/gallery/preparation/FusionPreparation.tsx'
 import {prepare} from '#src/lib/gallery/preparation/index.ts'
+import {useGallery} from '#src/lib/gallery/store.ts'
 
 /** how asking for a preparation went, which loads on after the answer */
 export type PreparationLoad = {
@@ -57,6 +60,9 @@ const answer = ({preparation, queued}: Prepared): PreparationLoad => ({
 
 /** Prepares what every fusion shows, its portal and the work its result flips out as; see the `load_fusion` tool. */
 export function loadFusion(): PreparationLoad {
+  if (useGallery.getState().sound) {
+    FusionSound.prepare(SoundEngine.prepareContext())
+  }
   return answer(prepare('fusion', (key, id, again) => new FusionPreparation(key, id, again)))
 }
 

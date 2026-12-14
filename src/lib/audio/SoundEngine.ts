@@ -20,13 +20,18 @@ const worldHearing: Hearing = {
 
 export default class SoundEngine {
   private static instance: SoundEngine | undefined
+  private static preparedContext: AudioContext | undefined
   static existing() {
     return this.instance
   }
   static get() {
     return this.instance ??= new SoundEngine
   }
-  readonly context = new AudioContext
+  /** The context the engine uses or will use, so preparations can fill its buffers without starting the world’s ambience. */
+  static prepareContext() {
+    return this.instance?.context ?? (this.preparedContext ??= new AudioContext)
+  }
+  readonly context = SoundEngine.preparedContext ?? new AudioContext
   readonly master = this.context.createGain()
   /** where the effects and the narration meet, at the `?audio` volume */
   readonly output = this.context.createGain()
@@ -44,6 +49,7 @@ export default class SoundEngine {
   private zoomMotion?: Playback
 
   private constructor() {
+    SoundEngine.preparedContext = undefined
     this.master.gain.value = effectsGain
     this.output.gain.value = audioVolume
     this.master.connect(this.output)

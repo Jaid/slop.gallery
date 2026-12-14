@@ -74,6 +74,9 @@ async function render(outcome: Outcome, resultAt: number) {
   master.connect(context.destination)
   context.listener.positionZ.value = 4
   context.listener.positionY.value = 1.7
+  if (outcome === 'success') {
+    FusionSound.prepare(context)
+  }
   const sound = new FusionSound({
     context,
     master,

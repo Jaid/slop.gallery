@@ -7,6 +7,8 @@ import {atContextTime, whiteNoise} from 'procedural-audio'
 
 import {drags, grab, implosion, introSeconds, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
 import {introTurns} from '../gallery/fusion/timing.ts'
+import {prepareArcCrack} from './arcCrack.ts'
+import Reverb from './Reverb.ts'
 
 type Tone = {
   attack?: number
@@ -46,27 +48,29 @@ const surfacing = [659.25, 783.99, 987.77, 880]
 const latchPitches = [277.18, 329.63, 369.99, 415.3]
 /** the chord the result flips out on */
 const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51]
-const impulses = new WeakMap<BaseAudioContext, AudioBuffer>
+const reverbs = new WeakMap<BaseAudioContext, Reverb>
 /** A shimmering space for the portal’s sounds to ring in: two seconds of decaying stereo noise, brighter at first. */
-function impulse(context: BaseAudioContext) {
-  let buffer = impulses.get(context)
-  if (!buffer) {
-    const length = Math.ceil(context.sampleRate * 2.2)
-    buffer = context.createBuffer(2, length, context.sampleRate)
+function portalReverb(context: BaseAudioContext) {
+  let reverb = reverbs.get(context)
+  if (!reverb) {
+    const {sampleRate} = context
+    const length = Math.ceil(sampleRate * 2.2)
+    const buffer = context.createBuffer(2, length, sampleRate)
     for (let channel = 0; channel < 2; channel++) {
       const data = buffer.getChannelData(channel)
       let smooth = 0
       for (let i = 0; i < length; i++) {
-        const t = i / context.sampleRate
+        const t = i / sampleRate
         // Smoothed noise darkens the tail, which keeps the high glitter from lingering.
         const white = Math.random() * 2 - 1
         smooth += (white - smooth) * Math.max(0.05, 1 - t * 0.6)
         data[i] = smooth * Math.exp(-t / 0.5) * (t < 0.018 ? 0 : 1)
       }
     }
-    impulses.set(context, buffer)
+    reverb = new Reverb(context, buffer)
+    reverbs.set(context, reverb)
   }
-  return buffer
+  return reverb
 }
 
 /**
@@ -74,6 +78,13 @@ function impulse(context: BaseAudioContext) {
  * Everything rings in a short, bright reverb. It plays on the sound engine’s effects master, which the mute covers.
  */
 export default class FusionSound {
+  /** Prepare the shared noise and both convolvers before the frame that strikes the work and opens the portal. */
+  static prepare(context: BaseAudioContext) {
+    whiteNoise(context)
+    prepareArcCrack(context)
+    portalReverb(context).prepare()
+  }
+
   private beds?: Beds
   /** whether the player broke the fusion off */
   private broken = false
@@ -98,7 +109,7 @@ export default class FusionSound {
     this.panner.connect(master)
     this.bus = new GainNode(context, {gain: 1})
     this.bus.connect(this.panner)
-    const reverb = new ConvolverNode(context, {buffer: impulse(context)})
+    const reverb = portalReverb(context).take()
     this.bus.connect(reverb).connect(new GainNode(context, {gain: 0.35})).connect(this.panner)
   }
 

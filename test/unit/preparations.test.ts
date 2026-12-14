@@ -11,16 +11,19 @@ import {Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 import {canvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frames} from '../../src/frames/index.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
+import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
 import Preparation, {patience, quietFrames} from '../../src/lib/gallery/preparation/base/Preparation.ts'
 import {preparationItem, prepare, usePreparations} from '../../src/lib/gallery/preparation/index.ts'
 import {prepareOrb} from '../../src/lib/gallery/preparation/OrbPreparation.tsx'
 import Spares from '../../src/lib/gallery/preparation/Spares.ts'
+import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb} from '../../src/lib/webmcp/loadPreparations.ts'
 import {frostOrb, orbRadius, orbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
+import audioFixture from './audioFixture.ts'
 
 /** a preparation of a mesh React would mount and one it makes itself, which a later user may take over */
 class TestPreparation extends Preparation {
@@ -225,6 +228,42 @@ test('a portal opening takes over the visuals a fusion’s preparation drew, aft
   expect(fresh).not.toBe(taken)
   for (const visuals of [taken, fresh]) {
     visuals.dispose()
+  }
+})
+test('load_fusion silently prepares the strike and portal once, even when sound comes on after their visuals were queued', () => {
+  const {sound} = useGallery.getState()
+  const {context, buffers, sources} = audioFixture()
+  const prepareContext = spyOn(SoundEngine, 'prepareContext').mockReturnValue(context as unknown as AudioContext)
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'ConvolverNode')
+  const impulses: Array<AudioBuffer> = []
+  Object.defineProperty(globalThis, 'ConvolverNode', {
+    configurable: true,
+    value: class {
+      constructor(_context: BaseAudioContext, {buffer}: {buffer: AudioBuffer}) {
+        impulses.push(buffer)
+      }
+    },
+  })
+  try {
+    useGallery.setState({sound: false})
+    loadFusion()
+    expect(prepareContext).not.toHaveBeenCalled()
+    useGallery.setState({sound: true})
+    expect(loadFusion().queued).toBe(false)
+    loadFusion()
+    expect(buffers).toHaveLength(3)
+    expect(impulses).toHaveLength(2)
+    expect(impulses[0]).not.toBe(impulses[1])
+    expect(sources).toHaveLength(0)
+    expect(context.resume).not.toHaveBeenCalled()
+  } finally {
+    useGallery.setState({sound})
+    prepareContext.mockRestore()
+    if (original) {
+      Object.defineProperty(globalThis, 'ConvolverNode', original)
+    } else {
+      Reflect.deleteProperty(globalThis, 'ConvolverNode')
+    }
   }
 })
 test('load_frame prepares a frame once and fails for an unknown one, listing the frames', () => {

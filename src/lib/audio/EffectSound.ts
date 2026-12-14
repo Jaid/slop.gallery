@@ -3,6 +3,8 @@ import type {AudioOutput} from 'procedural-audio'
 
 import {atContextTime, whiteNoise} from 'procedural-audio'
 
+import Reverb from './Reverb.ts'
+
 const silence = 0.0001
 
 /** a filter something sounds through, which may glide exponentially to `end` hertz by the sound’s end */
@@ -42,31 +44,33 @@ export type SoundRoom = {
   wet: number
 }
 
-const impulses = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>
+const reverbs = new WeakMap<BaseAudioContext, Map<string, Reverb>>
 /** The echo of a room: decaying stereo noise, smoothed ever more as it goes, so its tail darkens, shared by every sound of a context that rings in the same room. */
-function echo(context: BaseAudioContext, {brightness, decay, length}: SoundRoom) {
-  let rooms = impulses.get(context)
+export function echo(context: BaseAudioContext, {brightness, decay, length}: SoundRoom) {
+  let rooms = reverbs.get(context)
   if (!rooms) {
     rooms = new Map
-    impulses.set(context, rooms)
+    reverbs.set(context, rooms)
   }
   const key = `${brightness}:${decay}:${length}`
-  let buffer = rooms.get(key)
-  if (!buffer) {
-    const frames = Math.ceil(context.sampleRate * length)
-    buffer = context.createBuffer(2, frames, context.sampleRate)
+  let reverb = rooms.get(key)
+  if (!reverb) {
+    const {sampleRate} = context
+    const frames = Math.ceil(sampleRate * length)
+    const buffer = context.createBuffer(2, frames, sampleRate)
     for (let channel = 0; channel < 2; channel++) {
       const data = buffer.getChannelData(channel)
       let smooth = 0
       for (let i = 0; i < frames; i++) {
-        const t = i / context.sampleRate
+        const t = i / sampleRate
         smooth += (Math.random() * 2 - 1 - smooth) * Math.max(0.02, brightness - t / length * brightness * 0.8)
         data[i] = smooth * Math.exp(-t / decay) * (t < 0.02 ? 0 : 1)
       }
     }
-    rooms.set(key, buffer)
+    reverb = new Reverb(context, buffer)
+    rooms.set(key, reverb)
   }
-  return buffer
+  return reverb
 }
 
 /**
@@ -93,7 +97,7 @@ export default class EffectSound {
     this.panner = this.pannerAt([x, y, z], 'HRTF')
     this.bus = this.keep(new GainNode(context, {gain: 1}))
     this.bus.connect(this.panner)
-    const reverb = this.keep(new ConvolverNode(context, {buffer: echo(context, room)}))
+    const reverb = this.keep(echo(context, room).take())
     const wet = this.keep(new GainNode(context, {gain: room.wet}))
     this.bus.connect(reverb).connect(wet).connect(this.panner)
   }
