@@ -71,6 +71,10 @@ const feel = {
   } as WireframeOptions,
   /** how deep the scanlines across the spot are */
   scanlines: 1,
+  /** how far the wireframe in the spot sways as if seen through water, in its pixels, 1024 along the work’s longer side, about as far as it wavers finer on top, its lines shimmer and it ripples as the eye comes to rest; 0 holds it still */
+  sway: 3,
+  /** about how many times a second the wireframe’s sway undulates, which wavers finer on top nearly thrice as often */
+  swayRate: 0.9,
   /** how many seconds the eye rests on a spot, the middle of how long, give or take */
   dwell: 0.8,
   /** how many seconds a glance from one spot to the next takes at least */

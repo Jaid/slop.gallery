@@ -1,7 +1,7 @@
 import type {Node, Texture, TextureNode} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
-import {exp, float, Fn, Loop, max, smoothstep, texture, uniform, uniformArray, uv} from 'three/tsl'
+import {dFdx, dFdy, exp, float, Fn, Loop, max, mx_noise_float, mx_noise_vec3, smoothstep, texture, uniform, uniformArray, uv, vec3} from 'three/tsl'
 import {Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector2, Vector4} from 'three/webgpu'
 import {maskTexture} from 'wireframe-mask/three'
 
@@ -16,25 +16,32 @@ export const trailLength = 16
 const trailLines = 0.5
 /** how many seconds the ring that runs out of a spot as the eye comes to rest on it takes */
 const focusTime = 0.35
+/** how many seconds the ripple that runs out of a spot as the eye comes to rest on it takes to reach its edge, and to die away */
+const ripple = {
+  reach: 0.6,
+  fade: 0.9,
+}
 
 /**
- * Where the curator’s eye looks on a work, shown dark with the work’s wireframe glowing in it, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away.
+ * Where the curator’s eye looks on a work, shown dark with the work’s wireframe glowing in it, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The wireframe sways as if seen through water and ripples as the eye comes to rest on a spot.
  * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline; nothing shows of it until it has a wireframe to show, see {@link show}.
  */
 export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
   /** the spots the eye moved on from, each its middle’s x and y in meters from the work’s middle, its radius and how much of it still shows */
   readonly trail: Array<Vector4>
   readonly uniforms = {
-    /** seconds, which the scanlines roll by */
+    /** seconds, which the scanlines roll and the wireframe sways by */
     clock: uniform(0),
     /** the light of the wireframe and the ring */
     color: uniform(new Color(lightOf(feel.light).color)),
     /** how much of the spot’s radius its edge fades out over */
     feather: uniform(0.55),
-    /** seconds since the eye came to rest on the spot, which a ring runs out from its middle over, or long ago while it darts on */
+    /** seconds since the eye came to rest on the spot, which a ring and a ripple run out from its middle over, or long ago while it darts on */
     landing: uniform(100),
     /** how brightly the wireframe’s lines glow */
     lines: uniform(1.6),
+    /** the wireframe’s width and height in its pixels, by which it sways */
+    pixels: uniform(new Vector2(1, 1)),
     /** how much of the spot shows, 0 until it has a wireframe to show */
     reveal: uniform(0),
     /** how brightly the ring round the spot glows */
@@ -45,6 +52,10 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     size: uniform(new Vector2(1, 1)),
     /** where the eye looks: its middle’s x and y in meters from the work’s middle, its radius and how much of it shows */
     spot: uniform(new Vector4),
+    /** how far the wireframe sways, in its pixels, see `feel.sway` */
+    sway: uniform(3),
+    /** about how many times a second the wireframe’s sway undulates, see `feel.swayRate` */
+    swayRate: uniform(0.9),
   }
   /** what shows until a wireframe does, nothing lit */
   private readonly blank: Texture
@@ -71,7 +82,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     }, 'gaze-spot-blank')
     this.maskNode = texture(this.blank)
     this.trail = Array.from({length: trailLength}, () => new Vector4)
-    const {clock, color, feather, landing, lines, reveal, rim, scanlines, size, spot} = this.uniforms
+    const {clock, color, feather, landing, lines, pixels, reveal, rim, scanlines, size, spot, sway, swayRate} = this.uniforms
     // Named, or three would name the buffer after its node and every spot would build a shader of its own.
     const trail = uniformArray(this.trail, 'vec4').setName('gazeTrail') as unknown as {element: (at: Node<'int'>) => Node<'vec4'>}
     const local = uv().sub(0.5).mul(size).toVar('spotLocal')
@@ -88,7 +99,22 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
       })
       return most
     })().toVar('spotBehind')
-    const wireframe = this.maskNode.r
+    // The wireframe sways slowly as if seen through water, wavering finer and quicker on top, all in its own pixels.
+    const pixel = uv().mul(pixels).toVar('spotPixel')
+    const time = clock.mul(swayRate)
+    const swaying = mx_noise_vec3(vec3(pixel.mul(0.009), time)).xy.add(mx_noise_vec3(vec3(pixel.mul(0.03).add(19), time.mul(8 / 3))).xy.mul(0.27)).mul(sway)
+    // As the eye comes to rest, a ripple runs out from the middle of the spot, its waves a sixth of the spot’s radius apart.
+    const perMeter = pixels.x.div(size.x)
+    const radius = spot.z.mul(perMeter)
+    const toward = pixel.sub(spot.xy.mul(perMeter).add(pixels.mul(0.5)))
+    const away = toward.length().max(1e-3)
+    const front = away.sub(landing.mul(radius.div(ripple.reach))).div(radius.mul(0.08).max(1))
+    const fading = landing.div(ripple.fade).clamp(0, 1).oneMinus().pow2()
+    const rippling = toward.div(away).mul(front.mul(Math.PI).sin().mul(front.pow2().mul(-0.35).exp())).mul(fading.mul(sway.mul(5 / 6)))
+    // The wireframe is sampled where it sways to as finely as it would show where it is, so it blurs nowhere the sway turns sharply.
+    const wireframe = this.maskNode.sample(pixel.add(swaying).add(rippling).div(pixels)).grad(dFdx(uv()), dFdy(uv())).r
+    // Its lines shimmer where the water gathers the light.
+    const shimmer = mx_noise_float(vec3(pixel.mul(0.02).add(7), time.mul(4 / 3))).mul(sway.mul(0.35 / 6)).add(1)
     // Fine lines across the dark, rolling slowly upward, as on an old screen.
     const scan = uv().y.mul(size.y).mul(320).sub(clock.mul(2)).sin().mul(scanlines.mul(0.08)).add(1)
     const fromMiddle = local.distance(spot.xy)
@@ -97,7 +123,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     // As the eye comes to rest, a ring runs out from the middle of the spot, as if it focused.
     const focusing = landing.div(focusTime).clamp(0, 1)
     const ring = circle(feather.mul(-0.5).add(1)).add(circle(focusing.mul(0.6).add(0.45)).mul(focusing.oneMinus().pow2().mul(1.6))).mul(rim).mul(spot.w)
-    material.colorNode = color.mul(wireframe.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).add(ring)).mul(reveal)
+    material.colorNode = color.mul(wireframe.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).mul(shimmer).add(ring)).mul(reveal)
     material.opacityNode = max(current, behind).mul(reveal)
     this.castShadow = false
     this.raycast = () => {}
@@ -115,5 +141,6 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     this.mask?.dispose()
     this.mask = mask && maskTexture(mask, 'gaze-spot-wireframe')
     this.maskNode.value = this.mask ?? this.blank
+    this.uniforms.pixels.value.set(mask?.width ?? 1, mask?.height ?? 1)
   }
 }

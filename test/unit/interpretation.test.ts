@@ -724,6 +724,24 @@ describe('gaze visuals', () => {
       visuals.dispose()
     }
   })
+  test('sway the spot’s wireframe in its own pixels as far and as fast as the feel has it', () => {
+    const visuals = new GazeVisuals
+    try {
+      const {spot} = visuals
+      const gaze = new Gaze(visuals, work, 6)
+      gaze.see(maskOf(8, 10, () => 255))
+      expect(spot.uniforms.pixels.value.toArray()).toEqual([8, 10])
+      feel.sway = 5
+      feel.swayRate = 1.5
+      run(gaze, step)
+      expect(spot.uniforms.sway.value).toBe(5)
+      expect(spot.uniforms.swayRate.value).toBe(1.5)
+      spot.show()
+      expect(spot.uniforms.pixels.value.toArray()).toEqual([1, 1])
+    } finally {
+      visuals.dispose()
+    }
+  })
   test('the beam’s cone is capped where it meets the work', () => {
     const visuals = new GazeVisuals
     try {
