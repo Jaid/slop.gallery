@@ -16,8 +16,10 @@ import {copyPortrait, portraitFileName, portraitImage} from '../../src/lib/galle
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {usePortraitSpectation} from '../../src/lib/gallery/portraitSpectation.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
+import inlineEncoder from './fixtures/inlineEncoder.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
+inlineEncoder()
 const initial = {...useGallery.getInitialState()}
 const png = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D])
 const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1A, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4C])

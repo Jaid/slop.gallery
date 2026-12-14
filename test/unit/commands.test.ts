@@ -8,7 +8,9 @@ import {flyMode} from '../../src/lib/gallery/flyMode.ts'
 import ImageImporter from '../../src/lib/gallery/ImageImporter.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import worldClock from '../../src/lib/worldClock.ts'
+import inlineEncoder from './fixtures/inlineEncoder.ts'
 
+inlineEncoder()
 const original = useGallery.getState()
 const previous = {
   HTMLElement: globalThis.HTMLElement,

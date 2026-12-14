@@ -3,10 +3,10 @@ export default async function decodeImage(file: Blob) {
   if (file.type !== 'image/svg+xml') {
     const bitmap = await createImageBitmap(file)
     return {
-      source: bitmap as CanvasImageSource,
+      source: bitmap,
       width: bitmap.width,
       height: bitmap.height,
-      vector: false,
+      vector: false as const,
       close: () => bitmap.close(),
     }
   }
@@ -19,10 +19,10 @@ export default async function decodeImage(file: Blob) {
       throw new Error('This SVG has no size of its own. Give its root a width and a height.')
     }
     return {
-      source: element as CanvasImageSource,
+      source: element,
       width: element.naturalWidth,
       height: element.naturalHeight,
-      vector: true,
+      vector: true as const,
       close: () => URL.revokeObjectURL(url),
     }
   } catch (error) {

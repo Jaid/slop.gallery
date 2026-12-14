@@ -3,7 +3,9 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 import captionImage from '../../src/lib/ai/captionImage.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
 import reencodeImage from '../../src/lib/reencodeImage.ts'
+import inlineEncoder from './fixtures/inlineEncoder.ts'
 
+inlineEncoder()
 const {default: modelImage, maximumModelImageEdge, modelImageSize} = modelImageModule
 const previous = {
   createImageBitmap: globalThis.createImageBitmap,

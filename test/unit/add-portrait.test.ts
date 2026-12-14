@@ -14,7 +14,9 @@ import {asPortrait, portraitRatioIds, portraitRatios, slotArea} from '../../src/
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import addPortrait, {findPortraitDestination} from '../../src/lib/webmcp/addPortrait.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
+import inlineEncoder from './fixtures/inlineEncoder.ts'
 
+inlineEncoder()
 const original = useGallery.getState()
 const originalSlots = usePortraitSlots.getState()
 const [slot] = slopGallery.portraitSlots()

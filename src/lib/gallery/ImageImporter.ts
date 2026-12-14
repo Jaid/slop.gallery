@@ -6,6 +6,8 @@ import world from '#src/worlds/current.ts'
 
 import {modelImageType} from '../ai/modelImage.ts'
 import arrivalVoices, {arrivalGap} from '../audio/arrivalVoices.ts'
+import draw from '../imageEncoding/draw.ts'
+import offload from '../imageEncoding/offload.ts'
 import {defaultPortraitArea} from '../placement/portraitSlots.ts'
 import worldClock from '../worldClock.ts'
 import {arrivalFrame, bodyPose, cameraPose, loadBlob, newPortrait, notify, playSound} from './actions.ts'
@@ -63,19 +65,17 @@ export async function importedImage(source: Blob | string): Promise<SizedImage> 
     imageSize(width, height)
     const fit = maximumArtworkEdge / Math.max(width, height)
     const scale = decoded.vector ? fit : Math.min(1, fit)
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)))
-    const context = canvas.getContext('2d')
-    if (!context) {
-      throw new Error('The image could not be decoded.')
-    }
-    context.fillStyle = '#f2eee3'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.drawImage(decoded.source, ...crop, 0, 0, canvas.width, canvas.height)
+    const options = {
+      background: '#f2eee3',
+      crop,
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale)),
+      type: 'image/webp',
+      quality: 0.94,
+    } as const
+    // Only the SVG needs its DOM image, rasterized at the target size.
     return {
-      image: await canvas.convertToBlob({
-        type: 'image/webp',
-        quality: 0.94,
-      }),
+      image: await (decoded.vector ? draw(decoded.source, options) : offload(decoded.source, options)),
       width,
       height,
     }

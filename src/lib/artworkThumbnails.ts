@@ -1,4 +1,8 @@
+import type {Encoding} from './imageEncoding/draw.ts'
+
 import {loadBlob} from './gallery/actions.ts'
+import draw from './imageEncoding/draw.ts'
+import offload from './imageEncoding/offload.ts'
 import {peekArtworkImage} from './useArtworkTexture.ts'
 
 /** what makes the small image of an artwork */
@@ -16,37 +20,34 @@ type Entry = {
 export const thumbnailSize = 320
 
 /**
- * The artwork’s thumbnail, see {@link encodeThumbnail}: drawn from where the world already decoded the artwork for a work it shows, and only decoded anew from its image otherwise.
+ * The artwork’s thumbnail: draw a borrowed image in place, transferring only a bitmap decoded just for the thumbnail.
  * @param decoded finds the artwork already decoded, in the textures the artworks share by default; it is only looked at, never loaded or held
  */
 export async function makeThumbnail(source: Source, decoded: DecodedArtworkLookup = peekArtworkImage) {
   const image = decoded(source)
   if (image) {
-    return encodeThumbnail(image)
+    return draw(image, thumbnailEncoding(image))
   }
   const bitmap = await createImageBitmap(await loadBlob(source))
   try {
-    return await encodeThumbnail(bitmap)
+    return await offload(bitmap, thumbnailEncoding(bitmap))
   } finally {
     bitmap.close()
   }
 }
 
-/** The middle square of the decoded image, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. It is drawn before this returns, so the image may go right after. */
-function encodeThumbnail(image: DecodedImage) {
+/** The middle square of the decoded image, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. */
+function thumbnailEncoding(image: DecodedImage): Encoding {
   const side = Math.min(image.width, image.height)
   const size = Math.max(1, Math.min(side, thumbnailSize))
-  const canvas = new OffscreenCanvas(size, size)
-  const context = canvas.getContext('2d')
-  if (!context) {
-    throw new Error('Could not create a 2D canvas context for a thumbnail.')
-  }
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
-  return canvas.convertToBlob({
+  return {
+    crop: [(image.width - side) / 2, (image.height - side) / 2, side, side],
+    width: size,
+    height: size,
+    smoothing: 'high',
     type: 'image/webp',
     quality: 0.9,
-  })
+  }
 }
 
 /**

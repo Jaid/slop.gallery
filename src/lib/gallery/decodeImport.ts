@@ -56,18 +56,18 @@ async function decodeVideoFrame(source: Blob | string) {
     if (!video.videoWidth || !video.videoHeight) {
       throw new Error('This file has no readable video track.')
     }
+    // Transfer the frame itself. Drawing the video into a canvas here can stall the world waiting for its pixels.
+    const frame = new VideoFrame(video)
     return {
-      source: video,
+      source: frame,
       width: video.videoWidth,
       height: video.videoHeight,
-      vector: false,
-      close,
+      vector: false as const,
+      close: () => frame.close(),
     }
-  } catch (error) {
-    close()
-    throw error
   } finally {
     clearTimeout(timeout)
     listeners.abort()
+    close()
   }
 }
