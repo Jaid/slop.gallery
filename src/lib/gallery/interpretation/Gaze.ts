@@ -9,6 +9,7 @@ import {clamp, lerp} from 'math'
 import {mulberry32} from 'math/random'
 import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
+import perceptualDistance from '#src/lib/perceptualDistance.ts'
 import {ease} from '#src/lib/tweens.ts'
 
 import {pupilPlace} from './CuratorEye.ts'
@@ -516,10 +517,13 @@ export default class Gaze {
     return smoothstep(0, glanceTurn, since) * (1 - smoothstep(lasting - glanceTurn, lasting, since))
   }
 
-  /** Whether the eye perceives whoever watches at `viewer`, in the work’s space, from where it floats: in front of the work, no farther than `feel.perception`, and in sight. */
+  /**
+   * Whether the eye perceives whoever watches at `viewer`, in the work’s space, from where it floats: in front of the work, no farther than `feel.perception` to walk, as `perceptualDistance` has it, and in sight.
+   * The work’s space is the world’s turned about the upright, so climbing counts as it does there, while the legs on the floor run along the wall and out of it.
+   */
   private perceives(viewer: Vector3Like) {
     const {home} = this.place!
-    if (viewer.z <= this.work.front || home.distanceTo(viewer) > feel.perception) {
+    if (viewer.z <= this.work.front || perceptualDistance(home, viewer) > feel.perception) {
       return false
     }
     return this.work.sees?.(home, viewer) ?? true

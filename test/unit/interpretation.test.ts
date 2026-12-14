@@ -277,6 +277,10 @@ describe('gaze', () => {
     }
     expect(glancesAt(new Vector3(0, 0, 3))).toBeGreaterThan(0)
     expect(glancesAt(new Vector3(0, 0, feel.perception + 1))).toBe(0)
+    // Within reach as the crow flies, but farther to walk, off to the side and up.
+    const aside = new Vector3(4.5, 1.2, 4)
+    expect(aside.length()).toBeLessThan(feel.perception - 1)
+    expect(glancesAt(aside)).toBe(0)
     // behind the wall the work hangs on
     expect(glancesAt(new Vector3(0.5, 0, -3))).toBe(0)
     // with something in the way
