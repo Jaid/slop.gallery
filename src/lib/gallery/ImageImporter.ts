@@ -100,7 +100,7 @@ export async function blankImage(ratio: PortraitRatio) {
 }
 
 /**
- * A provider’s output as a work keeps it: in whatever shape it came, at most 3072 px on its longer edge, on an opaque ground.
+ * A provider’s output as a work keeps it: in whatever shape it came, at most {@link maximumArtworkEdge} pixels on its longer edge, on an opaque ground.
  * Where it leaves anything transparent, like an image model that cut the subject out of its background, `ground` shows through, the image it was made of, covering it; a plain color only where there is none or it can’t be decoded. A JPEG has no transparency, so its ground isn’t even decoded.
  */
 export async function encodeGeneratedImage(source: Blob, ground?: Blob | string) {
@@ -109,7 +109,8 @@ export async function encodeGeneratedImage(source: Blob, ground?: Blob | string)
     imageSize(bitmap.width, bitmap.height)
     const scale = Math.min(1, maximumArtworkEdge / Math.max(bitmap.width, bitmap.height))
     const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)))
-    const context = canvas.getContext('2d')!
+    // The only consumer is the WebP encoder. Keep the pixels on the CPU so convertToBlob doesn’t wait for the portal’s queued GPU frames.
+    const context = canvas.getContext('2d', {willReadFrequently: true})!
     context.fillStyle = '#eee8d7'
     context.fillRect(0, 0, canvas.width, canvas.height)
     if (ground !== undefined && modelImageType(await source.slice(0, 12).bytes()) !== 'image/jpeg') {
