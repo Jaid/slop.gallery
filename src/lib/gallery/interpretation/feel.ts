@@ -47,13 +47,13 @@ const feel = {
     lightness: 70,
   },
   /** how bright the beam is */
-  beam: 0.1,
+  beam: 0.04,
   /** how wide the beam’s glow is where it meets the work, as a share of the spot’s radius */
   beamWidth: 0.4,
   /** how much dust drifts in the beam, from 0 for a clean beam */
   haze: 0.3,
   /** the radius of the spot the eye looks at, which shows the work’s wireframe, as a share of the work’s shorter side */
-  spot: 0.4,
+  spot: 0.5,
   /** how much of the spot’s radius its edge fades out over */
   feather: 0.5,
   /** how brightly the wireframe’s lines glow in the spot */
@@ -62,13 +62,13 @@ const feel = {
   rim: 0.2,
   /** how many seconds a spot the eye moved on from takes to fade to a third */
   afterglow: 0.5,
-  /** the options of `wireframe-mask` the wireframe in the spot is drawn with, any left out at the package’s defaults: a sparse mesh, dim but along the work’s edges, which it traces far apart, with fine lines and dots; a new object draws it anew, as the review sets it */
+  /** the options of `wireframe-mask` the wireframe in the spot is drawn with, any left out at the package’s defaults: a sparse mesh, dim but along the work’s edges, which it traces far apart, with hairlines and small dots; a new object draws it anew, as the review sets it */
   wireframe: {
     spacing: 20,
     relax: 4,
     trace: 20,
-    width: 1,
-    vertices: 2,
+    width: 0.5,
+    vertices: 1,
     mesh: 0.1,
   } as WireframeOptions,
   /** how deep the scanlines across the spot are */
@@ -92,7 +92,7 @@ const feel = {
   /** how many octaves higher the eye’s fastest darts sound than its slowest, and their landings, around a middling one, as `GazeSound` has them follow how fast the eye moves */
   skimPitch: 1,
   /** how many decibels louder the eye’s fastest darts sound than its slowest, and their landings, around a middling one */
-  skimLoudness: 12,
+  skimLoudness: 10,
   /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
   delay: 2,
   /** how many seconds the eye takes to pop in and turn to the work */
@@ -100,7 +100,7 @@ const feel = {
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
-  notice: 0.25,
+  notice: 0.2,
   /** how many seconds the eye watches the name plate roll, from when it noticed until it turns to whoever watches it, a little past the end of the roll, which takes 1.6 s */
   watch: 2,
   /** how many seconds the eye looks at whoever watches it after the name plate, before it shrinks away */
