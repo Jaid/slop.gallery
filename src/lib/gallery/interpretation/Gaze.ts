@@ -174,7 +174,7 @@ const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -191,6 +191,8 @@ export default class Gaze {
   private glanced: 'away' | 'back' | 'none' = 'none'
   /** the work’s hues, once counted, whose absent one its light takes */
   private hues: Hues | undefined
+  /** seconds the work has hung, counting on while the gaze waits for it to have hung for `feel.delay` seconds, see {@link update} */
+  private hung: number
   /** how far the eye leans after the spot it looks at, from where it floats, in meters */
   private readonly lean = new Vector3
   /** what its visuals took their light and the iris’ colors from last: `feel.light`, the work’s hues and `feel.irisHue` */
@@ -205,8 +207,8 @@ export default class Gaze {
   private nextGlance: number
   private readonly path: ScanPath
   private readonly phases: ReadonlyArray<number>
-  /** where the eye floats in front of the work */
-  private readonly place: EyePlace
+  /** where the eye floats in front of the work, which it finds as it pops in */
+  private place: EyePlace | undefined
   private readonly random: () => number
   /** how far it had turned and shrunk as it was turned active again while it was done, which it turns back from over a glance’s turn, and the seconds since */
   private resumed: {
@@ -215,19 +217,23 @@ export default class Gaze {
   } | undefined
   /** how much of the spot shows, as its wireframe fades in once drawn */
   private reveal = 0
+  /** what it rolls its place by, see {@link placeEye} */
+  private readonly rolls: ReadonlyArray<number>
   /** whether it has the work’s wireframe to show */
   private seen = false
   private readonly trail: Array<TrailSample> = []
   /** how far it has turned to the name plate and to whoever watches as it is done, and how far it has shrunk away, as its last update left it */
   private turn = unturned
 
-  constructor(readonly visuals: GazeVisuals, readonly work: GazedWork, seed: number) {
+  /** A gaze on the work, as `visuals` show it, rolled from `seed`, on a work that has hung for `hung` seconds by now, long enough to show it at once unless told. */
+  constructor(readonly visuals: GazeVisuals, readonly work: GazedWork, seed: number, hung = Infinity) {
     const state = mulberry32.create(seed)
     this.random = () => mulberry32.sample(state)
+    this.hung = hung
     this.phases = Array.from({length: 4}, () => this.random() * Math.PI * 2)
     this.path = new ScanPath(work.width, work.height, Math.floor(this.random() * 2 ** 31))
     // Rolled for both tries whether it takes the second, so the rest it rolls stays the same either way.
-    this.place = placeEye(work, Array.from({length: 6}, () => this.random()))
+    this.rolls = Array.from({length: 6}, () => this.random())
     this.nextGlance = this.rollGlance(feel.appear)
     const {beam, spot} = visuals
     beam.uniforms.surface.value = work.imageDepth
@@ -278,12 +284,21 @@ export default class Gaze {
   }
 
   /**
-   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the middle of the work’s name plate at `plate` in the work’s space: while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work and skims on. Without a name plate, it keeps looking where it looked while it would watch one.
+   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the middle of the work’s name plate at `plate` in the work’s space: until the work has hung for `feel.delay` seconds, nothing shows of it; then, while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work and skims on. Without a name plate, it keeps looking where it looked while it would watch one.
    */
   update(delta: number, viewer: Vector3Like, active: boolean, plate?: Vector3Like) {
     const step = clamp(delta, 0, 0.1)
     const {moments} = this
     moments.length = 0
+    // Nothing shows of it until the work has hung a while, also if the caption is written meanwhile.
+    if (this.hung < feel.delay) {
+      this.hung += step
+      if (this.hung < feel.delay) {
+        return
+      }
+    }
+    // It finds its place as it pops in, where nothing stands in its way as things stand by then, like whoever just hung the work.
+    this.place ??= placeEye(this.work, this.rolls)
     // It pops in as its time first runs.
     if (this.age === 0 && step > 0) {
       moments.push({kind: 'appear'})

@@ -91,9 +91,11 @@ const feel = {
   skimPitch: 1,
   /** how many decibels louder the eye’s fastest darts sound than its slowest, and their landings, around a middling one */
   skimLoudness: 12,
+  /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
+  delay: 2,
   /** how many seconds the eye takes to pop in and turn to the work */
   appear: 0.6,
-  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches before it shrinks away */
+  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
   notice: 0.25,

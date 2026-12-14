@@ -339,6 +339,62 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
+  test('waits, showing and telling nothing, until the work has hung for the feel’s delay, then finds its place and pops in', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const asked: Array<EyePlace> = []
+      const gaze = new Gaze(visuals, {
+        ...work,
+        fits: place => {
+          asked.push(place)
+          return true
+        },
+      }, 7, 0.5)
+      const told: Array<GazeMoment['kind']> = []
+      const watch = (seconds: number) => {
+        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
+          gaze.update(step, viewer, true)
+          told.push(...gaze.moments.map(({kind}) => kind))
+        }
+      }
+      watch(feel.delay - 0.5 - 0.1)
+      expect(told).toEqual([])
+      expect(asked).toEqual([])
+      expect(visuals.eye.scale.x).toBe(0)
+      expect(visuals.beam.uniforms.energy.value).toBe(0)
+      expect(gaze.power).toBe(0)
+      watch(0.2)
+      expect(told).toEqual(['appear'])
+      expect(asked.length).toBeGreaterThan(0)
+      expect(visuals.eye.scale.x).toBeGreaterThan(0)
+      // On a work that has hung that long already, it pops in at once.
+      const prompt = new Gaze(new GazeVisuals, work, 7, feel.delay)
+      prompt.update(step, viewer, true)
+      expect(prompt.moments.map(({kind}) => kind)).toEqual(['appear'])
+      prompt.visuals.dispose()
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('pops in and skims its minimum after the delay also where the caption is written meanwhile, so the name plate rolls no sooner than both', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 8, 0)
+      let done: number | undefined
+      for (let frame = 0; frame < Math.round((feel.delay + feel.minimum + 1) / step) && done === undefined; frame++) {
+        // Written at once, the caption keeps nothing waiting but the eye.
+        gaze.update(step, viewer, false)
+        if (gaze.done) {
+          done = (frame + 1) * step
+        }
+      }
+      expect(done).toBeCloseTo(feel.delay + feel.minimum, 1)
+    } finally {
+      visuals.dispose()
+    }
+  })
   test('skims as long as the feel’s minimum, however soon the caption is written', () => {
     feel.glanceEvery = 0
     const after = feel.notice + feel.watch + feel.farewell + feel.vanish
@@ -538,11 +594,13 @@ describe('eye place', () => {
     expect(highest.home.x).toBeCloseTo(work.width * (0.5 + feel.beyond))
     expect(highest.home.y).toBeCloseTo(work.height * (0.5 + feel.beyond))
     expect(highest.home.z).toBeCloseTo(work.front + feel.out * size * (1 + feel.outSpread))
-    // Each work rolls its own, over the work and past each of its edges.
+    // Each work rolls its own, over the work and past each of its edges, which its eye finds as it pops in.
     const homes = Array.from({length: 24}, (_, index) => {
       const visuals = new GazeVisuals
       try {
-        return (new Gaze(visuals, work, index + 1) as unknown as {place: EyePlace}).place.home
+        const gaze = new Gaze(visuals, work, index + 1)
+        gaze.update(step, viewer, true)
+        return (gaze as unknown as {place: EyePlace}).place.home
       } finally {
         visuals.dispose()
       }
@@ -603,6 +661,7 @@ describe('eye place', () => {
           },
         }, seed)
         gaze.see(maskOf(80, 100, (x, y) => (x + y) % 7 * 40))
+        gaze.update(step, viewer, true)
         // Inside the box but for the room it keeps to spare.
         const kept = taken!.bounds.clone().expandByScalar(-0.05 + 1e-9)
         let outside = 0

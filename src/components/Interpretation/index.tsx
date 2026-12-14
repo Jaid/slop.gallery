@@ -8,7 +8,7 @@ import type {WireframeOptions} from 'wireframe-mask'
 import {useFrame, useThree} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
 import makeSeed from 'make-seed'
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {Vector3} from 'three/webgpu'
 
 import artworkHues from '#src/lib/artworkHues.ts'
@@ -57,15 +57,23 @@ const plate = new Vector3
 const eyeAt = new Vector3
 
 /**
- * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless it can’t `linger` that long, like on a work leaving its wall, which it leaves at once. The work’s name plate holds off its roll to the caption while `holding`, until the gaze tells it is `done`, and the eye watches it roll before it shrinks away.
+ * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless the work isn’t `settled` that long, like one leaving its wall, which it leaves at once. The work’s name plate holds off its roll to the caption while `holding`, until the gaze tells it is `done`, and the eye watches it roll before it shrinks away.
+ * It tells since when the work has been settled, `settledSince` on the page’s clock, which the eye waits on until the work has hung for `feel.delay` seconds.
  */
-export function useGaze(active: boolean, linger: boolean) {
+export function useGaze(active: boolean, settled: boolean) {
   const [shown, setShown] = useState(active)
   const [finished, setFinished] = useState(false)
+  const settledSince = useRef(0)
+  // Set as the work settles, before the gaze mounted by the same render reads it in an effect of its own, as every layout effect runs before those.
+  useLayoutEffect(() => {
+    if (settled) {
+      settledSince.current = performance.now()
+    }
+  }, [settled])
   if (active && !shown) {
     setShown(true)
   }
-  if (shown && !active && !linger) {
+  if (shown && !active && !settled) {
     setShown(false)
   }
   // Written anew, the caption waits for the eye again.
@@ -74,6 +82,7 @@ export function useGaze(active: boolean, linger: boolean) {
   }
   return {
     shown,
+    settledSince,
     holding: shown && !finished,
     done: () => setFinished(true),
     gone: () => {
@@ -84,16 +93,18 @@ export function useGaze(active: boolean, linger: boolean) {
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, and calls `onGone` once its eye has shrunk away after that.
  * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
-export default function Interpretation({active, body, frame, height, id, onDone, onGone, placard, position, rotation, source, width}: GazedWork & {
+export default function Interpretation({active, body, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {
   /** whether the curator writes the work’s caption right now */
   active: boolean
   onDone: () => void
   onGone: () => void
   /** what holds the work’s name plate, if it has one, which the eye watches roll to the caption once it is done */
   placard: RefObject<Group | null>
+  /** since when the work hangs where it does, on the page’s clock, see `useGaze` */
+  settledSince: RefObject<number>
 }) {
   const holder = useRef<Group>(null)
   const gaze = useRef<Gaze>(null)
@@ -118,14 +129,14 @@ export default function Interpretation({active, body, frame, height, id, onDone,
       imageDepth: frame.imageDepth,
       front: frame.front,
     }
-    // The eye finds its place as it pops in, where nothing stands in its way as things stand now.
+    // The eye finds its place as it pops in, where nothing stands in its way as things stand by then.
     const current = new Gaze(visuals, {
       ...work,
       fits: eyeRoom({
         rapier,
         world: physics,
       }, position, rotation, work, body.current ?? undefined),
-    }, makeSeed(id))
+    }, makeSeed(id), (performance.now() - settledSince.current) / 1000)
     const seen: Sight = {
       controller: new AbortController,
       drawing: false,
@@ -163,7 +174,7 @@ export default function Interpretation({active, body, frame, height, id, onDone,
         sight.current = null
       }
     }
-  }, [body, frame, height, id, physics, position, rapier, rotation, source, width])
+  }, [body, frame, height, id, physics, position, rapier, rotation, settledSince, source, width])
   useFrame((_, delta) => {
     const current = gaze.current
     const group = holder.current

@@ -160,7 +160,7 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
         <Branch if={p.hung && !p.fusing && (hasPlacard(p) || gaze.shown)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.holding} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
       </group>
       {/* The curator’s gaze skims the work while its caption is being written, and a while at least. */}
-      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} placard={placard} position={p.position} rotation={p.rotation} source={p.source} width={w} onDone={gaze.done} onGone={gaze.gone} /></Branch>
+      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} placard={placard} position={p.position} rotation={p.rotation} settledSince={gaze.settledSince} source={p.source} width={w} onDone={gaze.done} onGone={gaze.gone} /></Branch>
     </group>
   </RigidBody>
 }
