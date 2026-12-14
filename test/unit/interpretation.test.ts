@@ -16,6 +16,7 @@ import {irisColorsOf, lightOf} from '../../src/lib/gallery/interpretation/light.
 import {saliencyOf} from '../../src/lib/gallery/interpretation/saliency.ts'
 import ScanPath from '../../src/lib/gallery/interpretation/ScanPath.ts'
 import {trailLength} from '../../src/lib/gallery/interpretation/ScanSpot.ts'
+import perceptualDistance from '../../src/lib/perceptualDistance.ts'
 
 await RAPIER.init()
 const defaults = structuredClone(feel)
@@ -278,7 +279,7 @@ describe('gaze', () => {
     expect(glancesAt(new Vector3(0, 0, 3))).toBeGreaterThan(0)
     expect(glancesAt(new Vector3(0, 0, feel.perception + 1))).toBe(0)
     // Within reach as the crow flies, but farther to walk, off to the side and up.
-    const aside = new Vector3(4.5, 1.2, 4)
+    const aside = new Vector3(6, 1.5, 5)
     expect(aside.length()).toBeLessThan(feel.perception - 1)
     expect(glancesAt(aside)).toBe(0)
     // behind the wall the work hangs on
@@ -286,15 +287,40 @@ describe('gaze', () => {
     // with something in the way
     expect(glancesAt(new Vector3(0, 0, 3), () => false)).toBe(0)
   })
-  test('turns back to the work from a glance as it loses whoever watches, and looks out into the room as it pops in where it perceives nobody', () => {
+  test('perceives whoever watches as far from the work’s middle, wherever on the work the eye floats', () => {
+    feel.glanceEvery = 1
+    feel.glanceFor = 0.6
+    // half a meter short of its perception to walk from the work’s middle, but farther from an eye floating high or low on the work, which counts threefold
+    const watcher = new Vector3(0, 0, work.imageDepth + feel.perception - 0.5)
+    /** how many of the eyes floated farther than that from whoever watches, which perceive them all the same */
+    let fartherOff = 0
+    for (let seed = 1; seed <= 8; seed++) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, seed)
+        let glances = 0
+        for (let frame = 0; frame < 60 * 10; frame++) {
+          gaze.update(step, watcher, true)
+          glances += gaze.moments.filter(({kind}) => kind === 'glance').length
+        }
+        fartherOff += perceptualDistance(visuals.eye.position, watcher) > feel.perception ? 1 : 0
+        expect(glances).toBeGreaterThan(0)
+      } finally {
+        visuals.dispose()
+      }
+    }
+    expect(fartherOff).toBeGreaterThan(0)
+  })
+  test('turns back to the work from a glance as it loses whoever watches, and looks at the work’s middle as it pops in where it perceives nobody', () => {
     feel.glanceEvery = 1
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4)
       const far = new Vector3(3, 0, feel.perception + 4)
+      const middle = new Vector3(0, 0, work.imageDepth)
       gaze.update(step, far, true)
-      // Popping in, it looks straight out of the wall rather than at whoever stands far off.
-      expect(gazeOf(visuals).z).toBeGreaterThan(0.999)
+      // Popping in, it looks at the work’s middle rather than at whoever stands far off.
+      expect(gazeOf(visuals).dot(middle.clone().sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
       for (let frame = 0; frame < 60 * 10 && !gaze.moments.some(({kind}) => kind === 'glance'); frame++) {
         gaze.update(step, viewer, true)
       }
@@ -352,6 +378,24 @@ describe('gaze', () => {
       watch(feel.farewell - 0.3 + feel.vanish + step, false)
       expect(gaze.gone).toBe(true)
       expect(visuals.eye.scale.x).toBeCloseTo(0)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('looks at the work’s middle a last time instead of at whoever watches where it perceives nobody', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 5)
+      const far = new Vector3(2, 0, feel.perception + 2)
+      const plate = new Vector3(0, -0.95, -0.12)
+      for (let frame = 0; frame < Math.round((feel.minimum + feel.notice + feel.watch + 0.3) / step); frame++) {
+        gaze.update(step, far, frame * step < feel.minimum, plate)
+      }
+      expect(gaze.done).toBe(true)
+      expect(gaze.gone).toBe(false)
+      const middle = new Vector3(0, 0, work.imageDepth)
+      expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
     } finally {
       visuals.dispose()
     }

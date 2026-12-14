@@ -83,8 +83,6 @@ const plateTurn = 0.3
 const farewellTurn = 0.25
 /** how many seconds the eye’s regard takes to turn most of the way, two thirds, to whoever watches as it comes to perceive them, or away from them as it loses them, see `feel.perception` */
 const regardTime = 0.15
-/** which way the eye looks out into the room, in the work’s space, where it would look at whoever watches but perceives nobody */
-const outward = new Vector3(0, 0, 1)
 /** how the eye starts as it notices the caption is written, at a `feel.startle` of 1: how much wider its pupil opens and how much it swells, never past the room it keeps for its pop, and the seconds that takes to rise and then to die down to a third */
 const startling = {
   pupil: 0.08,
@@ -177,12 +175,12 @@ const up = new Vector3(0, 1, 0)
 const facing = new Matrix4
 const toViewer = new Quaternion
 const toPlate = new Quaternion
-const toRoom = new Quaternion
+const toMiddle = new Quaternion
 const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or out into the room, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or else at the work’s middle, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -211,6 +209,8 @@ export default class Gaze {
   } | undefined
   /** the wireframe the spot shows */
   private mask: WireframeMask | undefined
+  /** the middle of the work’s image, in its space, which whoever watches stands within `feel.perception` of to be perceived, and which the eye looks at instead of them where it perceives nobody */
+  private readonly middle = new Vector3
   /** when it glances at whoever watches next, on its clock */
   private nextGlance: number
   private readonly path: ScanPath
@@ -247,6 +247,7 @@ export default class Gaze {
     // Rolled for both tries whether it takes the second, so the rest it rolls stays the same either way.
     this.rolls = Array.from({length: 6}, () => this.random())
     this.nextGlance = this.rollGlance(feel.appear)
+    this.middle.set(0, 0, work.imageDepth)
     const {beam, spot} = visuals
     beam.uniforms.surface.value = work.imageDepth
     spot.position.set(0, 0, work.imageDepth + spotLift)
@@ -362,7 +363,7 @@ export default class Gaze {
       })
     }
     const {plate: watching, vanished, viewer: farewell} = this.turned()
-    // It looks at whoever watches as it pops in, now and then while it skims and before it shrinks away, or out into the room where it perceives nobody; a glance it lost them during it ends.
+    // It looks at whoever watches as it pops in, now and then while it skims and before it shrinks away, or at the work’s middle where it perceives nobody; a glance it lost them during it ends.
     const glance = Math.max(1 - smoothstep(0.45, 0.9, appeared), glanced * this.regard, farewell)
     const {settled} = this.path
     const power = smoothstep(0.7, 1, appeared) * (1 - smoothstep(0, 0.3, vanished)) * (1 - glance) ** 2 * (1 - watching) ** 2
@@ -390,8 +391,8 @@ export default class Gaze {
     }
     toViewer.setFromRotationMatrix(facing.lookAt(target.copy(viewer), eye.position, up))
     if (this.regard < 1) {
-      toRoom.setFromRotationMatrix(facing.lookAt(target.copy(eye.position).add(outward), eye.position, up))
-      toViewer.slerpQuaternions(toRoom, toViewer, this.regard)
+      toMiddle.setFromRotationMatrix(facing.lookAt(target.copy(this.middle), eye.position, up))
+      toViewer.slerpQuaternions(toMiddle, toViewer, this.regard)
     }
     eye.quaternion.slerp(toViewer, glance)
     // Its pupil narrows as it rests on a spot, as if it focused, widens to look at whoever watches and opens wide for a moment as it notices the caption is written.
@@ -518,15 +519,14 @@ export default class Gaze {
   }
 
   /**
-   * Whether the eye perceives whoever watches at `viewer`, in the work’s space, from where it floats: in front of the work, no farther than `feel.perception` to walk, as `perceptualDistance` has it, and in sight.
+   * Whether the eye perceives whoever watches at `viewer`, in the work’s space: in front of the work, no farther from its middle than `feel.perception` to walk, as `perceptualDistance` has it, wherever on the work the eye floats, and in sight from where it does.
    * The work’s space is the world’s turned about the upright, so climbing counts as it does there, while the legs on the floor run along the wall and out of it.
    */
   private perceives(viewer: Vector3Like) {
-    const {home} = this.place!
-    if (viewer.z <= this.work.front || perceptualDistance(home, viewer) > feel.perception) {
+    if (viewer.z <= this.work.front || perceptualDistance(this.middle, viewer) > feel.perception) {
       return false
     }
-    return this.work.sees?.(home, viewer) ?? true
+    return this.work.sees?.(this.place!.home, viewer) ?? true
   }
 
   /** When the eye glances at whoever watches next, some seconds after `from`: `feel.glanceEvery` on average, never sooner than a quarter of that. */
