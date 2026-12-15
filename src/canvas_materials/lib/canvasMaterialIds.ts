@@ -24,6 +24,7 @@ export const canvasMaterialLabels = {
   'spirit-plate': 'double exposure on silvered glass',
   'snow-crust': 'surface hoar on embossed snow',
   blinking: 'blinking fairy lights',
+  haunted: 'flat print with ghosts at a slant',
 } as const
 
 export type CanvasMaterialId = keyof typeof canvasMaterialLabels

@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {ImageMaps} from '#src/canvas_materials/lib/imageMaps.ts'
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
@@ -38,8 +39,8 @@ export type Portrait = {
   interacted?: boolean
   /** whether the placard hangs above the frame instead of below it, as in a low slot */
   labelAbove?: boolean
-  /** the light map the image model drew along with its image, if it did, like for a Christmas Orb’s result: every bulb of the picture, which shows them switched off, in the color and brightness of its light on transparency, for a canvas material that switches them on, like `blinking` */
-  lightMap?: Blob
+  /** the maps the image model drew along with its image, if it did, by their kind, each as it came, for a canvas material that reads them: the light map of a Christmas Orb’s result, whose bulbs `blinking` switches on, or the ghost map of a Spook Orb’s, whose ghosts `haunted` reveals seen at a slant */
+  maps?: ImageMaps
   narration?: Narration
   orientation?: MathQuat
   pending?: boolean

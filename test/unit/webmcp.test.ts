@@ -23,6 +23,8 @@ import createWebmcpTools from '../../src/lib/webmcp/tools.ts'
 
 /** what the bridge got as the target, which the real one resolves to a slot or a wall */
 type EchoedAddition = Awaited<ReturnType<WebmcpBridge['addPortrait']>> & Pick<PortraitAdditionInput, 'hangingAnimation' | 'image' | 'target'> & {
+  /** the URL of the ghost map the bridge was told */
+  ghostMapUrl?: string
   /** the URL of the light map the bridge was told */
   lightMapUrl?: string
 }
@@ -39,7 +41,7 @@ const bridge: WebmcpBridge = {
   }),
   showColliders,
   showFence,
-  addPortrait: ({canvasMaterial, canvasParameters, hangingAnimation, id = 'work-1', frame, image, lightMap, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
+  addPortrait: ({canvasMaterial, canvasParameters, ghostMap, hangingAnimation, id = 'work-1', frame, image, lightMap, size = 30_000, target, title = 'xf14RxM8'}: PortraitAdditionInput) => Promise.resolve<EchoedAddition>({
     id,
     title,
     hung: !('position' in target) || 'wallId' in target,
@@ -48,6 +50,10 @@ const bridge: WebmcpBridge = {
     ...lightMap === undefined ? {} : {
       lightMap: true,
       lightMapUrl: lightMap,
+    },
+    ...ghostMap === undefined ? {} : {
+      ghostMap: true,
+      ghostMapUrl: ghostMap,
     },
     ...hangingAnimation === undefined ? {} : {hangingAnimation},
     ...frame === 'louis' ? {frame} : {},
@@ -1079,6 +1085,16 @@ test('add_portrait takes exactly one kind of target and an optional image URL, t
     lightMap: true,
     lightMapUrl: 'http://127.0.0.1:8080/xf14RxM8-lights.png',
   })
+  // So does a ghost map.
+  expect(await execute({
+    image,
+    ghost_map: 'http://127.0.0.1:8080/xf14RxM8-ghosts.jpg',
+    target: slot,
+    canvas_material: 'ectoplasm',
+  })).toMatchObject({
+    ghostMap: true,
+    ghostMapUrl: 'http://127.0.0.1:8080/xf14RxM8-ghosts.jpg',
+  })
   // Without an image, the bridge is told none, which leaves the work blank.
   expect(await execute({target: slot})).not.toHaveProperty('image')
   expect(await execute({
@@ -1136,11 +1152,15 @@ test('add_portrait takes exactly one kind of target and an optional image URL, t
   }, {
     image: 'not a url',
     target: slot,
-  }, ...['not a url', 3, null].map(lightMap => ({
+  }, ...['not a url', 3, null].flatMap(map => [{
     image,
     target: slot,
-    light_map: lightMap,
-  })), {
+    light_map: map,
+  }, {
+    image,
+    target: slot,
+    ghost_map: map,
+  }]), {
     image,
     target: slot,
     id: 'no spaces',

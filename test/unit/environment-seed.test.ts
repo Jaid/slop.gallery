@@ -45,7 +45,7 @@ test('the environment’s rolls depend only on the seed and the ID, never on cal
 })
 const rolledPromptOrbs = promptOrbs.filter(orb => orb instanceof RolledPromptOrb)
 for (const orb of rolledPromptOrbs) {
-  test(`the ${orb.title}’s prompt names 3 to 5 of its adjectives in their order, never two synonyms, the same for the same seed`, () => {
+  test(`the ${orb.title}’s rolled prompt names 3 to 5 of its adjectives in their order, never two synonyms, the same for the same seed, and its prompt goes on to what it asks of the answer`, () => {
     const pool = orb.adjectives.flat()
     const distinctPool = new Set(pool)
     expect(distinctPool.size).toBe(pool.length)
@@ -54,7 +54,8 @@ for (const orb of rolledPromptOrbs) {
     const counts = new Set<number>
     const named = new Set<string>
     for (let seed = 0; seed < 500; seed++) {
-      const prompt = orb.prompt(seed)
+      const prompt = orb.rolledPrompt(seed)
+      expect(orb.prompt(seed)).toBe(orb.guidance === undefined ? prompt : `${prompt}\n\n${orb.guidance}`)
       expect(prompt.startsWith(orb.premise)).toBe(true)
       expect(prompt.endsWith('.')).toBe(true)
       const list = prompt.slice(prompt.indexOf(orb.change) + orb.change.length + 1, -1)
@@ -72,7 +73,7 @@ for (const orb of rolledPromptOrbs) {
     }
     expect(counts).toEqual(new Set([3, 4, 5]))
     expect(named).toEqual(distinctPool)
-    const prompts = new Set(Array.from({length: 50}, (_, seed) => orb.prompt(seed)))
+    const prompts = new Set(Array.from({length: 50}, (_, seed) => orb.rolledPrompt(seed)))
     expect(prompts.size).toBeGreaterThan(40)
   })
 }

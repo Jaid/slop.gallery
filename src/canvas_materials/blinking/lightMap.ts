@@ -1,3 +1,5 @@
+import type {Pixels} from '../lib/imageMaps.ts'
+
 /**
  * The pixel work of reading a light map into the bulbs the blinking material switches on, on typed arrays, so a worker reads a 2K light map in well under a second.
  * A light map is the image an image model draws along with a work’s image, like Nano Banana 3 for a Christmas Orb’s result: every bulb of the picture’s lights, which the picture shows switched off, as a shape in the color and brightness of its light on transparency or black.
@@ -10,8 +12,6 @@ export const maxReach = 10
  * On 28 Nano Banana 3 answers of 09.12.2026 and the takes of 10.12.2026, 73–100% of the bulbs of a right light map passed, 52% of the one drawn for another composition and at most 59% of every map moved by a few percent of the picture or mirrored.
  */
 export const outlineThreshold = 1.3
-/** how much of an answer image has to be nearly black, laid over black, for it to be a light map: Nano Banana 3’s light maps were 97–99.6% black, its pictures at most 29% */
-export const mapBlackness = 0.75
 /** how a light map is read, as the Christmas Orb playground settled it on 10.12.2026 */
 export const readingSettings: ReadingSettings = {
   floor: 96,
@@ -21,13 +21,6 @@ export const readingSettings: ReadingSettings = {
 }
 /** how far a bulb’s border may lie off the picture’s outline and still count as on it, in pixels, as the light maps are drawn a pixel or two off */
 const outlineSlack = 2
-
-/** 8-bit RGBA pixels, row by row from the top, like `ImageData` */
-export type Pixels = {
-  data: Uint8Array | Uint8ClampedArray
-  height: number
-  width: number
-}
 
 /** a shape of 8-connected pixels the light map lit: a bulb, or a speck once it turns out too small */
 export type Shape = {
@@ -129,18 +122,6 @@ export function overBlack(pixels: Pixels): Pixels {
     width,
     height,
   }
-}
-
-/** The share of pixels whose brightest channel stays under 40, laid over black: a light map is almost all black (97–99.6% in the blink-masks runs), a picture rarely is (at most 29%). */
-export function blackShare(pixels: Pixels) {
-  const value = brightest(overBlack(pixels))
-  let black = 0
-  for (const level of value) {
-    if (level < 40) {
-      black++
-    }
-  }
-  return black / Math.max(1, value.length)
 }
 
 /** The 8-connected shapes of the pixels at least `floor` bright, leaving out those under `minimumArea` pixels. */
@@ -744,20 +725,5 @@ export function readLightMap(picture: Pixels, drawn: Pixels, settings: ReadingSe
       lightsA,
       lightsB,
     },
-  }
-}
-
-/**
- * Which of an answer’s images is the light map and which the picture, by each one’s share of nearly black pixels (see {@link blackShare}): the light map is the blackest image if it is at least {@link mapBlackness} black; the picture is the last other image before it, as the model draws the picture first, else the first other one.
- * -1 for neither.
- */
-export function rolesOf(shares: ReadonlyArray<number>) {
-  const blackest = shares.reduce((best, share, index) => (best === -1 || share > shares[best] ? index : best), -1)
-  const map = blackest !== -1 && shares[blackest] >= mapBlackness ? blackest : -1
-  const others = shares.keys().filter(index => index !== map).toArray()
-  const picture = others.findLast(index => index < map) ?? others.at(0) ?? -1
-  return {
-    map,
-    picture,
   }
 }

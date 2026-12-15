@@ -1,7 +1,8 @@
-import type {CanvasSize} from '../lib/canvasSurface.ts'
+import type {FieldAmounts} from '../base/CanvasMaterial.ts'
+import type {CanvasSurface} from '../lib/canvasSurface.ts'
+import type {ImageMaps} from '../lib/imageMaps.ts'
 import type {Influence} from '../lib/influence.ts'
-import type {CanvasParameters} from '../lib/shaderParameters.ts'
-import type {Texture} from 'three/webgpu'
+import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {influenceBases} from '../lib/influence.ts'
 import SnowCrustCanvasMaterial from '../snow-crust/SnowCrustCanvasMaterial.ts'
@@ -10,7 +11,7 @@ import {readingSettings} from './lightMap.ts'
 import paintBlinking from './paintBlinking.ts'
 
 /**
- * The Christmas Orb’s: the Frost Orb’s snow crust, whose snow stands in relief crusted with glinting ice, with the picture’s fairy lights blinking over it. The image model paints the picture with every bulb switched off and draws a light map along with it, every bulb in the color and brightness of its light, which the work keeps (`Portrait.lightMap`); the bulbs blink in two strings taking turns, neighbors along a string in different ones.
+ * The Christmas Orb’s: the Frost Orb’s snow crust, whose snow stands in relief crusted with glinting ice, with the picture’s fairy lights blinking over it. The image model paints the picture with every bulb switched off and draws a light map along with it, every bulb in the color and brightness of its light, which the work keeps (`light` of `Portrait.maps`); the bulbs blink in two strings taking turns, neighbors along a string in different ones.
  * A work on it without a light map, or with one too few of whose bulbs agree with the picture, shows the snow crust alone. The lights are a layer of their own (`paintBlinking`) over whatever the snow crust shows, light the work emits, which the room’s light doesn’t dim.
  */
 export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
@@ -53,11 +54,10 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
     return 2 * 60 / this.tempo
   }
 
-  override createMaterial(map: Texture, size: CanvasSize, parameters: CanvasParameters = {}, lightMap?: Blob) {
-    const material = super.createMaterial(map, size, parameters)
-    const lights = blinkingLights(map, lightMap)
+  /** Lights the bulbs of the light map the work’s image came with, if any, over the snow crust. */
+  protected override paintOver(material: MeshPhysicalNodeMaterial, {map}: CanvasSurface, _fields: FieldAmounts<this>, {light}: ImageMaps) {
+    const lights = blinkingLights(map, light)
     material.addEventListener('dispose', () => lights.dispose())
     paintBlinking(material, lights, this)
-    return material
   }
 }

@@ -42,6 +42,7 @@ export default class ChristmasOrb extends PromptOrb {
   readonly frame = ['garland', 'velvet'] as const
   readonly id = 'christmas'
   readonly mood = 'christmas'
+  /** Its prompt asks for a light map of the picture’s Christmas bulbs, which the `blinking` canvas material switches on; a service draws the light map of the decorated picture with its bulbs switched off. */
   override readonly separate = {
     map: 'light',
     picture: `${restyle}. Decorate it with a string of clearly visible, colorful Christmas light bulbs.\n\n${unlit}`,

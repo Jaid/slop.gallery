@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {ImageMapKind} from '../../src/canvas_materials/lib/imageMaps.ts'
 import type {FusionIngredient, IngredientContribution} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import type {MoodId} from '../../src/moods/index.ts'
 import type {Orb} from '../../src/orbs/index.ts'
@@ -286,13 +287,48 @@ describe('fusion recipe', () => {
       expect(recipe.looks).toEqual([image, orb.contents])
       expect(recipe.looks[1]).toBe(orb.contents)
       expect(recipe.latches).toEqual(['charge', 'glass'])
+      // The map an orb asks for, which its own canvas material reads.
+      expect(recipe.requestedMap).toBe(orb.separate?.map)
     })
   }
-  test('Frost and Impasto always give their own finishes; Spook picks one plate per game and Transparent preserves the incoming finish', () => {
-    for (const [seed, plate] of [[0, 'ectoplasm'], [1, 'spirit-plate'], [3, 'ectoplasm'], [1, 'spirit-plate']] as const) {
+  test('asks the image model for the map an instruction asks for only where the result’s canvas material reads it, with the instructions for the picture alone otherwise', () => {
+    const asking = (map: ImageMapKind, canvasMaterial: CanvasMaterialId) => item(`a ${map} map`, {
+      kind: 'instruction',
+      instruction: `Make it eerie, with a ${map} map.`,
+      separate: {
+        map,
+        picture: 'Make it eerie.',
+      },
+    }, {
+      kind: 'canvasMaterial',
+      canvasMaterial,
+    })
+    const haunted = new FusionRecipe([hung, asking('ghost', 'haunted')])
+    expect(haunted.requestedMap).toBe('ghost')
+    expect(haunted.instructions).toEqual(['Make it eerie, with a ghost map.'])
+    expect(haunted.pictureInstructions).toEqual(['Make it eerie.'])
+    const lit = new FusionRecipe([hung, asking('light', 'blinking')])
+    expect(lit.requestedMap).toBe('light')
+    // A canvas material that reads no map of the kind, the page’s or the item’s, leaves it unasked.
+    for (const unread of [new FusionRecipe([hung, asking('ghost', 'haunted')], 'linen'), new FusionRecipe([hung, asking('ghost', 'blinking')]), new FusionRecipe([hung, asking('light', 'haunted')])]) {
+      expect(unread.requestedMap).toBeUndefined()
+      expect(unread.instructions).toEqual(['Make it eerie.'])
+    }
+    // A haunted work fused without a Spook Orb asks for no new ghosts, and an instruction without a map for none.
+    const inherited = new FusionRecipe([portrait('haunted'), portrait()])
+    expect(inherited.requestedMap).toBeUndefined()
+    const plain = new FusionRecipe([portrait('haunted'), item('plain', {
+      kind: 'instruction',
+      instruction: 'Make it blue.',
+    })])
+    expect(plain.requestedMap).toBeUndefined()
+    expect(plain.instructions).toEqual(['Make it blue.'])
+  })
+  test('Frost, Impasto and Spook always give their own finishes and Transparent preserves the incoming finish', () => {
+    for (const seed of [0, 1, 3]) {
       expect(orbFinish(frostOrb, seed)).toBe('snow-crust')
       expect(orbFinish(impastoOrb, seed)).toBe('linseed')
-      expect(orbFinish(spookOrb, seed)).toBe(plate)
+      expect(orbFinish(spookOrb, seed)).toBe('haunted')
       expect(orbFinish(transparentOrb, seed)).toBe('linen')
     }
   })

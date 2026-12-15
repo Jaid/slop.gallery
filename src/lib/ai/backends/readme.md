@@ -1,6 +1,6 @@
 # AI backends
 
-Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, answering every image the model drew, like a Christmas Orb’s picture and the light map of its bulbs, which `GalleryDirector` tells apart (`answerRoles` of the blinking canvas material), `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings, the player’s key and what serves `?ai_host`; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
+Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.ts`): `caption` writes a work’s flavor text, `merge` makes a fusion’s result of its ingredients, answering every image the model drew, like a Christmas Orb’s picture and the light map of its bulbs or a Spook Orb’s and the ghost map of its ghosts, which `GalleryDirector` tells apart by the maps the recipe asked for (`answerRoles` of the canvas materials’ `lib/imageMaps.ts`), `speak` reads a narration aloud and `align` times speech that came without a timing for the subtitles. `GalleryDirector` and `PortraitNarration` take the backend that `createAiBackend` (`index.ts`) picks from the page’s settings, the player’s key and what serves `?ai_host`; `useGalleryAI` keeps it until a setting or the key really changes. What to do with the answers stays with them: `?request_minimum_time`, how long to wait, local fusions without AI, the speech cache and browser speech as a fallback.
 
 | Backend | Picked by | Models | Key |
 | - | - | - | - |
@@ -37,12 +37,14 @@ Answers server-sent events (`text/event-stream`), one per field, named after it 
 | - | - |
 | `image` | 1–4 files, PNG, JPEG or WebP of at most 2048 px on their longest edge, the images the ingredients contributed in their order, the hung portrait’s first |
 | `instruction` | 0 or more, the ingredients’ instructions for the picture alone, in their order |
-| `map` | `light` when the result needs the Christmas bulbs’ light map, otherwise omitted |
+| `map` | `light` when the result needs the Christmas bulbs’ light map, `ghost` when it needs the ghost map of its ghosts, otherwise omitted |
 | `aspect` | width divided by height of the hung portrait, which the result should come close to |
 
 There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. A picture alone can come as an `image/*` file. A list comes as `multipart/form-data` with repeated `image` files in order: the picture first, then its requested map. Whatever shape the picture has, the result keeps it, at the area of the hung portrait’s frame. Wherever it is transparent, like a subject cut out of its background, the hung portrait’s image shows through, scaled to cover it, as it does under every backend’s answer (`encodeGeneratedImage`).
 
 For `map=light` the service draws the picture with the Christmas bulbs off, then draws a pixel-aligned mask of those bulbs from the finished picture alone, each in the color and brightness of its light on transparency or black, without glow. A failure of either pass fails the request. The gallery waits for the entire answer and for the light map worker to prepare its textures before the portal’s climax. Missing, unreadable or misaligned maps fail the fusion without consuming the orb. The direct OpenRouter backend asks for both images in one prompt instead.
+
+For `map=ghost` the service paints the picture as if ghosts haunted it, its characters frightened, but without any ghost in it, as the Spook Orb’s instruction for the picture alone asks, then draws a pixel-aligned ghost map of a few ghosts that fit the finished picture, in grays on black, white where a ghost shows the most. The gallery waits for the ghost map worker to read it before the portal’s climax; a missing or unreadable ghost map, or one without any ghost, fails the fusion without consuming the orb.
 
 ### `POST voice`
 

@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {ImageMaps} from '../../src/canvas_materials/lib/imageMaps.ts'
 import type {PortraitFrameId} from '../../src/frames/lib/frameParameter.ts'
 import type {AiSettings} from '../../src/lib/ai/settings.ts'
 import type {FusionOptions, FusionSpec} from '../../src/lib/gallery/fusion/Fusion.ts'
@@ -13,6 +14,7 @@ import hsl from 'okhsl'
 
 import * as lights from '../../src/canvas_materials/blinking/blinkingLights.ts'
 import {readingSettings, readLightMap} from '../../src/canvas_materials/blinking/lightMap.ts'
+import * as ghostMaps from '../../src/canvas_materials/lib/ghostMapWorker.ts'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import GalleryDirector from '../../src/lib/ai/GalleryDirector.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
@@ -140,13 +142,15 @@ const instant: FusionTiming = {
 class TestDirector extends GalleryDirector {
   /** the shape the image model was asked for */
   aspect: number | undefined
+  /** what the caption was asked to be written of */
+  captioned: Blob | undefined
   /** which results it saves, none unless a test asks for them */
   override downloads: FusionResults = false
   flavorResult = Promise.withResolvers<Partial<Portrait>>()
   /** keeps a result ready to show, like the gallery’s texture cache */
   hold: FusionOptions['hold']
-  /** the light map the image model draws along with the result, if any */
-  lightMap: Blob | undefined
+  /** the maps the image model draws along with the result, if any */
+  maps: ImageMaps | undefined
   opened: Array<Fusion> = []
   partial: ((partial: Partial<Portrait>) => void) | undefined
   /** the recipe the result was asked to be made of, if one was asked for */
@@ -171,7 +175,8 @@ class TestDirector extends GalleryDirector {
     // Like the image model, it waits for every image, like a prop’s photograph, which may fail.
     return recipe.images().then(() => this.sized())
   }
-  protected override generateFlavor(_image: Blob, partial: (partial: Partial<Portrait>) => void) {
+  protected override generateFlavor(image: Blob, partial: (partial: Partial<Portrait>) => void) {
+    this.captioned = image
     this.partial = partial
     return this.flavorResult.promise
   }
@@ -202,7 +207,7 @@ class TestDirector extends GalleryDirector {
       image,
       width,
       height,
-      ...this.lightMap ? {lightMap: this.lightMap} : {},
+      ...this.maps ? {maps: this.maps} : {},
     }
   }
 }
@@ -239,7 +244,7 @@ test('a Christmas fusion keeps brewing until its bulbs are ready and only then c
     return ready.promise
   })
   try {
-    director.lightMap = map
+    director.maps = {light: map}
     const job = director.fuseItem('a', christmas)
     director.result.resolve(image)
     await started.promise
@@ -258,7 +263,7 @@ test('a Christmas fusion keeps brewing until its bulbs are ready and only then c
     ready.resolve(readLightMap(pixels, pixels, readingSettings))
     await job
     expect(director.opened[0].outcome?.kind).toBe('success')
-    expect(useGallery.getState().portraits[0].lightMap).toBe(map)
+    expect(useGallery.getState().portraits[0].maps).toEqual({light: map})
     expect(useGallery.getState().consumed).toContain(christmas.id)
   } finally {
     director.dispose()
@@ -271,10 +276,10 @@ test('a missing or unusable Christmas light map preserves the original and the o
     data: new Uint8Array(16),
   }
   using reading = spyOn(lights, 'readingOf').mockResolvedValue(readLightMap(blank, blank, readingSettings))
-  for (const map of [undefined, new Blob(['blank'], {type: 'image/png'})]) {
+  for (const maps of [undefined, {ghost: new Blob(['ghosts'], {type: 'image/jpeg'})}, {light: new Blob(['blank'], {type: 'image/png'})}]) {
     const director = new TestDirector(defaults, 'test')
     try {
-      director.lightMap = map
+      director.maps = maps
       const job = director.fuseItem('a', christmas)
       director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
       await job
@@ -287,10 +292,84 @@ test('a missing or unusable Christmas light map preserves the original and the o
   }
   expect(reading).toHaveBeenCalledTimes(1)
 })
-test('a result keeps the light map the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
-  const own = new Blob(['its own light map'], {type: 'image/png'})
-  const drawn = new Blob(['the new light map'], {type: 'image/png'})
-  const fuse = async (item: ThrownItem, lightMap?: Blob) => {
+const spook: ThrownItem = {
+  id: spookOrb.propId,
+  title: spookOrb.title,
+  consumable: true,
+  ingredient: () => spookOrb.ingredient(0),
+}
+/** the reading of a ghost map of 10 × 10 pixels, black but for `ghostly` of them, which show a ghost */
+const ghostReading = (ghostly: number) => {
+  const levels = new Uint8Array(100)
+  levels.fill(200, 0, ghostly)
+  return {
+    levels,
+    width: 10,
+    height: 10,
+  }
+}
+test('a Spook fusion keeps brewing until its ghost map is read and only then consumes the orb, its caption written of the picture with the ghosts revealed', async () => {
+  const director = new TestDirector(defaults, 'test')
+  const image = new Blob(['result'], {type: 'image/webp'})
+  const map = new Blob(['ghosts'], {type: 'image/jpeg'})
+  const revealed = new Blob(['revealed'], {type: 'image/webp'})
+  const started = Promise.withResolvers<void>()
+  const ready = Promise.withResolvers<Awaited<ReturnType<typeof ghostMaps.readingOf>>>()
+  using reading = spyOn(ghostMaps, 'readingOf').mockImplementation(() => {
+    started.resolve()
+    return ready.promise
+  })
+  using revealing = spyOn(ghostMaps, 'revealGhosts').mockResolvedValue(revealed)
+  try {
+    director.maps = {ghost: map}
+    const job = director.fuseItem('a', spook)
+    director.result.resolve(image)
+    await started.promise
+    expect(reading).toHaveBeenCalledWith(map)
+    expect(director.recipe?.requestedMap).toBe('ghost')
+    expect(director.opened[0].outcome).toBeUndefined()
+    expect(useGallery.getState().consumed).not.toContain(spook.id)
+    ready.resolve(ghostReading(3))
+    await job
+    expect(director.opened[0].outcome?.kind).toBe('success')
+    expect(useGallery.getState().portraits[0]).toMatchObject({
+      canvasMaterial: 'haunted',
+      maps: {ghost: map},
+    })
+    expect(useGallery.getState().consumed).toContain(spook.id)
+    while (!director.captioned) {
+      await Bun.sleep(1)
+    }
+    expect(director.captioned).toBe(revealed)
+    expect(revealing).toHaveBeenCalledWith(image, map)
+  } finally {
+    director.dispose()
+  }
+})
+test('a missing, unreadable or empty ghost map preserves the original and the orb', async () => {
+  const empty = new Blob(['an empty black canvas'], {type: 'image/jpeg'})
+  const broken = new Blob(['no image'], {type: 'image/jpeg'})
+  using reading = spyOn(ghostMaps, 'readingOf').mockImplementation(map => (map === empty ? Promise.resolve(ghostReading(0)) : Promise.reject(new Error('undecodable'))))
+  for (const maps of [undefined, {light: empty}, {ghost: empty}, {ghost: broken}]) {
+    const director = new TestDirector(defaults, 'test')
+    try {
+      director.maps = maps
+      const job = director.fuseItem('a', spook)
+      director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+      await job
+      expect(director.opened[0].outcome?.kind).toBe('failure')
+      expect(useGallery.getState().portraits[0].source).toBe(a)
+      expect(useGallery.getState().consumed).not.toContain(spook.id)
+    } finally {
+      director.dispose()
+    }
+  }
+  expect(reading).toHaveBeenCalledTimes(2)
+})
+test('a result keeps the maps the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
+  const own: ImageMaps = {light: new Blob(['its own light map'], {type: 'image/png'})}
+  const drawn: ImageMaps = {ghost: new Blob(['the new ghost map'], {type: 'image/jpeg'})}
+  const fuse = async (item: ThrownItem, maps?: ImageMaps) => {
     useGallery.setState({
       consumed: [],
       portraits: [{
@@ -298,14 +377,14 @@ test('a result keeps the light map the image model drew along with it, a new ima
         id: 'a',
         source: a,
         hung: true,
-        lightMap: own,
+        maps: own,
       }],
     })
     const director = new TestDirector({
       ...defaults,
       ai: false,
     }, '')
-    director.lightMap = lightMap
+    director.maps = maps
     try {
       const job = director.fuseItem('a', item)
       director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
@@ -315,11 +394,46 @@ test('a result keeps the light map the image model drew along with it, a new ima
       director.dispose()
     }
   }
-  const lit = await fuse(testOrb, drawn)
-  expect(lit.lightMap).toBe(drawn)
-  expect(await fuse(testOrb)).not.toHaveProperty('lightMap')
+  const haunted = await fuse(testOrb, drawn)
+  expect(haunted.maps).toBe(drawn)
+  expect(await fuse(testOrb)).not.toHaveProperty('maps')
   const unchanged = await fuse(clearOrb, drawn)
-  expect(unchanged.lightMap).toBe(own)
+  expect(unchanged.maps).toBe(own)
+})
+test('the caption of a work with a ghost map is written of its image with the ghosts revealed over it, and of the image alone where they can’t be laid over it', async () => {
+  const revealed = new Blob(['revealed'], {type: 'image/webp'})
+  const ghost = new Blob(['a ghost map'], {type: 'image/jpeg'})
+  const revealing = spyOn(ghostMaps, 'revealGhosts').mockImplementation((picture, map) => (picture === a && map === ghost ? Promise.resolve(revealed) : Promise.reject(new Error('undecodable'))))
+  const warning = spyOn(console, 'warn').mockImplementation(() => {})
+  const director = new TestDirector(defaults, 'test-key')
+  try {
+    const captioned = (): Blob | undefined => director.captioned
+    const caption = async (maps?: ImageMaps) => {
+      director.captioned = undefined
+      director.flavorResult = Promise.withResolvers()
+      const job = director.flavor({
+        ...useGallery.getState().portraits[0],
+        ...maps ? {maps} : {},
+      })
+      while (!captioned()) {
+        await Bun.sleep(1)
+      }
+      director.flavorResult.resolve({})
+      await job
+      return captioned()
+    }
+    expect(await caption({ghost})).toBe(revealed)
+    expect(await caption()).toBe(a)
+    expect(await caption({light: ghost})).toBe(a)
+    expect(revealing).toHaveBeenCalledTimes(1)
+    expect(warning).not.toHaveBeenCalled()
+    expect(await caption({ghost: new Blob(['another ghost map'], {type: 'image/jpeg'})})).toBe(a)
+    expect(warning).toHaveBeenCalledTimes(1)
+  } finally {
+    director.dispose()
+    revealing.mockRestore()
+    warning.mockRestore()
+  }
 })
 test('native works, imports and fusion results take independent canvas material overrides', async () => {
   const location = Object.getOwnPropertyDescriptor(globalThis, 'location')

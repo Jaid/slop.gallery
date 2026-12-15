@@ -1,4 +1,4 @@
-import type {Pixels} from '../../src/canvas_materials/blinking/lightMap.ts'
+import type {Pixels} from '../../src/canvas_materials/lib/imageMaps.ts'
 import type {Node, NodeMaterial} from 'three/webgpu'
 
 import {describe, expect, mock, spyOn, test} from 'bun:test'
@@ -6,10 +6,10 @@ import {describe, expect, mock, spyOn, test} from 'bun:test'
 import {time} from 'three/tsl'
 import {DataTexture, MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
 
-import answerRoles from '../../src/canvas_materials/blinking/answerRoles.ts'
 import blinkingLights, {readingOf} from '../../src/canvas_materials/blinking/blinkingLights.ts'
-import {alternate, blackShare, depthsOf, mapBlackness, mergePieces, overBlack, readingSettings, readLightMap, rolesOf, shapesOf} from '../../src/canvas_materials/blinking/lightMap.ts'
+import {alternate, depthsOf, mergePieces, overBlack, readingSettings, readLightMap, shapesOf} from '../../src/canvas_materials/blinking/lightMap.ts'
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
+import {glance, mapRecognizers} from '../../src/canvas_materials/lib/imageMaps.ts'
 import SnowCrustCanvasMaterial from '../../src/canvas_materials/snow-crust/SnowCrustCanvasMaterial.ts'
 
 /** an image of 512 × 256 pixels on a work of 2 × 1 m, as the artworks’ textures hold them */
@@ -79,61 +79,10 @@ describe('reading a light map', () => {
     expect(valueAt(laid, bulbs[0].x, bulbs[0].y, 0)).toBe(255)
     expect(valueAt(laid, 0, 0, 3)).toBe(255)
     expect(overBlack(picture)).toBe(picture)
-    expect(blackShare(lightMap)).toBeGreaterThan(mapBlackness)
-    // only the bulbs’ black outlines
-    expect(blackShare(picture)).toBeLessThan(0.1)
-  })
-  test('the light map is the blackest image if black enough, the picture the last other one before it', () => {
-    expect(rolesOf([0.04, 0.98])).toEqual({
-      map: 1,
-      picture: 0,
-    })
-    expect(rolesOf([0.98, 0.04])).toEqual({
-      map: 0,
-      picture: 1,
-    })
-    expect(rolesOf([0.1, 0.04, 0.99])).toEqual({
-      map: 2,
-      picture: 1,
-    })
-    expect(rolesOf([0.49, 0.04])).toEqual({
-      map: -1,
-      picture: 0,
-    })
-    expect(rolesOf([0.3])).toEqual({
-      map: -1,
-      picture: 0,
-    })
-  })
-  test('an answer of one image is the picture, unlooked at; of two, the light map is told apart by its blackness', async () => {
-    const one = new Blob(['picture'], {type: 'image/jpeg'})
-    const other = new Blob(['light map'], {type: 'image/png'})
-    const shares = new Map([[one, 0.04], [other, 0.98]])
-    const looked: Array<Blob> = []
-    const shareOf = (image: Blob) => {
-      looked.push(image)
-      return Promise.resolve(shares.get(image)!)
-    }
-    expect(await answerRoles([one], {shareOf})).toEqual({picture: one})
-    expect(looked).toEqual([])
-    expect(await answerRoles([one, other], {shareOf})).toEqual({
-      picture: one,
-      lightMap: other,
-    })
-    // Two pictures, like the same one twice, bring no light map, and one that can’t be decoded is none either.
-    expect(await answerRoles([one, one], {shareOf})).toEqual({picture: one})
-    expect(await answerRoles([one, other], {shareOf: image => (image === other ? Promise.reject(new Error('undecodable')) : shareOf(image))})).toEqual({picture: one})
-    expect(answerRoles([], {shareOf})).rejects.toThrow('without an image')
-    shares.set(one, 0.99)
-    looked.length = 0
-    expect(await answerRoles([one, other], {
-      pictureFirst: true,
-      shareOf,
-    })).toEqual({
-      picture: one,
-      lightMap: other,
-    })
-    expect(looked).toEqual([other])
+    // A glance tells the light map, laid over black, from the picture, which is black only along the bulbs’ outlines.
+    expect(mapRecognizers.light(glance(lightMap))).toBeNumber()
+    expect(glance(picture).black).toBeLessThan(0.1)
+    expect(mapRecognizers.light(glance(picture))).toBeUndefined()
   })
   test('neighbors along a string take turns', () => {
     expect([...alternate(bulbs)]).toEqual([0, 1, 0, 1, 0, 1])
@@ -304,7 +253,7 @@ describe('blinking canvas material', () => {
       expect(await lights.ready).toBe(false)
       expect(warning).toHaveBeenCalled()
       lights.dispose()
-      const lit = blinking.createMaterial(artwork(), size, {}, drawn)
+      const lit = blinking.createMaterial(artwork(), size, {}, {light: drawn})
       const plain = blinking.createMaterial(artwork(), {
         width: 0.5,
         height: 1.5,

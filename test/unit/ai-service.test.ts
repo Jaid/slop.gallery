@@ -210,6 +210,36 @@ test('a requested map can’t be left out, empty or a text field', async () => {
     })).rejects.toThrow('without an image')
   }
 })
+test('a Spook merge asks the service for the picture haunted without a ghost, then its ghost map, the same in every environment', async () => {
+  const answer = new FormData
+  answer.append('image', new Blob([webp], {type: 'image/webp'}), 'picture.webp')
+  answer.append('image', new Blob([png], {type: 'image/jpeg'}), 'ghost.jpg')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(answer)).mockResolvedValueOnce(new Response(answer))
+  for (const [index, seed] of [0, 7].entries()) {
+    const recipe = new FusionRecipe([
+      portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
+      itemIngredient(spookOrb.title, spookOrb.ingredient(seed)),
+    ])
+    const images = await backend().merge(recipe, {
+      aspect: 0.8,
+      signal: signal(),
+    })
+    expect(await Promise.all(images.map(image => image.bytes()))).toEqual([webp, png])
+    const {form} = sent(index)
+    expect(form.getAll('map')).toEqual(['ghost'])
+    expect(form.getAll('instruction')).toEqual([spookOrb.separate.picture])
+  }
+  expect(spookOrb.separate.picture).toContain('frightened')
+  expect(spookOrb.separate.picture).not.toContain('two images')
+  fetchSpy.mockResolvedValueOnce(new Response(new Blob([webp], {type: 'image/webp'})))
+  await expect(backend().merge(new FusionRecipe([
+    portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
+    itemIngredient(spookOrb.title, spookOrb.ingredient(0)),
+  ]), {
+    aspect: 0.8,
+    signal: signal(),
+  })).rejects.toThrow('without its ghost map')
+})
 test('a merge answered without an image fails, and so does a failure, which tells the service’s answer', async () => {
   const recipe = new FusionRecipe([
     portraitIngredient({source: new Blob([png], {type: 'image/png'})}),

@@ -1,5 +1,6 @@
 // Reads a work’s light map off the main thread, one job at a time, see `blinkingLights.ts`.
-import type {LightReading, Pixels} from './lightMap.ts'
+import type {Pixels} from '../lib/imageMaps.ts'
+import type {LightReading} from './lightMap.ts'
 
 import {readingSettings, readLightMap} from './lightMap.ts'
 

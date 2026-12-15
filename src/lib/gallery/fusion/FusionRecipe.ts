@@ -1,4 +1,5 @@
 import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
+import type {ImageMapKind} from '#src/canvas_materials/lib/imageMaps.ts'
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {MoodId} from '#src/moods/index.ts'
@@ -7,15 +8,17 @@ import type {PartyEffectId} from '#src/party_effects/index.ts'
 import type {SizedImage} from '../ImageImporter.ts'
 import type {Portrait} from '../types.ts'
 
+import {imageMapReaders} from '#src/canvas_materials/lib/imageMaps.ts'
 import {moods} from '#src/moods/index.ts'
 
 import modelImage from '../../ai/modelImage.ts'
 import {loadBlob} from '../actions.ts'
 import {canvasImage, collageImages} from '../ImageImporter.ts'
 
-/** How to ask for a picture and its map in separate passes instead of asking one model for both. */
+/** How to ask for a picture and the map an instruction asks the image model to draw along with it in separate passes, the picture first and then its map of the finished picture alone, instead of asking one model for both at once, as a Slop Gallery service does. */
 export type SeparatePasses = {
-  map: 'light'
+  /** the kind of map the instruction asks for along with the picture, as a further image of the answer, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s */
+  map: ImageMapKind
   /** the instruction for the picture alone, without asking for the map */
   picture: string
 }
@@ -29,6 +32,7 @@ export type IngredientContribution = {
   /** sent to the image model verbatim */
   instruction: string
   kind: 'instruction'
+  /** the map it asks the image model to draw along with the picture, if any, and how to ask for the picture alone */
   separate?: SeparatePasses
 } | {
   /** the canvas material the result’s image is painted or printed on wherever it arrives, an item’s taking precedence over a portrait’s; it gives an image model nothing to do */
@@ -205,9 +209,9 @@ export default class FusionRecipe {
     return this.contributionsOf('instruction').map(({instruction, separate}) => separate?.picture ?? instruction)
   }
 
-  /** The map the ingredients ask the model to draw for the chosen canvas. Inheriting a work’s canvas alone doesn’t ask for new bulbs. */
-  get requestedMap() {
-    return this.canvasMaterial === 'blinking' ? this.contributionsOf('instruction').find(part => part.separate)?.separate?.map : undefined
+  /** The map an instruction asks the image model to draw along with the picture that the result’s canvas material reads, like the light map of a Christmas Orb’s result on `blinking` or the ghost map of a Spook Orb’s on `haunted`. None on another canvas material, like one the page forces, which would leave it unread, and none for a canvas material a portrait brought along alone, as inheriting it asks for no new map. */
+  get requestedMap(): ImageMapKind | undefined {
+    return this.contributionsOf('instruction').find(({separate}) => separate && imageMapReaders[separate.map] === this.canvasMaterial)?.separate?.map
   }
 
   /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */

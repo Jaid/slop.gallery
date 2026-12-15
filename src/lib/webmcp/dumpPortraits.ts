@@ -5,6 +5,8 @@ import {useGallery} from '#src/lib/gallery/store.ts'
 
 /** a work of the collection, where it is now */
 export type PortraitDump = Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'frame' | 'fusing' | 'height' | 'hung' | 'id' | 'pending' | 'title' | 'wallId' | 'width'> & {
+  /** whether its image came with a ghost map, like a Spook Orb’s result */
+  ghostMap?: true
   /** whether its image came with a light map, like a Christmas Orb’s result */
   lightMap?: true
   /** the middle of its frame, in world meters: where its body is, or where it hangs or lies before it has one */
@@ -29,7 +31,8 @@ export default function dumpPortraits(): Array<PortraitDump> {
       ...portrait.frame === undefined ? {} : {frame: portrait.frame},
       ...portrait.canvasMaterial === undefined ? {} : {canvasMaterial: portrait.canvasMaterial},
       ...portrait.canvasParameters === undefined ? {} : {canvasParameters: portrait.canvasParameters},
-      ...portrait.lightMap ? {lightMap: true as const} : {},
+      ...portrait.maps?.light ? {lightMap: true as const} : {},
+      ...portrait.maps?.ghost ? {ghostMap: true as const} : {},
       ...portrait.fusing ? {fusing: portrait.fusing} : {},
       ...portrait.pending ? {pending: portrait.pending} : {},
       position: translation ? [translation.x, translation.y, translation.z] : portrait.position,

@@ -1,4 +1,5 @@
 import type {Amount, CanvasSize} from '../lib/canvasSurface.ts'
+import type {ImageMaps} from '../lib/imageMaps.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {CanvasParameters, ShaderParameters} from '../lib/shaderParameters.ts'
 import type {NodeMaterial, Texture} from 'three/webgpu'
@@ -12,9 +13,9 @@ export type FieldAmounts<Material> = {
 }
 
 /**
- * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, with whatever else it shows over it, like the fairy lights a Christmas Orb’s result switches on.
+ * A kind of surface a work’s image is painted or printed on, like linen, cotton rag or watered silk, with whatever else it shows over it, like the fairy lights a Christmas Orb’s result switches on or the ghosts a Spook Orb’s result reveals.
  *
- * Each so far is a finish shading the image plane in the room’s light (`LitCanvasMaterial.ts`), and one may extend another, like the blinking lights the snow crust; a material that shows the image otherwise, like flat and unlit, would extend this class directly.
+ * Each but one is a finish shading the image plane in the room’s light (`LitCanvasMaterial.ts`), and one may extend another, like the blinking lights the snow crust; a material that shows the image otherwise extends this class directly, like the Spook Orb’s `haunted`, which shows it flat and unlit, as a work without a canvas material does, with nothing but its ghosts over it.
  * The fields a material lists as {@link shaderParameters} each work may set for itself; the others hold for every work alike.
  */
 export default abstract class CanvasMaterial {
@@ -29,8 +30,8 @@ export default abstract class CanvasMaterial {
   /** what in the work’s surroundings changes how it looks, in the order of `influenceBases`, each with how it does on the material as it ships; every material paints the image */
   abstract get influences(): ReadonlyArray<Influence>
 
-  /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it, with the values the work sets for its shader parameters and the light map its image came with, if any, which only some materials read. */
-  abstract createMaterial(map: Texture, size: CanvasSize, parameters?: CanvasParameters, lightMap?: Blob): NodeMaterial
+  /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it, with the values the work sets for its shader parameters and the maps its image came with, if any, which only some materials read, like a light map or a ghost map. */
+  abstract createMaterial(map: Texture, size: CanvasSize, parameters?: CanvasParameters, maps?: ImageMaps): NodeMaterial
 
   /** Each field as the material paints with it: a uniform of the work’s value, or of the field’s where it sets none, for a shader parameter, so works with differing values share one pipeline, and the field itself otherwise. */
   protected fieldsOf(parameters: CanvasParameters): FieldAmounts<this> {

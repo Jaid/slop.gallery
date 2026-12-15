@@ -8,6 +8,7 @@ import CraquelureCanvasMaterial from './craquelure/CraquelureCanvasMaterial.ts'
 import DiamondDustCanvasMaterial from './diamond-dust/DiamondDustCanvasMaterial.ts'
 import EctoplasmCanvasMaterial from './ectoplasm/EctoplasmCanvasMaterial.ts'
 import GuillocheCanvasMaterial from './guilloche/GuillocheCanvasMaterial.ts'
+import HauntedCanvasMaterial from './haunted/HauntedCanvasMaterial.ts'
 import ImpastoCanvasMaterial from './impasto/ImpastoCanvasMaterial.ts'
 import IntaglioRareCanvasMaterial from './intaglio-rare/IntaglioRareCanvasMaterial.ts'
 import IsogiltCanvasMaterial from './isogilt/IsogiltCanvasMaterial.ts'
@@ -52,6 +53,7 @@ export const canvasMaterials = {
   'spirit-plate': new SpiritPlateCanvasMaterial,
   'snow-crust': new SnowCrustCanvasMaterial,
   blinking: new BlinkingCanvasMaterial,
+  haunted: new HauntedCanvasMaterial,
 } as const satisfies Record<CanvasMaterialId, CanvasMaterial>
 
 export type {CanvasMaterialId} from './lib/canvasMaterialIds.ts'

@@ -23,7 +23,7 @@ describe('Christmas Orb', () => {
     expect(moods[christmasOrb.mood].screen).toBeInstanceOf(GarlandLights)
     expect(randomOrbs).toContain(christmasOrb)
   })
-  test('asks for the decorated picture with its Christmas bulbs switched off and a light map of them on transparency, the same in every environment', () => {
+  test('asks for the decorated picture with its Christmas bulbs switched off and a light map of them on transparency, which the director looks for, the same in every environment', () => {
     const prompt = christmasOrb.prompt()
     expect(prompt).toStartWith('Please make a Christmas-themed variant of this image\n\nYour output should be two images\n\n## image 1\n\n')
     expect(prompt).toContain('All the Christmas light bulbs in this image should be turned off.')

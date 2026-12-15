@@ -11,10 +11,10 @@ export default abstract class PromptOrb extends Orb {
   abstract override readonly mood: MoodId
   /** the clear glass the orb leaves once a success emptied it */
   override readonly remains = transparentOrb
-  /** how to get the same result from a service that draws one image at a time */
+  /** the map its prompt asks the image model to draw along with the picture, which the canvas material it contributes reads, like the Christmas Orb’s light map, and how to ask for the picture alone, for a service that draws one image at a time and the map of the finished picture after it; none by default */
   readonly separate?: SeparatePasses
 
-  /** The orb contributes its prompt as an instruction, its frame and its effect, if it has them, and shows in the portal by its glow and its contents; its mood stands in for its prompt in a result made without AI. */
+  /** The orb contributes its prompt as an instruction, with the map it asks for, its frame and its effect, if it has them, and shows in the portal by its glow and its contents; its mood stands in for its prompt in a result made without AI. */
   override ingredient(seed: number): ItemIngredient {
     const orb = super.ingredient(seed)
     return {

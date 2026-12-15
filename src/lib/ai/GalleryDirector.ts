@@ -1,3 +1,4 @@
+import type {ImageMapKind} from '#src/canvas_materials/lib/imageMaps.ts'
 import type Fusion from '../gallery/fusion/Fusion.ts'
 import type {FusionImpact, FusionSpec} from '../gallery/fusion/Fusion.ts'
 import type {FusionMaking, FusionResultInfo, FusionResults} from '../gallery/fusion/resultSharing.ts'
@@ -9,9 +10,11 @@ import type {Span} from 'victoria-browser-client'
 
 import {omit} from 'es-toolkit'
 
-import answerRoles from '#src/canvas_materials/blinking/answerRoles.ts'
-import {readingOf} from '#src/canvas_materials/blinking/blinkingLights.ts'
+import {readingOf as lightReading} from '#src/canvas_materials/blinking/blinkingLights.ts'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
+import {ghostCoverage, minimumGhostCoverage} from '#src/canvas_materials/lib/ghostMap.ts'
+import {readingOf as ghostReading, revealGhosts} from '#src/canvas_materials/lib/ghostMapWorker.ts'
+import answerRoles, {imageMapKinds} from '#src/canvas_materials/lib/imageMaps.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 import {currentWorldId} from '#src/worlds/index.ts'
 
@@ -33,8 +36,8 @@ import {modelImageType, toWebp} from './modelImage.ts'
 /** how many remains fusions have left in the world so far, which numbers their prop ids */
 let remainsCount = 0
 
-/** a fusion’s result as a work keeps it, with the light map the image model drew along with it, if any */
-export type FusedImage = SizedImage & Pick<Portrait, 'lightMap'>
+/** a fusion’s result as a work keeps it, with the maps the image model drew along with it, if any */
+export type FusedImage = SizedImage & Pick<Portrait, 'maps'>
 
 export default class GalleryDirector {
   /** which results of its fusions the director saves as downloads, see `?download` */
@@ -59,6 +62,22 @@ export default class GalleryDirector {
   /** whether AI is on and its backend can be reached */
   get usingAi() {
     return this.settings.ai && this.backend.connected
+  }
+
+  /**
+   * What the model writing a work’s caption looks at: its image, with the ghosts of its ghost map revealed over it, if it has one, as the work shows them only seen at a slant, so its flavor text, and the narration reading it, tell of them too. A worker lays them over it, so the frames of the result flipping out don’t wait for it.
+   * The image alone where the ghosts can’t be laid over it.
+   */
+  protected captionSubject({maps, source}: Pick<Portrait, 'maps' | 'source'>): Promise<Blob> {
+    const image = loadBlob(source)
+    const ghosts = maps?.ghost
+    if (!ghosts) {
+      return image
+    }
+    return image.then(picture => revealGhosts(picture, ghosts).catch((error: unknown) => {
+      console.warn('The ghosts could not be laid over the work for its caption, which tells of the image alone.', error)
+      return picture
+    }))
   }
 
   dispose() {
@@ -126,7 +145,7 @@ export default class GalleryDirector {
       }
       const generate = async () => {
         const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(90_000)])
-        return withMinimumTime(this.generateFlavor(await loadBlob(source), update, signal), this.settings.request_minimum_time, signal)
+        return withMinimumTime(this.generateFlavor(await this.captionSubject(portrait), update, signal), this.settings.request_minimum_time, signal)
       }
       const {captionModel} = this.backend
       update(await (telemetry ? telemetry.wrap('gallery.ai.flavor', generate, {attributes: {
@@ -288,19 +307,20 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the light map the model drew along with it, if any, as it came; or locally without AI. */
+  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the maps the recipe asks the model to draw along with it, as far as it did, as they came; or locally without AI. */
   protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<FusedImage> {
     if (!this.usingAi) {
       return recipe.local()
     }
-    const images = await this.backend.merge(recipe, {
+    const {requestedMap} = recipe
+    // A Slop Gallery service paints the picture first and draws its map of it afterward, answering them in that order.
+    const {maps, picture} = await answerRoles(await this.backend.merge(recipe, {
       aspect,
       signal,
-    })
-    const {lightMap, picture} = await answerRoles(images, {pictureFirst: this.backend.id === 'service'})
+    }), requestedMap ? [requestedMap] : [], {pictureFirst: this.backend.id === 'service'})
     return {
       ...await encodeGeneratedImage(picture, ground),
-      ...lightMap ? {lightMap} : {},
+      ...Object.keys(maps).length ? {maps} : {},
     }
   }
   protected async generateFlavor(image: Blob, onPartial: (partial: Partial<Portrait>) => void, signal: AbortSignal): Promise<Partial<Portrait>> {
@@ -325,6 +345,37 @@ export default class GalleryDirector {
     })
     if (!response.ok) {
       throw new Error(`The webhook answered with ${[response.status, response.statusText].filter(Boolean).join(' ')}.`)
+    }
+  }
+
+  /**
+   * Reads the map of `kind` that the image model drew along with the fusion’s result `image`, as the recipe asked, while the portal keeps brewing, so the canvas material that reuses the reading by the very same Blob shows it as the result emerges: the bulbs of a light map, which have to agree with the picture, or the ghosts of a ghost map, of which there have to be some. Tells `span` what it read.
+   * A map the model didn’t draw, or one the material couldn’t show, fails the fusion, which leaves the hung portrait as it was and gives the orb back.
+   */
+  protected async prepareMap(kind: ImageMapKind, map: Blob | undefined, image: Blob, signal: AbortSignal, span?: Span) {
+    if (!map) {
+      throw new TypeError(`The image model answered without a ${kind} map.`)
+    }
+    signal.throwIfAborted()
+    validateImage(map)
+    if (kind === 'light') {
+      const {bulbs, agreement, textures} = await lightReading(map, image)
+      signal.throwIfAborted()
+      span?.setAttributes({
+        bulbs,
+        agreement,
+      })
+      if (!textures) {
+        throw new TypeError('The light map’s bulbs do not match the picture.')
+      }
+      return
+    }
+    const {levels} = await ghostReading(map)
+    const coverage = ghostCoverage(levels)
+    signal.throwIfAborted()
+    span?.setAttributes({ghost_coverage: coverage})
+    if (coverage < minimumGhostCoverage) {
+      throw new TypeError('The ghost map shows no ghosts.')
     }
   }
 
@@ -377,7 +428,7 @@ export default class GalleryDirector {
     fusion.signal.addEventListener('abort', breakOff, {once: true})
     const trace = this.traces.get(fusion)
     const making: FusionMaking = recipe.unchanged ? 'unchanged' : (this.usingAi ? 'ai' : recipe.handmade)
-    let fused: Pick<Portrait, 'height' | 'lightMap' | 'source' | 'width'> | undefined
+    let fused: Pick<Portrait, 'height' | 'maps' | 'source' | 'width'> | undefined
     if (!recipe.unchanged) {
       try {
         // Image models take 15–40 s for most fusions, but now and then over 100 s.
@@ -385,34 +436,21 @@ export default class GalleryDirector {
         const generate = async (span?: Span) => {
           const generated = this.generate(recipe, signal, a.width / a.height, a.source)
           // Only the image model’s answers are held back, not local results.
-          const {image, height, lightMap, width} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
+          const {image, height, maps, width} = await (this.usingAi ? withMinimumTime(generated, this.settings.request_minimum_time, signal) : generated)
           span?.setAttributes({
             width,
             height,
-            light_map: lightMap !== undefined,
+            ...Object.fromEntries(imageMapKinds.map(kind => [`${kind}_map`, maps?.[kind] !== undefined])),
           })
           validateImage(image)
-          // Keep brewing while the worker matches the bulbs to the actual work. The material reuses this reading by the very same Blob.
-          if (this.usingAi && recipe.requestedMap === 'light') {
-            if (!lightMap) {
-              throw new TypeError('The image model answered without a light map.')
-            }
-            signal.throwIfAborted()
-            validateImage(lightMap)
-            const {bulbs, agreement, textures} = await readingOf(lightMap, image)
-            signal.throwIfAborted()
-            span?.setAttributes({
-              bulbs,
-              agreement,
-            })
-            if (!textures) {
-              throw new TypeError('The light map’s bulbs do not match the picture.')
-            }
+          const requested = this.usingAi ? recipe.requestedMap : undefined
+          if (requested) {
+            await this.prepareMap(requested, maps?.[requested], image, signal, span)
           }
           return {
             source: image,
             ...imageSize(width, height, a.width * a.height * 10_000),
-            ...lightMap ? {lightMap} : {},
+            ...maps ? {maps} : {},
           }
         }
         fused = await Promise.race([trace ? trace.generate(generate) : generate(), broken.promise])
@@ -451,9 +489,9 @@ export default class GalleryDirector {
       orientation: undefined,
     }
     const fusedAt = new Date
-    // A new portrait, unless it is the hung portrait itself, which keeps its light map along with its image.
+    // A new portrait, unless it is the hung portrait itself, which keeps its maps along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'lightMap', 'narration', 'portfolioTitle', 'title', 'withheld']),
+      ...omit(released, ['creator', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),

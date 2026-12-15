@@ -101,6 +101,14 @@ BROWSER=/path/to/chromium bun run test:live:blinking
 
 This builds the gallery and hangs a painted string of six switched-off bulbs in the Studio on the `blinking` canvas material, with a light map of the bulbs in six colors on transparency, through `add_portrait`, once under `?frozen_time` at a quarter and once at three quarters of the lights’ period, in the same spot, so the room lights its snow crust alike. Seen head-on, each bulb has to shine far brighter at the moment its string is lit, neighbors in different strings, the night sky between two bulbs has to take the color of whichever is lit, and the picture’s corner, far from every bulb, has to look alike at either moment. It also checks that `dump_portraits` tells which work came with a light map. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/blinking.live.test.ts`; `LIVE_TARGET` selects another build directory.
 
+## Haunted
+
+```sh
+BROWSER=/path/to/chromium bun run test:live:haunted
+```
+
+This builds the gallery and hangs a slate night picture in the Studio through `add_portrait`, under `?frozen_time` so whatever the ghosts do stands still, between their glitches: flat, then on the `haunted` canvas material, once without and once with a ghost map that draws a ghost over the picture’s left half. Without a ghost map, it has to look like the flat work from either side; seen head-on, the ghost map must change nothing; seen 55° off head-on, the left half has to glow far brighter with it than without, and the right half, where the map draws nothing, must not glow but take on only the share of the material’s color correction that doesn’t keep to the area round the ghosts, 16 cm off: the channel it shifts the most on the picture’s band has to shift that way. It also checks that `add_portrait` and `dump_portraits` tell which work came with a ghost map. To reuse a build, run `LIVE_TEST=true BROWSER=/path/to/chromium bun test test/haunted.live.test.ts`; `LIVE_TARGET` selects another build directory.
+
 ## Spawning in every room
 
 ```sh

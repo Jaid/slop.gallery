@@ -53,14 +53,23 @@ const strokeRequest = (density: number) => ({
 })
 const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
-/** The code a canvas material shades with, without comments and strings: the files in its folder and in those of the canvas materials it extends, like the blinking lights the snow crust, but their workers, and the foil helpers if it paints a foil. */
+/** the helpers of the lib folder a canvas material may paint with: the foil’s and the ghosts’ */
+const paintingHelpers = ['foil.ts', 'paintApparitions.ts']
+/** The code a canvas material shades with, without comments and strings: the files in its folder and in those of the canvas materials it extends, like the blinking lights the snow crust, but their workers, the base classes it extends and the painting helpers any of them imports, like the foil’s or the ghosts’. */
 const shaderCode = async (id: CanvasMaterialId) => {
   const material = canvasMaterials[id]
   const folders = entries.filter(([, other]) => material instanceof other.constructor).map(([folder]) => folder)
   const files = folders.flatMap(folder => [...scripts.scanSync(`${materialsFolder}${folder}`)].filter(file => !file.endsWith('.worker.ts')).map(file => `${folder}/${file}`))
+  for (let base: unknown = Object.getPrototypeOf(material.constructor); typeof base === 'function' && base.name; base = Object.getPrototypeOf(base)) {
+    if (await Bun.file(`${materialsFolder}base/${base.name}.ts`).exists()) {
+      files.push(`base/${base.name}.ts`)
+    }
+  }
   const texts = await Promise.all(files.map(file => Bun.file(`${materialsFolder}${file}`).text()))
-  if (texts.some(text => text.includes("from '../lib/foil.ts'"))) {
-    texts.push(await Bun.file(`${materialsFolder}lib/foil.ts`).text())
+  for (const helper of paintingHelpers) {
+    if (texts.some(text => text.includes(`from '../lib/${helper}'`))) {
+      texts.push(await Bun.file(`${materialsFolder}lib/${helper}`).text())
+    }
   }
   return texts.join('\n').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replaceAll(/'(?:[^\n'\\]|\\.)*'|`(?:[^\\`]|\\.)*`/g, "''")
 }
@@ -184,7 +193,7 @@ describe('canvas materials', () => {
       }
     }
   })
-  test('the orb finishes measure their edges on the visible print, not on the part of the image cropped out of the frame', () => {
+  test('the finishes with edges of their own measure them on the visible print, not on the part of the image cropped out of the frame', () => {
     for (const id of ['linseed', 'ectoplasm', 'spirit-plate'] as const) {
       const kind = canvasMaterials[id]
       const full = kind.createMaterial(artwork(), size)
