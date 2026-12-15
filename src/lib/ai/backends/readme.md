@@ -36,10 +36,13 @@ Answers server-sent events (`text/event-stream`), one per field, named after it 
 | Field | |
 | - | - |
 | `image` | 1–4 files, PNG, JPEG or WebP of at most 2048 px on their longest edge, the images the ingredients contributed in their order, the hung portrait’s first |
-| `instruction` | 0 or more, the instructions the ingredients contributed, like an orb’s prompt, verbatim and in their order |
+| `instruction` | 0 or more, the ingredients’ instructions for the picture alone, in their order |
+| `map` | `light` when the result needs the Christmas bulbs’ light map, otherwise omitted |
 | `aspect` | width divided by height of the hung portrait, which the result should come close to |
 
-There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. Answers the result’s image, of any `image/*` type the browser decodes. Whatever shape it has, the result keeps it, at the area of the hung portrait’s frame. Wherever it is transparent, like a subject cut out of its background, the hung portrait’s image shows through, scaled to cover it, as it does under every backend’s answer (`encodeGeneratedImage`).
+There are always at least two images or one instruction, as a fusion with nothing to merge the hung portrait with brings it back unchanged without asking. A picture alone can come as an `image/*` file. A list comes as `multipart/form-data` with repeated `image` files in order: the picture first, then its requested map. Whatever shape the picture has, the result keeps it, at the area of the hung portrait’s frame. Wherever it is transparent, like a subject cut out of its background, the hung portrait’s image shows through, scaled to cover it, as it does under every backend’s answer (`encodeGeneratedImage`).
+
+For `map=light` the service draws the picture with the Christmas bulbs off, then draws a pixel-aligned mask of those bulbs from the finished picture alone, each in the color and brightness of its light on transparency or black, without glow. A failure of either pass fails the request. The gallery waits for the entire answer and for the light map worker to prepare its textures before the portal’s climax. Missing, unreadable or misaligned maps fail the fusion without consuming the orb. The direct OpenRouter backend asks for both images in one prompt instead.
 
 ### `POST voice`
 

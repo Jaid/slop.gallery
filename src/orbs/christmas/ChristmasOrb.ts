@@ -5,9 +5,12 @@ import FirTreeOrbContents from './FirTreeOrbContents.ts'
 
 /** what the image model is asked to do to the picture: Jaid’s Christmas prompt of 10.12.2026, made in the Christmas Orb playground, which leaves the decoration to the image model */
 const restyle = 'Please make a Christmas-themed variant of this image'
+const unlit = `All the Christmas light bulbs in this image should be turned off. Non-Christmas bulbs can have their glow painted in (or retained if coming from the input)
+
+Feel free to adjust the atmosphere, environment lighting, weather, daytime or color palette of bright images to give the in-engine light bulbs more presence`
 /**
  * what follows it, so the same answer brings the picture with every Christmas bulb switched off, free to darken a bright picture for the lights, and a light map of every Christmas light on transparency in the color and brightness of the light it gives off, without glow, which the `blinking` canvas material switches on: Jaid’s of the evening of 10.12.2026
- * Nano Banana 3 answers the picture as an opaque JPEG and the light map as a PNG with real alpha, both in 15–24 s at 1K (4 of 4 Christmas Orb fusions as the game asks for them, 10.12.2026); now and then it paints a transparency checkerboard into the light map instead, which then fails to count as one, so the work stays unlit.
+ * Nano Banana 3 answers the picture as an opaque JPEG and the light map as a PNG with real alpha, both in 15–24 s at 1K (4 of 4 Christmas Orb fusions as the game asks for them, 10.12.2026); now and then it paints a transparency checkerboard into the light map instead, which then fails to count as one.
  */
 const lightMap = `Your output should be two images
 
@@ -15,9 +18,7 @@ const lightMap = `Your output should be two images
 
 the decorated picture, containing Christmas-themed additions
 
-All the Christmas light bulbs in this image should be turned off. Non-Christmas bulbs can have their glow painted in (or retained if coming from the input)
-
-Feel free to adjust the atmosphere, environment lighting, weather, daytime or color palette of bright images to give the in-engine light bulbs more presence
+${unlit}
 
 ## image 2
 
@@ -41,6 +42,10 @@ export default class ChristmasOrb extends PromptOrb {
   readonly frame = ['garland', 'velvet'] as const
   readonly id = 'christmas'
   readonly mood = 'christmas'
+  override readonly separate = {
+    map: 'light',
+    picture: `${restyle}. Decorate it with a string of clearly visible, colorful Christmas light bulbs.\n\n${unlit}`,
+  } as const
   readonly title = 'Christmas Orb'
 
   /** the same for every environment: the restyle prompt and, a blank line between, the light map prompt */

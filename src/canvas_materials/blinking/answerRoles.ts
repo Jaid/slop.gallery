@@ -1,4 +1,4 @@
-import {blackShare, rolesOf} from './lightMap.ts'
+import {blackShare, mapBlackness, rolesOf} from './lightMap.ts'
 
 /** how many pixels wide an answer’s image is glanced at to tell a light map from a picture */
 const glanceWidth = 256
@@ -28,9 +28,12 @@ export async function blackShareOf(image: Blob) {
 
 /**
  * The images an image model answered a fusion with, sorted into the result’s picture and the light map it drew along with it, if any, like a Christmas Orb’s fusion asks for (see `rolesOf`). A single image is the picture, unlooked at.
- * @param shareOf tells each image’s share of nearly black pixels
+ * A service that paints the picture first and the map separately already knows which is the picture. Never mistake it for a map, even in a scene darker than the map itself.
  */
-export default async function answerRoles(images: ReadonlyArray<Blob>, shareOf: (image: Blob) => Promise<number> = blackShareOf): Promise<{
+export default async function answerRoles(images: ReadonlyArray<Blob>, {pictureFirst = false, shareOf = blackShareOf}: {
+  pictureFirst?: boolean
+  shareOf?: (image: Blob) => Promise<number>
+} = {}): Promise<{
   lightMap?: Blob
   picture: Blob
 }> {
@@ -39,6 +42,13 @@ export default async function answerRoles(images: ReadonlyArray<Blob>, shareOf: 
   }
   if (images.length === 1) {
     return {picture: images[0]}
+  }
+  if (pictureFirst) {
+    const [picture, lightMap] = images
+    return await shareOf(lightMap) >= mapBlackness ? {
+      picture,
+      lightMap,
+    } : {picture}
   }
   // One that can’t be decoded is no light map; should it be the picture, encoding it fails like any undecodable answer.
   const shares = await Promise.all(images.map(image => shareOf(image).catch(() => 0)))

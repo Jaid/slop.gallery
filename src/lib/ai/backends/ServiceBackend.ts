@@ -12,6 +12,8 @@ import {AiBackend} from './base/AiBackend.ts'
 
 /** the most bytes a narration’s audio may have */
 const maximumAudioSize = 25_000_000
+/** A service sends a single file as it is and collects several parts in one form. */
+const isForm = (response: Response) => /^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')
 /** the fields of a caption, each an event of the service’s answer */
 const captionFields = ['title', 'description', 'creator', 'year'] as const
 const isCaptionField = (event: string | undefined): event is typeof captionFields[number] => captionFields.includes(event as typeof captionFields[number])
@@ -108,16 +110,25 @@ export class ServiceBackend extends AiBackend {
       const type = modelImageType(image)!
       form.append('image', new Blob([new Uint8Array(image)], {type}), `ingredient-${index + 1}.${type.split('/')[1]}`)
     }
-    for (const instruction of recipe.instructions) {
+    for (const instruction of recipe.pictureInstructions) {
       form.append('instruction', instruction)
+    }
+    const map = recipe.requestedMap
+    if (map) {
+      form.append('map', map)
     }
     form.append('aspect', String(aspect))
     const response = await this.post('paint', form, signal)
-    const image = await response.blob()
-    if (!image.size || !image.type.startsWith('image/')) {
+    // Like /voice, a file on its own or a form when there’s more. Read the entire list before the portal can show anything.
+    const answer = isForm(response) ? await response.formData() : undefined
+    const files: Array<Blob | string> = answer?.getAll('image') ?? [await response.blob()]
+    if (!files.length || !files.every((file): file is Blob => file instanceof Blob && file.size > 0 && file.type.startsWith('image/'))) {
       throw new TypeError('The AI service answered the merge without an image.')
     }
-    return [image]
+    if (map && files.length < 2) {
+      throw new TypeError(`The AI service answered the merge without its ${map} map.`)
+    }
+    return files
   }
 
   async speak(text: string, {signal}: SpeechOptions): Promise<Speech> {
@@ -128,7 +139,7 @@ export class ServiceBackend extends AiBackend {
     const response = await this.post('voice', form, signal)
     let audio: unknown
     let timing: unknown
-    if (/^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')) {
+    if (isForm(response)) {
       const answer = await response.formData()
       audio = answer.get('audio')
       const told = answer.get('timing')

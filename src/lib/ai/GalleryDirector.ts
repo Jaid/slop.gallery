@@ -10,6 +10,7 @@ import type {Span} from 'victoria-browser-client'
 import {omit} from 'es-toolkit'
 
 import answerRoles from '#src/canvas_materials/blinking/answerRoles.ts'
+import {readingOf} from '#src/canvas_materials/blinking/blinkingLights.ts'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
 import {partyEffects} from '#src/party_effects/index.ts'
 import {currentWorldId} from '#src/worlds/index.ts'
@@ -181,7 +182,7 @@ export default class GalleryDirector {
       const portraits = useGallery.getState().portraits
       return !this.controller.signal.aborted && portraits.some(p => p.id === first && p.source === a.source && p.fusing && p.fusionJob === token) && portraits.some(p => p.id === second && p.source === b.source && p.reserved && p.fusionJob === token)
     }
-    const recipe = new FusionRecipe([portraitIngredient(a), portraitIngredient(b)])
+    const recipe = new FusionRecipe([portraitIngredient(a), portraitIngredient(b)], readCanvasMaterialParameters().new_canvas_material)
     const fusion = this.startFusion({
       work: a,
       partner: {
@@ -234,7 +235,7 @@ export default class GalleryDirector {
     const current = () => !this.controller.signal.aborted && useGallery.getState().portraits.some(p => p.id === portrait && p.source === a.source && p.fusing && p.fusionJob === token)
     // Asked for once the portrait is reserved, like a prop’s studio photograph, which is taken now.
     const ingredient = itemIngredient(item.title, item.ingredient())
-    const recipe = new FusionRecipe([portraitIngredient(a), ingredient])
+    const recipe = new FusionRecipe([portraitIngredient(a), ingredient], readCanvasMaterialParameters().new_canvas_material)
     const remains = item.consumable && item.remains ? {
       id: `${item.id}-remains-${++remainsCount}`,
       orb: item.remains,
@@ -292,10 +293,11 @@ export default class GalleryDirector {
     if (!this.usingAi) {
       return recipe.local()
     }
-    const {lightMap, picture} = await answerRoles(await this.backend.merge(recipe, {
+    const images = await this.backend.merge(recipe, {
       aspect,
       signal,
-    }))
+    })
+    const {lightMap, picture} = await answerRoles(images, {pictureFirst: this.backend.id === 'service'})
     return {
       ...await encodeGeneratedImage(picture, ground),
       ...lightMap ? {lightMap} : {},
@@ -390,6 +392,23 @@ export default class GalleryDirector {
             light_map: lightMap !== undefined,
           })
           validateImage(image)
+          // Keep brewing while the worker matches the bulbs to the actual work. The material reuses this reading by the very same Blob.
+          if (this.usingAi && recipe.requestedMap === 'light') {
+            if (!lightMap) {
+              throw new TypeError('The image model answered without a light map.')
+            }
+            signal.throwIfAborted()
+            validateImage(lightMap)
+            const {bulbs, agreement, textures} = await readingOf(lightMap, image)
+            signal.throwIfAborted()
+            span?.setAttributes({
+              bulbs,
+              agreement,
+            })
+            if (!textures) {
+              throw new TypeError('The light map’s bulbs do not match the picture.')
+            }
+          }
           return {
             source: image,
             ...imageSize(width, height, a.width * a.height * 10_000),
@@ -529,10 +548,8 @@ export default class GalleryDirector {
   private startFusion(spec: FusionSpec, recipe: FusionRecipe) {
     const fusion = this.openFusion(spec)
     fusion.resultFrame = recipe.frame ?? arrivalFrame(fusion.launch().position, spec.work.position, spec.work.id)
-    const forced = readCanvasMaterialParameters().new_canvas_material
-    fusion.resultCanvasMaterial = forced ?? recipe.canvasMaterial
-    // The values belong to the recipe’s canvas material, not to another one the page forces.
-    fusion.resultCanvasParameters = fusion.resultCanvasMaterial === recipe.canvasMaterial ? recipe.canvasParameters : undefined
+    fusion.resultCanvasMaterial = recipe.canvasMaterial
+    fusion.resultCanvasParameters = recipe.canvasParameters
     this.fusions.add(fusion)
     if (telemetry) {
       const {partner} = spec

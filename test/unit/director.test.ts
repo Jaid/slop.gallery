@@ -11,6 +11,8 @@ import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
+import * as lights from '../../src/canvas_materials/blinking/blinkingLights.ts'
+import {readingSettings, readLightMap} from '../../src/canvas_materials/blinking/lightMap.ts'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import GalleryDirector from '../../src/lib/ai/GalleryDirector.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
@@ -26,7 +28,7 @@ import {useGallery} from '../../src/lib/gallery/store.ts'
 import {revealCaption, withCaption, withholdCaption} from '../../src/lib/gallery/withheldCaption.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {attachDirector} from '../../src/lib/useGalleryAI.ts'
-import {spookOrb, transparentOrb} from '../../src/orbs/index.ts'
+import {christmasOrb, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
 const defaults: AiSettings = readAiSettings()
@@ -219,6 +221,71 @@ test('fusion keeps both originals until success and commits one change', async (
   expect(useGallery.getState().portraits).toHaveLength(1)
   expect(useGallery.getState().portraits[0].source).toBe(fused)
   director.dispose()
+})
+const christmas: ThrownItem = {
+  id: christmasOrb.propId,
+  title: christmasOrb.title,
+  consumable: true,
+  ingredient: () => christmasOrb.ingredient(0),
+}
+test('a Christmas fusion keeps brewing until its bulbs are ready and only then consumes the orb', async () => {
+  const director = new TestDirector(defaults, 'test')
+  const image = new Blob(['result'], {type: 'image/webp'})
+  const map = new Blob(['bulbs'], {type: 'image/png'})
+  const started = Promise.withResolvers<void>()
+  const ready = Promise.withResolvers<Awaited<ReturnType<typeof lights.readingOf>>>()
+  using reading = spyOn(lights, 'readingOf').mockImplementation(() => {
+    started.resolve()
+    return ready.promise
+  })
+  try {
+    director.lightMap = map
+    const job = director.fuseItem('a', christmas)
+    director.result.resolve(image)
+    await started.promise
+    expect(reading).toHaveBeenCalledWith(map, image)
+    expect(director.opened[0].outcome).toBeUndefined()
+    expect(useGallery.getState().portraits[0].source).toBe(a)
+    expect(useGallery.getState().consumed).not.toContain(christmas.id)
+    const pixels = {
+      width: 32,
+      height: 32,
+      data: new Uint8Array(32 * 32 * 4),
+    }
+    for (let y = 12; y < 20; y++) {
+      pixels.data.fill(255, (y * 32 + 12) * 4, (y * 32 + 20) * 4)
+    }
+    ready.resolve(readLightMap(pixels, pixels, readingSettings))
+    await job
+    expect(director.opened[0].outcome?.kind).toBe('success')
+    expect(useGallery.getState().portraits[0].lightMap).toBe(map)
+    expect(useGallery.getState().consumed).toContain(christmas.id)
+  } finally {
+    director.dispose()
+  }
+})
+test('a missing or unusable Christmas light map preserves the original and the orb', async () => {
+  const blank = {
+    width: 2,
+    height: 2,
+    data: new Uint8Array(16),
+  }
+  using reading = spyOn(lights, 'readingOf').mockResolvedValue(readLightMap(blank, blank, readingSettings))
+  for (const map of [undefined, new Blob(['blank'], {type: 'image/png'})]) {
+    const director = new TestDirector(defaults, 'test')
+    try {
+      director.lightMap = map
+      const job = director.fuseItem('a', christmas)
+      director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
+      await job
+      expect(director.opened[0].outcome?.kind).toBe('failure')
+      expect(useGallery.getState().portraits[0].source).toBe(a)
+      expect(useGallery.getState().consumed).not.toContain(christmas.id)
+    } finally {
+      director.dispose()
+    }
+  }
+  expect(reading).toHaveBeenCalledTimes(1)
 })
 test('a result keeps the light map the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
   const own = new Blob(['its own light map'], {type: 'image/png'})

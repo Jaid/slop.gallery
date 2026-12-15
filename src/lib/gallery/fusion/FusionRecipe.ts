@@ -13,6 +13,13 @@ import modelImage from '../../ai/modelImage.ts'
 import {loadBlob} from '../actions.ts'
 import {canvasImage, collageImages} from '../ImageImporter.ts'
 
+/** How to ask for a picture and its map in separate passes instead of asking one model for both. */
+export type SeparatePasses = {
+  map: 'light'
+  /** the instruction for the picture alone, without asking for the map */
+  picture: string
+}
+
 /** Something an ingredient contributes to the fusion: an image the result is made of, an instruction to the image model, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
 export type IngredientContribution = {
   /** It may still be in the making, like an item’s studio photograph. */
@@ -22,6 +29,7 @@ export type IngredientContribution = {
   /** sent to the image model verbatim */
   instruction: string
   kind: 'instruction'
+  separate?: SeparatePasses
 } | {
   /** the canvas material the result’s image is painted or printed on wherever it arrives, an item’s taking precedence over a portrait’s; it gives an image model nothing to do */
   canvasMaterial: CanvasMaterialId
@@ -114,7 +122,7 @@ export function itemIngredient(title: string, ingredient: ItemIngredient): Fusio
 export default class FusionRecipe {
   readonly ingredients: ReadonlyArray<FusionIngredient>
 
-  constructor(ingredients: ReadonlyArray<FusionIngredient>) {
+  constructor(ingredients: ReadonlyArray<FusionIngredient>, private readonly forcedCanvasMaterial?: CanvasMaterialId) {
     if (ingredients.length < minimumIngredients || ingredients.length > maximumIngredients) {
       throw new RangeError(`A fusion has ${minimumIngredients} to ${maximumIngredients} ingredients, not ${ingredients.length}.`)
     }
@@ -130,14 +138,15 @@ export default class FusionRecipe {
     return contributed('item') ?? contributed('portrait')
   }
 
-  /** the canvas material the result’s image is on wherever it arrives: the first one an item contributed, like an orb’s, otherwise the first one a portrait brought along, the hung portrait’s before the others’; without any, it shows flat */
+  /** the canvas material the result’s image is on: the page’s override, otherwise the first one an item contributed, like an orb’s, otherwise the first one a portrait brought along, the hung portrait’s before the others’; without any, it shows flat */
   get canvasMaterial() {
-    return this.canvas?.canvasMaterial
+    return this.forcedCanvasMaterial ?? this.canvas?.canvasMaterial
   }
 
   /** the values the result’s image sets for shader parameters of its canvas material, those of the portrait that brought it along, if any */
   get canvasParameters() {
-    return this.canvas?.canvasParameters
+    const canvas = this.canvas
+    return this.forcedCanvasMaterial && this.forcedCanvasMaterial !== canvas?.canvasMaterial ? undefined : canvas?.canvasParameters
   }
 
   /** the ids of the party effects the portal shows, each once, in the order of their ingredients */
@@ -167,7 +176,7 @@ export default class FusionRecipe {
 
   /** the contributed instructions to the image model, in the order of their ingredients */
   get instructions() {
-    return this.contributionsOf('instruction').map(contribution => contribution.instruction)
+    return this.requestedMap ? this.contributionsOf('instruction').map(contribution => contribution.instruction) : this.pictureInstructions
   }
 
   /** how the intro’s ember latches each ingredient on, in their order */
@@ -189,6 +198,16 @@ export default class FusionRecipe {
   /** the contributed images still in the making of ingredients without a look, which the portal shows once they are made */
   get pendingLooks(): Array<Promise<Blob>> {
     return this.ingredients.flatMap(({contributions, look}) => (look === undefined ? contributions.flatMap(contribution => (contribution.kind === 'image' && contribution.image instanceof Promise ? [contribution.image] : [])) : []))
+  }
+
+  /** The instructions for a service that draws the picture first and makes its map from that picture. */
+  get pictureInstructions() {
+    return this.contributionsOf('instruction').map(({instruction, separate}) => separate?.picture ?? instruction)
+  }
+
+  /** The map the ingredients ask the model to draw for the chosen canvas. Inheriting a work’s canvas alone doesn’t ask for new bulbs. */
+  get requestedMap() {
+    return this.canvasMaterial === 'blinking' ? this.contributionsOf('instruction').find(part => part.separate)?.separate?.map : undefined
   }
 
   /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */

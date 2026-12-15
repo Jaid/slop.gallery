@@ -114,16 +114,26 @@ describe('reading a light map', () => {
       looked.push(image)
       return Promise.resolve(shares.get(image)!)
     }
-    expect(await answerRoles([one], shareOf)).toEqual({picture: one})
+    expect(await answerRoles([one], {shareOf})).toEqual({picture: one})
     expect(looked).toEqual([])
-    expect(await answerRoles([one, other], shareOf)).toEqual({
+    expect(await answerRoles([one, other], {shareOf})).toEqual({
       picture: one,
       lightMap: other,
     })
     // Two pictures, like the same one twice, bring no light map, and one that can’t be decoded is none either.
-    expect(await answerRoles([one, one], shareOf)).toEqual({picture: one})
-    expect(await answerRoles([one, other], image => (image === other ? Promise.reject(new Error('undecodable')) : shareOf(image)))).toEqual({picture: one})
-    expect(answerRoles([], shareOf)).rejects.toThrow('without an image')
+    expect(await answerRoles([one, one], {shareOf})).toEqual({picture: one})
+    expect(await answerRoles([one, other], {shareOf: image => (image === other ? Promise.reject(new Error('undecodable')) : shareOf(image))})).toEqual({picture: one})
+    expect(answerRoles([], {shareOf})).rejects.toThrow('without an image')
+    shares.set(one, 0.99)
+    looked.length = 0
+    expect(await answerRoles([one, other], {
+      pictureFirst: true,
+      shareOf,
+    })).toEqual({
+      picture: one,
+      lightMap: other,
+    })
+    expect(looked).toEqual([other])
   })
   test('neighbors along a string take turns', () => {
     expect([...alternate(bulbs)]).toEqual([0, 1, 0, 1, 0, 1])

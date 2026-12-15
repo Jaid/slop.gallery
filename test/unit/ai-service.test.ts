@@ -8,7 +8,7 @@ import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
-import {spookOrb} from '../../src/orbs/index.ts'
+import {christmasOrb, spookOrb} from '../../src/orbs/index.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
 const webp = await Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`).bytes()
@@ -139,6 +139,76 @@ test('a merge posts every contributed image in the order of its ingredient, the 
   // Nothing of the orb’s look, which only the portal shows.
   expect(form.getAll('instruction')).toEqual(['Make it spooky.', 'Add a moon.'])
   expect(form.get('aspect')).toBe('1.5')
+  expect(form.has('map')).toBe(false)
+})
+const christmasRecipe = new FusionRecipe([
+  portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
+  itemIngredient(christmasOrb.title, christmasOrb.ingredient(0)),
+])
+test('neither a different canvas forced on a Christmas fusion nor a blinking canvas inherited without the orb requests a map', () => {
+  const forced = new FusionRecipe(christmasRecipe.ingredients, 'wax')
+  expect(forced.requestedMap).toBeUndefined()
+  expect(forced.text(1)).toBe(christmasOrb.separate.picture)
+  const inherited = new FusionRecipe([
+    portraitIngredient({
+      source: 'one',
+      canvasMaterial: 'blinking',
+    }),
+    portraitIngredient({source: 'two'}),
+  ])
+  expect(inherited.requestedMap).toBeUndefined()
+})
+test('a Christmas merge asks the service for the picture and its light map separately and waits for the last image', async () => {
+  const form = new FormData
+  form.append('image', new Blob([webp], {type: 'image/webp'}), 'picture.webp')
+  form.append('image', new Blob([png], {type: 'image/png'}), 'light.png')
+  const response = new Response(form)
+  const headers = new Headers(response.headers)
+  const bytes = await response.bytes()
+  const stream = new TransformStream<Uint8Array, Uint8Array>
+  const writer = stream.writable.getWriter()
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(stream.readable, {headers}))
+  let answered = false
+  const pending = backend().merge(christmasRecipe, {
+    aspect: 1,
+    signal: signal(),
+  }).then(images => {
+    answered = true
+    return images
+  })
+  await writer.write(bytes.subarray(0, -png.length))
+  expect(answered).toBe(false)
+  const {form: request} = sent()
+  expect(request.getAll('map')).toEqual(['light'])
+  expect(request.getAll('instruction')).toEqual([christmasOrb.separate.picture])
+  expect(christmasOrb.separate.picture).toContain('turned off')
+  expect(christmasOrb.separate.picture).not.toContain('two images')
+  const direct = await christmasRecipe.content()
+  expect(direct.text).toBe(christmasOrb.prompt())
+  await writer.write(bytes.subarray(-png.length))
+  await writer.close()
+  const images = await pending
+  expect(images.map(image => image.type)).toEqual(['image/webp', 'image/png'])
+  expect(await Promise.all(images.map(image => image.bytes()))).toEqual([webp, png])
+})
+test('a requested map can’t be left out, empty or a text field', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch')
+  const picture = new Blob([webp], {type: 'image/webp'})
+  fetchSpy.mockResolvedValueOnce(new Response(picture))
+  await expect(backend().merge(christmasRecipe, {
+    aspect: 1,
+    signal: signal(),
+  })).rejects.toThrow('without its light map')
+  for (const invalid of [new Blob([], {type: 'image/png'}), 'not an image']) {
+    const form = new FormData
+    form.append('image', picture, 'picture.webp')
+    form.append('image', invalid)
+    fetchSpy.mockResolvedValueOnce(new Response(form))
+    await expect(backend().merge(christmasRecipe, {
+      aspect: 1,
+      signal: signal(),
+    })).rejects.toThrow('without an image')
+  }
 })
 test('a merge answered without an image fails, and so does a failure, which tells the service’s answer', async () => {
   const recipe = new FusionRecipe([

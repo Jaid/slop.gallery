@@ -34,6 +34,7 @@ describe('Christmas Orb', () => {
     expect(instructions).toEqual([0, 1, 7].map(() => ({
       kind: 'instruction',
       instruction: prompt,
+      separate: christmasOrb.separate,
     })))
   })
 })
