@@ -1,7 +1,7 @@
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {atan, attribute, color, float, max, mix, mx_cell_noise_float, mx_noise_float, positionLocal, select, vec2, vec3} from 'three/tsl'
+import {attribute, color, float, max, mix, mx_cell_noise_float, positionLocal, select, vec2, vec3} from 'three/tsl'
 
 import {inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {curveDistance} from '#src/lib/materials/sdf.ts'
@@ -98,36 +98,3 @@ export function scribble({footprint, point}: BackSurface, center: Vec2, length: 
   return mix(float(0.08), stroke, visibleDetail(footprint, height * 0.25)).mul(within).mul(select(local.y.abs().lessThan(height), float(1), float(0)))
 }
 
-/** A slotted screw head of `radius` at `center`, its slot turned its own way: how much the head and how much the slot cover the point, and how high it stands. */
-export function screwHead({point}: BackSurface, center: Vec2, radius: number) {
-  const local = point.sub(center)
-  const turn = mx_cell_noise_float(vec3(center.mul(97), 3.1)).mul(Math.PI)
-  const along = local.x.mul(turn.cos()).add(local.y.mul(turn.sin()))
-  const across = local.y.mul(turn.cos()).sub(local.x.mul(turn.sin()))
-  const head = inside(local.length().sub(radius))
-  const slot = inside(max(across.abs().sub(radius * 0.16), along.abs().sub(radius * 0.85))).mul(head)
-  return {
-    cover: head,
-    slot,
-    height: head.mul(float(1).sub(local.length().div(radius).pow(2)).max(0).mul(radius * 0.25)).sub(slot.mul(radius * 0.2)),
-  }
-}
-
-/** A seal of sealing wax of `radius` pressed at `center`: a puddle with a ragged rim, a raised ring and a crest in its middle. Returns how much it covers the point, its color and its height. */
-export function waxSeal({footprint, point}: BackSurface, center: Vec2, radius: number, wax = hsl.integer(29, 95, 32)) {
-  const local = point.sub(center)
-  const angle = atan(local.y, local.x)
-  const rim = mx_noise_float(vec3(angle.cos().mul(3), angle.sin().mul(3), 4.3)).mul(radius * 0.12)
-  const puddle = inside(local.length().sub(rim).sub(radius))
-  const ring = line(local.length().sub(radius * 0.72), radius * 0.05)
-  // The crest: a shield with a bar across it, pressed in.
-  const crest = inside(max(local.x.abs().sub(radius * 0.32), local.y.add(local.x.abs().mul(0.4)).abs().sub(radius * 0.4)))
-  const bar = inside(local.y.sub(radius * 0.06).abs().sub(radius * 0.06)).mul(crest)
-  const relief = mix(float(0.5), ring.add(bar).sub(crest.mul(0.6)).add(0.5), visibleDetail(footprint, radius * 0.2))
-  const swell = float(1).sub(local.length().div(radius).pow(2)).max(0)
-  return {
-    cover: puddle,
-    color: color(wax).mul(relief.mul(0.5).add(0.6)),
-    height: puddle.mul(swell.mul(0.0015).add(relief.mul(0.0004))),
-  }
-}

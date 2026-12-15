@@ -75,12 +75,12 @@ describe('frames', () => {
       height: 0.8,
       position: [0, 2, 0],
       rotation: 0,
-      frame: 'crate',
+      frame: 'tramp',
     } as unknown as Portrait
     const {center, orbit} = portraitOrbit(portrait, false, 1)
     expect(orbit.fov).toBe(portraitFov)
-    expect(orbit.distance).toBeCloseTo(frames.crate.viewingDistance(1.2, 0.8, 1, portraitFov), 9)
-    expect(center[2]).toBeCloseTo(frames.crate.imageDepth, 9)
+    expect(orbit.distance).toBeCloseTo(frames.tramp.viewingDistance(1.2, 0.8, 1, portraitFov), 9)
+    expect(center[2]).toBeCloseTo(frames.tramp.imageDepth, 9)
     // with its name plate, from further back, both rocking alike
     const label = portraitOrbit(portrait, true, 1).orbit
     expect(label.distance).toBeGreaterThan(orbit.distance!)

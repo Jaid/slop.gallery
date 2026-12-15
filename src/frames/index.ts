@@ -2,10 +2,7 @@ import type PortraitFrame from './base/PortraitFrame.ts'
 import type {PortraitFrameId} from './lib/frameParameter.ts'
 
 import AbyssFrame from './abyss/AbyssFrame.ts'
-import AcrylicFrame from './acrylic/AcrylicFrame.ts'
-import AdamFrame from './adam/AdamFrame.ts'
 import AntlerFrame from './antler/AntlerFrame.ts'
-import AuricularFrame from './auricular/AuricularFrame.ts'
 import BarbizonFrame from './barbizon/BarbizonFrame.ts'
 import BleedingFrame from './bleeding/BleedingFrame.ts'
 import BrushesFrame from './brushes/BrushesFrame.ts'
@@ -21,13 +18,8 @@ import ClassicFrame from './classic/ClassicFrame.ts'
 import ClockworkFrame from './clockwork/ClockworkFrame.ts'
 import CofferFrame from './coffer/CofferFrame.ts'
 import CoffinFrame from './coffin/CoffinFrame.ts'
-import ContainmentFrame from './containment/ContainmentFrame.ts'
-import CrateFrame from './crate/CrateFrame.ts'
 import DecoFrame from './deco/DecoFrame.ts'
-import DichroicFrame from './dichroic/DichroicFrame.ts'
-import EmpireFrame from './empire/EmpireFrame.ts'
 import EvergreenFrame from './evergreen/EvergreenFrame.ts'
-import EvidenceFrame from './evidence/EvidenceFrame.ts'
 import FettersFrame from './fetters/FettersFrame.ts'
 import FleshFrame from './flesh/FleshFrame.ts'
 import FloatFrame from './float/FloatFrame.ts'
@@ -38,7 +30,6 @@ import GildingFrame from './gilding/GildingFrame.ts'
 import GingerbreadFrame from './gingerbread/GingerbreadFrame.ts'
 import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
-import GloryFrame from './glory/GloryFrame.ts'
 import GripFrame from './grip/GripFrame.ts'
 import HarvestFrame from './harvest/HarvestFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
@@ -62,7 +53,6 @@ import OakFrame from './oak/OakFrame.ts'
 import OkladFrame from './oklad/OkladFrame.ts'
 import OrbitFrame from './orbit/OrbitFrame.ts'
 import OssuaryFrame from './ossuary/OssuaryFrame.ts'
-import PaletteFrame from './palette/PaletteFrame.ts'
 import PerspectiveFrame from './perspective/PerspectiveFrame.ts'
 import PrismFrame from './prism/PrismFrame.ts'
 import RavennaFrame from './ravenna/RavennaFrame.ts'
@@ -82,7 +72,6 @@ import TravertineFrame from './travertine/TravertineFrame.ts'
 import TrickOrTreatFrame from './trickortreat/TrickOrTreatFrame.ts'
 import TwigFrame from './twig/TwigFrame.ts'
 import VelvetFrame from './velvet/VelvetFrame.ts'
-import VitrineFrame from './vitrine/VitrineFrame.ts'
 import WhistlerFrame from './whistler/WhistlerFrame.ts'
 
 /** the frame of every work whose room has none of its own */
@@ -91,10 +80,7 @@ export const classicFrame = new ClassicFrame
 export const frames = {
   classic: classicFrame,
   abyss: new AbyssFrame,
-  acrylic: new AcrylicFrame,
-  adam: new AdamFrame,
   antler: new AntlerFrame,
-  auricular: new AuricularFrame,
   barbizon: new BarbizonFrame,
   bleeding: new BleedingFrame,
   brushes: new BrushesFrame,
@@ -109,13 +95,8 @@ export const frames = {
   clockwork: new ClockworkFrame,
   coffer: new CofferFrame,
   coffin: new CoffinFrame,
-  containment: new ContainmentFrame,
-  crate: new CrateFrame,
   deco: new DecoFrame,
-  dichroic: new DichroicFrame,
-  empire: new EmpireFrame,
   evergreen: new EvergreenFrame,
-  evidence: new EvidenceFrame,
   fetters: new FettersFrame,
   flesh: new FleshFrame,
   float: new FloatFrame,
@@ -126,7 +107,6 @@ export const frames = {
   gingerbread: new GingerbreadFrame,
   ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,
-  glory: new GloryFrame,
   grip: new GripFrame,
   harvest: new HarvestFrame,
   impasto: new ImpastoFrame,
@@ -149,7 +129,6 @@ export const frames = {
   oklad: new OkladFrame,
   orbit: new OrbitFrame,
   ossuary: new OssuaryFrame,
-  palette: new PaletteFrame,
   perspective: new PerspectiveFrame,
   prism: new PrismFrame,
   ravenna: new RavennaFrame,
@@ -169,7 +148,6 @@ export const frames = {
   trickortreat: new TrickOrTreatFrame,
   twig: new TwigFrame,
   velvet: new VelvetFrame,
-  vitrine: new VitrineFrame,
   whistler: new WhistlerFrame,
 } as const satisfies Record<PortraitFrameId, PortraitFrame>
 

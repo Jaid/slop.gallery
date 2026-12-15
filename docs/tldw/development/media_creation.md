@@ -119,7 +119,7 @@ await snap({
     image: 'https://img.youtube.com/vi/MQeJYEN_lrg/maxresdefault.jpg',
     target: {wall_id: 'studio-north', position: {x: -1, y: 2}},
     title: 'This DIY Datacenter is NUTS',
-    frame: 'containment',
+    frame: 'neon',
     canvas_material: 'rag'
   }),
   call.add_portrait({
