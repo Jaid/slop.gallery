@@ -56,6 +56,8 @@ export type Portrait = {
   velocity?: MathVec3
   wallId?: string
   width: number
+  /** the title, creator and year the curator wrote for it while the curator’s eye held its name plate, which it takes on only once the plate has rolled to them, so nothing tells them any sooner, like the hint as the player aims at it, see `withholdCaption` */
+  withheld?: Pick<Portrait, 'creator' | 'title' | 'year'>
   /** when it was made, left out where nobody knows */
   year?: number
 }

@@ -23,6 +23,7 @@ import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {fusionTiming, nextTurn, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import portraitObjects from '../../src/lib/gallery/portraitObjects.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
+import {revealCaption, withCaption, withholdCaption} from '../../src/lib/gallery/withheldCaption.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {attachDirector} from '../../src/lib/useGalleryAI.ts'
 import {spookOrb, transparentOrb} from '../../src/orbs/index.ts'
@@ -432,6 +433,46 @@ test('E interprets a portfolio work once, rewrites its title and byline as the c
   interactWithTarget()
   expect(listen).toHaveBeenCalledWith(id)
   expect(flavor).toHaveBeenCalledTimes(1)
+})
+test('a work whose name plate the curator’s eye holds withholds the title, creator and year the curator writes until it is revealed, while its description arrives at once', async () => {
+  using target = aimAtWork()
+  const {director, work} = target
+  using flavor = spyOn(director, 'flavor')
+  const {id, title, creator, year} = work()
+  interactWithTarget()
+  withholdCaption(id)
+  await Promise.resolve()
+  director.partial!({
+    title: 'Another title',
+    description: 'First words',
+  })
+  expect(work()).toMatchObject({
+    title,
+    creator,
+    year,
+    description: 'First words',
+    withheld: {title: 'Another title'},
+  })
+  const final = {
+    title: 'The final title',
+    creator: 'The curator',
+    year: 2025,
+    description: 'First words and last.',
+  }
+  director.flavorResult.resolve(final)
+  await flavor.mock.results[0].value
+  // Written, the caption still waits for the name plate to roll to it, which shows it meanwhile.
+  expect(work()).toMatchObject({
+    title,
+    creator,
+    year,
+    description: final.description,
+    pending: false,
+  })
+  expect(withCaption(work())).toMatchObject(final)
+  revealCaption(id)
+  expect(work()).toMatchObject(final)
+  expect(work().withheld).toBeUndefined()
 })
 test('an answer without a caption leaves Interpret available for another try', async () => {
   using target = aimAtWork()

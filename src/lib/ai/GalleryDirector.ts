@@ -23,6 +23,7 @@ import {downloadedResults, includesResult, postedResults, webhookEndpoint, webho
 import {encodeGeneratedImage, imageSize} from '../gallery/ImageImporter.ts'
 import {validateImage} from '../gallery/imagePolicy.ts'
 import {useGallery} from '../gallery/store.ts'
+import {writeCaption} from '../gallery/withheldCaption.ts'
 import FusionTrace from '../telemetry/FusionTrace.ts'
 import {telemetry} from '../telemetry/index.ts'
 import withMinimumTime from './minimumTime.ts'
@@ -83,7 +84,7 @@ export default class GalleryDirector {
     this.flavors.clear()
   }
 
-  /** Writes the work’s caption, replacing any existing title, creator and year as the model supplies each field. */
+  /** Writes the work’s caption, replacing any existing title, creator and year as the model supplies each field, which a work whose name plate the curator’s eye holds withholds until the plate has rolled to them, see `withholdCaption`. */
   async flavor(portrait: Portrait) {
     if (this.controller.signal.aborted) {
       return
@@ -119,7 +120,7 @@ export default class GalleryDirector {
           patch.year = partial.year
         }
         if (Object.keys(patch).length) {
-          useGallery.getState().update(portrait.id, patch)
+          writeCaption(portrait.id, patch)
         }
       }
       const generate = async () => {
@@ -433,7 +434,7 @@ export default class GalleryDirector {
     const fusedAt = new Date
     // A new portrait, unless it is the hung portrait itself, which keeps its light map along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'lightMap', 'narration', 'portfolioTitle', 'title']),
+      ...omit(released, ['creator', 'description', 'lightMap', 'narration', 'portfolioTitle', 'title', 'withheld']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),

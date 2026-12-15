@@ -11,6 +11,7 @@ import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import PortraitNarration from '../../src/lib/audio/PortraitNarration.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
+import {revealCaption, withholdCaption, writeCaption} from '../../src/lib/gallery/withheldCaption.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
@@ -100,6 +101,42 @@ test('pending portraits keep request order rather than replacing each other', as
   players[0].end()
   await flush()
   expect(spoken[1]).toStartWith('Orange ready\n\n')
+})
+test('a narration asked for while the curator’s eye holds the name plate waits for the plate to roll to the new title, then reads it', async () => {
+  create()
+  useGallery.getState().update('goose', {
+    pending: true,
+    description: undefined,
+  })
+  withholdCaption('goose')
+  writeCaption('goose', {
+    title: 'Goose anew',
+    description: 'A goose, written anew',
+  })
+  const handle = producer.enqueue('goose')!
+  useGallery.getState().update('goose', {pending: false})
+  await flush()
+  expect(spoken).toHaveLength(0)
+  expect(useGallery.getState().portraits.find(work => work.id === 'goose')?.title).toBe('His Unbothered Majesty')
+  revealCaption('goose')
+  await flush()
+  expect(spoken[0]).toBe('Goose anew\n\nA goose, written anew.')
+  players[0].end()
+  expect(await handle.finished).toEqual({status: 'completed'})
+})
+test('a story prepared ahead reads the title the work withholds until its name plate has rolled to it', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/mpeg'})))
+  create({
+    ai: true,
+    eager_audio: true,
+  }, 'test-key')
+  withholdCaption('goose')
+  writeCaption('goose', {title: 'Goose anew'})
+  producer.ready('goose')
+  await flush()
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
+  const body = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string) as SpeechRequestBody
+  expect(body.input).toStartWith('Goose anew\n\n')
 })
 test('stopping a waiting portrait prevents later label readiness from starting it', async () => {
   create()

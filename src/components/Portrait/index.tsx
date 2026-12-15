@@ -5,7 +5,7 @@ import type {Group} from 'three/webgpu'
 import {useFrame} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import Branch from 'branch-component'
-import {useEffect, useRef} from 'react'
+import {useEffect, useLayoutEffect, useRef} from 'react'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import DynamicImageMaterial from '#component/DynamicImageMaterial'
@@ -19,6 +19,7 @@ import {impactOf} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {forgetResult, resultGrowth} from '#src/lib/gallery/fusion/resultGrowth.ts'
 import {hasPlacard} from '#src/lib/gallery/portraitFlavor.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
+import {revealCaption, withCaption, withholdCaption} from '#src/lib/gallery/withheldCaption.ts'
 import world from '#src/worlds/current.ts'
 
 import FramedImage from './FramedImage.tsx'
@@ -37,6 +38,22 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
   const settled = p.hung && !p.fusing && !p.reserved && !held
   const interpreting = settled && Boolean(p.pending)
   const gaze = useGaze(interpreting, settled)
+  // While the curator’s eye holds the name plate, the work withholds the title, creator and year the curator writes, so nothing tells them before the plate rolls to them, like the hint as the player aims at the work. Set before the curator’s first words, which take a request at least.
+  useLayoutEffect(() => {
+    if (gaze.shown && p.pending) {
+      withholdCaption(p.id)
+    }
+  }, [gaze.shown, p.id, p.pending])
+  /** the work as its name plate is to show it */
+  const lettering = withCaption(p)
+  const labeled = p.hung && !p.fusing && (hasPlacard(lettering) || gaze.shown)
+  // Without a name plate to roll to them, it takes them on at once, and so it does as it leaves the world.
+  useEffect(() => {
+    if (!labeled) {
+      revealCaption(p.id)
+    }
+  }, [labeled, p.id, p.withheld])
+  useEffect(() => () => revealCaption(p.id), [p.id])
   useHanging(p, frame, held, art, placard)
   useEffect(() => {
     if (body.current && group.current) {
@@ -155,9 +172,9 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
           }} source={p.source} toneMapped={false} transparent={held}
         /></FramedImage>
       </group>
-      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye skims the work, and rolls to the caption once the eye is done, as the eye watches. */}
+      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye skims the work, and rolls to the caption once the eye is done, as the eye watches, which the work takes on as it has. */}
       <group ref={placard}>
-        <Branch if={p.hung && !p.fusing && (hasPlacard(p) || gaze.shown)}><PortraitLabel above={p.labelAbove} creator={p.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.holding} pending={p.pending} reach={frame.reach} title={p.title} width={w} year={p.year} /></Branch>
+        <Branch if={labeled}><PortraitLabel above={p.labelAbove} creator={lettering.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.holding} pending={p.pending} reach={frame.reach} title={lettering.title} width={w} year={lettering.year} onShown={() => revealCaption(p.id)} /></Branch>
       </group>
       {/* The curator’s gaze skims the work while its caption is being written, and a while at least. */}
       <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} frame={frame} height={h} placard={placard} position={p.position} rotation={p.rotation} settledSince={gaze.settledSince} source={p.source} width={w} onDone={gaze.done} onGone={gaze.gone} /></Branch>

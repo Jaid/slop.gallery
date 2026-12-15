@@ -10,11 +10,12 @@ import withMinimumTime from '../ai/minimumTime.ts'
 import {notify} from '../gallery/actions.ts'
 import {isTellable} from '../gallery/portraitFlavor.ts'
 import {useGallery} from '../gallery/store.ts'
+import {withCaption} from '../gallery/withheldCaption.ts'
 import {intro} from './intro.ts'
 import {narrator} from './narration.ts'
 import transcriptFor from './transcript.ts'
 
-type Story = Pick<Portrait, 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source'>>
+type Story = Pick<Portrait, 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source' | 'withheld'>>
 type Request = {
   controller: AbortController
   handle?: AudioHandle
@@ -23,6 +24,7 @@ type Request = {
 function storyFor(id: string): Story | undefined {
   return id === intro.id ? intro : useGallery.getState().portraits.find(p => p.id === id)
 }
+/** The story of the work with the id once it is done: its caption written, its name plate rolled to whatever it withheld of it meanwhile, and no fusion holding it. */
 function waitForStory(id: string, signal: AbortSignal): Promise<Story> {
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
@@ -38,7 +40,7 @@ function waitForStory(id: string, signal: AbortSignal): Promise<Story> {
         unsubscribe()
         signal.removeEventListener('abort', abort)
         reject(new Error('The artwork no longer exists.'))
-      } else if (!story.pending && !story.fusing) {
+      } else if (!story.pending && !story.fusing && !story.withheld) {
         unsubscribe()
         signal.removeEventListener('abort', abort)
         resolve(story)
@@ -150,14 +152,14 @@ export default class PortraitNarration {
     return handle
   }
 
-  /** Waiting jobs observe label completion directly. This hook is only for optional eager generation. */
+  /** Waiting jobs observe label completion directly. This hook is only for optional eager generation, of the story as it reads once the work’s name plate has rolled to whatever it withholds of its caption. */
   ready(id: string) {
     const story = storyFor(id)
     if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !this.backend.connected || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
       return
     }
     void this.cache.synthesize({
-      text: transcriptFor(story),
+      text: transcriptFor(withCaption(story)),
       rate: 0.91,
     }, this.lifetime.signal).catch(() => {
       if (!this.lifetime.signal.aborted) {
