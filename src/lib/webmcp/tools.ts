@@ -766,7 +766,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'load_placement',
       title: 'Prepare portrait placement',
-      description: `Prepare the placement preview, its scanlines, dashed borders and tinted placard, and the flat work while carried and once it hangs. Start the wireframe worker on a sample image. Each work still needs its own mask and lettering. ${preparing} Returns ${preparationAnswer}. Does not pick up a work or move the player.`,
+      description: `Prepare the placement preview, its scanlines, dashed borders and tinted placard, and the flat work while carried and once it hangs. Start the X-ray engine’s worker on a sample image, which the AI engine reads as its radiograph without painting it. Each work still needs its own mask and lettering. ${preparing} Returns ${preparationAnswer}. Does not pick up a work or move the player.`,
       inputSchema: {
         type: 'object',
         properties: {},

@@ -41,7 +41,7 @@ const feel = {
   bloodshot: 0.5,
   /** how far the iris’ hue follows the light’s, from 0 for its own green to 1 for the light’s */
   irisHue: 0.5,
-  /** the light of the gaze, which the beam, the wireframe in the spot and the pupil glow in, in OkHSL */
+  /** the light of the gaze, which the beam, the X-ray in the spot and the pupil glow in, in OkHSL */
   light: {
     /** its hue on a work without color to speak of, like a gray one: a vivid azure; on any other, it takes the hue farthest from all the work shows much of, so it stands apart from the work */
     hue: 220,
@@ -54,17 +54,19 @@ const feel = {
   beamWidth: 0.4,
   /** how much dust drifts in the beam, from 0 for a clean beam */
   haze: 0.3,
-  /** the radius of the spot the eye looks at, which shows the work’s wireframe, as a share of the work’s shorter side */
+  /** the radius of the spot the eye looks at, which shows the work’s X-ray, as a share of the work’s shorter side */
   spot: 0.5,
   /** how much of the spot’s radius its edge fades out over */
   feather: 0.5,
   /** how brightly the wireframe’s lines glow in the spot */
   lines: 4,
+  /** how brightly a radiograph an AI painted of the work glows in the spot instead of a wireframe (`?xray_engine=ai`), which glows all over rather than along lines */
+  radiograph: 1.2,
   /** how brightly the ring round the spot glows */
   rim: 0.2,
   /** how many seconds a spot the eye moved on from takes to fade to a third */
   afterglow: 0.5,
-  /** the options of `wireframe-mask` the wireframe in the spot is drawn with, any left out at the package’s defaults: a sparse mesh, dim but along the work’s edges, which it traces far apart, with hairlines and small dots; a new object draws it anew, as the review sets it */
+  /** the options of `wireframe-mask` the wireframe in the spot is drawn with (`?xray_engine=local`), any left out at the package’s defaults: a sparse mesh, dim but along the work’s edges, which it traces far apart, with hairlines and small dots; a new object draws it anew, as the review sets it */
   wireframe: {
     spacing: 20,
     relax: 4,
@@ -75,9 +77,9 @@ const feel = {
   } as WireframeOptions,
   /** how deep the scanlines across the spot are */
   scanlines: 1,
-  /** how far the wireframe in the spot sways as if seen through water, in its pixels, 1024 along the work’s longer side, about as far as it wavers finer on top and its lines shimmer; 0 holds it still */
+  /** how far the X-ray in the spot sways as if seen through water, in its pixels, 1024 along the work’s longer side, about as far as it wavers finer on top and its lines shimmer; 0 holds it still */
   sway: 3,
-  /** about how many times a second the wireframe’s sway undulates, which wavers finer on top nearly thrice as often */
+  /** about how many times a second the X-ray’s sway undulates, which wavers finer on top nearly thrice as often */
   swayRate: 0.9,
   /** how many seconds the eye rests on a spot, the middle of how long, give or take */
   dwell: 0.8,
@@ -87,7 +89,7 @@ const feel = {
   saccadeSpan: 0.2,
   /** how far the eye likes to look on from where it looks, as a share of the work’s size */
   reach: 0.3,
-  /** how much the eye prefers the busy parts of a work, the ones its wireframe draws dense, to its plain ones */
+  /** how much the eye prefers the busy parts of a work, the ones its X-ray shows bright, like where its wireframe draws dense, to its plain ones */
   focus: 4,
   /** how far the eye drifts about the spot it rests on, as a share of the spot’s radius */
   drift: 0.2,
@@ -101,6 +103,10 @@ const feel = {
   appear: 0.6,
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
+  /** how many seconds the eye skims at least once its spot shows the work’s X-ray, also where the caption is written sooner, as a radiograph an AI paints (`?xray_engine=ai`) may come long after the eye popped in; a wireframe shows long before `minimum` is up */
+  xrayShown: 6,
+  /** how many seconds after it popped in the eye waits at most for the work’s X-ray to show, before it may be done without it; it doesn’t wait for one that failed */
+  xrayPatience: 30,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
   notice: 0.1,
   /** how many seconds the eye watches the name plate roll, from when it noticed until it flies to the plate, a little past the end of the roll, which takes 1.6 s */

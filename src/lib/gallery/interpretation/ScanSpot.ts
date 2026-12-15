@@ -12,28 +12,28 @@ import {lightOf} from './light.ts'
 
 /** how many spots the eye moved on from still glow after it, see {@link ScanSpot.trail} */
 export const trailLength = 16
-/** how brightly the wireframe’s lines show in the spots the eye moved on from, as a share of how they show in the one it looks at */
+/** how brightly the X-ray shows in the spots the eye moved on from, as a share of how it shows in the one it looks at */
 const trailLines = 0.5
 
 /**
- * Where the curator’s eye looks on a work, shown dark with the work’s wireframe glowing in it, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The wireframe sways as if seen through water all along.
- * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline; nothing shows of it until it has a wireframe to show, see {@link show}.
+ * Where the curator’s eye looks on a work, shown dark with the work’s X-ray glowing in it, its wireframe or a radiograph, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The X-ray sways as if seen through water all along.
+ * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline; nothing shows of it until it has an X-ray to show, see {@link show}.
  */
 export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
   /** the spots the eye moved on from, each its middle’s x and y in meters from the work’s middle, its radius and how much of it still shows */
   readonly trail: Array<Vector4>
   readonly uniforms = {
-    /** seconds, which the scanlines roll and the wireframe sways by */
+    /** seconds, which the scanlines roll and the X-ray sways by */
     clock: uniform(0),
-    /** the light of the wireframe and the ring */
+    /** the light of the X-ray and the ring */
     color: uniform(new Color(lightOf(feel.light).color)),
     /** how much of the spot’s radius its edge fades out over */
     feather: uniform(0.55),
-    /** how brightly the wireframe’s lines glow */
+    /** how brightly the X-ray glows */
     lines: uniform(1.6),
-    /** the wireframe’s width and height in its pixels, by which it sways */
+    /** the X-ray’s width and height in its pixels, by which it sways */
     pixels: uniform(new Vector2(1, 1)),
-    /** how much of the spot shows, 0 until it has a wireframe to show */
+    /** how much of the spot shows, 0 until it has an X-ray to show */
     reveal: uniform(0),
     /** how brightly the ring round the spot glows */
     rim: uniform(0.35),
@@ -43,14 +43,14 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     size: uniform(new Vector2(1, 1)),
     /** where the eye looks: its middle’s x and y in meters from the work’s middle, its radius and how much of it shows */
     spot: uniform(new Vector4),
-    /** how far the wireframe sways, in its pixels, see `feel.sway` */
+    /** how far the X-ray sways, in its pixels, see `feel.sway` */
     sway: uniform(3),
-    /** about how many times a second the wireframe’s sway undulates, see `feel.swayRate` */
+    /** about how many times a second the X-ray’s sway undulates, see `feel.swayRate` */
     swayRate: uniform(0.9),
   }
-  /** what shows until a wireframe does, nothing lit */
+  /** what shows until an X-ray does, nothing lit */
   private readonly blank: Texture
-  /** the wireframe it shows, its own, which it frees once it shows another or none */
+  /** the X-ray it shows, its own, which it frees once it shows another or none */
   private mask: Texture | undefined
   private readonly maskNode: TextureNode
 
@@ -90,12 +90,12 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
       })
       return most
     })().toVar('spotBehind')
-    // The wireframe sways slowly as if seen through water, wavering finer and quicker on top, all in its own pixels.
+    // The X-ray sways slowly as if seen through water, wavering finer and quicker on top, all in its own pixels.
     const pixel = uv().mul(pixels).toVar('spotPixel')
     const time = clock.mul(swayRate)
     const swaying = mx_noise_vec3(vec3(pixel.mul(0.009), time)).xy.add(mx_noise_vec3(vec3(pixel.mul(0.03).add(19), time.mul(8 / 3))).xy.mul(0.27)).mul(sway)
-    // The wireframe is sampled where it sways to as finely as it would show where it is, so it blurs nowhere the sway turns sharply.
-    const wireframe = this.maskNode.sample(pixel.add(swaying).div(pixels)).grad(dFdx(uv()), dFdy(uv())).r
+    // The X-ray is sampled where it sways to as finely as it would show where it is, so it blurs nowhere the sway turns sharply.
+    const xray = this.maskNode.sample(pixel.add(swaying).div(pixels)).grad(dFdx(uv()), dFdy(uv())).r
     // Its lines shimmer where the water gathers the light.
     const shimmer = mx_noise_float(vec3(pixel.mul(0.02).add(7), time.mul(4 / 3))).mul(sway.mul(0.35 / 6)).add(1)
     // Fine lines across the dark, rolling slowly upward, as on an old screen.
@@ -103,7 +103,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     // A thin ring round the spot, halfway into its feathered edge.
     const fromMiddle = local.distance(spot.xy)
     const ring = exp(fromMiddle.sub(spot.z.mul(feather.mul(-0.5).add(1))).div(spot.z.mul(0.035).max(1e-4)).pow2().negate()).mul(rim).mul(spot.w)
-    material.colorNode = color.mul(wireframe.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).mul(shimmer).add(ring)).mul(reveal)
+    material.colorNode = color.mul(xray.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).mul(shimmer).add(ring)).mul(reveal)
     material.opacityNode = max(current, behind).mul(reveal)
     this.castShadow = false
     this.raycast = () => {}
@@ -116,10 +116,10 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     this.mask?.dispose()
   }
 
-  /** Shows the wireframe `mask` from now on, or nothing lit without one, freeing the one it showed before. */
+  /** Shows the X-ray `mask` from now on, or nothing lit without one, freeing the one it showed before. */
   show(mask?: WireframeMask) {
     this.mask?.dispose()
-    this.mask = mask && maskTexture(mask, 'gaze-spot-wireframe')
+    this.mask = mask && maskTexture(mask, 'gaze-spot-xray')
     this.maskNode.value = this.mask ?? this.blank
     this.uniforms.pixels.value.set(mask?.width ?? 1, mask?.height ?? 1)
   }

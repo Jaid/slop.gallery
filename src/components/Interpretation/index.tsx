@@ -12,7 +12,6 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {Box3, Matrix4, Mesh, Vector3} from 'three/webgpu'
 
 import artworkHues from '#src/lib/artworkHues.ts'
-import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
 import GazeSound from '#src/lib/audio/GazeSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
@@ -21,6 +20,7 @@ import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '#src/lib/gallery/interpretation/GazeVisuals.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
+import {xrayEngine} from '#src/lib/xray/index.ts'
 
 type GazedWork = {
   /** the work’s body, whose frame the eye floats in front of, which leaves the eye room all the same */
@@ -37,16 +37,18 @@ type GazedWork = {
   width: number
 }
 
-/** what a gaze knows of the work’s wireframe */
+/** what a gaze knows of the work’s X-ray */
 type Sight = {
-  /** the work’s image, once loaded, which the wireframe is drawn of */
+  /** the work’s image, once loaded, which the X-ray is made of */
   artwork?: Texture<HTMLCanvasElement>
-  /** stops waiting for the wireframe once the gaze is over */
+  /** stops waiting for the X-ray once the gaze is over */
   readonly controller: AbortController
-  /** whether a wireframe is drawing */
+  /** whether an X-ray is in the making */
   drawing: boolean
-  /** the options of the wireframe drawn last, shown unless it failed */
+  /** the wireframe options of the X-ray made last, shown unless it failed */
   drawn?: WireframeOptions
+  /** where the work’s image comes from */
+  readonly source: Blob | string
 }
 
 /** whoever watches, in the space of the work, which the eye glances at */
@@ -147,12 +149,15 @@ export default function Interpretation({active, body, frame, height, id, onDone,
     const seen: Sight = {
       controller: new AbortController,
       drawing: false,
+      source,
     }
     gaze.current = current
     sight.current = seen
     group.add(visuals.root)
     const artwork = holdArtworkTexture(source)
-    // Its wireframe draws from the next frame on, see drawWireframe.
+    // It waits for the work’s X-ray, which an AI may take a while to paint, so the eye skims until its spot has shown it a while.
+    current.expectXray()
+    // Its X-ray is made from the next frame on, see makeXray.
     artwork.texture.then(texture => {
       if (seen.controller.signal.aborted) {
         return
@@ -164,7 +169,8 @@ export default function Interpretation({active, body, frame, height, id, onDone,
         }
       })
     }).catch(() => {
-      // The work shows its own placeholder; the gaze has no wireframe to show and keeps its light’s own hue.
+      // The work shows its own placeholder; the gaze has no X-ray to show and keeps its light’s own hue.
+      current.missXray()
     })
     return () => {
       seen.controller.abort()
@@ -188,7 +194,7 @@ export default function Interpretation({active, body, frame, height, id, onDone,
     if (!current || !group || !sight.current) {
       return
     }
-    drawWireframe(sight.current, current)
+    makeXray(sight.current, current)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
     // Done, the eye watches the name plate, also as it rolls, and flies to it; turned active again, it flies back from it.
@@ -215,28 +221,33 @@ export default function Interpretation({active, body, frame, height, id, onDone,
   return <group ref={holder} />
 }
 
-/** Has the gaze show the work’s wireframe drawn with `feel.wireframe`, unless it is drawing one already or drew the last one with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then. */
-function drawWireframe(sight: Sight, gaze: Gaze) {
+/** Has the gaze show the work’s X-ray, see `xrayEngine`, a wireframe drawn with `feel.wireframe` or a radiograph an AI painted, unless one is in the making already or the last one was made with those options: as the review moves the wireframe’s knobs, it draws one at a time, each with the options as they are by then, while a painted one stays the same. */
+function makeXray(sight: Sight, gaze: Gaze) {
   const options = feel.wireframe
   if (!sight.artwork || sight.drawing || sight.drawn === options) {
     return
   }
   const {signal} = sight.controller
   sight.drawing = true
-  artworkWireframe(sight.artwork, {
-    options,
+  xrayEngine.xray({
+    artwork: sight.artwork,
+    source: sight.source,
+  }, {
+    wireframe: options,
     signal,
   }).then(mask => {
     if (!signal.aborted) {
-      gaze.see(mask)
+      gaze.see(mask, xrayEngine.look)
     }
   }).finally(() => {
     sight.drawing = false
     sight.drawn = options
   }).catch((error: unknown) => {
-    if (!signal.aborted) {
-      console.warn('The work’s wireframe could not be drawn; the curator’s gaze shows none.', error)
+    if (signal.aborted) {
+      return
     }
+    gaze.missXray()
+    console.warn('The work’s X-ray could not be made; the curator’s gaze shows none.', error)
   })
 }
 /** The card of the work’s name plate in what holds it, whose middle it rolls round, if it hangs one. */

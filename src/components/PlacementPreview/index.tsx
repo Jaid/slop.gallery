@@ -8,11 +8,11 @@ import {useLayoutEffect, useMemo, useState} from 'react'
 
 import PortraitLabel, {previewLift, previewPlacardSize} from '#component/PortraitLabel'
 import {portraitFrame} from '#src/frames/index.ts'
-import artworkWireframeNode from '#src/lib/artworkWireframes.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import {placardMiddle} from '#src/lib/gallery/PlacardRoll.ts'
 import portraitLabel, {portraitLabelLayout} from '#src/lib/gallery/portraitLabel.ts'
 import useArtworkTexture from '#src/lib/useArtworkTexture.ts'
+import {xrayEngine} from '#src/lib/xray/index.ts'
 import world from '#src/worlds/current.ts'
 
 import PreviewVisual, {previewColors, previewOpacity} from './PreviewVisual.ts'
@@ -38,13 +38,15 @@ export default function PlacementPreview() {
 }
 
 /** Where a work would hang. These meshes only show under the aim, together, never a few at a time through the room streamer. */
-export function PreviewParts({active, fits = false, gap, inReach = true, placard = 'below', portrait: {creator, frame: frameId, height, pending, source, title, width, year}}: {
+export function PreviewParts({active, fits = false, gap, inReach = true, placard = 'below', portrait: {creator, frame: frameId, height, pending, source, title, width, year}, prepared = false}: {
   active?: boolean
   fits?: boolean
   gap?: number
   inReach?: boolean
   placard?: PlacardSide
   portrait: Pick<Portrait, 'creator' | 'frame' | 'height' | 'pending' | 'source' | 'title' | 'width' | 'year'>
+  /** whether a preparation draws it, whose X-ray is made only as far as that costs nothing, see `XrayEngine.prepare` */
+  prepared?: boolean
 }) {
   const frame = portraitFrame(frameId)
   const {texture} = useArtworkTexture(source)
@@ -58,10 +60,16 @@ export function PreviewParts({active, fits = false, gap, inReach = true, placard
     year,
   })
   const label = portraitLabelLayout(height, frame.reach, above, labelHeight, gap)
-  const visual = useDisposable(useMemo(() => new PreviewVisual(width, height, frame.reach, texture && artworkWireframeNode(texture), {
-    width: labelWidth,
-    height: labelHeight,
-  }), [frame, height, labelHeight, labelWidth, texture, width]))
+  const visual = useDisposable(useMemo(() => {
+    const work = texture && {
+      artwork: texture,
+      source,
+    }
+    return new PreviewVisual(width, height, frame.reach, work && (prepared ? xrayEngine.prepare(work) : xrayEngine.node(work)), {
+      width: labelWidth,
+      height: labelHeight,
+    }, xrayEngine.look)
+  }, [frame, height, labelHeight, labelWidth, prepared, source, texture, width]))
   useLayoutEffect(() => {
     if (!active) {
       visual.reset()

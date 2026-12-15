@@ -756,6 +756,83 @@ describe('gaze', () => {
       quick.dispose()
     }
   })
+  test('told to wait for the work’s X-ray, skims until its spot has shown it a while, however soon the caption is written', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      // A radiograph painted long after the minimum is up keeps the eye skimming until it has shown.
+      const gaze = new Gaze(visuals, work, 16)
+      gaze.expectXray()
+      run(gaze, feel.minimum + 3, false)
+      expect(gaze.done).toBe(false)
+      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
+      gaze.see(maskOf(8, 10, () => 128), 'radiograph')
+      run(gaze, feel.xrayShown - 0.1, false)
+      expect(gaze.done).toBe(false)
+      expect(visuals.spot.uniforms.reveal.value).toBe(1)
+      run(gaze, 0.1 + step, false)
+      expect(gaze.done).toBe(true)
+    } finally {
+      visuals.dispose()
+    }
+    // A wireframe, there as the eye pops in, keeps it no longer than its minimum.
+    const drawn = new GazeVisuals
+    try {
+      const gaze = new Gaze(drawn, work, 17)
+      gaze.expectXray()
+      gaze.see(maskOf(8, 10, () => 255))
+      run(gaze, feel.minimum - 0.1, false)
+      expect(gaze.done).toBe(false)
+      run(gaze, 0.1 + step, false)
+      expect(gaze.done).toBe(true)
+    } finally {
+      drawn.dispose()
+    }
+  })
+  test('waits for the work’s X-ray no longer once it won’t come or the feel’s patience runs out, and never again after', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 18)
+      gaze.expectXray()
+      gaze.missXray()
+      run(gaze, feel.minimum + step, false)
+      expect(gaze.done).toBe(true)
+    } finally {
+      visuals.dispose()
+    }
+    feel.xrayPatience = feel.minimum + 2
+    const patient = new GazeVisuals
+    try {
+      const gaze = new Gaze(patient, work, 19)
+      gaze.expectXray()
+      run(gaze, feel.xrayPatience - 0.1, false)
+      expect(gaze.done).toBe(false)
+      run(gaze, 0.1 + step, false)
+      expect(gaze.done).toBe(true)
+      // Painted too late, it doesn’t call the eye back.
+      gaze.see(maskOf(8, 10, () => 128), 'radiograph')
+      run(gaze, 1, false)
+      expect(gaze.done).toBe(true)
+      expect(patient.spot.uniforms.spot.value.w).toBe(0)
+    } finally {
+      patient.dispose()
+    }
+    // Once shown, a failing redraw doesn’t cut its time short.
+    const shown = new GazeVisuals
+    try {
+      const gaze = new Gaze(shown, work, 20)
+      gaze.expectXray()
+      run(gaze, feel.minimum + 1, false)
+      gaze.see(maskOf(8, 10, () => 128), 'radiograph')
+      run(gaze, 1, false)
+      gaze.missXray()
+      run(gaze, step, false)
+      expect(gaze.done).toBe(false)
+    } finally {
+      shown.dispose()
+    }
+  })
   test('tells what it does as it does it, and how brightly its beam shines, for its sound to follow', () => {
     feel.glanceEvery = 1
     feel.glanceFor = 0.6
@@ -905,6 +982,25 @@ describe('gaze', () => {
       expect((visuals.spot as unknown as {mask: unknown}).mask).not.toBe(texture)
       // The same material, its texture swapped, which keeps its pipeline.
       expect(visuals.spot.material.colorNode).toBe(shown)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('glows a wireframe as brightly as the feel has its lines, and a radiograph as the feel has radiographs', () => {
+    const visuals = new GazeVisuals
+    try {
+      const {spot} = visuals
+      const gaze = new Gaze(visuals, work, 9)
+      gaze.see(maskOf(8, 10, () => 255))
+      run(gaze, step)
+      expect(spot.uniforms.lines.value).toBe(feel.lines)
+      const shown = spot.material.colorNode
+      gaze.see(maskOf(8, 10, () => 100), 'radiograph')
+      feel.radiograph = 0.7
+      run(gaze, step)
+      expect(spot.uniforms.lines.value).toBe(0.7)
+      // The same material, only another value of its uniform, which keeps its pipeline.
+      expect(spot.material.colorNode).toBe(shown)
     } finally {
       visuals.dispose()
     }

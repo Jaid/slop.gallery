@@ -264,6 +264,50 @@ test('a merge answered without an image fails, and so does a failure, which tell
     signal: signal(),
   })).rejects.toThrow('The AI service answered paint with 503 Service Unavailable: The image model is busy.')
 })
+test('an X-ray asks paint for nothing but the map of the work’s image and takes the image the service answers', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(png, {headers: {'content-type': 'image/png'}}))
+  const xray = await backend('https://example.test/slop/').xray(new Blob([webp], {type: 'image/webp'}), {
+    aspect: 0.75,
+    signal: signal(),
+  })
+  expect(xray.type).toBe('image/png')
+  expect(await xray.bytes()).toEqual(png)
+  const {url, form} = sent()
+  expect(url).toBe('https://example.test/slop/paint')
+  // The map takes the image’s own shape, so the work’s goes unsaid.
+  expect(Iterator.from(form.keys()).toArray()).toEqual(['image', 'map'])
+  // A WebP small enough goes as it is.
+  const image = form.get('image') as File
+  expect([image.name, image.type]).toEqual(['image.webp', 'image/webp'])
+  expect(await image.bytes()).toEqual(webp)
+  expect(form.get('map')).toBe('xray')
+  // A form takes its first image.
+  const answer = new FormData
+  answer.append('image', new Blob([webp], {type: 'image/webp'}), 'xray.webp')
+  fetchSpy.mockResolvedValueOnce(new Response(answer))
+  const first = await backend().xray(new Blob([webp], {type: 'image/webp'}), {
+    aspect: 1,
+    signal: signal(),
+  })
+  expect(await first.bytes()).toEqual(webp)
+})
+test('an X-ray answered without an image fails, and so does a failure, which tells the service’s answer', async () => {
+  const image = new Blob([webp], {type: 'image/webp'})
+  const empty = new FormData
+  empty.append('image', 'later')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({image: 'later'})).mockResolvedValueOnce(new Response(empty)).mockResolvedValueOnce(new Response(new Blob([], {type: 'image/png'})))
+  for (let index = 0; index < 3; index++) {
+    await expect(backend().xray(image, {
+      aspect: 1,
+      signal: signal(),
+    })).rejects.toThrow('The AI service answered the X-ray without an image.')
+  }
+  fetchSpy.mockResolvedValueOnce(Response.json({error: {message: 'Send map=light or map=xray once or leave it out.'}}, {status: 400}))
+  await expect(backend().xray(image, {
+    aspect: 1,
+    signal: signal(),
+  })).rejects.toThrow('The AI service answered paint with 400')
+})
 /** the service’s answer to speech: a form of the audio and, if given, the timing as JSON */
 const spoken = (timing?: string) => {
   const form = new FormData

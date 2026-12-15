@@ -48,6 +48,7 @@ import {readWireframeHighlight} from './rendering/wireframeHighlight.ts'
 import {readDumpScreenshot} from './telemetry/dumpScreenshot.ts'
 import {readTelemetry} from './telemetry/telemetryParameter.ts'
 import {readWorldTuning} from './worldTuning/worldTuningParameter.ts'
+import {readXrayEngine} from './xray/xrayEngineParameter.ts'
 
 type Reader = (input: string) => unknown
 
@@ -129,6 +130,7 @@ const readers: Record<string, Reader> = {
   wireframe_highlight: readWireframeHighlight,
   world_reach: readWorldReach,
   world_tuning: readWorldTuning,
+  xray_engine: readXrayEngine,
   telemetry: readTelemetry,
   turntable: input => readTurntable(input)?.artwork,
   turntable_area: input => readTurntable(input)?.area,

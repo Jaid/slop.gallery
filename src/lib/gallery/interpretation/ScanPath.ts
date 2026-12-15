@@ -58,7 +58,7 @@ export default class ScanPath {
   }
   /** seconds since the eye came to rest on its spot, 0 while it darts on to the next */
   resting = 0
-  /** how busy the work is where, which draws the eye, once its wireframe is drawn; it looks about at random before */
+  /** how busy the work is where, which draws the eye, once its X-ray is there; it looks about at random before */
   saliency: Saliency | undefined
   /** how much the eye is at rest: 1 while it rests on a spot, down to 0 halfway through darting on to the next */
   settled = 1

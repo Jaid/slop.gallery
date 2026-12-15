@@ -1,8 +1,8 @@
 import type {WireframeMask} from 'wireframe-mask'
 
 /**
- * How busy each part of a work is, as its wireframe tells: a grid over the work, its cells as square as the work’s shape allows, row by row from the bottom as a texture’s v runs, each the mean brightness of the wireframe in it, from 0 to 1.
- * A wireframe is fine and bright along a picture’s edges and coarse where it is plain, so a face or a crowd weighs far more than a clear sky.
+ * How busy each part of a work is, as its X-ray tells: a grid over the work, its cells as square as the work’s shape allows, row by row from the bottom as a texture’s v runs, each the mean brightness of the X-ray in it, from 0 to 1.
+ * A wireframe is fine and bright along a picture’s edges and coarse where it is plain, so a face or a crowd weighs far more than a clear sky; a radiograph glows where bones, machinery and whatever hides inside are, leaving empty space dark.
  */
 export type Saliency = {
   columns: number
@@ -10,7 +10,7 @@ export type Saliency = {
   weights: Float32Array
 }
 
-/** The saliency of the work whose wireframe the mask is, see {@link Saliency}, in a grid about `cells` cells across either way. */
+/** The saliency of the work whose X-ray the mask is, see {@link Saliency}, in a grid about `cells` cells across either way. */
 export function saliencyOf({data, height, width}: WireframeMask, cells = 14): Saliency {
   const stretch = Math.sqrt(width / height)
   const columns = Math.max(1, Math.round(cells * stretch))

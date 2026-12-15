@@ -1,4 +1,5 @@
 import type {PlacardSize} from '#src/lib/gallery/PlacardRoll.ts'
+import type {XrayLook} from '#src/lib/xray/index.ts'
 import type {Node} from 'three/webgpu'
 import type {WireframeNode} from 'wireframe-mask/three'
 
@@ -12,8 +13,13 @@ export const previewColors = {
   invalid: hsl.integer(24, 100, 60),
 }
 export const previewOpacity = (inReach: boolean) => (inReach ? 1 : 0.18)
-/** how long the work’s wireframe takes to fade in once it is drawn, in seconds */
-export const wireframeFadeIn = 0.25
+/** how long the work’s X-ray takes to fade in once it is there, in seconds */
+export const xrayFadeIn = 0.25
+/** how brightly the work’s X-ray glows over the preview’s image, by what it shows, the lines of a wireframe or a radiograph, which glows all over: both alike, as the preview’s tint keeps a radiograph legible at full light */
+export const xrayGlow: Record<XrayLook, number> = {
+  wireframe: 1.15,
+  radiograph: 1.15,
+}
 
 /** A closed ribbon whose U coordinate measures distance around the frame. */
 export function previewBorderGeometry(width: number, height: number, thickness = 0.028) {
@@ -53,19 +59,19 @@ export default class PreviewVisual {
   readonly labelBorder: BufferGeometry
   readonly labelBorderMaterial: MeshBasicNodeMaterial
   readonly opacity = uniform(1)
-  /** how far the wireframe has faded in, 0 to 1 */
+  /** how far the X-ray has faded in, 0 to 1 */
   readonly reveal = uniform(0)
   readonly time = uniform(0)
   readonly tint = uniform(new Color)
-  private readonly wireframe: WireframeNode | null
-  /** whether the wireframe is drawn, from when on it fades in */
-  private wireframeShown = false
+  private readonly xray: WireframeNode | null
+  /** whether the X-ray is there, from when on it fades in */
+  private xrayShown = false
 
   /**
    * The preview of a `width` × `height` work in a frame reaching `reach` out past its edges, which the border runs 2 cm outside of, and of its placard of the size `label`, which its own border runs round.
-   * The work’s `wireframe` lights its image, see `artworkWireframeNode`, fading in once drawn; the preview takes it over and disposes it with itself.
+   * The work’s `xray` lights its image, see `XrayEngine.node`, fading in once it is there, as brightly as what it shows, its `look`, has it; the preview takes it over and disposes it with itself.
    */
-  constructor(width: number, height: number, reach: number, wireframe: WireframeNode | null, label: PlacardSize) {
+  constructor(width: number, height: number, reach: number, xray: WireframeNode | null, label: PlacardSize, look: XrayLook = 'wireframe') {
     const outerWidth = width + reach * 2 + 0.04
     const outerHeight = height + reach * 2 + 0.04
     this.border = previewBorderGeometry(outerWidth, outerHeight)
@@ -74,13 +80,13 @@ export default class PreviewVisual {
     this.labelBorderMaterial = this.createBorderMaterial(label.width, label.height)
     // Work and placard dimensions vary. Keep every preview on the pipelines load_placement drew.
     const scan = sin(uv().y.mul(uniform(height * 320))).mul(0.025).add(0.975)
-    this.wireframe = wireframe
+    this.xray = xray
     // Whoever made the node tells of a failure; the preview just stays dark then.
-    wireframe?.ready.then(shown => {
-      this.wireframeShown = shown
+    xray?.ready.then(shown => {
+      this.xrayShown = shown
     }, () => {})
-    const edges: Node<'float'> = wireframe ? wireframe.node.r.mul(this.reveal) : float(0)
-    this.imageMaterial.colorNode = this.tint.mul(edges.mul(1.15).add(0.025)).mul(scan)
+    const edges: Node<'float'> = xray ? xray.node.r.mul(this.reveal) : float(0)
+    this.imageMaterial.colorNode = this.tint.mul(edges.mul(xrayGlow[look]).add(0.025)).mul(scan)
     this.imageMaterial.opacityNode = edges.mul(0.3).add(0.65).mul(this.opacity)
     this.update(false, 0)
   }
@@ -91,7 +97,7 @@ export default class PreviewVisual {
     this.borderMaterial.dispose()
     this.labelBorderMaterial.dispose()
     this.imageMaterial.dispose()
-    this.wireframe?.dispose()
+    this.xray?.dispose()
   }
 
   /** Replay the fade and the marching dashes on pickup without throwing away the mask. */
@@ -105,8 +111,8 @@ export default class PreviewVisual {
     this.opacity.value = previewOpacity(inReach)
     const step = clamp(delta, 0, 0.06)
     this.time.value = (this.time.value + step) % 1024
-    if (this.wireframeShown) {
-      this.reveal.value = Math.min(1, this.reveal.value + step / wireframeFadeIn)
+    if (this.xrayShown) {
+      this.reveal.value = Math.min(1, this.reveal.value + step / xrayFadeIn)
     }
   }
 

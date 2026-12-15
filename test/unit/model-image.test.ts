@@ -2,6 +2,7 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import captionImage from '../../src/lib/ai/captionImage.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
+import xrayImage, {xrayImageEdge} from '../../src/lib/ai/xrayImage.ts'
 import reencodeImage from '../../src/lib/reencodeImage.ts'
 import inlineEncoder from './fixtures/inlineEncoder.ts'
 
@@ -106,6 +107,26 @@ test('a caption’s image is a WebP of at most 2048 px: a WebP that fits as it i
       await captionImage(image)
     }
     expect(toWebp.mock.calls).toEqual(others.map(image => [image, maximumModelImageEdge, 0.9]))
+  } finally {
+    toWebp.mockRestore()
+  }
+})
+test('an X-ray’s image is a WebP of at most 1024 px: a WebP that fits as it is, typed as one, anything else re-encoded, also where it would fit a merge', async () => {
+  const toWebp = encoder()
+  try {
+    expect(xrayImageEdge).toBe(1024)
+    const webp = await fixture('2x2.webp')
+    const typed = new Blob([webp], {type: 'image/webp'})
+    expect(await xrayImage(typed)).toBe(typed)
+    const untyped = await xrayImage(new Blob([webp]))
+    expect(untyped.type).toBe('image/webp')
+    expect(await untyped.bytes()).toEqual(webp)
+    expect(toWebp).not.toHaveBeenCalled()
+    const others = [await fixture('2048x1.png'), await fixture('2049x5-lossy.webp'), await fixture('1999x3-exif.jpg')].map(bytes => new Blob([bytes]))
+    for (const image of others) {
+      await xrayImage(image)
+    }
+    expect(toWebp.mock.calls).toEqual(others.map(image => [image, xrayImageEdge, 0.9]))
   } finally {
     toWebp.mockRestore()
   }

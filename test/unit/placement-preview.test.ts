@@ -6,7 +6,7 @@ import {describe, expect, test} from 'bun:test'
 import {Vector3} from 'three/webgpu'
 import {wireframeNode} from 'wireframe-mask/three'
 
-import PreviewVisual, {previewBorderGeometry, previewOpacity, wireframeFadeIn} from '../../src/components/PlacementPreview/PreviewVisual.ts'
+import PreviewVisual, {previewBorderGeometry, previewOpacity, xrayFadeIn} from '../../src/components/PlacementPreview/PreviewVisual.ts'
 import portraitLabel, {portraitLabelLayout} from '../../src/lib/gallery/portraitLabel.ts'
 
 /** whether the tint reads red, as where a work can’t go, or green */
@@ -121,7 +121,7 @@ describe('placement preview', () => {
       }
     }
   })
-  test('the wireframe fades in once it is drawn', async () => {
+  test('the X-ray fades in once it is there', async () => {
     const drawing = Promise.withResolvers<WireframeMask>()
     const wireframe = wireframeNode(drawing.promise)
     const visual = new PreviewVisual(1, 2, 0.09, wireframe, placard)
@@ -136,10 +136,10 @@ describe('placement preview', () => {
       await wireframe.ready
       expect((wireframe.node.value.image as {width: number}).width).toBe(3)
       visual.update(true, 0.05)
-      expect(visual.reveal.value).toBeCloseTo(0.05 / wireframeFadeIn)
+      expect(visual.reveal.value).toBeCloseTo(0.05 / xrayFadeIn)
       // A long frame counts no more than any.
       visual.update(true, 5)
-      expect(visual.reveal.value).toBeCloseTo(0.11 / wireframeFadeIn)
+      expect(visual.reveal.value).toBeCloseTo(0.11 / xrayFadeIn)
       for (let frame = 0; frame < 60; frame++) {
         visual.update(false, 1 / 60)
       }
@@ -148,12 +148,12 @@ describe('placement preview', () => {
       expect(visual.time.value).toBe(0)
       expect(visual.reveal.value).toBe(0)
       visual.update(true, 0.05)
-      expect(visual.reveal.value).toBeCloseTo(0.05 / wireframeFadeIn)
+      expect(visual.reveal.value).toBeCloseTo(0.05 / xrayFadeIn)
     } finally {
       visual.dispose()
     }
   })
-  test('a wireframe that fails to draw leaves the preview dark', async () => {
+  test('an X-ray that can’t be made leaves the preview dark', async () => {
     const wireframe = wireframeNode(Promise.reject(new Error('no picture')))
     const visual = new PreviewVisual(1, 2, 0.09, wireframe, placard)
     try {
@@ -165,7 +165,7 @@ describe('placement preview', () => {
       visual.dispose()
     }
   })
-  test('disposes its own resources and the wireframe it took over', async () => {
+  test('disposes its own resources and the X-ray it took over', async () => {
     const wireframe = wireframeNode({
       data: new Uint8Array(4),
       width: 2,

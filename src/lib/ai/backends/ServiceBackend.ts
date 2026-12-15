@@ -1,6 +1,6 @@
 import type FusionRecipe from '../../gallery/fusion/FusionRecipe.ts'
 import type {AiSettings} from '../settings.ts'
-import type {Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions} from './base/AiBackend.ts'
+import type {Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions, XrayOptions} from './base/AiBackend.ts'
 import type {NarrationTiming, RecognizedWord} from 'use-narrator/core'
 
 import {EventSourceParserStream} from 'eventsource-parser/stream'
@@ -8,6 +8,7 @@ import {timingFromCharacters, timingFromWords} from 'use-narrator/core'
 
 import captionImage from '../captionImage.ts'
 import {modelImageType} from '../modelImage.ts'
+import xrayImage from '../xrayImage.ts'
 import {AiBackend} from './base/AiBackend.ts'
 
 /** the most bytes a narration’s audio may have */
@@ -162,6 +163,20 @@ export class ServiceBackend extends AiBackend {
       audio,
       timing: serviceTiming(text, timing),
     }
+  }
+
+  /** Asks `paint` for nothing but the X-ray map of the work’s image, which the service draws with models and words of its own and answers alone, in the image’s own shape. */
+  async xray(image: Blob, {signal}: XrayOptions) {
+    const form = new FormData
+    form.append('image', await xrayImage(image), 'image.webp')
+    form.append('map', 'xray')
+    const response = await this.post('paint', form, signal)
+    const answer = isForm(response) ? await response.formData() : undefined
+    const [file] = answer?.getAll('image') ?? [await response.blob()]
+    if (!(file instanceof Blob) || !file.size || !file.type.startsWith('image/')) {
+      throw new TypeError('The AI service answered the X-ray without an image.')
+    }
+    return file
   }
 
   /** Posts `body` to the service’s `endpoint`, like `paint` beneath its base URL, and gives back its answer, which has to be a success. */

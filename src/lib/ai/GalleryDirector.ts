@@ -390,6 +390,26 @@ export default class GalleryDirector {
     downloadBlob(webp, fileName)
   }
 
+  /** Paints the X-ray of a work whose image comes from `source`, shaped like `aspect` (width divided by height), for `?xray_engine=ai`, see `src/lib/xray`. Gives up after 180 s, once the director is disposed or as `signal` aborts, and fails at once without AI. */
+  async xray(source: Blob | string, aspect: number, signal?: AbortSignal) {
+    if (!this.usingAi) {
+      throw new Error('Without AI, nothing paints the X-ray of a work.')
+    }
+    const stopped = AbortSignal.any([this.controller.signal, AbortSignal.timeout(180_000), ...signal ? [signal] : []])
+    const paint = async () => {
+      const xray = await this.backend.xray(await loadBlob(source), {
+        aspect,
+        signal: stopped,
+      })
+      validateImage(xray)
+      return xray
+    }
+    return telemetry ? telemetry.wrap('gallery.ai.xray', paint, {attributes: {
+      backend: this.backend.id,
+      aspect,
+    }}) : paint()
+  }
+
   /**
    * Makes the result of `recipe` while `fusion` shows it and, if `current` still holds afterward, replaces the hung portrait `a` with it, dropping the portrait `remove` and using up the prop `consume`.
    * A new image is a new work, which keeps nothing of what `a` was called or told and only tells the year it was made in until its flavor text is written.

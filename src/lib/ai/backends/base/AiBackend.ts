@@ -27,6 +27,11 @@ export type MergeOptions = {
 export type SpeechOptions = {
   signal: AbortSignal
 }
+export type XrayOptions = {
+  /** width divided by height of the work, the shape the X-ray should come close to */
+  aspect: number
+  signal: AbortSignal
+}
 /** a narration’s spoken audio, along with when its words are spoken, if the backend told */
 export type Speech = {
   audio: Blob
@@ -34,7 +39,7 @@ export type Speech = {
 }
 
 /**
- * Where the gallery’s AI comes from: something that writes a work’s caption, merges a fusion’s ingredients into one image and speaks a narration.
+ * Where the gallery’s AI comes from: something that writes a work’s caption, merges a fusion’s ingredients into one image, paints a work’s X-ray and speaks a narration.
  * Each answer is checked only as far as the gallery needs to take it, like an image actually being one; what to do with it, like holding it back for `?request_minimum_time` or giving up after a while, is up to the caller.
  */
 export abstract class AiBackend {
@@ -68,4 +73,7 @@ export abstract class AiBackend {
 
   /** Speaks a narration’s `text` in the narrator’s {@link voice} and {@link character}. */
   abstract speak(text: string, options: SpeechOptions): Promise<Speech>
+
+  /** Paints the X-ray of a work showing `image` for `?xray_engine=ai`: a grayscale radiograph lined up with the picture, see `xrayPrompt`. */
+  abstract xray(image: Blob, options: XrayOptions): Promise<Blob>
 }

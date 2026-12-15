@@ -12,6 +12,7 @@ import {attachNarration} from './audio/narration.ts'
 import SoundEngine from './audio/SoundEngine.ts'
 import {galleryEvents, notify, useGallery} from './gallery.ts'
 import {telemetry} from './telemetry/index.ts'
+import {xrayEngine} from './xray/index.ts'
 
 /** the `?ai_host` to identify, none with `?ai=false`, which sends nothing anywhere */
 const hostToIdentify = (settings: AiSettings) => (aiAvailable ? settings.ai_host : undefined)
@@ -78,6 +79,8 @@ export function attachDirector(director: GalleryDirector) {
   const unsubscribe = useGallery.subscribe(s => {
     SoundEngine.existing()?.mute(!s.sound)
   })
+  // With ?xray_engine=ai, the director paints what the curator’s eye and the placement preview see through a work.
+  const detachXrays = xrayEngine.attach(director)
   galleryEvents.addEventListener('imported', flavor)
   galleryEvents.addEventListener('interpret', flavor)
   galleryEvents.addEventListener('narrate', narrate)
@@ -86,6 +89,7 @@ export function attachDirector(director: GalleryDirector) {
   useGallery.setState({ai: director.usingAi})
   return () => {
     unsubscribe()
+    detachXrays()
     galleryEvents.removeEventListener('imported', flavor)
     galleryEvents.removeEventListener('interpret', flavor)
     galleryEvents.removeEventListener('narrate', narrate)

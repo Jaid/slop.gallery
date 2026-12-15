@@ -1,6 +1,7 @@
 import type {CanvasMaterialId} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import type {ImageMaps} from '../../src/canvas_materials/lib/imageMaps.ts'
 import type {PortraitFrameId} from '../../src/frames/lib/frameParameter.ts'
+import type {AiBackend} from '../../src/lib/ai/backends/index.ts'
 import type {AiSettings} from '../../src/lib/ai/settings.ts'
 import type {FusionOptions, FusionSpec} from '../../src/lib/gallery/fusion/Fusion.ts'
 import type FusionRecipe from '../../src/lib/gallery/fusion/FusionRecipe.ts'
@@ -531,6 +532,34 @@ test('canceling a director prevents late changes', async () => {
   director.result.resolve(new Blob(['late']))
   await job
   expect(useGallery.getState().portraits.map(p => p.source)).toEqual([a, b])
+})
+test('paints a work’s X-ray through its backend in the shape asked for until it is disposed, and none without AI', async () => {
+  const director = new TestDirector(defaults, 'test')
+  const {backend} = director as unknown as {backend: AiBackend}
+  const painted = new Blob(['radiograph'], {type: 'image/webp'})
+  using xray = spyOn(backend, 'xray').mockResolvedValue(painted)
+  expect(await director.xray(a, 1.5)).toBe(painted)
+  expect(xray).toHaveBeenCalledTimes(1)
+  const [image, {aspect, signal}] = xray.mock.calls[0]
+  expect(image).toBe(a)
+  expect(aspect).toBe(1.5)
+  expect(signal.aborted).toBe(false)
+  director.dispose()
+  expect(signal.aborted).toBe(true)
+  // The backend’s word only counts as an image.
+  const sloppy = new TestDirector(defaults, 'test')
+  using wrong = spyOn((sloppy as unknown as {backend: AiBackend}).backend, 'xray').mockResolvedValue(new Blob(['{}'], {type: 'application/json'}))
+  await expect(sloppy.xray(a, 1)).rejects.toThrow()
+  expect(wrong).toHaveBeenCalledTimes(1)
+  sloppy.dispose()
+  const offline = new TestDirector({
+    ...defaults,
+    ai: false,
+  }, '')
+  using unpainted = spyOn((offline as unknown as {backend: AiBackend}).backend, 'xray')
+  await expect(offline.xray(a, 1)).rejects.toThrow('Without AI')
+  expect(unpainted).not.toHaveBeenCalled()
+  offline.dispose()
 })
 /** Aim at a portfolio work’s name plate, with no caption to listen to yet. */
 const aimAtWork = (ai = true, key = 'test') => {
