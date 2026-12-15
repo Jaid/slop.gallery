@@ -4,6 +4,8 @@ import type {ImageMaps} from '../lib/imageMaps.ts'
 import type {Influence} from '../lib/influence.ts'
 import type {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
+import {christmasBlink} from '#src/lib/materials/christmasBlink.ts'
+
 import {influenceBases} from '../lib/influence.ts'
 import SnowCrustCanvasMaterial from '../snow-crust/SnowCrustCanvasMaterial.ts'
 import blinkingLights from './blinkingLights.ts'
@@ -27,9 +29,9 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
   /** how brightly a lit bulb shines, in multiples of the light the light map drew for it */
   readonly shine = 2
   /** how gently one string hands over to the other, 0 for a hard switch, 1 for a sine */
-  readonly softness = 1 / 3
+  readonly softness = christmasBlink.softness
   /** the beats per minute the lights blink to, one string lit per beat */
-  readonly tempo = 45
+  readonly tempo = christmasBlink.tempo
   override readonly title = 'Blinking'
 
   /** the snow crust’s, with the clock the lights blink along and the light map they come from */
@@ -51,7 +53,7 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
 
   /** the seconds from string A lighting up to its next lighting up: a beat for each string */
   get period() {
-    return 2 * 60 / this.tempo
+    return christmasBlink.period
   }
 
   /** Lights the bulbs of the light map the work’s image came with, if any, over the snow crust. */

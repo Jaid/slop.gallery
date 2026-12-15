@@ -1,6 +1,6 @@
 import type {OrnamentOptions} from './frameGeometry.ts'
 
-import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Shape, Vector2} from 'three/webgpu'
+import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {cavityAttribute, ornament} from './frameGeometry.ts'
 
@@ -31,9 +31,10 @@ export function fitRepeats(width: number, height: number, pitch: number, limit: 
 /**
  * A curved sheet like a leaf, a petal or a shell: the points `at` gives for every column from 0 to `columns` and every row from 0 to `rows`, joined into a grid that is smooth within, its front turned toward the viewer. Its `uv` are the column and the row as shares from 0 to 1, unless `ownUv` is false, and `cavity`, if given, tells how hollow each point counts as.
  *
- * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. Wherever its points fall together, at a pole or a tip it closes to, the triangles left without area are dropped. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall.
+ * With `wrap`, its last column lies on its first, closing it round like a rosette, and with `pole` its first row is a single point, like a rosette’s middle: both keep smooth there. Wherever its points fall together, at a pole or a tip it closes to, the triangles left without area are dropped. With `back`, it faces away from the viewer instead, like the underside of something standing off the wall. With `asDrawn`, the columns crossed with the rows give the front, for closed shapes whose two faces cancel in projection.
  */
-export function sheet(columns: number, rows: number, at: (column: number, row: number) => OrnamentPoint, {back = false, cavity, ownUv = true, pole = false, wrap = false, ...options}: SheetOptions & {
+export function sheet(columns: number, rows: number, at: (column: number, row: number) => OrnamentPoint, {asDrawn = false, back = false, cavity, ownUv = true, pole = false, wrap = false, ...options}: SheetOptions & {
+  asDrawn?: boolean
   back?: boolean
   cavity?: (column: number, row: number) => number
   pole?: boolean
@@ -59,8 +60,8 @@ export function sheet(columns: number, rows: number, at: (column: number, row: n
     }
   }
   // Whichever way round the points run, the sheet as a whole faces the viewer, or away from them.
-  let facing = 0
-  for (let triangle = 0; triangle < index.length; triangle += 3) {
+  let facing = asDrawn ? 1 : 0
+  for (let triangle = 0; !asDrawn && triangle < index.length; triangle += 3) {
     const [a, b, c] = [index[triangle] * 3, index[triangle + 1] * 3, index[triangle + 2] * 3]
     facing += (position[b] - position[a]) * (position[c + 1] - position[a + 1]) - (position[b + 1] - position[a + 1]) * (position[c] - position[a])
   }
@@ -140,6 +141,64 @@ export function tube(path: ReadonlyArray<PlanePoint>, radius: (t: number) => num
     ...options,
     // Its flanks count as hollow, its crown as a ridge.
     cavity: (_, row) => (row === 0 || row === sides + 2 ? 1 : Math.abs(row - 1 - sides / 2) / (sides / 2) * 1.2 - 0.6),
+  })
+}
+
+/**
+ * A rod round all the way along a path in space, like a glass tube or a candy cane, unlike {@link tube}, which lies on a surface: `radius` thick, or as thick as `radius` gives for every share t along the path, in `sides` pieces round, its section carried along the path without twisting and every point’s normal pointing straight out from the axis. Its ends stay open, unless they taper to nothing. Its `uv` are how far along the path the point lies, in meters from its start or, with `fromEnds`, from the nearer of its ends, and the share round it.
+ */
+export function pipe(points: ReadonlyArray<OrnamentPoint>, radius: ((t: number) => number) | number, sides: number, {fromEnds = false, ...options}: Omit<OrnamentOptions, 'ownUv'> & {
+  fromEnds?: boolean
+} = {}) {
+  const path = points.map(point => new Vector3(...point))
+  const tangents = path.map((_, index) => path[Math.min(path.length - 1, index + 1)].clone().sub(path[Math.max(0, index - 1)]).normalize())
+  // The section turns as little as it can along the way, starting square to the screen where it can.
+  const normals: Array<Vector3> = []
+  const outOfScreen = new Vector3(0, 0, 1)
+  let normal = outOfScreen.cross(tangents[0])
+  if (normal.lengthSq() < 1e-6) {
+    const sideways = new Vector3(1, 0, 0)
+    normal = sideways.cross(tangents[0])
+  }
+  for (const tangent of tangents) {
+    normal = normal.clone().addScaledVector(tangent, -normal.dot(tangent)).normalize()
+    normals.push(normal)
+  }
+  const distances = [0]
+  for (let index = 1; index < path.length; index++) {
+    distances.push(distances[index - 1] + path[index].distanceTo(path[index - 1]))
+  }
+  const total = distances.at(-1)!
+  const thickness = typeof radius === 'number' ? () => radius : radius
+  const position: Array<number> = []
+  const normal3: Array<number> = []
+  const coordinates: Array<number> = []
+  const out = new Vector3
+  const binormal = new Vector3
+  const vertex = (index: number, side: number) => {
+    const angle = side / sides * Math.PI * 2
+    binormal.crossVectors(tangents[index], normals[index])
+    out.copy(normals[index]).multiplyScalar(Math.cos(angle)).addScaledVector(binormal, Math.sin(angle))
+    const spot = path[index].clone().addScaledVector(out, thickness(distances[index] / total))
+    position.push(spot.x, spot.y, spot.z)
+    normal3.push(out.x, out.y, out.z)
+    coordinates.push(fromEnds ? Math.min(distances[index], total - distances[index]) : distances[index], side / sides)
+  }
+  for (let index = 0; index < path.length - 1; index++) {
+    for (let side = 0; side < sides; side++) {
+      // Wound to face out: round the axis from the normal toward the binormal is counterclockwise looking back along the path.
+      for (const [at, round] of [[index, side], [index + 1, side + 1], [index + 1, side], [index, side], [index, side + 1], [index + 1, side + 1]] as const) {
+        vertex(at, round)
+      }
+    }
+  }
+  const geometry = new BufferGeometry
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
+  geometry.setAttribute('normal', new Float32BufferAttribute(normal3, 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute(coordinates, 2))
+  return ornament(geometry, {
+    ...options,
+    ownUv: true,
   })
 }
 

@@ -2,7 +2,9 @@ import type {Amount} from '../lib/canvasSurface.ts'
 import type {BlinkingLights} from './blinkingLights.ts'
 import type {Node, NodeMaterial} from 'three/webgpu'
 
-import {mix, output, sin, time, vec2, vec3, vec4} from 'three/tsl'
+import {mix, output, time, vec2, vec3, vec4} from 'three/tsl'
+
+import {stringA} from '#src/lib/materials/christmasBlink.ts'
 
 import {amountNode} from '../lib/canvasSurface.ts'
 import {maxReach} from './lightMap.ts'
@@ -51,8 +53,7 @@ export default function paintBlinking(material: NodeMaterial, {lightsA, lightsB,
   // How white a lit bulb burns here before its light is weighed in: nothing until `burnReach` of the way from the heart to the edge, rising smoothly to `burn` at the heart.
   const heat = masks.b.smoothstep(burnReach.clamp(0.001, 1).oneMinus(), 1).mul(burn)
   const distance = vec2(lightsA.a, lightsB.a).mul(maxReach)
-  const soft = softness.max(0.001)
-  const litA = sin(time.mul(Math.PI * 2).div(period)).smoothstep(soft.negate(), soft)
+  const litA = stringA(time, period, softness)
   const litB = litA.oneMinus()
   const shining = (light: Color) => {
     const seen = light.mul(painted.add(shine))
