@@ -11,6 +11,13 @@ const shriek = [1244.51, 1318.51, 1396.91, 1479.98]
 /** where along the wall the splats are heard from, in meters, for the drops landing nearest to each */
 const splatSpots = [-1, 0, 1]
 
+export const room = {
+  brightness: 0.35,
+  decay: 0.6,
+  length: 2.2,
+  wet: 0.38,
+}
+
 /**
  * The sound of blood spurting out of the origin at `site`, from now on: a heartbeat’s thud and a wet gush on each of the `beats`, as strong as it, a stab of shrieking violins on the first two and once more after them, sinking into a cello’s groan, a pattering splash where the `pouring` stream strikes its pool, swelling as each beat’s surge strikes it, and a wet splat for every drop of `splats` where it lands on the floor, the bigger the louder, all in a dark, close room.
  * It cleans up after itself once it has rung out.
@@ -20,12 +27,7 @@ export default function playBloodGush(output: AudioOutput, site: PartySite, {bea
   pouring: BloodPouring
   splats: ReadonlyArray<BloodSplat>
 }) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.35,
-    decay: 0.6,
-    length: 2.2,
-    wet: 0.38,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {now} = sound
   for (const {at, strength} of beats) {
     sound.tone(now + at, 0.32, {

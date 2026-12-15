@@ -12,17 +12,19 @@ const sinews = [[68, 520], [81, 760], [97, 430]] as const
 /** the vowel the groan moans, “oh”, by the centers of its two lowest formants, in hertz */
 const groanFormants = [480, 820] as const
 
+export const room = {
+  brightness: 0.35,
+  decay: 0.55,
+  length: 2,
+  wet: 0.35,
+}
+
 /**
  * The sound of tendrils lashing out of the origin at `site`, from now on: the wet crack of every tendril lashing out, heard toward its tip, sinews creaking and flesh squelching while they writhe under a deep, sinking groan, and a slurp as each snaps back into the origin, with a fleshy thud once the last is gone, all in a dark, close room.
  * It cleans up after itself once it has rung out.
  */
 export default function playFleshGroan(output: AudioOutput, site: PartySite, tendrils: ReadonlyArray<LashingTendril>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.35,
-    decay: 0.55,
-    length: 2,
-    wet: 0.35,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {context, now} = sound
   const gone = Math.max(...tendrils.map(({retract}) => retract)) + snapping
   for (const tendril of tendrils) {

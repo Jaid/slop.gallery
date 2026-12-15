@@ -12,17 +12,19 @@ import {batOffset} from './flights.ts'
 /** the leathery flutter of the swarm’s wings: how many times a second each layer flaps and where its noise rings, in hertz */
 const flutters = [[10.5, 1100], [12.7, 1500], [14.9, 850]] as const
 
+export const room = {
+  brightness: 0.6,
+  decay: 0.35,
+  length: 1.4,
+  wet: 0.28,
+}
+
 /**
  * The sound of bats bursting out of the origin at `site`, from now on: a gust as they burst out, the leathery flutter of their wings in three layers flapping at their own rates, which swells while they stream out and rises with them as they fly off, and the high squeaks of a dozen of them, each heard from where its bat is at that moment, all in a small, dry room.
  * It cleans up after itself once it has rung out.
  */
 export default function playBatSwarm(output: AudioOutput, site: PartySite, bats: ReadonlyArray<FlyingBat>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.6,
-    decay: 0.35,
-    length: 1.4,
-    wet: 0.28,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {context, now} = sound
   const flight = Math.max(...bats.map(({delay, life}) => delay + life))
   // The swarm drifts out into the room and up while it flies off.

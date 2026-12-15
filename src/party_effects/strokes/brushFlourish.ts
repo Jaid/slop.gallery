@@ -12,17 +12,19 @@ const pentatonic = [0, 2, 4, 7, 9]
 /** the note every ring of strokes starts its run on, in hertz: A3, D4 and A4, a ring at a time higher */
 const runStarts = [220, 293.66, 440]
 
+export const room = {
+  brightness: 0.5,
+  decay: 0.45,
+  length: 1.8,
+  wet: 0.3,
+}
+
 /**
  * The sound of a flourish of brush strokes laid around the origin at `site`, from now on: every stroke a swish of bristles over wet paint, which swells with the brush’s speed and brightens as it goes, heard from the middle of the stroke, with a soft wet smack as the brush sets down and a harp string plucked with it, every ring of strokes a run up the pentatonic scale, the outer ones higher, all in a small, warm studio; then a dry rustle while the strokes dry away.
  * It cleans up after itself once it has rung out.
  */
 export default function playBrushFlourish(output: AudioOutput, site: PartySite, strokes: ReadonlyArray<BrushStroke>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.5,
-    decay: 0.45,
-    length: 1.8,
-    wet: 0.3,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {now} = sound
   for (const [index, stroke] of strokes.entries()) {
     const {delay, duration, phase, ring} = stroke

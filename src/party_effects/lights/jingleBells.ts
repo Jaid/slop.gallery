@@ -25,17 +25,19 @@ const chords: ReadonlyArray<readonly [beat: number, beats: number, frequencies: 
   [16, 3, [130.81, 196, 261.63]],
 ]
 
+export const room = {
+  brightness: 0.7,
+  decay: 0.55,
+  length: 1.8,
+  wet: 0.32,
+}
+
 /**
  * The sound of a string of fairy lights winding itself up into a Christmas tree out of `site`: a pop as the star bursts out, a glissando up a celesta while it winds the string round, then the chorus of “Jingle Bells” on the celesta, heard from where the star is, over soft chords, with sleigh bells shaken on every beat and a shimmer as the star crowns the tree; as it dissolves, tinkles climbing with it from bulb to bulb over a rising shimmer, and as the star bursts, the tune coming home to C with a ring of bells and a last shake of the sleigh bells, all in a warm, roomy hall.
  * Its notes fall on the same beats the bulbs chase their colors on. It cleans up after itself once it has rung out.
  */
 export default function playJingleBells(output: AudioOutput, site: PartySite) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.7,
-    decay: 0.55,
-    length: 1.8,
-    wet: 0.32,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {now} = sound
   const floor = site.floor - site.center[1]
   const [, crowned] = lightsTiming.winding

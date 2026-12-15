@@ -12,17 +12,19 @@ const murmurs = [[700, 1200], [400, 2200], [520, 1650], [330, 900], [600, 1900]]
 /** the stinger as the eyes snap round: low strings a semitone and a tritone apart, in hertz */
 const stinger = [110, 116.54, 155.56, 164.81]
 
+export const room = {
+  brightness: 0.35,
+  decay: 0.7,
+  length: 2.4,
+  wet: 0.4,
+}
+
 /**
  * The sound of eyes opening in the air around the origin at `site`, from now on: a wet, sticky squelch as each opens, where it opens, whispers murmuring from all round over a beating drone that swells until the eyes snap round to stare, when a deep boom and a stab of low, dissonant strings hit, and a wet tick as each one slams shut, all in a dark, close room.
  * It cleans up after itself once it has rung out.
  */
 export default function playEyeWhispers(output: AudioOutput, site: PartySite, eyes: ReadonlyArray<StaringEye>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.35,
-    decay: 0.7,
-    length: 2.4,
-    wet: 0.4,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {context, now} = sound
   const lasting = Math.max(...eyes.map(({close}) => close)) + 0.3
   for (const [frequency, type, volume] of [[55, 'sine', 0.022], [58.3, 'sine', 0.022], [110, 'sawtooth', 0.012]] as const) {

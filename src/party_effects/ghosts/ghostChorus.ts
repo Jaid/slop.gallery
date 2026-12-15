@@ -4,6 +4,8 @@ import type {AudioOutput} from 'procedural-audio'
 
 import {atContextTime, whiteNoise} from 'procedural-audio'
 
+import Reverb from '#src/lib/audio/Reverb.ts'
+
 const silence = 0.0001
 /** how high the sound rises with the ghosts over their flight, in meters */
 const ascent = 2
@@ -12,7 +14,7 @@ const vowels = {
   closed: [320, 800],
   open: [560, 1000],
 } as const
-const impulses = new WeakMap<BaseAudioContext, AudioBuffer>
+const halls = new WeakMap<BaseAudioContext, Reverb>
 /**
  * The haunting sound of ghosts escaping their origin at `position`, from now on: every ghost wails as it escapes, a voice gliding up and down a slow “oo-ah-oo” with a widening tremble, over a tritone swelling and beating like a held breath, a theremin’s quavering glide and a cold draft rising with them, all ringing in a dark hall.
  * It is heard through an HRTF panner that rises with the ghosts over their flight, and cleans up after itself once it has rung out.
@@ -36,7 +38,7 @@ export default function playGhostChorus({context, master}: AudioOutput, [x, y, z
   panner.connect(master)
   const bus = new GainNode(context, {gain: 1})
   bus.connect(panner)
-  const reverb = new ConvolverNode(context, {buffer: hall(context)})
+  const reverb = hall(context).take()
   const wet = new GainNode(context, {gain: 0.55})
   bus.connect(reverb).connect(wet).connect(panner)
   const nodes: Array<AudioNode> = [panner, bus, reverb, wet]
@@ -172,11 +174,10 @@ export default function playGhostChorus({context, master}: AudioOutput, [x, y, z
 }
 
 /** A cold, dark hall for the wails to ring in: three and a half seconds of decaying stereo noise, darkening fast. */
-function hall(context: BaseAudioContext) {
-  let buffer = impulses.get(context)
-  if (!buffer) {
+export function hall(context: BaseAudioContext) {
+  return halls.getOrInsertComputed(context, () => {
     const length = Math.ceil(context.sampleRate * 3.5)
-    buffer = context.createBuffer(2, length, context.sampleRate)
+    const buffer = context.createBuffer(2, length, context.sampleRate)
     for (let channel = 0; channel < 2; channel++) {
       const data = buffer.getChannelData(channel)
       let smooth = 0
@@ -186,7 +187,6 @@ function hall(context: BaseAudioContext) {
         data[i] = smooth * Math.exp(-t / 0.9) * (t < 0.03 ? 0 : 1)
       }
     }
-    impulses.set(context, buffer)
-  }
-  return buffer
+    return new Reverb(context, buffer)
+  })
 }

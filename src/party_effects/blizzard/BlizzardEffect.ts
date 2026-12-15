@@ -3,7 +3,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
 import {around} from '../lib/partySite.ts'
-import playBlizzardGust from './blizzardGust.ts'
+import playBlizzardGust, {room} from './blizzardGust.ts'
 import {blizzardDone, blizzardOffset, blizzardParticles} from './flights.ts'
 import SwirlingBlizzard from './SwirlingBlizzard.ts'
 
@@ -14,6 +14,7 @@ const extentStep = 0.25
 export default class BlizzardEffect extends PartyEffect {
   readonly duration = blizzardDone
   readonly id = 'blizzard'
+  protected override readonly room = room
   readonly title = 'Blizzard'
 
   createSprites() {

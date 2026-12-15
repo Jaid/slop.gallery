@@ -3,7 +3,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
 import {around, moments} from '../lib/partySite.ts'
-import playBrushFlourish from './brushFlourish.ts'
+import playBrushFlourish, {room} from './brushFlourish.ts'
 import {brushStrokes, strokeDrying, strokePoint, strokesDone} from './flights.ts'
 import PaintedStrokes from './PaintedStrokes.ts'
 
@@ -11,6 +11,7 @@ import PaintedStrokes from './PaintedStrokes.ts'
 export default class StrokesEffect extends PartyEffect {
   readonly duration = strokesDone
   readonly id = 'strokes'
+  protected override readonly room = room
   readonly title = 'Brush strokes'
 
   createSprites() {

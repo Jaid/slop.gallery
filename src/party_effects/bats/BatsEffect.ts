@@ -3,7 +3,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
 import {around, moments} from '../lib/partySite.ts'
-import playBatSwarm from './batSwarm.ts'
+import playBatSwarm, {room} from './batSwarm.ts'
 import {batOffset, flyingBats} from './flights.ts'
 import SwarmingBats from './SwarmingBats.ts'
 
@@ -11,6 +11,7 @@ import SwarmingBats from './SwarmingBats.ts'
 export default class BatsEffect extends PartyEffect {
   readonly duration = Math.max(...flyingBats.map(({delay, life}) => delay + life))
   readonly id = 'bats'
+  protected override readonly room = room
   readonly title = 'Bats'
 
   createSprites() {

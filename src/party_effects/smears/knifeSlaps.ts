@@ -19,17 +19,19 @@ const scatter = (seed: number) => {
   return value - Math.floor(value)
 }
 
+export const room = {
+  brightness: 0.45,
+  decay: 0.4,
+  length: 1.6,
+  wet: 0.28,
+}
+
 /**
  * The sound of a burst of knife smears slapped round the origin at `site`, from now on: every smear a wet slap of heavy paint as the knife sets down, heard from where it does, the blade scraping over it as it drags it out and a soft plop as it lifts off, a marimba bar struck with each, every ring of smears a run up the minor pentatonic scale, the outer ones higher, all in a small, warm studio; then a dry crackle as each one cracks and its flakes drop away.
  * It cleans up after itself once it has rung out.
  */
 export default function playKnifeSlaps(output: AudioOutput, site: PartySite, smears: ReadonlyArray<KnifeSmear>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.45,
-    decay: 0.4,
-    length: 1.6,
-    wet: 0.28,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {now} = sound
   for (const [index, smear] of smears.entries()) {
     const {crumble, delay, duration, phase, ring} = smear

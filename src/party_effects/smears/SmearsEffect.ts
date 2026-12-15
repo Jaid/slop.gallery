@@ -4,7 +4,7 @@ import type {AudioOutput} from 'procedural-audio'
 import PartyEffect from '../base/PartyEffect.ts'
 import {around, moments} from '../lib/partySite.ts'
 import {knifeSmears, smearCrumbling, smearPoint, smearQuad, smearReach, smearsDone} from './flights.ts'
-import playKnifeSlaps from './knifeSlaps.ts'
+import playKnifeSlaps, {room} from './knifeSlaps.ts'
 import SlappedSmears from './SlappedSmears.ts'
 
 /** seconds between the moments `extent` samples */
@@ -14,6 +14,7 @@ const extentStep = 0.25
 export default class SmearsEffect extends PartyEffect {
   readonly duration = smearsDone
   readonly id = 'smears'
+  protected override readonly room = room
   readonly title = 'Knife smears'
 
   createSprites() {

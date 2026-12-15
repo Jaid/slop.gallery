@@ -3,7 +3,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
 import {around} from '../lib/partySite.ts'
-import playFleshGroan from './fleshGroan.ts'
+import playFleshGroan, {room} from './fleshGroan.ts'
 import {lashing, lashingTendrils, snapping, tendrilReach} from './flights.ts'
 import WrithingTendrils from './WrithingTendrils.ts'
 
@@ -14,6 +14,7 @@ const overshoot = 0.1
 export default class TendrilsEffect extends PartyEffect {
   readonly duration = Math.max(...lashingTendrils.map(({retract}) => retract)) + snapping
   readonly id = 'tendrils'
+  protected override readonly room = room
   readonly title = 'Flesh tendrils'
 
   createSprites() {

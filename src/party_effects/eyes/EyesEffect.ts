@@ -3,7 +3,7 @@ import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
 import {around} from '../lib/partySite.ts'
-import playEyeWhispers from './eyeWhispers.ts'
+import playEyeWhispers, {room} from './eyeWhispers.ts'
 import {shutting, staringEyes} from './flights.ts'
 import StaringEyes from './StaringEyes.ts'
 
@@ -11,6 +11,7 @@ import StaringEyes from './StaringEyes.ts'
 export default class EyesEffect extends PartyEffect {
   readonly duration = Math.max(...staringEyes.map(({close}) => close)) + shutting.lids + shutting.fading
   readonly id = 'eyes'
+  protected override readonly room = room
   readonly title = 'Staring eyes'
 
   createSprites() {

@@ -46,6 +46,7 @@ export default async function verify({effects}: {effects?: ReadonlyArray<string>
     }
     const portal = new FusionSound(output, frame.center)
     portal.emerge()
+    effect.prepareSound(context)
     effect.sound(output, frame)
     const buffer = await context.startRendering()
     let peak = 0

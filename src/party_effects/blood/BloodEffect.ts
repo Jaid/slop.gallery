@@ -2,7 +2,7 @@ import type {PartySite} from '../lib/partySite.ts'
 import type {AudioOutput} from 'procedural-audio'
 
 import PartyEffect from '../base/PartyEffect.ts'
-import playBloodGush from './bloodGush.ts'
+import playBloodGush, {room} from './bloodGush.ts'
 import BloodSpray from './BloodSpray.ts'
 import {bloodBeats, bloodDrops, bloodExtent, bloodFading, bloodPool, bloodPouring, bloodSplats} from './flights.ts'
 
@@ -10,6 +10,7 @@ import {bloodBeats, bloodDrops, bloodExtent, bloodFading, bloodPool, bloodPourin
 export default class BloodEffect extends PartyEffect {
   readonly duration = Math.max(bloodFading.start + bloodFading.stagger + bloodFading.duration, bloodPool.draining.start + bloodPool.draining.seconds)
   readonly id = 'blood'
+  protected override readonly room = room
   readonly title = 'Blood'
 
   createSprites() {

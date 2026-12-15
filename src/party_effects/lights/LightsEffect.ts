@@ -4,7 +4,7 @@ import type {AudioOutput} from 'procedural-audio'
 import PartyEffect from '../base/PartyEffect.ts'
 import {around} from '../lib/partySite.ts'
 import {bulbReach, headDistance, lightsDone, lightsSparks, lightsTiming, pathLength, sparkOffset, starRadius, stringPoint} from './flights.ts'
-import playJingleBells from './jingleBells.ts'
+import playJingleBells, {room} from './jingleBells.ts'
 import WindingLights from './WindingLights.ts'
 
 /** seconds between the moments `extent` samples */
@@ -24,6 +24,7 @@ function moments(from: number, to: number) {
 export default class LightsEffect extends PartyEffect {
   readonly duration = lightsDone
   readonly id = 'lights'
+  protected override readonly room = room
   readonly title = 'Fairy lights'
 
   createSprites() {

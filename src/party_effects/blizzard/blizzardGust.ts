@@ -10,17 +10,19 @@ import {blizzardDone, blizzardOffset} from './flights.ts'
 /** crystalline winter chord notes for the shattering ice chimes (F#5, A5, B5, C#6, E6, F#6, A6, B6) */
 const chimeFrequencies = [739.99, 880, 987.77, 1108.73, 1318.51, 1479.98, 1760, 1975.53]
 
+export const room = {
+  brightness: 0.72,
+  decay: 0.45,
+  length: 1.5,
+  wet: 0.36,
+}
+
 /**
  * The sound of a blizzard bursting out of `site`: a sharp flash-freeze crack, a howling arctic wind gust sweeping outward, sparkling crystalline ice chimes panned across the flying shards and a soft hush of swirling spindrift snow.
  * It cleans up after itself once it has rung out.
  */
 export default function playBlizzardGust(output: AudioOutput, site: PartySite, particles: ReadonlyArray<BlizzardParticle>) {
-  const sound = new EffectSound(output, site.center, {
-    brightness: 0.72,
-    decay: 0.45,
-    length: 1.5,
-    wet: 0.36,
-  })
+  const sound = new EffectSound(output, site.center, room)
   const {now} = sound
   const floor = site.floor - site.center[1]
   // Sharp flash-freeze crack and brittle ice shatter right at the burst.

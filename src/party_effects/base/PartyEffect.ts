@@ -1,7 +1,11 @@
+import type {SoundRoom} from '#src/lib/audio/EffectSound.ts'
 import type EffectSprites from '../lib/EffectSprites.ts'
 import type {PartyOffset, PartySite} from '../lib/partySite.ts'
 import type {AudioOutput} from 'procedural-audio'
 
+import {whiteNoise} from 'procedural-audio'
+
+import {echo} from '#src/lib/audio/EffectSound.ts'
 import Spares from '#src/lib/gallery/preparation/Spares.ts'
 
 import PartyShow from '../lib/PartyShow.ts'
@@ -16,6 +20,8 @@ export default abstract class PartyEffect {
   abstract readonly duration: number
   /** also the name of its folder */
   abstract readonly id: string
+  /** The room of the burst, for effects that play through `EffectSound`. */
+  protected readonly room?: SoundRoom
   abstract readonly title: string
   /** sprites made ahead for shows yet to come, see {@link prepareSprites} */
   readonly #spares = new Spares<EffectSprites>
@@ -29,6 +35,14 @@ export default abstract class PartyEffect {
   /** Whether sprites {@link prepareSprites} made still wait for their show. */
   hasSpare() {
     return this.#spares.size > 0
+  }
+
+  /** Keep the noise and one unconnected convolver ready, without starting a show or playing anything. */
+  prepareSound(context: BaseAudioContext) {
+    whiteNoise(context)
+    if (this.room) {
+      echo(context, this.room).prepare()
+    }
   }
 
   /** Sprites for a show of it yet to come, still hidden, kept for the next {@link stage}, which takes them over: sprites have a material of their own, so new ones build their node graphs as they first draw, while these, drawn ahead by whoever prepares them, build nothing as the show starts. */
