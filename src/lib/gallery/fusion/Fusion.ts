@@ -2,6 +2,7 @@ import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
+import type {FrameSize} from '../preparation/frameGeometry.ts'
 import type {Portrait, Vec3} from '../types.ts'
 import type {IngredientLatch, IngredientLook} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
@@ -63,6 +64,8 @@ export type FusionOptions = {
   hold?: (image: Blob | string) => ImageHold
   /** Called once when the fusion is over and its portal closed. */
   onClose?: (fusion: Fusion) => void
+  /** Reserves the exact moulding when the climax starts. Releases an untaken one when the portal closes. */
+  reserveFrame?: (frame: PortraitFrameId | undefined, size: FrameSize) => (() => void) | undefined
   timing?: FusionTiming
 }
 
@@ -109,14 +112,17 @@ export default class Fusion {
   private readonly onClose?: FusionOptions['onClose']
   /** resolves when the fusion closes, which wakes every wait */
   private readonly over = Promise.withResolvers<void>()
+  private releaseFrame?: () => void
+  private readonly reserveFrame?: FusionOptions['reserveFrame']
 
-  constructor(spec: FusionSpec, {frame, hold, onClose, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
+  constructor(spec: FusionSpec, {frame, hold, onClose, reserveFrame, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
     this.timing = timing
     this.hold = hold
     this.onClose = onClose
+    this.reserveFrame = reserveFrame
   }
 
   /** seconds after the result flipped out that the party effects burst out of the portal’s middle, as the feel has them, negative for before it, through the climax, though no sooner than the climax begins */
@@ -220,7 +226,7 @@ export default class Fusion {
   }
 
   /** Shows the result, no sooner than the minimum and once it is ready to show: the satellites spiral into the portal, which shows the result. Resolves when the result is due to flip out; the director then commits it and calls {@link emerge}. */
-  async succeed(result: Blob | string) {
+  async succeed(result: Blob | string, size: FrameSize = this.spec.work) {
     if (this.settled()) {
       return
     }
@@ -239,6 +245,12 @@ export default class Fusion {
       kind: 'success',
       at,
     }
+    if (this.reserveFrame) {
+      await this.reach(at)
+      if (!this.closed && this.outcome.kind === 'success') {
+        this.releaseFrame = this.reserveFrame(this.resultFrame, size)
+      }
+    }
     await this.reach(at + this.timing.climax)
   }
 
@@ -253,6 +265,8 @@ export default class Fusion {
       return
     }
     this.closed = true
+    this.releaseFrame?.()
+    this.releaseFrame = undefined
     for (const hold of this.holds.splice(0)) {
       hold.release()
     }

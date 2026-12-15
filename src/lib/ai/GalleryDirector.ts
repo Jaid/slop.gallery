@@ -463,7 +463,7 @@ export default class GalleryDirector {
         return
       }
     }
-    await fusion.succeed(fused?.source ?? a.source)
+    await fusion.succeed(fused?.source ?? a.source, fused ?? a)
     if (!current()) {
       return
     }

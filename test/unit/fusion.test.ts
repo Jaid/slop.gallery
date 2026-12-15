@@ -1202,6 +1202,38 @@ describe('fusion', () => {
     expect(closed).toBe(1)
     expect(released).toBe(1)
   })
+  test('the climax reserves the exact result frame before emergence and gives it back even when aborted', async () => {
+    const size = {
+      width: 1.07,
+      height: 0.83,
+    }
+    const reserved = Promise.withResolvers<void>()
+    let released = 0
+    const releaseFrame = () => released++
+    const fusion = new Fusion(spec(), {
+      frame,
+      timing: {
+        ...timing,
+        minimum: 0,
+        climax: 10,
+      },
+      reserveFrame: (kind, dimensions) => {
+        expect(kind).toBe('glacier')
+        expect(dimensions).toEqual(size)
+        reserved.resolve()
+        return releaseFrame
+      },
+    })
+    fusion.resultFrame = 'glacier'
+    const showing = fusion.succeed('square.jxl', size)
+    await reserved.promise
+    expect(fusion.emergedAt).toBeUndefined()
+    expect(released).toBe(0)
+    fusion.abort()
+    await showing
+    fusion.finish()
+    expect(released).toBe(1)
+  })
   test('an effect that goes on longer than the portal takes to deliver the result and vanish keeps it open until it is over', async () => {
     const own = feel.effectStart
     try {

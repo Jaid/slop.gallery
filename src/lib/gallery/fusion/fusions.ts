@@ -5,6 +5,7 @@ import {create} from 'zustand'
 import world from '#src/worlds/current.ts'
 
 import {holdArtworkTexture} from '../../useArtworkTexture.ts'
+import {reserveResultFrame} from '../preparation/frameGeometry.ts'
 import Fusion from './Fusion.ts'
 import {portalIn} from './portalFrame.ts'
 
@@ -15,6 +16,7 @@ export const useFusions = create<{fusions: ReadonlyArray<Fusion>}>(() => ({fusio
 export function openFusion(spec: FusionSpec) {
   const fusion = new Fusion(spec, {
     frame: portalIn(spec.work, world),
+    reserveFrame: (frame, size) => reserveResultFrame(spec.work, frame, size),
     hold: image => {
       const {texture, release} = holdArtworkTexture(image)
       return {
