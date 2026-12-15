@@ -4,6 +4,7 @@ import {Texture} from 'three/webgpu'
 
 import {cropRequest, readCrop} from '../../src/lib/ai/cropDecision.ts'
 import {cropSquare} from '../../src/lib/gallery/artworkCrop.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import FusionRecipe, {portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {PortalImage} from '../../src/lib/gallery/fusion/PortalCore.ts'
 
@@ -92,13 +93,22 @@ test('two portraits keep their own regions through the portal’s turns and marb
     top: 0,
     side: 400,
   })
-  expect(first.region.value.toArray()).toEqual([0.75, 0.75, 0.25, 0.5])
+  // The grid keeps the literal square. The portal gives it room before fitting it back against the top edge.
+  const wideRadius = 0.5 + 0.5 * feel.avatarRoom
+  expect(first.region.value.x).toBeCloseTo(0.75)
+  expect(first.region.value.y).toBeCloseTo(1 - wideRadius / 2)
+  expect(first.region.value.z).toBeCloseTo(wideRadius / 2)
+  expect(first.region.value.w).toBeCloseTo(wideRadius)
   expect(cropSquare(b.image, tall.crop)).toEqual({
     left: 0,
     top: 700,
     side: 100,
   })
-  expect(second.region.value.toArray()).toEqual([0.125, 0.0625, 0.25, 0.125])
+  const tallRadius = 0.25 + 0.75 * feel.avatarRoom
+  expect(second.region.value.x).toBeCloseTo(tallRadius / 2)
+  expect(second.region.value.y).toBeCloseTo(tallRadius / 4)
+  expect(second.region.value.z).toBeCloseTo(tallRadius)
+  expect(second.region.value.w).toBeCloseTo(tallRadius / 2)
   // The result may use the very same texture or the next turn may show an orb.
   first.show(a)
   expect(first.region.value.toArray()).toEqual([0.5, 0.5, 0.5, 1])
@@ -106,4 +116,34 @@ test('two portraits keep their own regions through the portal’s turns and marb
   expect(first.region.value.toArray()).toEqual([0.5, 0.5, 1, 1])
   expect(a.offset.toArray()).toEqual([0, 0])
   expect(a.repeat.toArray()).toEqual([1, 1])
+})
+test('changing the portal framing keeps an interior subject centered and never widens a full crop', () => {
+  const image = new Texture({
+    width: 800,
+    height: 800,
+  })
+  const avatar = new PortalImage
+  const crop = {
+    x: 0.375,
+    y: 0.5,
+    radius: 0.5,
+  }
+  const original = feel.avatarRoom
+  try {
+    feel.avatarRoom = 0
+    avatar.show(image, crop)
+    expect(avatar.region.value.toArray()).toEqual([0.375, 0.5, 0.5, 0.5])
+    feel.avatarRoom = 0.3
+    avatar.show(image, crop)
+    expect(avatar.region.value.x).toBeCloseTo(crop.x)
+    expect(avatar.region.value.z).toBeCloseTo(0.65)
+    expect(crop.radius).toBe(0.5)
+    avatar.show(image, {
+      ...crop,
+      radius: 1,
+    })
+    expect(avatar.region.value.toArray()).toEqual([0.5, 0.5, 1, 1])
+  } finally {
+    feel.avatarRoom = original
+  }
 })

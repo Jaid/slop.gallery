@@ -20,6 +20,8 @@ export type RingEmission = RingWay & {
  * The game only reads it, wherever it draws the fusion; the fusion editor turns its knobs live.
  */
 const feel = {
+  /** how far a portrait’s avatar opens out from its crop toward the largest inscribed circle, as a share */
+  avatarRoom: 0.3,
   /** how far each new image is magnified as it punches in on its beat, as a share of `zoomAt` */
   zoom: 5,
   /** radians each new image and the vortex whip around after a beat; the image surfaces turned back by all of it and lands upright */

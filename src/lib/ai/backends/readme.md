@@ -15,7 +15,7 @@ When a work gets a caption (on import, interpretation or a fusion making a new i
 
 `cropDecision.ts` (in `src/lib/ai` here and `src` in Slop Service) asks for a center on an 11 × 11 grid and a side length in tenths of the shorter edge. The two questions are independent. Each choice is interpolated over the winner and its immediate neighbors by their probabilities, so a second subject across the image can’t pull the crop halfway toward it. A failure or a timeout after 8 s leaves the text alone.
 
-The collection shows the square around that point and the fusion portal shows the circle inside it, shifting the square in at the edges rather than shrinking it (`gallery/artworkCrop.ts`). Until the crop arrives both use the middle square. The crop belongs to the image, not the frame: it follows a work through rehanging and reframing but never passes to a new picture. The work itself, exports and the ingredients sent for a merge stay whole.
+The collection shows the square around that point. To leave room for its distorted rim, the fusion portal widens the radius 30% of the way toward the maximum (`avatarRoom` in `gallery/fusion/feel.ts`) before showing the circle. Both shift their square in at the edges rather than shrinking it (`gallery/artworkCrop.ts`). Until the crop arrives both use the middle square. The crop belongs to the image, not the frame: it follows a work through rehanging and reframing but never passes to a new picture. The work itself, exports and the ingredients sent for a merge stay whole.
 
 ## Identification
 

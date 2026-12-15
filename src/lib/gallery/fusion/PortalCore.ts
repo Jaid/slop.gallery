@@ -4,6 +4,7 @@ import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'
 import type {BufferGeometry, Node, Texture, TextureNode, ViewportDepthTextureNode} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4} from 'three/webgpu'
 
@@ -16,6 +17,7 @@ import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutpu
 import ViewportDepthSnapshot from '../../rendering/ViewportDepthSnapshot.ts'
 import {cropSquare} from '../artworkCrop.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
+import feel from './feel.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
 
@@ -43,6 +45,7 @@ export class PortalImage {
   readonly image: TextureNode = texture(blank)
   /** center and size in UVs, whose Y runs up unlike the crop’s */
   readonly region = uniform(new Vector4(0.5, 0.5, 1, 1))
+  private avatarRoom = feel.avatarRoom
   private crop?: ArtworkCrop
 
   show(source?: Texture<{
@@ -50,13 +53,19 @@ export class PortalImage {
     width: number
   }>, crop?: ArtworkCrop) {
     const shown = source ?? blank
-    if (this.image.value === shown && this.crop === crop) {
+    if (this.image.value === shown && this.crop === crop && this.avatarRoom === feel.avatarRoom) {
       return
     }
     this.image.value = shown
     this.crop = crop
+    this.avatarRoom = feel.avatarRoom
+    // Leave room for the distorted rim before fitting the square against the image’s edges. The collection keeps the literal crop.
+    const avatar = crop && {
+      ...crop,
+      radius: lerp(crop.radius, 1, this.avatarRoom),
+    }
     const {width, height} = shown.image
-    const {left, top, side} = cropSquare(shown.image, crop)
+    const {left, top, side} = cropSquare(shown.image, avatar)
     this.region.value.set((left + side / 2) / width, 1 - (top + side / 2) / height, side / width, side / height)
   }
 }
