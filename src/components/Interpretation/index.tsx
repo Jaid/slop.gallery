@@ -2,14 +2,14 @@ import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {RefObject} from 'react'
-import type {Group, Object3D, Texture} from 'three/webgpu'
+import type {Group, Texture} from 'three/webgpu'
 import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
 import makeSeed from 'make-seed'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Vector3} from 'three/webgpu'
+import {Box3, Matrix4, Mesh, Vector3} from 'three/webgpu'
 
 import artworkHues from '#src/lib/artworkHues.ts'
 import {artworkWireframe} from '#src/lib/artworkWireframes.ts'
@@ -51,8 +51,10 @@ type Sight = {
 
 /** whoever watches, in the space of the work, which the eye glances at */
 const viewer = new Vector3
-/** the middle of the work’s name plate as it hangs or rolls, in the space of the work, which the eye watches once it is done and flies to, to stare at it from up close */
-const plate = new Vector3
+/** the box the work’s name plate takes up as it hangs or rolls, in the space of the work, whose middle the eye watches once it is done and flies to, to stare at it from up close */
+const plate = new Box3
+/** from the space of the name plate’s card to that of the work */
+const cardToWork = new Matrix4
 /** where the eye floats, in the world, which the gaze is heard from */
 const eyeAt = new Vector3
 
@@ -191,7 +193,7 @@ export default function Interpretation({active, body, frame, height, id, onDone,
     group.worldToLocal(camera.getWorldPosition(viewer))
     // Done, the eye watches the name plate, also as it rolls, and flies to it; turned active again, it flies back from it.
     const card = cardOf(placard.current)
-    current.update(delta, viewer, active, card && group.worldToLocal(card.getWorldPosition(plate)))
+    current.update(delta, viewer, active, card && plateOf(card, group))
     if (current.done !== done.current) {
       done.current = current.done
       if (current.done) {
@@ -238,8 +240,19 @@ function drawWireframe(sight: Sight, gaze: Gaze) {
   })
 }
 /** The card of the work’s name plate in what holds it, whose middle it rolls round, if it hangs one. */
-function cardOf(placard: Group | null): Object3D | undefined {
-  return placard?.getObjectByName('portrait-label')
+function cardOf(placard: Group | null) {
+  const card = placard?.getObjectByName('portrait-label')
+  return card instanceof Mesh ? card as Mesh : undefined
+}
+/** The box the card of the work’s name plate takes up in the space of the work `group` holds, as it hangs or rolls. */
+function plateOf(card: Mesh, group: Group) {
+  const {geometry} = card
+  if (!geometry.boundingBox) {
+    geometry.computeBoundingBox()
+  }
+  card.updateWorldMatrix(true, false)
+  cardToWork.copy(group.matrixWorld).invert().multiply(card.matrixWorld)
+  return plate.copy(geometry.boundingBox!).applyMatrix4(cardToWork)
 }
 /** Where the gaze sounds: in the world, once the player’s first click made the sound engine, while the sound is on. */
 function audio() {

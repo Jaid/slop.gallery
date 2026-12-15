@@ -109,10 +109,10 @@ const feel = {
   approach: 0.8,
   /** how many seconds the eye stares at the name plate from up close before it looks at whoever watches a last time */
   stare: 1.5,
-  /** how far from the middle of the name plate the eye stares at it from up close, in meters */
-  plateDistance: 0.3,
-  /** how far above the name plate the eye stares at it from up close, in degrees up from straight out of its wall: high enough that whoever watches from in front, looking down at the plate, sees it hover over the plate rather than hide its lettering */
-  plateAngle: 55,
+  /** how far in front of the name plate the eye stares at it from up close, in meters straight out of its wall from its face, level with its middle across: near enough that whoever watches from in front, looking down at the plate, sees it perch on the plate’s top edge rather than hide its lettering */
+  plateDistance: 0.15,
+  /** how far the eye’s ball stays clear of the name plate as it stares at it from up close, in meters: above its top edge, or below its bottom edge where the eye floats below the plate’s middle, whichever way it flies there the shorter */
+  plateClearance: 0.03,
   /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it shrinks away */
   farewell: 0.3,
   /** how many seconds the eye takes to shrink away */

@@ -114,6 +114,8 @@ const flying: Tween = {
 }
 /** how much narrower the eye’s pupil is while it stares at the name plate from up close, as if it focused on the lettering */
 const peering = 0.05
+/** how much of its drift the eye keeps while it stares at the name plate from up close, holding steadier to read it, so it keeps to the plate’s middle and clear of the plate */
+const steadied = 0.3
 const smoothstep = (from: number, to: number, value: number) => {
   const t = clamp((value - from) / (to - from), 0, 1)
   return t * t * (3 - 2 * t)
@@ -186,10 +188,11 @@ function finishing(finished: number): Turn {
     vanished,
   }
 }
-/** Where the eye stares at the name plate whose middle lies at `plate` from up close, into `into`: `feel.plateDistance` away from its middle, `feel.plateAngle` up from straight out of its wall. */
-function nearPlate(plate: Vector3Like, into: Vector3) {
-  const angle = feel.plateAngle * Math.PI / 180
-  return into.set(plate.x, plate.y + feel.plateDistance * Math.sin(angle), plate.z + feel.plateDistance * Math.cos(angle))
+/** Where the eye stares from up close at the name plate whose box is `plate`, into `into`: `feel.plateDistance` in front of its face, level with its middle across, its ball, `ball` meters in radius, `feel.plateClearance` clear of the plate’s top edge, or of its bottom edge where the eye floats `from` below the plate’s middle, so it flies there the shorter way. */
+function nearPlate(plate: Box3, from: Vector3Like, ball: number, into: Vector3) {
+  plate.getCenter(into)
+  const y = from.y < into.y ? plate.min.y - ball - feel.plateClearance : plate.max.y + ball + feel.plateClearance
+  return into.set(into.x, y, plate.max.z + feel.plateDistance)
 }
 const up = new Vector3(0, 1, 0)
 const facing = new Matrix4
@@ -198,6 +201,8 @@ const toPlate = new Quaternion
 const toMiddle = new Quaternion
 const target = new Vector3
 const forward = new Vector3
+/** the middle of the name plate, which the eye watches */
+const plateMiddle = new Vector3
 /** where the eye stares at the name plate from up close */
 const near = new Vector3
 /** where the eye floats while it skims, leaning after what it looks at */
@@ -325,9 +330,9 @@ export default class Gaze {
   }
 
   /**
-   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the middle of the work’s name plate at `plate` in the work’s space: until the work has hung for `feel.delay` seconds, nothing shows of it; then, while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption, flies to it, stares at it from up close and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work, flies back if it flew off and skims on. Without a name plate, it stays where it floats and keeps looking where it looked while it would watch one.
+   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the box the work’s name plate takes up at `plate`, in the work’s space: until the work has hung for `feel.delay` seconds, nothing shows of it; then, while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption, flies to it, stares at it from up close and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work, flies back if it flew off and skims on. Without a name plate, it stays where it floats and keeps looking where it looked while it would watch one.
    */
-  update(delta: number, viewer: Vector3Like, active: boolean, plate?: Vector3Like) {
+  update(delta: number, viewer: Vector3Like, active: boolean, plate?: Box3) {
     const step = clamp(delta, 0, 0.1)
     const {moments} = this
     moments.length = 0
@@ -353,11 +358,14 @@ export default class Gaze {
     }
     this.clock += step
     this.age += step
-    // Where it flies to stare at the name plate from up close, and how far that is from where it floats, as a dart’s sound has it.
-    const nearAt = plate && nearPlate(plate, near)
+    const size = this.size
+    const ball = eyeRadiusOf(size)
+    // Where it flies to stare at the name plate from up close, the shorter way from where it floats, and how far that is from there, as a dart’s sound has it.
+    const plateAt = plate?.getCenter(plateMiddle)
+    const nearAt = plate && nearPlate(plate, this.place.home, ball, near)
     const skimAt = afloat.copy(this.place.home).add(this.lean)
     this.finish(step, active || this.age < feel.minimum, nearAt && {
-      distance: skimAt.distanceTo(nearAt) / this.size,
+      distance: skimAt.distanceTo(nearAt) / size,
       duration: feel.approach,
     })
     const stared = this.stareAt(step, this.perceived && perceptualDistance(this.middle, viewer) <= feel.closeRange)
@@ -366,7 +374,6 @@ export default class Gaze {
     }
     const {eye, beam, spot} = this.visuals
     const {width, height, imageDepth} = this.work
-    const size = this.size
     if (this.lit?.light !== feel.light || this.lit.hues !== this.hues || this.lit.iris !== feel.irisHue) {
       this.lit = {
         light: feel.light,
@@ -409,10 +416,10 @@ export default class Gaze {
     // Where the eye looks on the work, in meters from its middle.
     const spotX = (this.path.point.x - 0.5) * width
     const spotY = (this.path.point.y - 0.5) * height
-    // The eye floats in front of the work, drifting about and leaning after what it looks at, or flies to the name plate to stare at it from up close, drifting about there.
+    // The eye floats in front of the work, drifting about and leaning after what it looks at, or flies to the name plate to stare at it from up close, drifting less there.
     const [a, b, c, d] = this.phases
     const time = this.clock
-    const wander = feel.wander * size
+    const wander = feel.wander * size * (nearAt ? lerp(1, steadied, clamp(flown, 0, 1)) : 1)
     const {home} = this.place
     this.lean.lerp(target.set((spotX - home.x) * feel.lean, (spotY - home.y) * feel.lean, 0), 1 - Math.exp(-leaning * step))
     this.anchor.copy(home).add(this.lean)
@@ -420,7 +427,6 @@ export default class Gaze {
       this.anchor.lerp(nearAt, flown)
     }
     eye.position.set(wander * sway.x * Math.sin(time * 0.31 + a), wander * sway.y * Math.sin(time * 0.43 + b), wander * sway.z * Math.sin(time * 0.23 + c)).add(this.anchor)
-    const ball = eyeRadiusOf(size)
     const shrinking = smoothstep(0.45, 1, vanished)
     const startled = this.startled() * feel.startle
     eye.scale.setScalar(ball * Math.max(0, ease(popping, clamp(appeared / 0.6, 0, 1))) * (1 - shrinking * shrinking) * (1 + Math.min(startling.swell * startled, popping.elasticness)))
@@ -428,7 +434,7 @@ export default class Gaze {
     target.set(spotX, spotY, imageDepth)
     eye.quaternion.setFromRotationMatrix(facing.lookAt(target, eye.position, up))
     if (watching > 0) {
-      toPlate.setFromRotationMatrix(facing.lookAt(target.copy(plate ?? target), eye.position, up))
+      toPlate.setFromRotationMatrix(facing.lookAt(target.copy(plateAt ?? target), eye.position, up))
       eye.quaternion.slerp(toPlate, watching)
     }
     toViewer.setFromRotationMatrix(facing.lookAt(target.copy(viewer), eye.position, up))
