@@ -102,17 +102,17 @@ const feel = {
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
-  notice: 0.2,
+  notice: 0.1,
   /** how many seconds the eye watches the name plate roll, from when it noticed until it flies to the plate, a little past the end of the roll, which takes 1.6 s */
   watch: 2,
   /** how many seconds the eye takes to fly to the name plate once it has watched it roll */
   approach: 0.8,
   /** how many seconds the eye stares at the name plate from up close before it looks at whoever watches a last time */
-  stare: 1.5,
-  /** how far in front of the name plate the eye stares at it from up close, in meters straight out of its wall from its face, level with its middle across: near enough that whoever watches from in front, looking down at the plate, sees it perch on the plate’s top edge rather than hide its lettering */
-  plateDistance: 0.15,
+  stare: 0.5,
+  /** how far in front of the name plate the eye stares at it from up close, in meters straight out of its wall from its face, level with its middle across */
+  plateDistance: 0.5,
   /** how far the eye’s ball stays clear of the name plate as it stares at it from up close, in meters: above its top edge, or below its bottom edge where the eye floats below the plate’s middle, whichever way it flies there the shorter */
-  plateClearance: 0.03,
+  plateClearance: 0.1,
   /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it shrinks away */
   farewell: 0.3,
   /** how many seconds the eye takes to shrink away */
