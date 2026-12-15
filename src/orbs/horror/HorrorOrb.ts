@@ -34,7 +34,7 @@ export default class HorrorOrb extends RolledPromptOrb {
   readonly color = hsl.integer(27.6, 99, 38)
   readonly contents = new EyeOrbContents
   override readonly effect = ['blood', 'eyes', 'tendrils'] as const
-  readonly frame = ['maw', 'flesh', 'bleeding', 'butcher', 'infested', 'coffin'] as const
+  readonly frame = ['grip'] as const
   readonly id = 'horror'
   readonly mood = 'horror'
   readonly premise = 'This picture is in a horror game – suddenly turned into a corrupted version.'

@@ -39,7 +39,7 @@ export default class ChristmasOrb extends PromptOrb {
   readonly color = christmasColors.red
   readonly contents = new FirTreeOrbContents
   override readonly effect = 'lights'
-  readonly frame = ['garland', 'velvet'] as const
+  readonly frame = ['evergreen'] as const
   readonly id = 'christmas'
   readonly mood = 'christmas'
   /** Its prompt asks for a light map of the picture’s Christmas bulbs, which the `blinking` canvas material switches on; a service draws the light map of the decorated picture with its bulbs switched off. */

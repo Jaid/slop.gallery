@@ -42,7 +42,7 @@ export default class Hallway extends Room {
     super({
       title: 'Hallway',
       mood: 'hallway',
-      frame: 'casing',
+      frame: ['travertine'],
       cameras,
       lamps: Object.fromEntries(Object.entries(hallwayLights).map(([id, position]) => [id, {
         position,

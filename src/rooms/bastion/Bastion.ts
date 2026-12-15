@@ -29,7 +29,7 @@ export default class Bastion extends Room {
     super({
       title: 'The Bastion',
       mood: 'bastion',
-      frame: ['strapwork', 'oak'],
+      frame: ['oak'],
       cameras,
       fences,
       spawns,

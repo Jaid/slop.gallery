@@ -52,7 +52,7 @@ export default class Moonfall extends Room {
     super({
       title: 'Moonfall',
       mood: 'moonfall',
-      frame: ['regolith', 'meteorite', 'orbit'],
+      frame: ['meteorite'],
       portraitArea: 60_000,
       cameras,
       fences,

@@ -104,6 +104,8 @@ const rooms = new Map([...slopGallery.rooms, ...sandbox.rooms, ...knottingham.ro
 const roomChoices = rooms.values().flatMap(room => (room.frame ? [room.frame] : [])).toArray()
 /** the frame choices of the orbs that bring one */
 const orbChoices = orbs.flatMap(orb => (orb.frame ? [orb.frame] : []))
+/** samplers of several frames to draw from as a room or an orb would, whether or not one names several of them now */
+const samplers = Array.from({length: 8}, (_, index) => frameIds.slice(1 + index * 3, 4 + index * 3))
 describe('gilt frames', () => {
   for (const id of ['harvest', 'kingfisher', 'prism'] as const) {
     test(`${id} fits its declared bounds in one material group`, () => {
@@ -137,14 +139,13 @@ describe('frame choices', () => {
   test('a single frame is always picked, and of several, every seed picks one, which one depending on the seed', () => {
     expect(pickFrame(5, 'tramp')).toBe('tramp')
     expect(choiceFrames('tramp')).toEqual(['tramp'])
-    for (const choice of choices) {
+    for (const choice of Iterator.concat(choices, samplers)) {
       expect(new Set(seeds.map(seed => pickFrame(seed, choice)))).toEqual(new Set(choiceFrames(choice)))
     }
   })
   test('rooms and ingredients each pick on their own, so a seed does not pick the first frame everywhere', () => {
-    const several = choices.filter(choice => choiceFrames(choice).length > 1)
     for (const seed of seeds.slice(0, 8)) {
-      const positions = new Set(several.map(choice => choiceFrames(choice).indexOf(pickFrame(seed, choice))))
+      const positions = new Set(samplers.map(choice => choice.indexOf(pickFrame(seed, choice))))
       expect(positions.size).toBeGreaterThan(1)
     }
   })
@@ -176,11 +177,10 @@ describe('room frames', () => {
     }
   })
   test('in the default environment, rooms and ingredients use the first frame of their sampler', () => {
-    const several = [...slopGallery.rooms, ...sandbox.rooms].filter(room => room.room.frame && choiceFrames(room.room.frame).length > 1)
-    expect(several.length).toBeGreaterThan(0)
-    for (const room of several) {
+    for (const choice of samplers) {
+      expect(pickFrame(0, choice)).toBe(choice[0])
       for (let index = 0; index < 24; index++) {
-        expect(room.frame(0, `work-${index}`)).toBe(choiceFrames(room.room.frame!)[0])
+        expect(pickFrame(0, choice, `work-${index}`)).toBe(choice[0])
       }
     }
     for (const portrait of hangDefaultWorks(slopGallery.portraitSlots(), slopGallery.artworks, 0)) {
@@ -193,15 +193,14 @@ describe('room frames', () => {
     }
   })
   test('the works of a room with several frames wear all of them between them', () => {
-    const several = slopGallery.rooms.filter(room => room.room.frame && choiceFrames(room.room.frame).length > 1)
-    expect(several.length).toBeGreaterThan(0)
     const works = Array.from({length: 24}, (_, index) => `work-${index}`)
-    for (const room of several) {
-      const worn = new Set(works.map(work => room.frame(1, work)))
-      expect(worn.size).toBe(choiceFrames(room.room.frame!).length)
+    // As a room draws them for its works (`PlacedRoom.frame`).
+    for (const choice of samplers) {
+      const worn = new Set(works.map(work => pickFrame(1, choice, work)))
+      expect(worn.size).toBe(choice.length)
     }
     // Every work draws for itself, not the same frame in every room.
-    const positions = new Set(several.map(room => choiceFrames(room.room.frame!).indexOf(room.frame(1, 'work-0')!)))
+    const positions = new Set(samplers.map(choice => choice.indexOf(pickFrame(1, choice, 'work-0'))))
     expect(positions.size).toBeGreaterThan(1)
   })
   test('rooms frame the works arriving in them, and a work arriving outside of every room takes the frame of the room it came from', () => {

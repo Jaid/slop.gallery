@@ -45,7 +45,7 @@ export default class Sienna extends Room {
     super({
       title: 'The Sienna',
       mood: 'sienna',
-      frame: ['velvet', 'leather'],
+      frame: ['coffer'],
       cameras,
       spawns,
       lamps,

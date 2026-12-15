@@ -1473,7 +1473,7 @@ for (const ai of [false, true]) {
     const before = useGallery.getState().portraits[0]
     useGallery.getState().update('a', {
       // the Halloween Orb’s, which no room wears
-      frame: 'lantern',
+      frame: 'trickortreat',
       narration: {audio: '/narration.opus'},
     })
     useGallery.setState({consumed: []})
@@ -1509,7 +1509,7 @@ for (const ai of [false, true]) {
         position: fusion.frame.center,
       })
       expect(portrait.frame).toBe(arrivalFrame(portrait.position, before.position, 'a', environmentSeed))
-      expect(portrait.frame).not.toBe('lantern')
+      expect(portrait.frame).not.toBe('trickortreat')
       expect(useGallery.getState().consumed).toEqual(['prop-orb-clear'])
       expect(useGallery.getState().notice).toBe('')
     } finally {

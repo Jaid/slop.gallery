@@ -68,7 +68,7 @@ export default class Exhibition extends Room {
     super({
       title: 'The Exhibition',
       mood: 'exhibition',
-      frame: ['containment', 'evidence'],
+      frame: ['neon'],
       cameras,
       spawns,
       lamps,

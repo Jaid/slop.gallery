@@ -66,7 +66,7 @@ export default class SpookOrb extends RolledPromptOrb {
   readonly color = hsl.integer(156, 89, 75)
   readonly contents = new GhostsOrbContents
   override readonly effect = 'ghosts'
-  readonly frame = ['abyss', 'maelstrom', 'rift', 'seance'] as const
+  readonly frame = ['fetters'] as const
   /** Its ghosts take part in the scene, then it asks for the picture without them and a ghost map of them. */
   override readonly guidance = `${haunting}\n\n${ghostMap}`
   readonly id = 'spook'

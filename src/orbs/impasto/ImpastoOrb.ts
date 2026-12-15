@@ -25,7 +25,7 @@ export default class ImpastoOrb extends RolledPromptOrb {
   override readonly conjunction = 'and'
   readonly contents = new ImpastoOrbContents
   override readonly effect = 'smears'
-  readonly frame = ['impasto'] as const
+  readonly frame = ['slabs'] as const
   readonly id = 'impasto'
   readonly mood = 'impasto'
   readonly premise = 'This picture is in a game – and a digital painter has just loaded a palette knife with thick paint to sculpt it anew.'

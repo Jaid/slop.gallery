@@ -33,7 +33,7 @@ export default class HalloweenOrb extends RolledPromptOrb {
   readonly color = hsl.integer(49, 100, 68)
   readonly contents = new BatsOrbContents
   override readonly effect = 'bats'
-  readonly frame = ['lantern', 'ossuary'] as const
+  readonly frame = ['trickortreat'] as const
   readonly id = 'halloween'
   readonly mood = 'halloween'
   readonly premise = 'This picture is in a game – and tonight is Halloween, so it gets dressed up for the holiday.'

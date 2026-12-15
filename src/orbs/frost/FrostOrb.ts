@@ -34,7 +34,7 @@ export default class FrostOrb extends RolledPromptOrb {
   override readonly conjunction = 'and'
   readonly contents = new BlizzardOrbContents
   override readonly effect = 'blizzard'
-  readonly frame = ['glacier', 'frost'] as const
+  readonly frame = ['rowan'] as const
   readonly id = 'frost'
   readonly mood = 'frost'
   readonly premise = 'This picture is in a game – and the deepest winter has just descended on it in a howling blizzard.'

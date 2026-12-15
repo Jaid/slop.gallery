@@ -199,7 +199,7 @@ const bridge: WebmcpBridge = {
     queued: true,
     done: false,
     orb,
-    frame: 'glacier',
+    frame: 'rowan',
     canvasMaterial: 'snow-crust',
     effect: 'blizzard',
     contents: true,

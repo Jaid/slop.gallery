@@ -41,7 +41,7 @@ export default class PaintOrb extends RolledPromptOrb {
   override readonly conjunction = 'and'
   readonly contents = new RosetteOrbContents
   override readonly effect = 'strokes'
-  readonly frame = ['canvas', 'brushes'] as const
+  readonly frame = ['brushes'] as const
   readonly id = 'paint'
   readonly mood = 'paint'
   readonly premise = 'This picture is in a game – and a painter has just taken it to the easel to paint it anew.'
