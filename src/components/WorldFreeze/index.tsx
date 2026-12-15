@@ -3,6 +3,7 @@ import {useEffect, useLayoutEffect, useState} from 'react'
 
 import {galleryEvents, useGallery} from '#src/lib/gallery.ts'
 import {useLighting} from '#src/lib/gallery/lighting.ts'
+import {usePreparations} from '#src/lib/gallery/preparation/index.ts'
 import {useHiddenUi} from '#src/lib/hiddenUi.ts'
 import {loadingItems} from '#src/lib/loadingItems.ts'
 import overlay from '#src/lib/overlay/index.ts'
@@ -62,6 +63,7 @@ export default function WorldFreeze() {
       worldTuning.subscribe(refresh),
       overlay.subscribe(refresh),
       useLighting.subscribe(refresh),
+      usePreparations.subscribe(refresh),
       useHiddenUi.subscribe(refresh),
     ]
     galleryEvents.addEventListener('teleport', refresh)
