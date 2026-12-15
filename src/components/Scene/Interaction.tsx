@@ -3,13 +3,11 @@ import type {FirstPose} from './interaction/types.ts'
 import type {Group} from 'three/webgpu'
 
 import {useThree} from '@react-three/fiber'
-import Branch from 'branch-component'
 import {useRef} from 'react'
 import {Raycaster, Vector3} from 'three/webgpu'
 
 import OrbitViewing from '#component/OrbitViewing'
 import PlacementPreview from '#component/PlacementPreview'
-import {useGallery} from '#src/lib/gallery.ts'
 
 import useInteractionDiagnostics from './interaction/useInteractionDiagnostics.ts'
 import useInteractionEvents from './interaction/useInteractionEvents.ts'
@@ -24,7 +22,6 @@ export default function Interaction() {
   const previousHeld = useRef<string | null>(null)
   const firstPose = useRef<FirstPose | null>(null)
   const introduced = useRef(false)
-  const artwork = useGallery(s => s.portraits.find(portrait => portrait.id === s.held))
   useInteractionEvents({
     camera,
     controls,
@@ -45,7 +42,7 @@ export default function Interaction() {
   return <>
     <OrbitViewing />
     <group visible={false} ref={ghost}>
-      <Branch if={artwork}><PlacementPreview key={artwork?.id} portrait={artwork!} /></Branch>
+      <PlacementPreview />
     </group>
   </>
 }

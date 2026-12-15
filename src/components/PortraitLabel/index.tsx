@@ -280,8 +280,8 @@ function Face({layout, lettering: {heading, byline}, onDrawn, preview}: {
   const face = portraitLabel.depth / 2 + 0.0002
   const top = layout.height / 2
   return <>
-    <Branch if={heading}><ElementText color={preview ? '#ffffff' : lines.heading.color} fontFamily={lines.heading.fontFamily} fontSize={lines.heading.fontSize} height={lines.heading.height} materialProps={textMaterial} maxWidth={layout.heading.maxWidth} name='portrait-label-title' position={[0, top - lines.heading.drop, face]} surface={preview ? undefined : card} text={heading} width={layout.heading.width} onReady={() => setHeadingDrawn(true)} /></Branch>
-    <Branch if={byline}><ElementText color={preview ? '#ffffff' : lines.byline.color} fontFamily={lines.byline.fontFamily} fontSize={lines.byline.fontSize} height={lines.byline.height} materialProps={textMaterial} maxWidth={layout.byline.maxWidth} name='portrait-label-creator' position={[0, top - lines.byline.drop, face]} surface={preview ? undefined : card} text={byline} width={layout.byline.width} onReady={() => setBylineDrawn(true)} /></Branch>
+    <Branch if={heading}><ElementText color={preview ? '#ffffff' : lines.heading.color} fontFamily={lines.heading.fontFamily} fontSize={lines.heading.fontSize} frustumCulled={!preview} height={lines.heading.height} materialProps={textMaterial} maxWidth={layout.heading.maxWidth} name='portrait-label-title' position={[0, top - lines.heading.drop, face]} surface={preview ? undefined : card} text={heading} width={layout.heading.width} onReady={() => setHeadingDrawn(true)} /></Branch>
+    <Branch if={byline}><ElementText color={preview ? '#ffffff' : lines.byline.color} fontFamily={lines.byline.fontFamily} fontSize={lines.byline.fontSize} frustumCulled={!preview} height={lines.byline.height} materialProps={textMaterial} maxWidth={layout.byline.maxWidth} name='portrait-label-creator' position={[0, top - lines.byline.drop, face]} surface={preview ? undefined : card} text={byline} width={layout.byline.width} onReady={() => setBylineDrawn(true)} /></Branch>
   </>
 }
 /** The card itself, a box of unit width and height scaled to `size`: a translucent tint while it belongs to a placement preview, otherwise the painted card. */
@@ -290,7 +290,7 @@ function Board({preview, ref, size}: {
   ref?: Ref<Mesh>
   size: PlacardSize
 }) {
-  return <mesh castShadow={!preview} name='portrait-label' scale={[size.width, size.height, 1]} ref={ref}>
+  return <mesh castShadow={!preview} frustumCulled={!preview} name='portrait-label' scale={[size.width, size.height, 1]} ref={ref}>
     <boxGeometry args={[1, 1, portraitLabel.depth]} />
     <BoardMaterial preview={preview} />
   </mesh>

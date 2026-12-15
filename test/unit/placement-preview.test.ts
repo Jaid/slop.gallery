@@ -144,6 +144,11 @@ describe('placement preview', () => {
         visual.update(false, 1 / 60)
       }
       expect(visual.reveal.value).toBe(1)
+      visual.reset()
+      expect(visual.time.value).toBe(0)
+      expect(visual.reveal.value).toBe(0)
+      visual.update(true, 0.05)
+      expect(visual.reveal.value).toBeCloseTo(0.05 / wireframeFadeIn)
     } finally {
       visual.dispose()
     }

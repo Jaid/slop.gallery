@@ -72,7 +72,8 @@ export default class PreviewVisual {
     this.labelBorder = previewBorderGeometry(label.width, label.height, 0.012)
     this.borderMaterial = this.createBorderMaterial(outerWidth, outerHeight)
     this.labelBorderMaterial = this.createBorderMaterial(label.width, label.height)
-    const scan = sin(uv().y.mul(height * 320)).mul(0.025).add(0.975)
+    // Work and placard dimensions vary. Keep every preview on the pipelines load_placement drew.
+    const scan = sin(uv().y.mul(uniform(height * 320))).mul(0.025).add(0.975)
     this.wireframe = wireframe
     // Whoever made the node tells of a failure; the preview just stays dark then.
     wireframe?.ready.then(shown => {
@@ -91,6 +92,12 @@ export default class PreviewVisual {
     this.labelBorderMaterial.dispose()
     this.imageMaterial.dispose()
     this.wireframe?.dispose()
+  }
+
+  /** Replay the fade and the marching dashes on pickup without throwing away the mask. */
+  reset() {
+    this.reveal.value = 0
+    this.time.value = 0
   }
 
   update(fits: boolean, delta: number, inReach = true) {
@@ -113,7 +120,7 @@ export default class PreviewVisual {
     // An integer number of dashes closes the loop without a jump at the seam.
     const perimeter = 2 * (width + height)
     const cycles = Math.max(1, Math.round(perimeter / 0.18))
-    const phase = uv().x.mul(cycles / perimeter).sub(this.time.mul(1.5)).mul(2 * Math.PI)
+    const phase = uv().x.mul(uniform(cycles / perimeter)).sub(this.time.mul(1.5)).mul(2 * Math.PI)
     const wave = sin(phase)
     const antialias = max(fwidth(phase), 0.015)
     const dash = smoothstep(antialias.negate(), antialias, wave)
