@@ -472,7 +472,6 @@ export default class Gaze {
     spot.uniforms.sway.value = feel.sway
     spot.uniforms.swayRate.value = feel.swayRate
     spot.uniforms.clock.value = time
-    spot.uniforms.landing.value = settled >= 1 ? this.path.resting : 100
     this.follow(spotX, spotY, shown, share)
   }
 
