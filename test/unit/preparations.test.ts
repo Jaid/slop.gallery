@@ -3,6 +3,7 @@ import type FramePreparation from '../../src/lib/gallery/preparation/FramePrepar
 import type FusionPreparation from '../../src/lib/gallery/preparation/FusionPreparation.tsx'
 import type OrbPreparation from '../../src/lib/gallery/preparation/OrbPreparation.tsx'
 import type {PartySite} from '../../src/party_effects/lib/partySite.ts'
+import type {BufferGeometry} from 'three/webgpu'
 
 import {afterEach, expect, spyOn, test} from 'bun:test'
 
@@ -14,13 +15,14 @@ import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
 import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
 import Preparation, {patience, quietFrames} from '../../src/lib/gallery/preparation/base/Preparation.ts'
+import {reserveResultFrame, takeFrameGeometry} from '../../src/lib/gallery/preparation/frameGeometry.ts'
 import {preparationItem, prepare, usePreparations} from '../../src/lib/gallery/preparation/index.ts'
 import {prepareOrb} from '../../src/lib/gallery/preparation/OrbPreparation.tsx'
 import Spares from '../../src/lib/gallery/preparation/Spares.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
-import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb} from '../../src/lib/webmcp/loadPreparations.ts'
+import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb, loadPartyEffect, loadPlacement} from '../../src/lib/webmcp/loadPreparations.ts'
 import {frostOrb, orbRadius, orbs, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import audioFixture from './audioFixture.ts'
@@ -230,7 +232,7 @@ test('a portal opening takes over the visuals a fusion’s preparation drew, aft
     visuals.dispose()
   }
 })
-test('load_fusion silently prepares the strike and portal once, even when sound comes on after their visuals were queued', () => {
+test('preparations silently share noise and prepare each burst’s own reverb, even when sound comes on after the visuals were queued', async () => {
   const {sound} = useGallery.getState()
   const {context, buffers, sources} = audioFixture()
   const prepareContext = spyOn(SoundEngine, 'prepareContext').mockReturnValue(context as unknown as AudioContext)
@@ -247,6 +249,8 @@ test('load_fusion silently prepares the strike and portal once, even when sound 
   try {
     useGallery.setState({sound: false})
     loadFusion()
+    await loadOrb({id: 'frost'})
+    loadPartyEffect({id: 'ghosts'})
     expect(prepareContext).not.toHaveBeenCalled()
     useGallery.setState({sound: true})
     expect(loadFusion().queued).toBe(false)
@@ -254,6 +258,17 @@ test('load_fusion silently prepares the strike and portal once, even when sound 
     expect(buffers).toHaveLength(3)
     expect(impulses).toHaveLength(2)
     expect(impulses[0]).not.toBe(impulses[1])
+    const repeated = await loadOrb({id: 'frost'})
+    expect(repeated.queued).toBe(false)
+    expect(impulses).toHaveLength(3)
+    loadPartyEffect({id: 'blizzard'})
+    expect(impulses).toHaveLength(3)
+    for (const id of Object.keys(partyEffects)) {
+      loadPartyEffect({id})
+      loadPartyEffect({id})
+    }
+    expect(impulses).toHaveLength(2 + Object.keys(partyEffects).length)
+    expect(buffers).toHaveLength(impulses.length + 1)
     expect(sources).toHaveLength(0)
     expect(context.resume).not.toHaveBeenCalled()
   } finally {
@@ -264,6 +279,94 @@ test('load_fusion silently prepares the strike and portal once, even when sound 
     } else {
       Reflect.deleteProperty(globalThis, 'ConvolverNode')
     }
+  }
+})
+test('placement stays prepared and does not change the work in hand', () => {
+  const held = useGallery.getState().held
+  const first = loadPlacement()
+  expect(first.queued).toBe(true)
+  expect(loadingItems()).toContain(`preparation:${first.preparation}`)
+  const [placement] = usePreparations.getState().preparations
+  placement.finish()
+  expect(loadPlacement()).toEqual({
+    ...first,
+    done: true,
+    queued: false,
+  })
+  expect(useGallery.getState().held).toBe(held)
+})
+test('a standalone burst and an orb share a single spare, which detaches on use and is replenished on request', async () => {
+  const input = {id: 'blizzard'} as const
+  expect(() => loadPartyEffect({id: 'toString'})).toThrow('There is no party effect')
+  const first = loadPartyEffect(input)
+  expect(first.effect).toBe(input.id)
+  expect(loadPartyEffect(input).queued).toBe(false)
+  const [prepared] = usePreparations.getState().preparations
+  prepared.mount()
+  expect(prepared.reveal()).toBe(true)
+  expect(prepared.reveal()).toBe(false)
+  const [sprites] = prepared.root.children
+  await loadOrb({id: 'frost'})
+  const show = partyEffects.blizzard.stage(site)
+  expect(sprites).toBe(show.root)
+  expect(prepared.root.children).toHaveLength(0)
+  expect(partyEffects.blizzard.hasSpare()).toBe(false)
+  show.dispose()
+  expect(loadPartyEffect(input).queued).toBe(true)
+  expect(loadPartyEffect(input).queued).toBe(false)
+})
+test('load_frame and load_orb keep one moulding per exact size and a portal reserves its own until emergence', async () => {
+  const size = {
+    width: 1.312,
+    height: 0.937,
+  }
+  const id = pickFrame(environmentSeed, frostOrb.frame)
+  const kind = frames[id]
+  const build = spyOn(kind, 'createGeometry')
+  const work = {
+    id: 'first',
+    frame: 'classic' as const,
+    ...size,
+  }
+  try {
+    const loaded = await loadOrb({
+      id: 'frost',
+      ...size,
+    })
+    expect(loaded.geometry).toEqual(size)
+    expect(loadFrame({
+      id,
+      ...size,
+    }).geometry).toEqual(size)
+    expect(build).toHaveBeenCalledTimes(1)
+    const [spare] = build.mock.results
+    expect(reserveResultFrame(work, 'classic', size)).toBeUndefined()
+    const release = reserveResultFrame(work, id, size)!
+    expect(build).toHaveBeenCalledTimes(1)
+    const other = takeFrameGeometry(kind, size.width, size.height, 'another')
+    expect(other).not.toBe(spare.value)
+    other.dispose()
+    const exact = takeFrameGeometry(kind, size.width, size.height, work.id)
+    expect(spare.value).toBe(exact)
+    const dispose = spyOn(exact, 'dispose')
+    release()
+    expect(dispose).not.toHaveBeenCalled()
+    exact.dispose()
+    loadFrame({
+      id,
+      ...size,
+    })
+    const wrong = takeFrameGeometry(kind, size.height, size.width, work.id)
+    expect(build).toHaveBeenCalledTimes(4)
+    wrong.dispose()
+    const cancel = reserveResultFrame(work, id, size)!
+    expect(build).toHaveBeenCalledTimes(4)
+    const unused = spyOn(build.mock.results[2].value as BufferGeometry, 'dispose')
+    cancel()
+    cancel()
+    expect(unused).toHaveBeenCalledTimes(1)
+  } finally {
+    build.mockRestore()
   }
 })
 test('load_frame prepares a frame once and fails for an unknown one, listing the frames', () => {
@@ -295,8 +398,10 @@ test('load_canvas_material prepares a canvas material once and fails for an unkn
   expect(isLoading(preparation)).toBe(true)
 })
 test('load_orb prepares the glass of an orb and of its remains, the portal showing its contents, its effect, frame and canvas material, which later balls, portals and shows take over, keeping no second one of them', async () => {
-  expect(await loadOrb({id: 'frost'})).toEqual({
-    preparation: 'orb-frost-1',
+  const first = await loadOrb({id: 'frost'})
+  expect(first.preparation).toMatch(/^orb-frost-\d+$/u)
+  expect(first).toEqual({
+    preparation: first.preparation,
     queued: true,
     done: false,
     orb: 'frost',
@@ -333,7 +438,7 @@ test('load_orb prepares the glass of an orb and of its remains, the portal showi
   expect(show.root.position.toArray()).toEqual([0, 1.8, 0])
   expect(preparation.root.children).toHaveLength(2)
   const next = await loadOrb({id: 'frost'})
-  expect(next.preparation).toBe('orb-frost-2')
+  expect(next.preparation).not.toBe(first.preparation)
   // Replace only the effect and the remains. The portal and the ball still wait in the first preparation.
   const [, repeat] = usePreparations.getState().preparations
   expect(repeat.again).toBe(true)
@@ -344,7 +449,7 @@ test('load_orb prepares the glass of an orb and of its remains, the portal showi
   expect(repeat.root.children).toHaveLength(2)
   expect(next).toEqual({
     ...await loadOrb({id: 'frost'}),
-    preparation: 'orb-frost-2',
+    preparation: next.preparation,
     queued: true,
   })
   const portal = PortalVisuals.take(frostOrb.contents)

@@ -179,6 +179,17 @@ const bridge: WebmcpBridge = {
     queued: true,
     done: false,
   }),
+  loadPartyEffect: () => ({
+    effect: 'blizzard',
+    preparation: 'party-effect-blizzard-1',
+    queued: true,
+    done: false,
+  }),
+  loadPlacement: () => ({
+    preparation: 'placement-1',
+    queued: true,
+    done: false,
+  }),
   waitForLoading: ({timeout}: LoadingWaitInput) => Promise.resolve({
     ms: Math.min(timeout * 1000, 40),
     waitedFor: ['artwork:x'],
@@ -871,7 +882,7 @@ test('spawn_party_effect takes an effect, a point and an optional rotation, floo
     position: [0, 0, 0],
   })).rejects.toThrow()
 })
-test('load_fusion, load_orb, load_frame and load_canvas_material take an empty input or the id of an orb, a frame or a canvas material and prepare through the bridge', async () => {
+test('the preparation tools pass only their own inputs to the bridge, with exact dimensions optional in pairs for frames and orbs', async () => {
   const calls: Array<[string, unknown]> = []
   const tools = createWebmcpTools({
     ...bridge,
@@ -891,10 +902,18 @@ test('load_fusion, load_orb, load_frame and load_canvas_material take an empty i
       calls.push(['orb', input])
       return bridge.loadOrb(input)
     },
+    loadPartyEffect(input) {
+      calls.push(['party', input])
+      return bridge.loadPartyEffect(input)
+    },
+    loadPlacement() {
+      calls.push(['placement', undefined])
+      return bridge.loadPlacement()
+    },
   })
   const controller = new AbortController
   const run = (name: string, input: unknown) => Promise.try(() => tools.find(tool => tool.name === name)!.execute(input as Record<string, unknown>, {signal: controller.signal}))
-  for (const name of ['load_fusion', 'load_orb', 'load_frame', 'load_canvas_material']) {
+  for (const name of ['load_fusion', 'load_orb', 'load_frame', 'load_canvas_material', 'load_party_effect', 'load_placement']) {
     expect(tools.find(tool => tool.name === name)!.annotations?.readOnlyHint, name).toBe(false)
   }
   expect(await run('load_fusion', {})).toEqual(bridge.loadFusion())
@@ -902,8 +921,48 @@ test('load_fusion, load_orb, load_frame and load_canvas_material take an empty i
   expect(await run('load_frame', {id: 'louis'})).toEqual(bridge.loadFrame({id: 'louis'}))
   expect(await run('load_canvas_material', {id: 'linen'})).toEqual(bridge.loadCanvasMaterial({id: 'linen'}))
   expect(calls).toEqual([['fusion', undefined], ['orb', {id: 'frost'}], ['frame', {id: 'louis'}], ['canvas material', {id: 'linen'}]])
+  const exact = {
+    id: 'frost',
+    width: 1.25,
+    height: 1,
+  }
+  await run('load_frame', exact)
+  await run('load_orb', exact)
+  expect(await run('load_party_effect', {id: 'blizzard'})).toEqual(bridge.loadPartyEffect({id: 'blizzard'}))
+  expect(await run('load_placement', {})).toEqual(bridge.loadPlacement())
+  expect(calls.slice(4)).toEqual([['frame', exact], ['orb', exact], ['party', {id: 'blizzard'}], ['placement', undefined]])
+  for (const name of ['load_frame', 'load_orb']) {
+    for (const input of [{
+      id: 'frost',
+      width: 1,
+    }, {
+      id: 'frost',
+      height: 1,
+    }, {
+      ...exact,
+      height: 0,
+    }, {
+      ...exact,
+      width: -1,
+    }, {
+      ...exact,
+      width: '2',
+    }, {
+      ...exact,
+      height: Infinity,
+    }, {
+      ...exact,
+      width: Number.NaN,
+    }]) {
+      await expect(run(name, input)).rejects.toThrow(TypeError)
+    }
+  }
+  for (const input of [null, [], {}, {effect: 'blood'}, {id: ''}, {id: 3}, exact]) {
+    await expect(run('load_party_effect', input)).rejects.toThrow(TypeError)
+  }
   for (const input of [null, [], {id: 'frost'}]) {
     await expect(run('load_fusion', input)).rejects.toThrow(TypeError)
+    await expect(run('load_placement', input)).rejects.toThrow(TypeError)
   }
   for (const input of [null, [], {}, {orb: 'frost'}, {id: ''}, {id: 3}, {
     id: 'frost',
@@ -923,9 +982,11 @@ test('load_fusion, load_orb, load_frame and load_canvas_material take an empty i
   }]) {
     await expect(run('load_canvas_material', input)).rejects.toThrow(TypeError)
   }
-  expect(calls).toHaveLength(4)
+  expect(calls).toHaveLength(8)
   controller.abort()
   await expect(run('load_fusion', {})).rejects.toThrow()
+  await expect(run('load_placement', {})).rejects.toThrow()
+  await expect(run('load_party_effect', {id: 'blood'})).rejects.toThrow()
 })
 test('wait_for_loading takes an optional timeout in seconds, 120 by default, and waits through the bridge with the call’s signal', async () => {
   const calls: Array<[LoadingWaitInput, AbortSignal]> = []

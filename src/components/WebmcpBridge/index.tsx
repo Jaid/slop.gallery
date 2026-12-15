@@ -23,7 +23,7 @@ import castMood from '#src/lib/webmcp/castMood.ts'
 import changeSeed from '#src/lib/webmcp/changeSeed.ts'
 import dumpPortraits from '#src/lib/webmcp/dumpPortraits.ts'
 import getGeofences from '#src/lib/webmcp/getGeofences.ts'
-import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb} from '#src/lib/webmcp/loadPreparations.ts'
+import {loadCanvasMaterial, loadFrame, loadFusion, loadOrb, loadPartyEffect, loadPlacement} from '#src/lib/webmcp/loadPreparations.ts'
 import registerWebmcp from '#src/lib/webmcp/register.ts'
 import showFence from '#src/lib/webmcp/showFence.ts'
 import {dumpSloperator, spawnSloperator, triggerSloperatorSighting} from '#src/lib/webmcp/sloperator.ts'
@@ -100,6 +100,8 @@ export default function WebmcpBridge() {
       loadFrame,
       loadFusion,
       loadOrb,
+      loadPartyEffect,
+      loadPlacement,
       rerollSeed: () => changeSeed(null),
       setSeed: ({seed}: SeedInput) => changeSeed(seed),
       setWireframe: applyWireframeFlood,
