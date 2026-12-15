@@ -71,7 +71,7 @@ const hum = (frequency: number, volume: number) => osc(frequency, held, volume, 
   },
 })
 /**
- * How the curator’s gaze sounds, as Jaid picked it part by part from five proposals in its review, each part as loud against the name plate’s roll that follows the gaze as he set it: the eye pops in like a camera’s lens, with a soft puff, its iris opening blade by blade with a servo whirring as it turns to the work and snapping into focus as the beam lights, which hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs the servo, the higher and the louder the faster the eye moves, and every landing ticks into focus; the eye shrinks away like a hologram powering down, with a falling sweep, a thoom and a click. Its glances and its noticing the caption stay silent, so the name plate’s roll has the end to itself until it shrinks away.
+ * How the curator’s gaze sounds, as Jaid picked it part by part from five proposals in its review, each part as loud against the name plate’s roll that follows the gaze as he set it: the eye pops in like a camera’s lens, with a soft puff, its iris opening blade by blade with a servo whirring as it turns to the work and snapping into focus as the beam lights, which hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs the servo, the higher and the louder the faster the eye moves, and every landing ticks into focus; the eye shrinks away like a hologram powering down, with a falling sweep, a thoom and a click. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it shrinks away.
  * `GazeSound` reads it as it plays, so a review swapping its recipes and layers is heard at once.
  */
 const gazeVoices: GazeVoicing = {
@@ -105,6 +105,8 @@ const gazeVoices: GazeVoicing = {
   glance: silent,
   return: silent,
   notice: silent,
+  fly: silent,
+  arrive: silent,
   leave: ({vanish}) => [
     osc(1400, vanish + 0.05, 0.0165, {
       type: 'triangle',

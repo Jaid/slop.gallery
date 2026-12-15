@@ -13,7 +13,7 @@ import gazeVoices from '../../src/lib/audio/gazeVoices.ts'
 import feel from '../../src/lib/gallery/interpretation/feel.ts'
 import audioFixture, {node, param} from './audioFixture.ts'
 
-const moments = ['appear', 'dart', 'land', 'glance', 'return', 'notice', 'leave'] as const
+const moments = ['appear', 'dart', 'land', 'glance', 'return', 'notice', 'fly', 'arrive', 'leave'] as const
 /** The seconds from a recipe’s start until it falls silent. */
 const lengthOf = (voices: ReadonlyArray<Voice>) => Math.max(0, ...voices.map(voice => (voice.delay ?? 0) + voice.duration))
 /** The loudest a voice may be: a tone up to a tenth, noise, which a filter leaves only some of its band of, up to 0.3. */
@@ -62,7 +62,7 @@ describe('gaze voices', () => {
       }
     }
   })
-  test('hold the beam alone, from the start and long enough to loop, and stay silent as the eye glances or notices the caption', () => {
+  test('hold the beam alone, from the start and long enough to loop, and stay silent as the eye glances, notices the caption or flies to the name plate', () => {
     expect(gazeVoices.shine.length).toBeGreaterThan(0)
     expect(gazeVoices.rest).toEqual([])
     expect(gazeVoices.motion).toEqual([])
@@ -71,7 +71,7 @@ describe('gaze voices', () => {
       expect(voice.duration).toBeGreaterThanOrEqual(1)
       expect(voice.volume).toBeLessThan(loudestOf(voice))
     }
-    for (const moment of ['glance', 'return', 'notice'] as const) {
+    for (const moment of ['glance', 'return', 'notice', 'fly', 'arrive'] as const) {
       expect(gazeVoices[moment](cueOf(0.3))).toEqual([])
     }
   })
@@ -142,6 +142,8 @@ const plain: GazeVoicing = {
   glance: () => [],
   return: () => [],
   notice: () => [],
+  fly: () => [],
+  arrive: () => [],
   leave: () => [osc(330, 0.8, 0.01)],
   shine: [osc(110, 2, 0.001)],
   rest: [osc(220, 2, 0.001)],

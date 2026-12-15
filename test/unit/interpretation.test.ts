@@ -412,7 +412,7 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('flies to the middle of the name plate once it has watched it roll, stares at it from up close just above it, holding steadier, and looks at whoever watches from there before it vanishes, its flight sounding like a dart', () => {
+  test('flies to the middle of the name plate once it has watched it roll, stares at it from up close just above it, holding steadier, and looks at whoever watches from there before it vanishes, telling its flight as moments of its own rather than as a dart', () => {
     feel.glanceEvery = 0
     const visuals = new GazeVisuals
     try {
@@ -463,15 +463,11 @@ describe('gaze', () => {
       expect(lowest).toBeGreaterThan(plate.max.y)
       expect(visuals.beam.uniforms.energy.value).toBe(0)
       expect(visuals.eye.uniforms.pupil.value).toBeLessThan(pupil - 0.015)
-      // Its flight sounds like a dart as long as it takes, from where it floated to there, and lands there.
-      const flight = told.filter(moment => moment.at > done && (moment.kind === 'dart' || moment.kind === 'land'))
-      expect(flight.map(({kind}) => kind)).toEqual(['dart', 'land'])
+      // It tells its flight as it sets off and as it gets there, no dart nor a landing, which would sound like one.
+      const flight = told.filter(moment => moment.at > done && ['arrive', 'dart', 'fly', 'land'].includes(moment.kind))
+      expect(flight.map(({kind}) => kind)).toEqual(['fly', 'arrive'])
       expect(flight[0].at - done).toBeCloseTo(flies, 1)
       expect(flight[1].at - flight[0].at).toBeCloseTo(feel.approach, 1)
-      for (const moment of flight) {
-        expect(moment.kind === 'dart' || moment.kind === 'land' ? moment.duration : undefined).toBe(feel.approach)
-        expect(moment.kind === 'dart' || moment.kind === 'land' ? moment.distance * size : 0).toBeGreaterThan(0.2)
-      }
       // Then it looks at whoever watches from up close and shrinks away there.
       until(done + stared + 0.3, false)
       expect(toward(viewer)).toBeGreaterThan(0.999)

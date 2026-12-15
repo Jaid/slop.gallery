@@ -29,12 +29,12 @@ export type EyePlace = Readonly<{
 /** how the eye came by its place in front of a work, see {@link placeEye}: rolled anywhere from `feel.beyond` past the work’s edges, rolled again within `feel.within` of them, or in front of the work’s middle */
 export type EyeRoll = 'beyond' | 'middle' | 'within'
 /**
- * Something the gaze did during an update, which its sound follows: the eye popped in, taking `feel.appear` to turn to the work, darted on to its next spot or flew to the work’s name plate to stare at it from up close, or came to rest after either (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, or began to shrink away, taking `feel.vanish`.
+ * Something the gaze did during an update, which its sound follows: the eye popped in, taking `feel.appear` to turn to the work, darted on to its next spot or came to rest after such a dart (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, flew to the work’s name plate to stare at it from up close, taking `feel.approach`, and got there, or began to shrink away, taking `feel.vanish`.
  */
 export type GazeMoment = Dart & {
   readonly kind: 'dart' | 'land'
 } | Readonly<{
-  kind: 'appear' | 'glance' | 'leave' | 'notice' | 'return'
+  kind: 'appear' | 'arrive' | 'fly' | 'glance' | 'leave' | 'notice' | 'return'
 }>
 /** what of a work its gaze needs to know: its size, how far in front of its middle its image and the front of its frame lie, where the eye has room in front of it and what it sees from there */
 export type GazedWork = Readonly<{
@@ -205,8 +205,6 @@ const forward = new Vector3
 const plateMiddle = new Vector3
 /** where the eye stares at the name plate from up close */
 const near = new Vector3
-/** where the eye floats while it skims, leaning after what it looks at */
-const afloat = new Vector3
 
 /**
  * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or else at the work’s middle, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s wireframe, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
@@ -360,14 +358,10 @@ export default class Gaze {
     this.age += step
     const size = this.size
     const ball = eyeRadiusOf(size)
-    // Where it flies to stare at the name plate from up close, the shorter way from where it floats, and how far that is from there, as a dart’s sound has it.
+    // Where it flies to stare at the name plate from up close, the shorter way from where it floats.
     const plateAt = plate?.getCenter(plateMiddle)
     const nearAt = plate && nearPlate(plate, this.place.home, ball, near)
-    const skimAt = afloat.copy(this.place.home).add(this.lean)
-    this.finish(step, active || this.age < feel.minimum, nearAt && {
-      distance: skimAt.distanceTo(nearAt) / size,
-      duration: feel.approach,
-    })
+    this.finish(step, active || this.age < feel.minimum, Boolean(nearAt))
     const stared = this.stareAt(step, this.perceived && perceptualDistance(this.middle, viewer) <= feel.closeRange)
     if (this.seen) {
       this.reveal = Math.min(1, this.reveal + step / revealing)
@@ -475,8 +469,8 @@ export default class Gaze {
     this.follow(spotX, spotY, shown, share)
   }
 
-  /** Counts the seconds since it was done while it isn’t `skimming`, telling the moments it notices the caption is written, flies to the name plate as the `flight` there goes, if it has one to fly to, lands there, looks at whoever watches a last time and begins to shrink away; told to skim again while done, it turns back from wherever it had turned and flies back. */
-  private finish(step: number, skimming: boolean, flight?: Dart) {
+  /** Counts the seconds since it was done while it isn’t `skimming`, telling the moments it notices the caption is written, flies to the name plate and gets there, if it `flies` to one, looks at whoever watches a last time and begins to shrink away; told to skim again while done, it turns back from wherever it had turned and flies back. */
+  private finish(step: number, skimming: boolean, flies: boolean) {
     if (this.resumed) {
       this.resumed.since += step
     }
@@ -498,14 +492,8 @@ export default class Gaze {
     const finished = (this.finished ?? 0) + step
     this.finished = finished
     const told: Array<[number, GazeMoment]> = [[feel.notice, {kind: 'notice'}]]
-    if (flight) {
-      told.push([flyingAfter(), {
-        kind: 'dart',
-        ...flight,
-      }], [flyingAfter() + feel.approach, {
-        kind: 'land',
-        ...flight,
-      }])
+    if (flies) {
+      told.push([flyingAfter(), {kind: 'fly'}], [flyingAfter() + feel.approach, {kind: 'arrive'}])
     }
     told.push([staredAfter(), {kind: 'glance'}], [leavingAfter(), {kind: 'leave'}])
     for (const [at, moment] of told) {
