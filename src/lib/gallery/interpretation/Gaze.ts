@@ -75,7 +75,7 @@ const beamSource = 0.5
 const trailInterval = 0.25
 /** how far the spot moves, as a share of its radius, before the trail takes a new sample */
 const trailSpacing = 0.25
-/** how many seconds the spot takes to fade in once it has an X-ray to show */
+/** how many seconds the X-ray takes to fade in once the spot, dark until then, has it to show */
 const revealing = 0.25
 /** how many seconds the eye takes to turn toward whoever watches it and back */
 const glanceTurn = 0.18
@@ -208,7 +208,7 @@ const plateMiddle = new Vector3
 const near = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or else at the work’s middle, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once its spot showed it a while, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or else at the work’s middle, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once its spot showed it a while, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -261,7 +261,7 @@ export default class Gaze {
     since: number
     turn: Turn
   } | undefined
-  /** how much of the spot shows, as its X-ray fades in once there */
+  /** how much of its X-ray the spot shows, as it fades in once there */
   private reveal = 0
   /** what it rolls its place by, see {@link placeEye} */
   private readonly rolls: ReadonlyArray<number>
@@ -480,10 +480,9 @@ export default class Gaze {
     beam.uniforms.energy.value = power * feel.beam * (0.75 + 0.25 * settled)
     beam.uniforms.haze.value = feel.haze
     beam.uniforms.clock.value = time
-    // The spot narrows a little as the eye darts on, and the spots it moved on from fade behind it.
-    const share = power * this.reveal
+    // The spot shows as far as the beam lights it, dark until the work’s X-ray is there to fade in, narrowing a little as the eye darts on, and the spots it moved on from fade behind it.
     const shown = radius * (0.88 + 0.12 * settled)
-    spot.uniforms.spot.value.set(spotX, spotY, shown, share)
+    spot.uniforms.spot.value.set(spotX, spotY, shown, power)
     spot.uniforms.reveal.value = this.reveal
     spot.uniforms.feather.value = feel.feather
     spot.uniforms.lines.value = this.look === 'radiograph' ? feel.radiograph : feel.lines
@@ -492,7 +491,7 @@ export default class Gaze {
     spot.uniforms.sway.value = feel.sway
     spot.uniforms.swayRate.value = feel.swayRate
     spot.uniforms.clock.value = time
-    this.follow(spotX, spotY, shown, share)
+    this.follow(spotX, spotY, shown, power)
   }
 
   /** Whether it still waits for the work’s X-ray, see {@link expectXray}, counting how long its spot has shown it, by `step` seconds more. */

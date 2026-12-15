@@ -169,7 +169,7 @@ export default function Interpretation({active, body, frame, height, id, onDone,
         }
       })
     }).catch(() => {
-      // The work shows its own placeholder; the gaze has no X-ray to show and keeps its light’s own hue.
+      // The work shows its own placeholder; the gaze has no X-ray to show, so its spot stays dark, and keeps its light’s own hue.
       current.missXray()
     })
     return () => {

@@ -200,14 +200,17 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('shows its spot only once it has the work’s wireframe, fading it in', () => {
+  test('shows its spot dark as far as the beam lights it until it has the work’s X-ray, which fades in then', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 2)
       run(gaze, feel.appear + 0.2)
       const {spot} = visuals
+      // Without an X-ray, the spot and those the eye moved on from show all the same, with nothing glowing in them.
+      expect(gaze.power).toBeGreaterThan(0.9)
+      expect(spot.uniforms.spot.value.w).toBe(gaze.power)
+      expect(spot.trail.some(sample => sample.w > 0)).toBe(true)
       expect(spot.uniforms.reveal.value).toBe(0)
-      expect(spot.uniforms.spot.value.w).toBe(0)
       gaze.see(maskOf(80, 100, () => 128))
       run(gaze, 0.1)
       expect(spot.uniforms.reveal.value).toBeGreaterThan(0.2)
@@ -1187,6 +1190,7 @@ describe('gaze visuals', () => {
     expect(visuals.eye.scale.x).toBe(0)
     expect(visuals.beam.uniforms.energy.value).toBe(0)
     expect(visuals.spot.uniforms.reveal.value).toBe(0)
+    expect(visuals.spot.uniforms.spot.value.w).toBe(0)
     expect(visuals.spot.trail.every(spot => spot.w === 0)).toBe(true)
     expect(GazeVisuals.take()).toBe(visuals)
     const another = GazeVisuals.take()
