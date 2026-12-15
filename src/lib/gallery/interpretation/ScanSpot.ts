@@ -16,14 +16,9 @@ export const trailLength = 16
 const trailLines = 0.5
 /** how many seconds the ring that runs out of a spot as the eye comes to rest on it takes */
 const focusTime = 0.35
-/** how many seconds the ripple that runs out of a spot as the eye comes to rest on it takes to reach its edge, and to die away */
-const ripple = {
-  reach: 0.6,
-  fade: 0.9,
-}
 
 /**
- * Where the curator’s eye looks on a work, shown dark with the work’s wireframe glowing in it, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The wireframe sways as if seen through water and ripples as the eye comes to rest on a spot.
+ * Where the curator’s eye looks on a work, shown dark with the work’s wireframe glowing in it, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The wireframe sways as if seen through water all along.
  * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline; nothing shows of it until it has a wireframe to show, see {@link show}.
  */
 export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
@@ -36,7 +31,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     color: uniform(new Color(lightOf(feel.light).color)),
     /** how much of the spot’s radius its edge fades out over */
     feather: uniform(0.55),
-    /** seconds since the eye came to rest on the spot, which a ring and a ripple run out from its middle over, or long ago while it darts on */
+    /** seconds since the eye came to rest on the spot, which a ring runs out from its middle over, or long ago while it darts on */
     landing: uniform(100),
     /** how brightly the wireframe’s lines glow */
     lines: uniform(1.6),
@@ -103,16 +98,8 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     const pixel = uv().mul(pixels).toVar('spotPixel')
     const time = clock.mul(swayRate)
     const swaying = mx_noise_vec3(vec3(pixel.mul(0.009), time)).xy.add(mx_noise_vec3(vec3(pixel.mul(0.03).add(19), time.mul(8 / 3))).xy.mul(0.27)).mul(sway)
-    // As the eye comes to rest, a ripple runs out from the middle of the spot, its waves a sixth of the spot’s radius apart.
-    const perMeter = pixels.x.div(size.x)
-    const radius = spot.z.mul(perMeter)
-    const toward = pixel.sub(spot.xy.mul(perMeter).add(pixels.mul(0.5)))
-    const away = toward.length().max(1e-3)
-    const front = away.sub(landing.mul(radius.div(ripple.reach))).div(radius.mul(0.08).max(1))
-    const fading = landing.div(ripple.fade).clamp(0, 1).oneMinus().pow2()
-    const rippling = toward.div(away).mul(front.mul(Math.PI).sin().mul(front.pow2().mul(-0.35).exp())).mul(fading.mul(sway.mul(5 / 6)))
     // The wireframe is sampled where it sways to as finely as it would show where it is, so it blurs nowhere the sway turns sharply.
-    const wireframe = this.maskNode.sample(pixel.add(swaying).add(rippling).div(pixels)).grad(dFdx(uv()), dFdy(uv())).r
+    const wireframe = this.maskNode.sample(pixel.add(swaying).div(pixels)).grad(dFdx(uv()), dFdy(uv())).r
     // Its lines shimmer where the water gathers the light.
     const shimmer = mx_noise_float(vec3(pixel.mul(0.02).add(7), time.mul(4 / 3))).mul(sway.mul(0.35 / 6)).add(1)
     // Fine lines across the dark, rolling slowly upward, as on an old screen.
