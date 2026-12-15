@@ -150,7 +150,7 @@ export default class Fusion {
   /** Adds an image the portal shows from its next turn on. */
   addImage(image: Blob | string) {
     if (!this.closed) {
-      this.spec.looks.push(image)
+      this.spec.looks.push({source: image})
     }
   }
 

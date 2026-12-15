@@ -1,4 +1,5 @@
 import type FusionRecipe from '../../../gallery/fusion/FusionRecipe.ts'
+import type {ArtworkCrop} from '../../cropDecision.ts'
 import type {AiSettings} from '../../settings.ts'
 import type {NarrationTiming} from 'use-narrator/core'
 
@@ -9,6 +10,8 @@ import {environmentSeed} from '../../../gameSeed.ts'
 export type Caption = {
   /** who or what made the work */
   creator: string
+  /** the work’s region of interest, for the thumbnail and portal rather than the placard */
+  crop: ArtworkCrop
   description: string
   title: string
   /** when it was made, as a guess */

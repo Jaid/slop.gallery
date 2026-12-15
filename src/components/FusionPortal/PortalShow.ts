@@ -313,11 +313,11 @@ export default class PortalShow {
         }
         continue
       }
-      const loaded = this.image(look)
+      const loaded = this.image(look.source)
       if (!loaded) {
         continue
       }
-      core.ingredients[count].value = loaded
+      core.ingredients[count].show(loaded, look.crop)
       count++
     }
     core.uniforms.ingredientCount.value = Math.max(count, 1)
@@ -439,8 +439,8 @@ export default class PortalShow {
    */
   private rehearseCanvas() {
     const {frame: portal, resultCanvasMaterial: kind, spec} = this.fusion
-    const source = spec.looks.at(0)
-    const texture = kind && source !== undefined && isImage(source) ? this.image(source) : undefined
+    const look = spec.looks.at(0)
+    const texture = kind && look && isImage(look) ? this.image(look.source) : undefined
     if (!kind || !texture) {
       return
     }
@@ -483,8 +483,10 @@ export default class PortalShow {
     const turning = image !== undefined && !('result' in image)
     core.uniforms.zoom.value = turning ? zoom ?? 0 : 0
     core.uniforms.twist.value = turning ? twist ?? 0 : 0
-    const look = image && ('result' in image ? this.fusion.result : this.fusion.spec.looks[image.index])
-    const texture = look === undefined || !isImage(look) ? undefined : this.image(look)
+    const look = turning ? this.fusion.spec.looks[image.index] : undefined
+    const avatar = look && isImage(look) ? look : undefined
+    const source = turning ? avatar?.source : image && this.fusion.result
+    const texture = source === undefined ? undefined : this.image(source)
     // The contents only show once the filling can paint them; until then, their turn shows the vortex alone.
     const contents = look !== undefined && look === core.contents && core.canFill
     // The filling paints the disc’s picture wherever the contents show in it: in their own turn, as far as it is any clear, or poured into the confluence.
@@ -493,11 +495,8 @@ export default class PortalShow {
       core.uniforms.clarity.value = 0
       return
     }
-    if (texture) {
-      core.image.value = texture
-    }
-    // The contents fill the disc as a ball, as a square image would.
-    core.uniforms.aspect.value = texture ? texture.image.width / Math.max(1, texture.image.height) : 1
+    // Neither the result nor an orb inherits the last ingredient’s crop.
+    core.image.show(texture, avatar?.crop)
     const {clarity, spherical, surfacing} = core.uniforms
     const turn = 'result' in image ? 'result' : image.turn
     // The result comes and goes spherized, so it never looks like just another of the images.

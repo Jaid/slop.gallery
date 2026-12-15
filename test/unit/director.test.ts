@@ -367,7 +367,12 @@ test('a missing, unreadable or empty ghost map preserves the original and the or
   }
   expect(reading).toHaveBeenCalledTimes(2)
 })
-test('a result keeps the maps the image model drew along with it, a new image leaves the hung portrait’s behind and the portrait coming back unchanged keeps its own', async () => {
+test('a result keeps the maps the image model drew along with it, a new image leaves the hung portrait’s maps and crop behind and the portrait coming back unchanged keeps its own', async () => {
+  const crop = {
+    x: 0.3,
+    y: 0.25,
+    radius: 0.4,
+  }
   const own: ImageMaps = {light: new Blob(['its own light map'], {type: 'image/png'})}
   const drawn: ImageMaps = {ghost: new Blob(['the new ghost map'], {type: 'image/jpeg'})}
   const fuse = async (item: ThrownItem, maps?: ImageMaps) => {
@@ -379,6 +384,7 @@ test('a result keeps the maps the image model drew along with it, a new image le
         source: a,
         hung: true,
         maps: own,
+        crop,
       }],
     })
     const director = new TestDirector({
@@ -388,6 +394,10 @@ test('a result keeps the maps the image model drew along with it, a new image le
     director.maps = maps
     try {
       const job = director.fuseItem('a', item)
+      expect(director.opened[0].spec.looks[0]).toEqual({
+        source: a,
+        crop,
+      })
       director.result.resolve(new Blob(['result'], {type: 'image/webp'}))
       await job
       return useGallery.getState().portraits.find(p => p.id === 'a')!
@@ -397,9 +407,11 @@ test('a result keeps the maps the image model drew along with it, a new image le
   }
   const haunted = await fuse(testOrb, drawn)
   expect(haunted.maps).toBe(drawn)
+  expect(haunted).not.toHaveProperty('crop')
   expect(await fuse(testOrb)).not.toHaveProperty('maps')
   const unchanged = await fuse(clearOrb, drawn)
   expect(unchanged.maps).toBe(own)
+  expect(unchanged.crop).toBe(crop)
 })
 test('the caption of a work with a ghost map is written of its image with the ghosts revealed over it, and of the image alone where they can’t be laid over it', async () => {
   const revealed = new Blob(['revealed'], {type: 'image/webp'})
@@ -652,6 +664,13 @@ test('a work whose name plate the curator’s eye holds withholds the title, cre
   interactWithTarget()
   withholdCaption(id)
   await Promise.resolve()
+  const crop = {
+    x: 0.2,
+    y: 0.4,
+    radius: 0.5,
+  }
+  director.partial!({crop})
+  expect(work().crop).toBe(crop)
   director.partial!({
     title: 'Another title',
     description: 'First words',
@@ -680,6 +699,7 @@ test('a work whose name plate the curator’s eye holds withholds the title, cre
     pending: false,
   })
   expect(withCaption(work())).toMatchObject(final)
+  expect(work().crop).toBe(crop)
   revealCaption(id)
   expect(work()).toMatchObject(final)
   expect(work().withheld).toBeUndefined()
@@ -753,10 +773,18 @@ test('streamed labels never overwrite a subsequent manual edit', async () => {
     title: 'My label',
     pending: false,
   })
-  director.partial?.({title: 'Late stream'})
+  director.partial?.({
+    title: 'Late stream',
+    crop: {
+      x: 0.2,
+      y: 0.4,
+      radius: 0.5,
+    },
+  })
   director.flavorResult.resolve({title: 'Late final'})
   await job
   expect(useGallery.getState().portraits[0].title).toBe('My label')
+  expect(useGallery.getState().portraits[0].crop).toBeUndefined()
   director.dispose()
 })
 test('streamed artwork years are retained and invalid provider years are ignored', async () => {
@@ -939,7 +967,7 @@ test('a thrown orb contributes its prompt instead of a photograph, and its porta
       color: hsl.integer(295, 100, 50.6),
       latches: ['charge', 'charge'],
     })
-    expect(spec.looks).toEqual([a, spookOrb.contents])
+    expect(spec.looks).toEqual([{source: a}, spookOrb.contents])
     expect(spec.looks[1]).toBe(spookOrb.contents)
     const fused = new Blob(['spooky'], {type: 'image/webp'})
     director.result.resolve(fused)
@@ -1457,7 +1485,7 @@ for (const ai of [false, true]) {
       const job = director.fuseItem('a', clearOrb)
       const [fusion] = director.opened
       // The portal shows the hung portrait alone, in its own colors.
-      expect(fusion.spec.looks).toEqual([a])
+      expect(fusion.spec.looks).toEqual([{source: a}])
       expect(fusion.spec.color).toBeUndefined()
       expect(useGallery.getState().notice).toBe('')
       await job

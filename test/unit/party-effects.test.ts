@@ -143,7 +143,7 @@ describe('party effects', () => {
           id: 'prop-orb-halloween',
           consumed: true,
         },
-        looks: ['/hung.jxl'],
+        looks: [{source: '/hung.jxl'}],
         latches: ['charge', 'glass'] as const,
         effects: [effect],
       }, {frame})

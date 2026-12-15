@@ -1,12 +1,15 @@
+import type {ArtworkCrop} from './ai/cropDecision.ts'
+import type {Portrait} from './gallery/types.ts'
 import type {Encoding} from './imageEncoding/draw.ts'
 
 import {loadBlob} from './gallery/actions.ts'
+import {cropSquare} from './gallery/artworkCrop.ts'
 import draw from './imageEncoding/draw.ts'
 import offload from './imageEncoding/offload.ts'
 import {peekArtworkImage} from './useArtworkTexture.ts'
 
 /** what makes the small image of an artwork */
-export type ThumbnailMaker = (source: Source) => Promise<Blob>
+export type ThumbnailMaker = (source: Source, crop?: ArtworkCrop) => Promise<Blob>
 /** what finds an artwork already decoded, or undefined where it isn’t */
 export type DecodedArtworkLookup = (source: Source) => DecodedImage | undefined
 type DecodedImage = HTMLCanvasElement | ImageBitmap
@@ -23,25 +26,25 @@ export const thumbnailSize = 320
  * The artwork’s thumbnail: draw a borrowed image in place, transferring only a bitmap decoded just for the thumbnail.
  * @param decoded finds the artwork already decoded, in the textures the artworks share by default; it is only looked at, never loaded or held
  */
-export async function makeThumbnail(source: Source, decoded: DecodedArtworkLookup = peekArtworkImage) {
+export async function makeThumbnail(source: Source, crop?: ArtworkCrop, decoded: DecodedArtworkLookup = peekArtworkImage) {
   const image = decoded(source)
   if (image) {
-    return draw(image, thumbnailEncoding(image))
+    return draw(image, thumbnailEncoding(image, crop))
   }
   const bitmap = await createImageBitmap(await loadBlob(source))
   try {
-    return await offload(bitmap, thumbnailEncoding(bitmap))
+    return await offload(bitmap, thumbnailEncoding(bitmap, crop))
   } finally {
     bitmap.close()
   }
 }
 
-/** The middle square of the decoded image, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. */
-function thumbnailEncoding(image: DecodedImage): Encoding {
-  const side = Math.min(image.width, image.height)
-  const size = Math.max(1, Math.min(side, thumbnailSize))
+/** The work’s square, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. */
+function thumbnailEncoding(image: DecodedImage, crop?: ArtworkCrop): Encoding {
+  const {left, top, side} = cropSquare(image, crop)
+  const size = Math.min(Math.round(side), thumbnailSize)
   return {
-    crop: [(image.width - side) / 2, (image.height - side) / 2, side, side],
+    crop: [left, top, side, side],
     width: size,
     height: size,
     smoothing: 'high',
@@ -51,28 +54,29 @@ function thumbnailEncoding(image: DecodedImage): Encoding {
 }
 
 /**
- * Small images of artworks as object URLs, each made once per artwork image and kept until {@link retain} lets go of it, so a menu that shows them again finds them ready instead of decoding every full-size image anew.
+ * Small images of artworks as object URLs, made once per source and crop and kept until {@link retain} lets go of them. A decision can arrive while the middle square is still being made.
  */
 export class ArtworkThumbnails {
-  private readonly entries = new Map<Source, Entry>
+  private readonly entries = new Map<Source, Map<ArtworkCrop | undefined, Entry>>
   constructor(private readonly make: ThumbnailMaker = makeThumbnail) {}
 
   /** how many thumbnails are kept, made or still being made */
   get size() {
-    return this.entries.size
+    return this.entries.values().reduce((total, crops) => total + crops.size, 0)
   }
 
   /** The URL of the artwork’s thumbnail, made on the first call. A failure isn’t kept, so the next call tries again. */
-  get(source: Source): Promise<string> {
-    const known = this.entries.get(source)
+  get(source: Source, crop?: ArtworkCrop): Promise<string> {
+    const crops = this.entries.getOrInsertComputed(source, () => new Map)
+    const known = crops.get(crop)
     if (known) {
       return known.promise
     }
     const entry: Entry = {
-      promise: this.make(source).then(image => {
+      promise: this.make(source, crop).then(image => {
         const url = URL.createObjectURL(image)
         // Let go of while it was being made.
-        if (this.entries.get(source) === entry) {
+        if (crops.get(crop) === entry) {
           entry.url = url
         } else {
           URL.revokeObjectURL(url)
@@ -80,30 +84,38 @@ export class ArtworkThumbnails {
         return url
       }),
     }
-    this.entries.set(source, entry)
+    crops.set(crop, entry)
     entry.promise.catch(() => {
-      if (this.entries.get(source) === entry) {
-        this.entries.delete(source)
+      if (crops.get(crop) === entry) {
+        crops.delete(crop)
+        if (!crops.size) {
+          this.entries.delete(source)
+        }
       }
     })
     return entry.promise
   }
 
   /** The URL of the artwork’s thumbnail if it is already made, without making it. */
-  peek(source: Source) {
-    return this.entries.get(source)?.url
+  peek(source: Source, crop?: ArtworkCrop) {
+    return this.entries.get(source)?.get(crop)?.url
   }
 
   /** Lets go of every thumbnail but those of the artworks given, like the ones still in the collection, and frees their images. */
-  retain(sources: Iterable<Source>) {
-    const kept = new Set(sources)
-    for (const [source, entry] of this.entries) {
-      if (kept.has(source)) {
-        continue
+  retain(works: Iterable<Pick<Portrait, 'crop' | 'source'>>) {
+    const kept = new Set(Iterator.from(works).map(({source, crop}) => this.entries.get(source)?.get(crop)))
+    for (const [source, crops] of this.entries) {
+      for (const [crop, entry] of crops) {
+        if (kept.has(entry)) {
+          continue
+        }
+        crops.delete(crop)
+        if (entry.url) {
+          URL.revokeObjectURL(entry.url)
+        }
       }
-      this.entries.delete(source)
-      if (entry.url) {
-        URL.revokeObjectURL(entry.url)
+      if (!crops.size) {
+        this.entries.delete(source)
       }
     }
   }

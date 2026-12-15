@@ -1,0 +1,109 @@
+import {expect, test} from 'bun:test'
+
+import {Texture} from 'three/webgpu'
+
+import {cropRequest, readCrop} from '../../src/lib/ai/cropDecision.ts'
+import {cropSquare} from '../../src/lib/gallery/artworkCrop.ts'
+import FusionRecipe, {portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
+import {PortalImage} from '../../src/lib/gallery/fusion/PortalCore.ts'
+
+test('Liquid chooses a center on an 11 × 11 grid and an independent size, interpolated only among neighboring choices', () => {
+  const {questions} = cropRequest('image')
+  expect(Object.keys(questions.center.criteria)).toHaveLength(121)
+  expect(questions.center.criteria.x0_y100).toBe('X = 0%, Y = 100%')
+  expect(Object.keys(questions.side.criteria)).toHaveLength(10)
+  expect(questions.side.criteria.s10).toBe('Side = 10%')
+  const center = {
+    type: 'choice',
+    choice: 'x70_y20',
+    probabilities: {
+      x70_y20: 0.4,
+      x80_y30: 0.1,
+      x60_y30: 0.3,
+      x10_y80: 0.2,
+    },
+  }
+  const side = {
+    type: 'choice',
+    choice: 's40',
+    probabilities: {
+      s40: 0.6,
+      s50: 0.2,
+      s100: 0.2,
+    },
+  }
+  const crop = readCrop({answers: {
+    center,
+    side,
+  }})
+  expect(crop.x).toBeCloseTo(0.675)
+  expect(crop.y).toBeCloseTo(0.25)
+  expect(crop.radius).toBeCloseTo(0.425)
+  expect(() => readCrop({answers: {center}})).toThrow(TypeError)
+  expect(() => readCrop({answers: {
+    center,
+    side: {
+      ...side,
+      choice: 's0',
+    },
+  }})).toThrow(TypeError)
+  expect(() => readCrop({answers: {
+    center: {
+      ...center,
+      type: 'refusal',
+    },
+    side,
+  }})).toThrow(TypeError)
+})
+test('two portraits keep their own regions through the portal’s turns and marbling, but always contribute the whole image', async () => {
+  const wide = {
+    source: '/a.jxl',
+    crop: {
+      x: 0.75,
+      y: 0.25,
+      radius: 0.5,
+    },
+  }
+  const tall = {
+    source: '/b.jxl',
+    crop: {
+      x: 0,
+      y: 1,
+      radius: 0.25,
+    },
+  }
+  const recipe = new FusionRecipe([portraitIngredient(wide), portraitIngredient(tall)])
+  expect(recipe.looks).toEqual([wide, tall])
+  expect(await recipe.images()).toEqual([wide.source, tall.source])
+  const a = new Texture({
+    width: 1600,
+    height: 800,
+  })
+  const b = new Texture({
+    width: 400,
+    height: 800,
+  })
+  const first = new PortalImage
+  const second = new PortalImage
+  first.show(a, wide.crop)
+  second.show(b, tall.crop)
+  expect(cropSquare(a.image, wide.crop)).toEqual({
+    left: 1000,
+    top: 0,
+    side: 400,
+  })
+  expect(first.region.value.toArray()).toEqual([0.75, 0.75, 0.25, 0.5])
+  expect(cropSquare(b.image, tall.crop)).toEqual({
+    left: 0,
+    top: 700,
+    side: 100,
+  })
+  expect(second.region.value.toArray()).toEqual([0.125, 0.0625, 0.25, 0.125])
+  // The result may use the very same texture or the next turn may show an orb.
+  first.show(a)
+  expect(first.region.value.toArray()).toEqual([0.5, 0.5, 0.5, 1])
+  first.show()
+  expect(first.region.value.toArray()).toEqual([0.5, 0.5, 1, 1])
+  expect(a.offset.toArray()).toEqual([0, 0])
+  expect(a.repeat.toArray()).toEqual([1, 1])
+})

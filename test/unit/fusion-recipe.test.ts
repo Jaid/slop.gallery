@@ -63,7 +63,7 @@ describe('fusion recipe', () => {
     })
     const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.title, transparentOrb.ingredient(1))])
     expect(clear.unchanged).toBe(true)
-    expect(clear.looks).toEqual([image])
+    expect(clear.looks).toEqual([{source: image}])
     expect(clear.glow).toBeUndefined()
     expect(clear.frame).toBeUndefined()
     // Neither a frame nor how an ingredient shows in the portal gives a model anything to do.
@@ -141,9 +141,9 @@ describe('fusion recipe', () => {
       },
     ])
     // The orb’s contents show in the place of its images, which it has none of; the photograph surfaces once it is made.
-    expect(recipe.looks).toEqual([image, spookOrb.contents])
+    expect(recipe.looks).toEqual([{source: image}, spookOrb.contents])
     expect(recipe.looks.map(isImage)).toEqual([true, false])
-    expect(isImage('/work.jxl')).toBe(true)
+    expect(isImage({source: '/work.jxl'})).toBe(true)
     expect(recipe.pendingLooks).toEqual([photograph.promise])
     const content = recipe.content()
     photograph.resolve(new Blob([png], {type: 'image/png'}))
@@ -229,7 +229,7 @@ describe('fusion recipe', () => {
     const alone = new FusionRecipe([hung, finish('wax')])
     expect(alone.canvasMaterial).toBe('wax')
     expect(alone.unchanged).toBe(true)
-    expect(alone.looks).toEqual([image])
+    expect(alone.looks).toEqual([{source: image}])
   })
   test('takes the canvas material of the first portrait that has one, the hung one first, below any an item contributed', () => {
     expect(portrait('linen').contributions).toContainEqual({
@@ -284,7 +284,7 @@ describe('fusion recipe', () => {
       expect(recipe.effects).toEqual([pickEffect(7, orb.effect)])
       expect(recipe.glow).toBe(orb.color)
       expect(recipe.moods).toEqual([moods[orb.mood]])
-      expect(recipe.looks).toEqual([image, orb.contents])
+      expect(recipe.looks).toEqual([{source: image}, orb.contents])
       expect(recipe.looks[1]).toBe(orb.contents)
       expect(recipe.latches).toEqual(['charge', 'glass'])
       // The map an orb asks for, which its own canvas material reads.

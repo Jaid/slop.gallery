@@ -1,7 +1,8 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
+import type {ArtworkCrop} from '../../ai/cropDecision.ts'
 import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'
-import type {BufferGeometry, Node, TextureNode, ViewportDepthTextureNode} from 'three/webgpu'
+import type {BufferGeometry, Node, Texture, TextureNode, ViewportDepthTextureNode} from 'three/webgpu'
 
 import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4} from 'three/webgpu'
@@ -13,6 +14,7 @@ import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import SharedViewportDepthNode from '../../rendering/SharedViewportDepthNode.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import ViewportDepthSnapshot from '../../rendering/ViewportDepthSnapshot.ts'
+import {cropSquare} from '../artworkCrop.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
@@ -35,6 +37,30 @@ const dropsFade = 0.06
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
 blank.needsUpdate = true
+
+/** Each image has its own square, even while several marble together. Only the portal’s UVs change, never the texture the work shares with it. */
+export class PortalImage {
+  readonly image: TextureNode = texture(blank)
+  /** center and size in UVs, whose Y runs up unlike the crop’s */
+  readonly region = uniform(new Vector4(0.5, 0.5, 1, 1))
+  private crop?: ArtworkCrop
+
+  show(source?: Texture<{
+    height: number
+    width: number
+  }>, crop?: ArtworkCrop) {
+    const shown = source ?? blank
+    if (this.image.value === shown && this.crop === crop) {
+      return
+    }
+    this.image.value = shown
+    this.crop = crop
+    const {width, height} = shown.image
+    const {left, top, side} = cropSquare(shown.image, crop)
+    this.region.value.set((left + side / 2) / width, 1 - (top + side / 2) / height, side / width, side / height)
+  }
+}
+
 /** A round patch of the portal’s quad about its middle, whose straight edges reach `share` of the way to the quad’s edges at their nearest, laid out like the quad, so the same nodes place and paint both. */
 const roundPatch = (share: number) => {
   const patch = new CircleGeometry(share / Math.cos(Math.PI / fillingSegments), fillingSegments)
@@ -68,12 +94,10 @@ export default class PortalCore extends Group {
   /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
   readonly contents?: OrbContents
   /** the image the disc shows, swapped for each of the images */
-  readonly image: TextureNode
+  readonly image = new PortalImage
   /** the images of up to four ingredients, which the confluence marbles together */
-  readonly ingredients: ReadonlyArray<TextureNode>
+  readonly ingredients: ReadonlyArray<PortalImage>
   readonly uniforms = {
-    /** width divided by height of the shown image */
-    aspect: uniform(1),
     /** how clearly the image shows, from 0, lost in the vortex, to 1 */
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
@@ -154,10 +178,9 @@ export default class PortalCore extends Group {
     super()
     this.name = 'fusion-portal'
     this.contents = contents
-    const {aspect, clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveZoom, zoom} = this.uniforms
+    const {clarity, clock, core, energy, flare, flash, lens, phase, pulse, pulseBeat, pulseLife, pulseMoment, pulseStrength, pulseUntil, radius, rim, shockwaveSpeed, spherical, split: splitting, stirStrength, surfacing, swirl, twist, waveRadius, waveZoom, zoom} = this.uniforms
+    this.ingredients = Array.from({length: 4}, () => new PortalImage)
     const {contentsArm, filled} = this.uniforms
-    this.image = texture(blank)
-    this.ingredients = Array.from({length: 4}, () => texture(blank))
     const geometry = new PlaneGeometry(2, 2)
     // Facing the camera: the corners lie along its right and up in the world, which the group is only shifted from.
     const right = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz
@@ -180,12 +203,11 @@ export default class PortalCore extends Group {
     // Dark and deep in the middle, where the images surface; the swirl burns brightest toward the rim.
     const bright = vortex.pow(1.6).mul(smoothstep(0, 1, rho).mul(0.75).add(0.25))
     const swirlColor = mix(core, swirl, bright).mul(energy.mul(0.9).add(0.25)).add(swirl.mul(bright.pow(3)).mul(energy).mul(1.2))
-    // The image: covering the disc, its shorter side spanning it and the rest cut off. It bulges like the inside of a ball, ever more squeezed, dragged along by the vortex, rippling and split into its colors toward the rim.
+    // The image’s square covers the disc. It bulges like the inside of a ball, ever more squeezed, dragged along by the vortex, rippling and split into its colors toward the rim.
     const stirring = float(1).sub(spherical)
     // A stirred image’s first drops come through the vortex as soon as it is any clear, fading in, instead of lying too deep in it to show over the first quarter of its clarity; the result’s ball swells out its own way.
     const unclear = float(1).sub(clarity).mul(stirring.mul(-firstDrops).add(1))
     const emerging = mix(smoothstep(0, dropsFade, clarity), float(1), spherical)
-    const half = vec2(aspect, 1).div(aspect.min(1)).mul(1.04)
     const outward = rho.min(1).toVar('portalOutward')
     const rimward = outward.pow(3)
     // The result is spherized while it is half there: wrapped round a ball, its middle blown up and its edges squeezed toward the rim, the more the less clear it is, until it unrolls flat.
@@ -207,9 +229,16 @@ export default class PortalCore extends Group {
     const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4).mul(stirring)
     /** where the point looks the picture up, in radii of the disc from the picture’s middle */
     const lookup = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).toVar('portalLookup')
-    const imageUV = lookup.div(half.mul(2)).add(0.5).toVar('portalImageUV')
+    const within = lookup.div(2 * 1.04)
+    const coordinates = ({region}: PortalImage) => within.mul(region.zw).add(region.xy)
+    const imageUV = coordinates(this.image).toVar('portalImageUV')
     const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007).add(splitting.mul(0.07))).mul(outward.mul(outward).mul(1.6).add(0.4))
-    const sampled = (image: TextureNode) => vec3(image.sample(imageUV.add(split)).r, image.sample(imageUV).g, image.sample(imageUV.sub(split)).b)
+    const sampled = (layer: PortalImage) => {
+      const {image, region} = layer
+      const point = layer === this.image ? imageUV : coordinates(layer)
+      const apart = split.mul(region.zw)
+      return vec3(image.sample(point.add(apart)).r, image.sample(point).g, image.sample(point.sub(apart)).b)
+    }
     // The confluence: every ingredient’s image pours into arms of the vortex of its own and marbles into the others, until the image crystallizes out of the mix from the middle outward behind a glowing front.
     const {crystal, ingredientCount, marble} = this.uniforms
     const warp = mx_fractal_noise_float(vec3(swirlPoint.mul(1.4), clock.mul(0.9)), 3).mul(2.6)

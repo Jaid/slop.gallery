@@ -23,12 +23,12 @@ export type PortraitCollectionItemProps = {
 }
 
 /**
- * A work of the collection as a small square of the middle of its image: a click shows it up close, and a right click opens its menu.
+ * A work of the collection as a small square around its subject, or its middle until known: a click shows it up close, and a right click opens its menu.
  * Once the player has interacted with the work in the world, showing interest in it by hovering or focusing it also tells what the gallery knows about it, unless the menu already tells so up close; until then, it stays faint and pale and keeps even its title to itself.
  * A default work the player hasn’t interacted with yet offers no menu, only works that arrived since, which the player brought in, do from the start.
  */
 export default function PortraitCollectionItem({menuOpen = false, onMenu, onSpectate, portrait: p, spectated = false}: PortraitCollectionItemProps) {
-  const thumbnail = useArtworkThumbnail(p.source)
+  const thumbnail = useArtworkThumbnail(p)
   const tooltipId = useId()
   const known = Boolean(p.interacted)
   const hasMenu = known || Boolean(p.imported)

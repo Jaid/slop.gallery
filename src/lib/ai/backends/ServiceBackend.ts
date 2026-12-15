@@ -6,6 +6,7 @@ import type {NarrationTiming, RecognizedWord} from 'use-narrator/core'
 import {EventSourceParserStream} from 'eventsource-parser/stream'
 import {timingFromCharacters, timingFromWords} from 'use-narrator/core'
 
+import {isArtworkCrop} from '../../gallery/artworkCrop.ts'
 import captionImage from '../captionImage.ts'
 import {modelImageType} from '../modelImage.ts'
 import xrayImage from '../xrayImage.ts'
@@ -16,7 +17,7 @@ const maximumAudioSize = 25_000_000
 /** A service sends a single file as it is and collects several parts in one form. */
 const isForm = (response: Response) => /^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')
 /** the fields of a caption, each an event of the service’s answer */
-const captionFields = ['title', 'description', 'creator', 'year'] as const
+const captionFields = ['title', 'description', 'creator', 'year', 'crop'] as const
 const isCaptionField = (event: string | undefined): event is typeof captionFields[number] => captionFields.includes(event as typeof captionFields[number])
 /** The message of an `error` event’s JSON `{"message": …}`, or its data as it is. */
 const errorMessage = (data: string) => {
@@ -92,13 +93,20 @@ export class ServiceBackend extends AiBackend {
         continue
       }
       try {
-        caption[event] = JSON.parse(data) as unknown
+        const value: unknown = JSON.parse(data)
+        if (event === 'crop' && !isArtworkCrop(value)) {
+          continue
+        }
+        caption[event] = value
       } catch {
+        if (event === 'crop') {
+          continue
+        }
         throw new TypeError(`The AI service answered the caption’s ${event} with no JSON.`)
       }
       onPartial?.({...caption})
     }
-    if (!Object.keys(caption).length) {
+    if (!Object.keys(caption).some(field => field !== 'crop')) {
       throw new TypeError('The AI service answered the caption without any of its fields.')
     }
     return caption as Partial<Caption>

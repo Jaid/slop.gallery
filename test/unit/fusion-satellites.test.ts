@@ -47,7 +47,7 @@ test('the result flips out as big as the feel has it on the frame its body left 
       id: 'prop-orb-spook',
       consumed: true,
     },
-    looks: ['/work.jxl'],
+    looks: [{source: '/work.jxl'}],
     latches: ['charge', 'glass'],
     effects: [],
   }, {frame})

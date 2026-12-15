@@ -1,0 +1,24 @@
+import type {ArtworkCrop} from '../ai/cropDecision.ts'
+
+const isFraction = (value: number) => Number.isFinite(value) && value >= 0 && value <= 1
+
+/** A bad or missing crop leaves the rest of the caption alone. */
+export function isArtworkCrop(value: unknown): value is ArtworkCrop {
+  const crop = value as ArtworkCrop | null
+  return Boolean(crop && isFraction(crop.x) && isFraction(crop.y) && isFraction(crop.radius) && crop.radius > 0)
+}
+
+/** The avatar’s square in the decoded image’s pixels. Shift it in at an edge rather than shrinking it. Without a decision take the whole middle square. */
+export function cropSquare({width, height}: {
+  height: number
+  width: number
+}, crop?: ArtworkCrop) {
+  const side = Math.max(1, (crop?.radius ?? 1) * Math.min(width, height))
+  const left = Math.max(0, Math.min(width - side, (crop?.x ?? 0.5) * width - side / 2))
+  const top = Math.max(0, Math.min(height - side, (crop?.y ?? 0.5) * height - side / 2))
+  return {
+    left,
+    top,
+    side,
+  }
+}

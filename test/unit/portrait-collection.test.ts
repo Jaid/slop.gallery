@@ -471,6 +471,53 @@ describe('portrait export', () => {
   })
 })
 describe('artwork thumbnails', () => {
+  test('fits the decided square in the decoded image without shrinking it, even against two edges', async () => {
+    const {drawn, restore} = stubCanvas()
+    try {
+      const image = {
+        width: 1600,
+        height: 900,
+      } as HTMLCanvasElement
+      await makeThumbnail('/art/goose.jxl', {
+        x: 0.98,
+        y: 0.1,
+        radius: 0.25,
+      }, () => image)
+      expect(drawn[0].area).toEqual([1375, 0, 225, 225, 0, 0, 225, 225])
+    } finally {
+      restore()
+    }
+  })
+  test('replaces a pending middle square with the crop when it arrives, even for the same source', async () => {
+    const {revoke, restore} = stubUrls()
+    try {
+      const pending = Promise.withResolvers<Blob>()
+      const source = '/art/goose.jxl'
+      const crop = {
+        x: 0.65,
+        y: 0.2,
+        radius: 0.3,
+      }
+      const thumbnails = new ArtworkThumbnails(async (_, area) => (area ? new Blob([webp]) : pending.promise))
+      const middle = thumbnails.get(source)
+      const cropped = thumbnails.get(source, crop)
+      thumbnails.retain([{
+        source,
+        crop,
+      }])
+      expect(thumbnails.get(source, crop)).toBe(cropped)
+      const ready = await cropped
+      pending.resolve(new Blob([webp]))
+      expect(revoke.mock.calls).toEqual([[await middle]])
+      expect(thumbnails.peek(source)).toBeUndefined()
+      expect(thumbnails.peek(source, crop)).toBe(ready)
+      expect(thumbnails.size).toBe(1)
+      thumbnails.retain([{source}])
+      expect(revoke).toHaveBeenCalledWith(ready)
+    } finally {
+      restore()
+    }
+  })
   test('draws a square thumbnail of the middle of the artwork as the world already decoded it, without decoding its image again', async () => {
     const {decode, drawn, encoded, restore} = stubCanvas()
     try {
@@ -478,7 +525,7 @@ describe('artwork thumbnails', () => {
         width: 3072,
         height: 2048,
       } as HTMLCanvasElement
-      const thumbnail = await makeThumbnail('/art/goose.jxl', source => (source === '/art/goose.jxl' ? decoded : undefined))
+      const thumbnail = await makeThumbnail('/art/goose.jxl', undefined, source => (source === '/art/goose.jxl' ? decoded : undefined))
       expect(thumbnail.type).toBe('image/webp')
       expect(decode).not.toHaveBeenCalled()
       expect(drawn).toEqual([{
@@ -496,7 +543,7 @@ describe('artwork thumbnails', () => {
     const {bitmap, decode, drawn, restore} = stubCanvas()
     try {
       const source = new Blob([jxl], {type: 'image/jxl'})
-      const thumbnail = await makeThumbnail(source, () => {})
+      const thumbnail = await makeThumbnail(source, undefined, () => {})
       expect(thumbnail.type).toBe('image/webp')
       expect(decode).toHaveBeenCalledWith(source)
       expect(drawn).toEqual([{
@@ -541,7 +588,7 @@ describe('artwork thumbnails', () => {
       const kept = await thumbnails.get('/kept.jxl')
       const gone = await thumbnails.get('/gone.jxl')
       const slow = thumbnails.get('/slow.jxl')
-      thumbnails.retain(['/kept.jxl'])
+      thumbnails.retain([{source: '/kept.jxl'}])
       expect(thumbnails.size).toBe(1)
       expect(thumbnails.peek('/kept.jxl')).toBe(kept)
       expect(thumbnails.peek('/gone.jxl')).toBeUndefined()

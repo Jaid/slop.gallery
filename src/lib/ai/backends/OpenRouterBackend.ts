@@ -65,7 +65,10 @@ export class OpenRouterBackend extends AiBackend {
     const {default: FlavorGenerator} = await import('../FlavorGenerator.ts')
     const effort = efforts.includes(this.settings.text_model_effort as Effort) ? this.settings.text_model_effort as Effort : 'low'
     const generator = new FlavorGenerator(this.access, this.captionModel, effort)
-    return generator.generate(image, onPartial, signal)
+    return generator.generate(image, {
+      onPartial,
+      signal,
+    })
   }
 
   async merge(recipe: FusionRecipe, {aspect, signal}: MergeOptions) {

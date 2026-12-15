@@ -1,17 +1,15 @@
+import type {Caption, CaptionOptions} from './backends/base/AiBackend.ts'
+import type {CropDecision} from './cropDecision.ts'
 import type {OpenRouterAccess} from './openRouterAccess.ts'
 import type {OpenRouterProviderOptions} from '@openrouter/ai-sdk-provider'
 
 import {jsonSchema, Output, streamText} from 'ai'
 
 import captionImage from './captionImage.ts'
+import {cropRequest, cropTimeout, readCrop} from './cropDecision.ts'
 import SdkGenerator from './SdkGenerator.ts'
 
-type GeneratedFlavor = {
-  creator: string
-  description: string
-  title: string
-  year: number
-}
+type GeneratedFlavor = Omit<Caption, 'crop'>
 export default class extends SdkGenerator {
   readonly model: Parameters<typeof streamText>[0]['model']
   readonly outputShape = Output.object({
@@ -43,11 +41,51 @@ export default class extends SdkGenerator {
     super(access)
     this.model = this.provider.chat(model, {reasoning: {effort}})
   }
-  async generate(image: Blob, onPartial?: (flavor: Partial<GeneratedFlavor>) => void, signal?: AbortSignal) {
+  /** One encoding for both models. Whichever answers first can already update the work. */
+  async generate(image: Blob, {onPartial, signal}: CaptionOptions) {
     const attachment = await captionImage(image)
+    const bytes = await attachment.bytes()
+    const data = bytes.toBase64()
+    const cancel = new AbortController
+    const cropSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(cropTimeout)])
+    const caption: Partial<Caption> = {}
+    const update = (fields: Partial<Caption>) => {
+      Object.assign(caption, fields)
+      onPartial?.({...caption})
+    }
+    try {
+      const [text] = await Promise.all([
+        this.write(data, update, signal),
+        this.crop(`data:${attachment.type};base64,${data}`, cropSignal).then(crop => update({crop}), (error: unknown) => {
+          signal.throwIfAborted()
+          if (!cancel.signal.aborted) {
+            console.warn('The artwork’s crop could not be decided.', error)
+          }
+        }),
+      ])
+      return {
+        ...caption,
+        ...text,
+      }
+    } finally {
+      cancel.abort()
+    }
+  }
+  private async crop(url: string, signal: AbortSignal) {
+    const response = await this.request('../alpha/decisions', {
+      method: 'POST',
+      body: JSON.stringify(cropRequest(url)),
+      signal,
+    })
+    if (!response.ok) {
+      throw new Error(`OpenRouter answered the crop with ${response.status}.`)
+    }
+    return readCrop(await response.json() as CropDecision)
+  }
+  private async write(data: string, onPartial: (flavor: Partial<GeneratedFlavor>) => void, signal: AbortSignal) {
     const result = streamText({
       model: this.model,
-      abortSignal: signal ?? AbortSignal.timeout(90_000),
+      abortSignal: signal,
       output: this.outputShape,
       instructions: 'You are a genius flavor text writer with remarkable eloquence and distinctive humor.\n\nThe provided image will be displayed as a portrait in an art gallery game. It specifically targets an adult audience, so no need to hold back and shy away from sensitive topics. Please respond with what will be shown on the plate below the portrait. Make up something clever, entertaining and fitting based on the picture’s content or what the picture means or what it represents or subtly refers to.\n\nNo need to describe the pictorial characteristics like art style or color palette as the player is already looking at the image while your texts are displayed and optionally read aloud',
       prompt: [
@@ -56,15 +94,15 @@ export default class extends SdkGenerator {
           content: [
             {
               type: 'file',
-              data: await attachment.arrayBuffer(),
-              mediaType: attachment.type,
+              data,
+              mediaType: 'image/webp',
             },
           ],
         },
       ],
     })
     for await (const partial of result.partialOutputStream) {
-      onPartial?.(partial)
+      onPartial(partial)
     }
     return result.output
   }

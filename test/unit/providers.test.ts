@@ -2,9 +2,10 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
-import FlavorGenerator from '../../src/lib/ai/FlavorGenerator.ts'
+import {OpenRouterBackend} from '../../src/lib/ai/backends/OpenRouterBackend.ts'
 import FusionGenerator from '../../src/lib/ai/FusionGenerator.ts'
 import * as modelImageModule from '../../src/lib/ai/modelImage.ts'
+import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import FusionRecipe, {fusionInstruction, itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {spookOrb} from '../../src/orbs/index.ts'
 
@@ -46,7 +47,7 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>> | undefined
 afterEach(() => {
   fetchSpy?.mockRestore()
 })
-test('the real text adapter exposes the title before the complete caption', async () => {
+test('OpenRouter streams the text and asks Liquid for its crop of the very same image in parallel', async () => {
   const title = 'A remarkable misunderstanding'
   const details = {
     creator: 'The test curator',
@@ -71,22 +72,88 @@ test('the real text adapter exposes the title before the complete caption', asyn
     chunk(JSON.stringify(details).slice(1), 'stop'),
     'data: [DONE]\n\n',
   ].join('')
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(events, {headers: {'content-type': 'text/event-stream'}}))
+  const text = Promise.withResolvers<Response>()
+  const cropped = Promise.withResolvers<unknown>()
+  const crop = {
+    x: 0.4,
+    y: 0.2,
+    radius: 0.3,
+  }
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async input => (typeof input === 'string' && input.endsWith('/decisions') ? Response.json({answers: {
+    center: {
+      type: 'choice',
+      choice: 'x40_y20',
+    },
+    side: {
+      type: 'choice',
+      choice: 's30',
+    },
+  }}) : text.promise)) as typeof fetch)
   const partials: Array<unknown> = []
-  const flavorGenerator = new FlavorGenerator({key: 'test-key'}, 'test-model')
-  const result = await flavorGenerator.generate(Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`), partial => partials.push(partial))
-  expect(partials).toContainEqual({title})
+  const backend = new OpenRouterBackend(readAiSettings('?text_model=test-model&ai_tier=false'), {key: 'test-key'})
+  const image = Bun.file(`${import.meta.dir}/fixtures/model-images/2x2.webp`)
+  const job = backend.caption(image, {
+    signal: AbortSignal.timeout(5000),
+    onPartial: partial => {
+      partials.push(partial)
+      cropped.resolve(partial)
+    },
+  })
+  expect(await cropped.promise).toEqual({crop})
+  text.resolve(new Response(events, {headers: {'content-type': 'text/event-stream'}}))
+  const result = await job
+  expect(partials).toContainEqual({
+    title,
+    crop,
+  })
   expect(result).toEqual({
     title,
+    crop,
     ...details,
   })
-  expect(fetchSpy.mock.calls[0][0]).toBe('https://openrouter.ai/api/v1/chat/completions')
-  const request = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string) as {
+  expect(fetchSpy).toHaveBeenCalledTimes(2)
+  const chat = fetchSpy.mock.calls.find(([url]) => url === 'https://openrouter.ai/api/v1/chat/completions')!
+  const request = JSON.parse(chat[1]!.body as string) as {
     messages: Array<{content: Array<{image_url: {url: string}}>}>
     model: string
   }
   expect(request.model).toBe('test-model')
-  expect(request.messages.at(-1)!.content[0].image_url.url).toStartWith('data:image/webp;base64,')
+  const bytes = await image.bytes()
+  const url = `data:image/webp;base64,${bytes.toBase64()}`
+  expect(request.messages.at(-1)!.content[0].image_url.url).toBe(url)
+  const decision = fetchSpy.mock.calls.find(([endpoint]) => endpoint === 'https://openrouter.ai/api/alpha/decisions')![1]!
+  const headers = new Headers(decision.headers)
+  expect(headers.get('authorization')).toBe('Bearer test-key')
+  expect(JSON.parse(decision.body as string)).toMatchObject({
+    model: 'liquid/d1.3-ultra',
+    state: [expect.any(String), {
+      type: 'image_url',
+      image_url: {
+        url,
+        detail: 'high',
+      },
+    }],
+    questions: {
+      center: {type: 'choice'},
+      side: {type: 'choice'},
+    },
+  })
+  // A proxy adds its own key. A failed decision must not turn a good caption into a failure.
+  const proxy = new OpenRouterBackend(readAiSettings(''), {
+    key: 'private',
+    base: 'https://proxy.test/openrouter/',
+  })
+  fetchSpy.mockClear()
+  fetchSpy.mockImplementation((async input => (typeof input === 'string' && input.endsWith('/decisions') ? new Response(null, {status: 429}) : new Response(events, {headers: {'content-type': 'text/event-stream'}}))) as typeof fetch)
+  using warning = spyOn(console, 'warn').mockImplementation(() => {})
+  expect(await proxy.caption(image, {signal: AbortSignal.timeout(5000)})).toEqual({
+    title,
+    ...details,
+  })
+  expect(warning).toHaveBeenCalled()
+  const proxied = fetchSpy.mock.calls.find(([endpoint]) => endpoint === 'https://proxy.test/openrouter/api/alpha/decisions')![1]!
+  const proxyHeaders = new Headers(proxied.headers)
+  expect(proxyHeaders.has('authorization')).toBe(false)
 })
 test('the real image adapter sends the images the ingredients contributed in their order, the hung portrait’s first, with the fusion instruction', async () => {
   const data = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')

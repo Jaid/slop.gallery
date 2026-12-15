@@ -1149,7 +1149,7 @@ const spec = () => ({
     kind: 'item' as const,
     id: 'prop',
   },
-  looks: ['work.jxl'],
+  looks: [{source: 'work.jxl'}],
   latches: ['charge', 'charge'] as const,
   effects: [],
 })
@@ -1426,7 +1426,7 @@ describe('fusion', () => {
     expect(closed).toBe(1)
     expect(fusion.elapsed()).toBeLessThan(timing.minimum)
     fusion.addImage('late.jxl')
-    expect(fusion.spec.looks).toEqual(['work.jxl'])
+    expect(fusion.spec.looks).toEqual([{source: 'work.jxl'}])
   })
   test('a failure waits for the intro, but not for the minimum', async () => {
     const fusion = new Fusion(spec(), {

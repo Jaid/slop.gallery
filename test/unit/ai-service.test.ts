@@ -36,6 +36,11 @@ test('a caption posts the work’s image to the service and takes its fields fro
     description: 'Art survives\nthe test.',
     creator: 'The test curator',
     year: 2026,
+    crop: {
+      x: 0.6,
+      y: 0.2,
+      radius: 0.55,
+    },
   }
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(captionEvents(...Object.entries(caption), ['later', 'ignored']))
   const image = new Blob([webp], {type: 'image/webp'})
@@ -55,13 +60,61 @@ test('a caption posts the work’s image to the service and takes its fields fro
       description: caption.description,
       creator: caption.creator,
     },
+    {
+      title: caption.title,
+      description: caption.description,
+      creator: caption.creator,
+      year: caption.year,
+    },
     caption,
   ])
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
   const {url, form} = sent()
   expect(url).toBe('https://example.test/slop/caption')
   const sentImage = form.get('image') as File
   expect(sentImage.type).toBe('image/webp')
   expect(await sentImage.bytes()).toEqual(webp)
+})
+test('a service can tell the crop first and a bad crop never spoils the text', async () => {
+  const image = new Blob([webp], {type: 'image/webp'})
+  const crop = {
+    x: 0,
+    y: 1,
+    radius: 0.8,
+  }
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(captionEvents(['crop', crop], ['title', 'Honk']))
+  const partials: Array<unknown> = []
+  expect(await backend().caption(image, {
+    signal: signal(),
+    onPartial: partial => partials.push(partial),
+  })).toEqual({
+    crop,
+    title: 'Honk',
+  })
+  expect(partials[0]).toEqual({crop})
+  fetchSpy.mockResolvedValueOnce(captionEvents(['crop', crop]))
+  await expect(backend().caption(image, {signal: signal()})).rejects.toThrow('without any of its fields')
+  for (const bad of [null, [], {
+    ...crop,
+    x: -0.1,
+  }, {
+    ...crop,
+    y: '1',
+  }, {
+    ...crop,
+    radius: 0,
+  }, {
+    ...crop,
+    radius: 1.01,
+  }]) {
+    fetchSpy.mockResolvedValueOnce(captionEvents(['title', 'Honk'], ['crop', bad], ['year', 1650]))
+    expect(await backend().caption(image, {signal: signal()})).toEqual({
+      title: 'Honk',
+      year: 1650,
+    })
+  }
+  fetchSpy.mockResolvedValueOnce(new Response('event: crop\ndata: {\n\nevent: title\ndata: "Honk"\n\n', {headers: {'content-type': 'text/event-stream'}}))
+  expect(await backend().caption(image, {signal: signal()})).toEqual({title: 'Honk'})
 })
 test('a caption answered without events or without any field fails, and so does one whose service fails midway, after the fields it already told', async () => {
   const image = new Blob([webp], {type: 'image/webp'})

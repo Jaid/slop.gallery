@@ -25,6 +25,8 @@ export type SeparatePasses = {
 
 /** Something an ingredient contributes to the fusion: an image the result is made of, an instruction to the image model, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
 export type IngredientContribution = {
+  /** Only the portal crops the image. A merge always gets all of it. */
+  crop?: Portrait['crop']
   /** It may still be in the making, like an item’s studio photograph. */
   image: Blob | Promise<Blob> | string
   kind: 'image'
@@ -52,7 +54,7 @@ export type IngredientContribution = {
 /** how the intro’s ember latches an ingredient on, see `FusionSound`: like a magnetic clamp charging up, or, for a glass ball like an orb, the same ending in a ping of glass */
 export type IngredientLatch = 'charge' | 'glass'
 /** what a fusion’s portal shows of an ingredient in its turn: an image, or the contents of an orb, which fill its disc */
-export type IngredientLook = Blob | OrbContents | string
+export type IngredientLook = OrbContents | Pick<Portrait, 'crop' | 'source'>
 /** an item as an ingredient of a fusion: any number of contributions, none at all for the Transparent Orb, and how the portal shows it */
 export type ItemIngredient = {
   contributions: ReadonlyArray<IngredientContribution>
@@ -85,12 +87,12 @@ export const maximumIngredients = 4
 export const fusionInstruction = 'Please merge the provided images into a single result. It’s up to you to decide how to merge them. For example, if one image is a character and another one is a scene, you can place the character in the scene. If several images show a character, you could come up with a cool fusion of them or you could insert one character into another’s scene or you could show them together – whatever makes sense to you. Feel free to be creative and artistic and come up with a result that is funny or interesting or clever or mind-blowing'
 
 /** Whether the portal shows the look as an image, which it decodes, rather than as what fills its disc otherwise, the contents of an orb. */
-export function isImage(look: IngredientLook): look is Blob | string {
-  return typeof look === 'string' || look instanceof Blob
+export function isImage(look: IngredientLook): look is Pick<Portrait, 'crop' | 'source'> {
+  return 'source' in look
 }
 
 /** A portrait as an ingredient, which contributes its image and its canvas material, if it has one, with its values for the material’s shader parameters. */
-export function portraitIngredient({canvasMaterial, canvasParameters, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'source' | 'title'>): FusionIngredient {
+export function portraitIngredient({canvasMaterial, canvasParameters, crop, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'crop' | 'source' | 'title'>): FusionIngredient {
   return {
     kind: 'portrait',
     ...title === undefined ? {} : {title},
@@ -98,6 +100,7 @@ export function portraitIngredient({canvasMaterial, canvasParameters, source, ti
       {
         kind: 'image',
         image: source,
+        crop,
       },
       ...canvasMaterial ? [
         {
@@ -190,7 +193,10 @@ export default class FusionRecipe {
 
   /** what the portal shows of the ingredients right away, in their order: each one’s look, or its contributed images that are at hand already */
   get looks(): Array<IngredientLook> {
-    return this.ingredients.flatMap<IngredientLook>(({contributions, look}) => look ?? contributions.flatMap(contribution => (contribution.kind === 'image' && !(contribution.image instanceof Promise) ? [contribution.image] : [])))
+    return this.ingredients.flatMap<IngredientLook>(({contributions, look}) => look ?? contributions.flatMap(contribution => (contribution.kind === 'image' && !(contribution.image instanceof Promise) ? {
+      source: contribution.image,
+      crop: contribution.crop,
+    } : [])))
   }
 
   /** the moods that stand in for the instructions of their ingredients when the result is made locally, without AI, in the order of their ingredients, each once: those of ingredients that contribute instructions, as far as a mood changes anything in a picture */

@@ -109,7 +109,7 @@ export default function PortraitCollection() {
     y: number
   } | null>(null)
   // Works that left, like one a fusion used up, take their thumbnails with them.
-  useEffect(() => artworkThumbnails.retain(portraits.map(portrait => portrait.source)), [portraits])
+  useEffect(() => artworkThumbnails.retain(portraits), [portraits])
   const chosen = menu ? portraits.find(portrait => portrait.id === menu.id) : undefined
   return <section className={css.container} aria-label='Portrait collection' data-testid='portrait-collection'>
     <Branch if={cells.length} else={<p className={css.empty}>No works here yet. Drop an image or video anywhere to bring one in.</p>}>

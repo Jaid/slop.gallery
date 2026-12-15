@@ -21,6 +21,7 @@ import {currentWorldId} from '#src/worlds/index.ts'
 import PortraitNarration from '../audio/PortraitNarration.ts'
 import downloadBlob, {fileTimestamp} from '../downloadBlob.ts'
 import {arrivalFrame, loadBlob, notify} from '../gallery/actions.ts'
+import {isArtworkCrop} from '../gallery/artworkCrop.ts'
 import FusionRecipe, {itemIngredient, portraitIngredient} from '../gallery/fusion/FusionRecipe.ts'
 import {openFusion} from '../gallery/fusion/fusions.ts'
 import {downloadedResults, includesResult, postedResults, webhookEndpoint, webhookForm} from '../gallery/fusion/resultSharing.ts'
@@ -127,6 +128,9 @@ export default class GalleryDirector {
           return
         }
         const patch: Partial<Portrait> = {}
+        if (isArtworkCrop(partial.crop)) {
+          patch.crop = partial.crop
+        }
         if (typeof partial.title === 'string' && partial.title.trim()) {
           patch.title = partial.title.slice(0, 300)
         }
@@ -511,7 +515,7 @@ export default class GalleryDirector {
     const fusedAt = new Date
     // A new portrait, unless it is the hung portrait itself, which keeps its maps along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
+      ...omit(released, ['creator', 'crop', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),
