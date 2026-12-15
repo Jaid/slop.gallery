@@ -51,7 +51,7 @@ type Sight = {
 
 /** whoever watches, in the space of the work, which the eye glances at */
 const viewer = new Vector3
-/** the middle of the work’s name plate as it hangs or rolls, in the space of the work, which the eye watches once it is done */
+/** the middle of the work’s name plate as it hangs or rolls, in the space of the work, which the eye watches once it is done and flies to, to stare at it from up close */
 const plate = new Vector3
 /** where the eye floats, in the world, which the gaze is heard from */
 const eyeAt = new Vector3
@@ -93,7 +93,7 @@ export function useGaze(active: boolean, settled: boolean) {
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
  * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
 export default function Interpretation({active, body, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {
@@ -189,8 +189,8 @@ export default function Interpretation({active, body, frame, height, id, onDone,
     drawWireframe(sight.current, current)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
-    // Done, the eye watches the name plate, also as it rolls.
-    const card = current.done ? cardOf(placard.current) : undefined
+    // Done, the eye watches the name plate, also as it rolls, and flies to it; turned active again, it flies back from it.
+    const card = cardOf(placard.current)
     current.update(delta, viewer, active, card && group.worldToLocal(card.getWorldPosition(plate)))
     if (current.done !== done.current) {
       done.current = current.done

@@ -29,6 +29,8 @@ const feel = {
   glanceFor: 1,
   /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them, looks at them as it pops in and before it shrinks away; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
+  /** how near the work’s middle whoever it perceives stands for the eye to stare at them rather than skim the work, in meters of the same rough walk: it lands on its spot, turns to them, its beam going out, and keeps looking at them until they step back, while its time runs on all the same */
+  closeRange: 2,
   /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
   startle: 0.8,
   /** how brightly the iris glows from within */
@@ -97,13 +99,21 @@ const feel = {
   delay: 2,
   /** how many seconds the eye takes to pop in and turn to the work */
   appear: 0.6,
-  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
+  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
   notice: 0.2,
-  /** how many seconds the eye watches the name plate roll, from when it noticed until it turns to whoever watches it, a little past the end of the roll, which takes 1.6 s */
+  /** how many seconds the eye watches the name plate roll, from when it noticed until it flies to the plate, a little past the end of the roll, which takes 1.6 s */
   watch: 2,
-  /** how many seconds the eye looks at whoever watches it after the name plate, before it shrinks away */
+  /** how many seconds the eye takes to fly to the name plate once it has watched it roll */
+  approach: 0.8,
+  /** how many seconds the eye stares at the name plate from up close before it looks at whoever watches a last time */
+  stare: 1.5,
+  /** how far from the middle of the name plate the eye stares at it from up close, in meters */
+  plateDistance: 0.3,
+  /** how far above the name plate the eye stares at it from up close, in degrees up from straight out of its wall: high enough that whoever watches from in front, looking down at the plate, sees it hover over the plate rather than hide its lettering */
+  plateAngle: 55,
+  /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it shrinks away */
   farewell: 0.3,
   /** how many seconds the eye takes to shrink away */
   vanish: 0.3,
