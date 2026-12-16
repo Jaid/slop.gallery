@@ -176,6 +176,46 @@ describe('X-ray engines', () => {
     const painted = await retried
     expect(painted.data[0]).toBe(7)
   })
+  test('the AI engine paints a work ahead once for whoever asks next, only with AI, forgetting a painting ahead that failed', async () => {
+    const {answers, asked, painter} = painterOf()
+    const engine = new AiXrayEngine(read)
+    const file = new Blob(['result'])
+    // Without AI, nothing is painted ahead, and nothing fails either.
+    engine.foresee(file, 0.8, 1)
+    expect(asked).toEqual([])
+    engine.attach(painter)
+    engine.foresee(file, 0.8, 1)
+    engine.foresee(file, 0.8, 1)
+    expect(asked).toHaveLength(1)
+    expect(asked[0].aspect).toBeCloseTo(0.8)
+    // Whoever asks next gets the painting ahead, in the shape it was foreseen in.
+    const shown = engine.xray({
+      artwork: artworkOf(800, 1000),
+      source: file,
+    })
+    expect(asked).toHaveLength(1)
+    answers[0].resolve(radiographOf(64))
+    expect(await shown).toMatchObject({
+      width: 819,
+      height: 1024,
+    })
+    // A painting ahead that fails is forgotten, so whoever asks next has the work painted anew.
+    const failing = 'https://slop.test/failing.jxl'
+    engine.foresee(failing, 1, 1)
+    answers[1].reject(new Error('The models are busy.'))
+    await Bun.sleep(0)
+    const retried = engine.xray({
+      artwork: artworkOf(),
+      source: failing,
+    })
+    expect(asked.map(each => each.source)).toEqual([file, failing, failing])
+    answers[2].resolve(radiographOf(9))
+    const repainted = await retried
+    expect(repainted.data[0]).toBe(9)
+    // The local engine’s wireframe takes no while, so it draws nothing ahead.
+    const local = new LocalXrayEngine
+    expect(() => local.foresee(file, 0.8, 1)).not.toThrow()
+  })
   test('without AI, the AI engine paints nothing and its node stays dark without a word; with it, a failure is told', async () => {
     using warn = spyOn(console, 'warn').mockImplementation(() => {})
     const engine = new AiXrayEngine(read)

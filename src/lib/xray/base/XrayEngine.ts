@@ -42,6 +42,9 @@ export abstract class XrayEngine {
     return letGo
   }
 
+  /** Starts making the X-ray of a work whose image comes from `source`, `width` by `height` in any unit, as only their ratio counts, ahead of whatever shows it, like a fusion’s result as it flips out of its portal, for whoever asks for it next; only an engine taking a while to make one starts at all. */
+  foresee(_source: Blob | string, _width: number, _height: number) {}
+
   /** A texture node of the work’s X-ray for a material to light it by, see `wireframeNode`: nothing lit at first, then the X-ray, swapped in, so the material keeps its pipeline; `ready` tells whether it shows, never failing. Each node has textures of its own, which disposing it frees. */
   abstract node(work: XrayedWork): WireframeNode
 

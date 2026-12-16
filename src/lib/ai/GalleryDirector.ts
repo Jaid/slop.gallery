@@ -31,6 +31,7 @@ import {useGallery} from '../gallery/store.ts'
 import {writeCaption} from '../gallery/withheldCaption.ts'
 import FusionTrace from '../telemetry/FusionTrace.ts'
 import {telemetry} from '../telemetry/index.ts'
+import {xrayEngine} from '../xray/index.ts'
 import withMinimumTime from './minimumTime.ts'
 import {modelImageType, toWebp} from './modelImage.ts'
 
@@ -420,7 +421,7 @@ export default class GalleryDirector {
    * Where the recipe leaves `a` unchanged, as nothing but its own image was contributed, no image model is asked: `a` itself comes back out of the portal as it went in.
    * The result flips out of the portal as a loose portrait once the fusion’s climax is over; a failure shows once the fusion fizzled out, like one the player broke off by jumping into its portal, which gives up on the image at once.
    * A new image’s frame takes its shape, whatever the model made of the shape it was asked for, at the area of `a`’s frame. The result wears the frame and is on the canvas material the fusion decided as its portal opened.
-   * As it flips out, the result is also saved as a download and posted to the webhook where `?download` and `?webhook` ask for results made the way it was.
+   * As it flips out, the result is also saved as a download and posted to the webhook where `?download` and `?webhook` ask for results made the way it was, and a new image has its X-ray painted ahead where the AI paints X-rays, see `xrayEngine`.
    */
   private async brew(a: Portrait, fusion: Fusion, recipe: FusionRecipe, current: () => boolean, {canceled, consume, failure, remove}: {
     /** the notice right as the player breaks the fusion off */
@@ -545,6 +546,8 @@ export default class GalleryDirector {
     if (!fused) {
       return
     }
+    // Its X-ray is painted from now on, where the AI paints X-rays, so it is mostly there by the time the curator’s eye would look at it, which waits for it, rather than only once the player picks the result up or hangs it.
+    xrayEngine.foresee(result.source, result.width, result.height)
     void this.flavor(result).catch(() => notify('The label could not be prepared.'))
   }
 

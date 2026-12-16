@@ -54,6 +54,13 @@ export class AiXrayEngine extends XrayEngine {
     }
   }
 
+  /** Has the work painted ahead, see `XrayEngine.foresee`, unless it is painted or being painted already or nothing paints it without AI; a painting that fails is forgotten, so whoever asks next has it painted anew and is told where it fails again. */
+  override foresee(source: Blob | string, width: number, height: number) {
+    if (this.available && !this.paintingOf(source)) {
+      this.paint(source, width, height).catch(() => {})
+    }
+  }
+
   /** A node of the work’s radiograph, which stays dark without AI, and, telling why, where the painting failed. It is no loading item, as the AI takes a while and captures shouldn’t wait for it. */
   node(work: XrayedWork): WireframeNode {
     const available = this.available
@@ -84,17 +91,16 @@ export class AiXrayEngine extends XrayEngine {
     if (signal?.aborted) {
       return Promise.reject(signal.reason)
     }
-    const painting = this.paintingOf(source) ?? this.paint(artwork, source)
+    const painting = this.paintingOf(source) ?? this.paint(source, artwork.image.width, artwork.image.height)
     return signal ? waitFor(painting, signal) : painting
   }
 
-  /** Has the work painted in the shape of its image, `artwork`, and keeps the painting for whoever asks next, unless it fails. */
-  private paint(artwork: XrayedWork['artwork'], source: Blob | string) {
+  /** Has the work painted in the shape of its image, `width` by `height`, and keeps the painting for whoever asks next, unless it fails. */
+  private paint(source: Blob | string, width: number, height: number) {
     const painter = this.painter
     if (!painter?.usingAi) {
       return Promise.reject(new Error('Without AI, nothing paints the X-ray of a work.'))
     }
-    const {width, height} = artwork.image
     const asked = performance.now()
     const size = radiographSize(width, height)
     const painting = painter.xray(source, width / height).then(image => this.read(image, size)).then(mask => {

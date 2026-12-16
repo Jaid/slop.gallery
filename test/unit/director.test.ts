@@ -31,6 +31,7 @@ import {useGallery} from '../../src/lib/gallery/store.ts'
 import {revealCaption, withCaption, withholdCaption} from '../../src/lib/gallery/withheldCaption.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {attachDirector} from '../../src/lib/useGalleryAI.ts'
+import {xrayEngine} from '../../src/lib/xray/index.ts'
 import {christmasOrb, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
@@ -1017,7 +1018,8 @@ const brief: FusionTiming = {
 const sleep = (seconds: number) => new Promise(resolve => setTimeout(resolve, seconds * 1000))
 /** Waits for the singularity a fusion of this timing opens with to burst, before which the player can’t break it off yet. */
 const burst = (timing: FusionTiming) => sleep(introSeconds(implosion, timing) + 0.005)
-test('the result flips out of the portal as a loose portrait, no sooner than the fusion’s minimum and climax', async () => {
+test('the result flips out of the portal as a loose portrait, no sooner than the fusion’s minimum and climax, its X-ray painted ahead from then on', async () => {
+  using foresee = spyOn(xrayEngine, 'foresee')
   const director = new TestDirector({
     ...defaults,
     ai: false,
@@ -1049,6 +1051,8 @@ test('the result flips out of the portal as a loose portrait, no sooner than the
     })
     expect(portrait.velocity?.[1]).toBeGreaterThan(3)
     expect(Math.hypot(...portrait.spin!)).toBeGreaterThan(5)
+    // Where the AI paints X-rays, the result’s is painted from now on, before the player can pick it up or hang it.
+    expect(foresee.mock.calls).toEqual([[fused, portrait.width, portrait.height]])
     // The portal delivers the result and vanishes before it closes.
     expect(fusion.closed).toBe(false)
     await sleep(vanished(brief) + 0.12)
