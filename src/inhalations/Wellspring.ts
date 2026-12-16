@@ -1,74 +1,118 @@
 import type {PortalFrame} from '#src/lib/gallery/fusion/portalFrame.ts'
 import type {Node} from 'three/webgpu'
 
-import {cos, float, fract, mix, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3} from 'three/tsl'
+import {atan, cos, cross, float, mix, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3} from 'three/tsl'
 
-import {bell, turn} from '#src/portal_rings/lib/ringNodes.ts'
+import {bell, circle, turn} from '#src/portal_rings/lib/ringNodes.ts'
 
 import Inhalation, {roll} from './base/Inhalation.ts'
 
 const springs = 8
-/** spray drops around each jet */
-const beads = 310
-/** quads of one continuous ribbon of water per jet */
+const drops = 272
+/** quads per strand of the braid */
 const slices = 128
-/** per spring: its ripple on the floor, its spray, then its ribbon */
-const count = 1 + beads + slices
-const radial = (angle: Node<'float'>) => vec2(cos(angle), sin(angle))
+/** one eddy on the floor, its spray and two strands */
+const count = 1 + drops + 2 * slices
 
-/** Eight springs rise from ripples on the actual floor. Each twisting ribbon of water and its spray follow the same path into the ember. */
+/** Two jets rise from each of eight eddies. They twist together, leave the floor one after the other and draw in the last drops of spray. */
 export default class Wellspring extends Inhalation {
-  /** how far the floor lies below the portal’s middle */
   private readonly depth = uniform(1.8)
 
   constructor() {
     super('wellspring', springs * count)
-    const {age, depth, material, normal, rim, tangent} = this
+    const {age, depth, material, normal, right, rim, tangent, upward} = this
     const jet = this.seeds('well', index => {
       const i = Math.floor(index / count)
-      return [(i + 0.21) * turn / springs, 0.79 + roll(i, 0) * 0.92, roll(i, 1) * 0.113, roll(i, 2)]
+      return [(i + 0.21) * turn / springs, 0.79 + roll(i, 0) * 0.92, roll(i, 1) * 0.113, roll(i, 4)]
     })
-    const bead = this.seeds('droplet', i => [i % count, roll(i, 11), roll(i, 12), roll(i, 13)])
-    const pool = step(0.5, bead.x).oneMinus()
-    const sheet = step(beads + 0.5, bead.x)
-    const slice = bead.x.sub(beads + 0.5).sub(positionGeometry.y).div(slices)
-    const since = age.sub(jet.z)
-    const drape = mix(bead.x.div(beads), slice, sheet).mul(float(0.596).sub(jet.z))
-    const rise = since.sub(drape).div(0.39).clamp(0, 1)
-    const flow = rise.pow(1.18)
-    const swirl = jet.x.add(flow.mul(1.72)).add(sin(rise.mul(7).sub(age.mul(5)).add(jet.x)).mul(rise).mul(0.29))
-    const froth = bead.y.pow(4)
-    const spray = radial(bead.z.mul(turn)).mul(froth.mul(0.28).add(0.033)).mul(sin(rise.mul(Math.PI)).mul(0.72).add(0.4))
-    const curve = radial(swirl).mul(jet.y.mul(flow.pow2().oneMinus()))
+    // The puddle, individual drops in launch order, then consecutive quads of each strand.
+    const item = this.seeds('water', index => {
+      const i = index % count
+      if (!i) {
+        return [-1, 0, 0, 0]
+      }
+      if (i <= drops) {
+        return [0, (i - roll(index, 11)) / drops, roll(index, 12), roll(index, 13)]
+      }
+      const slice = i - drops - 1
+      return [1, slice % slices + 0.5, Math.floor(slice / slices), 0]
+    })
+    const pool = step(item.x, -0.5)
+    const sheet = step(0.5, item.x)
+    const arm = mix(step(0.5, item.w), item.z, sheet)
+    const start = jet.z.add(arm.mul(0.027))
+    const release = jet.w.mul(0.04).add(0.571).sub(arm.mul(0.033))
+    const flight = float(0.988).sub(release)
+    const since = age.sub(start)
+    const head = since.div(flight)
+    const tail = age.sub(release).div(flight)
+    // The ends are the first and last parcels in flight, not the floor and the ember.
+    const slice = item.y.add(positionGeometry.y).div(slices)
+    const along = slice.max(tail).min(head)
+    const bead = age.sub(mix(start, release, item.y)).div(flight)
+    const u = mix(bead, along, sheet).clamp(0, 1)
+    const angle = jet.x
     // A circle on the floor, squeezed toward the wall and moved out into the room.
-    const footprint = (p: Node<'vec2'>) => tangent.mul(p.x).add(normal.mul(p.y.mul(0.59).add(0.17)))
-    const source = footprint(radial(jet.x).mul(jet.y)).add(vec3(0, depth.negate(), 0))
-    const height = flow.oneMinus().mul(depth.negate())
-    const nozzle = footprint(curve.add(spray.mul(sheet.oneMinus()))).sub(normal.mul(flow.mul(0.17))).add(vec3(0, height, 0))
-    const size = bead.w.pow(4).mul(0.108).add(0.055).mul(flow.mul(0.57).oneMinus())
-    const quad = positionGeometry.xy.mul(vec2(1, froth.mul(0.66).add(1))).mul(size)
-    const drop = nozzle.add(this.right.mul(quad.x).add(this.upward.mul(quad.y)))
-    const water = source.add(tangent.mul(positionGeometry.x.mul(1.25))).add(normal.mul(positionGeometry.y.mul(1.25))).add(vec3(0, 0.016, 0))
-    const ribbon = nozzle.add(this.right.mul(positionGeometry.x.mul(flow.mul(0.52).oneMinus()).mul(0.158)))
+    const base = (point: Node<'vec2'>, height: Node<'float'>) => tangent.mul(point.x).add(normal.mul(point.y.mul(0.59).add(height.oneMinus().mul(0.17)))).add(vec3(0, height.oneMinus().mul(depth.negate()), 0))
+    const path = (t: Node<'float'>) => {
+      const h = t.pow(1.18)
+      const sway = sin(t.mul(7).sub(age.mul(5)).add(angle))
+      const spin = h.mul(-1.26).add(sway.mul(t).mul(0.19))
+      const radius = h.pow2().oneMinus().mul(jet.y)
+      const twist = t.mul(17.5).sub(age.mul(23)).add(angle).add(arm.mul(Math.PI))
+      const coil = sin(t.mul(Math.PI)).max(0).sqrt().mul(0.07)
+      const stream = circle(angle.add(spin), radius).add(circle(twist, coil).mul(vec2(1, 1.55)))
+      return base(stream, h)
+    }
+    const center = path(u)
+    // Both sides of a joint use the same tangent. Even the fast lateral sweeps keep their width.
+    const direction = path(u.add(0.002).min(1)).sub(path(u.sub(0.002).max(0)))
+    const eye = cross(right, upward)
+    const side = cross(eye, direction)
+    const across = side.div(side.length().max(0.00001))
+    const forward = cross(across, eye)
+    // Taper both width and light at the moving ends, even after the last water leaves the floor.
+    const edge = smoothstep(0, 0.105, head.sub(u)).mul(smoothstep(0, 0.21, u.sub(tail)))
+    const ends = edge.mul(smoothstep(0, 0.044, u)).mul(smoothstep(1, 0.926, u))
+    const phase = u.mul(23).sub(age.mul(34)).add(angle)
+    const flutter = sin(phase).mul(0.085).add(1)
+    const span = flutter.mul(0.107).mul(u.mul(0.44).oneMinus()).mul(ends.sqrt())
+    const lateral = positionGeometry.x.mul(span)
+    const ribbon = center.add(across.mul(lateral))
+    const froth = item.z.pow(3)
+    const scatter = froth.mul(0.23).add(0.02)
+    const spray = circle(item.w.mul(turn).add(u.mul(2)), scatter.mul(sin(u.mul(Math.PI)).mul(0.84).add(0.37)))
+    const offset = tangent.mul(spray.x).add(normal.mul(spray.y))
+    const lit = smoothstep(0, 0.09, u).mul(smoothstep(1, 0.9, u))
+    const size = item.w.pow(3).mul(0.094).add(0.047).mul(u.mul(0.44).oneMinus()).mul(smoothstep(0, 0.12, lit))
+    const quad = across.mul(positionGeometry.x).add(forward.mul(positionGeometry.y.mul(froth.mul(0.86).add(1))))
+    const drop = center.add(offset).add(quad.mul(size))
+    const source = base(circle(angle, jet.y), float(0))
+    const water = source.add(tangent.mul(positionGeometry.x.mul(1.22))).add(normal.mul(positionGeometry.y.mul(1.22))).add(vec3(0, 0.016, 0))
     material.positionNode = mix(mix(drop, ribbon, sheet), water, pool)
-    const r = uv().sub(0.5).length().mul(2)
-    const flash = bell(r, 0.134).mul(2.4).add(bell(r, 0.32).mul(0.48))
-    const mist = bell(r, 0.55).mul(0.27)
-    const ripple = fract(r.mul(3.65).sub(since.mul(3.3))).sub(0.5)
-    const poolLight = bell(ripple, 0.062).add(bell(ripple, 0.24).mul(0.13)).mul(smoothstep(1, 0.43, r)).add(bell(r, 0.29))
-    const shine = cos(jet.w.mul(18).add(rise.mul(16)).sub(age.mul(22))).mul(0.32).add(0.66)
-    const intake = smoothstep(0, 0.1, rise).mul(smoothstep(1, 0.91, rise)).mul(shine).mul(froth.mul(0.93).add(0.32))
-    const rings = smoothstep(-0.02, 0.12, since).mul(smoothstep(0.73, 0.49, age))
-    const bright = this.ink(100, 58, 0.83)
-    const drops = rim.mul(flash).add(bright.mul(mist)).mul(varying(intake))
-    // Caustic veins wander across the ribbon as its crests race up toward the ember.
-    const along = varying(rise)
-    const crest = sin(along.mul(27).sub(age.mul(35)).add(jet.x))
-    const v = uv().x.sub(0.5).mul(2).add(crest.mul(0.086))
-    const veins = bell(v.sub(0.23), 0.07).add(bell(v.add(0.3).add(crest.mul(0.13)), 0.12).mul(0.47))
-    const film = bright.mul(bell(v, 0.47).mul(0.66)).add(rim.mul(veins.mul(1.8)))
-    const jetLight = smoothstep(0, 0.086, along).mul(smoothstep(1, 0.946, along)).mul(varying(shine))
-    material.colorNode = mix(mix(drops, film.mul(jetLight), sheet), bright.mul(poolLight).mul(rings), pool)
+    const point = uv().sub(0.5).mul(2)
+    const r = point.length()
+    const glint = cos(phase.add(item.w.mul(9))).mul(0.33).add(0.66)
+    const flecks = rim.mul(bell(r, 0.128).mul(2.6).add(bell(r, 0.3).mul(0.51))).add(this.ink(100, 58, 0.83).mul(bell(r, 0.52).mul(0.25)))
+    const sparkle = glint.mul(froth.mul(0.85).add(0.32))
+    const sprayLight = flecks.mul(varying(lit.mul(sparkle)))
+    // Interpolate meters, not UVs: otherwise a line zigzags over the two triangles of every tapering quad.
+    const x = varying(lateral).mul(2).div(varying(span).max(0.00001))
+    const t = varying(u)
+    const v = x.add(sin(t.mul(24).sub(age.mul(38)).add(angle)).mul(0.073))
+    const shine = cos(t.mul(16).sub(age.mul(25)).add(angle)).mul(0.26).add(0.74)
+    const ink = this.ink(100, 55, 0.78)
+    const core = mix(rim, ink, arm.mul(0.54))
+    const line = core.mul(bell(v, 0.144).mul(1.86)).add(ink.mul(bell(v, 0.46).mul(0.46)))
+    const strip = line.mul(shine).mul(varying(ends))
+    // Once the last threads pull free, the ripples keep turning by themselves.
+    const rings = smoothstep(-0.02, 0.12, since).mul(smoothstep(0.98, 0.8, age))
+    const curl = atan(point.y, point.x).add(r.mul(8)).sub(since.mul(11)).add(angle)
+    const spiral = bell(sin(curl), 0.22).mul(smoothstep(1, 0.39, r))
+    const ring = bell(r.sub(0.61).add(sin(curl.mul(2)).mul(0.027)), 0.024)
+    const spring = bell(r, 0.24).add(bell(r, 0.085).mul(1.16))
+    const eddy = this.ink(100, 58, 0.7).mul(spring.add(spiral.mul(0.86))).add(rim.mul(ring.mul(0.46)))
+    material.colorNode = mix(mix(sprayLight, strip, sheet), eddy.mul(varying(rings)), pool)
   }
 
   override place(frame: PortalFrame) {

@@ -84,7 +84,7 @@ const longestTrail = 2.8
 /** how long the room ripples on after the ring of silk landed, in seconds of the choreography */
 const aftershock = 0.9
 /** how far the view bends around the singularity, in meters */
-const warpReach = 4.6
+export const warpReach = 4.6
 
 /** seconds into the choreography, `elapsed` real seconds into the fusion */
 export function introClock(elapsed: number, {intro, rhythm}: FusionTiming) {

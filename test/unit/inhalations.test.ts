@@ -84,7 +84,7 @@ describe('the environment’s inhalation', () => {
       dial.dispose()
     }
   })
-  test('Wellspring’s ripples lie on the floor under the portal', () => {
+  test('Wellspring draws two continuous strands and their spray from each of eight eddies on the floor', () => {
     const springs = new Wellspring
     try {
       springs.place(frame)
@@ -95,7 +95,21 @@ describe('the environment’s inhalation', () => {
         floor: -0.4,
       })
       expect((springs as unknown as {depth: {value: number}}).depth.value).toBeCloseTo(frame.center[1] + 0.4, 12)
-      expect(springs.count).toBe(8 * 439)
+      const water = springs.geometry.getAttribute('water')
+      const perSpring = 1 + 272 + 2 * 128
+      expect(springs.count).toBe(8 * perSpring)
+      for (let i = 0; i < springs.count; i += perSpring) {
+        expect(water.getX(i)).toBe(-1)
+        const strands = [[], []] as [Array<number>, Array<number>]
+        for (let j = i + 1; j < i + perSpring; j++) {
+          if (water.getX(j) === 1) {
+            strands[water.getZ(j)].push(water.getY(j))
+          }
+        }
+        for (const strand of strands) {
+          expect(strand).toEqual(Array.from({length: 128}, (_, slice) => slice + 0.5))
+        }
+      }
     } finally {
       springs.dispose()
     }

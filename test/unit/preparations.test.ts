@@ -12,8 +12,12 @@ import {Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 import {canvasMaterialIds} from '../../src/canvas_materials/lib/canvasMaterialIds.ts'
 import {frames} from '../../src/frames/index.ts'
 import {pickFrame} from '../../src/frames/lib/frameChoice.ts'
+import {rolledInhalation} from '../../src/inhalations/choice.ts'
+import {scoreWindow} from '../../src/lib/audio/inhalation/choice.ts'
+import {scoreFor} from '../../src/lib/audio/inhalation/score.ts'
 import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
+import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import Preparation, {patience, quietFrames} from '../../src/lib/gallery/preparation/base/Preparation.ts'
 import {reserveResultFrame, takeFrameGeometry} from '../../src/lib/gallery/preparation/frameGeometry.ts'
 import {preparationItem, prepare, usePreparations} from '../../src/lib/gallery/preparation/index.ts'
@@ -255,7 +259,11 @@ test('preparations silently share noise and prepare each burst’s own reverb, e
     useGallery.setState({sound: true})
     expect(loadFusion().queued).toBe(false)
     loadFusion()
-    expect(buffers).toHaveLength(3)
+    // The selected score is synthesized off-thread. Both warmups share that job and create no playing sources.
+    const {length} = scoreWindow(fusionTiming)
+    const score = await scoreFor(context as unknown as AudioContext, rolledInhalation(environmentSeed), length)
+    expect(score.bed).toHaveLength(length)
+    expect(buffers).toHaveLength(4)
     expect(impulses).toHaveLength(2)
     expect(impulses[0]).not.toBe(impulses[1])
     const repeated = await loadOrb({id: 'frost'})
@@ -268,7 +276,7 @@ test('preparations silently share noise and prepare each burst’s own reverb, e
       loadPartyEffect({id})
     }
     expect(impulses).toHaveLength(2 + Object.keys(partyEffects).length)
-    expect(buffers).toHaveLength(impulses.length + 1)
+    expect(buffers).toHaveLength(impulses.length + 2)
     expect(sources).toHaveLength(0)
     expect(context.resume).not.toHaveBeenCalled()
   } finally {

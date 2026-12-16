@@ -1,3 +1,4 @@
+import type {InhalationId} from '#src/inhalations/choice.ts'
 import type {IngredientLatch} from '../gallery/fusion/FusionRecipe.ts'
 import type {FusionTiming} from '../gallery/fusion/timing.ts'
 import type {Vec3} from '../gallery/types.ts'
@@ -5,9 +6,14 @@ import type {AudioOutput} from 'procedural-audio'
 
 import {atContextTime, whiteNoise} from 'procedural-audio'
 
+import {rolledInhalation} from '#src/inhalations/choice.ts'
+import {environmentSeed} from '#src/lib/gameSeed.ts'
+
 import {drags, grab, implosion, introSeconds, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
-import {introTurns} from '../gallery/fusion/timing.ts'
+import {fusionTiming, introTurns} from '../gallery/fusion/timing.ts'
 import {prepareArcCrack} from './arcCrack.ts'
+import {scoreWindow} from './inhalation/choice.ts'
+import {scoreFor} from './inhalation/score.ts'
 import Reverb from './Reverb.ts'
 
 type Tone = {
@@ -83,9 +89,12 @@ export default class FusionSound {
     whiteNoise(context)
     prepareArcCrack(context)
     portalReverb(context).prepare()
+    scoreFor(context, rolledInhalation(environmentSeed), scoreWindow(fusionTiming).length).catch(reportError)
   }
 
+  private readonly backing: GainNode
   private beds?: Beds
+  private breath?: GainNode
   /** whether the player broke the fusion off */
   private broken = false
   private readonly bus: GainNode
@@ -108,9 +117,11 @@ export default class FusionSound {
     })
     this.panner.connect(master)
     this.bus = new GainNode(context, {gain: 1})
-    this.bus.connect(this.panner)
+    this.backing = new GainNode(context)
+    this.backing.connect(this.panner)
+    this.bus.connect(this.backing)
     const reverb = portalReverb(context).take()
-    this.bus.connect(reverb).connect(new GainNode(context, {gain: 0.35})).connect(this.panner)
+    this.bus.connect(reverb).connect(new GainNode(context, {gain: 0.35})).connect(this.backing)
   }
 
   /** The climax: a rush that rises over `duration` seconds while the hum climbs with the vortex. */
@@ -212,6 +223,40 @@ export default class FusionSound {
     this.release(duration * 0.3, duration * 0.4)
   }
 
+  /** Follow the actual inhalation. Its score contains its own reflections, so only the rest of the portal goes through the convolver. */
+  async inhale(design: InhalationId, timing: FusionTiming, elapsed: number) {
+    const {context} = this
+    const {start, end, length} = scoreWindow(timing)
+    if (elapsed >= end) {
+      return
+    }
+    const due = context.currentTime + start - elapsed
+    const score = await scoreFor(context, design, length)
+    if (this.stopped || this.broken) {
+      return
+    }
+    const {buffer, bed} = score
+    // Sound can be enabled mid-intro. Skip the missed samples instead of shifting the accent off the beat.
+    const when = Math.max(due, context.currentTime)
+    const skipped = Math.round((when - due) * buffer.sampleRate)
+    if (skipped >= buffer.length - 1) {
+      return
+    }
+    const source = new AudioBufferSourceNode(context, {buffer})
+    const breath = new GainNode(context)
+    this.breath = breath
+    this.backing.gain.setValueCurveAtTime(bed.subarray(skipped), when, (buffer.length - skipped - 1) / buffer.sampleRate)
+    source.connect(breath).connect(this.panner)
+    this.sources.add(source)
+    source.addEventListener('ended', () => {
+      source.disconnect()
+      breath.disconnect()
+      this.sources.delete(source)
+      this.breath = undefined
+    }, {once: true})
+    source.start(when, skipped / buffer.sampleRate)
+  }
+
   /** The portal of a fusion whose ingredients latch on as `latches` says opens `elapsed` seconds into it: the beds start, and whatever of the intro’s sound is still to come plays. */
   open(timing: FusionTiming, latches: ReadonlyArray<IngredientLatch>, elapsed = 0) {
     if (this.stopped || this.beds) {
@@ -230,6 +275,11 @@ export default class FusionSound {
       return
     }
     const now = this.context.currentTime
+    if (this.breath) {
+      this.breath.gain.setTargetAtTime(0, now, 0.006)
+      this.backing.gain.cancelAndHoldAtTime(now)
+      this.backing.gain.setTargetAtTime(1, now, 0.006)
+    }
     this.hiss(now, 0.14, {
       filter: 'highpass',
       frequency: 3500,
@@ -266,6 +316,7 @@ export default class FusionSound {
     const now = this.context.currentTime
     this.bus.gain.cancelScheduledValues(now)
     this.bus.gain.setTargetAtTime(0, now, fade / 4)
+    this.breath?.gain.setTargetAtTime(0, now, fade / 4)
     for (const source of this.sources) {
       source.stop(now + fade)
     }
@@ -347,7 +398,7 @@ export default class FusionSound {
     this.play(source.connect(shaping), source, start, duration, volume, attack, Math.random() * 3)
   }
 
-  /** The intro (see `intro.ts`) that starts at `start`: a pinprick of glass and an inhale rising over a pressure drop while the work rattles and is dragged in, a crack, a boom and a gong as the singularity bursts, a swarm of glints as the motes stream back in, the ember’s heartbeat, a beat latching each ingredient on with a magnetic clamp charging up, an orb pinging like glass besides, rising toward the ignition, and yanking it in with a whoosh, and a last one igniting the portal with a short roar and a chord, and the portal’s slingshot: the zip of its tethers lashing out, a whir climbing to a howl under whooshes passing ever faster while it whirls them around, a snap and a twang as it lets go, a rush as the ring of silk falls in and a boom, a blast of air, a bright chord and glitter as it lands. */
+  /** The intro (see `intro.ts`) that starts at `start`: a pinprick of glass and an inhale rising over a pressure drop while the work rattles and is dragged in, a crack, a boom and a gong as the singularity bursts, a swarm of glints as the motes stream back in, the ember’s heartbeat, a beat latching each ingredient on with a magnetic clamp charging up, an orb pinging like glass besides, rising toward the ignition, and yanking it in with a whoosh, and a last one igniting the portal with a short roar and a chord, and the portal’s slingshot: the zip of its tethers lashing out, a whir climbing to a howl under whooshes passing ever faster while it whirls them around, a snap and a twang as it lets go, a rush, a boom, a blast of air, a bright chord and glitter on landing. */
   private intro(start: number, timing: FusionTiming, kinds: ReadonlyArray<IngredientLatch>) {
     const ingredients = kinds.length
     const at = (seconds: number) => start + introSeconds(seconds, timing)
@@ -548,7 +599,7 @@ export default class FusionSound {
         attack: 0.03 + 0.04 * (1 - speed),
       })
     }
-    // It lets go: a snap and a twang, while the ring of silk falls in with a rush sucked into the portal.
+    // It lets go: a snap and a twang, then a rush into the landing beat.
     this.hiss(at(release), 0.04, {
       filter: 'highpass',
       frequency: 3600,

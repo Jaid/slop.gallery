@@ -88,9 +88,9 @@ const feel = {
     },
     inhalation: {
       design: 'crown',
-      linked: false,
-      start: 1.5,
-      end: 10,
+      linked: true,
+      start: 1,
+      end: 5,
       duration: 1,
       curve: 'coast',
       superellipse: 1,
@@ -201,6 +201,8 @@ const feel = {
   shadowEnd: 0.66,
   /** seconds the shadows of the portal’s light take to fade out until their end, but from no sooner than the climax begins, which the portal can’t see coming; at 0 they drop at their end */
   shadowFadeOut: 1,
+  /** strength of Vacuum’s pinch and release halfway through the inhalation */
+  chargePower: 1,
   /** radians per second the satellites circle the portal at while it brews */
   orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */

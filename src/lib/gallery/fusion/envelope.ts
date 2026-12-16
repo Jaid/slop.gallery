@@ -1,5 +1,6 @@
 import type {RingWay} from '#src/portal_rings/index.ts'
 import type {RingMoment} from '#src/portal_rings/moments.ts'
+import type {Charge} from './charge.ts'
 import type {FusionOutcome} from './Fusion.ts'
 import type {EmberRhythm} from './intro.ts'
 import type {LastSignal} from './lastSignal.ts'
@@ -11,6 +12,7 @@ import {noneRing} from '#src/portal_rings/index.ts'
 import {handover} from '#src/portal_rings/lib/ringNodes.ts'
 
 import {sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
+import {chargeAt, chargeEmber} from './charge.ts'
 import {confluence} from './climax.ts'
 import feel from './feel.ts'
 import {implosion, introClock, introSeconds, ringFall, tornOpen, whirling} from './intro.ts'
@@ -35,6 +37,8 @@ export type PortalEnvelope = {
   /** seconds since the latest burst of sparks, and how bright it is */
   burst: number
   burstStrength: number
+  /** Vacuum’s pulse, shared by the ember, the room and the stream it draws in */
+  charge?: Charge
   /** how far the portal has died down to embers, 0–1 */
   embers: number
   /** how strongly it glows, about 1 while it brews */
@@ -110,6 +114,12 @@ const flicker = (seconds: number) => {
 export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number, canceledAt?: number): PortalEnvelope & Required<Pick<PortalEnvelope, 'pulseSize' | 'pulseSwell'>> {
   const envelope = undimmed(elapsed, outcome, emergedAt, timing, images, canceledAt)
   const pulseSize = undimmed(elapsed - envelope.pulse + leaving, outcome, emergedAt, timing, images, canceledAt).size
+  // Keep the radius at emission. Only a linked ring follows the ember as it pinches shut and snaps open.
+  const charge = chargeAt(elapsed, timing, canceledAt)
+  if (charge) {
+    envelope.charge = charge
+    chargeEmber(envelope, charge)
+  }
   const rising = openingShadow(elapsed)
   return {
     ...emitted(envelope),
@@ -120,7 +130,7 @@ export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefin
   }
 }
 
-/** The portal brewing once its intro is over, showing the images in turn from the end of its lull until the outcome comes `until` seconds in. The intro settles into it as it ends, and the ring of silk the intro’s slingshot left behind lands in it with a blaze, a big shockwave and a burst of sparks. */
+/** The portal brewing once its intro is over, showing the images in turn from the end of its lull until the outcome comes `until` seconds in. The intro settles into it as it ends, and the intro’s slingshot ends in it with a blaze, a big shockwave and a burst of sparks. */
 export function brewing(elapsed: number, timing: FusionTiming, images: number, until = Infinity): PortalEnvelope {
   const shown = turnImage(elapsed, images, timing, until)
   const energy = 0.92 + 0.08 * Math.sin(elapsed * 3.1) + 0.05 * Math.sin(elapsed * 7.3)
@@ -163,7 +173,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   if (landed < 0) {
     return calm
   }
-  // The ring of silk lands: the portal blazes up, swells and lurches, and a big shockwave greets it, until the first image’s comes after it, or instead of that one without a lull.
+  // The landing beat falls: the portal blazes up, swells and lurches, and a big shockwave greets it, until the first image’s comes after it, or instead of that one without a lull.
   const landing = landed <= surfaced
   const onset = Math.min(landed / 0.03, 1)
   const swell = Math.sin(Math.PI / 2 * Math.min(landed / 0.08, 1)) * Math.exp(-landed * 5)
@@ -462,7 +472,7 @@ function turnImage(elapsed: number, images: number, timing: FusionTiming, until 
 /** the ember’s size once the motes are in and once every ingredient’s beat has grown it a step, and the portal’s once the ignition did */
 const growth = [0.32, 0.75, 1] as const
 const easeOutBack = (t: number) => 1 + 2.6 * (t - 1) ** 3 + 1.6 * (t - 1) ** 2
-/** The portal during the intro (see `intro.ts`): a dark singularity tearing open and feeding on the view, bursting into an ember that the motes kindle and that beats into the portal, which spins up as it whirls the satellites around and draws in the ring of silk they left, settling into {@link brewing} by its end. */
+/** The portal during the intro (see `intro.ts`): a dark singularity tearing open and feeding on the view, bursting into an ember that the motes kindle and that beats into the portal, which spins up as it whirls the satellites around and draws in the room, settling into {@link brewing} by its end. */
 function opening(elapsed: number, timing: FusionTiming, images: number): PortalEnvelope {
   const t = introClock(elapsed, timing)
   if (t < implosion) {
@@ -555,7 +565,7 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
   if (t <= ignition) {
     return settled
   }
-  // It spins up with the whirl, flares as it lets go and draws the ring of silk in.
+  // It spins up with the whirl, flares as it lets go and pulls the room inward.
   const speed = whirling(t, timing.rhythm)
   const fall = ringFall(t, timing.rhythm)
   const letGo = t - release
