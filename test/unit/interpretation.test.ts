@@ -145,6 +145,22 @@ describe('scan path', () => {
     expect(glances).toBeGreaterThan(30)
     expect(glances).toBeLessThan(70)
   })
+  test('looks about at random before it knows where the work is busy, though no glance much shorter than it would rather skip, also from a corner it keeps to', () => {
+    feel.dwell = 0.2
+    // a spot so wide on a work so small that it keeps well inside the work, so many a roll lands past an edge
+    const path = new ScanPath(0.3, 0.3, 9)
+    const distances: Array<number> = []
+    let darting = false
+    for (let frame = 0; frame < 60 * 60; frame++) {
+      path.update(step, 0.25)
+      if (path.dart && !darting) {
+        distances.push(path.dart.distance)
+      }
+      darting = Boolean(path.dart)
+    }
+    expect(distances.length).toBeGreaterThan(50)
+    expect(Math.min(...distances)).toBeGreaterThanOrEqual(0.06)
+  })
   test('held, it lands on its spot and darts on no more, resting there a while once let go', () => {
     feel.dwell = 0.3
     const path = new ScanPath(1, 1, 5)

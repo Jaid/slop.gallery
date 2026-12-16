@@ -182,10 +182,16 @@ export default class ScanPath {
       }
     }
     if (!saliency || !chances || !(total > 0)) {
-      return {
+      // It looks about at random meanwhile, rolling again a few times where that lies so close by that it would rather skip the glance, like where its spot keeps to a corner it rolled past.
+      const nearby = () => ({
         x: this.inside(this.point.x + (this.random() - 0.5) * reach * size / this.width * 2, radius / this.width),
         y: this.inside(this.point.y + (this.random() - 0.5) * reach * size / this.height * 2, radius / this.height),
+      })
+      let spot = nearby()
+      for (let tries = 1; tries < 8 && Math.hypot((spot.x - this.point.x) * this.width, (spot.y - this.point.y) * this.height) / size < shortest; tries++) {
+        spot = nearby()
       }
+      return spot
     }
     let roll = this.random() * total
     let chosen = chances.length - 1
