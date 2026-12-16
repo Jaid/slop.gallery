@@ -7,7 +7,9 @@ import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
 import {dragged, drags, implosion, introClock, introSeconds, pulse, whirled, whirlRate, yank} from './intro.ts'
-import {fusionPulse} from './timing.ts'
+import {ramp as smoothstep} from './ramp.ts'
+import {bank, turn as fullTurn, overrun, phaseLead, swingWide} from './swing.ts'
+import {canCoast, firstTurn, fusionPulse} from './timing.ts'
 
 /** how many more radians per second cubed the satellites gain as they spiral into the portal during the climax */
 const spinUp = 4.2
@@ -17,7 +19,7 @@ const shrinkFrom = 0.35
 export const fizzleRelease = 0.3
 /** how far the tethers pull the satellites in while the intro whirls them, as a share of the orbit */
 const tightened = 0.1
-/** how far out along the wall the ring of silk’s landing knocks the satellites at most, as a share of their distance from the portal’s middle */
+/** how far out along the wall the landing beat knocks the satellites at most, as a share of their distance from the portal’s middle */
 const knockReach = 0.8
 /** seconds after the landing that the knock has flung them out furthest */
 const knockPeak = 0.25
@@ -26,6 +28,8 @@ const knockBack = 2 * fusionPulse
 
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {
+  /** a glass orb draws after the room’s distortion and needs less clearance than a tumbling solid prop */
+  glass?: boolean
   /** where it rests when the fusion hands it back, for the work its spot on the wall; others don’t return */
   home?: Pose
   /** the order of its ingredient, 0 for the work, which the pull drags them in by */
@@ -72,7 +76,7 @@ const from: SatellitePose = {
   scale: 1,
 }
 
-/** How far out along the wall the ring of silk’s landing as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, braking as they fly, they slowly drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
+/** How far out along the wall the landing beat as the intro ends has knocked the satellites `elapsed` seconds into the fusion, as a share of their distance from the portal’s middle: flung out at once by its shockwave, braking as they fly, they slowly drift back in and are exactly in their orbit again {@link knockBack} seconds after it. */
 export function landingKnock(elapsed: number, {intro}: Pick<FusionTiming, 'intro'>) {
   const after = elapsed - intro
   if (after <= 0 || after >= knockBack) {
@@ -129,7 +133,7 @@ export function orbitFacing(frame: PortalFrame, point: Vector3, wobble: number, 
 }
 
 /**
- * The satellite’s pose in the world `elapsed` seconds into the fusion: the intro takes it from where it was seized into orbit, the ring of silk landing as it ends knocks it out for a moment, it circles the portal and, on success, spirals into it during the climax, shrinking away.
+ * The satellite’s pose in the world `elapsed` seconds into the fusion: the intro takes it from where it was seized into orbit, the landing beat swings it wide as it coasts through an extra lap, it circles the portal and, on success, spirals into it during the climax, shrinking away.
  * On failure, the orbit stutters through the first part of the fizzle; then the work flies home to its wall, while anything else is spat out, which the caller does.
  */
 export function satellitePose(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, outcome: FusionOutcome | undefined, out: SatellitePose): SatellitePose {
@@ -147,14 +151,42 @@ export function satellitePose(frame: PortalFrame, timing: FusionTiming, satellit
   if (outcome?.kind === 'failure' && elapsed > outcome.at) {
     const progress = clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)
     if (progress <= fizzleRelease || !satellite.home) {
-      return stuttering(frame, timing, satellite, elapsed, outcome.at, progress, out)
+      return stuttering(frame, timing, satellite, elapsed, outcome, progress, out)
     }
     const released = outcome.at + fizzleRelease * timing.fizzle
-    stuttering(frame, timing, satellite, released, outcome.at, fizzleRelease, from)
+    stuttering(frame, timing, satellite, released, outcome, fizzleRelease, from)
     const homing = fade((progress - fizzleRelease) / (1 - fizzleRelease))
     out.position.lerpVectors(from.position, satellite.home.position, homing).addScaledVector(normal.fromArray(frame.normal), Math.sin(Math.PI * homing) * 0.25)
     out.quaternion.slerpQuaternions(from.quaternion, satellite.home.quaternion, homing)
     out.scale = from.scale + (1 - from.scale) * homing
+    return out
+  }
+  // Coast one more lap after release. A fizzle before the coast can finish needs the ordinary hand-back path instead.
+  const recovered = outcome && !outcome.interruptedSwing ? Math.min(firstTurn(timing), outcome.at) : firstTurn(timing)
+  const extra = elapsed < recovered && canCoast(timing, recovered) ? overrun(elapsed, timing) : 0
+  if (extra) {
+    const after = elapsed - timing.intro
+    const coast = after / introSeconds(timing.rhythm.landing - timing.rhythm.release, timing) + 1
+    const braking = smoothstep(1, 2.8, coast)
+    const kick = after > 0 ? feel.landingKick : 0
+    const lead = kick ? phaseLead(after, kick) : 0
+    const swinging = extra === fullTurn ? satellite : {
+      ...satellite,
+      phase: satellite.phase + extra + lead,
+    }
+    if (after < 0) {
+      entering(frame, timing, swinging, elapsed, out)
+    } else {
+      orbiting(frame, swinging, elapsed, orbitAngle(swinging.phase, elapsed), 1, out)
+      // Let the wall-plane knock in as the ingredients brake, never during the straight part of the flight.
+      const knock = landingKnock(elapsed, timing) * braking * (kick ? smoothstep(0.035, 0.08, after) : 1)
+      knockOut(frame, out.position, knock)
+      if (kick) {
+        const clearance = satellite.glass ? 0.16 : (satellite.tumble ? 0.3 : 0.4)
+        swingWide(frame, timing, out.position, after, extra + lead, recovered - timing.intro, clearance)
+      }
+    }
+    bank(out.quaternion, coast, braking)
     return out
   }
   if (elapsed < timing.intro) {
@@ -192,9 +224,17 @@ function knockOut(frame: PortalFrame, point: Vector3, share: number) {
   return point
 }
 /** The orbit running down and shuddering through the start of a fizzle, `progress` of the way through it. */
-function stuttering(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, failedAt: number, progress: number, out: SatellitePose) {
+function stuttering(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, failure: FusionOutcome, progress: number, out: SatellitePose) {
   const stutter = Math.min(progress, fizzleRelease) * timing.fizzle
-  const angle = orbitAngle(satellite.phase, failedAt) + feel.orbitSpeed * (stutter - stutter ** 2 / (2 * fizzleRelease * timing.fizzle) * 0.8)
+  const slowed = failure.at + stutter - stutter ** 2 / (2 * fizzleRelease * timing.fizzle) * 0.8
+  if (failure.interruptedSwing) {
+    // Slow the path already in flight, not the ordinary ellipse several meters away. Hand back from that same point.
+    satellitePose(frame, timing, satellite, slowed, undefined, out)
+    away.subVectors(out.position, middle.fromArray(frame.center))
+    out.position.addScaledVector(away, Math.sin(elapsed * 47) * 0.035 * smoothstep(0, 0.05, stutter))
+    return out
+  }
+  const angle = orbitAngle(satellite.phase, slowed)
   orbiting(frame, satellite, elapsed, angle, 1 + Math.sin(elapsed * 47) * 0.035, out)
   knockOut(frame, out.position, landingKnock(elapsed, timing))
   return out

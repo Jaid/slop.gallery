@@ -7,8 +7,6 @@ import {Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, Plane, Vec
 import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
 import {portraitFrame} from '../../src/frames/index.ts'
 import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '../../src/lib/gallery/fusion/grip.ts'
-import OrbitTrail from '../../src/lib/gallery/fusion/OrbitTrail.ts'
-import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 
 const portal = new Vector3(4, 2, 1.57)
 const blank = (volume: Grip['volume']): Grip => ({
@@ -84,30 +82,5 @@ describe('trail head', () => {
       expect(inside.x).toBeCloseTo(0, 9)
       expect(inside.y).toBeCloseTo(0, 9)
     }
-  })
-  test('lies exactly where it was laid, even off the orbit’s height, and lets go of that as the ring of silk falls in', () => {
-    const portalAt = portalFrame({
-      position: [2.67, 2.04, 0],
-      rotation: 0,
-    }, {
-      floor: 0,
-      room: 6,
-      sides: [3, 3],
-    })
-    const trail = new OrbitTrail(0)
-    const head = new Vector3(3.4, 2.31, 1.62)
-    /** where its head lies by its uniforms, as its vertex shader lays it out at its head */
-    const laid = () => {
-      const {across, along, angle, center, lift, normal, reach, tangent, tilt} = trail.uniforms
-      return center.value.clone()
-        .addScaledVector(tangent.value, along.value * Math.cos(angle.value) * reach.value)
-        .addScaledVector(normal.value, across.value * Math.sin(angle.value) * reach.value)
-        .add(new Vector3(0, -tilt.value * Math.sin(angle.value) * reach.value + lift.value, 0))
-    }
-    trail.follow(portalAt, head, 1)
-    expect(laid().distanceTo(head)).toBeLessThan(1e-9)
-    trail.follow(portalAt, head, 0)
-    expect(laid().distanceTo(new Vector3(...portalAt.center))).toBeLessThan(1e-9)
-    trail.dispose()
   })
 })

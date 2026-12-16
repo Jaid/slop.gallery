@@ -8,7 +8,7 @@ import {clamp, fade} from 'math'
  *
  * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
- * At that, the portal lashes a tether out to each and whirls them around itself like a hammer thrower, ever faster and a little pulled in, until the trails of silk they leave behind close into a ring around it while the room swirls along. At full speed it lets go: they coast on out into their orbit, two laps further along, while the ring of silk falls into the portal and lands just as the intro ends with a blaze, a shockwave and a burst of sparks, the room rippling out from it, which knocks them out along the wall, from where they drift back into their orbit.
+ * At that, the portal lashes a tether out to each and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed it lets go: the trails dissolve where they were drawn, while the ingredients coast an extra lap through the landing. The shockwave kicks them out along their tangents and they ease back toward their orbits.
  *
  * The singularity takes one pulse, then the ember inhales for one pulse or, for an odd number of ingredients, one and a half. Only then does it introduce each ingredient for half a pulse. That puts the ignition on a whole pulse and the landing one pulse later.
  *
@@ -27,7 +27,7 @@ export const dragged = 0.62
 export const yank = 0.1
 /** how long a tether takes to lash out to its satellite */
 const lunge = 0.06
-/** how long the ring of silk falls after the portal lets go of the satellites at full speed */
+/** time between release at full speed and the landing beat */
 const fallTime = 0.3
 /** how long the room wobbles like jelly after the burst */
 const wobble = 1.35
@@ -42,9 +42,9 @@ export type EmberRhythm = {
   gathering: readonly [number, number]
   /** when the ember’s last beat ignites the portal and the whirl begins */
   ignition: number
-  /** when the ring of silk lands, ending the intro */
+  /** when the landing shockwave hits, ending the intro */
   landing: number
-  /** when the portal lets go and the ring of silk starts falling */
+  /** when the portal lets go and the trails start dissolving */
   release: number
   /** when each ingredient shows in the ember, from its beat, whose bell rings with the beat, to the next */
   turns: ReadonlyArray<readonly [number, number]>
@@ -79,9 +79,7 @@ export const laps = 2
 const rise = 2
 /** how fast the whirl peaks, in radians per second of the choreography, so that it adds exactly its {@link laps} by the time the satellites have slowed back to the orbit’s speed as the intro ends */
 const whirlPeak = laps * 2 * Math.PI / ((pulse - fallTime) / (rise + 1) + fallTime / 2)
-/** the longest the trails grow, in radians of the orbit: two of them nearly close the ring */
-const longestTrail = 2.8
-/** how long the room ripples on after the ring of silk landed, in seconds of the choreography */
+/** how long the room ripples on after landing, in seconds of the choreography */
 const aftershock = 0.9
 /** how far the view bends around the singularity, in meters */
 export const warpReach = 4.6
@@ -126,7 +124,7 @@ export function whirlRate(elapsed: number, timing: FusionTiming) {
   return whirlPeak * whirling(introClock(elapsed, timing), timing.rhythm) * timing.rhythm.landing / timing.intro
 }
 
-/** how far the ring of silk has fallen into the portal `t` seconds into the choreography, from 0 until the release to 1 as the intro ends */
+/** how far the room’s pull toward the landing beat has advanced `t` seconds into the choreography, from 0 until the release to 1 as the intro ends */
 export function ringFall(t: number, {release}: EmberRhythm) {
   return fade(clamp((t - release) / fallTime, 0, 1))
 }
@@ -135,6 +133,15 @@ export function ringFall(t: number, {release}: EmberRhythm) {
 export function inhalationProgress(elapsed: number, timing: FusionTiming, from = implosion) {
   const start = introSeconds(from, timing)
   return (elapsed - start) / (introSeconds(timing.rhythm.beats[0], timing) - start)
+}
+
+/** The bend at the instant a trail mark is laid. Keep it independent of the later recoil. */
+export function whirlWarp(speed: number) {
+  return {
+    twist: 1.5 * speed,
+    pull: 0.3 * speed,
+    reach: warpReach,
+  }
 }
 
 /** Drives the warp `elapsed` seconds into the fusion, showing it only while it plays. */
@@ -164,17 +171,18 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
       ripple.value = 0.07 * Math.exp(-after * 2)
       front.value = after * 1.3
     } else if (t < landing) {
-      // The room swirls along with the whirl and is sucked in after the ring of silk.
+      // The room swirls with the whirl and pulls inward as the ingredients break free.
       const speed = whirling(t, timing.rhythm)
       const fall = ringFall(t, timing.rhythm)
-      twist.value = 1.5 * speed
-      pull.value = 0.3 * speed + 0.6 * fall
+      const bend = whirlWarp(speed)
+      twist.value = bend.twist
+      pull.value = bend.pull + 0.6 * fall
       darkness.value = 0.25 * speed + 0.35 * fall
       chroma.value = 0.05 * speed + 0.05 * fall
       ripple.value = 0
       front.value = 0
     } else {
-      // The ring of silk lands: the room jolts and ripples out from it.
+      // On landing: the room jolts and ripples out from it.
       const landed = t - landing
       twist.value = 0
       pull.value = 0.6 * Math.exp(-landed * 30) - 0.4 * Math.exp(-landed * 5) * Math.sin(landed * 14 + 0.2)
@@ -205,25 +213,5 @@ export function introTether(index: number, elapsed: number, timing: FusionTiming
     reach: fade(clamp(grabbed / lunge, 0, 1)) * (1 - letGo),
     slack: grabbed < lunge ? 1 : 0.06 + 1.4 * letGo,
     width: 0.55 + 0.25 * speed,
-  }
-}
-
-/**
- * How the trail of silk behind satellite `index` blazes `elapsed` seconds into the fusion, or nothing outside the whirl: it follows the satellite on the orbit, as long as the way it whirled, and once the satellite is let go falls into the portal as a ring of silk, landing there as the intro ends.
- * `length` is how many radians of the orbit it covers and `reach` how far out it lies, as a share of the satellite’s distance from the portal’s middle.
- */
-export function introTrail(index: number, elapsed: number, timing: FusionTiming) {
-  const t = introClock(elapsed, timing)
-  const {rhythm} = timing
-  if (t < grab(index, rhythm) || elapsed >= timing.intro) {
-    return
-  }
-  const speed = whirling(t, rhythm)
-  const fall = ringFall(t, rhythm)
-  return {
-    energy: fade(clamp((t - rhythm.ignition) / 0.1, 0, 1)) * (0.6 + 2.2 * speed + 2.2 * fall),
-    length: Math.min(longestTrail, whirled(t, rhythm)),
-    reach: 1 - fall,
-    width: 0.8 + 0.6 * speed + 0.8 * fall,
   }
 }

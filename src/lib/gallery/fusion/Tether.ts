@@ -1,12 +1,16 @@
 import type {Grip} from './grip.ts'
+import type {PortalFrame} from './portalFrame.ts'
 import type {Node} from 'three/webgpu'
 
 import {cameraPosition, cross, exp, float, max, min, mix, mx_noise_float, positionGeometry, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4} from 'three/tsl'
 import {AdditiveBlending, Color, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3, Vector4} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
-
 /** how far the knot’s glow reaches, in meters: the ribbon reaches as far beyond the knot and widens to it around the knot, so the glow fades out round inside it rather than ending at its edges */
+import {unhidden} from './ribbonDepth.ts'
+
+const axis = new Vector3
+const arm = new Vector3
 const lead = 0.22
 /** how wide the ribbon is at a width of 1, in meters */
 const breadth = 0.32
@@ -32,6 +36,7 @@ const bell = (distance: Node<'float'>, size: Node<'float'> | number) => {
  * A ribbon turned toward the camera along its length, laid out in world space by the vertex shader from `from`, the knot, to `to`, the portal, so the mesh stays at the scene’s origin. Around its knot, it shows only inside what it grips and in front of the face it enters through, see {@link Tether.grip}.
  */
 export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
+  readonly bow = uniform(new Vector3)
   readonly uniforms = {
     /** seconds, which drive its writhing */
     clock: uniform(0),
@@ -66,7 +71,7 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
     width: uniform(1),
   }
 
-  constructor(seed: number) {
+  constructor(seed: number, glass = false) {
     const material = new MeshBasicNodeMaterial({
       transparent: true,
       depthWrite: false,
@@ -74,7 +79,6 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
       toneMapped: false,
     })
     material.blending = AdditiveBlending
-    material.name = 'fusion-tether'
     material.mrtNode = new TransparentSpriteOutputsNode
     super(new PlaneGeometry(1, 1, 48, 1), material)
     this.name = 'fusion-tether'
@@ -99,7 +103,9 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
       .add(bend.mul(mx_noise_float(vec3(share.mul(3.2), clock.mul(2.1), offset.add(7.1)))))
       .mul(sin(share.mul(Math.PI)).mul(slack).mul(0.14))
     const laid = base.add(writhe).add(side.mul(positionGeometry.y.mul(breadthAt(travel))))
-    material.positionNode = laid
+    // Slide whole cross sections along the bow. Keep the padded lead straight and the grip mask in its original coordinates.
+    const arch = share.mul(share.oneMinus()).mul(4).mul(smoothstep(0, 0.085, share))
+    material.positionNode = laid.add(this.bow.mul(arch))
     // Around its knot, it only shows inside what it grips and in front of the face it enters through, never through another.
     const at = varying(laid)
     const gripped = toGripped.mul(vec4(at, 1)).xyz
@@ -125,16 +131,26 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
     const fromKnot = vec2(along, across).length()
     const glow = mix(swirl, vec3(1), 0.55).mul(bell(fromKnot, 0.028).mul(2.2).add(bell(fromKnot, 0.085).mul(0.6))).mul(smoothstep(lead, lead * 0.7, fromKnot)).mul(knot)
     material.colorNode = body.add(glow.mul(2.5).mul(glowKept)).mul(energy).mul(kept)
-    material.opacityNode = float(1)
-    // The vertex shader lays out the ribbon, so the source quad’s bounds say nothing.
     this.frustumCulled = false
-    // Right before the portal’s warp, at -1, which bends it along with the room and what it holds instead of cutting it where they stand unbent.
-    this.renderOrder = -2
+    this.followGlass(glass)
   }
 
   dispose() {
     this.geometry.dispose()
     this.material.dispose()
+  }
+
+  /** Glass draws after the room twists. Its knot must too, even on a clear orb without portal contents. */
+  followGlass(glass: boolean) {
+    const order = glass ? -0.5 : -2
+    if (this.renderOrder === order) {
+      return
+    }
+    this.renderOrder = order
+    this.material.name = glass ? 'fusion-glass-tether' : 'fusion-tether'
+    this.material.depthTest = !glass
+    this.material.opacityNode = glass ? unhidden : float(1)
+    this.material.needsUpdate = true
   }
 
   /** Keeps it to what it grips around its knot, see {@link Grip}, or lets it show everywhere while it grips nothing. */
@@ -152,5 +168,12 @@ export default class Tether extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
     // A sphere far larger than the box bounds nothing.
     ball.value.set(sphere?.center.x ?? 0, sphere?.center.y ?? 0, sphere?.center.z ?? 0, sphere?.radius ?? 1e6)
     entry.value.set(grip.entry.normal.x, grip.entry.normal.y, grip.entry.normal.z, grip.entry.constant)
+  }
+
+  /** The upward axis is opposite the spin, so arm × axis leads the ingredient. Shortening the arm straightens the retracting rope. */
+  lead({normal, orbit}: PortalFrame, rate: number) {
+    const {from, to} = this.uniforms
+    axis.fromArray(normal).multiplyScalar(orbit.tilt).setY(orbit.across).normalize()
+    this.bow.value.crossVectors(arm.subVectors(from.value, to.value), axis).multiplyScalar(rate * 0.021)
   }
 }

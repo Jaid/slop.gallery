@@ -3,7 +3,7 @@ import type {Node} from 'three/webgpu'
 
 import {cos, float, fract, mix, mx_noise_float, sin, smoothstep, vec3} from 'three/tsl'
 
-import {jewels} from '#src/lib/gallery/fusion/OrbitTrail.ts'
+import {jewels} from '#src/lib/gallery/fusion/trails/choice.ts'
 
 import PortalRing from './base/PortalRing.ts'
 import {bell, circle, turn} from './lib/ringNodes.ts'

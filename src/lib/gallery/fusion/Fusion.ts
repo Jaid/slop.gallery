@@ -12,7 +12,7 @@ import worldClock from '../../worldClock.ts'
 import {vanishRingOver} from './envelope.ts'
 import feel from './feel.ts'
 import {implosion, introSeconds} from './intro.ts'
-import {effectDelay, fusionTimingFor, nextTurn, vanished} from './timing.ts'
+import {canCoast, effectDelay, firstTurn, fusionTimingFor, nextTurn, vanished} from './timing.ts'
 
 /** the ingredient thrown into the hung portrait */
 export type FusionPartner = {
@@ -51,6 +51,8 @@ export type FusionSpec = {
 export type FusionOutcome = {
   /** seconds into the fusion that the climax or the fizzle starts, or that the fusion was aborted */
   at: number
+  /** A failure learned only after release can’t undo the swing the player has already seen. */
+  interruptedSwing?: boolean
   kind: 'abort' | 'failure' | 'success'
 }
 /** an image kept ready to show until released */
@@ -281,9 +283,11 @@ export default class Fusion {
 
   /** Fails `at` seconds into the fusion and closes once it fizzled out. */
   private async failAt(at: number) {
+    const interrupted = canCoast(this.timing) && at < firstTurn(this.timing) && this.elapsed() > introSeconds(this.timing.rhythm.release, this.timing)
     this.outcome = {
       kind: 'failure',
       at,
+      ...interrupted ? {interruptedSwing: true} : {},
     }
     await this.closeAt(at + this.timing.fizzle)
   }

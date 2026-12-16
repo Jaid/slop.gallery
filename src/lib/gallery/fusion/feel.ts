@@ -185,7 +185,7 @@ const feel = {
   } as Record<RingMoment, RingEmission>,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
-  /** how fast the vortex and the rays around the rim turn from the ring of silk’s landing on, as a share */
+  /** how fast the vortex and the rays around the rim turn from the landing beat on, as a share */
   spin: 1,
   /** how bright the portal’s light shines on the room, as a share */
   light: 1,
@@ -203,6 +203,8 @@ const feel = {
   shadowFadeOut: 1,
   /** strength of Vacuum’s pinch and release halfway through the inhalation */
   chargePower: 1,
+  /** extra meters a satellite can swing out on the landing beat before easing back by the first turn */
+  landingKick: 0.5,
   /** radians per second the satellites circle the portal at while it brews */
   orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */

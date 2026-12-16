@@ -22,7 +22,7 @@ export type FusionTiming = {
   imageLead: number
   /** The ceremony opens with this, once and never looped: the portal forms, takes hold of every ingredient and shows each image once, until they orbit it. */
   intro: number
-  /** After the intro, the portal brews this long without an image while the ring of silk’s landing dies away, before the images start taking turns, so the first one’s bell doesn’t drown in it. */
+  /** After the intro, the portal brews this long without an image while the landing beat dies away, before the images start taking turns, so the first one’s bell doesn’t drown in it. */
   lull: number
   /** A result never shows before this, however fast the image model answers; a failure, from the model or the player breaking the fusion off, only waits for the intro. */
   minimum: number
@@ -43,7 +43,7 @@ export const surfacingShare = 0.24
 /** seconds two moments of a fusion may lie apart and still be one, like a turn of the images and the outcome falling on it: a pulse that is no binary fraction, like 4/3 s, adds up to a rounding error off its multiples */
 const sameMoment = 1e-9
 
-/** The ring of silk lands on pulse four for two ingredients or five for three or four. The lull and four turns of the images follow in full either way. */
+/** The landing beat falls on pulse four for two ingredients or five for three or four. The lull and four turns of the images follow in full either way. */
 export function fusionTimingFor(ingredients: number): FusionTiming {
   const rhythm = emberRhythm(ingredients)
   const intro = rhythm.landing / pulse * fusionPulse
@@ -91,6 +91,11 @@ export function effectDelay(start: number, {climax}: Pick<FusionTiming, 'climax'
 /** seconds into a fusion that the images start taking turns, once the intro and the lull are over */
 export function firstTurn({intro, lull}: Pick<FusionTiming, 'intro' | 'lull'> = fusionTiming) {
   return intro + lull
+}
+
+/** Overrun needs half a second beyond landing to brake. Don’t start a lap a short lull or a known failure would cut off. */
+export function canCoast(timing: FusionTiming, until = firstTurn(timing)) {
+  return until >= timing.intro + 0.5
 }
 
 /** Seconds into a fusion that the next turn of the images begins, `elapsed` seconds in, the end of the intro while it plays and right away during the lull: the beat of the loop on which a fusion the player broke off fizzles. */

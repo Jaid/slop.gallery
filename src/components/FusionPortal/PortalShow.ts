@@ -26,7 +26,7 @@ import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel, {avatarBlends} from '#src/lib/gallery/fusion/feel.ts'
 import {isImage} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
-import {introTether, introTrail, warpIntro} from '#src/lib/gallery/fusion/intro.ts'
+import {introTether, warpIntro} from '#src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
 import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
@@ -58,8 +58,6 @@ const lightBoost = {
   upTo: 60,
 }
 const middle = new Vector3
-/** where a trail has its head this frame */
-const trailHead = new Vector3
 const seen = new Vector3
 /** how far around the portal the climax’s warp drags the room in, in meters, less than the intro’s, so its pull stays clear of the screen’s edges */
 const reboundReach = 3.2
@@ -112,7 +110,7 @@ export default class PortalShow {
   constructor(fusion: Fusion) {
     this.fusion = fusion
     this.satellites = new Satellites(fusion)
-    this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)))
+    this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)), !!fusion.spec.partner.orb)
     // An orb’s contents stand in the portal as in the orb, upright, facing out of the wall.
     this.visuals.core.uniforms.contentsFront.value.fromArray(fusion.frame.normal)
     this.palette = paletteOf(fusion.spec.color)
@@ -235,6 +233,7 @@ export default class PortalShow {
       const held = center && introTether(index, elapsed, timing)
       tether.uniforms.energy.value = held ? held.glow : 0
       if (!held) {
+        tether.bow.value.setScalar(0)
         continue
       }
       // Its knot sits inside the satellite rather than at its middle, which a work has in front of its image.
@@ -247,19 +246,11 @@ export default class PortalShow {
       tether.uniforms.width.value = held.width
       tether.uniforms.to.value.copy(middle)
       tether.uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
+      tether.lead(frame, introOrbitRate(elapsed, timing))
     }
     for (const [index, trail] of visuals.trails.entries()) {
       // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
-      const head = this.satellites.middle(index, trailHead)
-      const blazing = head && introTrail(index, elapsed, timing)
-      trail.uniforms.energy.value = blazing ? blazing.energy : 0
-      if (!head || !blazing) {
-        continue
-      }
-      trail.follow(frame, head, blazing.reach)
-      trail.uniforms.clock.value = elapsed
-      trail.uniforms.length.value = blazing.length
-      trail.uniforms.width.value = blazing.width
+      trail.update(this.satellites.held(index), frame, timing, elapsed, fusion.canceledAt)
     }
     this.rebound(moment, elapsed, left, envelope.pulseSwell)
     this.impact(moment, elapsed, camera)

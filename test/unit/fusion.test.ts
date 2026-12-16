@@ -10,7 +10,7 @@ import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fus
 import {brewing, handedOver, portalEnvelope, ringLasting, vanishRingOver} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
-import {grab, implosion, introSeconds, introTether, introTrail, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
+import {grab, implosion, introSeconds, introTether, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
@@ -1035,9 +1035,12 @@ describe('intro', () => {
         if (elapsed >= setOff) {
           expect(wallSide(position)).toBeGreaterThan(0.1)
         }
-        // A yank may be quick and the whirl lets go at full speed, but nothing jumps faster than 36 m/s between frames.
+        // The coast reaches 37 m/s just after release, the 50 cm kick 44 m/s just after landing.
         if (last) {
-          expect(position.distanceTo(last)).toBeLessThan(0.3)
+          const coasting = elapsed >= introSeconds(release, fusionTiming) && elapsed < end
+          const kicking = elapsed >= end && elapsed < end + 0.1
+          const limit = coasting ? 38 : (kicking ? 45 : 36)
+          expect(position.distanceTo(last)).toBeLessThan(limit / 120)
         }
         last = position.clone()
       }
@@ -1085,7 +1088,7 @@ describe('intro', () => {
     expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(feel.orbitSpeed * 4)
     expect(Math.abs(introOrbitRate(just, fusionTiming) - feel.orbitSpeed)).toBeLessThan(0.3)
   })
-  test('the ring of silk’s landing knocks everything far out along the wall, from where it slowly drifts back into its orbit', () => {
+  test('the landing still carries the ingredients along the wall after the extra lap', () => {
     const center = new Vector3(...frame.center)
     const normal = new Vector3(...frame.normal)
     const along = (point: Vector3) => {
@@ -1093,11 +1096,6 @@ describe('intro', () => {
       return offset.addScaledVector(normal, -offset.dot(normal)).length()
     }
     for (const satellite of satellites) {
-      const knocked = satellitePose(frame, fusionTiming, satellite, end + 0.25, undefined, pose()).position
-      const orbiting = orbitPoint(frame, orbitAngle(satellite.phase, end + 0.25), 1, new Vector3)
-      expect(along(knocked)).toBeGreaterThan(along(orbiting) * 1.7)
-      // never toward the wall or away from it
-      expect(wallSide(knocked)).toBeCloseTo(wallSide(orbiting), 9)
       // still well out a pulse later, as the images start taking their turns, and back in the orbit two pulses after the landing, as the first image’s turn ends
       const drifting = satellitePose(frame, fusionTiming, satellite, end + fusionPulse, undefined, pose()).position
       expect(along(drifting)).toBeGreaterThan(along(orbitPoint(frame, orbitAngle(satellite.phase, end + fusionPulse), 1, new Vector3)) * 1.25)
@@ -1106,18 +1104,7 @@ describe('intro', () => {
       }
     }
   })
-  test('the ring of silk left behind falls into the portal and lands as the intro ends, with a blaze', () => {
-    for (const index of [0, 1]) {
-      expect(introTrail(index, introSeconds(ignition, fusionTiming) - 1e-3, fusionTiming)).toBeUndefined()
-      let reach = 1
-      for (let elapsed = introSeconds(release, fusionTiming); elapsed < end; elapsed += 0.01) {
-        const blazing = introTrail(index, elapsed, fusionTiming)!
-        expect(blazing.reach).toBeLessThanOrEqual(reach)
-        reach = blazing.reach
-      }
-      expect(introTrail(index, just, fusionTiming)!.reach).toBeLessThan(0.01)
-      expect(introTrail(index, end, fusionTiming)).toBeUndefined()
-    }
+  test('the landing still sends out a blaze and a burst of sparks', () => {
     const landing = portalEnvelope(end, undefined, undefined, fusionTiming, pair)
     expect(landing.flash).toBeGreaterThan(1)
     expect(landing.burst).toBe(0)

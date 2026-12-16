@@ -147,6 +147,12 @@ export default class Satellites {
     return gripOf(satellite.group, satellite.volume, from, this.grips[index])
   }
 
+  /** the satellite of orbit `index` while the portal still holds it */
+  held(index: number) {
+    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
+    return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
+  }
+
   /** The middle of what a tether grips of the satellite of orbit `index` as it is this frame, in the world, see {@link gripMiddle}, or nothing while it isn’t held. */
   middle(index: number, out: Vector3) {
     const satellite = this.held(index)
@@ -226,12 +232,6 @@ export default class Satellites {
     }
   }
 
-  /** the satellite of orbit `index` while the portal still holds it */
-  private held(index: number) {
-    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
-    return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
-  }
-
   /** Knocks the satellite out from the portal and shakes it, `since` seconds after the player broke the fusion off, which dies down within a second. */
   private jolt({orbit, pose}: Satellite, since: number) {
     // out by up to 7 cm, an eighth of a second after
@@ -286,6 +286,7 @@ export default class Satellites {
         volume,
         orbit: {
           index,
+          glass: kind === 'prop' && !!spec.partner.orb,
           phase: kind === 'work' ? phase : phase + Math.PI,
           scale,
           start,
