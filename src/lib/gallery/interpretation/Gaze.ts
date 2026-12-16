@@ -209,7 +209,7 @@ const plateMiddle = new Vector3
 const near = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at the work’s middle, and skims the work from there, on to its region of interest if it knows it by then, see {@link heed}, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming once it has looked on from the work’s middle, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once its spot showed it a while, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once that is there, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at the work’s middle, and skims the work from there, on to its region of interest if it knows it by then, see {@link heed}, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, as one that failed or took too long leaves it, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming once it has looked on from the work’s middle, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -230,7 +230,7 @@ export default class Gaze {
   private glanced: 'away' | 'back' | 'none' = 'none'
   /** the work’s hues, once counted, whose absent one its light takes */
   private hues: Hues | undefined
-  /** seconds the work has hung, counting on while the gaze waits for it to have hung for `feel.delay` seconds, see {@link update} */
+  /** seconds the work has hung, counting on until the eye pops in, see {@link update} */
   private hung: number
   /** how far the eye leans after the spot it looks at, from where it floats, in meters */
   private readonly lean = new Vector3
@@ -270,14 +270,14 @@ export default class Gaze {
   private readonly rolls: ReadonlyArray<number>
   /** whether it has the work’s X-ray to show */
   private seen = false
-  /** seconds its spot has shown the work’s X-ray since the eye popped in */
-  private shown = 0
   /** how far it has turned to stare at whoever watches as they stand close, see `feel.closeRange`, from 0 while it doesn’t to 1 */
   private staring = 0
   private readonly trail: Array<TrailSample> = []
   /** how far it has turned to the name plate and to whoever watches as it is done, and how far it has shrunk away, as its last update left it */
   private turn = unturned
-  /** whether it waits for the work’s X-ray before it may be done, see {@link expectXray} */
+  /** seconds since the gaze began, counting on until the eye pops in, which it waits for the work’s X-ray no longer than `feel.xrayPatience` of, see {@link expectXray} */
+  private waited = 0
+  /** whether the eye waits for the work’s X-ray before it pops in, see {@link expectXray} */
   private waiting = false
 
   /** A gaze on the work, as `visuals` show it, rolled from `seed`, on a work that has hung for `hung` seconds by now, long enough to show it at once unless told. */
@@ -324,8 +324,8 @@ export default class Gaze {
   }
 
   /**
-   * Has the gaze wait for the work’s X-ray before it may be done, however soon the caption is written: until its spot has shown the X-ray for `feel.xrayShown` seconds, or for `feel.xrayPatience` seconds after the eye popped in while there is none, unless it won’t come (see {@link missXray}). It waits only once, never again after it stopped.
-   * A wireframe is there long before the eye’s `feel.minimum` is up; a radiograph an AI paints (`?xray_engine=ai`) may come long after, which would otherwise rarely show at all.
+   * Has the eye wait for the work’s X-ray before it pops in, so its spot shows the X-ray from the first rather than dark: once the work has hung for `feel.delay` seconds, it pops in only once the X-ray is there, it won’t come (see {@link missXray}) or `feel.xrayPatience` seconds have passed since the gaze began, showing dark until it comes, if at all.
+   * A wireframe is drawn in about a tenth of a second, which the delay covers on a work just hung; a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, unless it was painted ahead, like a fusion’s result as it flipped out of its portal.
    */
   expectXray() {
     this.waiting = true
@@ -344,7 +344,7 @@ export default class Gaze {
     }
   }
 
-  /** Lets the gaze know the work’s X-ray won’t come, so it waits for it no longer, unless it has one to show already. */
+  /** Lets the gaze know the work’s X-ray won’t come, so its eye waits for it no longer, unless it has one to show already. */
   missXray() {
     if (!this.seen) {
       this.missed = true
@@ -369,18 +369,15 @@ export default class Gaze {
   }
 
   /**
-   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the box the work’s name plate takes up at `plate`, in the work’s space: until the work has hung for `feel.delay` seconds, nothing shows of it; then, while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption, flies to it, stares at it from up close and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work, flies back if it flew off and skims on. Without a name plate, it stays where it floats and keeps looking where it looked while it would watch one.
+   * Moves the gaze on by `delta` seconds, with whoever watches at `viewer` and the box the work’s name plate takes up at `plate`, in the work’s space: until the work has hung for `feel.delay` seconds and, where it waits for the work’s X-ray, see {@link expectXray}, until that is there, nothing shows of it; then, while `active`, and in any case until it has been there for `feel.minimum` seconds, it appears and skims the work, otherwise it is {@link done}, watches the name plate roll to the caption, flies to it, stares at it from up close and vanishes, until it is {@link gone}; turned active again meanwhile, it turns back to the work, flies back if it flew off and skims on. Without a name plate, it stays where it floats and keeps looking where it looked while it would watch one.
    */
   update(delta: number, viewer: Vector3Like, active: boolean, plate?: Box3) {
     const step = clamp(delta, 0, 0.1)
     const {moments} = this
     moments.length = 0
-    // Nothing shows of it until the work has hung a while, also if the caption is written meanwhile.
-    if (this.hung < feel.delay) {
-      this.hung += step
-      if (this.hung < feel.delay) {
-        return
-      }
+    // Nothing shows of it until the work has hung a while and its X-ray is there, also if the caption is written meanwhile.
+    if (this.age === 0 && !this.due(step)) {
+      return
     }
     // It finds its place as it pops in, where nothing stands in its way as things stand by then, like whoever just hung the work.
     this.place ??= placeEye(this.work, this.rolls)
@@ -397,13 +394,12 @@ export default class Gaze {
     }
     this.clock += step
     this.age += step
-    const awaiting = this.awaitXray(step)
     const size = this.size
     const ball = eyeRadiusOf(size)
     // Where it flies to stare at the name plate from up close, the shorter way from where it floats.
     const plateAt = plate?.getCenter(plateMiddle)
     const nearAt = plate && nearPlate(plate, this.place.home, ball, near)
-    this.finish(step, active || this.age < feel.minimum || awaiting, Boolean(nearAt))
+    this.finish(step, active || this.age < feel.minimum, Boolean(nearAt))
     const stared = this.stareAt(step, this.perceived && perceptualDistance(this.middle, viewer) <= feel.closeRange)
     if (this.seen) {
       this.reveal = Math.min(1, this.reveal + step / revealing)
@@ -510,18 +506,14 @@ export default class Gaze {
     this.follow(spotX, spotY, shown, power)
   }
 
-  /** Whether it still waits for the work’s X-ray, see {@link expectXray}, counting how long its spot has shown it, by `step` seconds more. */
-  private awaitXray(step: number) {
-    if (!this.waiting) {
-      return false
-    }
-    if (this.seen) {
-      this.shown += step
-    }
-    if (this.missed || (this.seen ? this.shown >= feel.xrayShown : this.age >= feel.xrayPatience)) {
+  /** Whether the eye may pop in by now, counting `step` seconds more: once the work has hung for `feel.delay` seconds and, where it waits for the work’s X-ray, see {@link expectXray}, once that is there, it won’t come or the gaze ran out of patience for it. */
+  private due(step: number) {
+    this.hung += step
+    this.waited += step
+    if (this.waiting && (this.seen || this.missed || this.waited >= feel.xrayPatience)) {
       this.waiting = false
     }
-    return this.waiting
+    return this.hung >= feel.delay && !this.waiting
   }
 
   /** Counts the seconds since it was done while it isn’t `skimming`, telling the moments it notices the caption is written, flies to the name plate and gets there, if it `flies` to one, looks at whoever watches a last time and begins to shrink away; told to skim again while done, it turns back from wherever it had turned and flies back. */

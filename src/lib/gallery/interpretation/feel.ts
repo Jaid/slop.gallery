@@ -103,10 +103,8 @@ const feel = {
   appear: 0.6,
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
-  /** how many seconds the eye skims at least once its spot shows the work’s X-ray, also where the caption is written sooner, as a radiograph an AI paints (`?xray_engine=ai`) may come long after the eye popped in; a wireframe shows long before `minimum` is up */
-  xrayShown: 6,
-  /** how many seconds after it popped in the eye waits at most for the work’s X-ray to show, before it may be done without it; it doesn’t wait for one that failed */
-  xrayPatience: 30,
+  /** how many seconds after the curator began the eye waits at most for the work’s X-ray before it pops in without it, its spot dark until the X-ray comes, if at all: a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, twelve and a half at the most so far, a wireframe a tenth of a second; it doesn’t wait for one that failed */
+  xrayPatience: 15,
   /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
   notice: 0.1,
   /** how many seconds the eye watches the name plate roll, from when it noticed until it flies to the plate, a little past the end of the roll, which takes 1.6 s */

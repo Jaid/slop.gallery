@@ -99,7 +99,7 @@ export function useGaze(active: boolean, settled: boolean) {
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work from its middle, and its region of interest, `crop`, next, if it has one by then, while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, and its X-ray is there, see `Gaze.expectXray`, it skims the work from its middle, and its region of interest, `crop`, next, if it has one by then, while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
  * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
 export default function Interpretation({active, body, crop, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {
@@ -157,7 +157,7 @@ export default function Interpretation({active, body, crop, frame, height, id, o
     sight.current = seen
     group.add(visuals.root)
     const artwork = holdArtworkTexture(source)
-    // It waits for the work’s X-ray, which an AI may take a while to paint, so the eye skims until its spot has shown it a while.
+    // Its eye waits for the work’s X-ray before it pops in, which an AI may take a while to paint, so its spot shows the X-ray from the first.
     current.expectXray()
     // Its X-ray is made from the next frame on, see makeXray.
     artwork.texture.then(texture => {
