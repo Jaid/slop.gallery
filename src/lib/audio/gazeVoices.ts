@@ -5,7 +5,7 @@ import {noise, osc} from 'procedural-audio'
 
 /** what a recipe of the gaze’s sound knows of the moment it sounds, see `gazeCue` */
 export type GazeCue = {
-  /** seconds the eye takes to pop in and turn to the work, `feel.appear` */
+  /** seconds the eye takes to pop in, `feel.appear` */
   appear: number
   /** how far the eye darts on to its next spot, in work sizes, for a dart or the landing after it */
   distance: number
@@ -71,7 +71,7 @@ const hum = (frequency: number, volume: number) => osc(frequency, held, volume, 
   },
 })
 /**
- * How the curator’s gaze sounds, as Jaid picked it part by part from five proposals in its review, each part as loud against the name plate’s roll that follows the gaze as he set it: the eye pops in like a camera’s lens, with a soft puff, its iris opening blade by blade with a servo whirring as it turns to the work and snapping into focus as the beam lights, which hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs the servo, the higher and the louder the faster the eye moves, and every landing ticks into focus; the eye shrinks away like a hologram powering down, with a falling sweep, a thoom and a click. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it shrinks away.
+ * How the curator’s gaze sounds, as Jaid picked it part by part from five proposals in its review, each part as loud against the name plate’s roll that follows the gaze as he set it: the eye pops in like a camera’s lens, with a soft puff, its iris opening blade by blade with a servo whirring and snapping into focus as the beam lights, which hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs the servo, the higher and the louder the faster the eye moves, and every landing ticks into focus; the eye shrinks away like a hologram powering down, with a falling sweep, a thoom and a click. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it shrinks away.
  * `GazeSound` reads it as it plays, so a review swapping its recipes and layers is heard at once.
  */
 const gazeVoices: GazeVoicing = {

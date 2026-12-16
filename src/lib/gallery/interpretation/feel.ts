@@ -27,9 +27,9 @@ const feel = {
   glanceEvery: 6,
   /** how many seconds a glance at whoever watches lasts */
   glanceFor: 1,
-  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them, looks at them as it pops in and before it shrinks away; otherwise it keeps to the work, looking at its middle instead */
+  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it shrinks away; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
-  /** how near the work’s middle whoever it perceives stands for the eye to stare at them rather than skim the work, in meters of the same rough walk: it lands on its spot, turns to them, its beam going out, and keeps looking at them until they step back, while its time runs on all the same */
+  /** how near the work’s middle whoever it perceives stands for the eye to stare at them rather than skim the work, in meters of the same rough walk: once it has looked on from the work’s middle, it lands on its spot, turns to them, its beam going out, and keeps looking at them until they step back, while its time runs on all the same */
   closeRange: 2,
   /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
   startle: 0.8,
@@ -99,7 +99,7 @@ const feel = {
   skimLoudness: 10,
   /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
   delay: 2,
-  /** how many seconds the eye takes to pop in and turn to the work */
+  /** how many seconds the eye takes to pop in, looking at the work’s middle, which its beam lights toward the end */
   appear: 0.6,
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,

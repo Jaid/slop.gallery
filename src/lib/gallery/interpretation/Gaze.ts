@@ -1,3 +1,4 @@
+import type {ArtworkCrop} from '#src/lib/ai/cropDecision.ts'
 import type {Tween} from '#src/lib/tweens.ts'
 import type {XrayLook} from '#src/lib/xray/index.ts'
 import type GazeVisuals from './GazeVisuals.ts'
@@ -30,7 +31,7 @@ export type EyePlace = Readonly<{
 /** how the eye came by its place in front of a work, see {@link placeEye}: rolled anywhere from `feel.beyond` past the work’s edges, rolled again within `feel.within` of them, or in front of the work’s middle */
 export type EyeRoll = 'beyond' | 'middle' | 'within'
 /**
- * Something the gaze did during an update, which its sound follows: the eye popped in, taking `feel.appear` to turn to the work, darted on to its next spot or came to rest after such a dart (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, flew to the work’s name plate to stare at it from up close, taking `feel.approach`, and got there, or began to shrink away, taking `feel.vanish`.
+ * Something the gaze did during an update, which its sound follows: the eye popped in, looking at the work’s middle, taking `feel.appear`, darted on to its next spot or came to rest after such a dart (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, flew to the work’s name plate to stare at it from up close, taking `feel.approach`, and got there, or began to shrink away, taking `feel.vanish`.
  */
 export type GazeMoment = Dart & {
   readonly kind: 'dart' | 'land'
@@ -208,7 +209,7 @@ const plateMiddle = new Vector3
 const near = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at whoever watches if it perceives them, see `feel.perception`, or else at the work’s middle, turns to the work and skims it, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once its spot showed it a while, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, looking at the work’s middle, and skims the work from there, on to its region of interest if it knows it by then, see {@link heed}, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming once it has looked on from the work’s middle, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once its spot showed it a while, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and shrinks away.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -221,6 +222,8 @@ export default class Gaze {
   /** how brightly its beam shines, 0–1, as its last update left it */
   private beaming = 0
   private clock = 0
+  /** the work’s region of interest, as it was told last, see {@link heed} */
+  private crop: ArtworkCrop | undefined
   /** seconds since it was done, while it is, see {@link done} */
   private finished: number | undefined
   /** how far into its current glance at whoever watches it has turned: not yet, to them, or back to the work */
@@ -269,8 +272,8 @@ export default class Gaze {
   private seen = false
   /** seconds its spot has shown the work’s X-ray since the eye popped in */
   private shown = 0
-  /** how far it has turned to stare at whoever watches as they stand close, see `feel.closeRange`, from 0 while it doesn’t to 1; whether they stood close as it popped in at once */
-  private staring: number | undefined
+  /** how far it has turned to stare at whoever watches as they stand close, see `feel.closeRange`, from 0 while it doesn’t to 1 */
+  private staring = 0
   private readonly trail: Array<TrailSample> = []
   /** how far it has turned to the name plate and to whoever watches as it is done, and how far it has shrunk away, as its last update left it */
   private turn = unturned
@@ -326,6 +329,19 @@ export default class Gaze {
    */
   expectXray() {
     this.waiting = true
+  }
+
+  /** Lets the gaze know the work’s region of interest, the square an AI framed the work’s main subject in along with its caption (`Portrait.crop`), once there is one: the eye darts to its middle from the work’s middle, which it looks at first, if it knows it by then, see `ScanPath.interest`. */
+  heed(crop: ArtworkCrop | undefined) {
+    if (crop === this.crop) {
+      return
+    }
+    this.crop = crop
+    // The crop runs down the work from its top edge, the path up it from its bottom one.
+    this.path.interest = crop && {
+      x: crop.x,
+      y: 1 - crop.y,
+    }
   }
 
   /** Lets the gaze know the work’s X-ray won’t come, so it waits for it no longer, unless it has one to show already. */
@@ -428,8 +444,8 @@ export default class Gaze {
       })
     }
     const {flown, plate: watching, vanished, viewer: farewell} = this.turned()
-    // It looks at whoever watches as it pops in, now and then while it skims, all along while they stand close and before it shrinks away, or at the work’s middle where it perceives nobody; a glance it lost them during it ends.
-    const glance = Math.max(1 - smoothstep(0.45, 0.9, appeared), glanced * this.regard, stared * this.regard, farewell)
+    // It looks at whoever watches now and then while it skims, all along while they stand close and before it shrinks away, or at the work’s middle where it perceives nobody; a glance it lost them during it ends.
+    const glance = Math.max(glanced * this.regard, stared * this.regard, farewell)
     const {settled} = this.path
     const power = smoothstep(0.7, 1, appeared) * (1 - smoothstep(0, 0.3, vanished)) * (1 - glance) ** 2 * (1 - watching) ** 2 * (1 - flown) ** 2
     this.beaming = power
@@ -621,16 +637,12 @@ export default class Gaze {
   }
 
   /**
-   * How much the eye stares at whoever watches by now, while they stand `close`, see `feel.closeRange`, telling the moments it turns to them and back, each taking a glance’s turn: it begins only while it skims, glances at nobody and rests on its spot, turns back once they step back or it notices the caption is written, and stares from the first, without turning, at whoever stood close as it popped in.
+   * How much the eye stares at whoever watches by now, while they stand `close`, see `feel.closeRange`, telling the moments it turns to them and back, each taking a glance’s turn: it begins only while it skims, once it has looked on from the work’s middle, glances at nobody and rests on its spot, and turns back once they step back or it notices the caption is written.
    */
   private stareAt(step: number, close: boolean) {
     const kept = close && (this.finished ?? -Infinity) < feel.notice
-    if (this.staring === undefined) {
-      this.staring = kept ? 1 : 0
-      return this.staring
-    }
     const before = this.staring
-    const turning = before > 0 ? kept : kept && this.finished === undefined && !this.path.dart && this.glanced === 'none'
+    const turning = before > 0 ? kept : kept && this.finished === undefined && this.path.darts > 0 && !this.path.dart && this.glanced === 'none'
     this.staring = clamp(before + (turning ? step : -step) / glanceTurn, 0, 1)
     if (before === 0 && this.staring > 0) {
       this.moments.push({kind: 'glance'})

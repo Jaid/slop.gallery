@@ -1,5 +1,5 @@
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
-import type {Vec3} from '#src/lib/gallery/types.ts'
+import type {Portrait, Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {RefObject} from 'react'
 import type {Group, Texture} from 'three/webgpu'
@@ -25,6 +25,8 @@ import {xrayEngine} from '#src/lib/xray/index.ts'
 type GazedWork = {
   /** the work’s body, whose frame the eye floats in front of, which leaves the eye room all the same */
   body: RefObject<RapierRigidBody | null>
+  /** the work’s region of interest, once the curator’s AI framed it along with the caption, which the eye looks at right after the work’s middle if it has it by then */
+  crop: Portrait['crop']
   frame: PortraitFrame
   height: number
   /** the work’s id, which rolls how the eye skims it, the same way every time */
@@ -97,10 +99,10 @@ export function useGaze(active: boolean, settled: boolean) {
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, it skims the work from its middle, and its region of interest, `crop`, next, if it has one by then, while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
  * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
-export default function Interpretation({active, body, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {
+export default function Interpretation({active, body, crop, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {
   /** whether the curator writes the work’s caption right now */
   active: boolean
   onDone: () => void
@@ -195,6 +197,7 @@ export default function Interpretation({active, body, frame, height, id, onDone,
       return
     }
     makeXray(sight.current, current)
+    current.heed(crop)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
     // Done, the eye watches the name plate, also as it rolls, and flies to it; turned active again, it flies back from it.

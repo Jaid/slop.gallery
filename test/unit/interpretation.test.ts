@@ -145,6 +145,57 @@ describe('scan path', () => {
     expect(glances).toBeGreaterThan(30)
     expect(glances).toBeLessThan(70)
   })
+  test('looks at the work’s middle first and at its region of interest second, if it knows it by then and it lies far enough off', () => {
+    /** Runs the path on until it lands on its next spot, giving up after 10 s, and tells where it rests then. */
+    const nextRest = (path: ScanPath, radius = 0.1) => {
+      for (let frame = 0; frame < 600 && !path.dart; frame++) {
+        path.update(step, radius)
+      }
+      for (let frame = 0; frame < 600 && path.dart; frame++) {
+        path.update(step, radius)
+      }
+      return {...path.point}
+    }
+    const known = new ScanPath(0.8, 1, 21)
+    expect(known.point).toEqual({
+      x: 0.5,
+      y: 0.5,
+    })
+    known.interest = {
+      x: 0.3,
+      y: 0.8,
+    }
+    const second = nextRest(known)
+    expect(known.darts).toBe(1)
+    expect(second.x).toBeCloseTo(0.3, 2)
+    expect(second.y).toBeCloseTo(0.8, 2)
+    // Where it comes to know it only once it darted on from the middle, it skims on as it would have.
+    const late = new ScanPath(0.8, 1, 21)
+    const unknown = new ScanPath(0.8, 1, 21)
+    const lateFirst = nextRest(late)
+    expect(lateFirst).toEqual(nextRest(unknown))
+    late.interest = {
+      x: 0.3,
+      y: 0.8,
+    }
+    expect(nextRest(late)).toEqual(nextRest(unknown))
+    // So close to the middle that it looked at it there already, it skims on as it would have too.
+    const near = new ScanPath(0.8, 1, 21)
+    near.interest = {
+      x: 0.52,
+      y: 0.49,
+    }
+    expect(nextRest(near)).toEqual(nextRest(new ScanPath(0.8, 1, 21)))
+    // At the work’s edge, it looks at it from as far in as any spot.
+    const edge = new ScanPath(0.8, 1, 21)
+    edge.interest = {
+      x: 0.98,
+      y: 0.02,
+    }
+    const kept = nextRest(edge, 0.2)
+    expect(kept.x).toBeCloseTo(1 - 0.2 / 0.8 * 0.45, 2)
+    expect(kept.y).toBeCloseTo(0.2 * 0.45, 2)
+  })
   test('looks about at random before it knows where the work is busy, though no glance much shorter than it would rather skip, also from a corner it keeps to', () => {
     feel.dwell = 0.2
     // a spot so wide on a work so small that it keeps well inside the work, so many a roll lands past an edge
@@ -189,7 +240,7 @@ describe('scan path', () => {
   })
 })
 describe('gaze', () => {
-  test('pops the eye in looking at whoever watches, then turns it to the work and lights its beam', () => {
+  test('pops the eye in looking at the work’s middle, also where it perceives whoever watches, and lights its beam', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 1)
@@ -198,7 +249,8 @@ describe('gaze', () => {
       expect(eye.scale.x).toBeGreaterThan(0)
       expect(eye.scale.x).toBeLessThan(eyeRadiusOf(Math.sqrt(work.width * work.height)) / 2)
       const forward = gazeOf(visuals)
-      expect(forward.dot(viewer.clone().sub(eye.position).normalize())).toBeGreaterThan(0.99)
+      const middle = new Vector3(0, 0, work.imageDepth)
+      expect(forward.dot(middle.sub(eye.position).normalize())).toBeGreaterThan(0.9999)
       expect(beam.uniforms.energy.value).toBe(0)
       run(gaze, feel.appear + 0.2)
       expect(eye.scale.x).toBeCloseTo(Math.min(feel.eyeMax, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
@@ -240,6 +292,32 @@ describe('gaze', () => {
       expect(Math.abs(y)).toBeLessThan(work.height / 2)
       expect(z).toBeLessThanOrEqual(feel.spot * work.width + 1e-9)
       expect(z).toBeGreaterThan(feel.spot * work.width * 0.85)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('looks at the work’s region of interest right after its middle, the crop running down the work from its top', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 7)
+      gaze.heed({
+        x: 0.25,
+        y: 0.2,
+        radius: 0.3,
+      })
+      const {spot} = visuals
+      gaze.update(step, viewer, true)
+      expect(Math.hypot(spot.uniforms.spot.value.x, spot.uniforms.spot.value.y)).toBeLessThan(0.005)
+      let landed = false
+      for (let frame = 0; frame < 60 * 10 && !landed; frame++) {
+        gaze.update(step, viewer, true)
+        landed = gaze.moments.some(({kind}) => kind === 'land')
+      }
+      expect(landed).toBe(true)
+      // a quarter across the work from its left edge and a fifth down it from its top
+      expect(spot.uniforms.spot.value.x).toBeCloseTo(-0.25 * work.width, 2)
+      expect(spot.uniforms.spot.value.y).toBeCloseTo(0.3 * work.height, 2)
     } finally {
       visuals.dispose()
     }
@@ -343,7 +421,7 @@ describe('gaze', () => {
     }
     expect(fartherOff).toBeGreaterThan(0)
   })
-  test('turns back to the work from a glance as it loses whoever watches, and looks at the work’s middle as it pops in where it perceives nobody', () => {
+  test('turns back to the work from a glance as it loses whoever watches, and looks at the work’s middle as it pops in, perceiving them or not', () => {
     feel.glanceEvery = 1
     const visuals = new GazeVisuals
     try {
@@ -576,11 +654,23 @@ describe('gaze', () => {
           lit = Math.max(lit, visuals.beam.uniforms.energy.value)
         }
       }
-      // Standing close as it pops in, they get stared at from the first, without a glance or a dart.
-      watch(4, close)
+      // Standing close as it pops in, they get looked past at the work’s middle, its beam lighting, and stared at only once it darted on from there and landed.
+      const middle = new Vector3(0, 0, work.imageDepth)
+      watch(step, close)
+      expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.9999)
+      watch(5, close)
+      expect(lit).toBeGreaterThan(0)
+      const firstLanding = told.indexOf('land')
+      const stareBegan = told.lastIndexOf('glance')
+      expect(told.indexOf('dart')).toBeGreaterThan(0)
+      expect(firstLanding).toBeGreaterThan(told.indexOf('dart'))
+      expect(stareBegan).toBeGreaterThan(firstLanding)
+      expect(told.slice(stareBegan)).not.toContain('dart')
+      told.length = 0
+      watch(1, close)
       expect(faced).toBeGreaterThan(0.999)
       expect(lit).toBe(0)
-      expect(told).toEqual(['appear'])
+      expect(told).toEqual([])
       // Stepping back, it turns back to the work and skims on.
       told.length = 0
       watch(3, viewer)
@@ -623,17 +713,24 @@ describe('gaze', () => {
     const plate = plateAt()
     const visuals = new GazeVisuals
     try {
-      // Written at once, the caption keeps nothing waiting but the eye’s minimum, which runs as it stares.
+      // Written at once, the caption keeps nothing waiting but the eye’s minimum, which runs as it stares, from once it looked on from the work’s middle.
       const gaze = new Gaze(visuals, work, 6)
       const toward = (point: Vector3) => gazeOf(visuals).dot(point.clone().sub(visuals.eye.position).normalize())
       let frames = 0
+      let staredFrom: number | undefined
       for (; frames < (feel.minimum + 1) / step; frames++) {
         gaze.update(step, close, false, plate)
         if (gaze.done) {
           break
         }
-        expect(toward(close)).toBeGreaterThan(0.999)
+        if (toward(close) > 0.999) {
+          staredFrom ??= frames * step
+        } else {
+          expect(staredFrom).toBeUndefined()
+        }
       }
+      expect(staredFrom).toBeGreaterThan(feel.appear)
+      expect(staredFrom).toBeLessThan(feel.minimum / 2)
       expect((frames + 1) * step).toBeCloseTo(feel.minimum, 1)
       for (let frame = 0; frame < Math.round((feel.notice - 0.05) / step); frame++) {
         gaze.update(step, close, false, plate)

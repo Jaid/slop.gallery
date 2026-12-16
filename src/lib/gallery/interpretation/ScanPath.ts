@@ -47,10 +47,14 @@ const smoothstep = (from: number, to: number, value: number) => {
 }
 
 /**
- * Where an eye looks on a work over time as it takes it in: it rests on a spot for a while, drifting about it a little, then darts on to the next, the busy parts of the work drawing it far more than its plain ones once their {@link saliency} is known, and the spots it rested on lately far less. It likes to look on not too far from where it looks, but leaps across the work now and then. Held, like while the eye looks elsewhere, it lands on its spot and rests there until let go.
+ * Where an eye looks on a work over time as it takes it in: it rests on a spot for a while, drifting about it a little, then darts on to the next, the busy parts of the work drawing it far more than its plain ones once their {@link saliency} is known, and the spots it rested on lately far less. It likes to look on not too far from where it looks, but leaps across the work now and then. It looks at the work’s middle first and at its {@link interest} second, if it knows it by then. Held, like while the eye looks elsewhere, it lands on its spot and rests there until let go.
  * Everything it does it rolls from its seed, so the same seed on the same work looks the same way.
  */
 export default class ScanPath {
+  /** how many darts the eye set off on so far, the first from the work’s middle */
+  darts = 0
+  /** the middle of the work’s region of interest, where its main subject is, once known, which the eye darts to from the work’s middle, unless it lies so close by that the eye looked at it there already; it looks about as it would otherwise, also where it comes to know it only later */
+  interest: WorkPoint | undefined
   /** where the eye looks */
   readonly point: WorkPoint = {
     x: 0.5,
@@ -88,10 +92,8 @@ export default class ScanPath {
     const state = mulberry32.create(seed)
     this.random = () => mulberry32.sample(state)
     this.phases = Array.from({length: 4}, () => this.random() * Math.PI * 2)
-    // It starts out about the middle, until its rest is over and it knows where the work is busy.
-    this.to.x = 0.5 + (this.random() - 0.5) * 0.3
-    this.to.y = 0.5 + (this.random() - 0.5) * 0.3
-    Object.assign(this.point, this.to)
+    // It looks at the work’s middle first, which it is slow to look back at like at any spot it rested on.
+    this.remember(this.to)
     this.dwell = this.rollDwell()
   }
 
@@ -143,7 +145,8 @@ export default class ScanPath {
       return
     }
     Object.assign(this.from, this.point)
-    Object.assign(this.to, this.pick(radius))
+    Object.assign(this.to, this.darts === 0 && this.interesting(radius) || this.pick(radius))
+    this.darts++
     this.distance = Math.hypot((this.to.x - this.from.x) * this.width, (this.to.y - this.from.y) * this.height) / this.size
     this.duration = Math.max(0.01, feel.saccade + feel.saccadeSpan * this.distance)
     this.progress = 0
@@ -154,6 +157,19 @@ export default class ScanPath {
   private inside(value: number, reach: number) {
     const margin = Math.min(0.5, reach * 0.45)
     return clamp(value, margin, 1 - margin)
+  }
+
+  /** Where the eye looks at the work’s {@link interest}, kept inside the work like any spot, unless it isn’t known or lies no farther from the work’s middle than the eye rather glances, which it looked at there already. */
+  private interesting(radius: number): WorkPoint | undefined {
+    const {interest} = this
+    if (!interest) {
+      return
+    }
+    const spot = {
+      x: this.inside(interest.x, radius / this.width),
+      y: this.inside(interest.y, radius / this.height),
+    }
+    return Math.hypot((spot.x - this.to.x) * this.width, (spot.y - this.to.y) * this.height) / this.size < shortest ? undefined : spot
   }
 
   /** The next spot to look at, see {@link ScanPath}. */
