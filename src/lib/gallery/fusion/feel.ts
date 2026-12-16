@@ -2,6 +2,25 @@ import type {RingDesign, RingWay} from '#src/portal_rings/index.ts'
 import type {RingMoment} from '#src/portal_rings/moments.ts'
 import type {ResultCurve} from './climax.ts'
 
+/** the ways an ingredient’s image can mix with the vortex where it doesn’t fully cover it, as image editors blend a layer: over it as it is, darkening it, lightening it, deepening its contrast, or lending it the image’s light and shade */
+export const avatarBlends = ['normal', 'multiply', 'screen', 'overlay', 'luminosity'] as const
+export type AvatarBlend = typeof avatarBlends[number]
+/** the parts of a fusion whose portal shows the ingredients’ images: each ingredient’s introduction on its beat, and the turns of the brewing */
+export type AvatarPhase = 'brewing' | 'introduction'
+/** How the portal frames an ingredient’s image, its avatar, through a part of the fusion; an orb’s contents and the result always fill the disc as they are. */
+export type AvatarFraming = {
+  /** how it mixes with the vortex below full opacity, see {@link avatarBlends} */
+  blend: AvatarBlend
+  /** how far it fades into the vortex toward its rim, as a share of its radius */
+  feather: number
+  /** how fully it covers the vortex, 0–1: below 1, the vortex shows through it, mixed in by its blend, which gives way to the image as it is toward 1 */
+  opacity: number
+  /** its radius as a share of the portal’s, leaving the vortex visible around it */
+  reach: number
+  /** how far it opens out from the portrait’s crop toward the largest inscribed circle, as a share */
+  room: number
+}
+
 /**
  * How one of a fusion’s moments sends out its shockwave, and which portal ring draws it.
  * Its way runs from its start to its end along its tween. Both are multiples of the portal’s radius at emission, or of its current radius on every frame if `linked`; see `travel` of `PortalRing`.
@@ -20,8 +39,23 @@ export type RingEmission = RingWay & {
  * The game only reads it, wherever it draws the fusion; the fusion editor turns its knobs live.
  */
 const feel = {
-  /** how far a portrait’s avatar opens out from its crop toward the largest inscribed circle, as a share */
-  avatarRoom: 0.3,
+  /** how the portal frames the ingredients’ images through their introduction and through the turns of the brewing */
+  avatars: {
+    introduction: {
+      room: 0.3,
+      reach: 1,
+      feather: 0.2,
+      opacity: 1,
+      blend: 'normal',
+    },
+    brewing: {
+      room: 0,
+      reach: 0.9,
+      feather: 0.5,
+      opacity: 0.8,
+      blend: 'overlay',
+    },
+  } as Record<AvatarPhase, AvatarFraming>,
   /** how far each new image is magnified as it punches in on its beat, as a share of `zoomAt` */
   zoom: 5,
   /** radians each new image and the vortex whip around after a beat; the image surfaces turned back by all of it and lands upright */

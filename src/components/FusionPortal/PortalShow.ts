@@ -1,5 +1,6 @@
 import type {ClimaxMoment} from '#src/lib/gallery/fusion/climax.ts'
 import type {PortalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
+import type {AvatarPhase} from '#src/lib/gallery/fusion/feel.ts'
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
@@ -21,7 +22,7 @@ import {useGallery} from '#src/lib/gallery.ts'
 import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
-import feel from '#src/lib/gallery/fusion/feel.ts'
+import feel, {avatarBlends} from '#src/lib/gallery/fusion/feel.ts'
 import {isImage} from '#src/lib/gallery/fusion/FusionRecipe.ts'
 import {impactStrength, orbRippleRadius} from '#src/lib/gallery/fusion/impact/strike.ts'
 import {introTether, introTrail, warpIntro} from '#src/lib/gallery/fusion/intro.ts'
@@ -210,7 +211,7 @@ export default class PortalShow {
     // The vortex keeps every whip of the beats, so it never jumps back.
     uniforms.phase.value = this.phase + (envelope.whipped ?? 0)
     uniforms.clock.value = elapsed
-    this.show(envelope)
+    this.show(envelope, elapsed < timing.intro ? 'introduction' : 'brewing')
     const sparks = visuals.sparks.uniforms
     sparks.amount.value = feel.sparks
     sparks.size.value = feel.sparkSize
@@ -317,7 +318,7 @@ export default class PortalShow {
       if (!loaded) {
         continue
       }
-      core.ingredients[count].show(loaded, look.crop)
+      core.ingredients[count].show(loaded, look.crop, feel.avatars.brewing.room)
       count++
     }
     core.uniforms.ingredientCount.value = Math.max(count, 1)
@@ -476,8 +477,8 @@ export default class PortalShow {
     return mesh
   }
 
-  /** Shows what the envelope asks for, magnified or whipped around as it says: an ingredient’s image or the result, once its image is decoded, or the contents of an orb, which fill the disc as they are. */
-  private show({image, twist, zoom}: PortalEnvelope) {
+  /** Shows what the envelope asks for, magnified or whipped around as it says: an ingredient’s image, framed as the feel has the avatars of the `phase` it shows in, or the result, once its image is decoded, or the contents of an orb, which fill the disc as they are. */
+  private show({image, twist, zoom}: PortalEnvelope, phase: AvatarPhase) {
     const {core} = this.visuals
     // Only what shows of an ingredient is magnified or whipped around on the beat; the result has its own ways.
     const turning = image !== undefined && !('result' in image)
@@ -495,8 +496,13 @@ export default class PortalShow {
       core.uniforms.clarity.value = 0
       return
     }
-    // Neither the result nor an orb inherits the last ingredient’s crop.
-    core.image.show(texture, avatar?.crop)
+    // Neither the result nor an orb inherits the last ingredient’s crop or framing.
+    const framing = avatar && feel.avatars[phase]
+    core.image.show(texture, avatar?.crop, framing?.room)
+    core.uniforms.avatarReach.value = framing?.reach ?? 1
+    core.uniforms.avatarFeather.value = framing?.feather ?? 0.2
+    core.uniforms.avatarOpacity.value = framing?.opacity ?? 1
+    core.uniforms.avatarBlend.value = framing ? avatarBlends.indexOf(framing.blend) : 0
     const {clarity, spherical, surfacing} = core.uniforms
     const turn = 'result' in image ? 'result' : image.turn
     // The result comes and goes spherized, so it never looks like just another of the images.

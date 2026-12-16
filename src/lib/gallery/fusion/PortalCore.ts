@@ -1,11 +1,12 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {ArtworkCrop} from '../../ai/cropDecision.ts'
+import type {AvatarBlend} from './feel.ts'
 import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'
 import type {BufferGeometry, Node, Texture, TextureNode, ViewportDepthTextureNode} from 'three/webgpu'
 
 import {lerp} from 'math'
-import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, min, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4} from 'three/webgpu'
 
 import {bell, glowReach, handover, plainShockwaveSpeed, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
@@ -17,7 +18,7 @@ import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutpu
 import ViewportDepthSnapshot from '../../rendering/ViewportDepthSnapshot.ts'
 import {cropSquare} from '../artworkCrop.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
-import feel from './feel.ts'
+import {avatarBlends} from './feel.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
 
@@ -39,30 +40,61 @@ const dropsFade = 0.06
 const blank = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.colorSpace = SRGBColorSpace
 blank.needsUpdate = true
+/** The luma of a color, weighing its channels as image editors blend by luminosity. */
+const luma = (color: Node<'vec3'>) => dot(color, vec3(0.3, 0.59, 0.11))
+/**
+ * The image `layer` over the vortex `base` in the blend of {@link avatarBlends} at the index `mode`, as image editors blend a layer: normal shows the image as it is, multiply darkens the vortex by it, screen lightens it by it, overlay deepens the vortex’s contrast in the image’s colors and luminosity keeps the vortex’s hue and chroma at the image’s luma, clipped back into gamut as the W3C’s compositing spec has it.
+ */
+function blended(base: Node<'vec3'>, layer: Node<'vec3'>, mode: Node<'float'>) {
+  const multiply = base.mul(layer)
+  const screen = base.add(layer).sub(multiply)
+  const overlay = mix(multiply.mul(2), screen.mul(2).sub(1), step(0.5, base))
+  const target = luma(layer).clamp(0, 1)
+  const shifted = base.add(target.sub(luma(base))).toVar('portalAvatarShifted')
+  const lowest = min(shifted.x, min(shifted.y, shifted.z))
+  const highest = max(shifted.x, max(shifted.y, shifted.z))
+  const lifted = select(lowest.lessThan(0), shifted.sub(target).mul(target).div(max(target.sub(lowest), 1e-4)).add(target), shifted)
+  const luminosity = select(highest.greaterThan(1), lifted.sub(target).mul(float(1).sub(target)).div(max(highest.sub(target), 1e-4)).add(target), lifted)
+  const blends: Record<AvatarBlend, Node<'vec3'>> = {
+    normal: layer,
+    multiply,
+    screen,
+    overlay,
+    luminosity,
+  }
+  let chosen = blends.normal
+  for (const [index, blend] of avatarBlends.entries()) {
+    if (blend !== 'normal') {
+      chosen = select(mode.equal(index), blends[blend], chosen)
+    }
+  }
+  return chosen
+}
 
 /** Each image has its own square, even while several marble together. Only the portal’s UVs change, never the texture the work shares with it. */
 export class PortalImage {
   readonly image: TextureNode = texture(blank)
   /** center and size in UVs, whose Y runs up unlike the crop’s */
   readonly region = uniform(new Vector4(0.5, 0.5, 1, 1))
-  private avatarRoom = feel.avatarRoom
   private crop?: ArtworkCrop
+  private room = 0
 
+  /** Shows the image `source` in the square about its `crop`, opened out by the share `room` of the way toward the largest inscribed circle, or in its middle square without a crop. */
   show(source?: Texture<{
     height: number
     width: number
-  }>, crop?: ArtworkCrop) {
+  }>, crop?: ArtworkCrop, room = 0) {
     const shown = source ?? blank
-    if (this.image.value === shown && this.crop === crop && this.avatarRoom === feel.avatarRoom) {
+    if (this.image.value === shown && this.crop === crop && this.room === room) {
       return
     }
     this.image.value = shown
     this.crop = crop
-    this.avatarRoom = feel.avatarRoom
+    this.room = room
     // Leave room for the distorted rim before fitting the square against the image’s edges. The collection keeps the literal crop.
     const avatar = crop && {
       ...crop,
-      radius: lerp(crop.radius, 1, this.avatarRoom),
+      radius: lerp(crop.radius, 1, room),
     }
     const {width, height} = shown.image
     const {left, top, side} = cropSquare(shown.image, avatar)
@@ -97,7 +129,7 @@ export type PortalPalette = {
  *
  * It is two quads at the group’s origin: the disc and the lens blend over the scene, the glow adds onto it. The same two quads play Last Signal as a successful portal vanishes, the disc drawing the collapsing screen and the glow the beam and the last white dot.
  * A portal showing the contents of an orb has a third part between them, the filling: a round patch of the disc’s quad that paints the disc with the contents in its picture, march and all, while the disc leaves out the pixels it paints ({@link filled}), so every pixel is painted once; beyond the disc’s own fade, both paint the same lens, so no seam shows. It is a material of its own, so the disc of every portal stays the same pipeline and only the filling compiles for its orb’s contents, and it covers no pixel while they don’t show, so no other frame pays for their march.
- * The shockwaves of the fusion’s moments, like the one greeting the ring of silk’s landing, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each running the way the feel has its moment’s run and as long-lived. A linked ring scales with the disc. Other rings run out from its radius at emission, so the glow can reach beyond the shrinking disc and outlive it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
+ * The shockwaves of the fusion’s moments, like the one greeting the landing beat, are portal rings of their own, those the game has every portal draw unless told others, the only ones its glow compiles, each running the way the feel has its moment’s run and as long-lived. A linked ring scales with the disc. Other rings run out from its radius at emission, so the glow can reach beyond the shrinking disc and outlive it. It draws one at a time: one the next takes over before it has died away by itself dies away its own way over a last moment before, instead of popping away.
  */
 export default class PortalCore extends Group {
   /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
@@ -107,6 +139,14 @@ export default class PortalCore extends Group {
   /** the images of up to four ingredients, which the confluence marbles together */
   readonly ingredients: ReadonlyArray<PortalImage>
   readonly uniforms = {
+    /** how the avatar mixes with the vortex below full opacity, by its index in `avatarBlends`, 0 for the result or an orb’s contents */
+    avatarBlend: uniform(0),
+    /** how far the avatar fades inward from its rim, as a share of its own radius */
+    avatarFeather: uniform(0.2),
+    /** how fully the avatar covers the vortex, 0–1, 1 for the result or an orb’s contents */
+    avatarOpacity: uniform(1),
+    /** how far the current avatar reaches in radii of the disc, 1 for the result or an orb’s contents */
+    avatarReach: uniform(1),
     /** how clearly the image shows, from 0, lost in the vortex, to 1 */
     clarity: uniform(0),
     /** seconds the portal is open, which drives its turbulence */
@@ -238,7 +278,9 @@ export default class PortalCore extends Group {
     const slip = mx_noise_float(vec3(heading, rho.mul(26))).mul(0.6).add(mx_noise_float(vec3(heading, rho.mul(9).add(7.3))).mul(0.4)).mul(unclear.pow(1.2)).mul(2.4).mul(stirring)
     /** where the point looks the picture up, in radii of the disc from the picture’s middle */
     const lookup = (rotate(turned.add(ripple), slip) as unknown as Node<'vec2'>).toVar('portalLookup')
-    const within = lookup.div(2 * 1.04)
+    // Scale only the picture and its soft edge. The vortex and its distortion stay in the disc’s coordinates.
+    const {avatarFeather, avatarReach} = this.uniforms
+    const within = lookup.div(avatarReach.mul(2 * 1.04))
     const coordinates = ({region}: PortalImage) => within.mul(region.zw).add(region.xy)
     const imageUV = coordinates(this.image).toVar('portalImageUV')
     const split = p.div(max(rho, 0.001)).mul(unclear.mul(0.02).add(0.007).add(splitting.mul(0.07))).mul(outward.mul(outward).mul(1.6).add(0.4))
@@ -288,15 +330,22 @@ export default class PortalCore extends Group {
     const surfaced = mix(smoothstep(soft, soft.negate(), gap), swollen, spherical)
     // The drops have milky edges, which the image darkens toward, and its colors deepen while it is stirred.
     const milk = mix(swirl, vec3(1), 0.7).mul(bell(gap.sub(0.05), 0.08)).mul(0.35).mul(energy.min(1.4)).mul(framed).mul(stirring).mul(emerging)
-    const shown = surfaced.mul(framed).mul(smoothstep(1, 0.8, rho)).mul(emerging).toVar('portalShown')
+    // At zero feather keep only a pixel of antialiasing. Never move the outer boundary of the circle.
+    const feather = max(fwidth(rho), avatarReach.mul(avatarFeather))
+    const inside = float(1).sub(smoothstep(avatarReach.sub(feather), avatarReach, rho))
+    const shown = surfaced.mul(framed).mul(inside).mul(emerging).toVar('portalShown')
     // The ball darkens toward its rim, which glows, while it is round.
     const limb = rho.div(max(ballRim, 0.05)).min(1)
     const ballShade = float(1).sub(limb.mul(limb).mul(spherize).mul(0.6))
     const ballGlow = rim.mul(bell(rho.sub(ballRim), 0.04)).mul(spherize).mul(energy.min(1.5)).mul(framed)
+    const {avatarBlend, avatarOpacity} = this.uniforms
     /** The disc’s color: its vortex with `picture` in it as far as that shows, with everything that glows along with it. */
     const painted = (picture: Node<'vec3'>) => {
-      const vivid = mix(vec3(dot(picture, vec3(0.3, 0.59, 0.11))), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
-      return mix(swirlColor, vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06)), shown).add(ballGlow).add(milk).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
+      const vivid = mix(vec3(luma(picture)), picture, smoothstep(0, 0.3, unclear).mul(0.4).add(1)).max(0).mul(float(1).sub(bell(gap.add(0.1), 0.08).mul(0.3).mul(stirring)))
+      const image = vivid.mul(ballShade).mul(shimmer).add(swirl.mul(0.06))
+      // Below full opacity, the vortex shows through the image, mixed in by its blend, which gives way to the image as it is toward full opacity.
+      const layer = mix(blended(swirlColor, image, avatarBlend), image, avatarOpacity)
+      return mix(swirlColor, layer, shown.mul(avatarOpacity)).add(ballGlow).add(milk.mul(avatarOpacity)).add(rim.mul(crystalFront).mul(energy.min(1.5)).mul(2.2))
     }
     const discAlpha = smoothstep(1.04, 0.92, rho).mul(0.96)
     const screen = signalScreen(p, signal, swirlColor, discAlpha, swirl)

@@ -86,15 +86,16 @@ test('two portraits keep their own regions through the portal’s turns and marb
   })
   const first = new PortalImage
   const second = new PortalImage
-  first.show(a, wide.crop)
-  second.show(b, tall.crop)
+  const {room} = feel.avatars.introduction
+  first.show(a, wide.crop, room)
+  second.show(b, tall.crop, room)
   expect(cropSquare(a.image, wide.crop)).toEqual({
     left: 1000,
     top: 0,
     side: 400,
   })
   // The grid keeps the literal square. The portal gives it room before fitting it back against the top edge.
-  const wideRadius = 0.5 + 0.5 * feel.avatarRoom
+  const wideRadius = 0.5 + 0.5 * room
   expect(first.region.value.x).toBeCloseTo(0.75)
   expect(first.region.value.y).toBeCloseTo(1 - wideRadius / 2)
   expect(first.region.value.z).toBeCloseTo(wideRadius / 2)
@@ -104,7 +105,7 @@ test('two portraits keep their own regions through the portal’s turns and marb
     top: 700,
     side: 100,
   })
-  const tallRadius = 0.25 + 0.75 * feel.avatarRoom
+  const tallRadius = 0.25 + 0.75 * room
   expect(second.region.value.x).toBeCloseTo(tallRadius / 2)
   expect(second.region.value.y).toBeCloseTo(tallRadius / 4)
   expect(second.region.value.z).toBeCloseTo(tallRadius)
@@ -128,22 +129,34 @@ test('changing the portal framing keeps an interior subject centered and never w
     y: 0.5,
     radius: 0.5,
   }
-  const original = feel.avatarRoom
-  try {
-    feel.avatarRoom = 0
-    avatar.show(image, crop)
-    expect(avatar.region.value.toArray()).toEqual([0.375, 0.5, 0.5, 0.5])
-    feel.avatarRoom = 0.3
-    avatar.show(image, crop)
-    expect(avatar.region.value.x).toBeCloseTo(crop.x)
-    expect(avatar.region.value.z).toBeCloseTo(0.65)
-    expect(crop.radius).toBe(0.5)
-    avatar.show(image, {
-      ...crop,
-      radius: 1,
-    })
-    expect(avatar.region.value.toArray()).toEqual([0.5, 0.5, 1, 1])
-  } finally {
-    feel.avatarRoom = original
-  }
+  avatar.show(image, crop, 0)
+  expect(avatar.region.value.toArray()).toEqual([0.375, 0.5, 0.5, 0.5])
+  avatar.show(image, crop, 0.3)
+  expect(avatar.region.value.x).toBeCloseTo(crop.x)
+  expect(avatar.region.value.z).toBeCloseTo(0.65)
+  expect(crop.radius).toBe(0.5)
+  avatar.show(image, {
+    ...crop,
+    radius: 1,
+  }, 0.3)
+  expect(avatar.region.value.toArray()).toEqual([0.5, 0.5, 1, 1])
+})
+test('only brewing uses the tighter, feathered overlay on the vortex', () => {
+  expect(feel.avatars).toEqual({
+    introduction: {
+      room: 0.3,
+      reach: 1,
+      feather: 0.2,
+      opacity: 1,
+      blend: 'normal',
+    },
+    brewing: {
+      room: 0,
+      reach: 0.9,
+      feather: 0.5,
+      opacity: 0.8,
+      blend: 'overlay',
+    },
+  })
+  expect(feel.avatars.introduction).not.toBe(feel.avatars.brewing)
 })
