@@ -23,7 +23,7 @@ async function waitFor<T>(painting: Promise<T>, signal: AbortSignal): Promise<T>
 }
 
 /**
- * Has the page’s AI paint the X-ray of a work (`?xray_engine=ai`): a radiograph of what the work shows, lined up with it, with a few witty finds inside, which the director asks its backend for (`AiBackend.xray`), the Slop Gallery service’s `paint` or OpenRouter’s image model, and a worker reads into a mask of its brightness, stretched over the work’s shape. It never starts the worker that draws wireframes.
+ * Has the page’s AI paint the X-ray of a work (`?xray_engine=ai`): a radiograph of what the work shows as a robot’s scanners would see it, lined up with it, a wireframe over every surface and the outlines of what things and beings hold inside, which the director asks its backend for (`AiBackend.xray`), the Slop Gallery service’s `paint` or OpenRouter’s image model, and a worker reads into a mask of its brightness, stretched over the work’s shape. It never starts the worker that draws wireframes.
  * A painting takes about 10–15 s and costs money, so every work is painted once for the page, whoever asked for it first, and whoever stops waiting leaves it to go on; only a failed one is forgotten, so the next to ask has it painted anew. Without AI, nothing is painted, and whatever shows the X-ray stays dark.
  */
 export class AiXrayEngine extends XrayEngine {

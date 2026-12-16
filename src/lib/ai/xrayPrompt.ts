@@ -1,9 +1,21 @@
 /**
- * What an image model is asked to make of a work’s image for `?xray_engine=ai`: its X-ray, a grayscale radiograph lined up with the picture, with two or three witty finds inside that fit what it shows. A Slop Gallery service asks its own models in the same words.
- * Nano Banana 3 answered 16 works asked like this with radiographs that keep their figures’ proportions and outlines, with finds like Magritte’s apple and a pocket watch in a bowler hat or the coins and keys crungus swallowed, in 8–12 s, where Muse Image redrew anatomy its own way, like a slimmer puppy or a skull far smaller than the face over it. Asked for pure black, Nano Banana 3 left half as much gray in the air (15.12.2026).
+ * What an image model is asked to make of a work’s image for `?xray_engine=ai`: its X-ray as a robot’s scanners would see it, a grayscale map on pure black of two things alone, a wireframe over every surface of the scene, the floor’s too, the darker the less it matters or the farther it is, and the outlines of what notable things and beings hold inside, now and then with a funny but believable find. A Slop Gallery service asks its own models in the same words.
+ * Jaid picked these words from the prompts he tried on the works with every model side by side. Nano Banana 3 answered 6 works asked like this in 9–11 s with outlines right where the pictures have theirs, crops letterboxed alike, floors gridded in perspective and finds like a pocket watch, a key and two flies in Dat Boi’s belly, as bright as the radiographs asked before (16.12.2026). Asked for those, lined up pixel for pixel with two or three witty finds inside, Nano Banana 3 kept the works’ proportions best of the models measured (15.12.2026).
  */
-export const xrayPrompt = `Turn this picture into its X-ray: the radiograph you would get by X-raying exactly this scene. Line it up with the picture: the same framing, with every person, creature and object exactly where, as large as and posed as it is in the picture, its outline matching, so the X-ray can be laid over the picture pixel for pixel.
+export const xrayPrompt = `Please output a grayscale map representing the input’s radiograph as seen through the eyes of a robot equipped with advanced environmental scanning technologies
 
-Show what lies inside everything: the skeletons of people, animals and creatures, the inner workings of machines and gadgets, the contents of bags, pockets, bellies and boxes. Be creative and funny about what turns up inside – hide two or three witty surprises that fit the subject and its story, the kind a curator would chuckle at, big enough to spot – but keep the whole X-ray coherent and plausible, true to the anatomy and build of what the picture shows.
+background #000000
 
-Render it like a real radiograph in grayscale: bone, metal and other dense things glow bright white, soft tissue, fabric and wood are faint translucent grays, and air and empty space stay pure black (#000000). No color, no text, labels or markers, no border or film edge.`
+The white parts should be a combination of two ingredients, nothing else (so no text overlay or interface elements)
+
+## wireframe
+
+The entire world surface – floor included – is covered with wireframe
+
+The less important or more distant, the darker the lines
+
+## x-ray
+
+The x-ray is outlines representing the inner of notable objects and beings, occasionally revealing unusual and funny but believable and coherent details
+
+You can be creative to make it entertaining and surprising`

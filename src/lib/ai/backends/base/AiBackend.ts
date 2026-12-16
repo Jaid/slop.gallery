@@ -77,6 +77,6 @@ export abstract class AiBackend {
   /** Speaks a narration’s `text` in the narrator’s {@link voice} and {@link character}. */
   abstract speak(text: string, options: SpeechOptions): Promise<Speech>
 
-  /** Paints the X-ray of a work showing `image` for `?xray_engine=ai`: a grayscale radiograph lined up with the picture, see `xrayPrompt`. */
+  /** Paints the X-ray of a work showing `image` for `?xray_engine=ai`: a grayscale radiograph of the picture as a robot’s scanners would see it, lined up with it, see `xrayPrompt`. */
   abstract xray(image: Blob, options: XrayOptions): Promise<Blob>
 }
