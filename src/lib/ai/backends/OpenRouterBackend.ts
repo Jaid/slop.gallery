@@ -80,10 +80,10 @@ export class OpenRouterBackend extends AiBackend {
     })
   }
 
-  async speak(text: string, {signal}: SpeechOptions) {
+  async speak(text: string, {language, signal}: SpeechOptions) {
     return {audio: await this.speaker.generate(text, {
       signal,
-      character: this.character,
+      character: this.characterFor(language),
     })}
   }
 

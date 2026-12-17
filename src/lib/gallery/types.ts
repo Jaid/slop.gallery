@@ -4,6 +4,7 @@ import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.
 import type {FrameChoice} from '#src/frames/lib/frameChoice.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Orb} from '#src/orbs/index.ts'
+import type {CaptionLanguage} from '../ai/captionLanguage.ts'
 import type {ArtworkCrop} from '../ai/cropDecision.ts'
 import type {portraitRatioIds} from '../placement/portraitSlots.ts'
 import type {PlacementIssue} from '../placement/wallGeometry.ts'
@@ -23,6 +24,8 @@ export type Portrait = {
   canvasMaterial?: CanvasMaterialId
   /** the values it sets for shader parameters of its canvas material, like the azulejo’s tile size; the canvas material’s fields hold the others */
   canvasParameters?: CanvasParameters
+  /** the language the curator was asked to write this description in, for the narrator’s delivery instructions */
+  captionLanguage?: CaptionLanguage
   /** who made it, left out until anyone tells, like a work brought in until its flavor text is written */
   creator?: string
   /** The square the collection shows and the portal inscribes its avatar in, the middle square while unknown. */

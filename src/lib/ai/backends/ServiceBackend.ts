@@ -143,11 +143,11 @@ export class ServiceBackend extends AiBackend {
     return files
   }
 
-  async speak(text: string, {signal}: SpeechOptions): Promise<Speech> {
+  async speak(text: string, {language, signal}: SpeechOptions): Promise<Speech> {
     const form = new FormData
     form.append('text', text)
     form.append('voice', this.voice)
-    form.append('character', this.character)
+    form.append('character', this.characterFor(language))
     const response = await this.post('voice', form, signal)
     let audio: unknown
     let timing: unknown

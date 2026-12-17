@@ -8,6 +8,7 @@ import {narrationState, Narrator} from 'use-narrator/core'
 import {FakePlayback, flush} from '../../packages/use-narrator/packages/use-audio-queue/test/helpers.ts'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
+import {intro} from '../../src/lib/audio/intro.ts'
 import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import PortraitNarration from '../../src/lib/audio/PortraitNarration.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
@@ -174,6 +175,38 @@ test('TTS keeps character steering out of speech and caches successful generated
   await flush()
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   expect(recordings).toHaveLength(2)
+})
+test('a caption’s language steers eager and queued speech alike without changing the intro or reusing an existing story’s audio', async () => {
+  const requests: Array<SpeechRequestBody> = []
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(init!.body as string) as SpeechRequestBody
+    requests.push(body)
+    return new Response(new Blob([body.instructions], {type: 'audio/mpeg'}))
+  }) as typeof fetch)
+  const character = 'deadpan wry narration pleasant to listen to'
+  create({
+    ai: true,
+    eager_audio: true,
+    language: 'de',
+    narrator_character: character,
+  }, 'test-key')
+  producer.ready(intro.id)
+  producer.ready('goose')
+  await flush()
+  expect(requests[0].instructions).toBe(character)
+  expect(requests[1].instructions).toBe(character)
+  // The same words can sound different. A new interpretation with a language needs its own recording.
+  writeCaption('goose', {captionLanguage: 'de'})
+  producer.ready('goose')
+  await flush()
+  expect(requests[2]).toEqual({
+    ...requests[1],
+    instructions: `${character}, German speaking`,
+  })
+  producer.enqueue('goose')
+  await flush()
+  expect(fetchSpy).toHaveBeenCalledTimes(3)
+  expect(await (recordings[0] as Blob).text()).toBe(requests[2].instructions)
 })
 test('a failed speech provider falls back to browser speech in the shared queue', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Unavailable', {status: 503}))

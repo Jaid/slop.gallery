@@ -30,7 +30,7 @@ const defaults = {
   stt_model: defaultSttModel as false | string,
   /** the speech model’s voice ID; without it, the environment seed picks the narrator’s voice */
   narrator_voice: undefined as string | undefined,
-  /** the narrator’s delivery instructions, sent verbatim; without them, the environment seed picks the narrator’s traits */
+  /** the narrator’s delivery instructions before any caption language suffix; without them, the environment seed picks the narrator’s traits */
   narrator_character: undefined as string | undefined,
   eager_audio: false,
   /** the seconds every request for a fusion’s image, a flavor text or a narration’s speech takes at least before its answer counts, for trying out animations and their rhythm with answers that come back too fast to see them, like from a cache; failures still count at once, and the speech’s alignment for subtitles is not held back */

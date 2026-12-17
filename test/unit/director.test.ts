@@ -763,6 +763,22 @@ const unlabeled = () => {
   useGallery.setState({portraits: [portrait]})
   return portrait
 }
+test('only a new description gives the work a caption language for the narrator', async () => {
+  const director = new TestDirector(readAiSettings('?language=de'), 'test')
+  try {
+    const job = director.flavor(unlabeled())
+    await Promise.resolve()
+    director.partial!({title: 'Radio'})
+    expect(useGallery.getState().portraits[0].captionLanguage).toBeUndefined()
+    director.partial!({description: 'Die ersten Worte'})
+    expect(useGallery.getState().portraits[0].captionLanguage).toBe('de')
+    director.flavorResult.resolve({description: 'Die ersten Worte.'})
+    await job
+    expect(useGallery.getState().portraits[0].captionLanguage).toBe('de')
+  } finally {
+    director.dispose()
+  }
+})
 test('streamed labels never overwrite a subsequent manual edit', async () => {
   const director = new TestDirector(defaults, 'test')
   const portrait = unlabeled()
@@ -887,6 +903,7 @@ test('disposing a different director does not release another director’s label
   owner.dispose()
 })
 test('a thrown item fuses with the hung portrait and leaves the collection size alone', async () => {
+  useGallery.getState().update('a', {captionLanguage: 'it'})
   const director = new TestDirector({
     ...defaults,
     ai: false,
@@ -908,7 +925,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
     hung: false,
   })
   // A new work, which tells nothing of what the hung portrait was called or told until its flavor text is written, only the year it was made in.
-  for (const key of ['title', 'creator', 'description', 'narration', 'portfolioTitle'] as const) {
+  for (const key of ['title', 'creator', 'description', 'captionLanguage', 'narration', 'portfolioTitle'] as const) {
     expect(portraits[0][key]).toBeUndefined()
   }
   const now = new Date

@@ -1,10 +1,12 @@
 import type FusionRecipe from '../../../gallery/fusion/FusionRecipe.ts'
+import type {CaptionLanguage} from '../../captionLanguage.ts'
 import type {ArtworkCrop} from '../../cropDecision.ts'
 import type {AiSettings} from '../../settings.ts'
 import type {NarrationTiming} from 'use-narrator/core'
 
 import {narratorCharacter, narratorVoice} from '../../../audio/narratorCharacter.ts'
 import {environmentSeed} from '../../../gameSeed.ts'
+import {captionLanguages} from '../../captionLanguage.ts'
 
 /** what a work’s placard tells, as its flavor text makes it up */
 export type Caption = {
@@ -28,6 +30,8 @@ export type MergeOptions = {
   signal: AbortSignal
 }
 export type SpeechOptions = {
+  /** the language requested for this caption, if any */
+  language?: CaptionLanguage
   signal: AbortSignal
 }
 export type XrayOptions = {
@@ -70,6 +74,11 @@ export abstract class AiBackend {
 
   /** Writes the caption of a work showing `image`. What comes back is the backend’s word, which the caller checks field by field. */
   abstract caption(image: Blob, options: CaptionOptions): Promise<Partial<Caption>>
+
+  /** Only a caption written in a requested language steers the narrator toward it, never the intro or an existing story. */
+  protected characterFor(language?: CaptionLanguage) {
+    return language ? `${this.character}, ${captionLanguages[language]} speaking` : this.character
+  }
 
   /** Merges the ingredients of `recipe` into the image of the fusion’s result: the images the model answered with, in their order, the result’s image and whatever it drew along with it, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s (see `answerRoles` of the canvas materials’ image maps). */
   abstract merge(recipe: FusionRecipe, options: MergeOptions): Promise<Array<Blob>>

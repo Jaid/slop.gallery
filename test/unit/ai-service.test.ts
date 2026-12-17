@@ -371,14 +371,21 @@ const spoken = (timing?: string) => {
   }
   return new Response(form)
 }
-test('only the caption request sends the preferred language to the service', async () => {
+test('the service gets the language code for the caption and a suffix on the narrator’s character for speech', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(captionEvents(['title', 'Hanhi'])).mockResolvedValueOnce(spoken())
   const settings = readAiSettings('?ai_host=slop.test&language=fi')
   const service = new ServiceBackend(settings, settings.ai_host!)
   await service.caption(new Blob([webp], {type: 'image/webp'}), {signal: signal()})
   expect(sent().form.get('language')).toBe('fi')
-  await service.speak('Hanhi.', {signal: signal()})
-  expect(sent(1).form.has('language')).toBe(false)
+  await service.speak('Hanhi.', {
+    language: settings.language,
+    signal: signal(),
+  })
+  expect(Object.fromEntries(sent(1).form)).toEqual({
+    text: 'Hanhi.',
+    voice: narratorVoice(environmentSeed),
+    character: `${narratorCharacter(environmentSeed)}, Finnish speaking`,
+  })
 })
 test('speech posts the text with the narrator’s voice and character and takes the audio with its words’ times, mapped onto the text', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(spoken(JSON.stringify({words: [

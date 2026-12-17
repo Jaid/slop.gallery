@@ -11,7 +11,9 @@ Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.
 
 ## Caption language
 
-`?language` takes `en` (English), `de` (German), `es` (Spanish), `it` (Italian), `fr` (French) or `fi` (Finnish). Both backends append one paragraph to the caption prompt, for example `Write in the user’s preferred language: German` for `?language=de`. Without a supported code the prompt stays as it was. This only affects newly generated captions, not the interface, existing text or narrator settings.
+`?language` takes `en` (English), `de` (German), `es` (Spanish), `it` (Italian), `fr` (French) or `fi` (Finnish). Both backends append one paragraph to the caption prompt, for example `Write in the user’s preferred language: German` for `?language=de`.
+
+When the curator writes a description, the work keeps the requested language with it. For that caption alone, both backends append `, German speaking` (or the corresponding language) to the narrator’s delivery instructions, not to the text read aloud. The interface, intro and existing stories stay as they were. Without a supported code neither prompt changes.
 
 ## Region of interest
 
@@ -77,7 +79,7 @@ For `map=xray` the service draws the picture’s X-ray: a grayscale radiograph o
 | - | - |
 | `text` | what to say |
 | `voice` | the narrator’s voice, one of Gemini’s TTS voices unless `?narrator_voice` says otherwise |
-| `character` | the narrator’s delivery instructions, like `dry wry narrator pleasant to listen to` |
+| `character` | the narrator’s delivery instructions, including any [caption language](#caption-language) suffix, like `deadpan wry narration pleasant to listen to, German speaking` |
 
 Answers a multipart form of `audio`, an `audio/*` file the browser plays, like `audio/wav`, of at most 25 MB, and `timing`, optional JSON of when its words are spoken, in seconds into the audio:
 

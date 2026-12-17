@@ -6,6 +6,7 @@ import type {AudioHandle, Narrator} from 'use-narrator/core'
 import {noop} from 'es-toolkit'
 import {SpeechCache} from 'use-narrator/core'
 
+import {readCaptionLanguage} from '../ai/captionLanguage.ts'
 import withMinimumTime from '../ai/minimumTime.ts'
 import {notify} from '../gallery/actions.ts'
 import {isTellable} from '../gallery/portraitFlavor.ts'
@@ -15,7 +16,7 @@ import {intro} from './intro.ts'
 import {narrator} from './narration.ts'
 import transcriptFor from './transcript.ts'
 
-type Story = Pick<Portrait, 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source' | 'withheld'>>
+type Story = Pick<Portrait, 'captionLanguage' | 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source' | 'withheld'>>
 type Request = {
   controller: AbortController
   handle?: AudioHandle
@@ -67,7 +68,10 @@ export default class PortraitNarration {
     this.cache = new SpeechCache(async (speech, signal) => {
       const speaking = AbortSignal.any([signal, AbortSignal.timeout(90_000)])
       // Only the speech is held back, not an alignment after it; a timing that comes along with the speech is held back with it.
-      const spoken = await withMinimumTime(backend.speak(speech.text, {signal: speaking}), settings.request_minimum_time, speaking)
+      const spoken = await withMinimumTime(backend.speak(speech.text, {
+        language: readCaptionLanguage(speech.lang),
+        signal: speaking,
+      }), settings.request_minimum_time, speaking)
       if (spoken.timing) {
         return spoken
       }
@@ -88,7 +92,7 @@ export default class PortraitNarration {
       for (const [id, request] of this.requests) {
         const current = storyFor(id)
         const previous = request.story
-        if (!current || previous && (current.title !== previous.title || current.description !== previous.description || current.source !== previous.source || current.narration !== previous.narration || current.pending || current.fusing)) {
+        if (!current || previous && (current.title !== previous.title || current.description !== previous.description || current.captionLanguage !== previous.captionLanguage || current.source !== previous.source || current.narration !== previous.narration || current.pending || current.fusing)) {
           request.controller.abort('Artwork changed')
         }
       }
@@ -133,7 +137,7 @@ export default class PortraitNarration {
         text,
         title: ready.title,
         rate: 0.91,
-        synthesize: this.settings.ai && this.backend.connected ? this.cache.synthesize : 'browser' as const,
+        synthesize: this.settings.ai && this.backend.connected ? this.synthesizer(ready.captionLanguage) : 'browser' as const,
       }
     }, {
       id,
@@ -158,7 +162,7 @@ export default class PortraitNarration {
     if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !this.backend.connected || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
       return
     }
-    void this.cache.synthesize({
+    void this.synthesizer(story.captionLanguage)({
       text: transcriptFor(withCaption(story)),
       rate: 0.91,
     }, this.lifetime.signal).catch(() => {
@@ -173,5 +177,13 @@ export default class PortraitNarration {
       request.controller.abort()
     }
     this.requests.clear()
+  }
+
+  /** Include the language in the AI speech cache key without changing the browser fallback. */
+  private synthesizer(language: Story['captionLanguage']): SpeechCache['synthesize'] {
+    return language ? (speech, signal) => this.cache.synthesize({
+      ...speech,
+      lang: language,
+    }, signal) : this.cache.synthesize
   }
 }

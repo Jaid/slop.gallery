@@ -140,6 +140,7 @@ export default class GalleryDirector {
         }
         if (typeof partial.description === 'string' && partial.description.trim()) {
           patch.description = partial.description.slice(0, 5000)
+          patch.captionLanguage = this.settings.language
         }
         if (typeof partial.year === 'number' && Number.isSafeInteger(partial.year)) {
           patch.year = partial.year
@@ -516,7 +517,7 @@ export default class GalleryDirector {
     const fusedAt = new Date
     // A new portrait, unless it is the hung portrait itself, which keeps its maps along with its image.
     const result: Portrait = fused ? {
-      ...omit(released, ['creator', 'crop', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
+      ...omit(released, ['captionLanguage', 'creator', 'crop', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
       ...fused,
       imported: true,
       year: fusedAt.getFullYear(),
