@@ -9,6 +9,10 @@ Everything the gallery asks of AI goes through one `AiBackend` (`base/AiBackend.
 
 `?ai_host` takes the base URL of either, a bare host meaning HTTPS, like `?ai_host=slop.nas.lan` or `?ai_host=openrouter.nas.lan`. A server of OpenRouter’s API serves it beneath `api/` (`https://example.com/openrouter/` → `https://example.com/openrouter/api/v1/chat/completions`) and never gets the player’s key, which only goes to OpenRouter itself, so it has to add its own. With a Slop Gallery service, every OpenRouter setting goes unused. The narrator’s voice and character (`?narrator_voice`, `?narrator_character`, otherwise the environment seed’s picks) go to either backend. So do images of at most 2048 px on their longest edge (`maximumModelImageEdge` in `../modelImage.ts`): larger ones, like imported photos of up to 4096 px, are scaled down to a WebP first. The image a work’s X-ray is painted of gets no more than 1024 px (`../xrayImage.ts`), as fine as the mask it becomes, of which Muse paints an X-ray about 8 s sooner than of one with 2048 px. Whether one fits is read off its header, so a merge’s PNG, JPEG or WebP that does goes as it is, without being decoded.
 
+## Caption language
+
+`?language` takes `en` (English), `de` (German), `es` (Spanish), `it` (Italian), `fr` (French) or `fi` (Finnish). Both backends append one paragraph to the caption prompt, for example `Write in the user’s preferred language: German` for `?language=de`. Without a supported code the prompt stays as it was. This only affects newly generated captions, not the interface, existing text or narrator settings.
+
 ## Region of interest
 
 When a work gets a caption (on import, interpretation or a fusion making a new image), the same image goes to `liquid/d1.3-ultra` in parallel with the text model. The OpenRouter backend asks `api/alpha/decisions` directly, without a tier variant, using the same host and key rules as for chat. In service mode the page only posts `caption` once. The service asks Liquid and streams the crop as one more field. Neither opening the menu nor starting a fusion asks for a crop.
@@ -36,6 +40,7 @@ Answers JSON with `"engine": "slop-gallery-service"` to a request accepting `app
 | Field | |
 | - | - |
 | `image` | the work’s image as a WebP of at most 2048 px on its longest edge |
+| `language` | optional [caption language](#caption-language) code from `?language` |
 
 Answers server-sent events (`text/event-stream`), one per field, named after it and with its value as JSON, like `event: title` and `data: "A remarkable misunderstanding"`. They may come in any order, each at most once. The page shows each as it comes and ignores unknown events.
 

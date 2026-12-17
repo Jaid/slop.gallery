@@ -8,6 +8,7 @@ import AiConnection from '#component/AiConnection'
 import Menu from '#component/Menu'
 
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
+import {inCaptionLanguage} from '../../src/lib/ai/captionLanguage.ts'
 import {patchAiSettings, readAiSettings, tieredModel} from '../../src/lib/ai/settings.ts'
 import {useIntro} from '../../src/lib/gallery/intro.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
@@ -33,6 +34,15 @@ test('model and narration preferences remain configurable through URL parameters
     narrator_character: 'custom-character',
     eager_audio: true,
   })
+})
+test('?language adds one paragraph to the caption prompt for a supported language only', () => {
+  for (const [code, name] of [['en', 'English'], ['de', 'German'], ['es', 'Spanish'], ['it', 'Italian'], ['fr', 'French'], ['fi', 'Finnish']]) {
+    const {language} = readAiSettings(`?language=${code}`)
+    expect(inCaptionLanguage('Original', language)).toBe(`Original\n\nWrite in the user’s preferred language: ${name}`)
+  }
+  for (const query of ['', '?language', '?language=', '?language=nl', '?language=constructor', '?language=de%0Aextra']) {
+    expect(readAiSettings(query).language).toBeUndefined()
+  }
 })
 test('?stt_model picks the model that times generated narration, and false skips that step', () => {
   const fallback = readAiSettings('').stt_model

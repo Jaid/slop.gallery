@@ -113,14 +113,14 @@ test('OpenRouter streams the text and asks Liquid for its crop of the very same 
   })
   expect(fetchSpy).toHaveBeenCalledTimes(2)
   const chat = fetchSpy.mock.calls.find(([url]) => url === 'https://openrouter.ai/api/v1/chat/completions')!
-  const request = JSON.parse(chat[1]!.body as string) as {
-    messages: Array<{content: Array<{image_url: {url: string}}>}>
-    model: string
-  }
+  const request = chatRequest(chat)
   expect(request.model).toBe('test-model')
   const bytes = await image.bytes()
   const url = `data:image/webp;base64,${bytes.toBase64()}`
-  expect(request.messages.at(-1)!.content[0].image_url.url).toBe(url)
+  const instructions = chatText(request)
+  expect(instructions).toEndWith('optionally read aloud')
+  expect(instructions).not.toContain('preferred language')
+  expect(request.messages[1].content[0].image_url!.url).toBe(url)
   const decision = fetchSpy.mock.calls.find(([endpoint]) => endpoint === 'https://openrouter.ai/api/alpha/decisions')![1]!
   const headers = new Headers(decision.headers)
   expect(headers.get('authorization')).toBe('Bearer test-key')
@@ -139,7 +139,7 @@ test('OpenRouter streams the text and asks Liquid for its crop of the very same 
     },
   })
   // A proxy adds its own key. A failed decision must not turn a good caption into a failure.
-  const proxy = new OpenRouterBackend(readAiSettings(''), {
+  const proxy = new OpenRouterBackend(readAiSettings('?language=de'), {
     key: 'private',
     base: 'https://proxy.test/openrouter/',
   })
@@ -151,7 +151,11 @@ test('OpenRouter streams the text and asks Liquid for its crop of the very same 
     ...details,
   })
   expect(warning).toHaveBeenCalled()
+  const chatThroughProxy = chatRequest(fetchSpy.mock.calls.find(([endpoint]) => endpoint === 'https://proxy.test/openrouter/api/v1/chat/completions')!)
+  expect(chatText(chatThroughProxy)).toBe(`${instructions}\n\nWrite in the user’s preferred language: German`)
+  expect(chatThroughProxy.messages.slice(1)).toEqual(request.messages.slice(1))
   const proxied = fetchSpy.mock.calls.find(([endpoint]) => endpoint === 'https://proxy.test/openrouter/api/alpha/decisions')![1]!
+  expect(proxied.body).toBe(decision.body)
   const proxyHeaders = new Headers(proxied.headers)
   expect(proxyHeaders.has('authorization')).toBe(false)
 })

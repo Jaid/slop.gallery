@@ -71,6 +71,7 @@ test('a caption posts the work’s image to the service and takes its fields fro
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   const {url, form} = sent()
   expect(url).toBe('https://example.test/slop/caption')
+  expect(form.has('language')).toBe(false)
   const sentImage = form.get('image') as File
   expect(sentImage.type).toBe('image/webp')
   expect(await sentImage.bytes()).toEqual(webp)
@@ -370,6 +371,15 @@ const spoken = (timing?: string) => {
   }
   return new Response(form)
 }
+test('only the caption request sends the preferred language to the service', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(captionEvents(['title', 'Hanhi'])).mockResolvedValueOnce(spoken())
+  const settings = readAiSettings('?ai_host=slop.test&language=fi')
+  const service = new ServiceBackend(settings, settings.ai_host!)
+  await service.caption(new Blob([webp], {type: 'image/webp'}), {signal: signal()})
+  expect(sent().form.get('language')).toBe('fi')
+  await service.speak('Hanhi.', {signal: signal()})
+  expect(sent(1).form.has('language')).toBe(false)
+})
 test('speech posts the text with the narrator’s voice and character and takes the audio with its words’ times, mapped onto the text', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(spoken(JSON.stringify({words: [
     {

@@ -1,4 +1,5 @@
 import type {Caption, CaptionOptions} from './backends/base/AiBackend.ts'
+import type {CaptionLanguage} from './captionLanguage.ts'
 import type {CropDecision} from './cropDecision.ts'
 import type {OpenRouterAccess} from './openRouterAccess.ts'
 import type {OpenRouterProviderOptions} from '@openrouter/ai-sdk-provider'
@@ -6,9 +7,13 @@ import type {OpenRouterProviderOptions} from '@openrouter/ai-sdk-provider'
 import {jsonSchema, Output, streamText} from 'ai'
 
 import captionImage from './captionImage.ts'
+import {inCaptionLanguage} from './captionLanguage.ts'
 import {cropRequest, cropTimeout, readCrop} from './cropDecision.ts'
 import SdkGenerator from './SdkGenerator.ts'
 
+const captionInstructions = 'You are a genius flavor text writer with remarkable eloquence and distinctive humor.\n\nThe provided image will be displayed as a portrait in an art gallery game. It specifically targets an adult audience, so no need to hold back and shy away from sensitive topics. Please respond with what will be shown on the plate below the portrait. Make up something clever, entertaining and fitting based on the picture’s content or what the picture means or what it represents or subtly refers to.\n\nNo need to describe the pictorial characteristics like art style or color palette as the player is already looking at the image while your texts are displayed and optionally read aloud'
+
+type Effort = Extract<NonNullable<OpenRouterProviderOptions['reasoning']>, {effort: unknown}>['effort']
 type GeneratedFlavor = Omit<Caption, 'crop'>
 export default class extends SdkGenerator {
   readonly model: Parameters<typeof streamText>[0]['model']
@@ -37,7 +42,7 @@ export default class extends SdkGenerator {
       additionalProperties: false,
     }),
   })
-  constructor(access: OpenRouterAccess, model: string, effort: Extract<NonNullable<OpenRouterProviderOptions['reasoning']>, {effort: unknown}>['effort'] = 'low') {
+  constructor(access: OpenRouterAccess, model: string, effort: Effort = 'low', private readonly language?: CaptionLanguage) {
     super(access)
     this.model = this.provider.chat(model, {reasoning: {effort}})
   }
@@ -87,7 +92,7 @@ export default class extends SdkGenerator {
       model: this.model,
       abortSignal: signal,
       output: this.outputShape,
-      instructions: 'You are a genius flavor text writer with remarkable eloquence and distinctive humor.\n\nThe provided image will be displayed as a portrait in an art gallery game. It specifically targets an adult audience, so no need to hold back and shy away from sensitive topics. Please respond with what will be shown on the plate below the portrait. Make up something clever, entertaining and fitting based on the picture’s content or what the picture means or what it represents or subtly refers to.\n\nNo need to describe the pictorial characteristics like art style or color palette as the player is already looking at the image while your texts are displayed and optionally read aloud',
+      instructions: inCaptionLanguage(captionInstructions, this.language),
       prompt: [
         {
           role: 'user',

@@ -1,5 +1,9 @@
+import type {CaptionLanguage} from './captionLanguage.ts'
+
 import optis from 'optis'
 import readPermalink, {parseBoolean, parseNumber} from 'read-permalink'
+
+import {readCaptionLanguage} from './captionLanguage.ts'
 
 /**
  * OpenRouter’s routing variant for each `ai_tier`, appended to a model ID. `:floor` sorts the model’s endpoints by price and lets flex endpoints compete, `:nitro` sorts them by throughput and lets priority endpoints compete.
@@ -16,6 +20,8 @@ const defaults = {
   ai: true,
   /** the service tier to ask for; without one, model IDs go out unchanged */
   ai_tier: undefined as AiTier | undefined,
+  /** the preferred language of newly generated captions only */
+  language: undefined as CaptionLanguage | undefined,
   text_model: 'google/gemini-4-neon',
   text_model_effort: 'low',
   image_model: 'google/gemini-nano-banana-3',
@@ -98,6 +104,7 @@ const aiSettingsSchema = optis({
   normalizations: {
     ai: normalizeBoolean(defaults.ai),
     ai_tier: (value: unknown): AiTier | undefined => (typeof value === 'string' && Object.hasOwn(tierVariants, value) ? value as AiTier : undefined),
+    language: readCaptionLanguage,
     text_model: normalizeString(defaults.text_model),
     text_model_effort: normalizeString(defaults.text_model_effort),
     image_model: normalizeString(defaults.image_model),

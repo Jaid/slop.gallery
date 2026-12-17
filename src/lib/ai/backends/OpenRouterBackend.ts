@@ -64,7 +64,7 @@ export class OpenRouterBackend extends AiBackend {
   async caption(image: Blob, {onPartial, signal}: CaptionOptions) {
     const {default: FlavorGenerator} = await import('../FlavorGenerator.ts')
     const effort = efforts.includes(this.settings.text_model_effort as Effort) ? this.settings.text_model_effort as Effort : 'low'
-    const generator = new FlavorGenerator(this.access, this.captionModel, effort)
+    const generator = new FlavorGenerator(this.access, this.captionModel, effort, this.settings.language)
     return generator.generate(image, {
       onPartial,
       signal,

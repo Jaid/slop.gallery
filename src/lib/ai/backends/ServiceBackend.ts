@@ -77,6 +77,9 @@ export class ServiceBackend extends AiBackend {
     const form = new FormData
     const attachment = await captionImage(image)
     form.append('image', attachment, `image.${attachment.type.split('/')[1]}`)
+    if (this.settings.language) {
+      form.append('language', this.settings.language)
+    }
     const response = await this.post('caption', form, signal)
     if (!/^text\/event-stream(?:;|$)/iu.test(response.headers.get('content-type') ?? '')) {
       throw new TypeError('The AI service answered the caption without events.')
