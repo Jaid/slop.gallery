@@ -2,6 +2,8 @@ import type {Portrait, Vec3} from '../types.ts'
 
 import {clamp} from 'math'
 
+import feel from './feel.ts'
+
 /** where a fusion’s portal floats in front of its work and how the work and what was thrown into it orbit around it */
 export type PortalFrame = {
   /** height of the room’s ceiling, where it has a known one */
@@ -48,6 +50,11 @@ export type UprightCapsule = {
 export const satelliteSize = 0.8
 /** the radius of the portal’s glowing disc, in meters: a meter across */
 export const portalRadius = 0.5
+/** how high over the floor the portal floats, in meters: as high as its work’s middle, but at about eye height, from `lowest` to `highest` */
+export const portalHeights = {
+  lowest: 1.55,
+  highest: 2.05,
+}
 /** how much room an orbiting work keeps from the wall behind it and the ones to the sides, in meters */
 const clearance = satelliteSize / 2 + 0.12
 /** how a portal the player breaks off throws the body back, in m/s: along the ground as fast as it came, but no slower than `least` and no faster than `most`, and up by `lift` */
@@ -81,12 +88,12 @@ export function portalIn(work: Pick<Portrait, 'position' | 'rotation'>, world: {
   })
 }
 
-/** The portal opens in front of the work at about eye height, as far out as the room lets its orbit pass clear of the wall. */
+/** The portal opens in front of the work at about eye height, as far out as the feel has it where the room lets its orbit pass clear of the wall. */
 export function portalFrame(work: Pick<Portrait, 'position' | 'rotation'>, {ceiling, floor, room, sides}: PortalSurroundings): PortalFrame {
   const normal: Vec3 = [Math.sin(work.rotation), 0, Math.cos(work.rotation)]
   const tangent: Vec3 = [normal[2], 0, -normal[0]]
-  const distance = clamp(room * 0.45, 0.95, 1.45)
-  const height = clamp(work.position[1], floor + 1.55, floor + 2.05)
+  const distance = Math.min(feel.portalDistance, Math.max(room * 0.45, 0.95))
+  const height = clamp(work.position[1], floor + portalHeights.lowest, floor + portalHeights.highest)
   return {
     center: [work.position[0] + normal[0] * distance, height, work.position[2] + normal[2] * distance],
     ceiling,

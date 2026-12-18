@@ -215,15 +215,16 @@ export default class Fusion {
     }
   }
 
-  /** Where the result starts its flight: at the portal’s middle, facing the room like the hung portrait did, thrown straight up with a forward flip. */
+  /** Where the result starts its flight: at the portal’s middle, facing the room like the hung portrait did, thrown up and out into the room with a forward flip, as the feel launches it. */
   launch(): Required<Pick<Portrait, 'position' | 'rotation' | 'spin' | 'velocity'>> {
     const {center, normal, tangent} = this.frame
+    const {launchFlip, launchOut, launchTwist, launchUp} = feel
     return {
       position: [...center],
       rotation: this.spec.work.rotation,
-      velocity: [normal[0] * 0.55, 4.6, normal[2] * 0.55],
+      velocity: [normal[0] * launchOut, launchUp, normal[2] * launchOut],
       // Around the wall’s horizontal, the top tips toward the room; a little yaw keeps the flip from looking mechanical.
-      spin: [tangent[0] * 7, 1.3, tangent[2] * 7],
+      spin: [tangent[0] * launchFlip, launchTwist, tangent[2] * launchFlip],
     }
   }
 

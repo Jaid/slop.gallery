@@ -185,6 +185,8 @@ const feel = {
   } as Record<RingMoment, RingEmission>,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
+  /** the farthest the portal floats out in front of its work, in meters: 45% of the way across the room where that is less, so the orbit passes clear of the walls, but never nearer than 95 cm, unless this is */
+  portalDistance: 1.45,
   /** how fast the vortex and the rays around the rim turn from the landing beat on, as a share */
   spin: 1,
   /** how bright the portal’s light shines on the room, as a share */
@@ -209,6 +211,14 @@ const feel = {
   orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */
   tumbleSpeed: 2.85,
+  /** meters per second the result flies straight up out of the portal’s middle with */
+  launchUp: 4.6,
+  /** meters per second the result flies out into the room with, straight out of the wall, on top of `launchUp` */
+  launchOut: 0.55,
+  /** radians per second the result flips around the wall’s horizontal with as it flies out, its top tipping toward the room, or toward the wall below 0 */
+  launchFlip: 7,
+  /** radians per second the result turns around the vertical with as it flips, which keeps the flip from looking mechanical */
+  launchTwist: 1.3,
   /** how big the result is as it flips out of the portal, as a share of its size, which it grows to from there over `resultGrowth` */
   resultStartSize: 0,
   /** seconds the result takes to grow from `resultStartSize` to its size once it flipped out of the portal, which its portrait grows it on for once the portal has closed */

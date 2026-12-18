@@ -85,6 +85,28 @@ describe('portal frame', () => {
       expect(wallSide(point)).toBeGreaterThan(satelliteSize / 2)
     }
   })
+  test('the portal floats as far out as the feel has it where the room leaves space, and nearer where the room doesn’t', () => {
+    const own = feel.portalDistance
+    const out = (distance: number, room = surroundings.room) => {
+      feel.portalDistance = distance
+      try {
+        return portalFrame(work, {
+          ...surroundings,
+          room,
+        }).wall
+      } finally {
+        feel.portalDistance = own
+      }
+    }
+    expect(frame.wall).toBe(1.45)
+    expect(out(2.4)).toBe(2.4)
+    expect(out(0.6)).toBe(0.6)
+    // 45% of the way across a room 4 m deep
+    expect(out(2.4, 4)).toBeCloseTo(1.8, 12)
+    // never nearer than 95 cm, but for a nearer distance of its own
+    expect(out(1.45, 1.5)).toBe(0.95)
+    expect(out(0.8, 1.5)).toBe(0.8)
+  })
 })
 describe('timeline', () => {
   test('the minimum lasts until the images took their turns after the intro and the lull', () => {
@@ -1150,6 +1172,37 @@ describe('fusion', () => {
       expect(fusion.timing).toEqual(fusionTimingFor(ingredients))
       fusion.addImage('late.jxl')
       expect(fusion.timing.rhythm.turns).toHaveLength(ingredients)
+      fusion.abort()
+    }
+  })
+  test('the result flips out of the portal’s middle facing the room, thrown up and out into it with a forward flip as the feel launches it', () => {
+    const fusion = new Fusion(spec(), {frame})
+    const {launchFlip, launchOut, launchTwist, launchUp} = feel
+    const {normal, tangent} = frame
+    try {
+      expect(fusion.launch()).toEqual({
+        position: frame.center,
+        rotation: work.rotation,
+        velocity: [normal[0] * 0.55, 4.6, normal[2] * 0.55],
+        spin: [tangent[0] * 7, 1.3, tangent[2] * 7],
+      })
+      Object.assign(feel, {
+        launchUp: 6,
+        launchOut: 1.2,
+        launchFlip: -4,
+        launchTwist: 0,
+      })
+      expect(fusion.launch()).toMatchObject({
+        velocity: [normal[0] * 1.2, 6, normal[2] * 1.2],
+        spin: [tangent[0] * -4, 0, tangent[2] * -4],
+      })
+    } finally {
+      Object.assign(feel, {
+        launchFlip,
+        launchOut,
+        launchTwist,
+        launchUp,
+      })
       fusion.abort()
     }
   })
