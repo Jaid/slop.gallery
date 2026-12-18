@@ -1,4 +1,9 @@
-import type {ArtworkCrop} from '../ai/cropDecision.ts'
+/** a work’s region of interest, as the AI service tells it with a caption: the center from the top left as fractions of width and height, and the radius as a fraction of half the shorter side */
+export type ArtworkCrop = {
+  radius: number
+  x: number
+  y: number
+}
 
 const isFraction = (value: number) => Number.isFinite(value) && value >= 0 && value <= 1
 

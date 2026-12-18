@@ -4,8 +4,6 @@ import {currentWorldInfo} from '#src/worlds/index.ts'
  * Everything the browser keeps between visits. Nothing else is saved: a reload starts the game over in the environment of the same seed, until Reroll seed forgets it.
  */
 const keys = {
-  /** the OpenRouter API key */
-  apiKey: 'slop-gallery-key',
   /** whether audio is on, once the player switched it */
   audio: 'slop-gallery-audio',
   /** the graphics preset for new pages without a graphics override, shared by every world */

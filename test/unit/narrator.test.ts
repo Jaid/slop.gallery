@@ -1,4 +1,3 @@
-import type {AiEngine} from '../../src/lib/ai/backends/index.ts'
 import type {AiSettings} from '../../src/lib/ai/settings.ts'
 
 import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
@@ -9,21 +8,12 @@ import {FakePlayback, flush} from '../../packages/use-narrator/packages/use-audi
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {intro} from '../../src/lib/audio/intro.ts'
-import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import PortraitNarration from '../../src/lib/audio/PortraitNarration.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {revealCaption, withholdCaption, writeCaption} from '../../src/lib/gallery/withheldCaption.ts'
-import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import samplePortraits from './fixtures/portraits.ts'
 
-type SpeechRequestBody = {
-  input: string
-  instructions: string
-  response_format: string
-  voice: string
-}
-
-const settings: AiSettings = readAiSettings()
+const settings: AiSettings = readAiSettings('?ai_host=slop.test')
 let producer: PortraitNarration
 let narrator: Narrator
 let players: Array<FakePlayback>
@@ -67,17 +57,17 @@ afterEach(() => {
     narration: null,
   })
 })
-const create = (overrides: Partial<AiSettings> = {}, key = '', engine: AiEngine = 'openrouter') => {
+const create = (overrides: Partial<AiSettings> = {}) => {
   const created: AiSettings = {
     ...settings,
     ai: false,
-    // Alignment has its own test, so the rest count speech requests alone.
-    stt_model: false,
     ...overrides,
   }
-  producer = new PortraitNarration(created, createAiBackend(created, key, engine), narrator)
+  producer = new PortraitNarration(created, createAiBackend(created), narrator)
   return producer
 }
+/** the text fields of the form a speech request posted */
+const fieldsOf = (init?: RequestInit): Partial<Record<string, string>> => Object.fromEntries([...(init!.body as FormData)].filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 test('pending portraits keep request order rather than replacing each other', async () => {
   create()
   useGallery.getState().update('goose', {pending: true})
@@ -126,18 +116,17 @@ test('a narration asked for while the curator’s eye holds the name plate waits
   expect(await handle.finished).toEqual({status: 'completed'})
 })
 test('a story prepared ahead reads the title the work withholds until its name plate has rolled to it', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/mpeg'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
   create({
     ai: true,
     eager_audio: true,
-  }, 'test-key')
+  })
   withholdCaption('goose')
   writeCaption('goose', {title: 'Goose anew'})
   producer.ready('goose')
   await flush()
   expect(fetchSpy).toHaveBeenCalledTimes(1)
-  const body = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string) as SpeechRequestBody
-  expect(body.input).toStartWith('Goose anew\n\n')
+  expect(fieldsOf(fetchSpy.mock.calls[0][1]).text).toStartWith('Goose anew\n\n')
 })
 test('stopping a waiting portrait prevents later label readiness from starting it', async () => {
   create()
@@ -153,20 +142,16 @@ test('stopping a waiting portrait prevents later label readiness from starting i
   expect(spoken).toHaveLength(0)
   expect(narrator.getSnapshot().idle).toBe(true)
 })
-test('TTS keeps character steering out of speech and caches successful generated audio', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/mpeg'})))
-  create({ai: true}, 'test-key')
+test('speech posts nothing but the story’s text to the service, which picks the voice, and caches successful generated audio', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  create({ai: true})
   const first = producer.enqueue('goose')!
   await flush()
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   const [url, request] = fetchSpy.mock.calls[0]
-  expect(url).toBe('https://openrouter.ai/api/v1/audio/speech')
-  const body = JSON.parse(request!.body as string) as SpeechRequestBody
-  const character = narratorCharacter(environmentSeed)
-  expect(body.input).not.toContain(character)
-  expect(body.instructions).toBe(character)
-  expect(body.voice).toBe(narratorVoice(environmentSeed))
-  expect(body.response_format).toBe('pcm')
+  expect(url).toBe('https://slop.test/voice')
+  expect(Object.keys(fieldsOf(request))).toEqual(['text'])
+  expect(fieldsOf(request).text).toStartWith('His Unbothered Majesty\n\n')
   expect(recordings[0]).toBeInstanceOf(Blob)
   players[0].end()
   await first.finished
@@ -176,41 +161,39 @@ test('TTS keeps character steering out of speech and caches successful generated
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   expect(recordings).toHaveLength(2)
 })
-test('a caption’s language steers eager and queued speech alike without changing the intro or reusing an existing story’s audio', async () => {
-  const requests: Array<SpeechRequestBody> = []
+test('a caption’s language goes along with eager and queued speech alike without changing the intro or reusing an existing story’s audio', async () => {
+  const requests: Array<Partial<Record<string, string>>> = []
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(init!.body as string) as SpeechRequestBody
-    requests.push(body)
-    return new Response(new Blob([body.instructions], {type: 'audio/mpeg'}))
+    const fields = fieldsOf(init)
+    requests.push(fields)
+    return new Response(new Blob([fields.language ?? 'none'], {type: 'audio/wav'}))
   }) as typeof fetch)
-  const character = 'deadpan wry narration pleasant to listen to'
   create({
     ai: true,
     eager_audio: true,
     language: 'de',
-    narrator_character: character,
-  }, 'test-key')
+  })
   producer.ready(intro.id)
   producer.ready('goose')
   await flush()
-  expect(requests[0].instructions).toBe(character)
-  expect(requests[1].instructions).toBe(character)
+  expect(requests[0]).not.toHaveProperty('language')
+  expect(requests[1]).not.toHaveProperty('language')
   // The same words can sound different. A new interpretation with a language needs its own recording.
   writeCaption('goose', {captionLanguage: 'de'})
   producer.ready('goose')
   await flush()
   expect(requests[2]).toEqual({
     ...requests[1],
-    instructions: `${character}, German speaking`,
+    language: 'de',
   })
   producer.enqueue('goose')
   await flush()
   expect(fetchSpy).toHaveBeenCalledTimes(3)
-  expect(await (recordings[0] as Blob).text()).toBe(requests[2].instructions)
+  expect(await (recordings[0] as Blob).text()).toBe('de')
 })
 test('a failed speech provider falls back to browser speech in the shared queue', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Unavailable', {status: 503}))
-  create({ai: true}, 'test-key')
+  create({ai: true})
   producer.enqueue('goose')
   await flush()
   expect(spoken).toHaveLength(1)
@@ -305,13 +288,13 @@ test('editing a spoken portrait cancels its transport without interrupting unrel
 test('replacing a story cancels in-flight generation and prevents late output/fallback', async () => {
   const fetched = Promise.withResolvers<Response>()
   fetchSpy = spyOn(globalThis, 'fetch').mockReturnValue(fetched.promise)
-  create({ai: true}, 'test-key')
+  create({ai: true})
   const handle = producer.enqueue('goose')!
   await flush()
   const signal = fetchSpy.mock.calls[0][1]!.signal!
   useGallery.getState().update('goose', {description: 'A replacement story'})
   expect(signal.aborted).toBe(true)
-  fetched.resolve(new Response(new Blob(['audio'], {type: 'audio/mpeg'})))
+  fetched.resolve(new Response(new Blob(['audio'], {type: 'audio/wav'})))
   await flush()
   const handleOutcome = await handle.finished
   expect(handleOutcome.status).toBe('cancelled')
@@ -352,11 +335,11 @@ test('repeated requests deduplicate only while alive, including immediate stop/r
   expect(narrator.getSnapshot().current?.id).toBe(second.id)
 })
 test('eager generation populates the same cache without playing or taking a queue slot', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/mpeg'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
   create({
     ai: true,
     eager_audio: true,
-  }, 'test-key')
+  })
   producer.ready('goose')
   await flush()
   expect(fetchSpy).toHaveBeenCalledTimes(1)
@@ -367,68 +350,20 @@ test('eager generation populates the same cache without playing or taking a queu
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   expect(players).toHaveLength(1)
 })
-const urlOf = (input: RequestInfo | URL) => (input instanceof Request ? input.url : input.toString())
-/** answers transcription requests with `transcription` and speech requests with generated audio */
-const routedFetch = (transcription: Response) => (async (input: RequestInfo | URL) => (urlOf(input).endsWith('/audio/transcriptions') ? transcription.clone() : new Response(new Blob(['audio'], {type: 'audio/mpeg'})))) as typeof fetch
-test('generated speech is aligned before it plays, so the narration carries its timing, and only once thanks to the cache', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(routedFetch(Response.json({
-    words: [{
-      word: 'his',
-      start: 0.1,
-      end: 0.3,
-    }, {
-      word: 'unbothered',
-      start: 0.4,
-      end: 1,
-    }],
-  })))
+test('?request_minimum_time holds back the speech', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
   create({
     ai: true,
-    stt_model: 'x-ai/grok-stt-2.0',
-  }, 'test-key')
-  const first = producer.enqueue('goose')!
-  await flush()
-  expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://openrouter.ai/api/v1/audio/speech', 'https://openrouter.ai/api/v1/audio/transcriptions'])
-  expect(JSON.parse(fetchSpy.mock.calls[1][1]!.body as string)).toMatchObject({
-    model: 'x-ai/grok-stt-2.0',
-    input_audio: {format: 'mp3'},
-  })
-  const state = narrationState(narrator.getSnapshot())!
-  expect(state.source).toBe('audio')
-  expect(state.timing?.words[1]).toMatchObject({
-    start: 0.4,
-    end: 1,
-  })
-  players[0].end()
-  await first.finished
-  producer.enqueue('goose')
-  await flush()
-  expect(fetchSpy).toHaveBeenCalledTimes(2)
-  expect(narrationState(narrator.getSnapshot())?.timing).toBe(state.timing)
-})
-test('?request_minimum_time holds back the speech, but not its alignment after it', async () => {
-  const requested: Array<[string, number]> = []
-  const start = performance.now()
-  const answer = routedFetch(Response.json({words: []}))
-  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
-    requested.push([urlOf(input).split('/').at(-1)!, performance.now() - start])
-    return answer(input, init)
-  }) as typeof fetch)
-  create({
-    ai: true,
-    stt_model: 'x-ai/grok-stt-2.0',
     request_minimum_time: 0.1,
-  }, 'test-key')
+  })
   producer.enqueue('goose')
   await Bun.sleep(50)
-  expect(requested.map(([name]) => name)).toEqual(['speech'])
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
   expect(recordings).toHaveLength(0)
   await Bun.sleep(100)
-  expect(requested.map(([name]) => name)).toEqual(['speech', 'transcriptions'])
-  expect(requested[1][1]).toBeGreaterThanOrEqual(95)
   expect(recordings).toHaveLength(1)
 })
-test('a Slop Gallery service’s speech plays with the timing it came with, without any alignment', async () => {
+test('speech plays with the timing the service told along with it, and untimed without one', async () => {
   const answer = new FormData
   answer.append('audio', new Blob(['RIFF'], {type: 'audio/wav'}), 'speech.wav')
   answer.append('timing', JSON.stringify({words: [{
@@ -441,15 +376,10 @@ test('a Slop Gallery service’s speech plays with the timing it came with, with
     end: 1,
   }]}))
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(answer))
-  create({
-    ai: true,
-    stt_model: 'x-ai/grok-stt-2.0',
-    ai_host: 'https://slop.test/',
-  }, '', 'service')
+  create({ai: true})
   producer.enqueue('goose')
   await flush()
-  expect(fetchSpy.mock.calls.map(([url]) => urlOf(url))).toEqual(['https://slop.test/voice'])
-  expect((fetchSpy.mock.calls[0][1]!.body as FormData).get('text')).toStartWith('His Unbothered Majesty\n\n')
+  expect(fetchSpy).toHaveBeenCalledTimes(1)
   const state = narrationState(narrator.getSnapshot())!
   expect(state.source).toBe('audio')
   expect(state.timing?.words[1]).toMatchObject({
@@ -457,21 +387,4 @@ test('a Slop Gallery service’s speech plays with the timing it came with, with
     end: 1,
   })
   expect(recordings[0]).toBeInstanceOf(Blob)
-})
-test('a failed alignment still plays the generated audio, just without a timing', async () => {
-  const warn = spyOn(console, 'warn').mockImplementation(() => {})
-  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(routedFetch(new Response('busy', {status: 503})))
-  create({
-    ai: true,
-    stt_model: 'x-ai/grok-stt-2.0',
-  }, 'test-key')
-  producer.enqueue('goose')
-  await flush()
-  expect(narrationState(narrator.getSnapshot())).toMatchObject({
-    source: 'audio',
-    timing: undefined,
-  })
-  expect(recordings[0]).toBeInstanceOf(Blob)
-  expect(warn).toHaveBeenCalled()
-  warn.mockRestore()
 })

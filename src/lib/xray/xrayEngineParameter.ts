@@ -16,7 +16,7 @@ const xrayEngineSchema = optis({
   },
 })
 
-/** Read the `?xray_engine` that makes what the curator’s eye and the placement preview see through a work: `local`, the default and anything else, draws the work’s wireframe in a worker, `ai` has the page’s AI paint an X-ray of the work instead, through the Slop Gallery service’s `paint` or OpenRouter’s image model. */
+/** Read the `?xray_engine` that makes what the curator’s eye and the placement preview see through a work: `local`, the default and anything else, draws the work’s wireframe in a worker, `ai` has the page’s AI paint an X-ray of the work instead, through the Slop Gallery service’s `paint`. */
 export function readXrayEngine(input: URL | string = typeof location === 'undefined' ? '' : location.href): XrayEngineId {
   return readPermalink(input, {schema: xrayEngineSchema}).xray_engine
 }

@@ -101,14 +101,6 @@ for (const name of ['knot-catalog', 'knot-shaders']) {
     fail(`The ${name} chunk loads with the page instead of on demand.`)
   }
 }
-// The OpenRouter SDK belongs to on-demand AI operations, not the shared page.
-const aiSdk = /\/node_modules\/(?:@openrouter\/ai-sdk-provider|ai)\//u
-if (!chunks.some(chunk => chunk.modules.some(module => aiSdk.test(module)))) {
-  fail('No chunk holds the AI SDK.')
-}
-if (chunks.some(chunk => initial.has(chunk.fileName) && chunk.modules.some(module => aiSdk.test(module)))) {
-  fail('The AI SDK loads with the page.')
-}
 // Every Branch is baked into a plain condition before the React Compiler lowers the JSX, so its runtime never ships.
 if (chunks.some(chunk => chunk.modules.some(module => module.includes('/node_modules/branch-component/')))) {
   fail('The branch-component runtime is in the build, so a Branch was not baked away.')

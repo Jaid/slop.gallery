@@ -167,8 +167,8 @@ class TestDirector extends GalleryDirector {
   /** which results it posts, none unless a test asks for them */
   override webhook: FusionResults = false
   override webhookEndpoint: string | undefined = 'https://hooks.test/fusion'
-  constructor(settings: AiSettings, key: string, private timing = instant) {
-    super(settings, createAiBackend(settings, key))
+  constructor(settings: AiSettings, private timing = instant) {
+    super(settings, createAiBackend(settings))
   }
   protected override generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number) {
     this.recipe = recipe
@@ -217,7 +217,7 @@ test('fusion keeps both originals until success and commits one change', async (
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   const job = director.fuse('a', 'b')
   expect(await director.recipe!.images()).toEqual([a, b])
   expect(director.recipe!.ingredients.map(ingredient => ingredient.kind)).toEqual(['portrait', 'portrait'])
@@ -236,7 +236,7 @@ const christmas: ThrownItem = {
   ingredient: () => christmasOrb.ingredient(0),
 }
 test('a Christmas fusion keeps brewing until its bulbs are ready and only then consumes the orb', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const image = new Blob(['result'], {type: 'image/webp'})
   const map = new Blob(['bulbs'], {type: 'image/png'})
   const started = Promise.withResolvers<void>()
@@ -279,7 +279,7 @@ test('a missing or unusable Christmas light map preserves the original and the o
   }
   using reading = spyOn(lights, 'readingOf').mockResolvedValue(readLightMap(blank, blank, readingSettings))
   for (const maps of [undefined, {ghost: new Blob(['ghosts'], {type: 'image/jpeg'})}, {light: new Blob(['blank'], {type: 'image/png'})}]) {
-    const director = new TestDirector(defaults, 'test')
+    const director = new TestDirector(defaults)
     try {
       director.maps = maps
       const job = director.fuseItem('a', christmas)
@@ -311,7 +311,7 @@ const ghostReading = (ghostly: number) => {
   }
 }
 test('a Spook fusion keeps brewing until its ghost map is read and only then consumes the orb, its caption written of the picture with the ghosts revealed', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const image = new Blob(['result'], {type: 'image/webp'})
   const map = new Blob(['ghosts'], {type: 'image/jpeg'})
   const revealed = new Blob(['revealed'], {type: 'image/webp'})
@@ -353,7 +353,7 @@ test('a missing, unreadable or empty ghost map preserves the original and the or
   const broken = new Blob(['no image'], {type: 'image/jpeg'})
   using reading = spyOn(ghostMaps, 'readingOf').mockImplementation(map => (map === empty ? Promise.resolve(ghostReading(0)) : Promise.reject(new Error('undecodable'))))
   for (const maps of [undefined, {light: empty}, {ghost: empty}, {ghost: broken}]) {
-    const director = new TestDirector(defaults, 'test')
+    const director = new TestDirector(defaults)
     try {
       director.maps = maps
       const job = director.fuseItem('a', spook)
@@ -391,7 +391,7 @@ test('a result keeps the maps the image model drew along with it, a new image le
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     director.maps = maps
     try {
       const job = director.fuseItem('a', item)
@@ -419,7 +419,7 @@ test('the caption of a work with a ghost map is written of its image with the gh
   const ghost = new Blob(['a ghost map'], {type: 'image/jpeg'})
   const revealing = spyOn(ghostMaps, 'revealGhosts').mockImplementation((picture, map) => (picture === a && map === ghost ? Promise.resolve(revealed) : Promise.reject(new Error('undecodable'))))
   const warning = spyOn(console, 'warn').mockImplementation(() => {})
-  const director = new TestDirector(defaults, 'test-key')
+  const director = new TestDirector(defaults)
   try {
     const captioned = (): Blob | undefined => director.captioned
     const caption = async (maps?: ImageMaps) => {
@@ -454,7 +454,7 @@ test('native works, imports and fusion results take independent canvas material 
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   director.result.resolve(b)
   try {
     for (const [query, native, output] of [
@@ -500,7 +500,7 @@ for (const partner of ['work', 'orb']) {
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     try {
       // Asked for 3:2, the model still made something squarer.
       director.resultSize = [1200, 1000]
@@ -517,7 +517,7 @@ for (const partner of ['work', 'orb']) {
   })
 }
 test('failed fusion releases both originals', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const job = director.fuse('a', 'b')
   director.result.reject(new Error('Provider unavailable'))
   await job
@@ -526,7 +526,7 @@ test('failed fusion releases both originals', async () => {
   director.dispose()
 })
 test('removing one original releases the survivor and ignores late success', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const job = director.fuse('a', 'b')
   useGallery.getState().remove('a')
   director.result.resolve(new Blob(['late']))
@@ -539,7 +539,7 @@ test('removing one original releases the survivor and ignores late success', asy
   director.dispose()
 })
 test('canceling a director prevents late changes', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const job = director.fuse('a', 'b')
   director.dispose()
   director.result.resolve(new Blob(['late']))
@@ -547,7 +547,7 @@ test('canceling a director prevents late changes', async () => {
   expect(useGallery.getState().portraits.map(p => p.source)).toEqual([a, b])
 })
 test('paints a work’s X-ray through its backend in the shape asked for until it is disposed, and none without AI', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const {backend} = director as unknown as {backend: AiBackend}
   const painted = new Blob(['radiograph'], {type: 'image/webp'})
   using xray = spyOn(backend, 'xray').mockResolvedValue(painted)
@@ -560,7 +560,7 @@ test('paints a work’s X-ray through its backend in the shape asked for until i
   director.dispose()
   expect(signal.aborted).toBe(true)
   // The backend’s word only counts as an image.
-  const sloppy = new TestDirector(defaults, 'test')
+  const sloppy = new TestDirector(defaults)
   using wrong = spyOn((sloppy as unknown as {backend: AiBackend}).backend, 'xray').mockResolvedValue(new Blob(['{}'], {type: 'application/json'}))
   await expect(sloppy.xray(a, 1)).rejects.toThrow()
   expect(wrong).toHaveBeenCalledTimes(1)
@@ -568,18 +568,18 @@ test('paints a work’s X-ray through its backend in the shape asked for until i
   const offline = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   using unpainted = spyOn((offline as unknown as {backend: AiBackend}).backend, 'xray')
   await expect(offline.xray(a, 1)).rejects.toThrow('Without AI')
   expect(unpainted).not.toHaveBeenCalled()
   offline.dispose()
 })
 /** Aim at a portfolio work’s name plate, with no caption to listen to yet. */
-const aimAtWork = (ai = true, key = 'test') => {
+const aimAtWork = (ai = true) => {
   const director = new TestDirector({
     ...defaults,
     ai,
-  }, key)
+  })
   const detach = attachDirector(director)
   const work = () => useGallery.getState().portraits[0]
   const {id} = work()
@@ -731,14 +731,12 @@ test('an answer without a caption leaves Interpret available for another try', a
   expect(work().description).toBe('A second try.')
   expect(work().creator).toBe('A guess')
 })
-test('E leaves an untold work untouched without AI or a connected backend', () => {
-  for (const [ai, key] of [[false, 'test'], [true, '']] as const) {
-    using target = aimAtWork(ai, key)
-    using flavor = spyOn(target.director, 'flavor')
-    interactWithTarget()
-    expect(flavor).not.toHaveBeenCalled()
-    expect(target.work().interacted).toBeUndefined()
-  }
+test('E leaves an untold work untouched without AI', () => {
+  using target = aimAtWork(false)
+  using flavor = spyOn(target.director, 'flavor')
+  interactWithTarget()
+  expect(flavor).not.toHaveBeenCalled()
+  expect(target.work().interacted).toBeUndefined()
 })
 test('E cannot interpret a work while the player carries something or a fusion has the work', () => {
   using target = aimAtWork()
@@ -764,7 +762,7 @@ const unlabeled = () => {
   return portrait
 }
 test('only a new description gives the work a caption language for the narrator', async () => {
-  const director = new TestDirector(readAiSettings('?language=de'), 'test')
+  const director = new TestDirector(readAiSettings('?language=de'))
   try {
     const job = director.flavor(unlabeled())
     await Promise.resolve()
@@ -780,7 +778,7 @@ test('only a new description gives the work a caption language for the narrator'
   }
 })
 test('streamed labels never overwrite a subsequent manual edit', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   const portrait = unlabeled()
   const job = director.flavor(portrait)
   await Promise.resolve()
@@ -805,7 +803,7 @@ test('streamed labels never overwrite a subsequent manual edit', async () => {
   director.dispose()
 })
 test('streamed artwork years are retained and invalid provider years are ignored', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   try {
     const job = director.flavor(unlabeled())
     await Promise.resolve()
@@ -826,7 +824,7 @@ test('?request_minimum_time keeps a flavor text that came back early pending unt
   const director = new TestDirector({
     ...defaults,
     request_minimum_time: 0.1,
-  }, 'test')
+  })
   try {
     const start = performance.now()
     director.flavorResult.resolve({title: 'Cached'})
@@ -849,7 +847,7 @@ for (const ai of [true, false]) {
       ...defaults,
       ai,
       request_minimum_time: 0.1,
-    }, ai ? 'test' : '')
+    })
     try {
       const start = performance.now()
       const fused = new Blob(['result'], {type: 'image/webp'})
@@ -871,13 +869,13 @@ test('obsolete fusion cleanup cannot cancel its replacement', async () => {
   const old = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   const obsolete = old.fuse('a', 'b')
   old.dispose()
   const replacement = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   try {
     const job = replacement.fuse('a', 'b')
     old.result.resolve(new Blob(['obsolete'], {type: 'image/webp'}))
@@ -893,8 +891,8 @@ test('obsolete fusion cleanup cannot cancel its replacement', async () => {
   }
 })
 test('disposing a different director does not release another director’s label or fusion', async () => {
-  const owner = new TestDirector(defaults, 'test')
-  const unrelated = new TestDirector(defaults, 'test')
+  const owner = new TestDirector(defaults)
+  const unrelated = new TestDirector(defaults)
   const job = owner.fuse('a', 'b')
   unrelated.dispose()
   expect(useGallery.getState().portraits[0].fusing).toBe(true)
@@ -907,7 +905,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   const job = director.fuseItem('a', apple)
   expect(useGallery.getState().portraits[0].fusing).toBe(true)
   const [work, photograph] = await director.recipe!.images()
@@ -934,7 +932,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
   director.dispose()
 })
 test('a thrown item cannot fuse with a loose, fusing or reserved portrait', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   await director.fuseItem('b', apple)
   expect(director.recipe).toBeUndefined()
   const job = director.fuseItem('a', apple)
@@ -949,7 +947,7 @@ test('a thrown item cannot fuse with a loose, fusing or reserved portrait', asyn
   director.dispose()
 })
 test('a failing photograph releases the portrait', async () => {
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   await director.fuseItem('a', {
     ...apple,
     ingredient: () => ({
@@ -971,14 +969,13 @@ test('a thrown orb contributes its prompt instead of a photograph, and its porta
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   try {
     const job = director.fuseItem('a', testOrb)
     expect(useGallery.getState().portraits[0].fusing).toBe(true)
     const recipe = director.recipe!
     expect(await recipe.images()).toEqual([a])
-    expect(recipe.instructions).toEqual(['Make it spooky.'])
-    expect(recipe.text(1)).toBe('Make it spooky.')
+    expect(recipe.pictureInstructions).toEqual(['Make it spooky.'])
     // The orb’s contents only fill the portal, tinted in its glow, and nothing of them goes to the image model.
     const {spec} = director.opened[0]
     expect(spec).toMatchObject({
@@ -1007,7 +1004,7 @@ test('generated image admission failure preserves both originals', async () => {
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   try {
     const job = director.fuse('a', 'b')
     director.result.resolve(new Blob([new Uint8Array(25_000_001)], {type: 'image/webp'}))
@@ -1040,7 +1037,7 @@ test('the result flips out of the portal as a loose portrait, no sooner than the
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '', brief)
+  }, brief)
   try {
     const {rotation} = useGallery.getState().portraits[0]
     const job = director.fuse('a', 'b')
@@ -1082,7 +1079,7 @@ test('whatever the player carries when the result flips out stays in hand', asyn
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   try {
     const job = director.fuse('a', 'b')
     useGallery.setState({held: 'prop-apple'})
@@ -1095,7 +1092,7 @@ test('whatever the player carries when the result flips out stays in hand', asyn
   }
 })
 test('a failure shows once the fusion fizzled out after its intro, without waiting for the minimum, then releases both originals', async () => {
-  const director = new TestDirector(defaults, 'test', brief)
+  const director = new TestDirector(defaults, brief)
   try {
     const job = director.fuse('a', 'b')
     director.result.reject(new Error('Provider unavailable'))
@@ -1118,7 +1115,7 @@ test('a failure shows once the fusion fizzled out after its intro, without waiti
   }
 })
 test('jumping into the portal breaks the fusion off with a notice at once, gives up on the image and fails like a fusion that went wrong', async () => {
-  const director = new TestDirector(defaults, 'test', brief)
+  const director = new TestDirector(defaults, brief)
   try {
     const job = director.fuse('a', 'b')
     await sleep(0.03)
@@ -1146,7 +1143,7 @@ test('broken off while its result is being made ready, the fusion keeps the orig
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '', brief)
+  }, brief)
   try {
     director.hold = () => ({
       ready: sleep(0.06),
@@ -1171,7 +1168,7 @@ test('a result made at once, like a local one without AI, can still be broken of
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '', {
+  }, {
     ...brief,
     minimum: 30,
   })
@@ -1215,7 +1212,7 @@ test('the result wears the frame a thrown ingredient contributed wherever it arr
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     try {
       const job = director.fuseItem('a', item)
       // Known long before the result, so the portal can have it ready.
@@ -1272,7 +1269,7 @@ test('the result is on the canvas material a thrown item contributed, decided as
       const director = new TestDirector({
         ...defaults,
         ai: false,
-      }, '')
+      })
       try {
         const job = director.fuseItem('a', item)
         const [fusion] = director.opened
@@ -1325,7 +1322,7 @@ test('the result keeps the hung work’s values for shader parameters of its can
       const director = new TestDirector({
         ...defaults,
         ai: false,
-      }, '')
+      })
       try {
         const job = director.fuseItem('a', item)
         const [fusion] = director.opened
@@ -1355,7 +1352,7 @@ test('a success uses up a thrown orb, but not one the player caught again, nor a
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     try {
       const job = director.fuseItem('a', item)
       expect(director.opened.at(-1)!.spec.partner).toEqual({
@@ -1384,7 +1381,7 @@ test('the remains of a thrown orb enter the world in the portal’s middle as it
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   try {
     const job = director.fuseItem('a', filledOrb)
     const [fusion] = director.opened
@@ -1437,7 +1434,7 @@ for (const [ending, end] of Object.entries(remainsEndings)) {
       remains: [],
       held: null,
     })
-    const director = new TestDirector(defaults, 'test', brief)
+    const director = new TestDirector(defaults, brief)
     const job = director.fuseItem('a', filledOrb)
     expect(useGallery.getState().remains).toHaveLength(1)
     await end(director)
@@ -1457,7 +1454,7 @@ test('an item without remains, or one a success doesn’t use up, leaves none', 
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     try {
       const job = director.fuseItem('a', item)
       expect(director.opened[0].spec.partner.remains).toBeUndefined()
@@ -1472,7 +1469,7 @@ test('an item without remains, or one a success doesn’t use up, leaves none', 
 })
 for (const ending of ['failed', 'broken off']) {
   test(`a ${ending} fusion leaves the orb in the world`, async () => {
-    const director = new TestDirector(defaults, 'test', brief)
+    const director = new TestDirector(defaults, brief)
     try {
       const job = director.fuseItem('a', testOrb)
       if (ending === 'failed') {
@@ -1501,7 +1498,7 @@ for (const ai of [false, true]) {
     const director = new TestDirector(ai ? defaults : {
       ...defaults,
       ai: false,
-    }, ai ? 'test' : '', brief)
+    }, brief)
     try {
       const job = director.fuseItem('a', clearOrb)
       const [fusion] = director.opened
@@ -1539,7 +1536,7 @@ for (const ai of [false, true]) {
   })
 }
 test('disposing the director closes its fusions at once', async () => {
-  const director = new TestDirector(defaults, 'test', brief)
+  const director = new TestDirector(defaults, brief)
   const job = director.fuse('a', 'b')
   director.dispose()
   const [fusion] = director.opened
@@ -1606,7 +1603,7 @@ for (const [making, {ai = false, ingredients, start}] of Object.entries(makings)
       const director = new TestDirector(ai ? defaults : {
         ...defaults,
         ai: false,
-      }, ai ? 'test' : '')
+      })
       director.downloads = results
       director.webhook = results
       try {
@@ -1659,7 +1656,7 @@ test('?download and ?webhook pick results each on their own, and ?webhook posts 
     const director = new TestDirector({
       ...defaults,
       ai: false,
-    }, '')
+    })
     director.downloads = downloads
     director.webhook = webhook
     director.webhookEndpoint = endpoint
@@ -1683,7 +1680,7 @@ test('a webhook that turns the result down only warns, and the download still ha
   const director = new TestDirector({
     ...defaults,
     ai: false,
-  }, '')
+  })
   director.downloads = true
   director.webhook = true
   try {
@@ -1702,7 +1699,7 @@ test('a webhook that turns the result down only warns, and the download still ha
 })
 test('a failed fusion shares nothing, even with ?download=all and ?webhook=all', async () => {
   mockWebhooks()
-  const director = new TestDirector(defaults, 'test')
+  const director = new TestDirector(defaults)
   director.downloads = 'all'
   director.webhook = 'all'
   try {

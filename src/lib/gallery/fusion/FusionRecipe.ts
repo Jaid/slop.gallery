@@ -73,19 +73,10 @@ export type FusionIngredient = ItemIngredient & {
   /** what it is called, like a portrait’s title or “Spook Orb”, left out for a portrait without a title */
   title?: string
 }
-/** the prompt of an image model call: the images in a format image models take, and the text */
-export type ImagePrompt = {
-  images: Array<Uint8Array>
-  text: string
-}
-
 /** the fewest ingredients a fusion has */
 export const minimumIngredients = 2
 /** the most ingredients a fusion has */
 export const maximumIngredients = 4
-/** what the image model is asked to do when it gets several images to make one of, ahead of the instructions */
-export const fusionInstruction = 'Please merge the provided images into a single result. It’s up to you to decide how to merge them. For example, if one image is a character and another one is a scene, you can place the character in the scene. If several images show a character, you could come up with a cool fusion of them or you could insert one character into another’s scene or you could show them together – whatever makes sense to you. Feel free to be creative and artistic and come up with a result that is funny or interesting or clever or mind-blowing'
-
 /** Whether the portal shows the look as an image, which it decodes, rather than as what fills its disc otherwise, the contents of an orb. */
 export function isImage(look: IngredientLook): look is Pick<Portrait, 'crop' | 'source'> {
   return 'source' in look
@@ -181,11 +172,6 @@ export default class FusionRecipe {
     return this.contributionsOf('image').length
   }
 
-  /** the contributed instructions to the image model, in the order of their ingredients */
-  get instructions() {
-    return this.requestedMap ? this.contributionsOf('instruction').map(contribution => contribution.instruction) : this.pictureInstructions
-  }
-
   /** how the intro’s ember latches each ingredient on, in their order */
   get latches(): Array<IngredientLatch> {
     return this.ingredients.map(ingredient => ingredient.latch ?? 'charge')
@@ -210,7 +196,7 @@ export default class FusionRecipe {
     return this.ingredients.flatMap(({contributions, look}) => (look === undefined ? contributions.flatMap(contribution => (contribution.kind === 'image' && contribution.image instanceof Promise ? [contribution.image] : [])) : []))
   }
 
-  /** The instructions for a service that draws the picture first and makes its map from that picture. */
+  /** the contributed instructions for the picture alone, in the order of their ingredients, as the service draws the picture first and makes any map of the finished picture itself */
   get pictureInstructions() {
     return this.contributionsOf('instruction').map(({instruction, separate}) => separate?.picture ?? instruction)
   }
@@ -222,16 +208,7 @@ export default class FusionRecipe {
 
   /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */
   get unchanged() {
-    return this.imageCount <= 1 && !this.instructions.length
-  }
-
-  /** The image model’s prompt: the {@link modelImages}, and the text, which is the fusion instruction where there are several images, followed by the contributed instructions. */
-  async content(): Promise<ImagePrompt> {
-    const images = await this.modelImages()
-    return {
-      images,
-      text: this.text(images.length),
-    }
+    return this.imageCount <= 1 && !this.pictureInstructions.length
   }
 
   /** The contributed images the result is made of, in the order of their ingredients, once all of them are made. */
@@ -259,11 +236,6 @@ export default class FusionRecipe {
     const sources = await this.images()
     // Image models reject formats like JXL, which the default works come in.
     return Promise.all(sources.map(async source => modelImage(await loadBlob(source))))
-  }
-
-  /** the text of the image model’s prompt for `images` images */
-  text(images: number) {
-    return [...images > 1 ? [fusionInstruction] : [], ...this.instructions].join('\n\n')
   }
 
   /** every contribution of the kind, in the order of the ingredients, only those of portraits or of items if `from` says so */

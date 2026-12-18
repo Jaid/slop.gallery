@@ -4,7 +4,6 @@ import {create} from 'zustand'
 
 import world from '#src/worlds/current.ts'
 
-import {readAiSettings} from '../ai/settings.ts'
 import {audioOverride} from '../audio/audioParameter.ts'
 import {readStored} from '../browserStorage.ts'
 import {environmentSeed} from '../gameSeed.ts'
@@ -15,9 +14,8 @@ type State = {
   active: string | null
   activeLabel: string | null
   add: (portrait: Portrait) => void
-  /** whether AI is enabled and the current backend can take requests */
+  /** whether AI is enabled */
   ai: boolean
-  apiKey: string
   /** replaces the collection */
   commit: (portraits: Array<Portrait>) => void
   /** the ids of the props fusions used up, like orbs, which have left the world for good */
@@ -59,8 +57,6 @@ export const useGallery = create<State>((set, get) => ({
   whereabouts: [world.defaultRoom],
   placement: null,
   ai: false,
-  // A key from ?openrouter_key stands in for the saved one on this page, without replacing it.
-  apiKey: readAiSettings().openrouter_key || readStored('apiKey') || '',
   // An explicit ?audio wins over the player’s last switch.
   sound: audioOverride ?? readStored('audio') === 'true',
   narration: null,

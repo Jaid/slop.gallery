@@ -2,60 +2,11 @@ import {expect, test} from 'bun:test'
 
 import {Texture} from 'three/webgpu'
 
-import {cropRequest, readCrop} from '../../src/lib/ai/cropDecision.ts'
 import {cropSquare} from '../../src/lib/gallery/artworkCrop.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import FusionRecipe, {portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {PortalImage} from '../../src/lib/gallery/fusion/PortalCore.ts'
 
-test('Liquid chooses a center on an 11 × 11 grid and an independent size, interpolated only among neighboring choices', () => {
-  const {questions} = cropRequest('image')
-  expect(Object.keys(questions.center.criteria)).toHaveLength(121)
-  expect(questions.center.criteria.x0_y100).toBe('X = 0%, Y = 100%')
-  expect(Object.keys(questions.side.criteria)).toHaveLength(10)
-  expect(questions.side.criteria.s10).toBe('Side = 10%')
-  const center = {
-    type: 'choice',
-    choice: 'x70_y20',
-    probabilities: {
-      x70_y20: 0.4,
-      x80_y30: 0.1,
-      x60_y30: 0.3,
-      x10_y80: 0.2,
-    },
-  }
-  const side = {
-    type: 'choice',
-    choice: 's40',
-    probabilities: {
-      s40: 0.6,
-      s50: 0.2,
-      s100: 0.2,
-    },
-  }
-  const crop = readCrop({answers: {
-    center,
-    side,
-  }})
-  expect(crop.x).toBeCloseTo(0.675)
-  expect(crop.y).toBeCloseTo(0.25)
-  expect(crop.radius).toBeCloseTo(0.425)
-  expect(() => readCrop({answers: {center}})).toThrow(TypeError)
-  expect(() => readCrop({answers: {
-    center,
-    side: {
-      ...side,
-      choice: 's0',
-    },
-  }})).toThrow(TypeError)
-  expect(() => readCrop({answers: {
-    center: {
-      ...center,
-      type: 'refusal',
-    },
-    side,
-  }})).toThrow(TypeError)
-})
 test('two portraits keep their own regions through the portal’s turns and marbling, but always contribute the whole image', async () => {
   const wide = {
     source: '/a.jxl',

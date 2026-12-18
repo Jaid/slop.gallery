@@ -1,5 +1,5 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
-import type {ArtworkCrop} from '../../ai/cropDecision.ts'
+import type {ArtworkCrop} from '../artworkCrop.ts'
 import type {AvatarBlend} from './feel.ts'
 import type {LastSignal} from './lastSignal.ts'
 import type {MomentRings} from './portalRings.ts'

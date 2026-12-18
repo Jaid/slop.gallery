@@ -1,4 +1,4 @@
-import type {ArtworkCrop} from './ai/cropDecision.ts'
+import type {ArtworkCrop} from './gallery/artworkCrop.ts'
 import type {Portrait} from './gallery/types.ts'
 import type {Encoding} from './imageEncoding/draw.ts'
 

@@ -69,7 +69,7 @@ describe('Spook Orb', () => {
       const recipe = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(seed))])
       expect(recipe.canvasMaterial).toBe('haunted')
       expect(recipe.requestedMap).toBe('ghost')
-      expect(recipe.text(1)).toBe(spookOrb.prompt(seed))
+      expect(recipe.pictureInstructions).toEqual([spookOrb.separate.picture])
     }
   })
   test('asks a service that draws one image at a time for the picture haunted without a ghost, its characters frightened, the same in every environment, then for its ghost map', () => {
@@ -83,7 +83,7 @@ describe('Spook Orb', () => {
     // On another canvas material, nothing would show the ghosts, so none are asked for.
     const forced = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(0))], 'ectoplasm')
     expect(forced.requestedMap).toBeUndefined()
-    expect(forced.text(1)).toBe(picture)
+    expect(forced.pictureInstructions).toEqual([picture])
   })
 })
 describe('ghost maps', () => {

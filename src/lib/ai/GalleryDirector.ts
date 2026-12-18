@@ -61,9 +61,9 @@ export default class GalleryDirector {
     this.narrator = new PortraitNarration(settings, backend)
   }
 
-  /** whether AI is on and its backend can be reached */
+  /** whether AI is on */
   get usingAi() {
-    return this.settings.ai && this.backend.connected
+    return this.settings.ai
   }
 
   /**
@@ -153,11 +153,7 @@ export default class GalleryDirector {
         const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(90_000)])
         return withMinimumTime(this.generateFlavor(await this.captionSubject(portrait), update, signal), this.settings.request_minimum_time, signal)
       }
-      const {captionModel} = this.backend
-      update(await (telemetry ? telemetry.wrap('gallery.ai.flavor', generate, {attributes: {
-        backend: this.backend.id,
-        ...captionModel ? {model: captionModel} : {},
-      }}) : generate()))
+      update(await (telemetry ? telemetry.wrap('gallery.ai.flavor', generate) : generate()))
     } catch {
       if (current()) {
         notify('The curator is unavailable. Your artwork is safe.')
@@ -319,11 +315,11 @@ export default class GalleryDirector {
       return recipe.local()
     }
     const {requestedMap} = recipe
-    // A Slop Gallery service paints the picture first and draws its map of it afterward, answering them in that order.
+    // The service paints the picture first and draws its map of it afterward, answering them in that order.
     const {maps, picture} = await answerRoles(await this.backend.merge(recipe, {
       aspect,
       signal,
-    }), requestedMap ? [requestedMap] : [], {pictureFirst: this.backend.id === 'service'})
+    }), requestedMap ? [requestedMap] : [])
     return {
       ...await encodeGeneratedImage(picture, ground),
       ...Object.keys(maps).length ? {maps} : {},
@@ -410,10 +406,7 @@ export default class GalleryDirector {
       validateImage(xray)
       return xray
     }
-    return telemetry ? telemetry.wrap('gallery.ai.xray', paint, {attributes: {
-      backend: this.backend.id,
-      aspect,
-    }}) : paint()
+    return telemetry ? telemetry.wrap('gallery.ai.xray', paint, {attributes: {aspect}}) : paint()
   }
 
   /**
@@ -627,7 +620,6 @@ export default class GalleryDirector {
         }] : [],
         attributes: {
           mode: this.usingAi ? 'ai' : 'local',
-          ...this.usingAi ? {backend: this.backend.id} : {},
           aspect: spec.work.width / spec.work.height,
           room: useGallery.getState().room,
         },

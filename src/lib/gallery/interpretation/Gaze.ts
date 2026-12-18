@@ -1,4 +1,4 @@
-import type {ArtworkCrop} from '#src/lib/ai/cropDecision.ts'
+import type {ArtworkCrop} from '#src/lib/gallery/artworkCrop.ts'
 import type {Tween} from '#src/lib/tweens.ts'
 import type {XrayLook} from '#src/lib/xray/index.ts'
 import type GazeVisuals from './GazeVisuals.ts'

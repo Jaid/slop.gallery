@@ -14,7 +14,7 @@ import Minimap from '#component/Minimap'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {parseSeed} from '../../src/lib/environmentSeed.ts'
-import {cameraPose, setApiKey, toggleSound} from '../../src/lib/gallery/actions.ts'
+import {cameraPose, toggleSound} from '../../src/lib/gallery/actions.ts'
 import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'
 import {hallwayFloors} from '../../src/lib/gallery/hallway.ts'
@@ -59,12 +59,12 @@ afterEach(() => {
 })
 const renderOptions = () => renderToStaticMarkup(createElement(MenuOptions))
 describe('minimal menu', () => {
-  test('starts unlocked, with an expanded OpenRouter section', () => {
+  test('starts unlocked, with the AI service’s section', () => {
     expect(useGallery.getState().locked).toBe(false)
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params,
       setParams: () => {},
     }))
@@ -78,20 +78,15 @@ describe('minimal menu', () => {
     expect(html).toMatch(new RegExp(String.raw`<div id="${tooltipId}"[^>]*\bpopover="hint"`, 'u'))
     expect(html).toContain('Auto graphics')
     expect(html).not.toContain('GPU family')
-    expect(html).toContain('OpenRouter')
+    expect(html).toContain('AI service')
     expect(html).toContain('aria-labelledby="ai-connection-title"')
-    expect(html).not.toContain('<summary>OpenRouter')
   })
-  test('only the OpenRouter key and switched audio reach storage from the store', () => {
+  test('only switched audio reaches storage from the store', () => {
     toggleSound()
     expect(useGallery.getState().sound).toBe(true)
     expect(values.get('slop-gallery-audio')).toBe('true')
     toggleSound()
     expect(values.get('slop-gallery-audio')).toBe('false')
-    setApiKey('sk-or-test')
-    expect(values.get('slop-gallery-key')).toBe('sk-or-test')
-    setApiKey('')
-    expect(values.has('slop-gallery-key')).toBe(false)
     expect(values.keys().toArray()).toEqual(['slop-gallery-audio'])
   })
   test('a saved preset this page doesn’t render waits for a reload, which the Graphics button and its tooltip tell', () => {
@@ -130,7 +125,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params,
       setParams: () => {},
     }))
@@ -150,7 +145,7 @@ test.each(['first', 'reset', 'return', 'pause', 'unfocus'] as const)('renders th
       // Resume, then Reroll seed beside it, as Continue has it.
       expect(html).toMatch(/id="enter-gallery"[^>]*>Resume<svg[^>]*>.*?<\/svg><\/button><button\b[^>]*>Reroll seed<\/button>/u)
     }
-    expect(html.includes('OpenRouter')).toBe(stage !== 'unfocus')
+    expect(html.includes('ai-connection-title')).toBe(stage !== 'unfocus')
     expect(html.includes('Mute audio')).toBe(stage !== 'unfocus')
     expect(html.includes('Good taste.')).toBe(['first', 'reset', 'return'].includes(stage))
     if (stage === 'unfocus') {
@@ -262,7 +257,7 @@ test.each(['lobby', 'oculus'] as const)('pause heading identifies the %s room an
     const params: AiSettings = readAiSettings()
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params,
       setParams: () => {},
     }))
@@ -293,7 +288,7 @@ test.each(['first', 'return'] as const)('the %s menu stage leaves the intro in v
   try {
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params: readAiSettings(),
       setParams: () => {},
     }))
@@ -304,7 +299,7 @@ test.each(['first', 'return'] as const)('the %s menu stage leaves the intro in v
     expect(html).toContain('Mute audio')
     expect(html).toContain('Heavy graphics')
     expect(html.includes('Reroll seed')).toBe(stage === 'return')
-    expect(html).not.toContain('OpenRouter')
+    expect(html).not.toContain('ai-connection-title')
     expect(html).not.toContain('Good taste.')
     expect(html).not.toContain('data-testid="minimap"')
     // The title, then Play above the settings.
@@ -338,7 +333,7 @@ test('the pause menu’s map follows the player where a room climbs to the floor
       cameraPose.position = [...position]
       const html = renderToStaticMarkup(createElement(Menu, {
         available: true,
-        backend: createAiBackend(readAiSettings(), ''),
+        backend: createAiBackend(readAiSettings()),
         params: readAiSettings(),
         setParams: () => {},
       }))
@@ -352,7 +347,7 @@ test('the pause menu’s map follows the player where a room climbs to the floor
     Object.assign(useGallery.getInitialState(), initial)
   }
 })
-test('the pause menu after the intro keeps the OpenRouter section', () => {
+test('the pause menu after the intro keeps the AI service’s section', () => {
   const snapshot = spyOn(pauseMenu, 'getServerSnapshot').mockReturnValue({
     stage: 'pause',
     locked: false,
@@ -361,11 +356,11 @@ test('the pause menu after the intro keeps the OpenRouter section', () => {
   try {
     const html = renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params: readAiSettings(),
       setParams: () => {},
     }))
-    expect(html).toContain('OpenRouter')
+    expect(html).toContain('aria-labelledby="ai-connection-title"')
     expect(html).not.toMatch(/id="enter-gallery"[^>]*>Play</u)
   } finally {
     snapshot.mockRestore()

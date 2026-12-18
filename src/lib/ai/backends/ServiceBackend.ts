@@ -50,26 +50,15 @@ export function serviceTiming(text: string, told: unknown): NarrationTiming | un
 }
 
 /**
- * A Slop Gallery service (`?ai_host`): an HTTP API made for the gallery, which picks its models and keeps its keys itself, so it gets neither from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
- * Its speech comes timed, so it needs no alignment of its own.
+ * A Slop Gallery service (`?ai_host`): an HTTP API made for the gallery, which picks its models, its prompts and the narrator’s voice and keeps its keys itself, so it gets none of them from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
+ * Its speech comes timed where the service could time it.
  */
 export class ServiceBackend extends AiBackend {
-  readonly captionModel = undefined
-  readonly connected = true
-  readonly host: string
-  readonly id = 'service'
   readonly title = 'AI service'
 
   /** `base` is the service’s base URL, which ends in a slash */
   constructor(settings: AiSettings, readonly base: string) {
     super(settings)
-    const url = new URL(base)
-    this.host = url.host
-  }
-
-  /** Nothing, since the service times its speech itself. */
-  align(): Promise<undefined> {
-    return Promise.resolve(undefined)
   }
 
   /** Writes the caption from the service’s events, one per field as soon as its model wrote it, telling `onPartial` what it tells so far after each. */
@@ -143,11 +132,13 @@ export class ServiceBackend extends AiBackend {
     return files
   }
 
+  /** Posts the narration’s text and the language its caption was requested in, if any, which the service speaks in a voice of its own choosing. */
   async speak(text: string, {language, signal}: SpeechOptions): Promise<Speech> {
     const form = new FormData
     form.append('text', text)
-    form.append('voice', this.voice)
-    form.append('character', this.characterFor(language))
+    if (language) {
+      form.append('language', language)
+    }
     const response = await this.post('voice', form, signal)
     let audio: unknown
     let timing: unknown

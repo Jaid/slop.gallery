@@ -2,12 +2,9 @@ import {afterEach, expect, spyOn, test} from 'bun:test'
 
 import hsl from 'okhsl'
 
-import identifyEngine from '../../src/lib/ai/backends/identifyEngine.ts'
 import {ServiceBackend, serviceTiming} from '../../src/lib/ai/backends/ServiceBackend.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
-import {narratorCharacter, narratorVoice} from '../../src/lib/audio/narratorCharacter.ts'
 import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
-import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import {christmasOrb, spookOrb} from '../../src/orbs/index.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
@@ -202,7 +199,7 @@ const christmasRecipe = new FusionRecipe([
 test('neither a different canvas forced on a Christmas fusion nor a blinking canvas inherited without the orb requests a map', () => {
   const forced = new FusionRecipe(christmasRecipe.ingredients, 'wax')
   expect(forced.requestedMap).toBeUndefined()
-  expect(forced.text(1)).toBe(christmasOrb.separate.picture)
+  expect(forced.pictureInstructions).toEqual([christmasOrb.separate.picture])
   const inherited = new FusionRecipe([
     portraitIngredient({
       source: 'one',
@@ -237,8 +234,6 @@ test('a Christmas merge asks the service for the picture and its light map separ
   expect(request.getAll('instruction')).toEqual([christmasOrb.separate.picture])
   expect(christmasOrb.separate.picture).toContain('turned off')
   expect(christmasOrb.separate.picture).not.toContain('two images')
-  const direct = await christmasRecipe.content()
-  expect(direct.text).toBe(christmasOrb.prompt())
   await writer.write(bytes.subarray(-png.length))
   await writer.close()
   const images = await pending
@@ -371,10 +366,10 @@ const spoken = (timing?: string) => {
   }
   return new Response(form)
 }
-test('the service gets the language code for the caption and a suffix on the narrator’s character for speech', async () => {
+test('the service gets the language code for the caption and for the speech of a caption written in it', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(captionEvents(['title', 'Hanhi'])).mockResolvedValueOnce(spoken())
   const settings = readAiSettings('?ai_host=slop.test&language=fi')
-  const service = new ServiceBackend(settings, settings.ai_host!)
+  const service = new ServiceBackend(settings, settings.ai_host)
   await service.caption(new Blob([webp], {type: 'image/webp'}), {signal: signal()})
   expect(sent().form.get('language')).toBe('fi')
   await service.speak('Hanhi.', {
@@ -383,11 +378,10 @@ test('the service gets the language code for the caption and a suffix on the nar
   })
   expect(Object.fromEntries(sent(1).form)).toEqual({
     text: 'Hanhi.',
-    voice: narratorVoice(environmentSeed),
-    character: `${narratorCharacter(environmentSeed)}, Finnish speaking`,
+    language: 'fi',
   })
 })
-test('speech posts the text with the narrator’s voice and character and takes the audio with its words’ times, mapped onto the text', async () => {
+test('speech posts nothing but the text, as the service picks the voice, and takes the audio with its words’ times, mapped onto the text', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(spoken(JSON.stringify({words: [
     {
       word: 'hello',
@@ -403,11 +397,7 @@ test('speech posts the text with the narrator’s voice and character and takes 
   const speech = await backend().speak('Hello, world!', {signal: signal()})
   const {url, form} = sent()
   expect(url).toBe('https://slop.test/voice')
-  expect(Object.fromEntries(form)).toEqual({
-    text: 'Hello, world!',
-    voice: narratorVoice(environmentSeed),
-    character: narratorCharacter(environmentSeed),
-  })
+  expect(Object.fromEntries(form)).toEqual({text: 'Hello, world!'})
   // Bun’s form parser reads the type off the file name, so the browser’s audio/wav comes out as audio/x-wav here.
   expect(speech.audio.type).toMatch(/^audio\/(?:x-)?wav$/u)
   expect(await speech.audio.text()).toBe('RIFF')
@@ -425,14 +415,6 @@ test('speech posts the text with the narrator’s voice and character and takes 
       end: 0.9,
     },
   ])
-})
-test('speech sends the page’s own narrator voice and character', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(spoken())
-  const settings = readAiSettings('?ai_host=slop.test&narrator_voice=Puck&narrator_character=calm')
-  const service = new ServiceBackend(settings, settings.ai_host!)
-  await service.speak('Hello.', {signal: signal()})
-  expect(sent().form.get('voice')).toBe('Puck')
-  expect(sent().form.get('character')).toBe('calm')
 })
 test('speech without a timing, or with one that can’t be read, plays all the same, untimed', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(new Blob(['ID3'], {type: 'audio/mpeg'}))).mockResolvedValueOnce(spoken()).mockResolvedValueOnce(spoken('{"words": [{"word": "hello"}]}'))
@@ -493,35 +475,4 @@ test('a timing of one span per character of the text takes precedence over its w
   for (const told of [undefined, null, 'soon', [], {words: []}, {characters: ['a']}]) {
     expect(serviceTiming(text, told)).toBeUndefined()
   }
-})
-test('the service is reachable without a key, and no request needs an alignment', async () => {
-  const service = backend()
-  expect(service.connected).toBe(true)
-  expect(service.host).toBe('slop.test')
-  expect(await service.align()).toBeUndefined()
-})
-test('a host is a Slop Gallery service where its base URL answers JSON naming the engine, and a server of OpenRouter’s API for anything else', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({engine: 'slop-gallery-service'}))
-  expect(await identifyEngine('https://example.test/slop/')).toBe('service')
-  const [url, init] = fetchSpy.mock.calls[0]
-  expect(url).toBe('https://example.test/slop/')
-  // a simple request in CORS terms: a GET whose only header is safelisted
-  expect(init?.method ?? 'GET').toBe('GET')
-  const headers = new Headers(init?.headers)
-  expect(headers.keys().toArray()).toEqual(['accept'])
-  expect(headers.get('accept')).toBe('application/json')
-  const answers = [
-    Response.json({engine: 'slop-gallery-service'}, {status: 404}),
-    Response.json({engine: 'other'}),
-    Response.json(null),
-    new Response('Only OpenRouter’s API under /api/ goes through here.', {status: 404}),
-    new Response('<!doctype html><title>OpenRouter</title>', {headers: {'content-type': 'text/html'}}),
-  ]
-  for (const answer of answers) {
-    fetchSpy.mockResolvedValueOnce(answer)
-    expect(await identifyEngine('https://openrouter.test/')).toBe('openrouter')
-  }
-  // like a root without CORS, or a host that can’t be reached
-  fetchSpy.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-  expect(await identifyEngine('https://openrouter.test/')).toBe('openrouter')
 })

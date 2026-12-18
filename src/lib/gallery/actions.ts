@@ -294,13 +294,6 @@ export function isTextInput(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input, textarea, select'))
 }
 
-export function setApiKey(key: string) {
-  if (!writeStored('apiKey', key || null)) {
-    notify('Browser storage is unavailable. The key will only stay until the page closes.')
-  }
-  useGallery.setState({apiKey: key})
-}
-
 /** Switches the audio on or off as the player asked, which later visits start with unless `?audio` says otherwise. */
 export function toggleSound() {
   const sound = !useGallery.getState().sound

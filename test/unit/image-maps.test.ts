@@ -2,7 +2,7 @@ import type {Glance, Pixels} from '../../src/canvas_materials/lib/imageMaps.ts'
 
 import {describe, expect, test} from 'bun:test'
 
-import answerRoles, {glance, mapRecognizers, rolesOf} from '../../src/canvas_materials/lib/imageMaps.ts'
+import answerRoles, {glance, mapRecognizers} from '../../src/canvas_materials/lib/imageMaps.ts'
 
 /** A picture of 64 × 64 pixels, each as `paint` says for where it lies. */
 const painted = (paint: (x: number, y: number) => [number, number, number, number]): Pixels => {
@@ -95,67 +95,14 @@ describe('image maps', () => {
     expect(sights.overcastPhoto.colored).toBe(0)
     expect(mapRecognizers.ghost(sights.overcastPhoto)).toBeUndefined()
   })
-  test('each kind asked for takes the image it fits best, the picture the last other one before the first map', () => {
-    const {picture: seen, lightMap: lights, ghostMap: ghosts} = sights
-    expect(rolesOf([seen, ghosts], ['ghost'])).toEqual({
-      maps: {ghost: 1},
-      picture: 0,
-    })
-    expect(rolesOf([ghosts, seen], ['ghost'])).toEqual({
-      maps: {ghost: 0},
-      picture: 1,
-    })
-    // the same picture twice, the second drawn right before the map
-    expect(rolesOf([seen, seen, lights], ['light'])).toEqual({
-      maps: {light: 2},
-      picture: 1,
-    })
-    // Of several that may be the map, the last one is, as the model draws it after the picture, unless one is far blacker, like a light map.
-    expect(rolesOf([sights.nightPhoto, ghosts], ['ghost'])).toEqual({
-      maps: {ghost: 1},
-      picture: 0,
-    })
-    expect(rolesOf([lights, {
-      black: 0.8,
-      colored: 1,
-    }], ['light'])).toEqual({
-      maps: {light: 0},
-      picture: 1,
-    })
-    // A ghost map asked for in vain leaves the first image the picture.
-    expect(rolesOf([seen, seen], ['ghost'])).toEqual({
-      maps: {},
-      picture: 0,
-    })
-    // A map of another kind than asked for is no map, and one that can’t be decoded neither.
-    expect(rolesOf([seen, lights], ['ghost'])).toEqual({
-      maps: {},
-      picture: 0,
-    })
-    expect(rolesOf([seen, undefined], ['ghost'])).toEqual({
-      maps: {},
-      picture: 0,
-    })
-    expect(rolesOf([seen, lights, ghosts], ['light', 'ghost'])).toEqual({
-      maps: {
-        light: 1,
-        ghost: 2,
-      },
-      picture: 0,
-    })
-    // Of two images, one is always left for the picture, even where both might be maps.
-    expect(rolesOf([lights, ghosts], ['light', 'ghost'])).toEqual({
-      maps: {light: 0},
-      picture: 1,
-    })
-  })
   test('the director gets the picture and the maps asked for as they came, looking at none where there is only one image or no map asked for', async () => {
     const asked = answer(sights.picture, sights.ghostMap)
     expect(await answerRoles(asked.images, ['ghost'], {glanceOf: asked.glanceOf})).toEqual({
       maps: {ghost: asked.images[1]},
       picture: asked.images[0],
     })
-    expect(asked.looked).toEqual(asked.images)
+    // Only the map is glanced at.
+    expect(asked.looked).toEqual([asked.images[1]])
     const unasked = answer(sights.ghostMap, sights.picture)
     expect(await answerRoles(unasked.images, [], {glanceOf: unasked.glanceOf})).toEqual({
       maps: {},
@@ -173,11 +120,10 @@ describe('image maps', () => {
     })
     expect(answerRoles([], ['ghost'], {glanceOf: broken.glanceOf})).rejects.toThrow('without an image')
   })
-  test('a service’s first image is the picture, even one darker than its map, and the next the map of its kind as far as it looks like one', async () => {
+  test('the first image is the picture, even one darker than its map, and the next the map of its kind as far as it looks like one', async () => {
     const service = answer(sights.nightPhoto, sights.ghostMap)
     expect(await answerRoles(service.images, ['ghost'], {
       glanceOf: service.glanceOf,
-      pictureFirst: true,
     })).toEqual({
       maps: {ghost: service.images[1]},
       picture: service.images[0],
@@ -188,7 +134,6 @@ describe('image maps', () => {
       const unlike = answer(sights.picture, drawn)
       expect(await answerRoles(unlike.images, ['ghost'], {
         glanceOf: unlike.glanceOf,
-        pictureFirst: true,
       })).toEqual({
         maps: {},
         picture: unlike.images[0],
@@ -197,7 +142,6 @@ describe('image maps', () => {
     const lit = answer(sights.picture, sights.lightMap)
     expect(await answerRoles(lit.images, ['light'], {
       glanceOf: lit.glanceOf,
-      pictureFirst: true,
     })).toEqual({
       maps: {light: lit.images[1]},
       picture: lit.images[0],

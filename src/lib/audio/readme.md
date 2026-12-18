@@ -75,9 +75,9 @@ The curator’s eye sounds while it skims a work (`GazeSound.ts`, which `Interpr
 
 Timings come from three places:
 
-- Generated narrations (`PortraitNarration`) go through the AI backend’s `align` right after the speech, unless the speech came timed, like from a Slop Gallery service (see `src/lib/ai/backends/readme.md`). From OpenRouter, that is `NarrationAligner`: OpenRouter’s `/audio/transcriptions` with word timestamps (`?stt_model`, `x-ai/grok-stt-2.0` by default), mapped onto the text by `timingFromWords`. It runs inside the speech cache, so eager generation and replays get it for free; it gives up after 8 s, and a failed alignment plays the audio anyway.
+- Generated narrations (`PortraitNarration`) come with the timing the AI service told along with the speech where it could time it (see `src/lib/ai/backends/readme.md`): its forced alignment, one span per letter, or speech-to-text, the words as heard, which `timingFromWords` maps onto the text. It is part of the speech cache’s answer, so eager generation and replays get it for free.
 - Bundled narrations carry letter timings measured offline by Meta’s MMS forced aligner: `bun scripts/alignNarrations.ts` (needs ffmpeg and uv; `scripts/lib/mmsAlign.py` brings its own CPU-only Torch) writes the `narration.json` beside each work’s `narration.opus` in `src/portfolios`, which the work’s `meta.ts` imports. Rerun it when a bundled narration or its text changes; `test/unit/narration-timings.test.ts` notices stale ones.
-- Audio without a timing, including every generated narration under `?stt_model=false`, is paced by `estimateTiming` over its duration.
+- Audio without a timing, like a generated narration the service couldn’t time, is paced by `estimateTiming` over its duration.
 
 ## Ambience
 

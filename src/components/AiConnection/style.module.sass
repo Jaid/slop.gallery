@@ -1,5 +1,4 @@
 @use '../../style/colors'
-@use '../../style/ui'
 
 .container
   border: 1px solid colors.$border
@@ -10,22 +9,13 @@
   h2
     margin: 0
     font-size: 0.9rem
-  p
-    @include ui.copy
-  label
-    display: block
-    margin-bottom: 0.5rem
 
-// the title, and the switch for AI or why there is none on the right
+// the title, and the switch for AI on the right
 .header
   display: flex
   align-items: center
   justify-content: space-between
   gap: 0.75rem
-
-.status
-  color: colors.$muted
-  font-size: 0.75rem
 
 .container .toggle
   display: inline-flex
@@ -35,19 +25,3 @@
   color: colors.$muted
   font-size: 0.75rem
   cursor: pointer
-
-.note
-  color: colors.$muted
-
-.keyRow
-  display: flex
-  gap: 0.5rem
-  input
-    flex: 1
-    width: 100%
-
-.primaryButton
-  @include ui.primaryButton
-
-.textButton
-  @include ui.textButton

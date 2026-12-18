@@ -53,7 +53,7 @@ const renderMenu = (stage: 'pause' | 'unfocus' = 'pause') => {
   try {
     return renderToStaticMarkup(createElement(Menu, {
       available: true,
-      backend: createAiBackend(readAiSettings(), ''),
+      backend: createAiBackend(readAiSettings()),
       params: readAiSettings(),
       setParams: () => {},
     }))
@@ -138,7 +138,7 @@ describe('the pause menu with a work up close', () => {
     expect(html).not.toContain('data-testid="minimap"')
     expect(html).not.toContain('id="enter-gallery"')
     expect(html).not.toContain('Mute audio')
-    expect(html).not.toContain('OpenRouter')
+    expect(html).not.toContain('ai-connection-title')
     // The menu is named after the work now, by the one heading it has.
     expect(html).toContain('aria-labelledby="menu-title"')
     expect(html.match(/id="menu-title"/gu)).toHaveLength(1)

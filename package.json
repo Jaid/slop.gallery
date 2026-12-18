@@ -54,7 +54,6 @@
   },
   "dependencies": {
     "absent-hue": "workspace:*",
-    "ai": "7.1.4",
     "ambience-emitter": "workspace:*",
     "blob-rock": "workspace:*",
     "branch-component": "0.4.0",
@@ -112,7 +111,6 @@
     "wood-materials": "workspace:*",
     "zustand": "5.1.0",
     "@dimforge/rapier3d-compat": "0.21.0",
-    "@openrouter/ai-sdk-provider": "3.1.0",
     "@react-three/drei": "11.0.0-alpha.8",
     "@react-three/fiber": "10.0.0-beta.1",
     "@react-three/rapier": "2.2.0",

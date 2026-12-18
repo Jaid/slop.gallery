@@ -131,7 +131,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     const welcome = await snapshot(page)
     expect(welcome.locked).toBe(false)
     expect(await page.$('[data-testid="menu-overlay"]')).not.toBeNull()
-    // `?ai=false` hides every AI option, including the OpenRouter key form.
+    // `?ai=false` hides every AI option, the AI service’s section included.
     expect(await page.$('[data-testid="connection"]')).toBeNull()
     await page.screenshot({path: 'out/live-test/production-welcome.png'})
     await page.click('[aria-label="Mute audio"]')

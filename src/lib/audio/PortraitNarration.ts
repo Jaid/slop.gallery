@@ -64,29 +64,14 @@ export default class PortraitNarration {
   private requests = new Map<string, Request>
   private unsubscribe: () => void
 
-  constructor(private readonly settings: AiSettings, private readonly backend: AiBackend, private readonly target: Narrator = narrator) {
-    this.cache = new SpeechCache(async (speech, signal) => {
+  constructor(private readonly settings: AiSettings, backend: AiBackend, private readonly target: Narrator = narrator) {
+    // The speech comes with its timing where the service could time it; subtitles without one follow an estimate.
+    this.cache = new SpeechCache((speech, signal) => {
       const speaking = AbortSignal.any([signal, AbortSignal.timeout(90_000)])
-      // Only the speech is held back, not an alignment after it; a timing that comes along with the speech is held back with it.
-      const spoken = await withMinimumTime(backend.speak(speech.text, {
+      return withMinimumTime(backend.speak(speech.text, {
         language: readCaptionLanguage(speech.lang),
         signal: speaking,
       }), settings.request_minimum_time, speaking)
-      if (spoken.timing) {
-        return spoken
-      }
-      // Subtitles follow the words when this works and fall back to an estimate when it doesn’t, so it never holds the narration back for long.
-      try {
-        const timing = await backend.align(spoken.audio, speech.text, {signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])})
-        return timing ? {
-          ...spoken,
-          timing,
-        } : spoken
-      } catch (error) {
-        signal.throwIfAborted()
-        console.warn('The narration could not be aligned for subtitles.', error)
-        return spoken
-      }
     })
     this.unsubscribe = useGallery.subscribe(() => {
       for (const [id, request] of this.requests) {
@@ -137,7 +122,7 @@ export default class PortraitNarration {
         text,
         title: ready.title,
         rate: 0.91,
-        synthesize: this.settings.ai && this.backend.connected ? this.synthesizer(ready.captionLanguage) : 'browser' as const,
+        synthesize: this.settings.ai ? this.synthesizer(ready.captionLanguage) : 'browser' as const,
       }
     }, {
       id,
@@ -159,7 +144,7 @@ export default class PortraitNarration {
   /** Waiting jobs observe label completion directly. This hook is only for optional eager generation, of the story as it reads once the work’s name plate has rolled to whatever it withholds of its caption. */
   ready(id: string) {
     const story = storyFor(id)
-    if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !this.backend.connected || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
+    if (!story || !isTellable(story) || !this.settings.eager_audio || !this.settings.ai || !useGallery.getState().sound || story.narration || story.pending || story.fusing || this.lifetime.signal.aborted) {
       return
     }
     void this.synthesizer(story.captionLanguage)({

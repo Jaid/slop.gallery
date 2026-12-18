@@ -38,7 +38,7 @@ const blackLevel = 40
 const colorSpread = 24
 
 /**
- * How each kind of map is told from a picture at a glance: by a score where it may be one, higher the likelier, or by nothing where it is none; of several scoring alike, the last is likelier, as the model draws its maps after the picture.
+ * How each kind of map is told from a picture at a glance: by a score where it may be one, higher the likelier, or by nothing where it is none.
  * - A light map is almost all black, 97–99.6% in the blink-masks runs of 09.12.2026, a picture at most 29%, so the blackest is likeliest.
  * - A ghost map is gray, colored nowhere, and largely black: 34–96% in 414 Nano Banana 3 answers to the wordings of the Spook Orb’s prompt tried on 13.12.2026, the less the more its ghosts crowd the scene, and colored in at most 0.2% of the rest, while their pictures were colored in 20–99% of the rest. A dark black and white picture may pass for one too and be blacker still, so all score alike.
  */
@@ -72,40 +72,6 @@ export function glance({data, height, width}: Pixels): Glance {
   }
 }
 
-/**
- * Which of an answer’s images, by a glance at each (`undefined` for one that can’t be decoded), is the map of each kind of `kinds` and which the picture. Each kind takes the image it scores highest that no kind before it took, the last of several scoring alike, as long as another image is left for the picture; the picture is the last other image before the first map, as the model draws the picture first, else the first other one.
- */
-export function rolesOf(glances: ReadonlyArray<Glance | undefined>, kinds: ReadonlyArray<ImageMapKind>) {
-  const maps: Partial<Record<ImageMapKind, number>> = {}
-  const taken = new Set<number>
-  for (const kind of kinds) {
-    if (taken.size >= glances.length - 1) {
-      break
-    }
-    let best = -1
-    let bestScore = Number.NEGATIVE_INFINITY
-    for (const [index, seen] of glances.entries()) {
-      const score = seen && !taken.has(index) ? mapRecognizers[kind](seen) : undefined
-      if (!(score !== undefined && score >= bestScore)) {
-        continue
-      }
-      best = index
-      bestScore = score
-    }
-    if (!(best !== -1)) {
-      continue
-    }
-    maps[kind] = best
-    taken.add(best)
-  }
-  const others = glances.keys().filter(index => !taken.has(index)).toArray()
-  const first = taken.size ? Math.min(...taken) : -1
-  return {
-    maps,
-    picture: others.findLast(index => index < first) ?? others[0],
-  }
-}
-
 /** What a glance at `image` tells, see {@link Glance}, at {@link glanceWidth} pixels wide. */
 export async function glanceAt(image: Blob) {
   const bitmap = await createImageBitmap(image, {
@@ -130,44 +96,32 @@ export async function glanceAt(image: Blob) {
 }
 
 /**
- * The images an image model answered a fusion with, sorted into the result’s picture and the maps of `kinds` it was asked to draw along with it, as far as it did, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s (see {@link rolesOf}). A single image is the picture, unlooked at, and so is the first one where no map was asked for.
- * A service that paints the picture first and draws its maps of the finished picture alone answers them in that order (`pictureFirst`), so the first image is the picture, never mistaken for a map, even where it is darker than the map itself, and each one after it is the map of its kind as far as it looks like one.
+ * The images the AI service answered a fusion with, sorted into the result’s picture and the maps of `kinds` it was asked to draw along with it, as far as it did, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s. The service paints the picture first and draws its maps of the finished picture alone, answering them in that order, so the first image is the picture, never mistaken for a map, even where it is darker than the map itself, and each one after it is the map of its kind as far as it looks like one (see {@link mapRecognizers}). A single image is the picture, unlooked at, and so is the first one where no map was asked for.
  * @param options.glanceOf tells what a glance at each image shows
  */
-export default async function answerRoles(images: ReadonlyArray<Blob>, kinds: ReadonlyArray<ImageMapKind>, {glanceOf = glanceAt, pictureFirst = false}: {
-  glanceOf?: (image: Blob) => Promise<Glance>
-  pictureFirst?: boolean
-} = {}): Promise<{
+export default async function answerRoles(images: ReadonlyArray<Blob>, kinds: ReadonlyArray<ImageMapKind>, {glanceOf = glanceAt}: {glanceOf?: (image: Blob) => Promise<Glance>} = {}): Promise<{
   maps: ImageMaps
   picture: Blob
 }> {
   if (!images.length) {
-    throw new TypeError('The image model answered without an image.')
+    throw new TypeError('The AI service answered without an image.')
   }
-  if (images.length === 1 || !kinds.length) {
+  const [picture, ...drawn] = images
+  if (!drawn.length || !kinds.length) {
     return {
       maps: {},
-      picture: images[0],
+      picture,
     }
   }
-  // One that can’t be decoded is no map; should it be the picture, encoding it fails like any undecodable answer.
+  // One that can’t be decoded is no map.
   const glanceAtImage = async (image: Blob): Promise<Glance | undefined> => {
     try {
       return await glanceOf(image)
     } catch {}
   }
-  if (pictureFirst) {
-    const [picture, ...drawn] = images
-    const glances = await Promise.all(drawn.slice(0, kinds.length).map(glanceAtImage))
-    return {
-      maps: Object.fromEntries(glances.entries().flatMap(([index, seen]) => (seen && mapRecognizers[kinds[index]](seen) !== undefined ? [[kinds[index], drawn[index]]] : []))),
-      picture,
-    }
-  }
-  const glances = await Promise.all(images.map(glanceAtImage))
-  const {maps, picture} = rolesOf(glances, kinds)
+  const glances = await Promise.all(drawn.slice(0, kinds.length).map(glanceAtImage))
   return {
-    maps: Object.fromEntries(Object.entries(maps).map(([kind, index]) => [kind, images[index]])),
-    picture: images[picture],
+    maps: Object.fromEntries(glances.entries().flatMap(([index, seen]) => (seen && mapRecognizers[kinds[index]](seen) !== undefined ? [[kinds[index], drawn[index]]] : []))),
+    picture,
   }
 }
