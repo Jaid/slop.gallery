@@ -1183,8 +1183,8 @@ describe('fusion', () => {
       expect(fusion.launch()).toEqual({
         position: frame.center,
         rotation: work.rotation,
-        velocity: [normal[0] * 0.55, 4.6, normal[2] * 0.55],
-        spin: [tangent[0] * 7, 1.3, tangent[2] * 7],
+        velocity: [normal[0] * 2, 7, normal[2] * 2],
+        spin: [tangent[0] * 10.3, 0.4, tangent[2] * 10.3],
       })
       Object.assign(feel, {
         launchUp: 6,

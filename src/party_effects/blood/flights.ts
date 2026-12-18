@@ -92,16 +92,16 @@ export const bloodFading = {
   duration: 0.6,
 } as const
 /**
- * The stream pouring straight down out of the origin’s bottom, in seconds after the burst and meters: it starts as the first beat spurts and runs dry after the second, before a fusion’s result comes back down through it, surging on its beats and trickling between them, and thins and beads up as it speeds up in its fall, until it strikes the floor and feeds the pool there.
+ * The stream pouring straight down out of the origin’s bottom, in seconds after the burst and meters: it starts as the first beat spurts and runs dry after the second, surging on its beats and trickling between them, and thins and beads up as it speeds up in its fall, until it strikes the floor and feeds the pool there.
  */
 export const bloodPour = {
-  /** where it leaves the origin, along the wall, up and out into the room from the origin: off the front of its bottom, so its pool spreads out before a fusion’s result, which comes down right under its portal and lies on the pool’s back */
+  /** where it leaves the origin, along the wall, up and out into the room from the origin: off the front of its bottom, so its pool spreads out in front of the wall */
   start: [0, -0.32, 0.25],
   /** how fast it leaves the origin, downward, in m/s */
   speed: 0.6,
   /** how thick it is where it leaves the origin at a beat’s hardest surge, in meters */
   width: 0.09,
-  /** seconds after the burst that it starts and stops leaving the origin; each beat’s surge starts as late after the beat as the stream after the first. A fusion’s result, thrown up out of its portal, comes back down through the stream about 1.05 s after it flipped out, whatever its size, so its last blood has fallen out of the result’s way by then. */
+  /** seconds after the burst that it starts and stops leaving the origin; each beat’s surge starts as late after the beat as the stream after the first. */
   flowing: [0.04, 0.85],
   /** seconds it takes to run dry before it stops */
   drying: 0.15,

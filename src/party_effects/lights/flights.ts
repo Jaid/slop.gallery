@@ -68,7 +68,7 @@ export const lightsTiming = {
   dissolving: [songStart + 13 * quarter, songStart + 16 * quarter],
 } as const
 /**
- * The cone the string of lights winds round, from its foot up to the star, like a tree made of nothing but a spiral of fairy lights, in meters from the origin: its axis stands upright a little in front of the origin, so the string winds round the portal it bursts out of, and the result of a fusion, which comes down right under its portal, lands under the tree like a present.
+ * The cone the string of lights winds round, from its foot up to the star, like a tree made of nothing but a spiral of fairy lights, in meters from the origin: its axis stands upright a little in front of the origin, so the string winds round the portal it bursts out of.
  */
 export const lightTree = {
   /** how far out into the room from the origin its axis stands */

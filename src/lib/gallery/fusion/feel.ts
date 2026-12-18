@@ -211,14 +211,14 @@ const feel = {
   orbitSpeed: 1.2,
   /** radians per second a prop tumbles around its axis while it orbits */
   tumbleSpeed: 2.85,
-  /** meters per second the result flies straight up out of the portal’s middle with */
-  launchUp: 4.6,
-  /** meters per second the result flies out into the room with, straight out of the wall, on top of `launchUp` */
-  launchOut: 0.55,
-  /** radians per second the result flips around the wall’s horizontal with as it flies out, its top tipping toward the room, or toward the wall below 0 */
-  launchFlip: 7,
-  /** radians per second the result turns around the vertical with as it flips, which keeps the flip from looking mechanical */
-  launchTwist: 1.3,
+  /** meters per second the result flies straight up out of the portal’s middle with: at 7 it rises about 2.3 m over the portal; it goes with `launchFlip`, see there */
+  launchUp: 7,
+  /** meters per second the result flies out into the room with, straight out of the wall, on top of `launchUp`: at 2 it flies clear of the portal’s disc rather than turning back through it, and comes to rest 2–4 m in front of the portal on an open floor */
+  launchOut: 2,
+  /** radians per second the result flips around the wall’s horizontal with as it flies out, its top tipping toward the room, or toward the wall below 0. How far it has turned as it comes down decides which way its artwork lands, so it goes with `launchUp`: thrown up at 7 m/s, a flip from 9.9 to 10.5 turns it about one and a half times and lands every work face up on an open floor */
+  launchFlip: 10.3,
+  /** radians per second the result turns around the vertical with as it flips, which keeps the flip from looking mechanical; the more it turns, the more a work taller than wide, flipping about its middle axis, tumbles off it and lands face down */
+  launchTwist: 0.4,
   /** how big the result is as it flips out of the portal, as a share of its size, which it grows to from there over `resultGrowth` */
   resultStartSize: 0,
   /** seconds the result takes to grow from `resultStartSize` to its size once it flipped out of the portal, which its portrait grows it on for once the portal has closed */
