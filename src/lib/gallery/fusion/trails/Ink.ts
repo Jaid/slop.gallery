@@ -110,6 +110,8 @@ function stripGeometry(trace?: Trace) {
 
 /** Static marks. One strip and/or one instanced draw per ingredient, driven solely by how far the pen got and how long since it lifted. */
 export default class Ink extends Group {
+  /** seconds into the fusion, for marks that keep moving on their own while they show, like twinkling stars, following the playhead in either direction */
+  readonly clock = uniform(0)
   readonly dry = uniform(0)
   readonly energy = uniform(0)
   readonly offset
@@ -231,6 +233,7 @@ export default class Ink extends Group {
     this.head.value = this.trace.written(state.writing)
     this.now.value = state.writing
     this.dry.value = state.dry
+    this.clock.value = elapsed
   }
 
   /** As the hand speeds up, draw a longer stroke but don’t let it wind over itself. At release both clocks stop, leaving only `dry` to eat through the marks. */

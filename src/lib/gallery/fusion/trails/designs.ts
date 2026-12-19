@@ -3,7 +3,7 @@ import type Ink from './Ink.ts'
 import type {Scalar} from './Ink.ts'
 import type {Node} from 'three/webgpu'
 
-import {cameraPosition, cos, cross, float, mix, mx_noise_float, sin, smoothstep, vec3} from 'three/tsl'
+import {abs, cameraPosition, cos, cross, float, floor, fract, hash, mix, mx_noise_float, sin, smoothstep, step, vec2, vec3} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
 
 import {jewels} from './choice.ts'
@@ -91,9 +91,39 @@ function aurora(ink: Ink) {
     return edge.add(mix(sky, vec3(0.99, 0.046, 2.25), smoothstep(0.28, 0.73, height)).mul(lit).mul(rays))
   })
 }
+/** A band of glowing gas with dark lanes of dust and hundreds of twinkling stars. The gas fades first, then the stars wink out one by one, the brightest last. */
+function milkyWay(ink: Ink) {
+  ink.strip(0.4, ({meters, age, y}) => {
+    const heat = age.mul(0.3).add(ink.dry)
+    const warp = mx_noise_float(vec3(meters.mul(1.3), 0.5, ink.offset)).mul(0.06)
+    const across = y.sub(warp)
+    const clumps = mx_noise_float(vec3(meters.mul(3.4), across.mul(9), ink.offset.add(3))).mul(0.5).add(0.5)
+    const core = bell(across, 0.06)
+    const halo = bell(across, 0.16)
+    // Lanes of dust darken the band along its middle.
+    const lane = smoothstep(0.25, 0.75, mx_noise_float(vec3(meters.mul(2.6), across.mul(14), ink.offset.add(7))).mul(0.5).add(0.5)).mul(bell(across.add(0.015), 0.05))
+    const gas = vec3(1.25, 0.95, 0.65).mul(core.mul(0.42)).add(mix(vec3(0.3, 0.45, 1.3), vec3(1, 0.35, 0.8), clumps).mul(halo.mul(clumps).mul(0.32)))
+    const dimmed = gas.mul(lane.mul(0.8).oneMinus()).mul(gone(heat, clumps.mul(0.2).add(0.4), 0.25))
+    // Stars by the hundred on two grids, thickest along the middle, each winking out at its own time, the brightest last.
+    let stars: Node<'vec3'> = vec3(0)
+    for (const [density, salt] of [[18, 0], [36, 51]] as const) {
+      const grid = vec2(meters.mul(density), y.mul(density))
+      const seed = hash(floor(grid.x).add(floor(grid.y).mul(1013)).add(ink.offset.mul(7)).add(salt))
+      const bright = fract(seed.mul(41.3)).pow(3)
+      const shown = step(seed, bell(y, 0.15).mul(0.4).add(0.08))
+      const twinkle = sin(ink.clock.mul(fract(seed.mul(7.7)).mul(9).add(5)).add(seed.mul(60))).mul(0.3).add(0.7)
+      const spot = fract(grid).sub(0.5).add(vec2(fract(seed.mul(3.1)), fract(seed.mul(5.7))).sub(0.5).mul(0.6)).length()
+      const star = smoothstep(0.42, 0.06, spot.div(bright.mul(0.5).add(0.5))).mul(bright.mul(3.5).add(0.9)).mul(shown).mul(twinkle)
+      const tint = mix(vec3(0.85, 0.95, 1.35), vec3(1.35, 1.1, 0.8), step(0.7, fract(seed.mul(13.1))))
+      stars = stars.add(tint.mul(star).mul(gone(heat, bright.mul(0.35).add(0.62), 0.05)))
+    }
+    return dimmed.add(stars.mul(abs(y).mul(2).oneMinus().max(0).add(0.15)))
+  })
+}
 
 export const designs: Record<TrailDesign, (ink: Ink) => void> = {
   gossamer,
   cinders,
   aurora,
+  'milky-way': milkyWay,
 }

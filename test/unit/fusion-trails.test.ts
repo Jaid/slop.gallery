@@ -43,10 +43,10 @@ const writer = (index: number): Writer => ({
   volume: {box: new Box3(new Vector3(-1, -0.5, -0.095), new Vector3(1, 0.5, -0.04))},
 })
 describe('trails', () => {
-  test('one stable trail per environment, with all three rolls possible for each inhalation', () => {
-    expect(trailIds).toEqual(['gossamer', 'cinders', 'aurora'])
+  test('one stable trail per environment, with all four rolls possible for each inhalation', () => {
+    expect(trailIds).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way'])
     expect(Object.keys(designs)).toEqual([...trailIds])
-    expect([0, 2, 1, 23, 5038, 14_629].map(rolledTrail)).toEqual(['gossamer', 'cinders', 'aurora', 'gossamer', 'cinders', 'aurora'])
+    expect([0, 4, 1, 9, 2, 12, 6, 16].map(rolledTrail)).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'gossamer', 'cinders', 'aurora', 'milky-way'])
     const pairs = new Set<string>
     for (let seed = 0; seed < 512; seed++) {
       const trail = rolledTrail(seed)
@@ -99,6 +99,10 @@ describe('trails', () => {
       for (const time of [5.1, 5.55, 4.79, 6]) {
         draw(time)
         expect(ink.visible).toBe(time < 6)
+        if (ink.visible) {
+          // on the playhead, backward too, for marks that move by themselves
+          expect(ink.clock.value).toBe(time)
+        }
         for (const [i, mesh] of meshes.entries()) {
           expect(mesh.material).toBe(materials[i])
           expect(mesh.geometry).toBe(geometry[i])
