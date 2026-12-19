@@ -43,10 +43,10 @@ const writer = (index: number): Writer => ({
   volume: {box: new Box3(new Vector3(-1, -0.5, -0.095), new Vector3(1, 0.5, -0.04))},
 })
 describe('trails', () => {
-  test('one stable trail per environment, with all four rolls possible for each inhalation', () => {
-    expect(trailIds).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way'])
+  test('one stable trail per environment, with all five rolls possible for each inhalation', () => {
+    expect(trailIds).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak'])
     expect(Object.keys(designs)).toEqual([...trailIds])
-    expect([0, 4, 1, 9, 2, 12, 6, 16].map(rolledTrail)).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'gossamer', 'cinders', 'aurora', 'milky-way'])
+    expect([0, 17, 3, 1, 13, 6, 18, 5, 2, 23].map(rolledTrail)).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak', 'gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak'])
     const pairs = new Set<string>
     for (let seed = 0; seed < 512; seed++) {
       const trail = rolledTrail(seed)
@@ -75,7 +75,7 @@ describe('trails', () => {
       const ink = new Ink(id, 0)
       designs[id](ink)
       const meshes = ink.children.filter((child): child is Mesh => child instanceof Mesh)
-      expect(meshes.length).toBe(id === 'cinders' ? 2 : 1)
+      expect(meshes.length).toBe(id === 'cinders' || id === 'daybreak' ? 2 : 1)
       const materials = meshes.map(mesh => mesh.material)
       const timing = fusionTimingFor(2)
       const held = writer(0)

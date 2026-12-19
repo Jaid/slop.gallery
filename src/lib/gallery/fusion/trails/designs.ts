@@ -3,7 +3,7 @@ import type Ink from './Ink.ts'
 import type {Scalar} from './Ink.ts'
 import type {Node} from 'three/webgpu'
 
-import {abs, cameraPosition, cos, cross, float, floor, fract, hash, mix, mx_noise_float, sin, smoothstep, step, vec2, vec3} from 'three/tsl'
+import {abs, cameraPosition, cameraWorldMatrix, cos, cross, float, floor, fract, hash, mix, mx_noise_float, sin, smoothstep, step, vec2, vec3, vec4} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
 
 import {jewels} from './choice.ts'
@@ -120,10 +120,38 @@ function milkyWay(ink: Ink) {
     return dimmed.add(stars.mul(abs(y).mul(2).oneMinus().max(0).add(0.15)))
   })
 }
+/** A string of miniature suns. Each throws a four-point flare and a streak of blue light across clouds of glittering dust. */
+function daybreak(ink: Ink) {
+  ink.strip(0.13, ({age, y, meters}) => {
+    const light = line(y, 0.006).add(bell(y, 0.032).mul(0.32))
+    const waves = sin(meters.mul(14).sub(ink.clock.mul(16))).mul(0.34).add(0.66)
+    return vec3(0.46, 1, 2.45).mul(light.mul(waves)).mul(gone(age.mul(0.4).add(ink.dry), float(0.67), 0.37))
+  })
+  ink.stamps(93, ({point, dice: [a, b]}, up) => {
+    point.addScaledVector(up, (a - 0.5) * (0.067 + b ** 2 * 0.73))
+  }, ({p, dice, age}) => {
+    const rank = dice.z.pow(38)
+    const heat = ink.dry.add(age.mul(0.31))
+    const pulse = sin(dice.x.mul(41).add(ink.clock.mul(13))).mul(0.5).add(0.5)
+    const w = rank.mul(0.72).add(0.029).mul(pulse.mul(0.5).add(0.65))
+    const tall = rank.mul(-0.49).add(1)
+    const shift = cameraWorldMatrix.mul(vec4(p.x.mul(w), p.y.mul(w).mul(tall), 0, 0)).xyz
+    const spike = line(p.y, 0.011).mul(bell(p.x, 0.55)).mul(4.5)
+    const sun = bell(p.length(), rank.mul(7).add(1).reciprocal().mul(0.29)).mul(3.2).add(bell(p.length(), 0.43).mul(0.19))
+    const glint = line(p.x, 0.012).mul(bell(p.y, 0.39)).mul(2.6).add(bell(p.x.mul(p.y), 0.003).mul(bell(p.length(), 0.29)))
+    const tint = mix(vec3(0.17, 0.6, 2.3), vec3(2.7, 0.93, 0.086), dice.w.pow(0.7))
+    const light = tint.mul(sun.add(glint.mul(rank))).add(vec3(0.19, 0.48, 2.9).mul(spike.mul(rank)))
+    return {
+      shift,
+      color: light.mul(pulse.mul(0.93).add(0.21)).mul(gone(heat, rank.mul(0.32).add(0.65), 0.25)),
+    }
+  })
+}
 
 export const designs: Record<TrailDesign, (ink: Ink) => void> = {
   gossamer,
   cinders,
   aurora,
   'milky-way': milkyWay,
+  daybreak,
 }
