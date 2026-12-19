@@ -15,12 +15,16 @@ import IrisRing from './IrisRing.ts'
 import MoltenRing from './MoltenRing.ts'
 import NeonRing from './NeonRing.ts'
 import NoneRing from './NoneRing.ts'
+import ParallaxRing from './ParallaxRing.ts'
 import PrismRing from './PrismRing.ts'
+import ReactorRing from './ReactorRing.ts'
 import RemnantRing from './RemnantRing.ts'
 import RipplesRing from './RipplesRing.ts'
+import SaturnRing from './SaturnRing.ts'
 import ShockwaveRing from './ShockwaveRing.ts'
 import ShootingStarsRing from './ShootingStarsRing.ts'
 import SpeckleRing from './SpeckleRing.ts'
+import SupernovaRing from './SupernovaRing.ts'
 import VaporRing from './VaporRing.ts'
 
 /** the portal’s own shockwave, which also draws the shockwaves that are none of the moments’, the recoil’s and a fizzle’s pop */
@@ -53,6 +57,10 @@ export const portalRings = [
   new RemnantRing,
   new MoltenRing,
   new ArmillaryRing,
+  new SupernovaRing,
+  new ParallaxRing,
+  new SaturnRing,
+  new ReactorRing,
 ] as const
 /** no ring at all, for a moment that sends out no shockwave, which no seed rolls */
 export const noneRing = new NoneRing

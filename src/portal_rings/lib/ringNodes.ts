@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {cos, exp, float, sin, vec2} from 'three/tsl'
+import {cos, exp, float, fract, sin, vec2} from 'three/tsl'
 
 /** a size in a node graph: a number, or a node that tells it */
 export type Size = Node<'float'> | number
@@ -23,6 +23,12 @@ export const bell = (distance: Node<'float'>, size: Size) => {
   const scaled = distance.div(size)
   return exp(scaled.mul(scaled).negate())
 }
+
+/** Signed angle to the nearest of a circle of evenly spaced marks. */
+export const repeat = (angle: Node<'float'>, count: number) => fract(angle.mul(count / turn).add(0.5)).sub(0.5).mul(turn / count)
+
+/** A hot thread with a wider penumbra. */
+export const thread = (d: Node<'float'>, width = 0.006) => bell(d, width).add(bell(d, width * 3.8).mul(0.17))
 
 /** How far beyond the rim, in radii of the disc, something has come `age` seconds after it left it at `speed` radii per second, slowing to a halt `reach` radii out. */
 export const coasted = (age: Node<'float'>, speed: Node<'float'>, reach: Size = settling) => float(1).sub(exp(age.mul(speed).div(reach).negate())).mul(reach)
