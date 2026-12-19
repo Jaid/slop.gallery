@@ -32,6 +32,10 @@ const vacuumTravel: Record<InhalationId, readonly [lift: number, pull: number, r
   stormcall: [0.065, 0.314, 0.14],
   // The streaks lose their long tails early. Keep the second wave outside until the room springs back.
   slipstream: [0.055, 0.243, 0.145],
+  // Astrolabe’s: the hypercubes unfold early and spin up through the snap until they fold in.
+  tesseract: [0.205, 0.284, 0.1],
+  // Starfall’s: the wings unfurl, beat as the ember pinches shut and fold over the snap.
+  seraph: [0.17, 0.39, 0.105],
 }
 export type Charge = NonNullable<ReturnType<typeof chargeAt>>
 

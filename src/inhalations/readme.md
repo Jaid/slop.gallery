@@ -5,10 +5,12 @@ Each environment picks one way for every fusion to draw energy into its ember be
 | Inhalation | Example `?seed` | What flows in |
 |---|---:|---|
 | Wellspring | 0 | Two strands of water braid together above each of eight eddies. They taper as they lift off, leaving the ripples turning on the floor. |
-| Astrolabe | 1 | Three engraved celestial wheels turn against each other and collapse in sequence. |
-| Starfall | 9 | Stars plunge into the ember, pulling clouds of glowing dust behind them. |
-| Stormcall | 2 | Branching channels draw electricity from the wall and floor. |
-| Slipstream | 4 | 280 motes trail curved, forked wakes as they spiral inward. |
+| Astrolabe | 4 | Three engraved celestial wheels turn against each other and collapse in sequence. |
+| Starfall | 24 | Stars plunge into the ember, pulling clouds of glowing dust behind them. |
+| Stormcall | 9 | Branching channels draw electricity from the wall and floor. |
+| Slipstream | 1 | 280 motes trail curved, forked wakes as they spiral inward. |
+| Tesseract | 2 | Two nested hypercubes of light unfold around the ember, turning through the fourth dimension ever faster, and fold into it. |
+| Seraph | 18 | Six wings of light unfurl around the ember feather by feather, beat forward as Vacuum pinches it, fold around it as it snaps open and dissolve, shedding motes. |
 
 `choice.ts` uses a dedicated `['fusion', 'inhalation']` child of the environment seed. The order of `inhalationIds` matters: seed 0 takes the first, the others roll uniformly by index. Changing the room, work, orb or any other roll doesn’t change the choice.
 
