@@ -5,6 +5,7 @@ import hsl from 'okhsl'
 import {Frustum, Matrix4, PointLight, Sphere, Vector3} from 'three/webgpu'
 
 import {isShadowSlot, lightShadow, shadowSlotKey, useLightEdits} from './lightLevels.ts'
+import {sceneLights, shownIn} from './sceneLights.ts'
 import {softenShadow} from './shadowFilterNodes.ts'
 
 /** how many shadow-casting point lights the pool keeps; each one costs every lit pixel, in use or not */
@@ -106,13 +107,10 @@ export class ShadowPool {
     camera.getWorldPosition(cameraPosition)
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth)
     const candidates = new Map<PointLight, Candidate>
-    scene.traverseVisible(object => {
+    for (const object of sceneLights(scene)) {
       const light = object as PointLight
-      if (!light.isPointLight || light.castShadow || isShadowSlot(light) || light.intensity <= 0) {
-        return
-      }
-      if (!wantsShadow(light)) {
-        return
+      if (!light.isPointLight || light.castShadow || isShadowSlot(light) || light.intensity <= 0 || !wantsShadow(light) || !shownIn(light, scene)) {
+        continue
       }
       reach.center.setFromMatrixPosition(light.matrixWorld)
       reach.radius = light.distance
@@ -121,7 +119,7 @@ export class ShadowPool {
         inView: light.distance <= 0 || frustum.intersectsSphere(reach),
         light,
       })
-    })
+    }
     const inView = candidates.values().filter(candidate => candidate.inView).map(candidate => candidate.light).toArray()
     const overflowing = inView.length > this.slots.length
     if (overflowing && !this.overflowing) {

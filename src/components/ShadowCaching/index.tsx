@@ -7,6 +7,7 @@ import ShadowCache, {ShadowRefresher} from 'three-shadow-cache'
 import {useGallery} from '#src/lib/gallery.ts'
 import {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import {isShadowSlot} from '#src/lib/rendering/lightLevels.ts'
+import {sceneLights} from '#src/lib/rendering/sceneLights.ts'
 import {shadowPool} from '#src/lib/rendering/shadowPool.ts'
 
 type ShadowCastingLight = Light & {shadow: LightShadow}
@@ -28,14 +29,14 @@ export default function ShadowCaching() {
     const refresher = new ShadowRefresher
     const incomplete = renderer.shadowIncomplete.bind(renderer)
     renderer.setCuller(() => {
-      scene.traverse(object => {
-        const light = object as Partial<ShadowCastingLight>
-        if (light.isLight && light.shadow) {
-          // Lets streaming tell the maps’ passes apart from the views’, which it gates differently.
-          renderer.shadowCameras.add(light.shadow.camera)
-          refresher.visit(light as ShadowCastingLight, incomplete)
+      for (const light of sceneLights(scene) as ReadonlyArray<Partial<ShadowCastingLight>>) {
+        if (!light.shadow) {
+          continue
         }
-      })
+        // Lets streaming tell the maps’ passes apart from the views’, which it gates differently.
+        renderer.shadowCameras.add(light.shadow.camera)
+        refresher.visit(light as ShadowCastingLight, incomplete)
+      }
       refresher.endFrame()
       shadows.update(scene, {
         hidden: renderer.hidden,

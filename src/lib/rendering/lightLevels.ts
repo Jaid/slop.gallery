@@ -8,6 +8,7 @@ import {create} from 'zustand'
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 
 import {lampOf} from './lamps.ts'
+import {sceneLights} from './sceneLights.ts'
 
 type Level = {
   /** the intensity the light’s owner gave it */
@@ -81,19 +82,19 @@ const sumTally = (tally: ReadonlyMap<string, number>) => tally.values().reduce((
 export function lampSwitches(scene: Object3D, from: ReadonlyArray<string>, to: ReadonlyArray<string>) {
   const enabled = new Map<string, number>
   const disabled = new Map<string, number>
-  scene.traverse(object => {
-    const fences = (object as Light).isLight ? lampOf(object as Light)?.fences : undefined
+  for (const light of sceneLights(scene)) {
+    const fences = lampOf(light)?.fences
     if (!fences) {
-      return
+      continue
     }
     const after = fences.some(fence => to.includes(fence))
     if (fences.some(fence => from.includes(fence)) === after) {
-      return
+      continue
     }
     const tally = after ? enabled : disabled
-    const name = describeObject(object)
+    const name = describeObject(light)
     tally.set(name, (tally.get(name) ?? 0) + 1)
-  })
+  }
   return {
     enabled: listTally(enabled),
     enabledCount: sumTally(enabled),
@@ -340,11 +341,10 @@ export function toggleLightShadow(light: Light & {isPointLight?: boolean}) {
  */
 export function applyLightLevels(scene: Object3D) {
   const {off, shadows, strengths} = useLightEdits.getState()
-  scene.traverse(object => {
-    const light = object as Light
+  for (const light of sceneLights(scene)) {
     // The shadow pool sets its lights from the ones it shades, after this.
-    if (!light.isLight || isShadowSlot(light)) {
-      return
+    if (isShadowSlot(light)) {
+      continue
     }
     let level = levels.get(light)
     if (light.intensity !== level?.written) {
@@ -377,5 +377,5 @@ export function applyLightLevels(scene: Object3D) {
       shadow.intensity = lightShadow.current(light)
     }
     caster.written = light.castShadow
-  })
+  }
 }
