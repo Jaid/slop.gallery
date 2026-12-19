@@ -110,6 +110,7 @@ export default class HauntedCanvasMaterial extends CanvasMaterial implements App
     const material = new MeshBasicNodeMaterial({map})
     const ghosts = ghostTexture(ghost)
     material.addEventListener('dispose', () => ghosts.dispose())
+    this.awaiting(material, ghosts.ready)
     paintApparitions(material, canvasSurface(map, size, this.scale), ghosts, this)
     return material
   }

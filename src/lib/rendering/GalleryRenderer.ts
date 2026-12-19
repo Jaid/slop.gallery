@@ -52,6 +52,8 @@ type Internals = {
   }
   _pipelines: {
     getForRender: (renderObject: RenderObject, promises: PromiseSink | null) => unknown
+    /** whether the render object still has a pipeline of its own, which it loses as it is disposed */
+    has: (renderObject: RenderObject) => boolean
     isReady: (renderObject: RenderObject) => boolean
     updateForRender: (renderObject: RenderObject) => void
   }
@@ -177,6 +179,8 @@ export class GalleryRenderer extends WebgpuRenderer {
   private initialization?: Promise<this>
   /** what building each material took the last time a pass other than a shadow map built it from scratch, in milliseconds; a heavy material is heavy in every such pass */
   private readonly materialBuildCosts = new WeakMap<object, number>
+  /** whether a render object’s pipeline has compiled, as three tells it, which {@link compilePipelinesAsync} wraps for the passes; nothing has before that */
+  private pipelineReady: (renderObject: RenderObject) => boolean = () => false
   /** the sequence number of the last pipeline that started compiling in the background */
   private pipelineSequence = 0
   /** the build cost this frame’s admissions are expected to add up to */
@@ -208,6 +212,8 @@ export class GalleryRenderer extends WebgpuRenderer {
   /** the cameras each object was drawn for outside their frustum while loading */
   private readonly warmObjects = new WeakMap<Object3D, Set<Camera>>
   private warmupAdmissions = 0
+  /** what each watched object went through the frame scene’s passes as since, one render object for each of its materials in each pass, see {@link watch} */
+  private readonly watched = new Map<Object3D, Set<RenderObject>>
 
   constructor(options: WebgpuRendererOptions, private readonly quality: GraphicsQuality = graphicsQuality) {
     super({
@@ -270,6 +276,27 @@ export class GalleryRenderer extends WebgpuRenderer {
 
   override compileAsync(scene: Object3D, camera: Camera, targetScene?: Scene | null) {
     return telemetry ? telemetry.wrap('three.compile', () => super.compileAsync(scene, camera, targetScene)) : super.compileAsync(scene, camera, targetScene)
+  }
+
+  /**
+   * Whether an object under {@link watch} draws by now: a pass of the frame scene went through it since, which builds the node graphs of its materials and uploads its geometry and its textures, and every pass that did has its pipelines compiled, so it draws there, and so does at once whatever shares them, like the work a portal rehearses.
+   * A pass that never went through it, like the shadow map of a lamp out of its reach, has compiled nothing for it.
+   */
+  compiled(object: Object3D) {
+    const drawn = this.watched.get(object)
+    if (!drawn) {
+      return false
+    }
+    const {_pipelines: pipelines} = this.internals
+    for (const renderObject of drawn) {
+      if (!pipelines.has(renderObject)) {
+        // Disposed since, like one whose material changed; what took its place counts once a pass went through that.
+        drawn.delete(renderObject)
+      } else if (!this.pipelineReady(renderObject)) {
+        return false
+      }
+    }
+    return drawn.size > 0
   }
 
   override async dispose() {
@@ -382,6 +409,20 @@ export class GalleryRenderer extends WebgpuRenderer {
   /** Whether the shadow map of this camera left out objects that streaming hasn’t built yet, or whose pipelines were still compiling and are ready by now, so it must render again. */
   shadowIncomplete(camera: Camera) {
     return this.incompleteCameras.has(camera) || this.shadowsAwaitingPipelines.has(camera) && !this.awaitsPipelines(camera)
+  }
+
+  /**
+   * Watches an object of the frame scene from now on, whatever an earlier watch saw of it forgotten, so {@link compiled} tells once it draws as it is by then, like after its material took another texture; the returned function stops watching.
+   * Whoever shows something later draws it ahead where nothing sees it, like a fusion’s portal the work its result flips out as, and waits for this instead of guessing how long its pipelines take.
+   */
+  watch(object: Object3D) {
+    const drawn = new Set<RenderObject>
+    this.watched.set(object, drawn)
+    return () => {
+      if (this.watched.get(object) === drawn) {
+        this.watched.delete(object)
+      }
+    }
   }
 
   /**
@@ -503,6 +544,7 @@ export class GalleryRenderer extends WebgpuRenderer {
       },
     }
     const isReady = pipelines.isReady.bind(pipelines)
+    this.pipelineReady = isReady
     // A shadow map only renders again once something in its light’s reach changes, so what it leaves out while their pipelines compile would stay missing. Without the walls and roofs in the sun’s map, the sun shafts fill the rooms.
     pipelines.isReady = renderObject => {
       const ready = isReady(renderObject)
@@ -516,6 +558,7 @@ export class GalleryRenderer extends WebgpuRenderer {
       if (renderObject.scene !== this.frameScene || internals._currentRenderBundle !== null) {
         return pipelines.getForRender(renderObject, null)
       }
+      this.watched.get(renderObject.object)?.add(renderObject)
       compiling = renderObject
       try {
         return pipelines.getForRender(renderObject, sink)

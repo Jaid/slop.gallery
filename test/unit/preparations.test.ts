@@ -349,15 +349,17 @@ test('load_frame and load_orb keep one moulding per exact size and a portal rese
     expect(build).toHaveBeenCalledTimes(1)
     const [spare] = build.mock.results
     expect(reserveResultFrame(work, 'classic', size)).toBeUndefined()
-    const release = reserveResultFrame(work, id, size)!
+    const reservation = reserveResultFrame(work, id, size)!
     expect(build).toHaveBeenCalledTimes(1)
+    // The portal draws the very moulding the result takes over.
+    expect(spare.value).toBe(reservation.geometry)
     const other = takeFrameGeometry(kind, size.width, size.height, 'another')
     expect(other).not.toBe(spare.value)
     other.dispose()
     const exact = takeFrameGeometry(kind, size.width, size.height, work.id)
     expect(spare.value).toBe(exact)
     const dispose = spyOn(exact, 'dispose')
-    release()
+    reservation.release()
     expect(dispose).not.toHaveBeenCalled()
     exact.dispose()
     loadFrame({
@@ -367,7 +369,7 @@ test('load_frame and load_orb keep one moulding per exact size and a portal rese
     const wrong = takeFrameGeometry(kind, size.height, size.width, work.id)
     expect(build).toHaveBeenCalledTimes(4)
     wrong.dispose()
-    const cancel = reserveResultFrame(work, id, size)!
+    const {release: cancel} = reserveResultFrame(work, id, size)!
     expect(build).toHaveBeenCalledTimes(4)
     const unused = spyOn(build.mock.results[2].value as BufferGeometry, 'dispose')
     cancel()

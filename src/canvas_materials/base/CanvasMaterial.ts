@@ -26,9 +26,16 @@ export default abstract class CanvasMaterial {
   /** its fields each work may set for itself within a range, which its shader reads as uniforms, so works with differing values share its pipeline; the fields hold the values of every work that sets none, see `lib/shaderParameters.ts` */
   readonly shaderParameters: ShaderParameters = {}
   abstract readonly title: string
+  /** what each material it made still takes in after it was made, see {@link settled} */
+  private readonly loads = new WeakMap<NodeMaterial, Array<Promise<unknown>>>
 
   /** what in the work’s surroundings changes how it looks, in the order of `influenceBases`, each with how it does on the material as it ships; every material paints the image */
   abstract get influences(): ReadonlyArray<Influence>
+
+  /** Has `material` only count as {@link settled} once `load` settled too. */
+  protected awaiting(material: NodeMaterial, load: Promise<unknown>) {
+    this.loads.getOrInsertComputed(material, () => []).push(load)
+  }
 
   /** A material of its own for an image plane showing the texture over `size`, which goes with whatever the material made from it, with the values the work sets for its shader parameters and the maps its image came with, if any, which only some materials read, like a light map or a ghost map. */
   abstract createMaterial(map: Texture, size: CanvasSize, parameters?: CanvasParameters, maps?: ImageMaps): NodeMaterial
@@ -38,5 +45,13 @@ export default abstract class CanvasMaterial {
     const field = (name: string) => Reflect.get(this, name) as number
     const uniforms = new Map(Object.keys(this.shaderParameters).map(name => [name, uniform(parameters[name] ?? field(name))]))
     return {of: name => uniforms.get(name) ?? field(name)}
+  }
+
+  /**
+   * Resolves once a material {@link createMaterial} made shows everything it makes of its image and its maps: whatever a worker hands it after it was made, which it shows without until then, like the impasto’s knife strokes, the bulbs of a light map or the ghosts of a ghost map, as far as they can be made at all. At once for a material that takes in nothing.
+   * Its textures take that in as it resolves and upload it as the material next draws.
+   */
+  async settled(material: NodeMaterial) {
+    await Promise.allSettled(this.loads.get(material) ?? [])
   }
 }

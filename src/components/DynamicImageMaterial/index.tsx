@@ -11,6 +11,7 @@ import hsl from 'okhsl'
 import {useLayoutEffect, useMemo, useRef} from 'react'
 
 import {canvasMaterials} from '#src/canvas_materials/index.ts'
+import {takeCanvasMaterial} from '#src/lib/gallery/preparation/canvasMaterial.ts'
 import {startLoading} from '#src/lib/loadingItems.ts'
 import useArtworkTexture, {artworkPlaceholders} from '#src/lib/useArtworkTexture.ts'
 
@@ -30,7 +31,7 @@ export default function DynamicImageMaterial({canvasMaterial, canvasParameters, 
   return <meshBasicNodeMaterial key={`${texture?.uuid ?? 'loading'}-${String(props.transparent)}`} {...props} color={texture ? hsl.integer(0, 0, 100) : (failed ? artworkPlaceholders.failed : artworkPlaceholders.loading)} map={texture} />
 }
 
-/** The image on a material of its own of the canvas material, which goes with the image. */
+/** The image on a material of its own of the canvas material, which goes with the image: the one drawn ahead for it, if any, like by the portal its work flips out of as a fusion’s result, otherwise a new one. */
 function CanvasImageMaterial({height, kind, maps, parameters, texture, visible, width}: CanvasSize & {
   kind: CanvasMaterialId
   maps?: ImageMaps
@@ -39,14 +40,26 @@ function CanvasImageMaterial({height, kind, maps, parameters, texture, visible, 
 }) {
   const visibleHeight = visible?.height ?? height
   const visibleWidth = visible?.width ?? width
-  const material = useDisposable(useMemo(() => canvasMaterials[kind].createMaterial(texture, {
-    width,
-    height,
-    visible: {
-      width: visibleWidth,
-      height: visibleHeight,
-    },
-  }, parameters, maps), [kind, texture, width, height, visibleWidth, visibleHeight, parameters, maps]))
+  const material = useDisposable(useMemo(() => {
+    // Materials drawn ahead show the whole image.
+    const whole = visibleWidth === width && visibleHeight === height
+    const drawn = whole ? takeCanvasMaterial({
+      kind,
+      map: texture,
+      width,
+      height,
+      parameters,
+      maps,
+    }) : undefined
+    return drawn ?? canvasMaterials[kind].createMaterial(texture, {
+      width,
+      height,
+      visible: {
+        width: visibleWidth,
+        height: visibleHeight,
+      },
+    }, parameters, maps)
+  }, [kind, texture, width, height, visibleWidth, visibleHeight, parameters, maps]))
   // Its pipeline only counts as loading once a frame tries to draw it, and the image is no longer loading by then, so the material counts as loading itself until that frame is over and captures don’t catch the frame empty.
   const loading = useRef<{
     frames: number

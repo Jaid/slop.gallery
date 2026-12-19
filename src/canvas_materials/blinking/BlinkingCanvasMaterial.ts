@@ -60,6 +60,7 @@ export default class BlinkingCanvasMaterial extends SnowCrustCanvasMaterial {
   protected override paintOver(material: MeshPhysicalNodeMaterial, {map}: CanvasSurface, _fields: FieldAmounts<this>, {light}: ImageMaps) {
     const lights = blinkingLights(map, light)
     material.addEventListener('dispose', () => lights.dispose())
+    this.awaiting(material, lights.ready)
     paintBlinking(material, lights, this)
   }
 }

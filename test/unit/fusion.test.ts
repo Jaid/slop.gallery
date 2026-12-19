@@ -2,14 +2,14 @@ import type {FusionOutcome} from '../../src/lib/gallery/fusion/Fusion.ts'
 import type {SatelliteOrbit, SatellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import type {MomentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
 
-import {describe, expect, test} from 'bun:test'
+import {describe, expect, spyOn, test} from 'bun:test'
 
-import {Quaternion, Vector3} from 'three/webgpu'
+import {BufferGeometry, Quaternion, Vector3} from 'three/webgpu'
 
 import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fusion/beat.ts'
 import {brewing, handedOver, portalEnvelope, ringLasting, vanishRingOver} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
-import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
+import Fusion, {resultPatience} from '../../src/lib/gallery/fusion/Fusion.ts'
 import {grab, implosion, introSeconds, introTether, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
@@ -1242,14 +1242,13 @@ describe('fusion', () => {
     expect(closed).toBe(1)
     expect(released).toBe(1)
   })
-  test('the climax reserves the exact result frame before emergence and gives it back even when aborted', async () => {
+  test('the result reserves its exact frame as it comes in, for the portal to draw ahead, and gives it back even when aborted', async () => {
     const size = {
       width: 1.07,
       height: 0.83,
     }
-    const reserved = Promise.withResolvers<void>()
+    const geometry = new BufferGeometry
     let released = 0
-    const releaseFrame = () => released++
     const fusion = new Fusion(spec(), {
       frame,
       timing: {
@@ -1257,22 +1256,77 @@ describe('fusion', () => {
         minimum: 0,
         climax: 10,
       },
+      rehearsed: true,
       reserveFrame: (kind, dimensions) => {
         expect(kind).toBe('glacier')
         expect(dimensions).toEqual(size)
-        reserved.resolve()
-        return releaseFrame
+        return {
+          geometry,
+          release: () => released++,
+        }
       },
     })
     fusion.resultFrame = 'glacier'
     const showing = fusion.succeed('square.jxl', size)
-    await reserved.promise
-    expect(fusion.emergedAt).toBeUndefined()
+    // Right away, long before its climax, which waits for the portal to have drawn it.
+    expect(fusion.resultMoulding).toBe(geometry)
+    expect(fusion.outcome).toBeUndefined()
     expect(released).toBe(0)
     fusion.abort()
     await showing
     fusion.finish()
     expect(released).toBe(1)
+    expect(fusion.resultMoulding).toBeUndefined()
+  })
+  test('a result its portal draws ahead brews on past the minimum until the portal drew it, and its climax begins then', async () => {
+    const maps = {ghost: new Blob(['ghosts'])}
+    const image = new Blob(['result'])
+    const fusion = new Fusion(spec(), {
+      frame,
+      timing,
+      rehearsed: true,
+    })
+    const showing = fusion.succeed(image, {
+      width: 0.9,
+      height: 1.4,
+      maps,
+    })
+    expect(fusion.result).toEqual({
+      source: image,
+      width: 0.9,
+      height: 1.4,
+      maps,
+    })
+    await wait(timing.minimum + 0.05)
+    // Still brewing, so the player can still break it off.
+    expect(fusion.outcome).toBeUndefined()
+    const drawnAt = fusion.elapsed()
+    fusion.rehearsed()
+    await showing
+    expect(fusion.outcome?.kind).toBe('success')
+    expect(fusion.outcome!.at).toBeGreaterThanOrEqual(drawnAt)
+    expect(fusion.resultAt).toBeLessThan(0.05)
+    expect(fusion.elapsed()).toBeGreaterThanOrEqual(fusion.outcome!.at + timing.climax)
+    fusion.abort()
+  })
+  test('a result whose portal never draws it shows anyway once it waited as long as its patience by the fusion’s clock', async () => {
+    const started = performance.now()
+    let ahead = 0
+    using now = spyOn(worldClock, 'now').mockImplementation(() => performance.now() - started + ahead)
+    const fusion = new Fusion(spec(), {
+      frame,
+      timing,
+      rehearsed: true,
+    })
+    const showing = fusion.succeed(new Blob(['result']))
+    await wait(0.05)
+    expect(fusion.outcome).toBeUndefined()
+    ahead = resultPatience * 1000
+    await showing
+    expect(fusion.outcome?.kind).toBe('success')
+    expect(fusion.outcome!.at).toBeGreaterThanOrEqual(resultPatience)
+    expect(now).toHaveBeenCalled()
+    fusion.abort()
   })
   test('an effect that goes on longer than the portal takes to deliver the result and vanish keeps it open until it is over', async () => {
     const own = feel.effectStart

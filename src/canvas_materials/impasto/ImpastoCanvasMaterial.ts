@@ -41,8 +41,9 @@ export default class ImpastoCanvasMaterial extends LitCanvasMaterial {
 
   protected override paint(material: MeshPhysicalNodeMaterial, surface: CanvasSurface, fields: FieldAmounts<this>) {
     // Flat until the workers have laid the strokes, a fraction of a second later.
-    const {relief} = knifeRelief(surface.map, surface.size, this.strokeSize)
+    const {relief, ready} = knifeRelief(surface.map, surface.size, this.strokeSize)
     material.addEventListener('dispose', () => relief.dispose())
+    this.awaiting(material, ready)
     paintImpasto(material, surface, {
       load: at => texture(relief, at).r,
       texel: uniform(new Vector2(1 / relief.image.width, 1 / relief.image.height)),

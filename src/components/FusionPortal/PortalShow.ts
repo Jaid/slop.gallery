@@ -4,17 +4,16 @@ import type {AvatarPhase} from '#src/lib/gallery/fusion/feel.ts'
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
+import type {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
-import type {Camera, NodeMaterial, Texture} from 'three/webgpu'
+import type {Camera, Texture} from 'three/webgpu'
 
 import {clamp} from 'math'
 import hsl from 'okhsl'
-import {Color, Group, Mesh, PlaneGeometry, PointLight, Vector3} from 'three/webgpu'
+import {Color, Group, PointLight, Vector3} from 'three/webgpu'
 
-import {canvasMaterials} from '#src/canvas_materials/index.ts'
 import {portraitFrame} from '#src/frames/index.ts'
-import {frameSample} from '#src/frames/lib/frameGeometry.ts'
 import playArcCrack from '#src/lib/audio/arcCrack.ts'
 import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
@@ -39,6 +38,7 @@ import {shockwaveRing} from '#src/portal_rings/index.ts'
 import {plainShockwaveSpeed} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
+import ResultRehearsal from './ResultRehearsal.ts'
 import Satellites from './Satellites.ts'
 
 type Stage = 'brewing' | 'climax' | 'emerged' | 'fizzle'
@@ -71,8 +71,6 @@ const unforeseen = 1e4
  */
 export default class PortalShow {
   readonly root = new Group
-  /** an image on the canvas material the result will be on, shrunk to nothing, see {@link rehearseCanvas} */
-  private canvasRehearsal?: Mesh<PlaneGeometry, NodeMaterial>
   /** the party effects its ingredients contributed, staged as the portal opens, so their pipelines compile during the intro, and bursting out around the result flipping out, when the feel has them */
   private readonly effects: ReadonlyArray<PartyShow>
   private readonly embers: PortalPalette
@@ -91,8 +89,8 @@ export default class PortalShow {
   private phase = 0
   /** whether the recoil of a fusion the player broke off has sounded */
   private recoiled = false
-  /** the frame the result will wear, shrunk to nothing, see {@link rehearseFrame} */
-  private rehearsal?: Mesh
+  /** the work the result flips out as, drawn ahead from the moment the portal starts to brew, which the result waits for */
+  private readonly rehearsal: ResultRehearsal
   private readonly satellites: Satellites
   /** which turn of the images the disc showed last, which tells a new image surfacing from the last one still sinking */
   private shown?: 'result' | number
@@ -107,9 +105,13 @@ export default class PortalShow {
   private turn = -1
   private readonly visuals: PortalVisuals
 
-  constructor(fusion: Fusion) {
+  /**
+   * @param renderer tells once what the portal draws ahead of the result draws, see {@link ResultRehearsal}
+   */
+  constructor(fusion: Fusion, renderer?: GalleryRenderer) {
     this.fusion = fusion
     this.satellites = new Satellites(fusion)
+    this.rehearsal = new ResultRehearsal(fusion, source => this.image(source), renderer)
     this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)), !!fusion.spec.partner.orb)
     // An orb’s contents stand in the portal as in the orb, upright, facing out of the wall.
     this.visuals.core.uniforms.contentsFront.value.fromArray(fusion.frame.normal)
@@ -128,7 +130,7 @@ export default class PortalShow {
     this.light.userData[softShadowKey] = portalShadow
     this.root.name = `fusion-${fusion.id}`
     this.effects = fusion.spec.effects.map(effect => effect.stage(fusion.frame))
-    this.root.add(this.visuals.root, this.light, ...this.effects.map(effect => effect.root))
+    this.root.add(this.visuals.root, this.light, this.rehearsal.root, ...this.effects.map(effect => effect.root))
     const {impact: opening, partner, work} = fusion.spec
     if (opening) {
       const strength = impactStrength(opening.speed)
@@ -153,15 +155,13 @@ export default class PortalShow {
     for (const effect of this.effects) {
       effect.dispose()
     }
-    this.canvasRehearsal?.geometry.dispose()
-    this.canvasRehearsal?.material.dispose()
+    // Before the images it shows are let go of.
+    this.rehearsal.dispose()
     for (const image of this.images.values()) {
       image.release()
     }
     this.images.clear()
     this.visuals.dispose()
-    // The frame’s materials are shared by every work wearing it.
-    this.rehearsal?.geometry.dispose()
   }
 
   /** Brings everything to `elapsed` seconds into the fusion, as `camera` sees it. */
@@ -170,8 +170,7 @@ export default class PortalShow {
     const {frame, outcome, timing} = fusion
     const delta = this.last === undefined ? 0 : clamp(elapsed - this.last, 0, 0.1)
     this.last = elapsed
-    this.rehearsal ??= this.rehearseFrame()
-    this.canvasRehearsal ??= this.rehearseCanvas()
+    this.rehearsal.update(elapsed)
     const images = fusion.spec.looks.length
     const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, images, fusion.canceledAt)
     const moment = climaxMoment(elapsed, outcome, fusion.emergedAt, timing)
@@ -433,49 +432,6 @@ export default class PortalShow {
     uniforms.twist.value = state.twist
   }
 
-  /**
-   * Draws the hung portrait’s image on the canvas material the result will be on, if any, once the image is decoded, at a scale of 0 like {@link rehearseFrame}, as `Portrait` draws it, so its pipelines compile while the portal brews instead of the result flipping out flat and only taking its finish seconds later.
-   * Every image on a canvas material shares its pipelines, unless the material measures something by the size of the work, which the result may not share.
-   */
-  private rehearseCanvas() {
-    const {frame: portal, resultCanvasMaterial: kind, spec} = this.fusion
-    const look = spec.looks.at(0)
-    const texture = kind && look && isImage(look) ? this.image(look.source) : undefined
-    if (!kind || !texture) {
-      return
-    }
-    const {width, height} = spec.work
-    const mesh = new Mesh(new PlaneGeometry(width, height), canvasMaterials[kind].createMaterial(texture, {
-      width,
-      height,
-    }))
-    mesh.name = 'fusion-canvas-rehearsal'
-    mesh.castShadow = true
-    mesh.frustumCulled = false
-    mesh.position.fromArray(portal.center)
-    mesh.scale.setScalar(0)
-    this.root.add(mesh)
-    return mesh
-  }
-
-  /**
-   * Draws the frame the result will wear in every pass from the portal’s first frame on, at a scale of 0, so it covers no pixel, and as `Portrait` draws it, so its pipelines compile in the background while the portal brews; otherwise the result would flip out as a bare image and only get its frame seconds later.
-   * The director rolls the frame as the portal opens, before this first runs.
-   */
-  private rehearseFrame() {
-    const {frame: portal, resultFrame} = this.fusion
-    const frame = portraitFrame(resultFrame)
-    const mesh = new Mesh(frameSample(frame.materials.length), frame.materials)
-    mesh.name = 'fusion-frame-rehearsal'
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    mesh.frustumCulled = false
-    mesh.position.fromArray(portal.center)
-    mesh.scale.setScalar(0)
-    this.root.add(mesh)
-    return mesh
-  }
-
   /** Shows what the envelope asks for, magnified or whipped around as it says: an ingredient’s image, framed as the feel has the avatars of the `phase` it shows in, or the result, once its image is decoded, or the contents of an orb, which fill the disc as they are. */
   private show({image, twist, zoom}: PortalEnvelope, phase: AvatarPhase) {
     const {core} = this.visuals
@@ -485,7 +441,7 @@ export default class PortalShow {
     core.uniforms.twist.value = turning ? twist ?? 0 : 0
     const look = turning ? this.fusion.spec.looks[image.index] : undefined
     const avatar = look && isImage(look) ? look : undefined
-    const source = turning ? avatar?.source : image && this.fusion.result
+    const source = turning ? avatar?.source : image && this.fusion.result?.source
     const texture = source === undefined ? undefined : this.image(source)
     // The contents only show once the filling can paint them; until then, their turn shows the vortex alone.
     const contents = look !== undefined && look === core.contents && core.canFill

@@ -20,6 +20,12 @@ const spares = new Spares<Spare>
 const fits = (frame: PortraitFrame, {width, height}: FrameSize, work?: string) => (spare: Spare) => spare.frame === frame && spare.width === width && spare.height === height && spare.work === work
 const build = (frame: PortraitFrame, {width, height}: FrameSize) => frame.createGeometry(width, height, graphicsProfile.frameTriangles)
 
+/** an exact moulding kept for the result of a fusion: its geometry, which the portal draws ahead, and how to dispose it unless the result took it over */
+export type FrameReservation = {
+  geometry: BufferGeometry
+  release: () => void
+}
+
 /** Keep one exact moulding for the next work of this size. Unlike the material samples, it belongs to that work alone. */
 export function prepareFrameGeometry(frame: PortraitFrame, {width, height}: FrameSize) {
   const size = {
@@ -37,8 +43,8 @@ export function prepareFrameGeometry(frame: PortraitFrame, {width, height}: Fram
   return size
 }
 
-/** The result’s exact dimensions are known by the climax. Reserve its geometry until it takes over or the portal closes. */
-export function reserveResultFrame(work: Pick<Portrait, 'frame' | 'height' | 'id' | 'width'>, frameId: Portrait['frame'], size: FrameSize) {
+/** The result’s exact dimensions are known as soon as it comes in. Reserve its geometry until it takes over or the portal closes; nothing where the work keeps the one it has. */
+export function reserveResultFrame(work: Pick<Portrait, 'frame' | 'height' | 'id' | 'width'>, frameId: Portrait['frame'], size: FrameSize): FrameReservation | undefined {
   const frame = portraitFrame(frameId)
   const {width, height} = size
   if (frame === portraitFrame(work.frame) && width === work.width && height === work.height) {
@@ -54,8 +60,11 @@ export function reserveResultFrame(work: Pick<Portrait, 'frame' | 'height' | 'id
     geometry,
   }
   spares.put(spare)
-  return () => {
-    spares.take(candidate => candidate === spare)?.geometry.dispose()
+  return {
+    geometry,
+    release: () => {
+      spares.take(candidate => candidate === spare)?.geometry.dispose()
+    },
   }
 }
 

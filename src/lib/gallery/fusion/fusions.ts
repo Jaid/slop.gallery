@@ -12,10 +12,11 @@ import {portalIn} from './portalFrame.ts'
 /** the fusions whose portals are open, which `Fusions` draws */
 export const useFusions = create<{fusions: ReadonlyArray<Fusion>}>(() => ({fusions: []}))
 
-/** Opens a fusion’s portal in front of its work, sized to the room around it, until the fusion closes. */
+/** Opens a fusion’s portal in front of its work, sized to the room around it, until the fusion closes. The portal draws the result ahead, which brews on until it is ready to show (see `ResultRehearsal`). */
 export function openFusion(spec: FusionSpec) {
   const fusion = new Fusion(spec, {
     frame: portalIn(spec.work, world),
+    rehearsed: true,
     reserveFrame: (frame, size) => reserveResultFrame(spec.work, frame, size),
     hold: image => {
       const {texture, release} = holdArtworkTexture(image)

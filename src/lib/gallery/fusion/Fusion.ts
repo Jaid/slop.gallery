@@ -2,7 +2,7 @@ import type {CanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds
 import type {CanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {PartyEffect} from '#src/party_effects/index.ts'
-import type {FrameSize} from '../preparation/frameGeometry.ts'
+import type {FrameReservation, FrameSize} from '../preparation/frameGeometry.ts'
 import type {Portrait, Vec3} from '../types.ts'
 import type {IngredientLatch, IngredientLook} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
@@ -60,14 +60,18 @@ export type ImageHold = {
   ready: Promise<unknown>
   release: () => void
 }
+/** the result of a fusion as it came in: its image, the size of its frame in meters and the maps its image came with, if any */
+export type FusionResult = FrameSize & Pick<Portrait, 'maps' | 'source'>
 export type FusionOptions = {
   frame: PortalFrame
   /** Keeps the result ready to show from before the climax until the fusion closes, so the result flips out already decoded. */
   hold?: (image: Blob | string) => ImageHold
   /** Called once when the fusion is over and its portal closed. */
   onClose?: (fusion: Fusion) => void
-  /** Reserves the exact moulding when the climax starts. Releases an untaken one when the portal closes. */
-  reserveFrame?: (frame: PortraitFrameId | undefined, size: FrameSize) => (() => void) | undefined
+  /** whether a portal showing the fusion draws its result ahead, which the result waits for before its climax (see {@link Fusion.rehearsed}), as long as {@link resultPatience} at most */
+  rehearsed?: boolean
+  /** Reserves the exact moulding as soon as the result comes in, which the portal draws ahead, nothing where the work keeps its own. Releases an untaken one when the portal closes. */
+  reserveFrame?: (frame: PortraitFrameId | undefined, size: FrameSize) => FrameReservation | undefined
   timing?: FusionTiming
 }
 
@@ -76,6 +80,8 @@ type Due = (() => number) | number
 
 /** how long a wait sleeps at most before it looks at the clock again, in ms; a frozen or throttled clock must not oversleep the timeline */
 const poll = 100
+/** seconds by the fusion’s clock that a result which came in waits at most for its portal to have drawn it ahead, after which it shows however far that got, so a portal that can’t draw, like one of a page in a background tab, doesn’t brew forever */
+export const resultPatience = 30
 let opened = 0
 
 /**
@@ -94,14 +100,18 @@ export default class Fusion {
   /** unique among the fusions of the page */
   readonly id = ++opened
   outcome?: FusionOutcome
-  /** the fused image, once it is in, or the hung portrait’s own where nothing was contributed to fuse it with */
-  result?: Blob | string
+  /** the result once it is in: the fused image, or the hung portrait’s own where nothing was contributed to fuse it with, with its size and maps */
+  result?: FusionResult
+  /** seconds into the fusion that the result came in, after which it waits for its image to decode and its portal to draw it ahead before its climax */
+  resultAt?: number
   /** the canvas material the result’s image will be on, or none for a flat image, which the director decides as the portal opens, so the portal has it compiled by the time the result flips out */
   resultCanvasMaterial?: CanvasMaterialId
   /** the values the result’s image sets for shader parameters of its canvas material, which the director decides along with it */
   resultCanvasParameters?: CanvasParameters
   /** the frame the result will wear, or the default frame for none, which the director rolls as the portal opens, so the portal has it ready by the time the result flips out */
   resultFrame?: PortraitFrameId
+  /** the exact moulding kept for the result once it came in, which the portal draws ahead; none where the work keeps the one it has */
+  resultMoulding?: FrameReservation['geometry']
   /** aborted once the player breaks the fusion off, which makes the image model give up */
   readonly signal: AbortSignal
   readonly spec: FusionSpec
@@ -114,10 +124,12 @@ export default class Fusion {
   private readonly onClose?: FusionOptions['onClose']
   /** resolves when the fusion closes, which wakes every wait */
   private readonly over = Promise.withResolvers<void>()
+  /** resolves once its portal drew the result ahead, see {@link rehearsed}; none where no portal does */
+  private readonly rehearsal?: PromiseWithResolvers<void>
   private releaseFrame?: () => void
   private readonly reserveFrame?: FusionOptions['reserveFrame']
 
-  constructor(spec: FusionSpec, {frame, hold, onClose, reserveFrame, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
+  constructor(spec: FusionSpec, {frame, hold, onClose, rehearsed = false, reserveFrame, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
@@ -125,6 +137,9 @@ export default class Fusion {
     this.hold = hold
     this.onClose = onClose
     this.reserveFrame = reserveFrame
+    if (rehearsed) {
+      this.rehearsal = Promise.withResolvers()
+    }
   }
 
   /** seconds after the result flipped out that the party effects burst out of the portal’s middle, as the feel has them, negative for before it, through the climax, though no sooner than the climax begins */
@@ -228,16 +243,43 @@ export default class Fusion {
     }
   }
 
-  /** Shows the result, no sooner than the minimum and once it is ready to show: the satellites spiral into the portal, which shows the result. Resolves when the result is due to flip out; the director then commits it and calls {@link emerge}. */
-  async succeed(result: Blob | string, size: FrameSize = this.spec.work) {
+  /** Tells the fusion that its portal drew the result ahead, as the work flipping out will show it, so its climax can begin; see {@link FusionOptions.rehearsed}. */
+  rehearsed() {
+    this.rehearsal?.resolve()
+  }
+
+  /**
+   * Shows the result `image`, whose frame is `look`’s size in meters and which came with `look`’s maps, no sooner than the minimum and once everything of it is ready to show, while the portal brews on: its image decoded, its exact moulding built and, where a portal draws it ahead, every pipeline of the work it flips out as compiled, as {@link rehearsed} tells, with whatever its canvas material makes of its image and its maps, though no longer than {@link resultPatience}. Then the satellites spiral into the portal, which shows the result.
+   * Resolves when the result is due to flip out; the director then commits it and calls {@link emerge}.
+   */
+  async succeed(image: Blob | string, {height, maps, width}: FrameSize & Pick<Portrait, 'maps'> = this.spec.work) {
     if (this.settled()) {
       return
     }
-    this.result = result
+    this.resultAt = this.elapsed()
+    this.result = {
+      source: image,
+      width,
+      height,
+      ...maps ? {maps} : {},
+    }
+    const reservation = this.reserveFrame?.(this.resultFrame, {
+      width,
+      height,
+    })
+    this.releaseFrame = reservation?.release
+    this.resultMoulding = reservation?.geometry
+    const waits: Array<Promise<unknown>> = []
     if (this.hold) {
-      const hold = this.hold(result)
+      const hold = this.hold(image)
       this.holds.push(hold)
-      await hold.ready.catch(() => {})
+      waits.push(hold.ready.catch(() => {}))
+    }
+    if (this.rehearsal) {
+      waits.push(this.rehearsal.promise)
+    }
+    if (waits.length) {
+      await this.reach(this.resultAt + resultPatience, Promise.all(waits))
       // It may have been aborted meanwhile.
       if (this.settled()) {
         return
@@ -247,12 +289,6 @@ export default class Fusion {
     this.outcome = {
       kind: 'success',
       at,
-    }
-    if (this.reserveFrame) {
-      await this.reach(at)
-      if (!this.closed && this.outcome.kind === 'success') {
-        this.releaseFrame = this.reserveFrame(this.resultFrame, size)
-      }
     }
     await this.reach(at + this.timing.climax)
   }
@@ -270,6 +306,7 @@ export default class Fusion {
     this.closed = true
     this.releaseFrame?.()
     this.releaseFrame = undefined
+    this.resultMoulding = undefined
     for (const hold of this.holds.splice(0)) {
       hold.release()
     }
@@ -293,15 +330,20 @@ export default class Fusion {
     await this.closeAt(at + this.timing.fizzle)
   }
 
-  /** Resolves once the fusion is `seconds` old or over, telling them anew every time it looks at the clock where they are told by a function. */
-  private async reach(seconds: Due) {
+  /** Resolves once the fusion is `seconds` old or over, telling them anew every time it looks at the clock where they are told by a function, or sooner once `until` settles, if given. */
+  private async reach(seconds: Due, until?: Promise<unknown>) {
     const due = typeof seconds === 'number' ? () => seconds : seconds
+    // Only it wakes the wait with true.
+    const settled = until?.then(() => true, () => true)
     while (!this.closed && this.elapsed() < due()) {
       let timer: ReturnType<typeof setTimeout> | undefined
-      await Promise.race([this.over.promise, new Promise(resolve => {
+      const woken = await Promise.race([this.over.promise, ...settled ? [settled] : [], new Promise<void>(resolve => {
         timer = setTimeout(resolve, Math.min(poll, Math.max(1, (due() - this.elapsed()) * 1000)))
       })])
       clearTimeout(timer)
+      if (woken === true) {
+        return
+      }
     }
   }
 

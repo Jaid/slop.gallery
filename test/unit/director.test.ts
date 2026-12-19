@@ -1527,7 +1527,7 @@ for (const ai of [false, true]) {
       expect(director.recipe).toBeUndefined()
       // The fusion still plays out in full.
       expect(fusion.outcome?.kind).toBe('success')
-      expect(fusion.result).toBe(a)
+      expect(fusion.result?.source).toBe(a)
       expect(fusion.emergedAt).toBeGreaterThanOrEqual(brief.minimum + brief.climax)
       const portrait = useGallery.getState().portraits.find(p => p.id === 'a')!
       expect(portrait).toMatchObject({

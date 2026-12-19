@@ -74,10 +74,11 @@ export default class FusionTrace {
       return
     }
     this.ended = true
-    const {canceledAt, emergedAt, outcome} = this.fusion
+    const {canceledAt, emergedAt, outcome, resultAt} = this.fusion
     const result = this.outcome
     this.span.end(result === 'failed' ? 'error' : 'ok', Object.fromEntries(Object.entries({
       'fusion.outcome': result,
+      'fusion.result_at_s': seconds(resultAt),
       'fusion.outcome_at_s': seconds(outcome?.at),
       'fusion.emerged_at_s': seconds(emergedAt),
       'fusion.canceled_at_s': seconds(canceledAt),
