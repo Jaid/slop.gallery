@@ -28,6 +28,8 @@ const cueOf = (variation: number, distance = 1 / 3): GazeCue => gazeCue({
   kind: 'dart',
   ...dartOf(distance),
 }, variation)
+/** the feel as it ships, which every test leaves it at */
+const tuned = structuredClone(feel)
 /** darts from the shortest the eye makes to across the whole work, the slowest and the fastest */
 const reaches = [0.06, 1 / 3, 1.2]
 describe('gaze voices', () => {
@@ -51,9 +53,9 @@ describe('gaze voices', () => {
       }
     }
   })
-  test('pop in and shrink away at once, ringing out soon after their time, and skim briefly', () => {
+  test('pop in and vanish at once, ringing out soon after, and skim briefly', () => {
     const cue = cueOf(0)
-    for (const [moment, within] of [['appear', cue.appear + 1], ['leave', cue.vanish + 1], ['dart', cue.duration + 0.2], ['land', 0.6]] as const) {
+    for (const [moment, within] of [['appear', 1.6], ['leave', 1.3], ['dart', cue.duration + 0.2], ['land', 0.6]] as const) {
       const voices = gazeVoices[moment](cue)
       expect(voices.length).toBeGreaterThan(0)
       expect(lengthOf(voices)).toBeLessThanOrEqual(within)
@@ -61,6 +63,16 @@ describe('gaze voices', () => {
         expect(Math.min(...voices.map(voice => voice.delay ?? 0))).toBe(0)
       }
     }
+  })
+  test('pop in and vanish as long as they do however long the eye takes to rise out of the work and dive back in', () => {
+    const before = {
+      appear: lengthOf(gazeVoices.appear(cueOf(0))),
+      leave: lengthOf(gazeVoices.leave(cueOf(0))),
+    }
+    feel.appear = 3
+    feel.vanish = 2
+    expect(lengthOf(gazeVoices.appear(cueOf(0)))).toBe(before.appear)
+    expect(lengthOf(gazeVoices.leave(cueOf(0)))).toBe(before.leave)
   })
   test('hold the beam alone, from the start and long enough to loop, and stay silent as the eye glances, notices the caption or flies to the name plate', () => {
     expect(gazeVoices.shine.length).toBeGreaterThan(0)
@@ -105,8 +117,6 @@ describe('gaze cue', () => {
     expect(middling.loudness).toBeCloseTo(1)
     // Any other moment sounds as its recipe has it.
     expect(gazeCue({kind: 'appear'}, 0.4)).toEqual({
-      appear: feel.appear,
-      vanish: feel.vanish,
       distance: 0,
       duration: 0,
       pace: 0.5,
@@ -155,7 +165,6 @@ const plain: GazeVoicing = {
   ],
 }
 const game = {...gazeVoices}
-const tuned = structuredClone(feel)
 const constructors = ['GainNode', 'PannerNode', 'BiquadFilterNode'] as const
 const originals = Object.fromEntries(constructors.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 afterEach(() => {
@@ -283,7 +292,7 @@ describe('gaze sound', () => {
     const {sources, sound} = setup()
     sound.follow([0, 1.5, -2], gazeOf(0, 1, [{kind: 'appear'}]))
     expect(sources).toHaveLength(4)
-    expect(sources[3].frequency.setValueAtTime).toHaveBeenCalledWith(440, 0)
+    expect(sources[3].frequency.setValueAtTime).toHaveBeenCalledWith(440, feel.appearSound)
     sound.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'glance'}, {kind: 'return'}]))
     expect(sources).toHaveLength(4)
     sound.follow([0, 1.5, -2], gazeOf(1, 0, [{
@@ -296,6 +305,22 @@ describe('gaze sound', () => {
       ...dartOf(0.2),
     }]))
     expect(sources).toHaveLength(5)
+  })
+  test('plays the pop-in and the vanishing as late after their moments as the feel has them, and every other moment at once', () => {
+    feel.appearSound = 0.25
+    feel.vanishSound = 0
+    const {sources, sound} = setup()
+    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{kind: 'appear'}]))
+    expect(sources[3].frequency.setValueAtTime).toHaveBeenCalledWith(440, 0.25)
+    sound.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'leave'}]))
+    expect(sources[4].frequency.setValueAtTime).toHaveBeenCalledWith(330, 0)
+    feel.vanishSound = 0.5
+    sound.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'leave'}, {
+      kind: 'land',
+      ...dartOf(0.2),
+    }]))
+    expect(sources[5].frequency.setValueAtTime).toHaveBeenCalledWith(330, 0.5)
+    expect(sources[6].frequency.setValueAtTime).toHaveBeenCalledWith(880, 0)
   })
   test('holds its motion as loud as the eye’s dart is fast', () => {
     const {gains, sound} = setup()
@@ -363,7 +388,7 @@ describe('gaze sound', () => {
     own.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'appear'}]))
     expect(sources).toHaveLength(2)
     expect(sources[0].frequency.setValueAtTime).toHaveBeenCalledWith(131, 0)
-    expect(sources[1].frequency.setValueAtTime).toHaveBeenCalledWith(523.25, 0)
+    expect(sources[1].frequency.setValueAtTime).toHaveBeenCalledWith(523.25, feel.appearSound)
   })
   test('fades out once stopped and lets go of its nodes after the last of its sounds rang out', () => {
     const {absorptions, buses, context, panners, sound, sources, timers} = setup()
@@ -373,10 +398,10 @@ describe('gaze sound', () => {
     for (const source of sources.slice(0, 3)) {
       expect(source.stop).toHaveBeenCalledWith(1.15)
     }
-    // The leave’s 0.8 s recipe rings out whole.
-    expect(sources[3].stop).toHaveBeenCalledWith(1.8)
+    // The leave’s 0.8 s recipe, begun as late as the feel has it, rings out whole.
+    expect(sources[3].stop.mock.calls[0][0]).toBeCloseTo(1.8 + feel.vanishSound)
     expect(timers).toHaveLength(1)
-    expect(timers[0].stop.mock.calls[0][0]).toBeCloseTo(1.85)
+    expect(timers[0].stop.mock.calls[0][0]).toBeCloseTo(1.85 + feel.vanishSound)
     const [bus] = buses
     expect(bus.disconnect).not.toHaveBeenCalled()
     timers[0].dispatchEvent(new Event('ended'))

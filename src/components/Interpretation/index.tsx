@@ -63,7 +63,7 @@ const cardToWork = new Matrix4
 const eyeAt = new Vector3
 
 /**
- * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has shrunk away after it, which the gaze tells by calling `gone`, unless the work isn’t `settled` that long, like one leaving its wall, which it leaves at once. The work’s name plate holds off its roll to the caption while `holding`, until the gaze tells it is `done`, and the eye watches it roll before it shrinks away.
+ * Whether the curator’s gaze shows on a work, see {@link Interpretation}: from when the curator begins to write the work’s caption, `active`, until its eye has dived back into the work after it, which the gaze tells by calling `gone`, unless the work isn’t `settled` that long, like one leaving its wall, which it leaves at once. The work’s name plate holds off its roll to the caption while `holding`, until the gaze tells it is `done`, and the eye watches it roll before it vanishes.
  * It tells since when the work has been settled, `settledSince` on the page’s clock, which the eye waits on until the work has hung for `feel.delay` seconds.
  */
 export function useGaze(active: boolean, settled: boolean) {
@@ -99,7 +99,7 @@ export function useGaze(active: boolean, settled: boolean) {
 }
 
 /**
- * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, and its X-ray is there, see `Gaze.expectXray`, it skims the work from its middle, and its region of interest, `crop`, next, if it has one by then, while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has shrunk away after that.
+ * The curator’s gaze on a work in its frame, in the space of the work, see `Gaze`, mounted while {@link useGaze} shows it: once the work has hung for `feel.delay` seconds, counted from `settledSince`, and its X-ray is there, see `Gaze.expectXray`, it skims the work from its middle, and its region of interest, `crop`, next, if it has one by then, while the curator writes the work’s caption, `active`, and at least `feel.minimum` seconds, however soon the caption is written, then calls `onDone`, watches the work’s name plate in `placard` roll to the caption, flies to it and stares at it from up close, and calls `onGone` once its eye has dived back into the work after that.
  * It sounds from its eye (see `GazeSound`) from as soon as the sound can play, once the player’s first click made the sound engine and while the sound is on.
  */
 export default function Interpretation({active, body, crop, frame, height, id, onDone, onGone, placard, position, rotation, settledSince, source, width}: GazedWork & {

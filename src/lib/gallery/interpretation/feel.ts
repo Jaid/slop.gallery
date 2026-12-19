@@ -99,8 +99,10 @@ const feel = {
   skimLoudness: 10,
   /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
   delay: 2,
-  /** how many seconds the eye takes to pop in, looking at the work’s middle, which its beam lights toward the end */
-  appear: 0.6,
+  /** how many seconds the eye takes to pop in: it rises out of the work’s image right behind where it floats, iris first, rings running out across the image, and glides out to its place, turning to the work’s middle, which its beam lights toward the end */
+  appear: 1,
+  /** how many seconds after the eye begins to pop in the sound of its pop-in begins, which takes as long as `gazeVoices` has it however long the eye takes */
+  appearSound: 0.1,
   /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the curator began the eye waits at most for the work’s X-ray before it pops in without it, its spot dark until the X-ray comes, if at all: a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, twelve and a half at the most so far, a wireframe a tenth of a second; it doesn’t wait for one that failed */
@@ -117,10 +119,12 @@ const feel = {
   plateDistance: 0.5,
   /** how far the eye’s ball stays clear of the name plate as it stares at it from up close, in meters: above its top edge, or below its bottom edge where the eye floats below the plate’s middle, whichever way it flies there the shorter */
   plateClearance: 0.1,
-  /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it shrinks away */
+  /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it vanishes */
   farewell: 0.3,
-  /** how many seconds the eye takes to shrink away */
-  vanish: 0.3,
+  /** how many seconds the eye takes to vanish: it turns its back on whoever watches, glides back to the work’s image and dives in, rings closing over it */
+  vanish: 0.8,
+  /** how many seconds after the eye begins to vanish the sound of its vanishing begins, which takes as long as `gazeVoices` has it however long the eye takes */
+  vanishSound: 0.4,
 }
 
 export type GazeFeel = typeof feel

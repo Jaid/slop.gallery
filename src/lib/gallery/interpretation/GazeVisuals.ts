@@ -2,13 +2,14 @@ import {Group} from 'three/webgpu'
 
 import CuratorEye from './CuratorEye.ts'
 import GazeBeam from './GazeBeam.ts'
+import GazeRipple from './GazeRipple.ts'
 import ScanSpot from './ScanSpot.ts'
 
 /** visuals no gaze shows right now, kept for the next */
 const idle: Array<GazeVisuals> = []
 
 /**
- * Everything the curator’s gaze draws in front of a work it interprets: the eye, its beam and the spot it lights, in the space of the work, its middle at the origin and its front facing +z.
+ * Everything the curator’s gaze draws in front of a work it interprets: the eye, its beam, the spot it lights and the rings the eye runs across the work’s image as it rises out of it and dives back in, in the space of the work, its middle at the origin and its front facing +z.
  * Nothing shows until a gaze moves them, but every part draws, so visuals drawn behind the loading screen have compiled their pipelines by the first gaze. Each part has a material of its own, whose node graphs it builds as it first draws, so visuals live on once their gaze is over, for the next one to take over with everything built, see {@link take}.
  */
 export default class GazeVisuals {
@@ -19,18 +20,20 @@ export default class GazeVisuals {
 
   readonly beam = new GazeBeam
   readonly eye = new CuratorEye
+  readonly ripple = new GazeRipple
   readonly root = new Group
   readonly spot = new ScanSpot
 
   constructor() {
     this.root.name = 'gaze'
-    this.root.add(this.spot, this.beam, this.eye)
+    this.root.add(this.spot, this.ripple, this.beam, this.eye)
     this.reset()
   }
 
   dispose() {
     this.eye.dispose()
     this.beam.dispose()
+    this.ripple.dispose()
     this.spot.dispose()
   }
 
@@ -49,6 +52,7 @@ export default class GazeVisuals {
     this.beam.uniforms.energy.value = 0
     this.spot.uniforms.reveal.value = 0
     this.spot.uniforms.spot.value.set(0, 0, 0, 0)
+    this.ripple.hide()
     for (const spot of this.spot.trail) {
       spot.set(0, 0, 0, 0)
     }

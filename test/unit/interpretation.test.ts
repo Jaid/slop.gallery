@@ -240,22 +240,42 @@ describe('scan path', () => {
   })
 })
 describe('gaze', () => {
-  test('pops the eye in looking at the work’s middle, also where it perceives whoever watches, and lights its beam', () => {
+  test('pops the eye in out of the work’s image behind where it floats, iris first, rings running out across the image, gliding out to look at the work’s middle, also where it perceives whoever watches, and lights its beam', () => {
+    feel.drift = 0
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 1)
+      const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
       gaze.update(step, viewer, true)
-      const {eye, beam} = visuals
-      expect(eye.scale.x).toBeGreaterThan(0)
-      expect(eye.scale.x).toBeLessThan(eyeRadiusOf(Math.sqrt(work.width * work.height)) / 2)
-      const forward = gazeOf(visuals)
-      const middle = new Vector3(0, 0, work.imageDepth)
-      expect(forward.dot(middle.sub(eye.position).normalize())).toBeGreaterThan(0.9999)
+      const {beam, eye, ripple} = visuals
+      // Wholly behind the image at first, which flashes where it breaks the surface.
+      expect(eye.scale.x).toBe(0)
+      expect(eye.position.z).toBeLessThan(work.imageDepth - radius)
+      expect(ripple.uniforms.flash.value).toBeGreaterThan(0)
       expect(beam.uniforms.energy.value).toBe(0)
-      run(gaze, feel.appear + 0.2)
+      // Rising out of it, iris first, rings running out round where it broke the surface, on the image.
+      run(gaze, feel.appear * 0.3 - step)
+      expect(eye.scale.x).toBeCloseTo(radius, 6)
+      expect(eye.position.z).toBeGreaterThan(work.imageDepth)
+      expect(gazeOf(visuals).z).toBeGreaterThan(0.99)
+      expect(ripple.position.x).toBeCloseTo(eye.position.x, 6)
+      expect(ripple.position.y).toBeCloseTo(eye.position.y, 6)
+      expect(Math.abs(ripple.position.x)).toBeLessThan(work.width / 2)
+      expect(Math.abs(ripple.position.y)).toBeLessThan(work.height / 2)
+      expect(ripple.position.z).toBeGreaterThan(work.imageDepth)
+      expect(ripple.uniforms.rings.value.y).toBeGreaterThan(0)
+      expect(beam.uniforms.energy.value).toBe(0)
+      // Out at its place as it is done popping in, it looks at the work’s middle, which it rests on first.
+      run(gaze, feel.appear * 0.7)
+      const middle = new Vector3(0, 0, work.imageDepth)
+      expect(gazeOf(visuals).dot(middle.sub(eye.position).normalize())).toBeGreaterThan(0.999)
+      run(gaze, 0.2)
+      expect(ripple.uniforms.rings.value.y).toBe(0)
+      expect(ripple.uniforms.rings.value.w).toBe(0)
+      expect(ripple.uniforms.flash.value).toBe(0)
       expect(eye.scale.x).toBeCloseTo(Math.min(feel.eyeMax, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
       // It looks at the work now, and the beam runs from in front of its middle to the work’s image.
-      forward.copy(gazeOf(visuals))
+      const forward = gazeOf(visuals)
       expect(forward.z).toBeLessThan(0)
       expect(beam.uniforms.energy.value).toBeGreaterThan(0)
       expect(beam.uniforms.to.value.z).toBeCloseTo(work.imageDepth + 0.003)
@@ -264,6 +284,43 @@ describe('gaze', () => {
       expect(Math.abs(eye.position.x)).toBeLessThan(work.width * (0.5 + feel.beyond) + 0.05)
       expect(Math.abs(eye.position.y)).toBeLessThan(work.height * (0.5 + feel.beyond) + 0.05)
       expect(eye.position.z).toBeGreaterThan(work.front + eye.scale.x)
+    } finally {
+      visuals.dispose()
+    }
+  })
+  test('vanishes by turning its back on whoever watches, gliding back to the work’s image and diving in, rings closing over it', () => {
+    feel.glanceEvery = 0
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 3)
+      const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
+      const {eye, ripple} = visuals
+      run(gaze, feel.minimum)
+      run(gaze, finale().leaves - step, false)
+      // Looking at whoever watches a last time, out at its place.
+      expect(gazeOf(visuals).dot(viewer.clone().sub(eye.position).normalize())).toBeGreaterThan(0.99)
+      const out = eye.position.z
+      expect(ripple.uniforms.rings.value.y).toBe(0)
+      // A third of the way, its back is to whoever watches and it glides back toward the image.
+      run(gaze, feel.vanish * 0.3, false)
+      expect(gazeOf(visuals).z).toBeLessThan(-0.99)
+      expect(gazeOf(visuals).dot(viewer.clone().sub(eye.position).normalize())).toBeLessThan(-0.5)
+      expect(eye.position.z).toBeLessThan(out)
+      expect(eye.scale.x).toBeCloseTo(radius, 6)
+      // Diving in, rings run out round where it breaks the surface, on the image.
+      run(gaze, feel.vanish * 0.4, false)
+      expect(eye.position.z).toBeLessThan(work.imageDepth + radius)
+      expect(ripple.uniforms.rings.value.y).toBeGreaterThan(0)
+      expect(Math.abs(ripple.position.x)).toBeLessThan(work.width / 2)
+      expect(Math.abs(ripple.position.y)).toBeLessThan(work.height / 2)
+      // Wholly behind the image, it shows nothing, while the rings run on until it is gone.
+      run(gaze, feel.vanish * 0.15, false)
+      expect(eye.scale.x).toBe(0)
+      expect(eye.position.z).toBeLessThan(work.imageDepth - radius)
+      expect(gaze.gone).toBe(false)
+      run(gaze, feel.vanish * 0.15 + 0.1, false)
+      expect(gaze.gone).toBe(true)
+      expect(eye.scale.x).toBe(0)
     } finally {
       visuals.dispose()
     }
@@ -423,13 +480,14 @@ describe('gaze', () => {
   })
   test('turns back to the work from a glance as it loses whoever watches, and looks at the work’s middle as it pops in, perceiving them or not', () => {
     feel.glanceEvery = 1
+    feel.drift = 0
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4)
       const far = new Vector3(3, 0, feel.perception + 4)
       const middle = new Vector3(0, 0, work.imageDepth)
-      gaze.update(step, far, true)
-      // Popping in, it looks at the work’s middle rather than at whoever stands far off.
+      run(gaze, feel.appear)
+      // Popped in, it looks at the work’s middle rather than at whoever stands far off.
       expect(gazeOf(visuals).dot(middle.clone().sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
       for (let frame = 0; frame < 60 * 10 && !gaze.moments.some(({kind}) => kind === 'glance'); frame++) {
         gaze.update(step, viewer, true)
@@ -479,7 +537,7 @@ describe('gaze', () => {
       watch(0.5, true)
       expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
       expect(gaze.done).toBe(false)
-      // Done again, it looks at whoever watches once it has watched the name plate and stared at it up close, before it shrinks away.
+      // Done again, it looks at whoever watches once it has watched the name plate and stared at it up close, before it vanishes.
       watch(finale().stared + 0.3, false)
       expect(toward(viewer)).toBeGreaterThan(0.999)
       expect(gaze.gone).toBe(false)
@@ -656,7 +714,10 @@ describe('gaze', () => {
       }
       // Standing close as it pops in, they get looked past at the work’s middle, its beam lighting, and stared at only once it darted on from there and landed.
       const middle = new Vector3(0, 0, work.imageDepth)
-      watch(step, close)
+      const drift = feel.drift
+      feel.drift = 0
+      watch(feel.appear, close)
+      feel.drift = drift
       expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.9999)
       watch(5, close)
       expect(lit).toBeGreaterThan(0)
@@ -760,6 +821,8 @@ describe('gaze', () => {
   })
   test('starts as it notices the caption is written: its pupil opens wide and it swells a little for a moment', () => {
     feel.glanceEvery = 0
+    // Resting on the work’s middle all along, so nothing but the start widens its pupil.
+    feel.dwell = 100
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 15)
@@ -1217,7 +1280,8 @@ describe('eye place', () => {
           },
         }, seed)
         gaze.see(maskOf(80, 100, (x, y) => (x + y) % 7 * 40))
-        gaze.update(step, viewer, true)
+        // Rising out of the work’s image behind it, it reaches the box as it is done popping in.
+        run(gaze, feel.appear)
         // Inside the box but for the room it keeps to spare.
         const kept = taken!.bounds.clone().expandByScalar(-0.05 + 1e-9)
         let outside = 0
@@ -1313,10 +1377,13 @@ describe('gaze visuals', () => {
     const visuals = GazeVisuals.take()
     const gaze = new Gaze(visuals, work, 6)
     gaze.see(maskOf(8, 10, () => 255))
-    run(gaze, 2)
+    run(gaze, feel.appear * 0.3)
     expect(visuals.eye.scale.x).toBeGreaterThan(0)
+    expect(visuals.ripple.uniforms.rings.value.y).toBeGreaterThan(0)
     visuals.release()
     expect(visuals.eye.scale.x).toBe(0)
+    expect(visuals.ripple.uniforms.rings.value.toArray()).toEqual([0, 0, 0, 0])
+    expect(visuals.ripple.uniforms.flash.value).toBe(0)
     expect(visuals.beam.uniforms.energy.value).toBe(0)
     expect(visuals.spot.uniforms.reveal.value).toBe(0)
     expect(visuals.spot.uniforms.spot.value.w).toBe(0)
