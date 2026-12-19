@@ -1,33 +1,16 @@
 import hsl from 'okhsl'
 
-import RolledPromptOrb from '../base/RolledPromptOrb.ts'
+import PromptOrb from '../base/PromptOrb.ts'
 import ImpastoOrbContents from './ImpastoOrbContents.ts'
 
-/** A two-layer sculpture of curved, heavy-bodied palette-knife strokes suspended in warm amber linseed oil with trapped air bubbles inside clear glass, slowly turning as one piece. It has a work redone as a bold digital impasto artwork of its own content, every prompt asking for all of the traits it names, and an unseen palette knife slaps thick smears of paint into the air around the portal as the result flips out. */
-export default class ImpastoOrb extends RolledPromptOrb {
-  readonly adjectives = [
-    // craft
-    ['detailed', 'richly detailed', 'intricately detailed'],
-    ['cohesive', 'unified'],
-    // light and color
-    ['atmospheric', 'evocative'],
-    ['luminous', 'vibrant', 'richly colored'],
-    // surface
-    'tactile',
-    ['thickly layered', 'heavily textured', 'sculptural'],
-    // gesture
-    'bold',
-    ['expressive', 'gestural'],
-  ]
+/** A two-layer sculpture of curved, heavy-bodied palette-knife strokes suspended in warm amber linseed oil with trapped air bubbles inside clear glass, slowly turning as one piece. It has a work redone as a bold digital impasto artwork of its own content, and an unseen palette knife slaps thick smears of paint into the air around the portal as the result flips out. */
+export default class ImpastoOrb extends PromptOrb {
   override readonly canvasMaterial = 'linseed'
-  readonly change = 'change it to a high-quality digital impasto artwork while keeping the original content intact. The artwork should be'
   readonly color = hsl.integer(48, 76, 71)
-  override readonly conjunction = 'and'
   readonly contents = new ImpastoOrbContents
   override readonly effect = 'smears'
   readonly frame = ['slabs'] as const
   readonly id = 'impasto'
   readonly mood = 'impasto'
-  readonly premise = 'This picture is in a game – and a digital painter has just loaded a palette knife with thick paint to sculpt it anew.'
   readonly title = 'Impasto Orb'
 }

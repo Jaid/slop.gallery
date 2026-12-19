@@ -1,42 +1,16 @@
 import hsl from 'okhsl'
 
-import RolledPromptOrb from '../base/RolledPromptOrb.ts'
+import PromptOrb from '../base/PromptOrb.ts'
 import EyeOrbContents from './EyeOrbContents.ts'
 
 /** A bloodshot eye bleeding into its liquid. It corrupts a work into something disturbing, and as the result flips out, the portal spurts blood, eyes like its own open round it to stare or fleshy tendrils lash out of it, whichever the game rolled. */
-export default class HorrorOrb extends RolledPromptOrb {
-  readonly adjectives = [
-    // unease
-    ['unsettling', 'disturbing'],
-    ['creepy', 'eerie'],
-    ['uncanny', 'liminal'],
-    'haunting',
-    'paranormal',
-    // threat
-    ['sinister', 'menacing'],
-    ['nightmarish', 'dread-filled'],
-    'claustrophobic',
-    // madness
-    ['delirious', 'feverish'],
-    ['deranged', 'unhinged'],
-    ['distorted', 'twisted'],
-    // shock
-    'shocking',
-    ['macabre', 'morbid'],
-    'grotesque',
-    // decay
-    ['decaying', 'putrid'],
-    // blood
-    ['gory', 'bloodstained', 'visceral'],
-  ]
+export default class HorrorOrb extends PromptOrb {
   override readonly canvasMaterial = 'prism-sweep'
-  readonly change = 'provide traits that make it'
   readonly color = hsl.integer(27.6, 99, 38)
   readonly contents = new EyeOrbContents
   override readonly effect = ['blood', 'eyes', 'tendrils'] as const
   readonly frame = ['grip'] as const
   readonly id = 'horror'
   readonly mood = 'horror'
-  readonly premise = 'This picture is in a horror game – suddenly turned into a corrupted version.'
   readonly title = 'Horror Orb'
 }

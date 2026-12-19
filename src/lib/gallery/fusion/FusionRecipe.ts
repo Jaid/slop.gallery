@@ -15,27 +15,13 @@ import modelImage from '../../ai/modelImage.ts'
 import {loadBlob} from '../actions.ts'
 import {canvasImage, collageImages} from '../ImageImporter.ts'
 
-/** How to ask for a picture and the map an instruction asks the image model to draw along with it in separate passes, the picture first and then its map of the finished picture alone, instead of asking one model for both at once, as a Slop Gallery service does. */
-export type SeparatePasses = {
-  /** the kind of map the instruction asks for along with the picture, as a further image of the answer, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s */
-  map: ImageMapKind
-  /** the instruction for the picture alone, without asking for the map */
-  picture: string
-}
-
-/** Something an ingredient contributes to the fusion: an image the result is made of, an instruction to the image model, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
+/** Something an ingredient contributes to the fusion: an image the result is made of, a prompt the Slop Gallery service writes the image model by a recipe of its own, a frame the result wears, a canvas material its image is on or an effect the portal shows. */
 export type IngredientContribution = {
   /** Only the portal crops the image. A merge always gets all of it. */
   crop?: Portrait['crop']
   /** It may still be in the making, like an item’s studio photograph. */
   image: Blob | Promise<Blob> | string
   kind: 'image'
-} | {
-  /** sent to the image model verbatim */
-  instruction: string
-  kind: 'instruction'
-  /** the map it asks the image model to draw along with the picture, if any, and how to ask for the picture alone */
-  separate?: SeparatePasses
 } | {
   /** the canvas material the result’s image is painted or printed on wherever it arrives, an item’s taking precedence over a portrait’s; it gives an image model nothing to do */
   canvasMaterial: CanvasMaterialId
@@ -50,6 +36,12 @@ export type IngredientContribution = {
   /** the id of a party effect, which the portal shows besides its own choreography, like ghosts escaping it as the result flips out; it gives an image model nothing to do */
   effect: PartyEffectId
   kind: 'effect'
+} | {
+  kind: 'prompt'
+  /** the map the service can draw of the picture the recipe paints, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s, which the recipe then asks the picture to make room for; only asked for where the result’s canvas material reads it (see {@link FusionRecipe.requestedMap}) */
+  map?: ImageMapKind
+  /** the id of the service’s recipe for the words, a prompt orb’s, like `spook`, which the service rolls in the world’s seed */
+  recipe: string
 }
 /** how the intro’s ember latches an ingredient on, see `FusionSound`: like a magnetic clamp charging up, or, for a glass ball like an orb, the same ending in a ping of glass */
 export type IngredientLatch = 'charge' | 'glass'
@@ -64,7 +56,7 @@ export type ItemIngredient = {
   latch?: IngredientLatch
   /** what the portal shows of the ingredient instead of its images: the contents of an orb, which fill its disc; never part of the result */
   look?: OrbContents
-  /** the id of the mood it brings, like an orb’s, which, where the ingredient contributes instructions, stands in for them when the result is made locally, without AI: the mood is rendered into the result as it shows over the world, see `src/lib/rendering/moodArtwork.ts` */
+  /** the id of the mood it brings, like an orb’s, which, where the ingredient contributes a prompt, stands in for it when the result is made locally, without AI: the mood is rendered into the result as it shows over the world, see `src/lib/rendering/moodArtwork.ts` */
   mood?: MoodId
 }
 /** an ingredient of a fusion: a portrait or an item */
@@ -115,7 +107,7 @@ export function itemIngredient(title: string, ingredient: ItemIngredient): Fusio
 
 /**
  * A fusion’s ingredients and everything they contribute, gathered into what its result is made of. A fusion has {@link minimumIngredients} to {@link maximumIngredients} ingredients, each a portrait or an item; the first is always the hung portrait, whose portal it is and which the result replaces.
- * The recipe decides whether there is anything for an image model to do at all, writes the model’s prompt or makes the result locally, without AI, and picks the frame, the canvas material and the glow.
+ * The recipe decides whether there is anything for an image model to do at all, names the service’s recipes for the model’s prompt and the map it asks for or makes the result locally, without AI, and picks the frame, the canvas material and the glow.
  */
 export default class FusionRecipe {
   readonly ingredients: ReadonlyArray<FusionIngredient>
@@ -162,7 +154,7 @@ export default class FusionRecipe {
     return this.ingredients.find(ingredient => ingredient.glow !== undefined)?.glow
   }
 
-  /** how a result made locally, without AI, is made: a collage of several images, or a single image with the moods standing in for the instructions rendered into it */
+  /** how a result made locally, without AI, is made: a collage of several images, or a single image with the moods standing in for the prompts rendered into it */
   get handmade() {
     return this.imageCount > 1 ? 'collage' : 'mood'
   }
@@ -185,9 +177,9 @@ export default class FusionRecipe {
     } : [])))
   }
 
-  /** the moods that stand in for the instructions of their ingredients when the result is made locally, without AI, in the order of their ingredients, each once: those of ingredients that contribute instructions, as far as a mood changes anything in a picture */
+  /** the moods that stand in for the prompts of their ingredients when the result is made locally, without AI, in the order of their ingredients, each once: those of ingredients that contribute a prompt, as far as a mood changes anything in a picture */
   get moods() {
-    const brought = this.ingredients.flatMap(ingredient => (ingredient.mood && ingredient.contributions.some(contribution => contribution.kind === 'instruction') ? [moods[ingredient.mood]] : []))
+    const brought = this.ingredients.flatMap(ingredient => (ingredient.mood && ingredient.contributions.some(contribution => contribution.kind === 'prompt') ? [moods[ingredient.mood]] : []))
     return [...new Set(brought)].filter(mood => mood.drawsIntoArtwork)
   }
 
@@ -196,19 +188,19 @@ export default class FusionRecipe {
     return this.ingredients.flatMap(({contributions, look}) => (look === undefined ? contributions.flatMap(contribution => (contribution.kind === 'image' && contribution.image instanceof Promise ? [contribution.image] : [])) : []))
   }
 
-  /** the contributed instructions for the picture alone, in the order of their ingredients, as the service draws the picture first and makes any map of the finished picture itself */
-  get pictureInstructions() {
-    return this.contributionsOf('instruction').map(({instruction, separate}) => separate?.picture ?? instruction)
+  /** the ids of the service’s recipes for the contributed prompts, in the order of their ingredients, whose words the service rolls in the world’s seed */
+  get promptRecipes() {
+    return this.contributionsOf('prompt').map(({recipe}) => recipe)
   }
 
-  /** The map an instruction asks the image model to draw along with the picture that the result’s canvas material reads, like the light map of a Christmas Orb’s result on `blinking` or the ghost map of a Spook Orb’s on `haunted`. None on another canvas material, like one the page forces, which would leave it unread, and none for a canvas material a portrait brought along alone, as inheriting it asks for no new map. */
+  /** The map the service draws of the picture a contributed prompt paints that the result’s canvas material reads, like the light map of a Christmas Orb’s result on `blinking` or the ghost map of a Spook Orb’s on `haunted`. None on another canvas material, like one the page forces, which would leave it unread, and none for a canvas material a portrait brought along alone, as inheriting it asks for no new map. */
   get requestedMap(): ImageMapKind | undefined {
-    return this.contributionsOf('instruction').find(({separate}) => separate && imageMapReaders[separate.map] === this.canvasMaterial)?.separate?.map
+    return this.contributionsOf('prompt').find(({map}) => map && imageMapReaders[map] === this.canvasMaterial)?.map
   }
 
-  /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no instruction: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */
+  /** whether the hung portrait’s own image is all there is for an image model to work with, no other image and no prompt: then no model is asked, and the portrait comes back out of the portal as it went in, only framed anew */
   get unchanged() {
-    return this.imageCount <= 1 && !this.pictureInstructions.length
+    return this.imageCount <= 1 && !this.promptRecipes.length
   }
 
   /** The contributed images the result is made of, in the order of their ingredients, once all of them are made. */
@@ -216,7 +208,7 @@ export default class FusionRecipe {
     return Promise.all(this.contributionsOf('image').map(contribution => contribution.image))
   }
 
-  /** Makes the result locally, without AI: a collage of the contributed images with every mood that stands in for instructions rendered into it, see {@link moods}. Throws where there is nothing to make by hand, like an instruction without a mood. */
+  /** Makes the result locally, without AI: a collage of the contributed images with every mood that stands in for prompts rendered into it, see {@link moods}. Throws where there is nothing to make by hand, like a prompt without a mood. */
   async local(): Promise<SizedImage> {
     const sources = await this.images()
     const collage = sources.length > 1 ? await collageImages(sources) : undefined

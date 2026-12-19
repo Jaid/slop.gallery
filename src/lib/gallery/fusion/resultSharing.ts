@@ -3,7 +3,7 @@ import readPermalink from 'read-permalink'
 
 import isFlagOn from '#src/lib/permalinkFlag.ts'
 
-/** how a fusion’s result was made: by an image model, locally without AI as a collage of several images or as a single image with the moods standing in for instructions rendered into it, or not at all, as nothing was contributed to change the hung portrait, like by a Transparent Orb */
+/** how a fusion’s result was made: by an image model, locally without AI as a collage of several images or as a single image with the moods standing in for prompts rendered into it, or not at all, as nothing was contributed to change the hung portrait, like by a Transparent Orb */
 export type FusionMaking = 'ai' | 'collage' | 'mood' | 'unchanged'
 /** which results of fusions a flag like `?download` shares: none, the new images (`true`) or `all` of them */
 export type FusionResults = 'all' | boolean

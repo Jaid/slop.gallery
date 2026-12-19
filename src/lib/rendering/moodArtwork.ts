@@ -43,7 +43,7 @@ export function drawMoods(color: Node<'vec3'>, moods: ReadonlyArray<Mood>): Node
 }
 
 /**
- * A detached renderer (see {@link DetachedRenderer}) that renders moods into images, as the world shows them over the finished frame, so a fusion made locally without AI shows what its orb’s instructions would have brought about, as far as its mood tells it.
+ * A detached renderer (see {@link DetachedRenderer}) that renders moods into images, as the world shows them over the finished frame, so a fusion made locally without AI shows what its orb’s prompt would have brought about, as far as its mood tells it.
  * The image counts as the frame: its pixels go in as they are, sRGB like the frame after the output transform, the screens place what they draw by its size, and what comes out goes back as it is, without any further transform, its alpha untouched.
  * It has a shader for every combination of moods it renders, built on the first artwork with them, and renders one artwork at a time.
  */

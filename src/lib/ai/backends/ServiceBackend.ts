@@ -104,16 +104,18 @@ export class ServiceBackend extends AiBackend {
     return caption as Partial<Caption>
   }
 
-  async merge(recipe: FusionRecipe, {aspect, signal}: MergeOptions) {
+  /** Posts the ingredients’ images, the recipes of their prompts with the world’s `seed` and the map the result’s canvas material reads, if any, whose words and models the service picks. */
+  async merge(recipe: FusionRecipe, {aspect, seed, signal}: MergeOptions) {
     const form = new FormData
     const images = await recipe.modelImages()
     for (const [index, image] of images.entries()) {
       const type = modelImageType(image)!
       form.append('image', new Blob([new Uint8Array(image)], {type}), `ingredient-${index + 1}.${type.split('/')[1]}`)
     }
-    for (const instruction of recipe.pictureInstructions) {
-      form.append('instruction', instruction)
+    for (const id of recipe.promptRecipes) {
+      form.append('recipe', id)
     }
+    form.append('seed', String(seed))
     const map = recipe.requestedMap
     if (map) {
       form.append('map', map)

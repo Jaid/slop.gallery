@@ -23,6 +23,8 @@ export type CaptionOptions = {
 export type MergeOptions = {
   /** width divided by height of the hung portrait, the shape the result should come close to */
   aspect: number
+  /** the seed of the world the fusion happens in, which the service rolls the words of the recipe’s prompts in */
+  seed: number
   signal: AbortSignal
 }
 export type SpeechOptions = {
@@ -54,7 +56,7 @@ export abstract class AiBackend {
   /** Writes the caption of a work showing `image`. What comes back is the backend’s word, which the caller checks field by field. */
   abstract caption(image: Blob, options: CaptionOptions): Promise<Partial<Caption>>
 
-  /** Merges the ingredients of `recipe` into the image of the fusion’s result: the images the model answered with, the result’s picture first, then whatever it drew of it, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s (see `answerRoles` of the canvas materials’ image maps). */
+  /** Merges the ingredients of `recipe` into the image of the fusion’s result, by the prompts of its recipes in the world of `seed`: the images the model answered with, the result’s picture first, then whatever was drawn of it, like the light map of a Christmas Orb’s result or the ghost map of a Spook Orb’s (see `answerRoles` of the canvas materials’ image maps). */
   abstract merge(recipe: FusionRecipe, options: MergeOptions): Promise<Array<Blob>>
 
   /** Speaks a narration’s `text`, a caption’s in its requested `language` where it has one, with when its words are spoken where the backend tells. */

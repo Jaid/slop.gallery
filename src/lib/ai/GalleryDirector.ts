@@ -29,6 +29,7 @@ import {encodeGeneratedImage, imageSize} from '../gallery/ImageImporter.ts'
 import {validateImage} from '../gallery/imagePolicy.ts'
 import {useGallery} from '../gallery/store.ts'
 import {writeCaption} from '../gallery/withheldCaption.ts'
+import {environmentSeed} from '../gameSeed.ts'
 import FusionTrace from '../telemetry/FusionTrace.ts'
 import {telemetry} from '../telemetry/index.ts'
 import {xrayEngine} from '../xray/index.ts'
@@ -309,7 +310,7 @@ export default class GalleryDirector {
     }
   }
 
-  /** Makes the result of `recipe`, asking the backend to merge it into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the maps the recipe asks the model to draw along with it, as far as it did, as they came; or locally without AI. */
+  /** Makes the result of `recipe`, asking the backend to merge it in the world of the environment’s seed into the shape `aspect` (width divided by height) of the hung portrait, whose image `ground` shows wherever the answer is transparent, with the maps the recipe asks for along with it, as far as they came; or locally without AI. */
   protected async generate(recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob | string): Promise<FusedImage> {
     if (!this.usingAi) {
       return recipe.local()
@@ -318,6 +319,7 @@ export default class GalleryDirector {
     // The service paints the picture first and draws its map of it afterward, answering them in that order.
     const {maps, picture} = await answerRoles(await this.backend.merge(recipe, {
       aspect,
+      seed: environmentSeed,
       signal,
     }), requestedMap ? [requestedMap] : [])
     return {

@@ -44,46 +44,22 @@ const nodesOf = (material: NodeMaterial) => {
 const constants = (material: NodeMaterial) => [...nodesOf(material)].filter(node => node.isConstNode).map(node => JSON.stringify(node.value))
 const {haunted} = canvasMaterials
 describe('Spook Orb', () => {
-  test('asks for ghosts in the words its environment rolls, taking part in the scene, then for the picture without them and a ghost map of them in grays on black, which the director looks for', () => {
-    const prompts = [0, 1, 7].map(seed => spookOrb.prompt(seed))
-    for (const prompt of prompts) {
-      expect(prompt).toStartWith(`${spookOrb.premise}\n\nPlease edit this image and add ghosts that make it `)
-      expect(prompt).toContain('.\n\nCome up with creative, cohesive ways to make the ghosts interact with the subject and the scene')
-      expect(prompt).toContain('in front of it as well as behind it, and the subject and the scene can react to them\n\nYour output should be two images, two layers of the haunted picture: everything but the ghosts, and the ghosts alone\n\n## image 1\n\nthe haunted picture, but without the ghosts – as if they were invisible')
-      expect(prompt).toContain('## image 2\n\na ghost map: a grayscale image on pure black (#000000) containing nothing but the ghosts that haunt the scene of image 1')
-      expect(prompt).toContain('Where a ghost is in front of something, image 2 shows the ghost; where something is in front of a ghost, image 2 stays black there')
-      expect(prompt).toEndWith('No colors needed – the engine tints the ghosts itself')
-    }
-    // The rolled words differ, the guidance doesn’t.
-    const rolled = new Set(prompts.map(prompt => prompt.split('\n\n')[1]))
-    const asked = new Set(prompts.map(prompt => prompt.split('\n\n').slice(2).join('\n\n')))
-    expect(rolled.size).toBeGreaterThan(1)
-    expect(asked.size).toBe(1)
+  test('names the service’s spook recipe with its ghost map in every environment, which the director looks for on its haunted canvas material, and asks for no map on another, where nothing would show the ghosts', () => {
     for (const seed of [0, 1, 7]) {
       const {contributions} = spookOrb.ingredient(seed)
-      expect(contributions.find(part => part.kind === 'instruction')).toEqual({
-        kind: 'instruction',
-        instruction: spookOrb.prompt(seed),
-        separate: spookOrb.separate,
+      expect(contributions.find(part => part.kind === 'prompt')).toEqual({
+        kind: 'prompt',
+        recipe: 'spook',
+        map: 'ghost',
       })
       const recipe = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(seed))])
       expect(recipe.canvasMaterial).toBe('haunted')
       expect(recipe.requestedMap).toBe('ghost')
-      expect(recipe.pictureInstructions).toEqual([spookOrb.separate.picture])
+      expect(recipe.promptRecipes).toEqual(['spook'])
     }
-  })
-  test('asks a service that draws one image at a time for the picture haunted without a ghost, its characters frightened, the same in every environment, then for its ghost map', () => {
-    const {map, picture} = spookOrb.separate
-    expect(map).toBe('ghost')
-    expect(picture).toBe('Make this picture look like it is haunted by ghosts, but without showing any: its characters are frightened, and the scene has unusual, uncanny inconsistencies. Don’t paint any ghosts, spirits or apparitions.')
-    for (const seed of [0, 1, 7]) {
-      const recipe = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(seed))])
-      expect(recipe.pictureInstructions).toEqual([picture])
-    }
-    // On another canvas material, nothing would show the ghosts, so none are asked for.
     const forced = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(0))], 'ectoplasm')
     expect(forced.requestedMap).toBeUndefined()
-    expect(forced.pictureInstructions).toEqual([picture])
+    expect(forced.promptRecipes).toEqual(['spook'])
   })
 })
 describe('ghost maps', () => {

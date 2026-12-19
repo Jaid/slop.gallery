@@ -1,41 +1,16 @@
 import hsl from 'okhsl'
 
-import RolledPromptOrb from '../base/RolledPromptOrb.ts'
+import PromptOrb from '../base/PromptOrb.ts'
 import BatsOrbContents from './BatsOrbContents.ts'
 
 /** Bats circling a harvest moon in orange haze. It dresses a work up for Halloween, festive rather than frightening, and its bats burst out of the portal as the result flips out. */
-export default class HalloweenOrb extends RolledPromptOrb {
-  readonly adjectives = [
-    // mood
-    ['festive', 'party-ready'],
-    ['cheerful', 'playful'],
-    'cozy',
-    ['whimsical', 'spooky-cute'],
-    'mischievous',
-    // season
-    ['autumnal', 'harvest-themed'],
-    'orange-and-black',
-    // light
-    ['candlelit', 'lantern-lit'],
-    'moonlit',
-    'misty',
-    // decoration
-    'cobwebbed',
-    'pumpkin-filled',
-    'bat-garlanded',
-    'candy-strewn',
-    // costumes
-    ['costumed', 'trick-or-treat-ready'],
-    'witchy',
-  ]
+export default class HalloweenOrb extends PromptOrb {
   override readonly canvasMaterial = 'wax'
-  readonly change = 'add casual Halloween decoration that makes it'
   readonly color = hsl.integer(49, 100, 68)
   readonly contents = new BatsOrbContents
   override readonly effect = 'bats'
   readonly frame = ['trickortreat'] as const
   readonly id = 'halloween'
   readonly mood = 'halloween'
-  readonly premise = 'This picture is in a game – and tonight is Halloween, so it gets dressed up for the holiday.'
   readonly title = 'Halloween Orb'
 }

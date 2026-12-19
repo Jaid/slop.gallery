@@ -23,18 +23,12 @@ describe('Christmas Orb', () => {
     expect(moods[christmasOrb.mood].screen).toBeInstanceOf(GarlandLights)
     expect(randomOrbs).toContain(christmasOrb)
   })
-  test('asks for the decorated picture with its Christmas bulbs switched off and a light map of them on transparency, which the director looks for, the same in every environment', () => {
-    const prompt = christmasOrb.prompt()
-    expect(prompt).toStartWith('Please make a Christmas-themed variant of this image\n\nYour output should be two images\n\n## image 1\n\n')
-    expect(prompt).toContain('All the Christmas light bulbs in this image should be turned off.')
-    expect(prompt).toContain('## image 2')
-    expect(prompt).toContain('should be transparent')
-    expect(prompt).toEndWith('No need to paint the glow around the solid objects – that is handled by the engine')
-    const instructions = [0, 1, 7].map(seed => christmasOrb.ingredient(seed).contributions.find(part => part.kind === 'instruction'))
-    expect(instructions).toEqual([0, 1, 7].map(() => ({
-      kind: 'instruction',
-      instruction: prompt,
-      separate: christmasOrb.separate,
+  test('names the service’s christmas recipe with its light map in every environment, which the director looks for', () => {
+    const prompts = [0, 1, 7].map(seed => christmasOrb.ingredient(seed).contributions.find(part => part.kind === 'prompt'))
+    expect(prompts).toEqual([0, 1, 7].map(() => ({
+      kind: 'prompt',
+      recipe: 'christmas',
+      map: 'light',
     })))
   })
 })

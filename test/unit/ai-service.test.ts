@@ -145,7 +145,7 @@ test('a caption takes each field the moment its event arrives, before the rest o
     year: 1650,
   })
 })
-test('a merge posts every contributed image in the order of its ingredient, the hung portrait’s first, every instruction and the hung portrait’s shape, and takes the image the service answers', async () => {
+test('a merge posts every contributed image in the order of its ingredient, the hung portrait’s first, every prompt’s recipe with the world’s seed and the hung portrait’s shape, and takes the image the service answers', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(png, {headers: {'content-type': 'image/png'}}))
   const recipe = new FusionRecipe([
     portraitIngredient({
@@ -161,12 +161,12 @@ test('a merge posts every contributed image in the order of its ingredient, the 
     itemIngredient('Test Orb', {
       contributions: [
         {
-          kind: 'instruction',
-          instruction: 'Make it spooky.',
+          kind: 'prompt',
+          recipe: 'spook',
         },
         {
-          kind: 'instruction',
-          instruction: 'Add a moon.',
+          kind: 'prompt',
+          recipe: 'paint',
         },
       ],
       glow: hsl.integer(295, 100, 50.6),
@@ -175,6 +175,7 @@ test('a merge posts every contributed image in the order of its ingredient, the 
   ])
   const answered = await backend().merge(recipe, {
     aspect: 1.5,
+    seed: 4711,
     signal: signal(),
   })
   expect(answered).toHaveLength(1)
@@ -188,7 +189,9 @@ test('a merge posts every contributed image in the order of its ingredient, the 
   expect(await images[0].bytes()).toEqual(png)
   expect(await images[1].bytes()).toEqual(webp)
   // Nothing of the orb’s look, which only the portal shows.
-  expect(form.getAll('instruction')).toEqual(['Make it spooky.', 'Add a moon.'])
+  // The recipes of the prompts, whose words the service rolls in the world’s seed.
+  expect(form.getAll('recipe')).toEqual(['spook', 'paint'])
+  expect(form.getAll('seed')).toEqual(['4711'])
   expect(form.get('aspect')).toBe('1.5')
   expect(form.has('map')).toBe(false)
 })
@@ -199,7 +202,7 @@ const christmasRecipe = new FusionRecipe([
 test('neither a different canvas forced on a Christmas fusion nor a blinking canvas inherited without the orb requests a map', () => {
   const forced = new FusionRecipe(christmasRecipe.ingredients, 'wax')
   expect(forced.requestedMap).toBeUndefined()
-  expect(forced.pictureInstructions).toEqual([christmasOrb.separate.picture])
+  expect(forced.promptRecipes).toEqual(['christmas'])
   const inherited = new FusionRecipe([
     portraitIngredient({
       source: 'one',
@@ -209,7 +212,7 @@ test('neither a different canvas forced on a Christmas fusion nor a blinking can
   ])
   expect(inherited.requestedMap).toBeUndefined()
 })
-test('a Christmas merge asks the service for the picture and its light map separately and waits for the last image', async () => {
+test('a Christmas merge names the service’s christmas recipe with its light map and waits for the last image', async () => {
   const form = new FormData
   form.append('image', new Blob([webp], {type: 'image/webp'}), 'picture.webp')
   form.append('image', new Blob([png], {type: 'image/png'}), 'light.png')
@@ -222,6 +225,7 @@ test('a Christmas merge asks the service for the picture and its light map separ
   let answered = false
   const pending = backend().merge(christmasRecipe, {
     aspect: 1,
+    seed: 4711,
     signal: signal(),
   }).then(images => {
     answered = true
@@ -231,9 +235,7 @@ test('a Christmas merge asks the service for the picture and its light map separ
   expect(answered).toBe(false)
   const {form: request} = sent()
   expect(request.getAll('map')).toEqual(['light'])
-  expect(request.getAll('instruction')).toEqual([christmasOrb.separate.picture])
-  expect(christmasOrb.separate.picture).toContain('turned off')
-  expect(christmasOrb.separate.picture).not.toContain('two images')
+  expect(request.getAll('recipe')).toEqual(['christmas'])
   await writer.write(bytes.subarray(-png.length))
   await writer.close()
   const images = await pending
@@ -246,6 +248,7 @@ test('a requested map can’t be left out, empty or a text field', async () => {
   fetchSpy.mockResolvedValueOnce(new Response(picture))
   await expect(backend().merge(christmasRecipe, {
     aspect: 1,
+    seed: 4711,
     signal: signal(),
   })).rejects.toThrow('without its light map')
   for (const invalid of [new Blob([], {type: 'image/png'}), 'not an image']) {
@@ -255,11 +258,12 @@ test('a requested map can’t be left out, empty or a text field', async () => {
     fetchSpy.mockResolvedValueOnce(new Response(form))
     await expect(backend().merge(christmasRecipe, {
       aspect: 1,
+      seed: 4711,
       signal: signal(),
     })).rejects.toThrow('without an image')
   }
 })
-test('a Spook merge asks the service for the picture haunted without a ghost, then its ghost map, the same in every environment', async () => {
+test('a Spook merge names the service’s spook recipe with its ghost map in the world’s seed', async () => {
   const answer = new FormData
   answer.append('image', new Blob([webp], {type: 'image/webp'}), 'picture.webp')
   answer.append('image', new Blob([png], {type: 'image/jpeg'}), 'ghost.jpg')
@@ -271,21 +275,22 @@ test('a Spook merge asks the service for the picture haunted without a ghost, th
     ])
     const images = await backend().merge(recipe, {
       aspect: 0.8,
+      seed,
       signal: signal(),
     })
     expect(await Promise.all(images.map(image => image.bytes()))).toEqual([webp, png])
     const {form} = sent(index)
     expect(form.getAll('map')).toEqual(['ghost'])
-    expect(form.getAll('instruction')).toEqual([spookOrb.separate.picture])
+    expect(form.getAll('recipe')).toEqual(['spook'])
+    expect(form.getAll('seed')).toEqual([String(seed)])
   }
-  expect(spookOrb.separate.picture).toContain('frightened')
-  expect(spookOrb.separate.picture).not.toContain('two images')
   fetchSpy.mockResolvedValueOnce(new Response(new Blob([webp], {type: 'image/webp'})))
   await expect(backend().merge(new FusionRecipe([
     portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
     itemIngredient(spookOrb.title, spookOrb.ingredient(0)),
   ]), {
     aspect: 0.8,
+    seed: 0,
     signal: signal(),
   })).rejects.toThrow('without its ghost map')
 })
@@ -294,14 +299,15 @@ test('a merge answered without an image fails, and so does a failure, which tell
     portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
     itemIngredient('Test Orb', {contributions: [
       {
-        kind: 'instruction',
-        instruction: 'Make it spooky.',
+        kind: 'prompt',
+        recipe: 'spook',
       },
     ]}),
   ])
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({image: 'later'}))
   await expect(backend().merge(recipe, {
     aspect: 1,
+    seed: 4711,
     signal: signal(),
   })).rejects.toThrow('without an image')
   fetchSpy.mockResolvedValueOnce(new Response('The image model is busy.', {
@@ -310,6 +316,7 @@ test('a merge answered without an image fails, and so does a failure, which tell
   }))
   await expect(backend().merge(recipe, {
     aspect: 1,
+    seed: 4711,
     signal: signal(),
   })).rejects.toThrow('The AI service answered paint with 503 Service Unavailable: The image model is busy.')
 })

@@ -4,7 +4,6 @@ import type {PortraitFrameId} from '../../src/frames/lib/frameParameter.ts'
 import type {AiBackend} from '../../src/lib/ai/backends/index.ts'
 import type {AiSettings} from '../../src/lib/ai/settings.ts'
 import type {FusionOptions, FusionSpec} from '../../src/lib/gallery/fusion/Fusion.ts'
-import type FusionRecipe from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import type {FusionMaking, FusionResults} from '../../src/lib/gallery/fusion/resultSharing.ts'
 import type {FusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import type {Portrait, ThrownItem} from '../../src/lib/gallery/types.ts'
@@ -23,6 +22,7 @@ import SoundEngine from '../../src/lib/audio/SoundEngine.ts'
 import {arrivalFrame, interactWithTarget, newPortrait} from '../../src/lib/gallery/actions.ts'
 import defaultPortraits from '../../src/lib/gallery/defaultPortraits.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
+import FusionRecipe, {itemIngredient, portraitIngredient} from '../../src/lib/gallery/fusion/FusionRecipe.ts'
 import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {fusionTiming, nextTurn, vanished} from '../../src/lib/gallery/fusion/timing.ts'
@@ -77,8 +77,8 @@ const testOrb: ThrownItem = {
   ingredient: () => ({
     contributions: [
       {
-        kind: 'instruction',
-        instruction: 'Make it spooky.',
+        kind: 'prompt',
+        recipe: 'test',
       },
     ],
     glow: hsl.integer(295, 100, 50.6),
@@ -574,6 +574,23 @@ test('paints a work’s X-ray through its backend in the shape asked for until i
   expect(unpainted).not.toHaveBeenCalled()
   offline.dispose()
 })
+test('a fusion asks its backend to merge in the world of the environment’s seed, which the service rolls the words of its prompts’ recipes in', async () => {
+  const director = new TestDirector(defaults)
+  const {backend} = director as unknown as {backend: AiBackend}
+  using merge = spyOn(backend, 'merge').mockRejectedValue(new Error('Asked.'))
+  const recipe = new FusionRecipe([portraitIngredient({source: a}), itemIngredient(spookOrb.title, spookOrb.ingredient(environmentSeed))])
+  // the director’s own generate, which TestDirector stands in for everywhere else
+  const generate = Reflect.get(GalleryDirector.prototype, 'generate') as (recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob) => Promise<unknown>
+  await expect(generate.call(director, recipe, AbortSignal.timeout(5000), 1.5, a)).rejects.toThrow('Asked.')
+  expect(merge).toHaveBeenCalledTimes(1)
+  const [asked, options] = merge.mock.calls[0]
+  expect(asked).toBe(recipe)
+  expect(options).toMatchObject({
+    aspect: 1.5,
+    seed: environmentSeed,
+  })
+  director.dispose()
+})
 /** Aim at a portfolio work’s name plate, with no caption to listen to yet. */
 const aimAtWork = (ai = true) => {
   const director = new TestDirector({
@@ -975,7 +992,7 @@ test('a thrown orb contributes its prompt instead of a photograph, and its porta
     expect(useGallery.getState().portraits[0].fusing).toBe(true)
     const recipe = director.recipe!
     expect(await recipe.images()).toEqual([a])
-    expect(recipe.pictureInstructions).toEqual(['Make it spooky.'])
+    expect(recipe.promptRecipes).toEqual(['test'])
     // The orb’s contents only fill the portal, tinted in its glow, and nothing of them goes to the image model.
     const {spec} = director.opened[0]
     expect(spec).toMatchObject({

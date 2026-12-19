@@ -1,42 +1,17 @@
 import hsl from 'okhsl'
 
-import RolledPromptOrb from '../base/RolledPromptOrb.ts'
+import PromptOrb from '../base/PromptOrb.ts'
 import BlizzardOrbContents from './BlizzardOrbContents.ts'
 
 /** A snow globe in a blizzard: a great crystal of glowing ice and an ice cap set in the glass, which roll and tumble with it, and snowflakes whirling round the crystal under a faint aurora. It covers a work in snow and hoarfrost and raises the snow into a glittering crust. A blizzard of snowflakes bursts out of the portal as the result flips out. */
-export default class FrostOrb extends RolledPromptOrb {
-  readonly adjectives = [
-    // weather
-    ['snowbound', 'snow-covered', 'snowed-in'],
-    ['blizzard-swept', 'storm-lashed', 'windswept'],
-    ['frostbitten', 'frost-rimed', 'hoarfrosted'],
-    ['ice-encrusted', 'icicle-hung', 'glazed in ice'],
-    'snowdrifted',
-    // cold
-    ['frozen', 'deep-frozen'],
-    ['glacial', 'arctic', 'polar'],
-    ['bitterly cold', 'freezing'],
-    // light
-    ['crystalline', 'glittering'],
-    ['moonlit', 'aurora-lit'],
-    ['blue-white', 'icy blue'],
-    // feeling
-    'hushed',
-    ['wintry', 'midwinter'],
-    'desolate',
-    ['magical', 'enchanted'],
-  ]
+export default class FrostOrb extends PromptOrb {
   /** The snow in its result catches the lamps on tiny plates of ice. */
   override readonly canvasMaterial = 'snow-crust'
-  readonly change = 'let a fierce winter storm sweep over it, covering it in snow, frost and ice, keeping the original subject recognizable, so that it becomes'
   readonly color = hsl.integer(224, 92, 79)
-  /** Its traits are all of one winter, so a prompt asks for every one it names. */
-  override readonly conjunction = 'and'
   readonly contents = new BlizzardOrbContents
   override readonly effect = 'blizzard'
   readonly frame = ['rowan'] as const
   readonly id = 'frost'
   readonly mood = 'frost'
-  readonly premise = 'This picture is in a game – and the deepest winter has just descended on it in a howling blizzard.'
   readonly title = 'Frost Orb'
 }

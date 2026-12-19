@@ -1,49 +1,16 @@
 import {impastoPaints} from '#src/lib/materials/impastoPaints.ts'
 
-import RolledPromptOrb from '../base/RolledPromptOrb.ts'
+import PromptOrb from '../base/PromptOrb.ts'
 import RosetteOrbContents from './RosetteOrbContents.ts'
 
-/** A double rosette of curled palette-knife strokes, slowly turning in clear glass. It has a work painted anew as an artistic painting of its own subject, every prompt asking for all of the traits it names, and unseen brushes paint a flourish of oil strokes into the air around the portal as the result flips out. */
-export default class PaintOrb extends RolledPromptOrb {
-  readonly adjectives = [
-    // craft
-    ['skillfully crafted', 'skillfully rendered', 'meticulously crafted'],
-    ['refined', 'elegant'],
-    'distinctive',
-    // color
-    ['vibrant', 'chromatically rich'],
-    'harmoniously colored',
-    // light
-    ['luminous', 'radiant'],
-    ['dramatically lit', 'softly illuminated'],
-    ['tonally nuanced', 'delicately shaded'],
-    // surface
-    'tactile',
-    ['richly textured', 'organically textured'],
-    'richly layered',
-    ['alive with visible brushwork', 'gestural'],
-    'bold',
-    'detailed',
-    // composition
-    ['harmoniously composed', 'well-balanced', 'visually balanced'],
-    'cohesive',
-    ['dimensional', 'spatially convincing'],
-    // feeling
-    'expressive',
-    'evocative',
-    'immersive',
-    ['ethereal', 'dreamlike'],
-    ['serene', 'contemplative'],
-  ]
+/** A double rosette of curled palette-knife strokes, slowly turning in clear glass. It has a work painted anew as an artistic painting of its own subject, and unseen brushes paint a flourish of oil strokes into the air around the portal as the result flips out. */
+export default class PaintOrb extends PromptOrb {
   override readonly canvasMaterial = 'rag'
-  readonly change = 'restyle it while keeping the original subject intact. The output should be a beautiful high-quality artistic painting that is'
   readonly color = impastoPaints.cobaltTeal
-  override readonly conjunction = 'and'
   readonly contents = new RosetteOrbContents
   override readonly effect = 'strokes'
   readonly frame = ['brushes'] as const
   readonly id = 'paint'
   readonly mood = 'paint'
-  readonly premise = 'This picture is in a game – and a painter has just taken it to the easel to paint it anew.'
   readonly title = 'Paint Orb'
 }
