@@ -25,8 +25,8 @@ const frame = portalFrame({
   sides: [2, 3],
 })
 describe('the environment’s inhalation', () => {
-  test('the default picks Wellspring, all seven have reproducible seeds of their own', () => {
-    expect([0, 4, 24, 9, 1, 2, 18].map(rolledInhalation)).toEqual(['wellspring', 'astrolabe', 'starfall', 'stormcall', 'slipstream', 'tesseract', 'seraph'])
+  test('the default picks Wellspring, all nine have reproducible seeds of their own', () => {
+    expect([0, 12, 17, 9, 2, 4, 37, 20, 1].map(rolledInhalation)).toEqual(['wellspring', 'astrolabe', 'starfall', 'stormcall', 'slipstream', 'tesseract', 'seraph', 'collider', 'rupture'])
     expect(Object.keys(inhalations)).toEqual([...inhalationIds])
     for (let seed = 1; seed <= 128; seed++) {
       const expected = environmentRandom(seed).makeChild(['fusion', 'inhalation']).rollItem(inhalationIds)

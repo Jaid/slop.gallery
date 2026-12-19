@@ -2,6 +2,8 @@ import type Inhalation from './base/Inhalation.ts'
 import type {InhalationId} from './choice.ts'
 
 import Astrolabe from './Astrolabe.ts'
+import Collider from './Collider.ts'
+import Rupture from './Rupture.ts'
 import Seraph from './Seraph.ts'
 import Slipstream from './Slipstream.ts'
 import Starfall from './Starfall.ts'
@@ -18,6 +20,8 @@ export const inhalations = {
   slipstream: Slipstream,
   tesseract: Tesseract,
   seraph: Seraph,
+  collider: Collider,
+  rupture: Rupture,
 } satisfies Record<InhalationId, new () => Inhalation>
 
 export {type default as Inhalation} from './base/Inhalation.ts'

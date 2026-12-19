@@ -36,6 +36,10 @@ const vacuumTravel: Record<InhalationId, readonly [lift: number, pull: number, r
   tesseract: [0.205, 0.284, 0.1],
   // Starfall’s: the wings unfurl, beat as the ember pinches shut and fold over the snap.
   seraph: [0.17, 0.39, 0.105],
+  // Stormcall’s: the beams collide on the snap, leaving the recoil for the curling tracks.
+  collider: [0.065, 0.314, 0.14],
+  // Tesseract’s: the glass splits on the squeeze and the fragments tumble back into the ember.
+  rupture: [0.205, 0.284, 0.1],
 }
 export type Charge = NonNullable<ReturnType<typeof chargeAt>>
 

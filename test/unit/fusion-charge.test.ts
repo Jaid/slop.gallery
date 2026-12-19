@@ -20,6 +20,8 @@ describe('Vacuum', () => {
       slipstream: [0.381, 0.569, 0.794],
       tesseract: [0.482, 0.683, 0.85],
       seraph: [0.453, 0.71, 0.872],
+      collider: [0.384, 0.607, 0.819],
+      rupture: [0.482, 0.683, 0.85],
     }
     for (const id of inhalationIds) {
       const age = (time: number) => intakeAge(time, 1, id)
@@ -94,7 +96,7 @@ describe('Vacuum', () => {
 })
 describe('inhalation scores', () => {
   test('the drawn stream chooses the score and the introduction chooses its duration', () => {
-    expect([0, 4, 24, 9, 1, 2, 18].map(seed => soundFor[rolledInhalation(seed)])).toEqual(['backwash', 'prism', 'prism', 'cavitation', 'flashboil', 'prism', 'prism'])
+    expect([0, 12, 17, 9, 2, 4, 37, 20, 1].map(seed => soundFor[rolledInhalation(seed)])).toEqual(['backwash', 'prism', 'prism', 'cavitation', 'flashboil', 'prism', 'prism', 'redline', 'prism'])
     expect([2, 3, 4].map(count => scoreWindow(fusionTimingFor(count)).length)).toEqual([64_000, 96_000, 64_000])
   })
   for (const id of cueIds) {

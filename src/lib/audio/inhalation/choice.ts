@@ -28,4 +28,6 @@ export const soundFor: Record<InhalationId, CueId> = {
   slipstream: 'flashboil',
   tesseract: 'prism',
   seraph: 'prism',
+  collider: 'redline',
+  rupture: 'prism',
 }
