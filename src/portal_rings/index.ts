@@ -1,4 +1,5 @@
 import AccretionRing from './AccretionRing.ts'
+import ArmillaryRing from './ArmillaryRing.ts'
 import AuroraRing from './AuroraRing.ts'
 import BokehRing from './BokehRing.ts'
 import BraidRing from './BraidRing.ts'
@@ -51,6 +52,7 @@ export const portalRings = [
   new CrownRing,
   new RemnantRing,
   new MoltenRing,
+  new ArmillaryRing,
 ] as const
 /** no ring at all, for a moment that sends out no shockwave, which no seed rolls */
 export const noneRing = new NoneRing
