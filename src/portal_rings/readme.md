@@ -40,7 +40,7 @@ The feel (`rings` of `src/lib/gallery/fusion/feel.ts`) names each moment’s `de
 | inhalation | Crown | 1 → 5 (linked) | 1 s | coast | 1 | 1× |
 | introduction | none | 0.8 → 2 | 0.53 s | coast | 0.5 | 0.5× |
 | catch | none | 1 → 4 | 0.62 s | coast | 0.1 | 1× |
-| landing | Iris | 1 → 2.3 | 1.42 s | superellipse (1) | 2 | 1× |
+| landing | Iris | 1 → 2.2 | 0.3 s | smooth (elasticness 0.8) | 2 | 1× |
 | brewing | Shockwave | 1 → 3 | 1 s | superellipse (1) | 0.1 | 2× |
 | consumption | Galaxy | 0.8 → 3 | 0.67 s | coast | 0.3 | 1× |
 | climax | Shockwave | 0.8 → 3 | 0.6 s | superellipse (1) | 0.02 | 1× |
