@@ -1,0 +1,60 @@
+diff --git a/dist/shared/fiber.-Gka6hyY.cjs b/dist/shared/fiber.-Gka6hyY.cjs
+index 02391753622c4c6d39f03d2dad83ca204fdac866..cb2d7db75451052000133e9404db4e679c08f543 100644
+--- a/dist/shared/fiber.-Gka6hyY.cjs
++++ b/dist/shared/fiber.-Gka6hyY.cjs
+@@ -166,6 +166,16 @@ function cloneState(...sources) {
+   }
+   return target;
+ }
++/** One frame state per state object, shared by a store's useFrame callbacks until the next set(), instead of a copy for every callback in every frame (pmndrs/react-three-fiber#4100). */
++const frameStates = /* @__PURE__ */ new WeakMap();
++function stateForFrame(state) {
++  let view = frameStates.get(state);
++  if (!view) {
++    view = cloneState(state);
++    frameStates.set(state, view);
++  }
++  return view;
++}
+ function preserveAccessors(rawSet, get) {
+   return ((partial, replace) => {
+     const previous = get();
+@@ -366,7 +376,7 @@ function useFrame(callback, priorityOrOptions) {
+         });
+       }
+       const wrappedCallback = (frameState, delta) => {
+-        const mergedState = cloneState(store.getState());
++        const mergedState = stateForFrame(store.getState());
+         mergedState.time = frameState.time;
+         mergedState.delta = frameState.delta;
+         mergedState.elapsed = frameState.elapsed;
+diff --git a/dist/shared/fiber.CBFCkuNW.mjs b/dist/shared/fiber.CBFCkuNW.mjs
+index 0e6b160574eb047731158567e1861fc61d67d549..cabed15824aaa46478c5452e7d571a1ca776ef05 100644
+--- a/dist/shared/fiber.CBFCkuNW.mjs
++++ b/dist/shared/fiber.CBFCkuNW.mjs
+@@ -151,6 +151,16 @@ function cloneState(...sources) {
+   }
+   return target;
+ }
++/** One frame state per state object, shared by a store's useFrame callbacks until the next set(), instead of a copy for every callback in every frame (pmndrs/react-three-fiber#4100). */
++const frameStates = /* @__PURE__ */ new WeakMap();
++function stateForFrame(state) {
++  let view = frameStates.get(state);
++  if (!view) {
++    view = cloneState(state);
++    frameStates.set(state, view);
++  }
++  return view;
++}
+ function preserveAccessors(rawSet, get) {
+   return ((partial, replace) => {
+     const previous = get();
+@@ -351,7 +361,7 @@ function useFrame(callback, priorityOrOptions) {
+         });
+       }
+       const wrappedCallback = (frameState, delta) => {
+-        const mergedState = cloneState(store.getState());
++        const mergedState = stateForFrame(store.getState());
+         mergedState.time = frameState.time;
+         mergedState.delta = frameState.delta;
+         mergedState.elapsed = frameState.elapsed;
