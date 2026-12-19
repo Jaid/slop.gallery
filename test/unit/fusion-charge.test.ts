@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
 import {inhalationIds, rolledInhalation} from '../../src/inhalations/choice.ts'
-import {scoreWindow, soundFor} from '../../src/lib/audio/inhalation/choice.ts'
+import {cueIds, scoreWindow, soundFor} from '../../src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '../../src/lib/audio/inhalation/presets.ts'
 import {chargePeak, chargeShape, chargeWarp, intakeAge, intakeTime} from '../../src/lib/gallery/fusion/charge.ts'
 import {portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
@@ -97,7 +97,7 @@ describe('inhalation scores', () => {
     expect([0, 4, 24, 9, 1, 2, 18].map(seed => soundFor[rolledInhalation(seed)])).toEqual(['backwash', 'prism', 'prism', 'cavitation', 'flashboil', 'prism', 'prism'])
     expect([2, 3, 4].map(count => scoreWindow(fusionTimingFor(count)).length)).toEqual([64_000, 96_000, 64_000])
   })
-  for (const id of new Set(Object.values(soundFor))) {
+  for (const id of cueIds) {
     test(`${id} accents the midpoint in stereo, with room for a tail and the next latch`, () => {
       for (const length of [64_000, 96_000]) {
         const {left, right, bed} = synthesize(id, length)

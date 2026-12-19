@@ -3,7 +3,9 @@ import type {FusionTiming} from '../../gallery/fusion/timing.ts'
 
 import {implosion, introSeconds} from '../../gallery/fusion/intro.ts'
 
-export type CueId = 'backwash' | 'cavitation' | 'flashboil' | 'prism'
+/** All the scores the worker can play, including those not assigned to a stream yet. */
+export const cueIds = ['backwash', 'cavitation', 'flashboil', 'prism', 'eventide', 'railgun', 'continuum', 'redline'] as const
+export type CueId = typeof cueIds[number]
 export const sampleRate = 48_000
 
 /** Use the actual introduction beat so the three-ingredient version gets the longer score. */

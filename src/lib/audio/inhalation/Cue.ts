@@ -74,6 +74,15 @@ export default class Cue {
     }
   }
 
+  /** An early return on each side and a diffuse stereo tail. Write backward so the later returns don’t feed themselves. */
+  hall(wet: number) {
+    const {left, right} = this
+    for (let i = left.length - 1; i >= 0; i--) {
+      left[i] += wet * ((right[i - 2161] ?? 0) - 0.62 * (left[i - 3989] ?? 0) + 0.47 * (right[i - 5987] ?? 0) - 0.31 * (right[i - 8861] ?? 0))
+      right[i] += wet * ((left[i - 2689] ?? 0) - 0.73 * (right[i - 4319] ?? 0) + 0.53 * (left[i - 6317] ?? 0) - 0.34 * (left[i - 8053] ?? 0))
+    }
+  }
+
   random() {
     this.seed ^= this.seed << 13
     this.seed ^= this.seed >>> 17
