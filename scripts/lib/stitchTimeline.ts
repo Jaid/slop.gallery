@@ -1,4 +1,4 @@
-import type {AudioTrack, FrameSink} from 'capture-session/script'
+import type {AudioTrack, FrameSink} from 'media-encoding/film'
 
 import {join} from 'node:path'
 

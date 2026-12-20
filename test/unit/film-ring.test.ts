@@ -1,9 +1,9 @@
 import {expect, test} from 'bun:test'
 import {tmpdir} from 'node:os'
 
-import {createTransparentFrameSink} from 'capture-session/script'
 import {join} from 'forward-slash-path'
 import fs from 'fs-extra'
+import {FrameSink} from 'media-encoding/film'
 
 import {ringFilm} from '../../scripts/filmRing.ts'
 import {ringScene} from '../../scripts/lib/ringSnapshot.ts'
@@ -15,7 +15,8 @@ import {glowReach} from '../../src/portal_rings/lib/ringNodes.ts'
 test('each film defaults to one life of its design, traveling from the rim along its own curve', () => {
   for (const design of portalRings) {
     const {frame, format, encoding} = ringFilm({ring: design.id})
-    expect(format).toBe('webm')
+    expect(format).toBe('jxl')
+    expect(encoding.transparent).toBe(true)
     expect(encoding.output).toContain(`/out/ring/${design.id}-`)
     expect(encoding.width).toBe(2160)
     expect(encoding.height).toBe(2160)
@@ -138,7 +139,7 @@ test('an invalid film fails before starting Chrome or the encoder', () => {
     elasticness: 1.1,
     superellipse: -5,
     fps: Infinity,
-    size: 511,
+    size: 511.5,
     crf: 64,
     'output-file': 'saturn.mp4',
   })) {
@@ -148,44 +149,73 @@ test('an invalid film fails before starting Chrome or the encoder', () => {
     })).toThrow(`--${option}`)
   }
 })
-test('all three film containers retain changing alpha, including fully transparent frames', async () => {
-  await using folder = await fs.promises.mkdtempDisposable(join(tmpdir(), 'film-ring-'))
-  const alphas = [0, 128, 255, 0, 192]
-  for (const extension of ['avif', 'mkv', 'webm']) {
-    const {encoding, format} = ringFilm({
+test('only AV1 needs even film dimensions and unsupported formats are rejected before capture', () => {
+  expect(ringFilm({
+    ring: 'prism',
+    size: 511,
+  }).encoding.width).toBe(511)
+  for (const extension of ['avif', 'webm']) {
+    expect(() => ringFilm({
       ring: 'prism',
-      size: 64,
-      fps: 5,
-      'output-file': join(folder.path, `ring.${extension}`),
-    })
-    const {output, width, height} = encoding
-    const sink = createTransparentFrameSink(format, encoding)
-    try {
-      for (const alpha of alphas) {
-        const rgba = new Uint8Array(width * height * 4)
-        for (let offset = 0; offset < rgba.length; offset += 4) {
-          rgba.set([60, 80, 240, alpha], offset)
-        }
-        await sink.write(rgba)
-      }
-      await sink.finish()
-    } catch (error) {
-      sink.abort()
-      throw error
-    }
-    // FFmpeg can expose the AVIF cover image and its alpha as two more streams. Only decode the animated mask.
-    const {streams} = await Bun.$`ffprobe -v error -count_frames -show_entries stream=index,pix_fmt,nb_read_frames -of json ${output}`.json() as {streams: Array<{
+      size: 511,
+      'output-file': `ring.${extension}`,
+    })).toThrow('--size')
+  }
+  for (const extension of ['mkv', 'png']) {
+    expect(() => ringFilm({
+      ring: 'prism',
+      'output-file': `ring.${extension}`,
+    })).toThrow('--output-file')
+  }
+})
+const alphas = [0, 128, 255, 0, 192]
+const frames = alphas.map(alpha => Buffer.alloc(64 * 64 * 4, Buffer.from([60, 80, 240, alpha])))
+async function encode(output: string) {
+  const {encoding} = ringFilm({
+    ring: 'prism',
+    size: 64,
+    fps: 5,
+    lifetime: '1s',
+    'output-file': output,
+  })
+  await using sink = new FrameSink(encoding)
+  for (const rgba of frames) {
+    await sink.write(rgba)
+  }
+  await sink.finish()
+}
+test.skipIf(!Bun.which('ffmpeg') || !Bun.which('cjxl') || !Bun.which('djxl'))('the default film format preserves every RGBA byte, including colors hidden by zero alpha', async () => {
+  await using folder = await fs.promises.mkdtempDisposable(join(tmpdir(), 'film-ring-'))
+  const output = join(folder.path, 'ring.jxl')
+  await encode(output)
+  const pixels = await Bun.$`djxl ${output} - --quiet --output_format apng --bits_per_sample=8 | ffmpeg -v error -i - -fps_mode passthrough -pix_fmt rgba -f rawvideo -`.arrayBuffer()
+  expect(Buffer.from(pixels).equals(Buffer.concat(frames))).toBe(true)
+})
+test.skipIf(!Bun.which('ffmpeg') || !Bun.which('ffprobe'))('AVIF retains changing alpha while AV1/WebM composites straight RGBA over black', async () => {
+  await using folder = await fs.promises.mkdtempDisposable(join(tmpdir(), 'film-ring-'))
+  for (const format of ['avif', 'webm']) {
+    const output = join(folder.path, `ring.${format}`)
+    await encode(output)
+    // FFmpeg can also expose the AVIF cover and its mask. Only decode the animated streams.
+    const {streams} = await Bun.$`ffprobe -v error -count_frames -show_entries stream=index,codec_name,pix_fmt,nb_read_frames -of json ${output}`.json() as {streams: Array<{
+      codec_name: string
       index: number
       nb_read_frames: string
       pix_fmt: string
     }>}
-    const animated = streams.filter(stream => Number(stream.nb_read_frames) === alphas.length)
+    expect(streams.every(stream => stream.codec_name === 'av1')).toBe(true)
+    const animated = streams.filter(stream => Number(stream.nb_read_frames) === frames.length)
     expect(animated.map(stream => stream.pix_fmt)).toEqual(format === 'avif' ? ['yuv420p', 'gray'] : ['yuv420p'])
-    const input = format === 'avif' ? ['-i', output, '-map', `0:${animated[1].index}`] : ['-c:v', 'libvpx-vp9', '-i', output, '-vf', 'alphaextract']
-    const pixels = new Uint8Array(await Bun.$`ffmpeg -v error ${input} -pix_fmt gray -f rawvideo -`.arrayBuffer())
-    expect(pixels.byteLength).toBe(width * height * alphas.length)
+    const selection = format === 'avif' ? ['-map', `0:${animated[1].index}`, '-pix_fmt', 'gray'] : ['-pix_fmt', 'rgb24']
+    const pixels = new Uint8Array(await Bun.$`ffmpeg -v error -i ${output} ${selection} -fps_mode passthrough -f rawvideo -`.arrayBuffer())
+    const stride = format === 'avif' ? 1 : 3
+    expect(pixels.byteLength).toBe(64 * 64 * stride * alphas.length)
     for (const [index, alpha] of alphas.entries()) {
-      expect(Math.abs(pixels[index * width * height] - alpha)).toBeLessThanOrEqual(2)
+      const sample = index * 64 * 64 * stride
+      const expected = format === 'avif' ? [alpha] : [60, 80, 240].map(channel => channel * alpha / 255)
+      for (const [channel, value] of expected.entries()) {
+        expect(Math.abs(pixels[sample + channel] - value)).toBeLessThanOrEqual(format === 'avif' ? 2 : 5)
+      }
     }
   }
 })

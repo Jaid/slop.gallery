@@ -1,6 +1,6 @@
 import type {NamedKnotScene, RenderKnotOptions} from 'knot-materials/scripts/renderKnot.ts'
 
-import {parseRenderKnotArgs, renderKnotHelp, renderKnotInScene, sceneFolder} from 'knot-materials/scripts/renderKnot.ts'
+import {renderKnotCli, renderKnotInScene} from 'knot-materials/scripts/renderKnot.ts'
 
 import {knottinghamScene} from './lib/knottinghamKnotScene.ts'
 
@@ -23,15 +23,5 @@ const main = (id: string, options: Omit<RenderKnotOptions, 'folder' | 'scene'> &
 export default main
 
 if (import.meta.main) {
-  const parsed = parseRenderKnotArgs(Bun.argv.slice(2), scenes)
-  if (parsed) {
-    const {id, ...options} = parsed
-    console.log(`Output: out/render/${sceneFolder(id, options.scene)}`)
-    await main(id, {
-      ...options,
-      onFile: filename => console.log(filename),
-    })
-  } else {
-    console.log(renderKnotHelp(scenes))
-  }
+  await renderKnotCli(Bun.argv.slice(2), scenes)
 }

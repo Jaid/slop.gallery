@@ -2,7 +2,7 @@
   "name": "media-encoding",
   "version": "0.1.0",
   "type": "module",
-  "description": "The AV1 and JPEG XL encoder settings that films, snaps and Knot previews share",
+  "description": "Shared film encoder and settings for AV1, Opus and JPEG XL",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,17 @@
   },
   "main": "src/main.ts",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./film": "./src/film/main.ts"
+  },
+  "scripts": {
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "fs-extra": "11.4.1"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "11.0.4"
   },
   "files": [
     "src",

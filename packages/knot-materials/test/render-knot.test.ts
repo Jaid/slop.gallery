@@ -4,7 +4,7 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 import {angleAnimationFrame, angleStillFrame, animationFps, animationFrames, closeupDistanceScale, closeupFov, closeupSize, closeupStillFrame, distanceScales, distanceStillFrame, frameSizes, inspectionAnimationFrame, inspectionAnimationFrameOffset, inspectionAnimationFrames, inspectionFarTiltRadians, inspectionNearDistanceScale, inspectionNearTiltRadians, previewAngleOffset, previewBaseFov, previewCamera, previewDistance, previewFovForDistanceScale} from '../scripts/lib/renderSettings.ts'
-import renderKnot, {parseRenderCategories, renderKnotCli} from '../scripts/renderKnot.ts'
+import renderKnot, {parseRenderCategories, parseRenderKnotArgs, renderKnotCli} from '../scripts/renderKnot.ts'
 import {knotsById} from '../src/main.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -140,7 +140,13 @@ describe('knot inspection renders', () => {
     expect(exitCode, stderr).toBe(0)
     expect(stdout).toContain('--category snapshot,animation,video')
     expect(stdout).toContain('default: snapshot,animation,video')
-    expect(stdout).toContain('animated angle loop use JPEG XL')
-    expect(stdout).toContain('1080x1080 AV1/WebM')
+    expect(stdout).toContain('--format jxl|avif|webm')
+    expect(stdout).toContain('lossless JPEG XL')
+    expect(stdout).toContain('1080×1080 inspection film to AV1/WebM')
+    expect(parseRenderKnotArgs([id, '--format', 'avif', '--crf', '25'])).toMatchObject({
+      format: 'avif',
+      crf: '25',
+    })
+    expect(() => parseRenderKnotArgs([id, '--format', 'mkv'])).toThrow('--format')
   })
 })

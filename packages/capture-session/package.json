@@ -19,9 +19,7 @@
     "test": "bun test ./test"
   },
   "dependencies": {
-    "get-free": "0.2.0",
     "math": "0.1.0",
-    "media-encoding": "workspace:*",
     "minimatch": "11.0.12",
     "okhsl": "0.2.0",
     "type-fest": "6.0.3"

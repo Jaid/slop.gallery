@@ -10,10 +10,10 @@ import type {GalleryValues, LooseOptions} from './lib/headlessGallery.ts'
 import {tmpdir} from 'node:os'
 import {parseArgs} from 'node:util'
 
-import {join, parse, relative, resolve} from 'forward-slash-path'
+import {join, parse, resolve} from 'forward-slash-path'
 import fs from 'fs-extra'
 import {clamp} from 'math'
-import {av1Crf, av1Preset} from 'media-encoding'
+import {codecOptions, filmSettings} from 'media-encoding/film'
 
 import {portraitFrame} from '#src/frames/index.ts'
 import {coerceEnvironmentSeed} from '#src/lib/environmentSeed.ts'
@@ -31,6 +31,7 @@ import {offsetPosition} from '#src/party_effects/lib/partySite.ts'
 import {readWorld} from '#src/worlds/index.ts'
 
 import film from './film.ts'
+import {filmOutputHelp, filmOutputOptions, reportFilm, shorten} from './lib/filmOutput.ts'
 import {add, dot, ease, handheld, holdPoint, keyedShot, length, mix, mix3, normalize, parseCameraPath, radians, scale, shotAngles, sub, throughKeys} from './lib/fusionCamera.ts'
 import {emphases, emphasized, outermost, partyFraming, partyPush, partySwing, partyView, seenWithin, shotReach} from './lib/fusionEmphasis.ts'
 import {galleryHelp, galleryOptions, normalizeOptions, parseNumbers, repositoryRoot, resolveSettle, serveFile, timestamp} from './lib/headlessGallery.ts'
@@ -71,14 +72,8 @@ Options:
   --camera <file>         a camera path as JSON, like the camera editor exports it, in place of the camera’s own: keys of time, position, target, field of view and roll that the camera passes through smoothly, the end of the film and whether the camera is held by hand, shaken by the fusion’s blows and swaying a little. --emphasis ends it as it ends the camera’s own; the throw still leaves from in front of the camera.
   --plan-file <file>      writes what the film would show as JSON instead of filming it: the work, its portal, the fusion’s moments, the throw, how --emphasis ends it, with result the result’s landing, which the probe still renders for, the camera in every frame and keys through its path before it is held by hand and --emphasis ends it, or those of --camera
   --end <seconds>         how long the film lasts. Default: with --emphasis party, until ${partyOutro} s after the ingredient’s effect is over and the portal has closed; otherwise the end of the path of --camera, otherwise ${filmLength}
-  --fps <number>          frames per second. Default: 60
   --settle <frames>       wall-clock frames to render before recording. Default: 2
-  --output-file <file>    the extension picks the format: .webm or .mkv for AV1 video, .avif or .jxl for an animated image, .png for one PNG per frame. Default: out/fusion/<portrait>-<ingredient>-<timestamp>.webm
-  --crf <number>          AV1 quality for .avif, .webm and .mkv, lower is better. Default: ${av1Crf}
-  --keyframe-interval <n> at most how many frames AV1 runs from one keyframe to the next, like 6 for a film to scrub through, see scripts/film.ts. Default: the encoder’s own, about 5 s
-  --fast-decode <0–2>     how much of the AV1 compression to trade for a faster decoder, see scripts/film.ts. Default: 0
-  --preset <number>       SVT-AV1 preset, lower compresses better and encodes slower. Default: ${av1Preset}
-  --jxl-distance <number> cjxl Butteraugli distance for .jxl, 0 is lossless. Default: 1
+${filmOutputHelp('out/fusion/<portrait>-<ingredient>-<timestamp>.webm')}
 ${galleryHelp(videoSize, {
   ratio: 1,
   worldReach: fusionWorldReach,
@@ -91,34 +86,22 @@ const fusionRoot = join(repositoryRoot, 'out', 'fusion')
 const renderFusionOptions = {
   ...galleryOptions,
   camera: {type: 'string'},
-  crf: {type: 'string'},
+  ...filmOutputOptions,
   end: {type: 'string'},
   emphasis: {
     type: 'string',
     default: 'neutral',
   },
-  fps: {
-    type: 'string',
-    default: '60',
-  },
   graphics: {
     type: 'string',
     default: 'cinematic',
   },
-  'fast-decode': {type: 'string'},
   ingredient: {
     type: 'string',
     default: 'spook',
   },
-  'jxl-distance': {
-    type: 'string',
-    default: '1',
-  },
-  'keyframe-interval': {type: 'string'},
-  'output-file': {type: 'string'},
   'plan-file': {type: 'string'},
   portrait: {type: 'string'},
-  preset: {type: 'string'},
   settle: {
     type: 'string',
     default: '2',
@@ -733,7 +716,8 @@ const main = async (options: RenderFusionValues) => {
   if (!emphases.includes(emphasis)) {
     throw new Error(`--emphasis must be ${emphases.join(' or ')}, got “${options.emphasis}”.`)
   }
-  const fps = positiveNumber(options.fps, 'fps')
+  const outputFile = text('output-file')
+  const {fps} = filmSettings(outputFile ?? 'fusion.webm', options)
   const ending = text('end')
   resolveSettle(options.settle)
   const seed = coerceEnvironmentSeed(options.seed)
@@ -839,7 +823,6 @@ const main = async (options: RenderFusionValues) => {
     },
   })
   const planFile = text('plan-file')
-  const outputFile = text('output-file')
   const output = outputFile === undefined ? join(fusionRoot, `${work.label}-${ingredient.label}-${timestamp()}.webm`) : resolve(outputFile)
   const side = text('width') ?? text('height') ?? String(videoSize)
   const [width, height] = [text('width') ?? side, text('height') ?? side]
@@ -858,7 +841,6 @@ const main = async (options: RenderFusionValues) => {
     audio: text('audio') ?? 'true',
     fps: options.fps,
     settle: options.settle,
-    'jxl-distance': options['jxl-distance'],
     'starting-frame': '1',
   }
   /** the id of the work the orb is thrown into, whose place the result takes in the collection, from a film’s tool calls */
@@ -959,7 +941,7 @@ const main = async (options: RenderFusionValues) => {
       width,
       height,
       recipe,
-      ...Object.fromEntries(['crf', 'fast-decode', 'keyframe-interval', 'preset'].flatMap(key => (text(key) === undefined ? [] : [[key, text(key)]]))),
+      ...Object.fromEntries(Object.entries(options).filter(([key]) => Object.hasOwn(codecOptions, key))),
       'output-file': output,
     })
     // how far from where the probe saw it the result came to rest in the film, which the camera planned for
@@ -997,22 +979,13 @@ if (import.meta.main) {
     console.log(help)
   } else {
     const result = await main(values)
-    const shorten = (file: string) => {
-      const inRepository = relative(repositoryRoot, file)
-      return inRepository.startsWith('..') ? file : inRepository
-    }
     if (result.plan !== undefined) {
       const {plan, timeline} = result
       console.log(`Wrote the plan of ${timeline.end.toFixed(2)} s to ${shorten(plan)}: the orb strikes at ${timeline.strike.toFixed(2)} s and the result flips out at ${timeline.emergence.toFixed(2)} s`)
       process.exit()
     }
-    const {audio, drift, format, fps, frameCount, height, output, width} = result
-    const written = shorten(output)
-    let sound = ''
-    if (audio !== undefined) {
-      sound = audio === output ? ' with sound' : `, sound in ${shorten(audio)}`
-    }
+    const {drift} = result
     const followed = drift === undefined ? '' : `; the result came to rest ${(drift * 100).toFixed(1)} cm from where the probe saw it`
-    console.log(`Wrote ${format === 'png' ? `${frameCount} numbered PNGs for ${written}` : written} (${width}×${height}, ${frameCount} frames at ${fps} fps, ${(frameCount / fps).toFixed(2)} s${sound}${followed})`)
+    reportFilm(result, followed)
   }
 }

@@ -1,23 +1,23 @@
 import type {TweenCurve} from '#src/lib/tweens.ts'
 import type {PortalRingId, RingWay} from '#src/portal_rings/index.ts'
 import type {RingOptions} from './lib/captureRing.ts'
+import type {CodecOptions} from 'media-encoding/film'
 
 import {parseArgs} from 'node:util'
 
-import {createTransparentFrameSink} from 'capture-session/script'
-import {dirname, extname, join, relative, resolve} from 'forward-slash-path'
-import fs from 'fs-extra'
+import {join, resolve} from 'forward-slash-path'
+import {filmSettings, FrameSink, validateFrameSize} from 'media-encoding/film'
 
 import {tweenCurves} from '#src/lib/tweens.ts'
 
 import {inRange, ringIds, ringOptions, ringSeconds, ringSetup, ringSize, withRingRenderer} from './lib/captureRing.ts'
+import {filmOutputHelp, filmOutputOptions, reportFilm} from './lib/filmOutput.ts'
 import {repositoryRoot, timestamp} from './lib/headlessGallery.ts'
 
 const curves = tweenCurves.join(', ')
-const defaultCrf = 20
 const help = `Usage: bun scripts/filmRing.ts <ring-id> [options]
 
-Films one portal ring from emission through its fade, with a fixed camera, a transparent background and no ingredients. The output extension selects looping animated AVIF (.avif) or VP9 with alpha (.mkv, .webm).
+Films one portal ring from emission through its fade, with a fixed camera and no ingredients. JPEG XL and AVIF keep the transparent background. WebM shows the glow over black. There is no sound.
 
 Rings: ${ringIds}
 
@@ -31,17 +31,14 @@ Options:
   --lifetime <factor|time>       length of the film as a multiple of the design’s life or in seconds, like 2s. Default: 1
   --portal-opacity <0–1>         opacity of the portal and its halo, 0 for the ring alone. Default: 1
   --strength <number>            ring strength, 0 for no ring. Default: 1
-  --fps <number>                 frames per second. Default: 60
-  --size <pixels>                even side length of the square film. Default: ${ringSize}
-  --crf <0–63>                   lower is higher quality. Default: ${defaultCrf}
-  --output-file <file>           default: out/ring/<ring-id>-<timestamp>.webm
+  --size <pixels>                side length of the square film, an even number ≥ 32 for AV1. Default: ${ringSize}
+${filmOutputHelp('out/ring/<ring-id>-<timestamp>.animated.jxl')}
   -h, --help                     show this help
 
 As in the fusion editor, coast covers 95% of the distance in the travel time and creeps on afterward. A linear Shockwave keeps going at the same speed. Equal radii hold the ring in place.
-Uses a private headless Chrome with WebGPU (set BROWSER to override the executable) and ffmpeg on PATH. No gallery build needed.`
+Uses a private headless Chrome with WebGPU (set BROWSER to override the executable) and ffmpeg on PATH, plus cjxl for .jxl. No gallery build needed.`
 
-export type FilmRingOptions = RingOptions & {
-  crf?: number | string
+export type FilmRingOptions = RingOptions & CodecOptions & {
   /** seconds the ring travels, independently of how long it lives */
   duration?: number | string
   easing?: TweenCurve
@@ -61,30 +58,20 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
   ring: string
 }) {
   const {appearance, design} = ringSetup(options)
-  const output = options['output-file'] === undefined ? join(repositoryRoot, 'out/ring', `${design.id}-${timestamp()}.webm`) : resolve(options['output-file'])
-  const extension = extname(output).slice(1).toLowerCase()
-  const format = (['avif', 'mkv', 'webm'] as const).find(name => name === extension)
-  if (!format) {
-    throw new Error('--output-file must end in .avif, .mkv or .webm.')
-  }
+  const output = options['output-file'] === undefined ? join(repositoryRoot, 'out/ring', `${design.id}-${timestamp()}.animated.jxl`) : resolve(options['output-file'])
+  const settings = filmSettings(output, options)
+  const {format, fps} = settings
   const life = ringSeconds(options.lifetime ?? 1, design.lifetime)
   if (!Number.isFinite(life) || life <= 0) {
     throw new Error('--lifetime must be a positive multiplier or a time like 1.5s.')
   }
-  const fps = inRange('fps', options.fps ?? 60, 1, 1000)
   const frameCount = Math.round(life * fps)
   if (!Number.isSafeInteger(frameCount) || frameCount < 2) {
     throw new Error('--lifetime and --fps must give at least two frames.')
   }
   // Each side is sampled twice, up to WebGPU’s default texture limit of 8192.
   const size = inRange('size', options.size ?? ringSize, 2, 4096)
-  if (size % 2 !== 0) {
-    throw new Error('--size must be an even number of pixels.')
-  }
-  const crf = inRange('crf', options.crf ?? defaultCrf, 0, 63)
-  if (!Number.isInteger(crf)) {
-    throw new TypeError('--crf must be a whole number.')
-  }
+  validateFrameSize(format, size, size, '--size')
   const curve = tweenCurves.find(name => name === (options.easing ?? design.curve))
   if (!curve) {
     throw new Error(`--easing must be one of: ${curves}.`)
@@ -119,46 +106,25 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
     },
     format,
     encoding: {
-      crf,
-      fps,
+      ...settings,
+      transparent: true,
       frameCount,
       height: size,
-      output,
       width: size,
     },
   }
 }
 
 export default async function filmRing(options: FilmRingOptions) {
-  const {frame, format, encoding} = ringFilm(options)
-  const {fps, frameCount, height, output, width} = encoding
-  await fs.ensureDir(dirname(output))
-  // Publish only a complete film. In particular, a failed take must not truncate an earlier one at the same path.
-  await using scratch = await fs.promises.mkdtempDisposable(join(dirname(output), '.film-ring-'))
-  const video = join(scratch.path, `ring.${format}`)
-  const sink = createTransparentFrameSink(format, {
-    ...encoding,
-    output: video,
-  })
-  try {
-    await withRingRenderer(frame, async renderer => {
-      for (let index = 0; index < frameCount; index++) {
-        await renderer.evaluate((instance, age) => instance.send(age), index / fps)
-      }
-    }, sink.write)
-    await sink.finish()
-  } catch (error) {
-    sink.abort()
-    throw error
-  }
-  await fs.rename(video, output)
-  return {
-    output,
-    width,
-    height,
-    frameCount,
-    fps,
-  }
+  const {frame, encoding} = ringFilm(options)
+  const {fps, frameCount} = encoding
+  await using sink = new FrameSink(encoding)
+  await withRingRenderer(frame, async renderer => {
+    for (let index = 0; index < frameCount; index++) {
+      await renderer.evaluate((instance, age) => instance.send(age), index / fps)
+    }
+  }, sink.write)
+  return await sink.finish()
 }
 
 if (import.meta.main) {
@@ -173,9 +139,8 @@ if (import.meta.main) {
       duration: {type: 'string'},
       elasticness: {type: 'string'},
       superellipse: {type: 'string'},
-      fps: {type: 'string'},
+      ...filmOutputOptions,
       size: {type: 'string'},
-      crf: {type: 'string'},
     },
   })
   if (values.help || positionals.length === 0) {
@@ -184,11 +149,10 @@ if (import.meta.main) {
     if (positionals.length !== 1) {
       throw new Error('Specify exactly one ring. Use --help for usage.')
     }
-    const {output, width, height, fps, frameCount} = await filmRing({
+    reportFilm(await filmRing({
       ...values,
       easing: values.easing as TweenCurve | undefined,
       ring: positionals[0] as PortalRingId,
-    })
-    console.log(`Wrote ${relative(repositoryRoot, output)} (${width}×${height}, ${frameCount} frames at ${fps} fps)`)
+    }))
   }
 }

@@ -3,12 +3,10 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
 import fs from 'fs-extra'
+import {filmSettings, FrameSink} from 'media-encoding/film'
 import puppeteer from 'puppeteer-core'
 
-import {encodeWebm} from '../scripts/lib/encodeAnimation.ts'
-import {animationFilename} from '../scripts/lib/renderSettings.ts'
-
-const {mkdtemp, readFile, rm, writeFile} = fs
+const {mkdtemp, readFile, rm} = fs
 // Flat interiors avoid measuring 4:2:0 edge blending as a color-conversion error.
 const swatches = [
   [0, 0, 0],
@@ -65,8 +63,19 @@ test.skipIf(!browserTest)('browser-decoded AV1/WebM preserves sRGB swatches and 
     expect(source.samples).toEqual(swatches)
     const frameCount = 6
     const pixels = Uint8Array.fromBase64(source.png)
-    await Promise.all(Array.from({length: frameCount}, (_, index) => writeFile(join(folder, animationFilename(index)), pixels)))
-    const output = await encodeWebm(folder, {frameCount})
+    const output = join(folder, 'swatches.webm')
+    await using sink = new FrameSink({
+      ...filmSettings(output),
+      width: 320,
+      height: 256,
+      frameCount,
+      input: 'png',
+      transparent: true,
+    })
+    for (let index = 0; index < frameCount; index++) {
+      await sink.write(pixels)
+    }
+    await sink.finish()
     const videoBytes = await readFile(output)
     const encoded = videoBytes.toBase64()
     const decoded = await page.evaluate(async ({base64, count}) => {

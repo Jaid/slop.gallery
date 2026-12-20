@@ -154,6 +154,20 @@ await snap({
 bun scripts/snapFrames.ts
 ```
 
+## film formats
+
+`film.ts`, `filmRing.ts`, `renderFrame.ts` and `renderFusion.ts` choose the format from `--output-file`. `renderKnot.ts` names the files in an inspection set itself – use `--format jxl|avif|webm` to override the format of the selected films.
+
+| Format | Picture | Transparency | Recorded sound |
+| --- | --- | --- | --- |
+| `.jxl` | Looping lossless JPEG XL, effort 6 | Preserved | Separate `.opus` |
+| `.avif` | Looping lossy AVIF, CRF 40 and preset 3 | Preserved | Separate `.opus` |
+| `.webm` | AV1 video, CRF 30 and preset 5 | Composited over black | Opus in WebM |
+
+Use `--audio true` or a volume from 1 to 100 to record the game in `film.ts` and `renderFrame.ts`. Fusion films record it by default. Rings and knot inspections are silent.
+
+For AVIF and WebM, use even dimensions of at least 32 pixels. `--crf` controls quality (lower is better), `--preset` controls encoding speed, `--keyframe-interval` limits the distance between keyframes and `--fast-decode` trades compression for playback speed. None of these change JPEG XL. The scripts use FFmpeg with SVT-AV1, libaom for AVIF alpha and libopus for sound. Install `cjxl` for JPEG XL.
+
 ## portal rings
 
 [`snapRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapRing.ts) photographs a single [ring](https://github.com/Jaid/slop.gallery/blob/HEAD/src/portal_rings/readme.md) around the blue and gold portal, without ingredients or a room. It writes a transparent 2160×2160 lossless JPEG XL to `out/ring/`. It uses headless Chrome with WebGPU (`BROWSER` to choose the executable) and `cjxl`, without a gallery build.
@@ -174,12 +188,12 @@ import snapRing from './scripts/snapRing.ts'
 await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25, strength: 1.5})
 ```
 
-[`filmRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmRing.ts) films one whole ring with the same `--portal-opacity` and `--strength` controls. The camera stays put, far enough back to fit even a spring’s widest swing. The default is a transparent 2160×2160 WebM at 60 fps in `out/ring/`. The `--output-file` extension selects VP9 with alpha (`.webm` or `.mkv`) or a looping animated AVIF (`.avif`). Use `--size` for a different even side length, `--fps` for the frame rate and `--crf` for quality (default 20, lower is better). You need FFmpeg with libvpx and libaom instead of `cjxl`.
+[`filmRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmRing.ts) films one whole ring with the same `--portal-opacity` and `--strength` controls. The camera stays put, far enough back to fit even a spring’s widest swing. By default it writes a transparent 2160×2160 animated JPEG XL at 60 fps to `out/ring/<ring-id>-<timestamp>.animated.jxl`. Use `--size` to change the side length, `--fps` for the frame rate and `--output-file` to choose another format. AVIF keeps the transparent background. WebM shows the glow over black.
 
 ```sh
 bun scripts/filmRing.ts saturn --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
 bun scripts/filmRing.ts supernova --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/supernova.avif
-bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --output-file out/prism.mkv
+bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --output-file out/prism.webm
 ```
 
 `--lifetime` sets the film’s length, as a multiple of the design’s life (default 1) or in seconds with an `s` suffix. `--duration` is how many seconds the ring takes to travel, by default its whole life. `--start-radius` and `--end-radius` are in portal radii, 0 at the center and 1 on the rim. By default the ring leaves the rim and travels its own distance. Give it equal radii to animate in place.

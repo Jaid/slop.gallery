@@ -1,15 +1,16 @@
 import type {KnotEntry} from '../src/types.ts'
 import type {RenderFrame} from './lib/renderSettings.ts'
+import type {CodecOptions, FrameFormat} from 'media-encoding/film'
 
 import {join, resolve} from 'node:path'
 import {parseArgs} from 'node:util'
 
 import fs from 'fs-extra'
+import {codecHelp, codecOptions, filmJxlEffort, filmSettings, frameFormats, FrameSink} from 'media-encoding/film'
 
 import {knotsById} from '../src/main.ts'
-import {encodeAnimatedJxl, encodeWebm} from './lib/encodeAnimation.ts'
 import {encodeJxl} from './lib/encodeJxl.ts'
-import {angleAnimationFrame, angleNames, angleStillFrame, animationFilename, animationFrames, closeupStillFrame, distanceNames, distanceStillFrame, inspectionAnimatedJxlDistance, inspectionAnimationFrame, inspectionAnimationFrames, inspectionVideoSize} from './lib/renderSettings.ts'
+import {angleAnimationFrame, angleNames, angleStillFrame, animationFps, animationFrames, closeupStillFrame, distanceNames, distanceStillFrame, frameSizes, inspectionAnimationFrame, inspectionAnimationFrames, inspectionVideoSize} from './lib/renderSettings.ts'
 import withPreviewRenderer from './lib/withPreviewRenderer.ts'
 
 export const renderCategories = ['snapshot', 'animation', 'video'] as const
@@ -23,10 +24,12 @@ export type NamedKnotScene = {
   description: string
   scene: KnotScene
 }
-export type RenderKnotOptions = {
+export type RenderKnotOptions = CodecOptions & {
   categories?: ReadonlyArray<RenderCategory>
   /** folder in out/render that receives the renders. Default: the knot ID */
   folder?: string
+  /** override the format of the selected films without affecting stills */
+  format?: FrameFormat
   onFile?: (filename: string) => void
   /** default: the knot alone on a transparent background in its own studio */
   scene?: KnotScene
@@ -77,7 +80,22 @@ export const transparentScene: KnotScene = (item, run) => withPreviewRenderer(as
   }
 })
 
-export default async function renderKnot(id: string, {categories = renderCategories, folder = id, onFile, scene = transparentScene}: RenderKnotOptions = {}) {
+const films = {
+  animation: {
+    stem: 'angles.animated',
+    format: 'jxl',
+    frameCount: animationFrames,
+    frameAt: angleAnimationFrame,
+  },
+  video: {
+    stem: 'animation',
+    format: 'webm',
+    frameCount: inspectionAnimationFrames,
+    frameAt: inspectionAnimationFrame,
+  },
+} as const
+
+export default async function renderKnot(id: string, {categories = renderCategories, folder = id, onFile, scene = transparentScene, format, ...codec}: RenderKnotOptions = {}) {
   const item = getKnot(id)
   const selected = new Set(categories)
   if (selected.size === 0) {
@@ -90,6 +108,24 @@ export default async function renderKnot(id: string, {categories = renderCategor
     if (selected.size < renderCategories.length && await fs.pathExists(destination)) {
       await fs.copy(destination, staging)
     }
+    const loops = (['animation', 'video'] as const).filter(category => selected.has(category)).map(category => {
+      const film = films[category]
+      const filename = `${film.stem}.${format ?? film.format}`
+      const [width, height] = frameSizes[category]
+      const settings = filmSettings(join(staging, filename), {
+        ...codec,
+        fps: animationFps,
+      })
+      return {
+        film,
+        filename,
+        settings: {
+          ...settings,
+          width,
+          height,
+        },
+      }
+    })
     await scene(item, async renderFrame => {
       if (selected.has('snapshot')) {
         for (const name of angleNames) {
@@ -113,30 +149,21 @@ export default async function renderKnot(id: string, {categories = renderCategor
         const closeupFilename = await writeStill(closeup, staging, 'closeup')
         onFile?.(closeupFilename)
       }
-      if (selected.has('animation')) {
-        await removeRenderedImage(staging, 'angles.animated')
-        const angleFrames = join(staging, '.angle-frames')
-        await fs.ensureDir(angleFrames)
-        for (let index = 0; index < animationFrames; index++) {
-          const image = await renderFrame(angleAnimationFrame(index))
-          await fs.writeFile(join(angleFrames, animationFilename(index)), image)
+      for (const {film, filename, settings} of loops) {
+        // Partial runs keep the other categories, not an earlier encoding of this one.
+        for (const extension of frameFormats) {
+          await fs.remove(join(staging, `${film.stem}.${extension}`))
         }
-        const filename = 'angles.animated.jxl'
-        const encoded = await encodeAnimatedJxl(angleFrames, inspectionAnimatedJxlDistance)
-        await fs.rename(encoded, join(staging, filename))
-        await fs.remove(angleFrames)
-        onFile?.(filename)
-      }
-      if (selected.has('video')) {
-        const videoFrames = join(staging, '.animation-frames')
-        await fs.ensureDir(videoFrames)
-        for (let index = 0; index < inspectionAnimationFrames; index++) {
-          const image = await renderFrame(inspectionAnimationFrame(index))
-          await fs.writeFile(join(videoFrames, animationFilename(index)), image)
+        await using sink = new FrameSink({
+          ...settings,
+          frameCount: film.frameCount,
+          input: 'png',
+          transparent: true,
+        })
+        for (let index = 0; index < film.frameCount; index++) {
+          await sink.write(await renderFrame(film.frameAt(index)))
         }
-        const filename = 'animation.webm'
-        await fs.rename(await encodeWebm(videoFrames, {frameCount: inspectionAnimationFrames}), join(staging, filename))
-        await fs.remove(videoFrames)
+        await sink.finish()
         onFile?.(filename)
       }
     })
@@ -174,8 +201,10 @@ export const renderKnotInScene = (id: string, scenes: Record<string, NamedKnotSc
 export const renderKnotHelp = (scenes: Record<string, NamedKnotScene> = {}) => {
   const sceneNames = sceneNamesOf(scenes)
   const sceneHelp = sceneNames.length > 1 ? `\n\nScenes, selected with --scene; default: transparent:\n  transparent  the knot alone on a transparent background, written to out/render/<knot-id>${Object.entries(scenes).map(([name, {description}]) => `\n  ${name.padEnd(11)}  ${description}, written to out/render/<knot-id>-${name}`).join('')}` : ''
-  return `Usage: bun scripts/renderKnot.ts <knot-id> [--category snapshot,animation,video]${sceneNames.length > 1 ? ` [--scene ${sceneNames.join('|')}]` : ''}
-Categories can be snapshot, animation, video, or any comma-separated combination; default: snapshot,animation,video. Snapshots and the animated angle loop use JPEG XL. Video is ${inspectionVideoSize}x${inspectionVideoSize} AV1/WebM.${sceneHelp}`
+  return `Usage: bun scripts/renderKnot.ts <knot-id> [--category snapshot,animation,video] [--format ${frameFormats.join('|')}]${sceneNames.length > 1 ? ` [--scene ${sceneNames.join('|')}]` : ''}
+Categories can be snapshot, animation, video or any comma-separated combination; default: snapshot,animation,video. Stills use JPEG XL. The angle loop defaults to lossless JPEG XL, the ${inspectionVideoSize}×${inspectionVideoSize} inspection film to AV1/WebM.
+  --format <format>       override the format of selected films: jxl (lossless, effort ${filmJxlEffort}), avif (lossy) or webm (AV1 over black). Only animated images keep transparency. The films have no sound.
+${codecHelp}${sceneHelp}`
 }
 
 /** Parses and validates renderKnot’s command line against `scenes` besides the default `transparent`. Resolves nothing for --help. */
@@ -184,6 +213,8 @@ export const parseRenderKnotArgs = <Scenes extends Record<string, NamedKnotScene
     args,
     allowPositionals: true,
     options: {
+      ...codecOptions,
+      format: {type: 'string'},
       category: {type: 'string'},
       scene: {type: 'string'},
       help: {
@@ -192,7 +223,8 @@ export const parseRenderKnotArgs = <Scenes extends Record<string, NamedKnotScene
       },
     },
   })
-  if (values.help) {
+  const {category, format, scene = 'transparent', help, ...codec} = values
+  if (help) {
     return
   }
   if (positionals.length !== 1) {
@@ -200,10 +232,15 @@ export const parseRenderKnotArgs = <Scenes extends Record<string, NamedKnotScene
   }
   const id = positionals[0]
   getKnot(id)
-  const categories = parseRenderCategories(values.category)
-  const scene = values.scene ?? 'transparent'
+  const categories = parseRenderCategories(category)
+  const selectedFormat = frameFormats.find(extension => extension === format)
+  if (format !== undefined && !selectedFormat) {
+    throw new Error(`--format must be one of: ${frameFormats.join(', ')}.`)
+  }
   assertSceneName(scenes, scene)
   return {
+    ...codec,
+    format: selectedFormat,
     categories,
     id,
     scene: scene as Extract<keyof Scenes, string> | 'transparent',

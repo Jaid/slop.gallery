@@ -1,13 +1,13 @@
 import type {CameraView, TurntablePose} from '#src/lib/diagnostics.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
-import type {GalleryValues} from './lib/headlessGallery.ts'
+import type {GalleryValues, LooseOptions} from './lib/headlessGallery.ts'
 
 import {parseArgs} from 'node:util'
 
-import {createFrameSink, endWarmup, frameFormat, installVirtualClock, validateFrameSize, waitForLoadingItems} from 'capture-session/script'
-import {dirname, join, relative, resolve} from 'forward-slash-path'
+import {endWarmup, waitForLoadingItems} from 'capture-session/script'
+import {join, resolve} from 'forward-slash-path'
 import fs from 'fs-extra'
-import {av1Crf} from 'media-encoding'
+import {filmSettings, FrameSink} from 'media-encoding/film'
 
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
 import {readRoom} from '#src/lib/gallery/spawn.ts'
@@ -15,10 +15,13 @@ import {defaultPortraitArea} from '#src/lib/placement/portraitSlots.ts'
 import {allArtworks as artworks} from '#src/portfolios/index.ts'
 import {readTurntable} from '#src/worlds/sandbox/turntable.ts'
 
-import {galleryHelp, galleryOptions, openHeadlessGallery, parseNumbers, repositoryRoot, resolveGallerySetup, resolveSettle, serveFile, timestamp, waitForFrames, warnAboutDevServer} from './lib/headlessGallery.ts'
+import {filmOutputHelp, filmOutputOptions, reportFilm} from './lib/filmOutput.ts'
+import {GalleryTake} from './lib/GalleryTake.ts'
+import {galleryHelp, galleryOptions, normalizeOptions, openHeadlessGallery, parseNumbers, repositoryRoot, resolveGallerySetup, resolveSettle, serveFile, timestamp, waitForFrames, warnAboutDevServer} from './lib/headlessGallery.ts'
 
 /** query options this script sets itself from its own, and `?ratio`, the canvas’ width per height, which the video’s size sets instead, while --ratio is the work’s */
 const ownQueryOptions = ['frame', 'ratio', 'turntable', 'turntable_area', 'turntable_ratio']
+const frameGalleryOptions = Object.fromEntries(Object.entries(galleryOptions).filter(([key]) => !ownQueryOptions.includes(key))) as typeof galleryOptions
 const videoSize = 2160
 const help = `Usage: bun scripts/renderFrame.ts <frame-id> [options]
 
@@ -34,13 +37,10 @@ Options:
   --area <cm²>            the work’s frame area in square centimeters, which sets its size together with the ratio. Default: ${defaultPortraitArea}
   --seconds <number>      length of the film. Default: 12
   --turns <number>        how often the work turns round in that time; whole turns loop seamlessly. Default: 1
-  --fps <number>          frames per second. Default: 60
   --fov <degrees>         the camera’s vertical field of view; it stands back as far as it takes to keep the turning frame in view. Default: 36
   --settle-frames <n>     frames rendered at each frame’s moment before it is captured, so temporal antialiasing converges. Default: 8
   --settle <frames>       wall-clock frames to render before recording. Default: 2
-  --output-file <file>    the extension picks the format: .webm or .mkv for AV1 video, .avif or .jxl for an animated image, .png for one PNG per frame. Default: out/frame/<frame-id>-<timestamp>.webm
-  --crf <number>          AV1 quality for .avif, .webm and .mkv, lower is better. Default: ${av1Crf}
-  --jxl-distance <number> cjxl Butteraugli distance for .jxl, 0 is lossless. Default: 1
+${filmOutputHelp('out/frame/<frame-id>-<timestamp>.webm')}
 ${galleryHelp(videoSize, {
   ratio: 1,
   without: ownQueryOptions,
@@ -49,27 +49,19 @@ ${galleryHelp(videoSize, {
 
 Very large works stand the camera so far back that the Cell’s chandelier can come into view; a wider --fov brings it closer again.
 With --scale above 1, every frame renders at that many times the size and is downsampled to --width × --height with Lanczos in linear light.
+With --audio true, the game’s sound renders offline as Opus, inside WebM or beside the animated image.
 
 Set BROWSER to a Chromium executable with WebGPU support. ffmpeg (and cjxl for .jxl) must be on PATH.`
 const frameRoot = join(repositoryRoot, 'out', 'frame')
 const renderFrameOptions = {
-  ...Object.fromEntries(Object.entries(galleryOptions).filter(([key]) => !ownQueryOptions.includes(key))),
+  ...frameGalleryOptions,
   area: {type: 'string'},
   artwork: {type: 'string'},
-  crf: {type: 'string'},
+  ...filmOutputOptions,
   fov: {
     type: 'string',
     default: '36',
   },
-  fps: {
-    type: 'string',
-    default: '60',
-  },
-  'jxl-distance': {
-    type: 'string',
-    default: '1',
-  },
-  'output-file': {type: 'string'},
   ratio: {type: 'string'},
   seconds: {
     type: 'string',
@@ -94,19 +86,12 @@ const elevation = 7 * Math.PI / 180
 const fill = 0.8
 /** how far the work rises and sinks as it floats, see CellTurntable */
 const bob = 0.02
-
-/** the command line options without --help, as parsed strings */
-export type RenderFrameOptions = Partial<Record<string, boolean | string>> & {
-  fov: string
-  fps: string
-  graphics: string
-  'jxl-distance': string
-  seconds: string
-  seed: string
-  settle: string
-  'settle-frames': string
-  turns: string
-}
+const renderFrameDefaults = parseArgs({
+  options: renderFrameOptions,
+  args: [],
+}).values
+export type RenderFrameOptions = LooseOptions<RenderFrameValues>
+type RenderFrameValues = GalleryValues & typeof renderFrameDefaults
 
 const positiveNumber = (value: string, name: string) => {
   const [number] = parseNumbers(value, name, [1])
@@ -148,12 +133,12 @@ const artworkFile = async (artwork: string) => {
     throw new Error(`--artwork must be an artwork id (${artworks.map(entry => entry.id).join(', ')}), an image file or an image URL, got “${artwork}”.`)
   }
 }
-const main = async (frame: string, options: RenderFrameOptions) => {
+const main = async (frame: string, options: RenderFrameValues) => {
   if (!frameIds.includes(frame as typeof frameIds[number])) {
     throw new Error(`Unknown frame “${frame}”. Frames: ${frameIds.join(', ')}`)
   }
-  const ratio = options.ratio as string | undefined
-  const area = options.area as string | undefined
+  const ratio = options.ratio
+  const area = options.area
   // The page reads them the same way.
   const turntableRequest = readTurntable(`http://localhost/?${new URLSearchParams({
     turntable: '',
@@ -167,18 +152,16 @@ const main = async (frame: string, options: RenderFrameOptions) => {
     throw new Error(`--area expects a positive number of square centimeters, got “${area}”.`)
   }
   const seconds = positiveNumber(options.seconds, 'seconds')
-  const fps = positiveNumber(options.fps, 'fps')
   const turns = parseNumbers(options.turns, 'turns', [1])[0]
   const fov = positiveNumber(options.fov, 'fov')
   if (fov >= 180) {
     throw new Error('--fov must be below 180 degrees.')
   }
   const settleFrames = resolveSettle(options['settle-frames'])
-  const crf = typeof options.crf === 'string' ? parseNumbers(options.crf, 'crf', [1])[0] : av1Crf
-  const jxlDistance = parseNumbers(options['jxl-distance'], 'jxl-distance', [1])[0]
+  const output = options['output-file'] === undefined ? join(frameRoot, `${frame}-${timestamp()}.webm`) : resolve(options['output-file'])
+  const encoding = filmSettings(output, options)
+  const {fps} = encoding
   const frameCount = Math.max(1, Math.round(seconds * fps))
-  const output = typeof options['output-file'] === 'string' ? resolve(options['output-file']) : join(frameRoot, `${frame}-${timestamp()}.webm`)
-  const format = frameFormat(output)
   const artwork = typeof options.artwork === 'string' ? options.artwork : artworks[0].id
   const file = await artworkFile(artwork)
   await using served = file === undefined ? undefined : serveFile(file)
@@ -187,7 +170,7 @@ const main = async (frame: string, options: RenderFrameOptions) => {
   const side = requestedWidth ?? requestedHeight ?? String(videoSize)
   const values: GalleryValues = {
     // Only the gallery’s own options, so that --ratio and --area stay the work’s.
-    ...Object.fromEntries(Object.entries(options).filter(([key]) => key in galleryOptions && !ownQueryOptions.includes(key))),
+    ...Object.fromEntries(Object.entries(options).filter(([key]) => key in frameGalleryOptions)),
     graphics: options.graphics,
     seed: options.seed,
     width: requestedWidth ?? side,
@@ -203,11 +186,17 @@ const main = async (frame: string, options: RenderFrameOptions) => {
     throw new Error('The turntable stands in the Sandbox’s Cell, so --room may only name the Cell.')
   }
   const {width, height} = setup.viewport
-  validateFrameSize(format, width, height)
+  await using sink = new FrameSink({
+    ...encoding,
+    frameCount,
+    height,
+    width,
+  })
+  const take = new GalleryTake(setup, fps, frameCount)
   const settle = resolveSettle(options.settle)
   await using gallery = await openHeadlessGallery(setup, {
     cacheDir: 'node_modules/.vite-render-frame',
-    initScripts: [installVirtualClock],
+    initScripts: take.initScripts,
   })
   const {page} = gallery
   if (!await page.evaluate(() => Boolean(globalThis.slopGallery!.holdTurntable))) {
@@ -233,119 +222,33 @@ const main = async (frame: string, options: RenderFrameOptions) => {
     await waitForLoadingItems(page)
   }
   const pose = await frameView()
-  const source = await page.evaluate(async () => {
-    const captured = await globalThis.slopGallery!.capturePixels!()
-    return {
-      width: captured.width,
-      height: captured.height,
-    }
-  })
-  await fs.mkdir(dirname(output), {recursive: true})
-  const sink = createFrameSink(format, {
-    crf,
-    fps,
-    frameCount,
-    height,
-    jxlDistance,
-    output,
-    source,
-    width,
-  })
-  const frameBytes = source.width * source.height * 4
-  let received = 0
-  // Frames travel as raw RGBA request bodies; base64 through the DevTools protocol would cost more than rendering.
-  const frameServer = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    maxRequestBodySize: frameBytes,
-    async fetch(request) {
-      const headers = {'Access-Control-Allow-Origin': '*'}
-      const pixels = await request.bytes()
-      if (pixels.byteLength !== frameBytes) {
-        return new Response(`Expected ${frameBytes} bytes, got ${pixels.byteLength}.`, {
-          status: 400,
-          headers,
-        })
-      }
-      if (received === 0 && !pixels.some((value, index) => index % 4 !== 3 && value > 8)) {
-        return new Response('The first frame is completely black.', {
-          status: 422,
-          headers,
-        })
-      }
-      await sink.write(pixels)
-      received++
-      return new Response(null, {
-        status: 204,
-        headers,
-      })
-    },
-  })
-  try {
-    await page.evaluate(() => {
-      globalThis.virtualClock!.start()
-      // Fiber measures its first frozen delta from the last wall-clock frame; this aligns it without recording.
-      globalThis.virtualClock!.step(0)
+  const audio = await take.record(page, sink, async index => {
+    await page.evaluate(async (input: {
+      angle: number
+      delta: number
+    }) => {
+      globalThis.slopGallery!.holdTurntable!(input.angle)
+      await globalThis.virtualAudio?.advance(input.delta)
+      globalThis.virtualClock!.step(input.delta)
+    }, {
+      angle: Math.PI * 2 * turns * index / frameCount,
+      delta: 1 / fps,
     })
-    const startedAt = performance.now()
-    for (let index = 0; index < frameCount; index++) {
-      await page.evaluate((input: {
-        angle: number
-        delta: number
-      }) => {
-        globalThis.slopGallery!.holdTurntable!(input.angle)
-        globalThis.virtualClock!.step(input.delta)
-      }, {
-        angle: Math.PI * 2 * turns * index / frameCount,
-        delta: 1 / fps,
-      })
-      await waitForLoadingItems(page, {between: () => page.evaluate(() => globalThis.virtualClock!.step(0))})
-      // Further frames at the same moment, which let TRAA converge on the turned work.
-      await page.evaluate(async (input: {
-        settle: number
-        url: string
-      }) => {
-        for (let step = 0; step < input.settle; step++) {
-          globalThis.virtualClock!.step(0)
-        }
-        const {pixels} = await globalThis.slopGallery!.capturePixels!()
-        const response = await fetch(input.url, {
-          method: 'POST',
-          body: pixels,
-        })
-        if (!response.ok) {
-          throw new Error(await response.text())
-        }
-      }, {
-        settle: settleFrames,
-        url: `http://127.0.0.1:${frameServer.port}/`,
-      })
-      const rendered = index + 1
-      if (rendered % Math.round(fps) !== 0 && rendered !== frameCount) {
-        continue
-      }
-      const rate = rendered / ((performance.now() - startedAt) / 1000)
-      console.error(`Rendered ${(rendered / fps).toFixed(1)}/${(frameCount / fps).toFixed(1)} s (frame ${rendered}/${frameCount}, ${rate.toFixed(1)} frames per second)`)
-    }
-  } catch (error) {
-    sink.abort()
-    throw error
-  } finally {
-    await frameServer.stop(true)
-  }
-  await sink.finish()
+    // Let TRAA converge on the turned work at the same moment.
+    return settleFrames
+  })
   return {
-    format,
-    fps,
-    frameCount,
-    height,
-    output,
+    ...await sink.finish(audio),
     pose,
-    width,
   }
 }
 
-export default main
+export default async function renderFrame(frame: string, overrides: RenderFrameOptions = {}) {
+  return main(frame, {
+    ...renderFrameDefaults,
+    ...normalizeOptions<RenderFrameValues>(overrides, renderFrameOptions),
+  })
+}
 
 if (import.meta.main) {
   const {positionals, values} = parseArgs({
@@ -365,10 +268,8 @@ if (import.meta.main) {
     if (positionals.length > 1) {
       throw new Error(`Only one frame at a time, got ${positionals.join(', ')}.`)
     }
-    const {format, fps, frameCount, height, output, pose, width} = await main(positionals[0], values as RenderFrameOptions)
-    const inRepository = relative(repositoryRoot, output)
-    const written = inRepository.startsWith('..') ? output : inRepository
-    const [frameWidth, frameHeight] = pose.size.map(meters => Math.round(meters * 100))
-    console.log(`Wrote ${format === 'png' ? `${frameCount} numbered PNGs for ${written}` : written} (${width}×${height}, ${frameCount} frames at ${fps} fps, ${(frameCount / fps).toFixed(2)} s, the frame ${frameWidth}×${frameHeight} cm outside)`)
+    const result = await main(positionals[0], values)
+    const [frameWidth, frameHeight] = result.pose.size.map(meters => Math.round(meters * 100))
+    reportFilm(result, `, the frame ${frameWidth}×${frameHeight} cm outside`)
   }
 }

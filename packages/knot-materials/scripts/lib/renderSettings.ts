@@ -3,7 +3,6 @@ import {fade} from 'math'
 export const animationFrames = 120
 const animationSeconds = 2
 export const animationFps = animationFrames / animationSeconds
-export const animationFilename = (index: number) => `${String(index).padStart(3, '0')}.png`
 
 export const stillSize = 2048
 export const closeupSize = [3840, 2160] as const
@@ -16,7 +15,6 @@ export const distanceScales = [0.75, 1.8] as const
 export const inspectionAnimationSeconds = 16
 export const inspectionAnimationFrames = inspectionAnimationSeconds * animationFps
 export const inspectionAnimationFrameOffset = 26
-export const inspectionAnimatedJxlDistance = 4
 export const inspectionAnimationSize = 512
 export const inspectionVideoSize = 1080
 export const inspectionVideoRenderSize = 2048
