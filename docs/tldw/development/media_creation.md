@@ -154,6 +154,23 @@ await snap({
 bun scripts/snapFrames.ts
 ```
 
+## portal rings
+
+[`snapRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapRing.ts) photographs a single [ring](https://github.com/Jaid/slop.gallery/blob/HEAD/src/portal_rings/readme.md) around the blue and gold portal, without ingredients or a room. It writes a transparent 2160×2160 lossless JPEG XL to `out/ring/`. It uses headless Chrome with WebGPU (`BROWSER` to choose the executable) and `cjxl`, without a gallery build.
+
+```sh
+bun scripts/snapRing.ts saturn --lifetime 0.5 --radius 2
+bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/eclipse.jxl
+```
+
+`--lifetime` is the fraction of the ring’s life elapsed (default 0.5), from 0 at emission to 1 when it has faded away. Append `s` for seconds instead. `--radius` sets the ring’s size independently in portal radii (default 2, 1 on the rim). Use `--help` for the ring IDs or `none` for the portal alone.
+
+```TypeScript
+import snapRing from './scripts/snapRing.ts'
+
+await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2})
+```
+
 ## portrait slots
 
 `show_portrait_slots` outlines each slot for a default work, showing its frame and placard in the color of its aspect ratio: 9:16, 3:4, 1:1, 4:3 or 16:9. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.

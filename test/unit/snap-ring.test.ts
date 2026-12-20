@@ -1,0 +1,65 @@
+import {expect, test} from 'bun:test'
+
+import {ringScene} from '../../scripts/lib/ringSnapshot.ts'
+import {ringFrame} from '../../scripts/snapRing.ts'
+import {portalRadius} from '../../src/lib/gallery/fusion/portalFrame.ts'
+import {portalPalette} from '../../src/lib/gallery/fusion/PortalVisuals.ts'
+import {portalRings, shockwaveRing} from '../../src/portal_rings/index.ts'
+import {glowReach} from '../../src/portal_rings/lib/ringNodes.ts'
+
+test('ring snapshots accept a fraction of the design’s life or an age in seconds', () => {
+  const age = (lifetime?: number | string) => ringFrame({
+    ring: shockwaveRing.id,
+    lifetime,
+  }).age
+  expect(age()).toBe(shockwaveRing.lifetime / 2)
+  expect(age('0.25')).toBe(shockwaveRing.lifetime / 4)
+  expect(age('0.25s')).toBe(0.25)
+  expect(age(0)).toBe(0)
+  expect(age(1)).toBe(shockwaveRing.lifetime)
+})
+test('invalid ring snapshots fail before launching a browser', () => {
+  expect(() => ringFrame({ring: 'rolled'})).toThrow('Unknown ring')
+  const ring = shockwaveRing.id
+  for (const lifetime of ['', 's', -0.01, 1.01, '0.7s', '0.1ms', Number.NaN]) {
+    expect(() => ringFrame({
+      ring,
+      lifetime,
+    })).toThrow('--lifetime')
+  }
+  for (const radius of [0, -1, '2m', Infinity]) {
+    expect(() => ringFrame({
+      ring,
+      radius,
+    })).toThrow('--radius')
+  }
+})
+test('each design runs at its own age but sits at the requested radius around the bare portal, with its full glow in frame', () => {
+  for (const ring of portalRings) {
+    const frame = ringFrame({
+      ring: ring.id,
+      lifetime: 0.4,
+      radius: '2.7',
+    })
+    const {camera, portal, scene} = ringScene(frame)
+    try {
+      expect(scene.children).toHaveLength(1)
+      expect(portal.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
+      const {uniforms} = portal
+      expect(uniforms.core.value.getHex()).toBe(portalPalette.core)
+      expect(uniforms.swirl.value.getHex()).toBe(portalPalette.swirl)
+      expect(uniforms.rim.value.getHex()).toBe(portalPalette.rim)
+      expect(uniforms.clarity.value).toBe(0)
+      expect(uniforms.lens.value).toBe(0)
+      expect(uniforms.radius.value).toBe(portalRadius)
+      expect(uniforms.pulseLife.value).toBe(ring.lifetime)
+      expect(uniforms.pulse.value).toBeCloseTo(ring.lifetime * 0.4)
+      const progress = ring.progress(uniforms.pulse.value, uniforms.shockwaveSpeed.value)
+      const unit = uniforms.waveRadius.value * uniforms.waveZoom.value
+      expect(unit * (1 + ring.reach * progress)).toBeCloseTo(2.7 * portalRadius, 10)
+      expect(camera.position.z * Math.tan(camera.fov * Math.PI / 360)).toBeCloseTo(glowReach * Math.max(portalRadius, unit), 10)
+    } finally {
+      portal.dispose()
+    }
+  }
+})
