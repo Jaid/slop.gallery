@@ -1,5 +1,6 @@
 import type {InhalationFrame} from './inhalationSnapshot.ts'
 import type {RingFrame} from './ringSnapshot.ts'
+import type {TrailFrame} from './trailSnapshot.ts'
 import type {PassNode} from 'three/webgpu'
 
 import {max, mix, pass, renderOutput, vec4} from 'three/tsl'
@@ -9,8 +10,18 @@ import DetachedRenderer from '#src/lib/rendering/studio/base/DetachedRenderer.ts
 
 import {inhalationScene} from './inhalationSnapshot.ts'
 import {ringScene} from './ringSnapshot.ts'
+import {trailScene} from './trailSnapshot.ts'
 
-export type PortalInput = InhalationFrame | RingFrame
+export {renderWhirl} from './trailAudio.ts'
+
+export type PortalInput = InhalationFrame | RingFrame | TrailFrame
+
+function sceneFor(input: PortalInput) {
+  if ('ring' in input) {
+    return ringScene(input)
+  }
+  return 'trail' in input ? trailScene(input) : inhalationScene(input)
+}
 
 export default class PortalRenderer extends DetachedRenderer {
   private readonly age: number
@@ -103,7 +114,7 @@ export default class PortalRenderer extends DetachedRenderer {
   }
 
   private layer(input: PortalInput) {
-    const {advance, camera, dispose, scene} = 'ring' in input ? ringScene(input) : inhalationScene(input)
+    const {advance, camera, dispose, scene} = sceneFor(input)
     // At 2× one bilinear lookup averages all four samples in linear light. Beyond that, prefilter the glow before tone mapping so the lookup doesn’t skip texels.
     const source = pass(scene, camera, input.scale > 2 ? {
       generateMipmaps: true,

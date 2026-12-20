@@ -27,11 +27,24 @@ export type Mark = {
 /** The tether lets go while the work and orb are still flying. From then on they leave no new marks. */
 export const penUp = (timing: FusionTiming, canceledAt?: number) => Math.min(introSeconds(timing.rhythm.release, timing), canceledAt ?? Infinity)
 
+const drying = fusionPulse / 2
+
+/** Both strokes share a playhead from the work’s first mark until the last light has dissolved. */
+export function trailWindow(timing: FusionTiming) {
+  const start = introSeconds(grab(0, timing.rhythm), timing)
+  const release = penUp(timing)
+  return {
+    start,
+    release,
+    end: release + drying,
+  }
+}
+
 /** The envelope of the light, shared by the timeline and the drawing. The fragments themselves go out separately. */
 export function impression(index: number, elapsed: number, timing: FusionTiming, canceledAt?: number) {
   const first = introSeconds(grab(index, timing.rhythm), timing)
   const last = penUp(timing, canceledAt)
-  const dry = Math.max(0, (elapsed - last) / (fusionPulse / 2))
+  const dry = Math.max(0, (elapsed - last) / drying)
   if (elapsed <= first || last <= first || dry >= 1) {
     return
   }

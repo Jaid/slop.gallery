@@ -251,7 +251,7 @@ bun scripts/snapFrames.ts
 
 #### film formats
 
-`film.ts`, `filmRing.ts`, `filmInhalation.ts`, `renderFrame.ts` and `renderFusion.ts` choose the format from `--output-file`. `renderKnot.ts` names the files in an inspection set itself – use `--format jxl|avif|webm` to override the format of the selected films.
+`film.ts`, `filmRing.ts`, `filmInhalation.ts`, `filmTrail.ts`, `renderFrame.ts` and `renderFusion.ts` choose the format from `--output-file`. `renderKnot.ts` names the files in an inspection set itself – use `--format jxl|avif|webm` to override the format of the selected films.
 
 | Format | Picture | Transparency | Recorded sound |
 | --- | --- | --- | --- |
@@ -259,7 +259,7 @@ bun scripts/snapFrames.ts
 | `.avif` | Looping lossy AVIF, CRF 40 and preset 3 | Preserved | Separate `.opus` |
 | `.webm` | AV1 video, CRF 30 and preset 5 | Composited over black | Opus in WebM |
 
-Use `--audio true` or a volume from 1 to 100 to record the game in `film.ts` and `renderFrame.ts`. Fusion films record it by default. Inhalation films play just the chosen design’s score by default. Use `--audio false` to mute either. Rings and knot inspections are silent.
+Use `--audio true` or a volume from 1 to 100 to record the game in `film.ts` and `renderFrame.ts`. Fusion films record it by default. Inhalation films play the chosen design’s score and trail films play the whirl and release. Use `--audio false` to mute them. Rings and knot inspections are silent.
 
 For AVIF and WebM, use even dimensions of at least 32 pixels. `--crf` controls quality (lower is better), `--preset` controls encoding speed, `--keyframe-interval` limits the distance between keyframes and `--fast-decode` trades compression for playback speed. None of these change JPEG XL. The scripts use FFmpeg with SVT-AV1, libaom for AVIF alpha and libopus for sound. Install `cjxl` for JPEG XL.
 
@@ -329,6 +329,32 @@ import snapInhalation from './scripts/snapInhalation.ts'
 
 await snapInhalation({inhalation: 'starfall', lifetime: 0.42, 'portal-opacity': 0.25})
 await filmInhalation({inhalation: 'tesseract', scale: 1.5, audio: false, 'output-file': 'out/tesseract.avif'})
+```
+
+#### fusion trails
+
+[`snapTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapTrail.ts) and [`filmTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmTrail.ts) capture `gossamer`, `cinders`, `aurora`, `milky-way` or `daybreak` as the portal whirls a work and a glass orb around it. Only the trails and the blue and gold portal show. The camera stays put from ignition through release until the last marks fade.
+
+```sh
+bun scripts/snapTrail.ts daybreak --lifetime 0.56
+bun scripts/snapTrail.ts cinders --source work --portal-opacity 0 --strength 2 --scale 3
+bun scripts/filmTrail.ts gossamer --output-file out/gossamer.webm
+bun scripts/filmTrail.ts aurora --source orb --portal-opacity 0 --audio false --output-file out/aurora.avif
+bun scripts/filmTrail.ts milky-way --lifetime 3s --size 1080 --fps 30
+```
+
+`--source both` (default) draws both wakes. Use `work` for the one bent by the room as it was laid down or `orb` for the one drawn over that distortion. Isolating a wake keeps its original path, start time and pattern. `--ingredients 2|3|4` selects the fusion’s timing, not the number of trails. `--portal-opacity 0` removes the portal and its halo. `--strength` scales the trails’ brightness independently (default 1).
+
+For a **snapshot**, `--lifetime` is the fraction elapsed (default 0.5) or seconds since ignition with an `s` suffix. For a **film**, it’s a duration multiplier (default 1) or the duration in seconds with an `s` suffix. At the default 60 fps the trails grow for 64 frames and dissolve in place over another 40.
+
+Both scripts default to transparent lossless JPEG XLs in `out/trail/`, with `--size 2160` and `--scale 2`. Use `--output-file` to choose another film format. WebM shows the glow over black with the fusion’s whirl and release in stereo. Animated JPEG XL and AVIF keep transparency and get the sound in a separate `.opus` file. `--audio false` mutes it and `--audio 50` halves the volume.
+
+```TypeScript
+import filmTrail from './scripts/filmTrail.ts'
+import snapTrail from './scripts/snapTrail.ts'
+
+await snapTrail({trail: 'aurora', lifetime: '1s', 'portal-opacity': 0.25})
+await filmTrail({trail: 'daybreak', source: 'orb', 'portal-opacity': 0, audio: false})
 ```
 
 #### portrait slots

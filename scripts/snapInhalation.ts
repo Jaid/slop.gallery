@@ -4,8 +4,8 @@ import type {InhalationFrame} from './lib/inhalationSnapshot.ts'
 
 import {parseArgs} from 'node:util'
 
-import {designs, inhalationHelp, inhalationOptions, inhalationSetup} from './lib/captureInhalation.ts'
-import {portalSize, snapPortal, snapshotAge} from './lib/capturePortal.ts'
+import {designs, inhalationHelp, inhalationSetup} from './lib/captureInhalation.ts'
+import {fusionOptions, portalSize, snapPortal, snapshotAge} from './lib/capturePortal.ts'
 import {shorten} from './lib/filmOutput.ts'
 
 const help = `Usage: bun scripts/snapInhalation.ts <inhalation-id> [options]
@@ -41,7 +41,7 @@ if (import.meta.main) {
   const {positionals, values} = parseArgs({
     args: Bun.argv.slice(2),
     allowPositionals: true,
-    options: inhalationOptions,
+    options: fusionOptions,
   })
   if (values.help || positionals.length === 0) {
     console.log(help)

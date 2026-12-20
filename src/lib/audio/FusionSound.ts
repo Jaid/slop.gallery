@@ -368,6 +368,75 @@ export default class FusionSound {
     beds.whoosh.gain.setTargetAtTime(level * 0.022, now, 0.1)
   }
 
+  /** The whirl and release alone, starting at ignition. The landing has a separate sound. */
+  whirl(start: number, timing: FusionTiming) {
+    const {ignition, landing, release} = timing.rhythm
+    const at = (seconds: number) => start + introSeconds(seconds - ignition, timing)
+    const until = (from: number, to: number) => introSeconds(to - from, timing)
+    // The whirl: a whir climbing to a howl and whooshes passing ever faster, six a lap, each a little higher.
+    const whirlUp = until(ignition, release)
+    this.tone(at(ignition), whirlUp + 0.04, {
+      frequency: 80,
+      end: 420,
+      volume: 0.03,
+      attack: whirlUp * 0.95,
+      type: 'triangle',
+      vibrato: [8, 13],
+    })
+    this.hiss(at(ignition), whirlUp + 0.03, {
+      filter: 'bandpass',
+      frequency: 400,
+      end: 3000,
+      q: 1.4,
+      volume: 0.075,
+      attack: whirlUp * 0.95,
+    })
+    let passes = 0
+    for (let moment: number = ignition; moment < landing; moment += 0.002) {
+      const due = Math.floor(whirled(moment, timing.rhythm) / (Math.PI / 3))
+      if (due <= passes) {
+        continue
+      }
+      passes = due
+      const speed = whirling(moment, timing.rhythm)
+      this.hiss(at(moment), 0.07 + 0.12 * (1 - speed), {
+        filter: 'bandpass',
+        frequency: 500 + 1800 * speed,
+        q: 1.8,
+        volume: 0.03 + 0.08 * speed,
+        attack: 0.03 + 0.04 * (1 - speed),
+      })
+    }
+    // It lets go: a snap and a twang, then a rush into the landing beat.
+    this.hiss(at(release), 0.04, {
+      filter: 'highpass',
+      frequency: 3600,
+      volume: 0.13,
+      attack: 0.001,
+    })
+    this.tone(at(release), 0.22, {
+      frequency: 1300,
+      end: 320,
+      volume: 0.022,
+      attack: 0.002,
+      type: 'triangle',
+    })
+    const falling = until(release, landing)
+    this.hiss(at(release), falling + 0.02, {
+      filter: 'lowpass',
+      frequency: 300,
+      end: 5000,
+      volume: 0.09,
+      attack: falling * 0.95,
+    })
+    this.tone(at(release), falling, {
+      frequency: 300,
+      end: 1500,
+      volume: 0.012,
+      attack: falling * 0.9,
+    })
+  }
+
   /** A bell of the partials, with an optional vibrato. */
   private bell(start: number, frequency: number, volume: number, ring: number, vibrato?: readonly [number, number]) {
     for (const [ratio, share, length] of bellPartials) {
@@ -403,7 +472,7 @@ export default class FusionSound {
     const ingredients = kinds.length
     const at = (seconds: number) => start + introSeconds(seconds, timing)
     const until = (from: number, to: number) => introSeconds(to - from, timing)
-    const {beats, dub, gathering, ignition, landing, release} = timing.rhythm
+    const {beats, dub, gathering, ignition, landing} = timing.rhythm
     // A pinprick of glass.
     this.tone(at(0), 0.25, {
       frequency: 3100,
@@ -565,68 +634,7 @@ export default class FusionSound {
         attack: 0.002,
       })
     }
-    // The whirl: a whir climbing to a howl and whooshes passing ever faster, six a lap, each a little higher.
-    const whirlUp = until(ignition, release)
-    this.tone(at(ignition), whirlUp + 0.04, {
-      frequency: 80,
-      end: 420,
-      volume: 0.03,
-      attack: whirlUp * 0.95,
-      type: 'triangle',
-      vibrato: [8, 13],
-    })
-    this.hiss(at(ignition), whirlUp + 0.03, {
-      filter: 'bandpass',
-      frequency: 400,
-      end: 3000,
-      q: 1.4,
-      volume: 0.075,
-      attack: whirlUp * 0.95,
-    })
-    let passes = 0
-    for (let moment: number = ignition; moment < landing; moment += 0.002) {
-      const due = Math.floor(whirled(moment, timing.rhythm) / (Math.PI / 3))
-      if (due <= passes) {
-        continue
-      }
-      passes = due
-      const speed = whirling(moment, timing.rhythm)
-      this.hiss(at(moment), 0.07 + 0.12 * (1 - speed), {
-        filter: 'bandpass',
-        frequency: 500 + 1800 * speed,
-        q: 1.8,
-        volume: 0.03 + 0.08 * speed,
-        attack: 0.03 + 0.04 * (1 - speed),
-      })
-    }
-    // It lets go: a snap and a twang, then a rush into the landing beat.
-    this.hiss(at(release), 0.04, {
-      filter: 'highpass',
-      frequency: 3600,
-      volume: 0.13,
-      attack: 0.001,
-    })
-    this.tone(at(release), 0.22, {
-      frequency: 1300,
-      end: 320,
-      volume: 0.022,
-      attack: 0.002,
-      type: 'triangle',
-    })
-    const falling = until(release, landing)
-    this.hiss(at(release), falling + 0.02, {
-      filter: 'lowpass',
-      frequency: 300,
-      end: 5000,
-      volume: 0.09,
-      attack: falling * 0.95,
-    })
-    this.tone(at(release), falling, {
-      frequency: 300,
-      end: 1500,
-      volume: 0.012,
-      attack: falling * 0.9,
-    })
+    this.whirl(at(ignition), timing)
     // It lands: a boom, a blast of air, a bright chord and glitter.
     this.tone(at(landing), 1.2, {
       frequency: 120,

@@ -11,6 +11,9 @@ import {ramp as smoothstep} from './ramp.ts'
 import {bank, turn as fullTurn, overrun, phaseLead, swingWide} from './swing.ts'
 import {canCoast, firstTurn, fusionPulse} from './timing.ts'
 
+/** The two writers circle opposite each other, side by side along the wall when the intro hands them to the orbit. */
+export const satellitePhase = (index: number) => -Math.PI / 2 - 0.7 + index * Math.PI
+
 /** how many more radians per second cubed the satellites gain as they spiral into the portal during the climax */
 const spinUp = 4.2
 /** the share of the climax after which the satellites start shrinking into the portal */

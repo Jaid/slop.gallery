@@ -48,7 +48,22 @@ export type PortalOptions = {
 
 export type PortalFilmOptions = PortalOptions & CodecOptions & {fps?: number | string}
 
-type Effect = {inhalation: string} | {ring: string}
+export type FusionOptions = PortalOptions & {ingredients?: number | string}
+export type FusionFilmOptions = FusionOptions & PortalFilmOptions & {audio?: boolean | number | string}
+export const fusionOptions = {
+  ...portalOptions,
+  ingredients: {type: 'string'},
+} as const
+
+type Effect = {inhalation: string} | {ring: string} | {trail: string}
+
+export function ingredientCount(options: FusionOptions) {
+  const ingredients = Number(options.ingredients ?? 2)
+  if (![2, 3, 4].includes(ingredients)) {
+    throw new Error('--ingredients must be 2, 3 or 4.')
+  }
+  return ingredients
+}
 
 export function inRange(name: string, value: number | string, min: number, max = Infinity) {
   const number = Number(value)
@@ -93,6 +108,7 @@ export function snapshotAge(lifetime: number | string = 0.5, natural: number) {
   }
   return age
 }
+
 export function portalFilm(options: PortalFilmOptions, appearance: Effect & {size: number}, natural: number) {
   const {size} = appearance
   const output = outputFile(appearance, 'animated.jxl', options['output-file'])
@@ -119,6 +135,23 @@ export function portalFilm(options: PortalFilmOptions, appearance: Effect & {siz
     },
   }
 }
+/** Stretch the whole gesture and its score to the same whole number of frames. */
+export function fusionFilm<Appearance extends Effect & {size: number}>(options: FusionFilmOptions, {appearance, natural}: {
+  appearance: Appearance
+  natural: number
+}) {
+  const {format, encoding} = portalFilm(options, appearance, natural)
+  return {
+    frame: {
+      ...appearance,
+      age: 0,
+      life: encoding.frameCount / encoding.fps,
+    },
+    volume: scoreVolume(options.audio),
+    format,
+    encoding,
+  }
+}
 
 export async function snapPortal(frame: PortalInput, file?: string) {
   const output = outputFile(frame, 'jxl', file)
@@ -138,15 +171,16 @@ export async function snapPortal(frame: PortalInput, file?: string) {
 export async function filmPortal({frame, encoding}: {
   encoding: FrameSinkOptions
   frame: PortalInput
-}, audio?: AudioTrack) {
+}, audio?: ((renderer: JSHandle<PortalRenderer>) => Promise<AudioTrack>) | AudioTrack) {
   const {fps, frameCount} = encoding
   await using sink = new FrameSink(encoding)
-  await withPortalRenderer(frame, async renderer => {
+  const recording = await withPortalRenderer(frame, async renderer => {
     for (let index = 0; index < frameCount; index++) {
       await renderer.evaluate((instance, age) => instance.send(age), index / fps)
     }
+    return typeof audio === 'function' ? audio(renderer) : audio
   }, sink.write)
-  return await sink.finish(audio)
+  return await sink.finish(recording)
 }
 
 /** One private page and one WebGPU device for the entire take. Films send straight RGBA over HTTP instead of base64 through DevTools. */
@@ -203,7 +237,17 @@ export async function withPortalRenderer<Result>(input: PortalInput, capture: (h
   }
 }
 
+function scoreVolume(audio: boolean | number | string = true) {
+  const value = String(audio)
+  if (value === 'true' || value === 'false') {
+    return Number(value === 'true')
+  }
+  if (!/^\d{1,3}$/.test(value) || Number(value) > 100) {
+    throw new Error('--audio must be true, false or a whole percentage from 0 to 100.')
+  }
+  return Number(value) / 100
+}
 function outputFile(effect: Effect, extension: string, file?: string) {
-  const stem = 'ring' in effect ? `ring/${effect.ring}` : `inhalation/${effect.inhalation}`
+  const stem = 'ring' in effect ? `ring/${effect.ring}` : ('trail' in effect ? `trail/${effect.trail}` : `inhalation/${effect.inhalation}`)
   return file === undefined ? join(repositoryRoot, 'out', `${stem}-${timestamp()}.${extension}`) : resolve(file)
 }

@@ -1,6 +1,5 @@
 import type {InhalationId} from '#src/inhalations/choice.ts'
-import type {InhalationOptions} from './lib/captureInhalation.ts'
-import type {PortalFilmOptions} from './lib/capturePortal.ts'
+import type {FusionFilmOptions} from './lib/capturePortal.ts'
 import type {AudioTrack} from 'media-encoding/film'
 
 import {parseArgs} from 'node:util'
@@ -8,8 +7,8 @@ import {parseArgs} from 'node:util'
 import {sampleRate, soundFor} from '#src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '#src/lib/audio/inhalation/presets.ts'
 
-import {designs, inhalationHelp, inhalationOptions, inhalationSetup} from './lib/captureInhalation.ts'
-import {filmPortal, portalFilm} from './lib/capturePortal.ts'
+import {designs, inhalationHelp, inhalationSetup} from './lib/captureInhalation.ts'
+import {filmPortal, fusionFilm, fusionOptions} from './lib/capturePortal.ts'
 import {filmOutputHelp, filmOutputOptions, reportFilm} from './lib/filmOutput.ts'
 
 const help = `Usage: bun scripts/filmInhalation.ts <inhalation-id> [options]
@@ -28,22 +27,10 @@ ${filmOutputHelp('out/inhalation/<inhalation-id>-<timestamp>.animated.jxl')}
 Opus sound goes inside WebM or in a neighboring .opus file for animated images.
 Uses a private headless Chrome with WebGPU (set BROWSER to override the executable) and ffmpeg on PATH, plus cjxl for .jxl. No gallery build needed.`
 
-export type FilmInhalationOptions = InhalationOptions & PortalFilmOptions & {audio?: boolean | number | string}
+export type FilmInhalationOptions = FusionFilmOptions & {inhalation: InhalationId}
 
 export function inhalationFilm(options: Omit<FilmInhalationOptions, 'inhalation'> & {inhalation: string}) {
-  const {appearance, natural} = inhalationSetup(options)
-  const {format, encoding} = portalFilm(options, appearance, natural)
-  return {
-    frame: {
-      ...appearance,
-      age: 0,
-      // Stretch the whole gesture and its score to the same whole number of frames.
-      life: encoding.frameCount / encoding.fps,
-    },
-    volume: scoreVolume(options.audio),
-    format,
-    encoding,
-  }
+  return fusionFilm(options, inhalationSetup(options))
 }
 
 /** Play only this design’s cue, not the surrounding fusion. Its accent lands on the snap even when the lifetime changes. */
@@ -70,22 +57,12 @@ export default async function filmInhalation(options: FilmInhalationOptions) {
   return filmPortal(film, inhalationAudio(film))
 }
 
-function scoreVolume(audio: boolean | number | string = true) {
-  const value = String(audio)
-  if (value === 'true' || value === 'false') {
-    return Number(value === 'true')
-  }
-  if (!/^\d{1,3}$/.test(value) || Number(value) > 100) {
-    throw new Error('--audio must be true, false or a whole percentage from 0 to 100.')
-  }
-  return Number(value) / 100
-}
 if (import.meta.main) {
   const {positionals, values} = parseArgs({
     args: Bun.argv.slice(2),
     allowPositionals: true,
     options: {
-      ...inhalationOptions,
+      ...fusionOptions,
       ...filmOutputOptions,
       audio: {type: 'string'},
     },

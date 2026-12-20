@@ -13,7 +13,7 @@ import {useGallery} from '#src/lib/gallery.ts'
 import {resultScale} from '#src/lib/gallery/fusion/climax.ts'
 import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import {handBack} from '#src/lib/gallery/fusion/handBack.ts'
-import {fizzleRelease, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
+import {fizzleRelease, satellitePhase, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
 import {satelliteSize} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {growResult} from '#src/lib/gallery/fusion/resultGrowth.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
@@ -272,8 +272,6 @@ export default class Satellites {
   private seize() {
     const {spec} = this.fusion
     const list: Array<Satellite> = []
-    // The two circle opposite each other, side by side along the wall when the intro hands them to the orbit.
-    const phase = -Math.PI / 2 - 0.7
     const portraits = useGallery.getState().portraits
     const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, volume: GripVolume, tumble?: Vector3) => {
       const start = poseOf(group)
@@ -287,7 +285,7 @@ export default class Satellites {
         orbit: {
           index,
           glass: kind === 'prop' && !!spec.partner.orb,
-          phase: kind === 'work' ? phase : phase + Math.PI,
+          phase: satellitePhase(index),
           scale,
           start,
           home: kind === 'work' ? start : undefined,
