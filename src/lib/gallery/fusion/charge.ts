@@ -1,3 +1,4 @@
+import type Inhalation from '#src/inhalations/base/Inhalation.ts'
 import type {InhalationId} from '#src/inhalations/choice.ts'
 import type {PortalEnvelope} from './envelope.ts'
 import type RealityWarp from './RealityWarp.ts'
@@ -115,4 +116,11 @@ export function intakeTime({age, power}: Charge, timing: FusionTiming, design: I
   const start = introSeconds(implosion, timing)
   const duration = introSeconds(timing.rhythm.beats[0], timing) - start
   return start + duration * intakeAge(age, power, design)
+}
+
+/** The intake’s own pace and brightness follow the charge, even in a capture with the ember hidden. */
+export function updateInhalation(stream: Inhalation, elapsed: number, timing: FusionTiming, radius: number, charge?: Charge, strength = 1) {
+  const intake = charge ? intakeTime(charge, timing, stream.design) : elapsed
+  const gain = charge ? 1 + 0.52 * charge.heat + 0.4 * charge.pinch : 1
+  stream.update(intake, timing, radius, strength * gain)
 }

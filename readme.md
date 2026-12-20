@@ -251,7 +251,7 @@ bun scripts/snapFrames.ts
 
 #### film formats
 
-`film.ts`, `filmRing.ts`, `renderFrame.ts` and `renderFusion.ts` choose the format from `--output-file`. `renderKnot.ts` names the files in an inspection set itself – use `--format jxl|avif|webm` to override the format of the selected films.
+`film.ts`, `filmRing.ts`, `filmInhalation.ts`, `renderFrame.ts` and `renderFusion.ts` choose the format from `--output-file`. `renderKnot.ts` names the files in an inspection set itself – use `--format jxl|avif|webm` to override the format of the selected films.
 
 | Format | Picture | Transparency | Recorded sound |
 | --- | --- | --- | --- |
@@ -259,7 +259,7 @@ bun scripts/snapFrames.ts
 | `.avif` | Looping lossy AVIF, CRF 40 and preset 3 | Preserved | Separate `.opus` |
 | `.webm` | AV1 video, CRF 30 and preset 5 | Composited over black | Opus in WebM |
 
-Use `--audio true` or a volume from 1 to 100 to record the game in `film.ts` and `renderFrame.ts`. Fusion films record it by default. Rings and knot inspections are silent.
+Use `--audio true` or a volume from 1 to 100 to record the game in `film.ts` and `renderFrame.ts`. Fusion films record it by default. Inhalation films play just the chosen design’s score by default. Use `--audio false` to mute either. Rings and knot inspections are silent.
 
 For AVIF and WebM, use even dimensions of at least 32 pixels. `--crf` controls quality (lower is better), `--preset` controls encoding speed, `--keyframe-interval` limits the distance between keyframes and `--fast-decode` trades compression for playback speed. None of these change JPEG XL. The scripts use FFmpeg with SVT-AV1, libaom for AVIF alpha and libopus for sound. Install `cjxl` for JPEG XL.
 
@@ -275,7 +275,7 @@ bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/
 
 `--lifetime` is the fraction of the ring’s life elapsed (default 0.5), from 0 at emission to 1 when it has faded away. Append `s` for seconds instead. `--radius` sets the ring’s size independently in portal radii (default 2, 1 on the rim).
 
-`--scale` controls the internal render resolution of both `snapRing.ts` and `filmRing.ts` without changing the output dimensions. The default is `2`: a 2160×2160 export renders at 4320×4320. Use `1` for native resolution, `0.5` for a faster preview or `4` for more supersampling. Each internal side must fit within 16 384 pixels and the GPU’s texture limit.
+`--size` sets the output side length for both `snapRing.ts` and `filmRing.ts`. `--scale` controls the internal render resolution without changing the output dimensions. The default is `2`: a 2160×2160 export renders at 4320×4320. Use `1` for native resolution, `0.5` for a faster preview or `4` for more supersampling. Each internal side must fit within 16 384 pixels and the GPU’s texture limit.
 
 `--portal-opacity` fades the portal and its halo from 1 (default) to 0 for the ring alone. `--strength` controls the ring’s brightness independently (default 1, 0 for no ring). Use `--help` for the ring IDs or `none` for the portal alone.
 
@@ -301,6 +301,34 @@ bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superelli
 import filmRing from './scripts/filmRing.ts'
 
 await filmRing({ring: 'saturn', 'start-radius': 1, 'end-radius': 2.5, easing: 'smooth', duration: 0.6, 'portal-opacity': 0, strength: 2})
+```
+
+#### inhalations
+
+[`snapInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapInhalation.ts) and [`filmInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmInhalation.ts) capture a single [inhalation](https://github.com/Jaid/slop.gallery/blob/HEAD/src/inhalations/readme.md) as it feeds the blue and gold ember. The camera stays put from the burst until the first ingredient’s introduction. No room, ingredients, sparks or shockwave appear. Like the ring scripts, they use headless Chrome with WebGPU and need no gallery build.
+
+```sh
+bun scripts/snapInhalation.ts seraph --lifetime 0.35
+bun scripts/snapInhalation.ts wellspring --lifetime 0.56s --portal-opacity 0 --strength 2 --scale 3
+bun scripts/filmInhalation.ts collider --output-file out/collider.webm
+bun scripts/filmInhalation.ts astrolabe --ingredients 3 --portal-opacity 0 --audio false --output-file out/astrolabe.avif
+bun scripts/filmInhalation.ts rupture --lifetime 2s --size 1080 --fps 30
+```
+
+Both write transparent lossless JPEG XLs to `out/inhalation/` by default, at 2160×2160 with 2× supersampling. `--size` sets the output side length and `--scale` the internal resolution multiplier. `--portal-opacity` fades the ember and its halo from 1 to 0 without changing the flow. `--strength` scales the stream’s light independently (default 1). Use `--help` to list the designs.
+
+For a **snapshot**, `--lifetime` is the fraction elapsed, from 0 to 1. The default 0.5 catches the instant the ember snaps open. Try 0.35 for Collider’s figure eight or 0.73 for the curling tracks after the collision. Append `s` for seconds since the burst.
+
+For a **film**, `--lifetime` stretches the whole inhalation and its score by a factor (default 1) or to a duration in seconds with an `s` suffix, rounded to the nearest frame. The default is 80 frames at 60 fps. For either script, `--ingredients 3` selects the longer two-second rhythm (120 frames at 60 fps) instead of the one pulse shared by two and four ingredients.
+
+Use `--output-file` to choose another film format. Animated JPEG XL and AVIF keep transparency and get the inhalation’s stereo score in a separate `.opus` file. WebM shows the effect over black with the score inside. Use `--audio false` for silence or `--audio 50` for half volume.
+
+```TypeScript
+import filmInhalation from './scripts/filmInhalation.ts'
+import snapInhalation from './scripts/snapInhalation.ts'
+
+await snapInhalation({inhalation: 'starfall', lifetime: 0.42, 'portal-opacity': 0.25})
+await filmInhalation({inhalation: 'tesseract', scale: 1.5, audio: false, 'output-file': 'out/tesseract.avif'})
 ```
 
 #### portrait slots

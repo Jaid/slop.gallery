@@ -1,18 +1,14 @@
 import type {TweenCurve} from '#src/lib/tweens.ts'
 import type {PortalRingId, RingWay} from '#src/portal_rings/index.ts'
-import type {RingOptions} from './lib/captureRing.ts'
-import type {CodecOptions} from 'media-encoding/film'
+import type {PortalFilmOptions} from './lib/capturePortal.ts'
 
 import {parseArgs} from 'node:util'
 
-import {join, resolve} from 'forward-slash-path'
-import {filmSettings, FrameSink, validateFrameSize} from 'media-encoding/film'
-
 import {tweenCurves} from '#src/lib/tweens.ts'
 
-import {inRange, ringIds, ringOptions, ringScaleHelp, ringSeconds, ringSetup, ringSize, withRingRenderer} from './lib/captureRing.ts'
+import {filmPortal, inRange, portalFilm, portalHelp, portalOptions, portalSeconds} from './lib/capturePortal.ts'
+import {ringIds, ringSetup} from './lib/captureRing.ts'
 import {filmOutputHelp, filmOutputOptions, reportFilm} from './lib/filmOutput.ts'
-import {repositoryRoot, timestamp} from './lib/headlessGallery.ts'
 
 const curves = tweenCurves.join(', ')
 const help = `Usage: bun scripts/filmRing.ts <ring-id> [options]
@@ -29,26 +25,20 @@ Options:
   --elasticness <0–1>            how far pop, smooth and spring overshoot or bounce rebounds. Default: 0.1
   --superellipse <−4–4>          superellipse K, like --superellipse=-1 for a scoop. Default: 1 (round)
   --lifetime <factor|time>       length of the film as a multiple of the design’s life or in seconds, like 2s. Default: 1
-  --portal-opacity <0–1>         opacity of the portal and its halo, 0 for the ring alone. Default: 1
-  --strength <number>            ring strength, 0 for no ring. Default: 1
-${ringScaleHelp}
-  --size <pixels>                output side length (2–8192), an even number ≥ 32 for AV1. Default: ${ringSize}
+${portalHelp('ring')}
 ${filmOutputHelp('out/ring/<ring-id>-<timestamp>.animated.jxl')}
   -h, --help                     show this help
 
 As in the fusion editor, coast covers 95% of the distance in the travel time and creeps on afterward. A linear Shockwave keeps going at the same speed. Equal radii hold the ring in place.
 Uses a private headless Chrome with WebGPU (set BROWSER to override the executable) and ffmpeg on PATH, plus cjxl for .jxl. No gallery build needed.`
 
-export type FilmRingOptions = RingOptions & CodecOptions & {
+export type FilmRingOptions = PortalFilmOptions & {
   /** seconds the ring travels, independently of how long it lives */
   duration?: number | string
   easing?: TweenCurve
   elasticness?: number | string
   'end-radius'?: number | string
-  fps?: number | string
-  /** multiple of the design’s lifetime, or seconds with an s suffix */
-  lifetime?: number | string
-  size?: number | string
+  ring: PortalRingId
   'start-radius'?: number | string
   superellipse?: number | string
 }
@@ -58,25 +48,14 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
   easing?: string
   ring: string
 }) {
-  const size = inRange('size', options.size ?? ringSize, 2, 8192)
-  const {appearance, design} = ringSetup(options, size)
-  const output = options['output-file'] === undefined ? join(repositoryRoot, 'out/ring', `${design.id}-${timestamp()}.animated.jxl`) : resolve(options['output-file'])
-  const settings = filmSettings(output, options)
-  const {format, fps} = settings
-  const life = ringSeconds(options.lifetime ?? 1, design.lifetime)
-  if (!Number.isFinite(life) || life <= 0) {
-    throw new Error('--lifetime must be a positive multiplier or a time like 1.5s.')
-  }
-  const frameCount = Math.round(life * fps)
-  if (!Number.isSafeInteger(frameCount) || frameCount < 2) {
-    throw new Error('--lifetime and --fps must give at least two frames.')
-  }
-  validateFrameSize(format, size, size, '--size')
+  const {appearance, design} = ringSetup(options)
+  const {life, format, encoding} = portalFilm(options, appearance, design.lifetime)
+  const {fps, frameCount} = encoding
   const curve = tweenCurves.find(name => name === (options.easing ?? design.curve))
   if (!curve) {
     throw new Error(`--easing must be one of: ${curves}.`)
   }
-  const duration = ringSeconds(options.duration ?? life, 1)
+  const duration = portalSeconds(options.duration ?? life, 1)
   if (!Number.isFinite(duration) || duration < 0.01) {
     throw new Error('--duration must be at least 0.01 seconds.')
   }
@@ -104,26 +83,12 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
       widest,
     },
     format,
-    encoding: {
-      ...settings,
-      transparent: true,
-      frameCount,
-      height: size,
-      width: size,
-    },
+    encoding,
   }
 }
 
 export default async function filmRing(options: FilmRingOptions) {
-  const {frame, encoding} = ringFilm(options)
-  const {fps, frameCount} = encoding
-  await using sink = new FrameSink(encoding)
-  await withRingRenderer(frame, async renderer => {
-    for (let index = 0; index < frameCount; index++) {
-      await renderer.evaluate((instance, age) => instance.send(age), index / fps)
-    }
-  }, sink.write)
-  return await sink.finish()
+  return filmPortal(ringFilm(options))
 }
 
 if (import.meta.main) {
@@ -131,7 +96,7 @@ if (import.meta.main) {
     args: Bun.argv.slice(2),
     allowPositionals: true,
     options: {
-      ...ringOptions,
+      ...portalOptions,
       'start-radius': {type: 'string'},
       'end-radius': {type: 'string'},
       easing: {type: 'string'},
@@ -139,7 +104,6 @@ if (import.meta.main) {
       elasticness: {type: 'string'},
       superellipse: {type: 'string'},
       ...filmOutputOptions,
-      size: {type: 'string'},
     },
   })
   if (values.help || positionals.length === 0) {

@@ -18,10 +18,17 @@ test('ring snapshots accept a fraction of the design’s life or an age in secon
   expect(age(0)).toBe(0)
   expect(age(1)).toBe(shockwaveRing.lifetime)
 })
-test('snapshot scale changes only the internal resolution, not the 2160-pixel output or playhead', () => {
+test('snapshot size and scale change independently without moving the playhead', () => {
   const base = ringFrame({ring: 'saturn'})
   expect(base.size).toBe(2160)
   expect(base.scale).toBe(2)
+  expect(ringFrame({
+    ring: base.ring,
+    size: '777',
+  })).toEqual({
+    ...base,
+    size: 777,
+  })
   for (const scale of [0.5, 1, '1.5', 4]) {
     expect(ringFrame({
       ring: base.ring,

@@ -19,7 +19,7 @@ import FusionSound from '#src/lib/audio/FusionSound.ts'
 import SoundEngine from '#src/lib/audio/SoundEngine.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import {beatReach, turnWarp} from '#src/lib/gallery/fusion/beat.ts'
-import {chargeWarp, intakeTime} from '#src/lib/gallery/fusion/charge.ts'
+import {chargeWarp, updateInhalation} from '#src/lib/gallery/fusion/charge.ts'
 import {climaxMoment, confluence, impact, reboundWarp} from '#src/lib/gallery/fusion/climax.ts'
 import {handedOver, portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel, {avatarBlends} from '#src/lib/gallery/fusion/feel.ts'
@@ -223,8 +223,7 @@ export default class PortalShow {
     if (charge) {
       chargeWarp(visuals.warp, charge)
     }
-    const intake = charge ? intakeTime(charge, timing, visuals.inhalation.design) : elapsed
-    visuals.inhalation.update(intake, timing, uniforms.radius.value, charge ? 1 + 0.52 * charge.heat + 0.4 * charge.pinch : 1)
+    updateInhalation(visuals.inhalation, elapsed, timing, uniforms.radius.value, charge)
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
     for (const [index, tether] of visuals.tethers.entries()) {
