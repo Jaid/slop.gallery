@@ -23,7 +23,9 @@ Rings: ${ids}
 
 Options:
   --lifetime <fraction|time>     how far through the ring’s life, from 0 to 1, or its age with an s suffix, like 0.3s. Default: 0.5
+  --portal-opacity <0–1>         opacity of the portal and its halo, 0 for the ring alone. Default: 1
   --radius <number>              radius of the ring in portal radii, 1 on the rim. Default: 2
+  --strength <number>            ring strength, 0 for no ring. Default: 1
   --output-file <file.jxl>       default: out/ring/<ring-id>-<timestamp>.jxl
   -h, --help                     show this help
 
@@ -33,13 +35,17 @@ export type SnapRingOptions = {
   /** fraction of the ring’s lifetime, or its age in seconds with an s suffix */
   lifetime?: number | string
   'output-file'?: string
+  /** opacity of the portal and its halo, from 0 to 1 */
+  'portal-opacity'?: number | string
   /** the ring’s radius in portal radii */
   radius?: number | string
   ring: PortalRingId
+  /** brightness of the ring, independent of the portal */
+  strength?: number | string
 }
 
 /** Resolve the playhead before starting Chrome. The rings have different lifetimes. */
-export function ringFrame({ring, lifetime = 0.5, radius = 2}: Omit<SnapRingOptions, 'ring'> & {ring: string}): RingFrame {
+export function ringFrame({ring, lifetime = 0.5, 'portal-opacity': opacity = 1, radius = 2, strength = 1}: Omit<SnapRingOptions, 'ring'> & {ring: string}): RingFrame {
   const design = ringChoices.find(choice => choice.id === ring)
   if (!design) {
     throw new Error(`Unknown ring “${ring}”. Rings: ${ids}.`)
@@ -55,8 +61,18 @@ export function ringFrame({ring, lifetime = 0.5, radius = 2}: Omit<SnapRingOptio
   if (!Number.isFinite(multiple) || multiple <= 0) {
     throw new Error('--radius must be a positive number of portal radii.')
   }
+  const portalOpacity = Number(opacity)
+  if (!String(opacity).trim() || !Number.isFinite(portalOpacity) || portalOpacity < 0 || portalOpacity > 1) {
+    throw new Error('--portal-opacity must be a number from 0 to 1.')
+  }
+  const power = Number(strength)
+  if (!String(strength).trim() || !Number.isFinite(power) || power < 0) {
+    throw new Error('--strength must be a nonnegative number.')
+  }
   return {
     ring: design.id,
+    portalOpacity,
+    strength: power,
     age,
     radius: multiple,
     palette: portalPalette,
@@ -121,7 +137,9 @@ if (import.meta.main) {
     allowPositionals: true,
     options: {
       lifetime: {type: 'string'},
+      'portal-opacity': {type: 'string'},
       radius: {type: 'string'},
+      strength: {type: 'string'},
       'output-file': {type: 'string'},
       help: {
         type: 'boolean',

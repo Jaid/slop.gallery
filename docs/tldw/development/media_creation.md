@@ -160,15 +160,18 @@ bun scripts/snapFrames.ts
 
 ```sh
 bun scripts/snapRing.ts saturn --lifetime 0.5 --radius 2
+bun scripts/snapRing.ts supernova --portal-opacity 0 --strength 2
 bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/eclipse.jxl
 ```
 
-`--lifetime` is the fraction of the ring’s life elapsed (default 0.5), from 0 at emission to 1 when it has faded away. Append `s` for seconds instead. `--radius` sets the ring’s size independently in portal radii (default 2, 1 on the rim). Use `--help` for the ring IDs or `none` for the portal alone.
+`--lifetime` is the fraction of the ring’s life elapsed (default 0.5), from 0 at emission to 1 when it has faded away. Append `s` for seconds instead. `--radius` sets the ring’s size independently in portal radii (default 2, 1 on the rim).
+
+`--portal-opacity` fades the portal and its halo from 1 (default) to 0 for the ring alone. `--strength` controls the ring’s brightness independently (default 1, 0 for no ring). Use `--help` for the ring IDs or `none` for the portal alone.
 
 ```TypeScript
 import snapRing from './scripts/snapRing.ts'
 
-await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2})
+await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25, strength: 1.5})
 ```
 
 ## portrait slots

@@ -18,6 +18,46 @@ test('ring snapshots accept a fraction of the design’s life or an age in secon
   expect(age(0)).toBe(0)
   expect(age(1)).toBe(shockwaveRing.lifetime)
 })
+test('portal visibility and ring strength are independent, with unchanged framing', () => {
+  const base = ringFrame({ring: 'saturn'})
+  expect(base.portalOpacity).toBe(1)
+  expect(base.strength).toBe(1)
+  const full = ringScene(base)
+  const solo = ringScene(ringFrame({
+    ring: base.ring,
+    'portal-opacity': '0',
+    strength: '2.5',
+  }))
+  try {
+    expect(solo.camera.position.z).toBe(full.camera.position.z)
+    expect(full.portal.getObjectByName('fusion-portal-disc')!.visible).toBe(true)
+    expect(solo.portal.getObjectByName('fusion-portal-disc')!.visible).toBe(false)
+    expect(solo.portal.getObjectByName('fusion-portal-glow')!.visible).toBe(true)
+    expect(solo.portal.uniforms.energy.value).toBe(0)
+    expect(solo.portal.uniforms.pulseStrength.value).toBe(2.5)
+    expect(solo.portal.uniforms.waveZoom.value).toBe(full.portal.uniforms.waveZoom.value)
+  } finally {
+    full.portal.dispose()
+    solo.portal.dispose()
+  }
+})
+test('a ring at zero strength casts no light and does not mask the fading portal', () => {
+  const frame = ringFrame({
+    ring: 'iris',
+    lifetime: 0.96,
+    'portal-opacity': '0.25',
+    strength: 0,
+  })
+  expect(frame.portalOpacity).toBe(0.25)
+  const {portal} = ringScene(frame)
+  try {
+    expect(portal.uniforms.pulseStrength.value).toBe(0)
+    expect(portal.uniforms.pulseMoment.value).toBe(0)
+    expect(portal.uniforms.energy.value).toBe(1)
+  } finally {
+    portal.dispose()
+  }
+})
 test('invalid ring snapshots fail before launching a browser', () => {
   expect(() => ringFrame({ring: 'rolled'})).toThrow('Unknown ring')
   const ring = shockwaveRing.id
@@ -26,6 +66,18 @@ test('invalid ring snapshots fail before launching a browser', () => {
       ring,
       lifetime,
     })).toThrow('--lifetime')
+  }
+  for (const opacity of ['', -0.01, '1.01', 'bad', Infinity]) {
+    expect(() => ringFrame({
+      ring,
+      'portal-opacity': opacity,
+    })).toThrow('--portal-opacity')
+  }
+  for (const strength of [' ', -1, 'bad', Infinity]) {
+    expect(() => ringFrame({
+      ring,
+      strength,
+    })).toThrow('--strength')
   }
   for (const radius of [0, -1, '2m', Infinity]) {
     expect(() => ringFrame({

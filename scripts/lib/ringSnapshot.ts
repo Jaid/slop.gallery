@@ -3,7 +3,7 @@ import type {portalPalette} from '#src/lib/gallery/fusion/PortalVisuals.ts'
 import type {PortalRingId} from '#src/portal_rings/index.ts'
 import type {PassNode} from 'three/webgpu'
 
-import {max, pass, renderOutput, vec4} from 'three/tsl'
+import {max, mix, pass, renderOutput, vec4} from 'three/tsl'
 import {ACESFilmicToneMapping, AdditiveBlending, CustomBlending, Material, Mesh, OneFactor, PerspectiveCamera, RenderPipeline, Scene, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
 
 import PortalCore from '#src/lib/gallery/fusion/PortalCore.ts'
@@ -16,12 +16,15 @@ import {ringMoments} from '#src/portal_rings/moments.ts'
 export type RingFrame = {
   age: number
   palette: typeof portalPalette
+  portalOpacity: number
   radius: number
   ring: PortalRingId
+  strength: number
 }
 
 /** The same two quads as in a fusion. No satellites, images, tethers or scene behind the lens. */
-export function ringScene({age, palette, radius, ring}: RingFrame) {
+export function ringScene({age, palette, portalOpacity, radius, ring, strength}: RingFrame) {
+  const withPortal = portalOpacity > 0
   const design = ringChoices.find(choice => choice.id === ring)!
   const rings = Object.fromEntries(ringMoments.map(moment => [moment, design])) as MomentRings
   const portal = new PortalCore(rings)
@@ -35,20 +38,25 @@ export function ringScene({age, palette, radius, ring}: RingFrame) {
   uniforms.core.value.set(palette.core)
   uniforms.swirl.value.set(palette.swirl)
   uniforms.rim.value.set(palette.rim)
-  uniforms.energy.value = 1
+  uniforms.energy.value = Number(withPortal)
   uniforms.lens.value = 0
   uniforms.clock.value = age
-  uniforms.pulseMoment.value = 1
+  // An unlit ring must not mask the portal either, even as Iris blinks shut.
+  uniforms.pulseMoment.value = strength === 0 ? 0 : 1
   uniforms.pulse.value = age
   uniforms.pulseLife.value = design.lifetime
-  uniforms.pulseStrength.value = 1
+  uniforms.pulseStrength.value = strength
   uniforms.shockwaveSpeed.value = speed
   uniforms.waveRadius.value = portalRadius
   uniforms.waveZoom.value = ring === 'none' || age >= design.lifetime ? 1 : zoom
   portal.setDisc(portalRadius)
   // Add light just as in the game but leave the disc’s coverage in alpha. The glow’s own alpha is 1 across its entire square, even where it adds no light.
   for (const mesh of portal.children) {
-    if (!(mesh instanceof Mesh && mesh.material instanceof Material) || mesh.material.blending !== AdditiveBlending) {
+    if (!(mesh instanceof Mesh && mesh.material instanceof Material)) {
+      continue
+    }
+    if (mesh.material.blending !== AdditiveBlending) {
+      mesh.visible = withPortal
       continue
     }
     mesh.material.blending = CustomBlending
@@ -80,30 +88,33 @@ export default async function render(input: RingFrame & {size: number}) {
 }
 
 class RingRenderer extends DetachedRenderer {
+  private readonly age: number
+  private readonly layers: Array<{
+    portal: PortalCore
+    source: PassNode
+  }> = []
   private readonly pipeline: RenderPipeline
-  private readonly portal: PortalCore
-  private readonly source: PassNode
 
   constructor(input: RingFrame & {size: number}) {
     super({alpha: true})
+    this.age = input.age
     const {renderer} = this
     renderer.toneMapping = ACESFilmicToneMapping
     renderer.setSize(input.size, input.size, false)
-    const {camera, portal, scene} = ringScene(input)
-    this.portal = portal
-    // One bilinear sample at each output pixel averages four samples in linear light.
-    this.source = pass(scene, camera).setResolutionScale(2)
-    const light = this.source.getTextureNode()
-    // Match the light seen over black. In the premultiplied canvas the brightest channel is the least alpha that can carry that color. Keep the dark vortex’s coverage too.
-    const rgb = renderOutput(vec4(light.rgb, 1)).rgb
-    const alpha = max(light.a, max(rgb.r, max(rgb.g, rgb.b)))
-    this.pipeline = new RenderPipeline(renderer, vec4(rgb, alpha))
+    // Fade between the two premultiplied images after tone mapping. Dimming the HDR light instead would keep the bright rim nearly opaque and change the colors where the ring crosses it.
+    const {portalOpacity} = input
+    const main = this.layer(input)
+    const output = portalOpacity > 0 && portalOpacity < 1 ? mix(this.layer({
+      ...input,
+      portalOpacity: 0,
+    }), main, portalOpacity) : main
+    this.pipeline = new RenderPipeline(renderer, output)
     this.pipeline.outputColorTransform = false
   }
 
   async capture() {
     await this.init()
-    this.setTime(this.portal.uniforms.clock.value)
+    this.setTime(this.age)
     this.pipeline.render()
     const png = this.renderer.domElement.toDataURL('image/png')
     await this.device.queue.onSubmittedWorkDone()
@@ -115,7 +126,24 @@ class RingRenderer extends DetachedRenderer {
 
   protected releaseResources() {
     this.pipeline.dispose()
-    this.source.dispose()
-    this.portal.dispose()
+    for (const {portal, source} of this.layers) {
+      source.dispose()
+      portal.dispose()
+    }
+  }
+
+  private layer(input: RingFrame) {
+    const {camera, portal, scene} = ringScene(input)
+    // One bilinear sample at each output pixel averages four samples in linear light.
+    const source = pass(scene, camera).setResolutionScale(2)
+    this.layers.push({
+      portal,
+      source,
+    })
+    const light = source.getTextureNode()
+    // Match the light seen over black. In the premultiplied canvas the brightest channel is the least alpha that can carry that color. Keep the dark vortex’s coverage too.
+    const rgb = renderOutput(vec4(light.rgb, 1)).rgb
+    const alpha = max(light.a, max(rgb.r, max(rgb.g, rgb.b)))
+    return vec4(rgb, alpha)
   }
 }
