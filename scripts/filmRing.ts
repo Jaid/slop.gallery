@@ -10,7 +10,7 @@ import {filmSettings, FrameSink, validateFrameSize} from 'media-encoding/film'
 
 import {tweenCurves} from '#src/lib/tweens.ts'
 
-import {inRange, ringIds, ringOptions, ringSeconds, ringSetup, ringSize, withRingRenderer} from './lib/captureRing.ts'
+import {inRange, ringIds, ringOptions, ringScaleHelp, ringSeconds, ringSetup, ringSize, withRingRenderer} from './lib/captureRing.ts'
 import {filmOutputHelp, filmOutputOptions, reportFilm} from './lib/filmOutput.ts'
 import {repositoryRoot, timestamp} from './lib/headlessGallery.ts'
 
@@ -31,7 +31,8 @@ Options:
   --lifetime <factor|time>       length of the film as a multiple of the design’s life or in seconds, like 2s. Default: 1
   --portal-opacity <0–1>         opacity of the portal and its halo, 0 for the ring alone. Default: 1
   --strength <number>            ring strength, 0 for no ring. Default: 1
-  --size <pixels>                side length of the square film, an even number ≥ 32 for AV1. Default: ${ringSize}
+${ringScaleHelp}
+  --size <pixels>                output side length (2–8192), an even number ≥ 32 for AV1. Default: ${ringSize}
 ${filmOutputHelp('out/ring/<ring-id>-<timestamp>.animated.jxl')}
   -h, --help                     show this help
 
@@ -57,7 +58,8 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
   easing?: string
   ring: string
 }) {
-  const {appearance, design} = ringSetup(options)
+  const size = inRange('size', options.size ?? ringSize, 2, 8192)
+  const {appearance, design} = ringSetup(options, size)
   const output = options['output-file'] === undefined ? join(repositoryRoot, 'out/ring', `${design.id}-${timestamp()}.animated.jxl`) : resolve(options['output-file'])
   const settings = filmSettings(output, options)
   const {format, fps} = settings
@@ -69,8 +71,6 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
   if (!Number.isSafeInteger(frameCount) || frameCount < 2) {
     throw new Error('--lifetime and --fps must give at least two frames.')
   }
-  // Each side is sampled twice, up to WebGPU’s default texture limit of 8192.
-  const size = inRange('size', options.size ?? ringSize, 2, 4096)
   validateFrameSize(format, size, size, '--size')
   const curve = tweenCurves.find(name => name === (options.easing ?? design.curve))
   if (!curve) {
@@ -100,7 +100,6 @@ export function ringFilm(options: Omit<FilmRingOptions, 'easing' | 'ring'> & {
       ...appearance,
       age: 0,
       life,
-      size,
       way,
       widest,
     },

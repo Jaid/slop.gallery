@@ -7,13 +7,17 @@ import {join} from 'forward-slash-path'
 import puppeteer from 'puppeteer-core'
 
 import {portalPalette} from '#src/lib/gallery/fusion/PortalVisuals.ts'
+import {cinematicMaxTextureSize} from '#src/lib/rendering/graphicsMode.ts'
 import {ringChoices} from '#src/portal_rings/index.ts'
 
 export const ringSize = 2160
+const defaultScale = 2
+export const ringScaleHelp = `  --scale <number>               internal pixels per output pixel along each axis, 1 for native resolution. Default: ${defaultScale}`
 export const ringIds = ringChoices.map(ring => ring.id).join(', ')
 export const ringOptions = {
   lifetime: {type: 'string'},
   'portal-opacity': {type: 'string'},
+  scale: {type: 'string'},
   strength: {type: 'string'},
   'output-file': {type: 'string'},
   help: {
@@ -27,6 +31,8 @@ export type RingOptions = {
   /** opacity of the portal and its halo, from 0 to 1 */
   'portal-opacity'?: number | string
   ring: PortalRingId
+  /** internal resolution multiplier along each axis, independent of output size */
+  scale?: number | string
   /** brightness of the ring, independent of the portal */
   strength?: number | string
 }
@@ -47,15 +53,23 @@ export function ringSeconds(lifetime: number | string, natural: number) {
   return value ? Number(value) * (seconds ? 1 : natural) : Number.NaN
 }
 
-export function ringSetup({ring, 'portal-opacity': opacity = 1, strength = 1}: Omit<RingOptions, 'ring'> & {ring: string}) {
+export function ringSetup({ring, 'portal-opacity': opacity = 1, scale = defaultScale, strength = 1}: Omit<RingOptions, 'ring'> & {ring: string}, size = ringSize) {
   const design = ringChoices.find(choice => choice.id === ring)
   if (!design) {
     throw new Error(`Unknown ring “${ring}”. Rings: ${ringIds}.`)
+  }
+  // Three floors each dimension of the scaled pass. Reject empty or oversized targets before opening Chrome.
+  const factor = Number(scale)
+  const side = Math.floor(size * factor)
+  if (!Number.isFinite(side) || side < 1 || side > cinematicMaxTextureSize) {
+    throw new RangeError(`--scale must give an internal side length of 1–${cinematicMaxTextureSize} pixels at an output size of ${size}, got “${scale}”.`)
   }
   return {
     design,
     appearance: {
       ring: design.id,
+      size,
+      scale: factor,
       portalOpacity: inRange('portal-opacity', opacity, 0, 1),
       strength: inRange('strength', strength, 0),
       palette: portalPalette,
@@ -64,7 +78,7 @@ export function ringSetup({ring, 'portal-opacity': opacity = 1, strength = 1}: O
 }
 
 /** One private page and one WebGPU device for the entire take. Films send straight RGBA over HTTP instead of base64 through DevTools. */
-export async function withRingRenderer<Result>(input: RingFrame & {size: number}, capture: (handle: JSHandle<RingRenderer>) => Promise<Result>, write?: (pixels: Uint8Array) => Promise<void>) {
+export async function withRingRenderer<Result>(input: RingFrame, capture: (handle: JSHandle<RingRenderer>) => Promise<Result>, write?: (pixels: Uint8Array) => Promise<void>) {
   const bundle = await Bun.build({
     entrypoints: [join(import.meta.dir, 'ringSnapshot.ts')],
     target: 'browser',

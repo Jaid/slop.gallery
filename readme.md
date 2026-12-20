@@ -269,11 +269,13 @@ For AVIF and WebM, use even dimensions of at least 32 pixels. `--crf` controls q
 
 ```sh
 bun scripts/snapRing.ts saturn --lifetime 0.5 --radius 2
-bun scripts/snapRing.ts supernova --portal-opacity 0 --strength 2
+bun scripts/snapRing.ts supernova --portal-opacity 0 --strength 2 --scale 4
 bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/eclipse.jxl
 ```
 
 `--lifetime` is the fraction of the ring’s life elapsed (default 0.5), from 0 at emission to 1 when it has faded away. Append `s` for seconds instead. `--radius` sets the ring’s size independently in portal radii (default 2, 1 on the rim).
+
+`--scale` controls the internal render resolution of both `snapRing.ts` and `filmRing.ts` without changing the output dimensions. The default is `2`: a 2160×2160 export renders at 4320×4320. Use `1` for native resolution, `0.5` for a faster preview or `4` for more supersampling. Each internal side must fit within 16 384 pixels and the GPU’s texture limit.
 
 `--portal-opacity` fades the portal and its halo from 1 (default) to 0 for the ring alone. `--strength` controls the ring’s brightness independently (default 1, 0 for no ring). Use `--help` for the ring IDs or `none` for the portal alone.
 
@@ -288,7 +290,7 @@ await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25
 ```sh
 bun scripts/filmRing.ts saturn --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
 bun scripts/filmRing.ts supernova --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/supernova.avif
-bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --output-file out/prism.webm
+bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --size 1080 --scale 1.5 --output-file out/prism.webm
 ```
 
 `--lifetime` sets the film’s length, as a multiple of the design’s life (default 1) or in seconds with an `s` suffix. `--duration` is how many seconds the ring takes to travel, by default its whole life. `--start-radius` and `--end-radius` are in portal radii, 0 at the center and 1 on the rim. By default the ring leaves the rim and travels its own distance. Give it equal radii to animate in place.

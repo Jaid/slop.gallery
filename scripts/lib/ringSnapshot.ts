@@ -4,7 +4,7 @@ import type {PortalRingId, RingWay} from '#src/portal_rings/index.ts'
 import type {PassNode} from 'three/webgpu'
 
 import {max, mix, pass, renderOutput, vec4} from 'three/tsl'
-import {ACESFilmicToneMapping, AdditiveBlending, CustomBlending, Material, Mesh, OneFactor, PerspectiveCamera, RenderPipeline, Scene, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
+import {ACESFilmicToneMapping, AdditiveBlending, CustomBlending, LinearMipmapLinearFilter, Material, Mesh, OneFactor, PerspectiveCamera, RenderPipeline, Scene, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
 
 import PortalCore from '#src/lib/gallery/fusion/PortalCore.ts'
 import {portalRadius} from '#src/lib/gallery/fusion/portalFrame.ts'
@@ -19,6 +19,8 @@ export type RingFrame = {
   palette: typeof portalPalette
   portalOpacity: number
   ring: PortalRingId
+  scale: number
+  size: number
   strength: number
   way: RingWay
   /** widest glow in a film, so the camera never follows the changing radius */
@@ -91,8 +93,13 @@ export default class RingRenderer extends DetachedRenderer {
   }> = []
   private readonly pipeline: RenderPipeline
 
-  constructor(input: RingFrame & {size: number}) {
-    super({alpha: true})
+  constructor(input: RingFrame) {
+    // A 2160-pixel capture at 4× needs 8640 pixels, more than WebGPU grants by default.
+    const side = Math.floor(input.size * input.scale)
+    super({
+      alpha: true,
+      requiredLimits: side > 8192 ? {maxTextureDimension2D: side} : {},
+    })
     this.age = input.age
     const {renderer} = this
     renderer.toneMapping = ACESFilmicToneMapping
@@ -168,8 +175,11 @@ export default class RingRenderer extends DetachedRenderer {
 
   private layer(input: RingFrame) {
     const {advance, camera, portal, scene} = ringScene(input)
-    // One bilinear sample at each output pixel averages four samples in linear light.
-    const source = pass(scene, camera).setResolutionScale(2)
+    // At 2× one bilinear lookup averages all four samples in linear light. Beyond that, prefilter the glow before tone mapping so the lookup doesn’t skip texels.
+    const source = pass(scene, camera, input.scale > 2 ? {
+      generateMipmaps: true,
+      minFilter: LinearMipmapLinearFilter,
+    } : undefined).setResolutionScale(input.scale)
     this.layers.push({
       advance,
       portal,

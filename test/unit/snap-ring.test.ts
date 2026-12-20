@@ -18,6 +18,20 @@ test('ring snapshots accept a fraction of the design’s life or an age in secon
   expect(age(0)).toBe(0)
   expect(age(1)).toBe(shockwaveRing.lifetime)
 })
+test('snapshot scale changes only the internal resolution, not the 2160-pixel output or playhead', () => {
+  const base = ringFrame({ring: 'saturn'})
+  expect(base.size).toBe(2160)
+  expect(base.scale).toBe(2)
+  for (const scale of [0.5, 1, '1.5', 4]) {
+    expect(ringFrame({
+      ring: base.ring,
+      scale,
+    })).toEqual({
+      ...base,
+      scale: Number(scale),
+    })
+  }
+})
 test('portal visibility and ring strength are independent, with unchanged framing', () => {
   const base = ringFrame({ring: 'saturn'})
   expect(base.portalOpacity).toBe(1)
@@ -78,6 +92,12 @@ test('invalid ring snapshots fail before launching a browser', () => {
       ring,
       strength,
     })).toThrow('--strength')
+  }
+  for (const scale of ['', 'bad', -1, 0, 0.0001, 8, Infinity, Number.NaN]) {
+    expect(() => ringFrame({
+      ring,
+      scale,
+    })).toThrow('--scale')
   }
   for (const radius of [0, -1, '2m', Infinity]) {
     expect(() => ringFrame({

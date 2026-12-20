@@ -22,6 +22,7 @@ test('each film defaults to one life of its design, traveling from the rim along
     expect(encoding.height).toBe(2160)
     expect(encoding.fps).toBe(60)
     expect(encoding.frameCount).toBe(Math.round(design.lifetime * 60))
+    expect(frame.scale).toBe(2)
     expect(frame.portalOpacity).toBe(1)
     expect(frame.strength).toBe(1)
     expect(frame.life).toBe(design.lifetime)
@@ -31,6 +32,44 @@ test('each film defaults to one life of its design, traveling from the rim along
     expect(frame.way.curve).toBe(design.curve)
     expect(frame.widest).toBeCloseTo(1, 10)
   }
+})
+test('film scale follows the output size without changing the encoder, timing or framing', () => {
+  const options = {
+    ring: 'saturn',
+    size: 720,
+    'portal-opacity': 0.25,
+    'output-file': 'saturn.avif',
+  }
+  const {frame, encoding} = ringFilm(options)
+  expect(frame.size).toBe(720)
+  expect(encoding.width).toBe(720)
+  expect(encoding.height).toBe(720)
+  for (const scale of [0.5, '1.5', 4]) {
+    const scaled = ringFilm({
+      ...options,
+      scale,
+    })
+    expect(scaled.encoding).toEqual(encoding)
+    expect(scaled.frame).toEqual({
+      ...frame,
+      scale: Number(scale),
+    })
+  }
+  expect(ringFilm({
+    ...options,
+    size: 8192,
+    scale: 1,
+  }).frame.size).toBe(8192)
+  expect(ringFilm({
+    ...options,
+    size: 4096,
+    scale: 4,
+  }).frame.scale).toBe(4)
+  expect(() => ringFilm({
+    ...options,
+    size: 4098,
+    scale: 4,
+  })).toThrow('--scale')
 })
 test('the camera fits the widest sampled glow, even between endpoints, and does not follow the moving ring', () => {
   const design = portalRings.find(ring => ring.id === 'saturn')!
@@ -140,6 +179,7 @@ test('an invalid film fails before starting Chrome or the encoder', () => {
     superellipse: -5,
     fps: Infinity,
     size: 511.5,
+    scale: 0,
     crf: 64,
     'output-file': 'saturn.mp4',
   })) {

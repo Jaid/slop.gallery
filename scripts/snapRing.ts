@@ -8,7 +8,7 @@ import {dirname, join, relative, resolve} from 'forward-slash-path'
 import fs from 'fs-extra'
 import {lossyJxlOptions} from 'media-encoding'
 
-import {ringIds, ringOptions, ringSeconds, ringSetup, ringSize as size, withRingRenderer} from './lib/captureRing.ts'
+import {ringIds, ringOptions, ringScaleHelp, ringSeconds, ringSetup, ringSize as size, withRingRenderer} from './lib/captureRing.ts'
 import {repositoryRoot, timestamp} from './lib/headlessGallery.ts'
 
 const help = `Usage: bun scripts/snapRing.ts <ring-id> [options]
@@ -21,6 +21,7 @@ Options:
   --lifetime <fraction|time>     how far through the ring’s life, from 0 to 1, or its age with an s suffix, like 0.3s. Default: 0.5
   --portal-opacity <0–1>         opacity of the portal and its halo, 0 for the ring alone. Default: 1
   --radius <number>              radius of the ring in portal radii, 1 on the rim. Default: 2
+${ringScaleHelp}
   --strength <number>            ring strength, 0 for no ring. Default: 1
   --output-file <file.jxl>       default: out/ring/<ring-id>-<timestamp>.jxl
   -h, --help                     show this help
@@ -65,10 +66,7 @@ export default async function snapRing(options: SnapRingOptions) {
   if (!output.toLowerCase().endsWith('.jxl')) {
     throw new Error('--output-file must name a .jxl file.')
   }
-  const png = Uint8Array.fromBase64(await withRingRenderer({
-    ...frame,
-    size,
-  }, renderer => renderer.evaluate(instance => instance.snapshot())))
+  const png = Uint8Array.fromBase64(await withRingRenderer(frame, renderer => renderer.evaluate(instance => instance.snapshot())))
   await fs.ensureDir(dirname(output))
   await Bun.$`cjxl - ${lossyJxlOptions(0, 6)} ${output} < ${png}`.quiet()
   return {
