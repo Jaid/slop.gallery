@@ -364,10 +364,10 @@ test('an X-ray answered without an image fails, and so does a failure, which tel
     signal: signal(),
   })).rejects.toThrow('The AI service answered paint with 400')
 })
-/** the service’s answer to speech: a form of the audio and, if given, the timing as JSON */
+/** the service’s answer to speech: a form of the Opus and, if given, the timing as JSON */
 const spoken = (timing?: string) => {
   const form = new FormData
-  form.append('audio', new Blob(['RIFF'], {type: 'audio/wav'}), 'speech.wav')
+  form.append('audio', new Blob(['OggS'], {type: 'audio/ogg; codecs=opus'}), 'speech.opus')
   if (timing !== undefined) {
     form.append('timing', timing)
   }
@@ -405,9 +405,7 @@ test('speech posts nothing but the text, as the service picks the voice, and tak
   const {url, form} = sent()
   expect(url).toBe('https://slop.test/voice')
   expect(Object.fromEntries(form)).toEqual({text: 'Hello, world!'})
-  // Bun’s form parser reads the type off the file name, so the browser’s audio/wav comes out as audio/x-wav here.
-  expect(speech.audio.type).toMatch(/^audio\/(?:x-)?wav$/u)
-  expect(await speech.audio.text()).toBe('RIFF')
+  expect(await speech.audio.text()).toBe('OggS')
   expect(speech.timing?.words).toEqual([
     {
       from: 0,
@@ -423,36 +421,21 @@ test('speech posts nothing but the text, as the service picks the voice, and tak
     },
   ])
 })
-test('speech without a timing, or with one that can’t be read, plays all the same, untimed', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(new Blob(['ID3'], {type: 'audio/mpeg'}))).mockResolvedValueOnce(spoken()).mockResolvedValueOnce(spoken('{"words": [{"word": "hello"}]}'))
-  const bare = await backend().speak('Hello.', {signal: signal()})
-  expect(bare.audio.type).toBe('audio/mpeg')
-  expect(bare.timing).toBeUndefined()
-  for (let index = 0; index < 2; index++) {
-    const untimed = await backend().speak('Hello.', {signal: signal()})
-    expect(untimed.timing).toBeUndefined()
-  }
-  const warn = spyOn(console, 'warn').mockImplementation(() => {})
-  try {
-    fetchSpy.mockResolvedValueOnce(spoken('{"words": ['))
-    const broken = await backend().speak('Hello.', {signal: signal()})
-    expect(broken.audio.type).toStartWith('audio/')
-    expect(broken.timing).toBeUndefined()
-    expect(warn).toHaveBeenCalledTimes(1)
-  } finally {
-    warn.mockRestore()
-  }
+test('speech without a timing plays all the same, untimed', async () => {
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(spoken())
+  const untimed = await backend().speak('Hello.', {signal: signal()})
+  expect(await untimed.audio.text()).toBe('OggS')
+  expect(untimed).not.toHaveProperty('timing')
 })
 test('speech answered without audio fails', async () => {
   const form = new FormData
-  form.append('audio', 'RIFF')
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(form)).mockResolvedValueOnce(Response.json({audio: 'later'}))
-  await expect(backend().speak('Hello.', {signal: signal()})).rejects.toThrow('without audio')
+  form.append('audio', 'OggS')
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(form))
   await expect(backend().speak('Hello.', {signal: signal()})).rejects.toThrow('without audio')
 })
 test('a timing of one span per character of the text takes precedence over its words', () => {
   const text = 'Hi, you'
-  const characters = [[0, 0.1], [0.1, 0.2], null, null, [0.5, 0.6], [0.6, 0.7], [0.7, 0.8]]
+  const characters: Array<[number, number] | null> = [[0, 0.1], [0.1, 0.2], null, null, [0.5, 0.6], [0.6, 0.7], [0.7, 0.8]]
   const timing = serviceTiming(text, {
     characters,
     words: [
@@ -463,8 +446,8 @@ test('a timing of one span per character of the text takes precedence over its w
       },
     ],
   })
-  expect(timing?.characters).toEqual(characters as Array<[number, number] | null>)
-  expect(timing?.words.map(({start, end}) => [start, end])).toEqual([[0, 0.2], [0.5, 0.8]])
+  expect(timing.characters).toEqual(characters)
+  expect(timing.words.map(({start, end}) => [start, end])).toEqual([[0, 0.2], [0.5, 0.8]])
   // Spans that don’t match the text one by one fall back to the words.
   expect(serviceTiming(text, {
     characters: characters.slice(1),
@@ -475,11 +458,8 @@ test('a timing of one span per character of the text takes precedence over its w
         end: 4,
       },
     ],
-  })?.words[0]).toMatchObject({
+  }).words[0]).toMatchObject({
     start: 3,
     end: 4,
   })
-  for (const told of [undefined, null, 'soon', [], {words: []}, {characters: ['a']}]) {
-    expect(serviceTiming(text, told)).toBeUndefined()
-  }
 })

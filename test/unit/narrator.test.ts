@@ -14,6 +14,12 @@ import {revealCaption, withholdCaption, writeCaption} from '../../src/lib/galler
 import samplePortraits from './fixtures/portraits.ts'
 
 const settings: AiSettings = readAiSettings('?ai_host=slop.test')
+/** the service’s answer to speech: a form of the Opus `body` stands in for, untimed */
+const voiceAnswer = (body = 'OggS') => {
+  const answer = new FormData
+  answer.append('audio', new Blob([body], {type: 'audio/ogg; codecs=opus'}), 'speech.opus')
+  return new Response(answer)
+}
 let producer: PortraitNarration
 let narrator: Narrator
 let players: Array<FakePlayback>
@@ -116,7 +122,7 @@ test('a narration asked for while the curator’s eye holds the name plate waits
   expect(await handle.finished).toEqual({status: 'completed'})
 })
 test('a story prepared ahead reads the title the work withholds until its name plate has rolled to it', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(voiceAnswer())
   create({
     ai: true,
     eager_audio: true,
@@ -143,7 +149,7 @@ test('stopping a waiting portrait prevents later label readiness from starting i
   expect(narrator.getSnapshot().idle).toBe(true)
 })
 test('speech posts nothing but the story’s text to the service, which picks the voice, and caches successful generated audio', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(voiceAnswer())
   create({ai: true})
   const first = producer.enqueue('goose')!
   await flush()
@@ -166,7 +172,7 @@ test('a caption’s language goes along with eager and queued speech alike witho
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (_input: RequestInfo | URL, init?: RequestInit) => {
     const fields = fieldsOf(init)
     requests.push(fields)
-    return new Response(new Blob([fields.language ?? 'none'], {type: 'audio/wav'}))
+    return voiceAnswer(fields.language ?? 'none')
   }) as typeof fetch)
   create({
     ai: true,
@@ -294,7 +300,7 @@ test('replacing a story cancels in-flight generation and prevents late output/fa
   const signal = fetchSpy.mock.calls[0][1]!.signal!
   useGallery.getState().update('goose', {description: 'A replacement story'})
   expect(signal.aborted).toBe(true)
-  fetched.resolve(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  fetched.resolve(voiceAnswer())
   await flush()
   const handleOutcome = await handle.finished
   expect(handleOutcome.status).toBe('cancelled')
@@ -335,7 +341,7 @@ test('repeated requests deduplicate only while alive, including immediate stop/r
   expect(narrator.getSnapshot().current?.id).toBe(second.id)
 })
 test('eager generation populates the same cache without playing or taking a queue slot', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(voiceAnswer())
   create({
     ai: true,
     eager_audio: true,
@@ -351,7 +357,7 @@ test('eager generation populates the same cache without playing or taking a queu
   expect(players).toHaveLength(1)
 })
 test('?request_minimum_time holds back the speech', async () => {
-  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['audio'], {type: 'audio/wav'})))
+  fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(voiceAnswer())
   create({
     ai: true,
     request_minimum_time: 0.1,
@@ -365,7 +371,7 @@ test('?request_minimum_time holds back the speech', async () => {
 })
 test('speech plays with the timing the service told along with it, and untimed without one', async () => {
   const answer = new FormData
-  answer.append('audio', new Blob(['RIFF'], {type: 'audio/wav'}), 'speech.wav')
+  answer.append('audio', new Blob(['OggS'], {type: 'audio/ogg; codecs=opus'}), 'speech.opus')
   answer.append('timing', JSON.stringify({words: [{
     word: 'his',
     start: 0.1,

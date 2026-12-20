@@ -1,7 +1,7 @@
 import type FusionRecipe from '../../gallery/fusion/FusionRecipe.ts'
 import type {AiSettings} from '../settings.ts'
 import type {Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions, XrayOptions} from './base/AiBackend.ts'
-import type {NarrationTiming, RecognizedWord} from 'use-narrator/core'
+import type {RecognizedWord} from 'use-narrator/core'
 
 import {EventSourceParserStream} from 'eventsource-parser/stream'
 import {timingFromCharacters, timingFromWords} from 'use-narrator/core'
@@ -12,9 +12,7 @@ import {modelImageType} from '../modelImage.ts'
 import xrayImage from '../xrayImage.ts'
 import {AiBackend} from './base/AiBackend.ts'
 
-/** the most bytes a narration’s audio may have */
-const maximumAudioSize = 25_000_000
-/** A service sends a single file as it is and collects several parts in one form. */
+/** A service sends a single image as it is and collects several parts in one form. */
 const isForm = (response: Response) => /^multipart\/form-data(?:;|$)/iu.test(response.headers.get('content-type') ?? '')
 /** the fields of a caption, each an event of the service’s answer */
 const captionFields = ['title', 'description', 'creator', 'year', 'crop'] as const
@@ -29,29 +27,22 @@ const errorMessage = (data: string) => {
   } catch {}
   return data
 }
-const isSpan = (value: unknown) => value === null || Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
-const isWord = (value: unknown): value is RecognizedWord => {
-  const word = value as Partial<RecognizedWord> | null
-  return typeof word?.word === 'string' && Number.isFinite(word.start) && Number.isFinite(word.end)
+/** when the words of a narration are spoken, as a service tells it, in seconds into the audio (see `readme.md` next to this file) */
+export type ServiceTiming = {
+  /** one span per UTF-16 code unit of the text, `null` for those without one, like spaces, where an aligner timed the text as written */
+  characters?: Array<[start: number, end: number] | null>
+  /** the words as spoken, at least one */
+  words: Array<RecognizedWord>
 }
 
-/** The timing of `text` from what the service told of it: one span per character of the text, or its words as spoken, which are mapped onto the text; nothing for anything else, which leaves the subtitles to an estimate. */
-export function serviceTiming(text: string, told: unknown): NarrationTiming | undefined {
-  if (!told || typeof told !== 'object') {
-    return
-  }
-  const {characters, words} = told as Record<string, unknown>
-  if (Array.isArray(characters) && characters.length === text.length && characters.every(isSpan)) {
-    return timingFromCharacters(text, characters as Array<[number, number] | null>)
-  }
-  if (Array.isArray(words) && words.length && words.every(isWord)) {
-    return timingFromWords(text, words)
-  }
+/** The timing of `text` from what the service told of it: one span per character of the text where it told one for each, otherwise its words as spoken, which are mapped onto the text. */
+export function serviceTiming(text: string, {characters, words}: ServiceTiming) {
+  return characters?.length === text.length ? timingFromCharacters(text, characters) : timingFromWords(text, words)
 }
 
 /**
  * A Slop Gallery service (`?ai_host`): an HTTP API made for the gallery, which picks its models, its prompts and the narrator’s voice and keeps its keys itself, so it gets none of them from the page, only what to work with. Every request is a multipart form posted to an endpoint beneath the service’s base URL, see `readme.md` next to this file.
- * Its speech comes timed where the service could time it.
+ * Its speech is always Ogg Opus, leveled to the loudness of every narration, and comes timed where the service could time it.
  */
 export class ServiceBackend extends AiBackend {
   readonly title = 'AI service'
@@ -122,7 +113,7 @@ export class ServiceBackend extends AiBackend {
     }
     form.append('aspect', String(aspect))
     const response = await this.post('paint', form, signal)
-    // Like /voice, a file on its own or a form when there’s more. Read the entire list before the portal can show anything.
+    // a file on its own or a form when there’s more; read the entire list before the portal can show anything
     const answer = isForm(response) ? await response.formData() : undefined
     const files: Array<Blob | string> = answer?.getAll('image') ?? [await response.blob()]
     if (!files.length || !files.every((file): file is Blob => file instanceof Blob && file.size > 0 && file.type.startsWith('image/'))) {
@@ -134,7 +125,7 @@ export class ServiceBackend extends AiBackend {
     return files
   }
 
-  /** Posts the narration’s text and the language its caption was requested in, if any, which the service speaks in a voice of its own choosing. */
+  /** Posts the narration’s text and the language its caption was requested in, if any, which the service speaks in a voice of its own choosing, answering Ogg Opus as loud as every narration, with when its words are spoken where it could time them. */
   async speak(text: string, {language, signal}: SpeechOptions): Promise<Speech> {
     const form = new FormData
     form.append('text', text)
@@ -142,30 +133,15 @@ export class ServiceBackend extends AiBackend {
       form.append('language', language)
     }
     const response = await this.post('voice', form, signal)
-    let audio: unknown
-    let timing: unknown
-    if (isForm(response)) {
-      const answer = await response.formData()
-      audio = answer.get('audio')
-      const told = answer.get('timing')
-      try {
-        timing = told === null ? undefined : JSON.parse(typeof told === 'string' ? told : await told.text())
-      } catch (error) {
-        // The speech still plays, only without its words’ times.
-        console.warn('The AI service answered the speech with a timing that is no JSON.', error)
-      }
-    } else {
-      audio = await response.blob()
-    }
-    if (!(audio instanceof Blob) || !audio.type.startsWith('audio/')) {
+    const answer = await response.formData()
+    const audio = answer.get('audio')
+    if (!(audio instanceof Blob)) {
       throw new TypeError('The AI service answered the speech without audio.')
     }
-    if (!audio.size || audio.size > maximumAudioSize) {
-      throw new RangeError('The AI service answered the speech with invalid audio.')
-    }
+    const timing = answer.get('timing') as string | null
     return {
       audio,
-      timing: serviceTiming(text, timing),
+      ...timing === null ? {} : {timing: serviceTiming(text, JSON.parse(timing) as ServiceTiming)},
     }
   }
 
