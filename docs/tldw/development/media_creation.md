@@ -174,6 +174,24 @@ import snapRing from './scripts/snapRing.ts'
 await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25, strength: 1.5})
 ```
 
+[`filmRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmRing.ts) films one whole ring with the same `--portal-opacity` and `--strength` controls. The camera stays put, far enough back to fit even a spring’s widest swing. The default is a transparent 2160×2160 WebM at 60 fps in `out/ring/`. The `--output-file` extension selects VP9 with alpha (`.webm` or `.mkv`) or a looping animated AVIF (`.avif`). Use `--size` for a different even side length, `--fps` for the frame rate and `--crf` for quality (default 20, lower is better). You need FFmpeg with libvpx and libaom instead of `cjxl`.
+
+```sh
+bun scripts/filmRing.ts saturn --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
+bun scripts/filmRing.ts supernova --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/supernova.avif
+bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --output-file out/prism.mkv
+```
+
+`--lifetime` sets the film’s length, as a multiple of the design’s life (default 1) or in seconds with an `s` suffix. `--duration` is how many seconds the ring takes to travel, by default its whole life. `--start-radius` and `--end-radius` are in portal radii, 0 at the center and 1 on the rim. By default the ring leaves the rim and travels its own distance. Give it equal radii to animate in place.
+
+`--easing` uses the fusion editor’s curves. Most rings `coast` by default, covering 95% of the distance in the travel time and creeping on afterward. Shockwave defaults to `linear` and keeps going where other rings stop. `superellipse` takes `--superellipse` (−4 to 4, default 1). `pop`, `smooth`, `spring` and `bounce` take `--elasticness` (0–1, default 0.1) for how far they overshoot or bounce back.
+
+```TypeScript
+import filmRing from './scripts/filmRing.ts'
+
+await filmRing({ring: 'saturn', 'start-radius': 1, 'end-radius': 2.5, easing: 'smooth', duration: 0.6, 'portal-opacity': 0, strength: 2})
+```
+
 ## portrait slots
 
 `show_portrait_slots` outlines each slot for a default work, showing its frame and placard in the color of its aspect ratio: 9:16, 3:4, 1:1, 4:3 or 16:9. Behind a hung work, a slot keeps only a fifth of its opacity. `room: 'cell'` opens the Sandbox, the world of the Cell.

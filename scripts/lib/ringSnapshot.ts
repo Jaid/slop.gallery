@@ -1,6 +1,6 @@
 import type {MomentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import type {portalPalette} from '#src/lib/gallery/fusion/PortalVisuals.ts'
-import type {PortalRingId} from '#src/portal_rings/index.ts'
+import type {PortalRingId, RingWay} from '#src/portal_rings/index.ts'
 import type {PassNode} from 'three/webgpu'
 
 import {max, mix, pass, renderOutput, vec4} from 'three/tsl'
@@ -15,40 +15,42 @@ import {ringMoments} from '#src/portal_rings/moments.ts'
 
 export type RingFrame = {
   age: number
+  life: number
   palette: typeof portalPalette
   portalOpacity: number
-  radius: number
   ring: PortalRingId
   strength: number
+  way: RingWay
+  /** widest glow in a film, so the camera never follows the changing radius */
+  widest?: number
 }
 
 /** The same two quads as in a fusion. No satellites, images, tethers or scene behind the lens. */
-export function ringScene({age, palette, portalOpacity, radius, ring, strength}: RingFrame) {
+export function ringScene({age, life, palette, portalOpacity, ring, strength, way, widest = 1}: RingFrame) {
   const withPortal = portalOpacity > 0
   const design = ringChoices.find(choice => choice.id === ring)!
   const rings = Object.fromEntries(ringMoments.map(moment => [moment, design])) as MomentRings
   const portal = new PortalCore(rings)
-  // Hold the body at the requested radius while the design runs its own animation over its lifetime.
-  const {speed, zoom} = design.travel(age, {
-    ...design.ownWay(design.speedFor(design.lifetime)),
-    start: radius,
-    end: radius,
-  })
   const {uniforms} = portal
   uniforms.core.value.set(palette.core)
   uniforms.swirl.value.set(palette.swirl)
   uniforms.rim.value.set(palette.rim)
   uniforms.energy.value = Number(withPortal)
   uniforms.lens.value = 0
-  uniforms.clock.value = age
-  // An unlit ring must not mask the portal either, even as Iris blinks shut.
-  uniforms.pulseMoment.value = strength === 0 ? 0 : 1
-  uniforms.pulse.value = age
-  uniforms.pulseLife.value = design.lifetime
-  uniforms.pulseStrength.value = strength
-  uniforms.shockwaveSpeed.value = speed
+  uniforms.pulseLife.value = life
   uniforms.waveRadius.value = portalRadius
-  uniforms.waveZoom.value = ring === 'none' || age >= design.lifetime ? 1 : zoom
+  const advance = (seconds: number) => {
+    const {speed, zoom} = design.travel(seconds, way)
+    uniforms.clock.value = seconds
+    uniforms.pulse.value = seconds
+    uniforms.shockwaveSpeed.value = speed
+    // A shrinking elastic ring can overshoot the center. While it’s gone it must neither shine nor mask the portal.
+    const power = zoom > 0 ? strength : 0
+    uniforms.pulseMoment.value = power === 0 ? 0 : 1
+    uniforms.pulseStrength.value = power
+    uniforms.waveZoom.value = ring === 'none' || seconds >= life ? 1 : Math.max(0, zoom)
+  }
+  advance(age)
   portal.setDisc(portalRadius)
   // Add light just as in the game but leave the disc’s coverage in alpha. The glow’s own alpha is 1 across its entire square, even where it adds no light.
   for (const mesh of portal.children) {
@@ -68,28 +70,22 @@ export function ringScene({age, palette, portalOpacity, radius, ring, strength}:
   const scene = new Scene
   scene.add(portal)
   // At a 90° field of view, standing a half-width away fits the entire glow, including the ring’s ornaments.
-  const span = portalRadius * glowReach * Math.max(1, uniforms.waveZoom.value)
+  const span = portalRadius * glowReach * Math.max(1, widest, uniforms.waveZoom.value)
   const camera = new PerspectiveCamera(90, 1, 0.01, span * 2)
   camera.position.z = span
   return {
+    advance,
     camera,
     portal,
     scene,
   }
 }
 
-export default async function render(input: RingFrame & {size: number}) {
-  const renderer = new RingRenderer(input)
-  try {
-    return await renderer.capture()
-  } finally {
-    await renderer.disposeAsync()
-  }
-}
-
-class RingRenderer extends DetachedRenderer {
+export default class RingRenderer extends DetachedRenderer {
   private readonly age: number
+  private context?: OffscreenCanvasRenderingContext2D
   private readonly layers: Array<{
+    advance: (age: number) => void
     portal: PortalCore
     source: PassNode
   }> = []
@@ -112,18 +108,6 @@ class RingRenderer extends DetachedRenderer {
     this.pipeline.outputColorTransform = false
   }
 
-  async capture() {
-    await this.init()
-    this.setTime(this.age)
-    this.pipeline.render()
-    const png = this.renderer.domElement.toDataURL('image/png')
-    await this.device.queue.onSubmittedWorkDone()
-    if (this.errors.length) {
-      throw new Error(this.errors.join('\n'))
-    }
-    return png.split(',')[1]
-  }
-
   protected releaseResources() {
     this.pipeline.dispose()
     for (const {portal, source} of this.layers) {
@@ -132,11 +116,62 @@ class RingRenderer extends DetachedRenderer {
     }
   }
 
+  /** Copy the entire frame, including transparent pixels where the previous frame glowed. Canvas readback unpremultiplies the colors for the encoder. */
+  async send(age: number) {
+    await this.init()
+    const canvas = this.renderer.domElement
+    const {width, height} = canvas
+    if (!this.context) {
+      const readback = new OffscreenCanvas(width, height)
+      const context = readback.getContext('2d', {willReadFrequently: true})
+      if (!context) {
+        throw new Error('Could not create a canvas to read the ring’s pixels.')
+      }
+      context.globalCompositeOperation = 'copy'
+      this.context = context
+    }
+    this.draw(age)
+    this.context.drawImage(canvas, 0, 0)
+    const {data} = this.context.getImageData(0, 0, width, height)
+    await this.check()
+    const response = await fetch('/frame', {
+      method: 'POST',
+      body: data,
+    })
+    if (!response.ok) {
+      throw new Error(`Could not write frame at ${age}s: ${await response.text()}`)
+    }
+  }
+
+  async snapshot() {
+    await this.init()
+    this.draw(this.age)
+    const png = this.renderer.domElement.toDataURL('image/png')
+    await this.check()
+    return png.split(',')[1]
+  }
+
+  private async check() {
+    await this.device.queue.onSubmittedWorkDone()
+    if (this.errors.length) {
+      throw new Error(this.errors.join('\n'))
+    }
+  }
+
+  private draw(age: number) {
+    this.setTime(age)
+    for (const layer of this.layers) {
+      layer.advance(age)
+    }
+    this.pipeline.render()
+  }
+
   private layer(input: RingFrame) {
-    const {camera, portal, scene} = ringScene(input)
+    const {advance, camera, portal, scene} = ringScene(input)
     // One bilinear sample at each output pixel averages four samples in linear light.
     const source = pass(scene, camera).setResolutionScale(2)
     this.layers.push({
+      advance,
       portal,
       source,
     })

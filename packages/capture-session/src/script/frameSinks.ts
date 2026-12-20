@@ -1,8 +1,9 @@
 import type {Subprocess} from 'bun'
+
 import {extname} from 'node:path'
 
 import getFree from 'get-free'
-import {av1Preset, av1SvtParams, lossyJxlOptions, webmColorFilter} from 'media-encoding'
+import {av1Preset, av1SvtParams, lossyJxlOptions, webmAlphaColorFilter, webmColorFilter} from 'media-encoding'
 
 export const frameFormats = ['jxl', 'avif', 'webm', 'mkv', 'png'] as const
 export type FrameFormat = typeof frameFormats[number]
@@ -57,7 +58,7 @@ export const validateFrameSize = (format: FrameFormat, width: number, height: nu
 }
 /** where the sound of an output in a format that can’t hold it goes: an Opus file of the same name */
 export const audioSidecar = (output: string) => `${output.slice(0, -extname(output).length)}.opus`
-const rawInput = ({width, height, source}: FrameSinkOptions) => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-video_size', `${source?.width ?? width}x${source?.height ?? height}`]
+const rawInput = ({width, height, source}: Pick<FrameSinkOptions, 'height' | 'source' | 'width'>) => ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-video_size', `${source?.width ?? width}x${source?.height ?? height}`]
 const rawAudioInput = ({channels, sampleRate}: AudioTrack) => ['-f', 'f32le', '-ar', String(sampleRate), '-ac', String(channels), '-i', '-']
 // Opus always runs at 48 kHz.
 const opusOutput = ['-c:a', 'libopus', '-b:a', '160000', '-vbr', 'on', '-compression_level', '10', '-application', 'audio', '-ar', '48000']
@@ -122,6 +123,17 @@ const withSidecar = (sink: ReturnType<typeof pipeSink>, {output}: FrameSinkOptio
     }
   },
 })
+/** Straight RGBA in, transparent animation out. AVIF carries a separate monochrome AV1 track; WebM and Matroska carry VP9 alpha in BlockAdditional. The regular SVT-AV1 path discards it. */
+export const createTransparentFrameSink = (format: 'avif' | 'mkv' | 'webm', options: Pick<FrameSinkOptions, 'crf' | 'fps' | 'height' | 'output' | 'width'>) => {
+  const {crf, fps, output} = options
+  // The alpha plane is coverage, not RGB. Do not inherit the input’s identity matrix or convert its range.
+  const split = `[0:v]split[color][mask];[color]${webmColorFilter}[picture];[mask]alphaextract,setparams=range=full:colorspace=unknown[alpha]`
+  const codec = format === 'avif' ? ['-filter_complex', split, '-map', '[picture]', '-map', '[alpha]', '-c:v', 'libaom-av1', '-cpu-used', '6'] : ['-vf', webmAlphaColorFilter, '-c:v', 'libvpx-vp9', '-b:v', '0', '-speed', '4', '-tile-columns', '2']
+  return pipeSink([[Bun.spawn([...ffmpeg, ...rawInput(options), '-framerate', String(fps), '-i', '-', ...codec, '-threads', '6', '-row-mt', '1', '-crf', String(crf), output], {
+    stdin: 'pipe',
+    stderr: 'inherit',
+  }), 'ffmpeg']])
+}
 /** One AV1 stream; the filename selects ffmpeg’s WebM, Matroska or (infinitely looping) AVIF muxer. */
 const encodeAv1 = (options: FrameSinkOptions, video: string) => {
   const {fastDecode = 0, keyframeInterval, preset = av1Preset} = options

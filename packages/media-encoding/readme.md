@@ -10,5 +10,5 @@ await Bun.$`ffmpeg -framerate 60 -i %03d.png -vf ${webmColorFilter} -c:v libsvta
 ```
 
 - `av1Crf`, `av1Preset` and `av1SvtParams`: SVT-AV1’s quality, preset and parameters.
-- `webmColorFilter`: the FFmpeg filter that turns display-encoded sRGB frames into full-range BT.709 YUV, tagged like the output.
+- `webmColorFilter`: the FFmpeg filter that turns display-encoded sRGB frames into full-range BT.709 YUV, tagged like the output. `webmAlphaColorFilter` keeps the alpha plane for transparent VP9 instead of dropping it.
 - `lossyJxlOptions(distance, effort)`: the cjxl arguments for a lossy JPEG XL at `distance` (1 by default) and `effort` (`jxlEffort`, 10, by default), with `jxlBrotliEffort` and invisible pixels dropped.
