@@ -111,7 +111,7 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
         range('volumetricLightDensity', 'Density', 0, 20, 0.5),
         percent('volumetricLightMaxDensity', 'Max density', 0, 1, 0.05),
         range('volumetricLightSteps', 'Steps', 16, 256, 16, {integer: true}),
-        range('volumetricLightDistanceAttenuation', 'Attenuation', 0, 8, 0.25),
+        range('volumetricLightDistanceAttenuation', 'Attenuation', 0, 8, 0.1),
         select('volumetricLightBlur', 'Blur', plainOptions([1, 2, 3, 4, 6, 8]), {off: {
           fallback: 3,
           off: 0,

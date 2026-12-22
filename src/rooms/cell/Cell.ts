@@ -94,7 +94,7 @@ export default class Cell extends Room {
       walls,
       // The night sky through the roof lights, and shafts of moonlight faint enough to leave the room dark.
       skybox: 'night',
-      volumetricSun: 0.07,
+      volumetricSun: 0.06,
     })
     this.floorTile = layout.floorTile
     this.height = height

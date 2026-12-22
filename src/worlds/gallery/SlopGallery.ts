@@ -79,6 +79,12 @@ export default class SlopGallery extends World<GalleryRoom> {
   override readonly placement: GalleryPlacementSpace
   override readonly portfolios = allPortfolios
   override readonly Scene = scene
+  /** They fade on their way down, so they glow under the glazing and leave the air over the floors clear. */
+  override readonly sunShafts = {
+    attenuation: 1.6,
+    density: 12,
+  }
+
   /** the sun, the lamps and the fill on top of the lighting preset */
   override readonly tuning = [lightingTuning]
   /** Rooms whose main floor lies as high as the Lobby’s balcony, like the Hallway, show on the upper floor of the map. */

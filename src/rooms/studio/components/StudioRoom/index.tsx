@@ -1,7 +1,6 @@
 import type {StudioFinish} from '#src/rooms/studio/finishes.ts'
 import type {StudioLamp} from '#src/rooms/studio/look.ts'
 import type {StudioOpeningsChoice} from '#src/rooms/studio/openings/index.ts'
-import type {Vec3} from 'math'
 import type {DirectionalLight, Material, PointLight} from 'three/webgpu'
 
 import {useFrame, useThree} from '@react-three/fiber'
@@ -37,19 +36,8 @@ const {mirrorReflections, surfaceAnisotropy} = graphicsProfile
 const studio = sandbox.room('studio')
 const {room} = studio
 const walls = sandbox.walls.filter(wall => wall.room === studio.id)
-/** how many times deeper than the room the moon’s shadow frustum reaches: its shafts fade with the depth into it, so a deep one keeps them bright down to the floor */
-const shaftReach = 5
-/** Where the moon’s light stands, right over the ceiling, so its shafts glow down from the openings, with a shadow frustum round the whole room and far below it, whose walls and ceiling keep the moon out but through the openings. */
-const moonGeometry = (toMoon: Vec3) => {
-  const geometry = sunGeometry(toMoon, sunlitPoints(sandbox.rooms), {nearest: true})
-  return {
-    ...geometry,
-    shadow: {
-      ...geometry.shadow,
-      far: geometry.shadow.near + (geometry.shadow.far - geometry.shadow.near) * shaftReach,
-    },
-  }
-}
+/** every point the moon’s shadow map has to cover: the whole room, whose walls and ceiling keep the moon out but through the openings */
+const moonlit = sunlitPoints(sandbox.rooms)
 // Only the materials of the finishes the Studio was built with load, others once the world tuning picks them.
 const [initialWalls, initialFloor] = await Promise.all([studioWalls[room.design.walls].load(), studioFloors[room.design.floor].load()])
 /** the floor mirror’s own blur, which a design without one of its own keeps */
@@ -59,7 +47,7 @@ export default function StudioRoom() {
   const design = studioTuning.useValues()
   const look = useMemo(() => designLook(design), [design])
   const {lightAzimuth, lightElevation} = design
-  const moon = useMemo(() => moonGeometry(sunDirectionFromAngles(lightAzimuth, lightElevation)), [lightAzimuth, lightElevation])
+  const moon = useMemo(() => sunGeometry(sunDirectionFromAngles(lightAzimuth, lightElevation), moonlit), [lightAzimuth, lightElevation])
   const makeWalls = useFinish(design.walls, studioWalls, [room.design.walls, initialWalls])
   const makeFloor = useFinish(design.floor, studioFloors, [room.design.floor, initialFloor])
   const scene = useThree(state => state.scene)

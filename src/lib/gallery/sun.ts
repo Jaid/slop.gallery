@@ -83,20 +83,18 @@ export function sunTightSpaces(rooms: Iterable<SunTightRoom>): Array<Box3> {
 
 /**
  * Where a directional light shining from `toward` (any length) stands, and the shadow frustum that spans every one of the points from there.
- * It stands 80 m from the origin, or with `nearest` right beyond the points: the volumetric light fades with the depth into the frustum from the light, which then starts over the highest of them.
  */
-export function sunGeometry(toward: Vec3, points: ReadonlyArray<Vec3>, {nearest = false}: {nearest?: boolean} = {}) {
+export function sunGeometry(toward: Vec3, points: ReadonlyArray<Vec3>) {
   const direction = vec3.normalize(vec3.create(), toward)
-  const distance = nearest ? Math.max(...points.map(point => vec3.dot(point, direction))) + margin + 0.5 : sunDistance
   // The basis of a camera at the light, looking at the origin, as Object3D.lookAt builds it.
   const right = vec3.cross(vec3.create(), up, direction)
   vec3.normalize(right, right)
   const top = vec3.cross(vec3.create(), direction, right)
-  const projected = points.map(point => [vec3.dot(point, right), vec3.dot(point, top), distance - vec3.dot(point, direction)] as const)
+  const projected = points.map(point => [vec3.dot(point, right), vec3.dot(point, top), sunDistance - vec3.dot(point, direction)] as const)
   const bound = (axis: 0 | 1 | 2, pick: typeof Math.max) => pick(...projected.map(point => point[axis]))
   return {
     direction,
-    position: vec3.scale(vec3.create(), direction, distance),
+    position: vec3.scale(vec3.create(), direction, sunDistance),
     shadow: {
       left: bound(0, Math.min) - margin,
       right: bound(0, Math.max) + margin,

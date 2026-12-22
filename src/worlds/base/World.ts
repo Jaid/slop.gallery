@@ -97,6 +97,15 @@ export default abstract class World<Kind extends Room = Room> {
   readonly rooms: ReadonlyArray<PlacedRoom<Kind>>
   /** everything the world renders: its rooms, its lighting and its props */
   abstract readonly Scene: ComponentType
+  /** the shafts the air shows of the sun or the moon, in heavy graphics: how thickly it holds them where a room has them at full strength, see {@link Room.volumetricSun}, and the power they fade by on their way through the light’s shadow frustum, not at all by default */
+  readonly sunShafts: {
+    attenuation: number
+    density: number
+  } = {
+    attenuation: 0,
+    density: 20,
+  }
+
   readonly tagline: string
   readonly title: string
   /** the modules of the world tuning only this world has, like the gallery’s lighting, which the panel shows after the view, none by default */
