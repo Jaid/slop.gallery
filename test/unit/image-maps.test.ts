@@ -118,7 +118,7 @@ describe('image maps', () => {
       maps: {},
       picture: broken.images[0],
     })
-    expect(answerRoles([], ['ghost'], {glanceOf: broken.glanceOf})).rejects.toThrow('without an image')
+    await expect(answerRoles([], ['ghost'], {glanceOf: broken.glanceOf})).rejects.toThrow('without an image')
   })
   test('the first image is the picture, even one darker than its map, and the next the map of its kind as far as it looks like one', async () => {
     const service = answer(sights.nightPhoto, sights.ghostMap)

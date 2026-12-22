@@ -95,8 +95,7 @@ test('the predicate decides separately for output chunks, classic scripts and in
 })
 test('a wallpaper no module imports fails the build', async () => {
   await fs.outputFile(join(root, 'main.js'), 'console.log(1)')
-  expect(buildPage({
-
+  await expect(buildPage({
     wallpaper: 'wallpaper.png',
   })).rejects.toThrow('The build holds no wallpaper.png')
 })
