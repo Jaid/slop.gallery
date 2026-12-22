@@ -14,6 +14,7 @@ import {BatchedLighting} from '#src/lib/materials/lights/base/BatchedLightsNode.
 import perceptualDistance from '#src/lib/perceptualDistance.ts'
 import {telemetry} from '#src/lib/telemetry/index.ts'
 
+import diffuseFillLights from '../materials/lights/fillLights.ts'
 import GalleryDrawingPipeline from './GalleryDrawingPipeline.ts'
 import {cinematicMaxTextureSize, graphicsQuality} from './graphicsMode.ts'
 import {readStreamBudget} from './streamBudget.ts'
@@ -715,4 +716,5 @@ export class GalleryRenderer extends WebgpuRenderer {
   }
 }
 
+diffuseFillLights()
 export const createGalleryRenderer = (options: WebgpuRendererOptions) => new GalleryRenderer(options)
