@@ -1,3 +1,5 @@
+import type {PortraitDump} from '../src/lib/webmcp/dumpPortraits.ts'
+
 import {expect, test} from 'bun:test'
 import {join} from 'node:path'
 
@@ -61,7 +63,13 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('drops, pastes, file selections and vi
     })
     await page.waitForSelector(`[data-portrait="${id}"] img`)
   }
-  const portraits = await page.$$eval('[data-portrait] img', images => Promise.all(images.map(async image => {
+  // Each work takes the 2:1 the picture may be at most, its thumbnail a square of the middle.
+  const works = await callWebmcpTool(page, 'dump_portraits') as Array<PortraitDump>
+  expect(works).toHaveLength(5)
+  for (const {height, width} of works) {
+    expect(width / height).toBeCloseTo(2, 2)
+  }
+  const thumbnails = await page.$$eval('[data-portrait] img', images => Promise.all(images.map(async image => {
     await image.decode()
     const {naturalWidth: width, naturalHeight: height} = image
     const canvas = new OffscreenCanvas(width, height)
@@ -76,12 +84,9 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('drops, pastes, file selections and vi
       red,
     }
   })))
-  expect(portraits).toHaveLength(5)
-  for (const portrait of portraits) {
-    expect(portrait).toEqual({
-      width: 64,
-      height: 32,
-      red: true,
-    })
+  expect(thumbnails).toHaveLength(5)
+  for (const {height, red, width} of thumbnails) {
+    expect(width).toBe(height)
+    expect(red).toBe(true)
   }
 }, 180_000)
