@@ -56,8 +56,8 @@ const requestedFiles = (page: Page) => page.evaluate(() => performance.getEntrie
 // What a limited ?world_reach leaves out has to stay out of the scene for good, however the rooms in reach load: geometry, walls, lamps, works and props of other rooms, whose chunks never even download, not even once the player flies into one of them, and the slots and the pause menu’s collection leave out what hangs there, whose images never download either. The player has to stand at the spawn of the room reached out from.
 test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach mounts the start room, its neighbors or every room, and nothing else', async () => {
   const {assets, chunks} = await Bun.file(outputListFile).json() as OutputList
-  /** the file of each default work’s image, by the work’s id */
-  const images = new Map(slopGallery.artworks.map(({id, source}) => [id, assets.find(asset => typeof source === 'string' && asset.originalFileNames.includes(relative(process.cwd(), source).replaceAll('\\', '/')))!.fileName]))
+  /** the files made of each default work’s image, by the work’s id: the narrator’s avatar is a smaller one of the Sloperator’s portrait */
+  const images = new Map(slopGallery.artworks.map(({id, source}) => [id, assets.filter(asset => typeof source === 'string' && asset.originalFileNames.includes(relative(process.cwd(), source).replaceAll('\\', '/'))).map(asset => asset.fileName)]))
   const roomChunks = slopGallery.rooms.map(({id}) => [id, chunks.find(chunk => chunk.facadeModule === `src/rooms/${id}/components/${id[0].toUpperCase()}${id.slice(1)}Room/index.tsx`)!.fileName] as const)
   const visits: ReadonlyArray<Visit> = [
     {mode: 'all'},
@@ -197,9 +197,13 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
     expect(map.z, label).toBeCloseTo(z, 1)
     const downloaded = new Set(await requestedFiles(page))
     for (const portrait of snapshot.portraits) {
-      const image = images.get(portrait.id)
-      if (image && downloaded.has(image) !== works.includes(portrait)) {
-        problems.push(`${label}: the image of ${portrait.id} ${downloaded.has(image) ? 'downloaded' : 'never downloaded'}`)
+      const files = images.get(portrait.id)
+      if (!files) {
+        continue
+      }
+      const shown = files.some(file => downloaded.has(file))
+      if (shown !== works.includes(portrait)) {
+        problems.push(`${label}: the image of ${portrait.id} ${shown ? 'downloaded' : 'never downloaded'}`)
       }
     }
     problems.push(...errors.map(error => `${label}: ${error}`))
