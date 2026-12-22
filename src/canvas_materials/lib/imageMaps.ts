@@ -1,7 +1,7 @@
 import type {CanvasMaterialId} from './canvasMaterialIds.ts'
 
 /**
- * The maps an image model draws along with a work’s image, as further images of the same answer, each telling a canvas material where something in the picture is, pixel for pixel:
+ * the maps an image model draws along with a work’s image, as further images of the same answer, each telling a canvas material where something in the picture is, pixel for pixel:
  * - `light`: every bulb of the picture, which shows them switched off, in the color and brightness of its light on transparency or black, like Nano Banana 3 draws it for a Christmas Orb’s result; the `blinking` canvas material switches them on (see `blinking/lightMap.ts`)
  * - `ghost`: every ghost of the picture, which shows it without them, in grays on black, white where a ghost shows the most, like Nano Banana 3 draws it for a Spook Orb’s result; the `haunted` canvas material reveals them seen at a slant (see `ghostMap.ts`)
  */

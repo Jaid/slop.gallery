@@ -115,7 +115,6 @@ export default class Fusion {
   /** aborted once the player breaks the fusion off, which makes the image model give up */
   readonly signal: AbortSignal
   readonly spec: FusionSpec
-  /** when the fusion started, by the world’s clock */
   readonly startedAt = worldClock.now()
   readonly timing: FusionTiming
   private readonly canceller = new AbortController

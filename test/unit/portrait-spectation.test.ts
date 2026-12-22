@@ -62,7 +62,6 @@ const renderMenu = (stage: 'pause' | 'unfocus' = 'pause') => {
   }
 }
 const renderSpectation = (portrait: Portrait) => renderToStaticMarkup(createElement(PortraitSpectation, {portrait}))
-/** The text of the element with the test id. */
 const textOf = (html: string, testId: string) => {
   const pattern = new RegExp(`data-testid="${testId}"[^>]*>([^<]*)<`, 'u')
   return pattern.exec(html)?.[1]

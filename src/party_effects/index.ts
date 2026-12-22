@@ -21,7 +21,6 @@ export const partyEffects = {
   tendrils: new TendrilsEffect,
 } as const
 
-/** the id of one of the party effects */
 export type PartyEffectId = keyof typeof partyEffects
 
 export type {default as PartyEffect} from './base/PartyEffect.ts'

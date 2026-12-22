@@ -5,7 +5,6 @@ import {environmentRandom} from '#src/lib/environmentSeed.ts'
 /** the party effects an orb brings: one, or several, of which {@link pickEffect} draws one */
 export type PartyEffectChoice = PartyEffectId | ReadonlyArray<PartyEffectId>
 
-/** Every party effect of the choice. */
 export function choiceEffects(choice: PartyEffectChoice): ReadonlyArray<PartyEffectId> {
   return typeof choice === 'string' ? [choice] : choice
 }

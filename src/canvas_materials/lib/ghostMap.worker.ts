@@ -46,7 +46,6 @@ function read(ghostMap: ImageBitmap): GhostReading {
     ghostMap.close()
   }
 }
-/** The answer to `job`. */
 async function answer(job: GhostMapJob): Promise<GhostMapAnswer> {
   const {id} = job
   if (job.kind === 'levels') {

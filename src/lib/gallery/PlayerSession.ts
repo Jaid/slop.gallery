@@ -49,5 +49,4 @@ export default class PlayerSession {
   }
 }
 
-/** the player’s session in the current world */
 export const playerSession = new PlayerSession(currentWorld)

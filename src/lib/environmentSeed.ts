@@ -25,7 +25,6 @@ const seedSchema = optis({
   },
 })
 
-/** Reads the `?seed` override. */
 export function readSeedOverride(input: URL | string = typeof location === 'undefined' ? '' : location.href): number | undefined {
   return readPermalink(input, {schema: seedSchema}).seed
 }

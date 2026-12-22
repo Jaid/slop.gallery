@@ -33,7 +33,6 @@ import {audibleFences, enabledRooms, litFences} from './activations.ts'
 import GalleryNavigation from './navigation.ts'
 import sky from './sky.ts'
 
-/** a room of the gallery */
 export type GalleryRoom = Antechamber | Banquet | Bastion | Corridor | Exhibition | Forge | Hallway | Lobby | Lodge | Moonfall | Oculus | Salon | Sienna | Vesper
 export type GalleryRoomId = GalleryRoom['id']
 

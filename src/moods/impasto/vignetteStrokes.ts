@@ -82,7 +82,6 @@ const scatter = (seed: number) => {
   const value = Math.sin(seed * 127.1 + 311.7) * 43_758.5453
   return value - Math.floor(value)
 }
-/** a number between `low` and `high` for the seed */
 const between = (seed: number, low: number, high: number) => low + scatter(seed) * (high - low)
 /** the screen’s half width in screen heights at the aspect, its width divided by its height */
 export const halfWidth = (aspect: number) => aspect / 2

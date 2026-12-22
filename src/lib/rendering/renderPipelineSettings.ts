@@ -111,7 +111,6 @@ export type RenderPipelineStructure = Pick<RenderPipelineSettings, typeof render
 /** the settings a pipeline can change live */
 export type RenderPipelineUniform = {[Key in RenderPipelineSetting]: RenderPipelineSettings[Key] extends number ? Key extends typeof renderPipelineStructure[number] ? never : Key : never}[RenderPipelineSetting]
 
-/** The render pipeline of a graphics profile. */
 export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing: AntiAliasing): RenderPipelineSettings {
   const sunShadow = getSunShadowSettings(profile, sunShadowMapSize)
   return {

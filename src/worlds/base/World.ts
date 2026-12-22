@@ -351,7 +351,6 @@ export default abstract class World<Kind extends Room = Room> {
     return new WorldReach(readWorldReach(input), room?.id ?? this.defaultRoom, this)
   }
 
-  /** The placed room with the id. */
   room<Id extends Kind['id']>(id: Id): PlacedRoom<Extract<Kind, {id: Id}>> {
     const room = this.byId.get(id)
     if (!room) {

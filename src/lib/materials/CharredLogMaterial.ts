@@ -26,7 +26,7 @@ class CharredLogMaterial extends MeshStandardNodeMaterial {
     const p = positionGeometry
     const n = normalGeometry
     // Turned by 90° around z, the log’s local −x points down toward the embers.
-    // The direction toward the fire along the log’s local z axis
+    // the direction toward the fire along the log’s local z axis
     const inward = logValue('inward')
     const facing = n.z.mul(inward)
     const downward = n.x.negate()

@@ -14,7 +14,6 @@ const executable = Bun.env.BROWSER
 const inBrowser = test.skipIf(!browserUrl && !executable)
 /** How many degrees apart the hues are round the circle, the shorter way. */
 const apart = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 180)
-/** A response with the script. */
 const script = (text: string) => new Response(text, {
   headers: {
     'cache-control': 'no-store',

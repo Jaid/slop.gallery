@@ -30,5 +30,4 @@ export const canvasMaterialLabels = {
 export type CanvasMaterialId = keyof typeof canvasMaterialLabels
 export const canvasMaterialIds = Object.keys(canvasMaterialLabels) as ReadonlyArray<CanvasMaterialId>
 
-/** Whether the value is the id of a canvas material. */
 export const isCanvasMaterialId = (value: unknown): value is CanvasMaterialId => typeof value === 'string' && Object.hasOwn(canvasMaterialLabels, value)

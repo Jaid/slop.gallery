@@ -4,7 +4,7 @@ A portal ring (`base/PortalRing.ts`) is how the shockwave of one of a fusion’s
 
 - Speckle: a ring of light in the portal’s colors that burns away into broken arcs, white-hot at their edges, crumbling into specks that drift on out, which sputter out as its life ends instead of fading: its arcs burn on down past their last flames, and every speck shrinks and sputters out on its own, blinking ever harder and burning whiter, the faintest first and the brightest last, nothing of it left as its life ends.
 - Shockwave: the portal’s own shockwave, which the glow draws by itself: thin and cooling to the swirl’s color as it widens on the beats of the images, white-hot and thicker at the other moments, running out at a steady pace and fading out at the edge of its glow as it passes its end radius, which by itself lies 1.72 radii beyond the rim, halfway through where the glow fades out; on a linear way, it runs on past its end at that pace (`runsOn`), where any other stops.
-- Braid: the ring of silk bursting back out of the rim, three strands in the whirl’s trails’ colors (`jewels` of `OrbitTrail`) coiling round it, fraying into filaments.
+- Braid: the ring of silk bursting back out of the rim, three strands in the whirl’s trails’ colors (`jewels` in `src/lib/gallery/fusion/trails/choice.ts`) coiling round it, fraying into filaments.
 - Shooting Stars: stars shooting out of the rim, each as fast and as far as its own, over a scalloped crown at their roots.
 - Prism: a thin rainbow ring like a halo round the moon, with a fainter one trailing it the other way round.
 - Energy: a ring of crackling energy that jumps to a new shape 24 times a second and lashes forks out beyond it.

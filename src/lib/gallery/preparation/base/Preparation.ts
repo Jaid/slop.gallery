@@ -37,7 +37,6 @@ export default abstract class Preparation {
   readonly key: string
   /** the objects it makes itself rather than through React, spares among them, which it holds until someone takes them over */
   protected readonly objects = new Set<Object3D>
-  /** when it was queued, by `performance.now()` */
   readonly queuedAt = performance.now()
   /** what it draws, at a scale of 0, where the camera was as it mounted */
   readonly root = new Group

@@ -3,5 +3,4 @@ export const stoneIds = ['sawn', 'statuario', 'porphyry', 'larvikite', 'weser', 
 /** the id of one of the stones */
 export type StoneId = typeof stoneIds[number]
 
-/** Whether the value is the id of a stone. */
 export const isStoneId = (value: unknown): value is StoneId => (stoneIds as ReadonlyArray<unknown>).includes(value)
