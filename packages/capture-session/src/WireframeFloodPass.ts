@@ -52,7 +52,9 @@ export default class WireframeFloodPass {
     const viewZ = perspectiveDepthToViewZ(depth, near, far)
     const focalX = uniform(1).onRenderUpdate(() => camera.projectionMatrix.elements[0])
     const focalY = uniform(1).onRenderUpdate(() => camera.projectionMatrix.elements[5])
-    const ndc = vec2(screenUV.x.mul(2).sub(1), float(1).sub(screenUV.y.mul(2)))
+    // measured from the camera’s axis, which an off-center projection shifts sideways
+    const shiftX = uniform(0).onRenderUpdate(() => camera.projectionMatrix.elements[8])
+    const ndc = vec2(screenUV.x.mul(2).sub(1).add(shiftX), float(1).sub(screenUV.y.mul(2)))
     const viewPosition = vec3(ndc.x.mul(viewZ.negate()).div(focalX), ndc.y.mul(viewZ.negate()).div(focalY), viewZ)
     const world = uniform(camera.matrixWorld).mul(vec4(viewPosition, 1)).xyz
     const origin = new Vector3
