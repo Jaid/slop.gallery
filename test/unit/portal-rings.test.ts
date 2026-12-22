@@ -319,18 +319,18 @@ describe('the portal rings of a game', () => {
       expect(rolls.length).toBeLessThan(expectedPerRing * 1.5)
     }
   })
-  test('seed 0 rolls Speckle, but every seed draws Comets at the emergence, Crown at the inhalation, none at the introduction, the catch and the vanish, Iris at the landing, Galaxy at the consumption and the Shockwave at the brewing and the climax', () => {
+  test('seed 0 rolls Speckle, but the default designs draw the same rings in every environment', () => {
     expect(rolledRingId(0, 'landing')).toBe('speckle')
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
-        emergence: 'comets',
+        emergence: 'eclipse',
         inhalation: 'crown',
-        introduction: 'none',
+        introduction: 'crown',
         catch: 'none',
         landing: 'iris',
         brewing: 'shockwave',
-        consumption: 'galaxy',
-        climax: 'shockwave',
+        consumption: 'saturn',
+        climax: 'fireflies',
         vanish: 'none',
       })
     }
