@@ -3,7 +3,7 @@ import type {WireframeOptions} from 'wireframe-mask'
 import hsl from 'okhsl'
 
 /**
- * How the curator’s gaze looks, moves and sounds while it interprets a work: every knob of it that is a matter of taste, in one place, each in the units it has or as a share of the work it looks at, whose size is the square root of its area.
+ * How the curator’s gaze looks, moves and sounds while it interprets a work: every knob of it that is a matter of taste, in one place, but for how its eye comes out of the work and goes back into it, which its arrival has (`src/eye_arrivals`), each in the units it has or as a share of the work it looks at, whose size is the square root of its area.
  * The game only reads it, every frame, so the parts that read a knob into a uniform follow it live.
  */
 const feel = {
@@ -27,7 +27,7 @@ const feel = {
   glanceEvery: 6,
   /** how many seconds a glance at whoever watches lasts */
   glanceFor: 1,
-  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it shrinks away; otherwise it keeps to the work, looking at its middle instead */
+  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it vanishes; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
   /** how near the work’s middle whoever it perceives stands for the eye to stare at them rather than skim the work, in meters of the same rough walk: once it has looked on from the work’s middle, it lands on its spot, turns to them, its beam going out, and keeps looking at them until they step back, while its time runs on all the same */
   closeRange: 2,
@@ -99,11 +99,7 @@ const feel = {
   skimLoudness: 10,
   /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
   delay: 2,
-  /** how many seconds the eye takes to pop in: it rises out of the work’s image right behind where it floats, iris first, rings running out across the image, and glides out to its place, turning to the work’s middle, which its beam lights toward the end */
-  appear: 1,
-  /** how many seconds after the eye begins to pop in the sound of its pop-in begins, which takes as long as `gazeVoices` has it however long the eye takes */
-  appearSound: 0.1,
-  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it shrinks away, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
+  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it vanishes, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
   minimum: 8,
   /** how many seconds after the curator began the eye waits at most for the work’s X-ray before it pops in without it, its spot dark until the X-ray comes, if at all: a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, twelve and a half at the most so far, a wireframe a tenth of a second; it doesn’t wait for one that failed */
   xrayPatience: 15,
@@ -121,10 +117,6 @@ const feel = {
   plateClearance: 0.1,
   /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it vanishes */
   farewell: 0.3,
-  /** how many seconds the eye takes to vanish: it turns its back on whoever watches, glides back to the work’s image and dives in, rings closing over it */
-  vanish: 0.8,
-  /** how many seconds after the eye begins to vanish the sound of its vanishing begins, which takes as long as `gazeVoices` has it however long the eye takes */
-  vanishSound: 0.4,
 }
 
 export type GazeFeel = typeof feel

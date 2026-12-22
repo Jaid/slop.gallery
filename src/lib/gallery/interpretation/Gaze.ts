@@ -1,3 +1,4 @@
+import type {EyeArrival} from '#src/eye_arrivals/index.ts'
 import type {ArtworkCrop} from '#src/lib/gallery/artworkCrop.ts'
 import type {Tween} from '#src/lib/tweens.ts'
 import type {XrayLook} from '#src/lib/xray/index.ts'
@@ -11,16 +12,17 @@ import {clamp, lerp} from 'math'
 import {mulberry32} from 'math/random'
 import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
+import ArrivalStage from '#src/eye_arrivals/base/ArrivalStage.ts'
 import perceptualDistance from '#src/lib/perceptualDistance.ts'
 import {ease} from '#src/lib/tweens.ts'
 
 import {pupilPlace} from './CuratorEye.ts'
+import eyeArrival from './eyeArrival.ts'
 import feel from './feel.ts'
 import {irisColorsOf, lightOf} from './light.ts'
 import {saliencyOf} from './saliency.ts'
 import ScanPath from './ScanPath.ts'
 import {trailLength} from './ScanSpot.ts'
-import surfacing from './surfacing.ts'
 
 /** a place the eye may float at in front of a work, in meters in the work’s space */
 export type EyePlace = Readonly<{
@@ -32,7 +34,7 @@ export type EyePlace = Readonly<{
 /** how the eye came by its place in front of a work, see {@link placeEye}: rolled anywhere from `feel.beyond` past the work’s edges, rolled again within `feel.within` of them, or in front of the work’s middle */
 export type EyeRoll = 'beyond' | 'middle' | 'within'
 /**
- * Something the gaze did during an update, which its sound follows: the eye popped in, rising out of the work and gliding out to look at its middle, taking `feel.appear`, darted on to its next spot or came to rest after such a dart (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, flew to the work’s name plate to stare at it from up close, taking `feel.approach`, and got there, or began to vanish, diving back into the work, taking `feel.vanish`.
+ * Something the gaze did during an update, which its sound follows: the eye popped in, coming out of the work and out to its place to look at the work’s middle, as long as its arrival has it (see `EyeArrival`), darted on to its next spot or came to rest after such a dart (see `Dart`), turned to glance at whoever watches or to stare at them as they stand close and back to the work, noticed the caption is written and turned to watch the name plate roll to it, flew to the work’s name plate to stare at it from up close, taking `feel.approach`, and got there, or began to vanish, going back into the work, as long as its arrival has it.
  */
 export type GazeMoment = Dart & {
   readonly kind: 'dart' | 'land'
@@ -176,10 +178,10 @@ const flyingAfter = () => feel.notice + feel.watch
 const staredAfter = () => flyingAfter() + feel.approach + feel.stare
 /** How many seconds after it is done the eye begins to vanish, once it has looked at whoever watches it. */
 const leavingAfter = () => staredAfter() + feel.farewell
-/** How far the eye has turned, flown and vanished `finished` seconds after it was done, see {@link Gaze.done}. */
-function finishing(finished: number): Turn {
+/** How far the eye has turned, flown and vanished `finished` seconds after it was done, see {@link Gaze.done}, taking `vanish` seconds to vanish. */
+function finishing(finished: number, vanish: number): Turn {
   const stared = staredAfter()
-  const vanished = clamp((finished - leavingAfter()) / Math.max(feel.vanish, 1e-3), 0, 1)
+  const vanished = clamp((finished - leavingAfter()) / vanish, 0, 1)
   return {
     plate: smoothstep(feel.notice, feel.notice + plateTurn, finished),
     flown: ease(flying, clamp((finished - flyingAfter()) / Math.max(feel.approach, 1e-3), 0, 1)),
@@ -206,7 +208,7 @@ const plateMiddle = new Vector3
 const near = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once that is there, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, rising out of the work’s image and gliding out to its place, see `surfacing`, looking at the work’s middle, and skims the work from there, on to its region of interest if it knows it by then, see {@link heed}, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, as one that failed or took too long leaves it, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming once it has looked on from the work’s middle, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and vanishes, diving back into the work.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds and, where it was told to wait for the work’s X-ray, see {@link expectXray}, once that is there, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, coming out of the work’s image and out to its place the way its arrival has it, the one the game’s seed rolled unless it is given another, see `EyeArrival`, looking at the work’s middle, and skims the work from there, on to its region of interest if it knows it by then, see {@link heed}, the beam from its pupil lighting a spot that shows the work’s X-ray, see `xrayEngine`, in the hue absent from the work, see {@link tint}, and only dark while it has none, as one that failed or took too long leaves it, resting on the busy parts of the work longer and more often, see {@link ScanPath}. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile; whoever it perceives within `feel.closeRange`, it stares at instead of skimming once it has looked on from the work’s middle, until they step back. Once the caption is written, but no sooner than `feel.minimum` seconds after it popped in, staring or not, it is {@link done}: the work’s name plate rolls to the caption, which the eye notices, starting a little, and turns to watch, its beam going out, then flies to the plate and stares at it from up close, before it looks at whoever watches a last time, or else at the work’s middle, and vanishes back into the work the way its arrival has it.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
 export default class Gaze {
@@ -267,6 +269,8 @@ export default class Gaze {
   private readonly rolls: ReadonlyArray<number>
   /** whether it has the work’s X-ray to show */
   private seen = false
+  /** what its arrival moves: the eye and the painting it comes out of */
+  private readonly stage: ArrivalStage
   /** how far it has turned to stare at whoever watches as they stand close, see `feel.closeRange`, from 0 while it doesn’t to 1 */
   private staring = 0
   private readonly trail: Array<TrailSample> = []
@@ -277,8 +281,8 @@ export default class Gaze {
   /** whether the eye waits for the work’s X-ray before it pops in, see {@link expectXray} */
   private waiting = false
 
-  /** A gaze on the work, as `visuals` show it, rolled from `seed`, on a work that has hung for `hung` seconds by now, long enough to show it at once unless told. */
-  constructor(readonly visuals: GazeVisuals, readonly work: GazedWork, seed: number, hung = Infinity) {
+  /** A gaze on the work, as `visuals` show it, rolled from `seed`, on a work that has hung for `hung` seconds by now, long enough to show it at once unless told, its eye coming out of the work and going back into it the way `arrival` has it. */
+  constructor(readonly visuals: GazeVisuals, readonly work: GazedWork, seed: number, hung = Infinity, private readonly arrival: EyeArrival = eyeArrival) {
     const state = mulberry32.create(seed)
     this.random = () => mulberry32.sample(state)
     this.hung = hung
@@ -286,7 +290,8 @@ export default class Gaze {
     this.path = new ScanPath(work.width, work.height, Math.floor(this.random() * 2 ** 31))
     // Rolled for both tries whether it takes the second, so the rest it rolls stays the same either way.
     this.rolls = Array.from({length: 6}, () => this.random())
-    this.nextGlance = this.rollGlance(feel.appear)
+    this.nextGlance = this.rollGlance(arrival.appear)
+    this.stage = new ArrivalStage(visuals, work)
     this.middle.set(0, 0, work.imageDepth)
     const {beam, spot} = visuals
     beam.uniforms.surface.value = work.imageDepth
@@ -302,7 +307,7 @@ export default class Gaze {
 
   /** whether it has vanished, which only one that is done does */
   get gone() {
-    return this.finished !== undefined && this.finished >= leavingAfter() + feel.vanish
+    return this.finished !== undefined && this.finished >= leavingAfter() + this.arrival.vanish
   }
 
   /** how brightly its beam shines, from 0 while the eye pops in, glances at whoever watches, watches the name plate or vanishes to 1 while it skims the work, as its last update left it */
@@ -401,7 +406,7 @@ export default class Gaze {
     if (this.seen) {
       this.reveal = Math.min(1, this.reveal + step / revealing)
     }
-    const {eye, beam, ripple, spot} = this.visuals
+    const {eye, beam, spot, surface} = this.visuals
     const {width, height, imageDepth} = this.work
     if (this.lit?.light !== feel.light || this.lit.hues !== this.hues || this.lit.iris !== feel.irisHue) {
       this.lit = {
@@ -410,7 +415,7 @@ export default class Gaze {
         iris: feel.irisHue,
       }
       const light = lightOf(feel.light, this.hues)
-      for (const uniform of [eye.uniforms.light, beam.uniforms.color, spot.uniforms.color, ripple.uniforms.color]) {
+      for (const uniform of [eye.uniforms.light, beam.uniforms.color, spot.uniforms.color, surface.uniforms.color]) {
         uniform.value.set(light.color)
       }
       const iris = irisColorsOf(light.hue, feel.irisHue)
@@ -419,7 +424,7 @@ export default class Gaze {
       eye.uniforms.limbus.value.set(iris.limbus)
     }
     const radius = feel.spot * Math.min(width, height)
-    const appeared = clamp(this.age / Math.max(feel.appear, 1e-3), 0, 1)
+    const appeared = clamp(this.age / this.arrival.appear, 0, 1)
     const glanced = this.glancing()
     // It darts on only while it looks at the work: popped in, glancing at nobody, staring at nobody and not done.
     const darting = this.path.dart
@@ -471,8 +476,8 @@ export default class Gaze {
       toViewer.slerpQuaternions(toMiddle, toViewer, this.regard)
     }
     eye.quaternion.slerp(toViewer, glance)
-    // It rises out of the work’s image as it pops in and dives back in as it vanishes, wherever it floats and looks by then.
-    surfacing(eye, ripple, this.work, ball, appeared, vanished)
+    // It comes out of the work’s image as it pops in and goes back into it as it vanishes, wherever it floats and looks by then.
+    this.arrival.move(this.stage, ball, appeared, vanished)
     // Its pupil narrows as it rests on a spot, as if it focused, the more as it stares at the name plate from up close, widens to look at whoever watches and opens wide for a moment as it notices the caption is written.
     const peered = nearAt ? peering * smoothstep(0.6, 1, flown) : 0
     eye.uniforms.pupil.value = 0.38 - (0.08 * settled + peered) * (1 - glance) + 0.03 * glance + startling.pupil * startled + 0.012 * Math.sin(time * 1.3 + d)
@@ -576,7 +581,7 @@ export default class Gaze {
 
   /** How much the eye looks at whoever watches by now, as it glances at them now and then while it skims the work, telling the moments it turns to them and back: darting on, it lands on its spot first, done, it begins no glance, though one it began goes on, and perceiving nobody or staring at them already, it skips it. */
   private glancing() {
-    if (this.age < feel.appear || !(feel.glanceEvery > 0)) {
+    if (this.age < this.arrival.appear || !(feel.glanceEvery > 0)) {
       return 0
     }
     const since = this.clock - this.nextGlance
@@ -653,7 +658,7 @@ export default class Gaze {
 
   /** How far it has turned to the name plate and to whoever watches as it is done, how far it has flown to the plate and how far it has vanished, or still turns and flies back from as it was turned active again meanwhile, flying back the way it flies there, as long, without swinging past where it floats. */
   private turned() {
-    let turn = this.finished === undefined ? unturned : finishing(this.finished)
+    let turn = this.finished === undefined ? unturned : finishing(this.finished, this.arrival.vanish)
     const {resumed} = this
     if (resumed) {
       const left = 1 - smoothstep(0, glanceTurn, resumed.since)

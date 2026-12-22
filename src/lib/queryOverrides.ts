@@ -1,5 +1,6 @@
 import {readShowAmbienceEmitters} from '#src/ambience_emitters/lib/ambienceEmitters.ts'
 import readCanvasMaterialParameters from '#src/canvas_materials/lib/canvasMaterialParameters.ts'
+import {readEyeArrival} from '#src/eye_arrivals/lib/forcedEyeArrival.ts'
 import {readFountain} from '#src/fountains/lib/forcedFountain.ts'
 import {readFrame} from '#src/frames/lib/frameParameter.ts'
 import {readMood} from '#src/moods/lib/forcedMood.ts'
@@ -75,6 +76,7 @@ const readers: Record<string, Reader> = {
   edit_lamps: readEditLamps,
   edit_portrait_slots: readPortraitSlotEditing,
   emergence_ring: input => readForcedPortalRings(input).emergence,
+  eye_arrival: readEyeArrival,
   fade: readFade,
   fast_stream_budget: readFastStreamBudget,
   flying: readFlying,

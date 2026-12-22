@@ -4,6 +4,7 @@ import type {Voice} from 'procedural-audio'
 import playVoices, {shiftVoices} from 'procedural-audio'
 
 import arrivalVoices, {arrivalGap} from '../../src/lib/audio/arrivalVoices.ts'
+import {eyeArrivalVoices} from '../../src/lib/audio/eyeArrivalVoices.ts'
 import {frameImpactSounds, frameImpactVoices} from '../../src/lib/audio/frameImpacts.ts'
 import {gazeCue} from '../../src/lib/audio/GazeSound.ts'
 import gazeVoices from '../../src/lib/audio/gazeVoices.ts'
@@ -154,11 +155,13 @@ export default async function verify() {
       width: 1.65,
     })),
   }
-  const gaze = {
-    appear: await recipe('the curator’s eye popping in', gazeVoices.appear(gazeCue({kind: 'appear'}, 0))),
+  const gaze: Record<string, Measure> = {
     slow: await recipe('the curator’s eye darting a little way and landing', skim(0.06)),
     fast: await recipe('the curator’s eye darting across the work and landing', skim(1.2)),
-    leave: await recipe('the curator’s eye shrinking away', gazeVoices.leave(gazeCue({kind: 'leave'}, 0))),
+  }
+  for (const [id, {appear, leave}] of Object.entries(eyeArrivalVoices)) {
+    gaze[`${id} appear`] = await recipe(`the curator’s eye popping in by ${id}`, appear())
+    gaze[`${id} leave`] = await recipe(`the curator’s eye vanishing by ${id}`, leave())
   }
   assert(gaze.fast.loudest > gaze.slow.loudest, 'The curator’s eye must skim the louder the faster it darts')
   // throws and drops of a leaf, an orb and a pumpkin, standing, sprinting and in a jump shot

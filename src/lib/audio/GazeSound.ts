@@ -6,7 +6,7 @@ import type {GazeCue, GazeVoicing} from './gazeVoices.ts'
 import type {AudioOutput, Hearing, HearingPath, Playback, Voice} from 'procedural-audio'
 
 import {clamp} from 'math'
-import playVoices, {absorptionCutoff, atContextTime, hearingPath, hearingShare, listenerPosition, shiftVoices} from 'procedural-audio'
+import playVoices, {absorptionCutoff, atContextTime, hearingPath, hearingShare, listenerPosition} from 'procedural-audio'
 
 import feel from '../gallery/interpretation/feel.ts'
 import gazeVoices from './gazeVoices.ts'
@@ -49,15 +49,13 @@ const following = 0.025
 const swap = 0.1
 /** how many sounds every gaze played so far, which tells each from the next */
 let played = 0
-/** How many seconds after the moment its recipe begins, as the feel has the eye’s pop-in and vanishing sound later, and any other at once. */
-const lateness = ({kind}: GazeMoment) => Math.max(0, kind === 'appear' ? feel.appearSound : kind === 'leave' ? feel.vanishSound : 0)
 /** The seconds from a recipe’s start until it falls silent. */
 const lengthOf = (voices: ReadonlyArray<Voice>) => Math.max(...voices.map(voice => (voice.delay ?? 0) + voice.duration))
 /** Whether the context plays what it is given as it is given it: a live one once it runs, an offline one, like a render’s or a film’s, always, as it renders on as far as it is told. */
 const sounding = (context: BaseAudioContext) => context.state === 'running' || typeof OfflineAudioContext !== 'undefined' && context instanceof OfflineAudioContext
 
 /**
- * The sound of the curator’s gaze on a work, heard from its eye through an HRTF panner that follows it as it drifts, see {@link gazeHearing}: a recipe of {@link gazeVoices} for every moment of the gaze, like the eye popping in, darting on or vanishing, see {@link gazeCue}, the pop-in and the vanishing as late after their moment as the feel has them, and its layers held meanwhile, each as loud as the gaze has it.
+ * The sound of the curator’s gaze on a work, heard from its eye through an HRTF panner that follows it as it drifts, see {@link gazeHearing}: a recipe of {@link gazeVoices} for every moment of the gaze, like the eye popping in, darting on or vanishing, see {@link gazeCue}, and its layers held meanwhile, each as loud as the gaze has it.
  * It reads its voicing, `gazeVoices` unless it is given another, as it plays, so recipes and layers swapped there are heard at once. It owns every node it makes and lets go of them once it was stopped and the last of its sounds has rung out.
  */
 export default class GazeSound {
@@ -145,12 +143,10 @@ export default class GazeSound {
     held.playback?.gain.setTargetAtTime(level, now, following)
   }
 
-  /** Plays the recipe of its voicing for the moment, as late as the feel has it, unless it is silent. */
+  /** Plays the recipe of its voicing for the moment, unless it is silent. */
   private play(moment: GazeMoment) {
     const index = played++
-    const recipe = this.voices[moment.kind](gazeCue(moment, Math.sin(index * 2.39996)))
-    const late = lateness(moment)
-    const voices = late > 0 ? shiftVoices(recipe, late) : recipe
+    const voices = this.voices[moment.kind](gazeCue(moment, Math.sin(index * 2.39996)))
     if (!voices.length) {
       return
     }

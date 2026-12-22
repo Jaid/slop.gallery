@@ -1,0 +1,21 @@
+# Eye arrivals
+
+Each environment picks one way for the curator’s eye to come out of the work it interprets and go back into it. The sound follows that choice. The eye always breaks through the painting right behind where it floats, and the painting itself moves along, in its own colors.
+
+| Arrival | Example `?seed` | Out of the painting | Back into it | Sound |
+|---|---:|---|---|---|
+| Liquid | 0 | The painting is wet paint. The eye breaks out dragging a neck of it along, which snaps back, splashes and sends waves through the picture. | It somersaults and dives in headfirst. The paint caves in, spouts back up and ripples out. | bloops, a splash and droplets |
+| Canvas | 1 | Something presses against the canvas from behind, slips and pushes harder, until the eye snaps out and the canvas twangs. | It takes a run-up and rams the canvas, which dents, holds for a beat and lets it pop through. | creaks, then a drum’s skin |
+| Periscope | 5 | The eye peeks out halfway, looks one way, then the other, ducks and pops out once the coast is clear. | It backs in without taking its eye off you, like Homer into the hedge, peeks out once more and sinks. | a plop, a sonar’s ping, a glug |
+| Whirlpool | 2 | The picture winds up round a dark drain and the eye spirals out of it, spinning and growing, as it unwinds. | The drain opens. The eye circles it, rolling dizzily, shrinks and goes down, the picture closing with a gulp. | whirling water, a big glug |
+| Eyelid | 9 | The painting itself opens an eye: it swells into a closed lid, peeks, blinks, opens wide and lets the eye out. | Still looking at you, the eye settles into the lid the painting opens for it, which shuts over it and smooths out. | a camera’s lens, a hologram powering down |
+
+`choice.ts` uses a dedicated `['interpretation', 'arrival']` child of the environment seed. The order of `eyeArrivalIds` matters: seed 0 takes the first, the others roll uniformly by index. `?eye_arrival=whirlpool` asks for one whatever the seed rolls.
+
+`eyeArrival.ts` in `src/lib/gallery/interpretation` makes only the picked one, which every gaze of the game shares. `GazeVisuals` builds what it needs: the painting’s surface always, droplets of paint if it `splashes` and the cut that shows the eye between a pair of lids if it is `lidded`. All of it draws at a scale of 0 behind the loading screen, so its pipelines are warm by the first gaze, and nothing of it draws while the eye skims.
+
+An arrival has no history. `appearing` and `vanishing` place the eye and tell the painting how to move by nothing but the seconds since they began, on an `ArrivalStage` that measures in the eye’s radii from where it breaks the image. It must end the pop-in and begin the vanishing with the eye exactly as the gaze has it at rest, the painting still. The eye doesn’t vanish from where it floated: by then it has flown to the name plate below the work, so an exit has to line up with the picture before it goes in or it cuts through the frame. `stage.enter` does that, and `test/unit/eye-arrivals.test.ts` checks it for every arrival.
+
+`breach` and `plunge` tell when the eye breaks out of the painting and when the painting has swallowed it. Each sound in `src/lib/audio/eyeArrivalVoices.ts` tells the same of itself, so it begins as late as it takes for both to fall together. The sounds keep their own length however long the eye takes.
+
+To add an arrival, extend `base/EyeArrival.ts`, register the constructor in `index.ts`, append its ID to `choice.ts` and give it a sound in `eyeArrivalVoices.ts`.
