@@ -61,15 +61,15 @@ export default abstract class Inhalation extends InstancedMesh<PlaneGeometry, Me
     this.frustumCulled = false
   }
 
+  /** A point in the wall’s frame, from the portal’s middle: `x` along the wall to the right, `y` up and `z` out into the room, in meters. */
+  protected at(x: Size, y: Size, z: Size) {
+    return this.tangent.mul(x).add(vec3(0, y, 0)).add(this.normal.mul(z))
+  }
+
   override dispose() {
     this.geometry.dispose()
     this.material.dispose()
     super.dispose()
-  }
-
-  /** A point in the wall’s frame, from the portal’s middle: `x` along the wall to the right, `y` up and `z` out into the room, in meters. */
-  protected at(x: Size, y: Size, z: Size) {
-    return this.tangent.mul(x).add(vec3(0, y, 0)).add(this.normal.mul(z))
   }
 
   /** A shade of the fusion’s hue with a fixed linear light output, even above white. */
@@ -103,13 +103,6 @@ export default abstract class Inhalation extends InstancedMesh<PlaneGeometry, Me
     this.tangent.value.fromArray(frame.tangent)
   }
 
-  /** Lays the quad out from `from` to `to`, `width` meters across and turned to the eye round that line: `positionGeometry.x` runs from −0.5 at `from` to 0.5 at `to`. */
-  protected segment(from: Node<'vec3'>, to: Node<'vec3'>, width: Size) {
-    const side = cross(cross(this.right, this.upward), to.sub(from))
-    const across = side.div(side.length().max(1e-5))
-    return mix(from, to, positionGeometry.x.add(0.5)).add(across.mul(positionGeometry.y.mul(width)))
-  }
-
   protected seeds(name: string, values: (index: number) => readonly [number, number, number, number]) {
     const data = new Float32Array(this.count * 4)
     for (let index = 0; index < this.count; index++) {
@@ -117,6 +110,13 @@ export default abstract class Inhalation extends InstancedMesh<PlaneGeometry, Me
     }
     this.geometry.setAttribute(name, new InstancedBufferAttribute(data, 4))
     return attribute<'vec4'>(name, 'vec4')
+  }
+
+  /** Lays the quad out from `from` to `to`, `width` meters across and turned to the eye round that line: `positionGeometry.x` runs from −0.5 at `from` to 0.5 at `to`. */
+  protected segment(from: Node<'vec3'>, to: Node<'vec3'>, width: Size) {
+    const side = cross(cross(this.right, this.upward), to.sub(from))
+    const across = side.div(side.length().max(1e-5))
+    return mix(from, to, positionGeometry.x.add(0.5)).add(across.mul(positionGeometry.y.mul(width)))
   }
 
   /** Lays the quad out facing the camera round `center`, `size` meters across. */
