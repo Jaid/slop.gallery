@@ -7,7 +7,7 @@ import Liquid from './Liquid.ts'
 import Periscope from './Periscope.ts'
 import Whirlpool from './Whirlpool.ts'
 
-/** Constructors only: the game makes just the arrival its environment picked, and visuals with what that one needs. */
+/** Constructors only: `nextEyeArrival` makes one of each, which every gaze shares. */
 export const eyeArrivals = {
   liquid: Liquid,
   canvas: Canvas,

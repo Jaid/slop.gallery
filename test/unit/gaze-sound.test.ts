@@ -8,12 +8,16 @@ import {afterEach, describe, expect, test} from 'bun:test'
 
 import {absorptionCutoff, hearingShare, noise, osc} from 'procedural-audio'
 
+import Eyelid from '../../src/eye_arrivals/Eyelid.ts'
+import Liquid from '../../src/eye_arrivals/Liquid.ts'
 import GazeSound, {gazeCue, gazeHearing, paceOf} from '../../src/lib/audio/GazeSound.ts'
 import gazeVoices from '../../src/lib/audio/gazeVoices.ts'
 import feel from '../../src/lib/gallery/interpretation/feel.ts'
 import audioFixture, {node, param} from './audioFixture.ts'
 
-const moments = ['appear', 'dart', 'land', 'glance', 'return', 'notice', 'fly', 'arrive', 'leave'] as const
+const moments = ['dart', 'land', 'glance', 'return', 'notice', 'fly', 'arrive'] as const
+/** the arrival the eye pops in and vanishes by, which tells how both sound */
+const arrival = new Liquid
 /** The seconds from a recipe’s start until it falls silent. */
 const lengthOf = (voices: ReadonlyArray<Voice>) => Math.max(0, ...voices.map(voice => (voice.delay ?? 0) + voice.duration))
 /** The loudest a voice may be: a tone up to a tenth, noise, which a filter leaves only some of its band of, up to 0.3. */
@@ -55,8 +59,7 @@ describe('gaze voices', () => {
   })
   test('ring out soon after the eye popped in, vanished, darted or landed', () => {
     const cue = cueOf(0)
-    for (const [moment, within] of [['appear', 1.8], ['leave', 1.5], ['dart', cue.duration + 0.2], ['land', 0.6]] as const) {
-      const voices = gazeVoices[moment](cue)
+    for (const [voices, within] of [[gazeVoices.appear(arrival), 1.8], [gazeVoices.leave(arrival), 1.5], [gazeVoices.dart(cue), cue.duration + 0.2], [gazeVoices.land(cue), 0.6]] as const) {
       expect(voices.length).toBeGreaterThan(0)
       expect(lengthOf(voices)).toBeLessThanOrEqual(within)
     }
@@ -103,7 +106,7 @@ describe('gaze cue', () => {
     expect(middling.pitch).toBeCloseTo(1)
     expect(middling.loudness).toBeCloseTo(1)
     // Any other moment sounds as its recipe has it.
-    expect(gazeCue({kind: 'appear'}, 0.4)).toEqual({
+    expect(gazeCue({kind: 'glance'}, 0.4)).toEqual({
       distance: 0,
       duration: 0,
       pace: 0.5,
@@ -277,7 +280,10 @@ describe('gaze sound', () => {
   })
   test('plays the recipe of every moment the gaze told, and nothing for a silent one', () => {
     const {sources, sound} = setup()
-    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{kind: 'appear'}]))
+    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{
+      kind: 'appear',
+      arrival,
+    }]))
     expect(sources).toHaveLength(4)
     expect(sources[3].frequency.setValueAtTime).toHaveBeenCalledWith(440, 0)
     sound.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'glance'}, {kind: 'return'}]))
@@ -335,7 +341,10 @@ describe('gaze sound', () => {
       kind: 'land',
       ...dartOf(1 / 3),
     }
-    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{kind: 'appear'}]))
+    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{
+      kind: 'appear',
+      arrival,
+    }]))
     sound.follow([0, 1.5, -2], gazeOf(1, 1, [landing]))
     expect(sources).toHaveLength(0)
     context.state = 'running'
@@ -356,15 +365,39 @@ describe('gaze sound', () => {
       rest: [],
       motion: [],
     })
-    own.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'appear'}]))
+    own.follow([0, 1.5, -2], gazeOf(1, 1, [{
+      kind: 'appear',
+      arrival,
+    }]))
     expect(sources).toHaveLength(2)
     expect(sources[0].frequency.setValueAtTime).toHaveBeenCalledWith(131, 0)
     expect(sources[1].frequency.setValueAtTime).toHaveBeenCalledWith(523.25, 0)
   })
+  test('pops in and vanishes with the sounds of the arrival each moment tells, whichever the eye before came by', () => {
+    const {sources, sound} = setup()
+    gazeVoices.appear = ({breach}) => [osc(1000 * breach, 0.5, 0.01)]
+    gazeVoices.leave = ({plunge}) => [osc(1000 * plunge, 0.5, 0.01)]
+    for (const [index, told] of [arrival, new Eyelid, arrival].entries()) {
+      sound.follow([0, 1.5, -2], gazeOf(0, 1, [{
+        kind: 'appear',
+        arrival: told,
+      }, {
+        kind: 'leave',
+        arrival: told,
+      }]))
+      // After the three layers it holds.
+      const [appearing, leaving] = sources.slice(3 + index * 2)
+      expect(appearing.frequency.setValueAtTime).toHaveBeenCalledWith(1000 * told.breach, 0)
+      expect(leaving.frequency.setValueAtTime).toHaveBeenCalledWith(1000 * told.plunge, 0)
+    }
+  })
   test('fades out once stopped and lets go of its nodes after the last of its sounds rang out', () => {
     const {absorptions, buses, context, panners, sound, sources, timers} = setup()
     context.currentTime = 1
-    sound.follow([0, 1.5, -2], gazeOf(0.5, 1, [{kind: 'leave'}]))
+    sound.follow([0, 1.5, -2], gazeOf(0.5, 1, [{
+      kind: 'leave',
+      arrival,
+    }]))
     sound.stop(0.15)
     for (const source of sources.slice(0, 3)) {
       expect(source.stop).toHaveBeenCalledWith(1.15)
@@ -380,7 +413,10 @@ describe('gaze sound', () => {
     expect(panners[0].disconnect).toHaveBeenCalled()
     expect(absorptions[0].disconnect).toHaveBeenCalled()
     // Stopped, it sounds nothing more.
-    sound.follow([0, 1.5, -2], gazeOf(1, 1, [{kind: 'appear'}]))
+    sound.follow([0, 1.5, -2], gazeOf(1, 1, [{
+      kind: 'appear',
+      arrival,
+    }]))
     expect(sources).toHaveLength(4)
   })
 })

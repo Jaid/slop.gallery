@@ -25,7 +25,6 @@ export default class Eyelid extends EyeArrival {
   readonly appear = 1.35
   readonly breach = 0.6
   readonly id = 'eyelid'
-  override readonly lidded = true
   readonly plunge = 0.65
   readonly vanish = 1.1
 
@@ -78,7 +77,7 @@ export default class Eyelid extends EyeArrival {
     // Wide open, their corners draw apart too, out of the eye’s way.
     const slit = [corners + 0.75 * smooth(span(open, 0.7, 1.3)), open] as const
     if (lidded) {
-      visuals.cut?.show(at, ball, slit, asleep * 0.9)
+      visuals.cut.show(at, ball, slit, asleep * 0.9)
     }
     stage.paint({
       skin: [asleep, 0.7],

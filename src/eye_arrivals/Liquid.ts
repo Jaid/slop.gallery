@@ -18,7 +18,6 @@ export default class Liquid extends EyeArrival {
   readonly breach = 0.18
   readonly id = 'liquid'
   readonly plunge = 0.57
-  override readonly splashes = true
   readonly vanish = 1.05
 
   protected appearing(stage: ArrivalStage, seconds: number) {

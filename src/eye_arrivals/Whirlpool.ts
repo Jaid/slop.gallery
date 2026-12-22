@@ -21,7 +21,6 @@ export default class Whirlpool extends EyeArrival {
   readonly breach = 0.36
   readonly id = 'whirlpool'
   readonly plunge = 0.74
-  override readonly splashes = true
   readonly vanish = 1.1
 
   protected appearing(stage: ArrivalStage, seconds: number) {

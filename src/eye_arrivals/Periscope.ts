@@ -20,7 +20,6 @@ export default class Periscope extends EyeArrival {
   readonly breach = 0.14
   readonly id = 'periscope'
   readonly plunge = under
-  override readonly splashes = true
   readonly vanish = 1.45
 
   protected appearing(stage: ArrivalStage, seconds: number) {

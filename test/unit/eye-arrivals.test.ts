@@ -1,19 +1,17 @@
 import type {EyeArrivalId} from '../../src/eye_arrivals/choice.ts'
-import type {GazedWork} from '../../src/lib/gallery/interpretation/Gaze.ts'
+import type {GazedWork, GazeMoment} from '../../src/lib/gallery/interpretation/Gaze.ts'
 
 import {describe, expect, test} from 'bun:test'
 
 import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import ArrivalStage from '../../src/eye_arrivals/base/ArrivalStage.ts'
-import {eyeArrivalIds, rolledEyeArrival} from '../../src/eye_arrivals/choice.ts'
+import {eyeArrivalIds, eyeArrivalRandom, rollEyeArrival} from '../../src/eye_arrivals/choice.ts'
 import {eyeArrivals} from '../../src/eye_arrivals/index.ts'
 import {forcedEyeArrival, readEyeArrival} from '../../src/eye_arrivals/lib/forcedEyeArrival.ts'
 import {arrivalVoicing, eyeArrivalVoices} from '../../src/lib/audio/eyeArrivalVoices.ts'
 import gazeVoices from '../../src/lib/audio/gazeVoices.ts'
-import {environmentRandom} from '../../src/lib/environmentSeed.ts'
-import eyeArrival from '../../src/lib/gallery/interpretation/eyeArrival.ts'
-import {eyeRadiusOf} from '../../src/lib/gallery/interpretation/Gaze.ts'
+import Gaze, {eyeRadiusOf} from '../../src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '../../src/lib/gallery/interpretation/GazeVisuals.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 
@@ -56,7 +54,7 @@ function lookAt(from: Vector3, to: Vector3) {
 /** Runs the arrival’s pop-in or its vanishing from its first frame to its last but one, the eye resting at `home`, looking at the work’s middle or at whoever watches. */
 function run(id: EyeArrivalId, way: 'appear' | 'vanish', home: Vector3) {
   const arrival = arrivalOf(id)
-  const visuals = new GazeVisuals(arrival)
+  const visuals = new GazeVisuals
   const stage = new ArrivalStage(visuals, work)
   const rest = lookAt(home, way === 'appear' ? new Vector3(0, 0, work.imageDepth) : viewer)
   const count = Math.round(arrival[way] * rate)
@@ -87,53 +85,69 @@ const rails = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => {
   const half = new Vector3(x ? rail / 2 : work.width / 2 + rail, y ? rail / 2 : work.height / 2 + rail, work.front)
   return new Box3(middle.clone().sub(half), middle.add(half))
 })
-describe('the environment’s eye arrival', () => {
-  test('the default picks Liquid, all five have reproducible seeds of their own', () => {
-    expect([0, 1, 5, 2, 9].map(seed => rolledEyeArrival(seed))).toEqual(['liquid', 'canvas', 'periscope', 'whirlpool', 'eyelid'])
+/** The first arrivals a game of the seed rolls. */
+function sequenceOf(seed: number, length = 30) {
+  const random = eyeArrivalRandom(seed)
+  return Array.from({length}, () => rollEyeArrival(random))
+}
+describe('the environment’s eye arrivals', () => {
+  test('roll one after the other, every seed its own sequence, the same every time, each arrival about as often as the others', () => {
     expect(Object.keys(eyeArrivals)).toEqual([...eyeArrivalIds])
-    const rolled = new Map<EyeArrivalId, number>
-    for (let seed = 1; seed <= 1000; seed++) {
-      const id = rolledEyeArrival(seed)
-      expect(id).toBe(environmentRandom(seed).makeChild(['interpretation', 'arrival']).rollItem(eyeArrivalIds))
-      rolled.set(id, (rolled.get(id) ?? 0) + 1)
-    }
-    // Each about as often as the others.
-    for (const id of eyeArrivalIds) {
-      expect(rolled.get(id)).toBeWithin(150, 250)
+    expect(sequenceOf(0)).toEqual(sequenceOf(0))
+    expect(sequenceOf(1)).not.toEqual(sequenceOf(0))
+    // Within a game as among the first ones of many.
+    for (const rolled of [sequenceOf(0, 1000), Array.from({length: 1000}, (_, seed) => sequenceOf(seed, 1)[0])]) {
+      for (const id of eyeArrivalIds) {
+        expect(rolled.filter(candidate => candidate === id).length).toBeWithin(150, 250)
+      }
     }
   })
-  test('the query asks for one whatever the seed rolls', () => {
+  test('give way to the one the query asks for, whatever the seed rolls', () => {
     for (const id of eyeArrivalIds) {
       expect(readEyeArrival(`http://localhost/?eye_arrival=${id}`)).toBe(id)
-      expect(rolledEyeArrival(0, id)).toBe(id)
-      expect(rolledEyeArrival(77, id)).toBe(id)
+      const random = eyeArrivalRandom(77)
+      expect(Array.from({length: 10}, () => rollEyeArrival(random, id))).toEqual(Array.from({length: 10}, () => id))
     }
     expect(readEyeArrival('http://localhost/?eye_arrival=surface')).toBe('')
     expect(readEyeArrival('http://localhost/')).toBe('')
   })
-  test('the game makes just the one it rolled, with visuals for what that needs, and sounds as it', () => {
-    expect(eyeArrival.id).toBe(rolledEyeArrival(environmentSeed, forcedEyeArrival))
-    const own = arrivalVoicing(eyeArrival)
-    const cue = {
-      distance: 0,
-      duration: 0,
-      loudness: 1,
-      pace: 0.5,
-      pitch: 1,
-      variation: 0,
+  test('go to one gaze after the other as its eye pops in, which vanishes by the same', () => {
+    const random = eyeArrivalRandom(environmentSeed)
+    const visuals = new GazeVisuals
+    const step = 1 / 30
+    try {
+      for (let index = 0; index < 12; index++) {
+        // A work that leaves its wall before its eye pops in takes none.
+        const early = new Gaze(visuals, work, index, 0)
+        early.update(step, viewer, true)
+        expect(early.moments).toEqual([])
+        const gaze = new Gaze(visuals, work, index)
+        const told: Array<GazeMoment> = []
+        const id = rollEyeArrival(random, forcedEyeArrival)
+        for (let seconds = 0; !gaze.gone; seconds += step) {
+          expect(seconds).toBeLessThan(60)
+          gaze.update(step, viewer, false)
+          told.push(...gaze.moments)
+        }
+        const passages = told.filter(moment => 'arrival' in moment)
+        expect(passages.map(({arrival, kind}) => [kind, arrival.id])).toEqual([['appear', id], ['leave', id]])
+      }
+    } finally {
+      visuals.dispose()
     }
-    expect(gazeVoices.appear(cue)).toEqual(own.appear())
-    expect(gazeVoices.leave(cue)).toEqual(own.leave())
-    for (const id of eyeArrivalIds) {
-      const arrival = arrivalOf(id)
-      expect(arrival.id).toBe(id)
-      const visuals = new GazeVisuals(arrival)
-      expect(Boolean(visuals.droplets)).toBe(arrival.splashes)
-      expect(Boolean(visuals.cut)).toBe(arrival.lidded)
-      expect(Boolean(visuals.eye.material.maskNode)).toBe(arrival.lidded)
-      // Drawn once behind the loading screen, showing nothing.
-      expect(visuals.surface.visible).toBe(true)
-      expect(visuals.surface.scale.x).toBe(0)
+  })
+  test('find everything any of them moves in the visuals of every gaze, drawn once behind the loading screen, showing nothing', () => {
+    const visuals = new GazeVisuals
+    try {
+      const {cut, droplets, eye, root, surface} = visuals
+      expect(eye.material.maskNode).toBeTruthy()
+      expect(cut.uniforms.cutting.value).toBe(0)
+      for (const part of [surface, droplets]) {
+        expect(root.children).toContain(part)
+        expect(part.visible).toBe(true)
+        expect(part.scale.x).toBe(0)
+      }
+    } finally {
       visuals.dispose()
     }
   })
@@ -196,7 +210,7 @@ describe('eye arrivals', () => {
     })
     test(`${id} leaves the eye and the painting alone in between`, () => {
       const arrival = arrivalOf(id)
-      const visuals = new GazeVisuals(arrival)
+      const visuals = new GazeVisuals
       try {
         const {eye, surface} = visuals
         const stage = new ArrivalStage(visuals, work)
@@ -208,8 +222,8 @@ describe('eye arrivals', () => {
         eye.scale.setScalar(ball)
         arrival.move(stage, ball, 1, 0)
         expect(surface.visible).toBe(false)
-        expect(visuals.droplets?.visible ?? false).toBe(false)
-        expect(visuals.cut?.uniforms.cutting.value ?? 0).toBe(0)
+        expect(visuals.droplets.visible).toBe(false)
+        expect(visuals.cut.uniforms.cutting.value).toBe(0)
         expect(eye.position).toEqual(homes.corner)
         expect(eye.scale.x).toBe(ball)
       } finally {
@@ -247,6 +261,9 @@ describe('eye arrival voices', () => {
       const arrival = arrivalOf(id)
       const sound = eyeArrivalVoices[id]
       const voicing = arrivalVoicing(arrival)
+      // The game’s gaze sounds as the arrival it is told.
+      expect(gazeVoices.appear(arrival)).toEqual(voicing.appear())
+      expect(gazeVoices.leave(arrival)).toEqual(voicing.leave())
       for (const [voices, own, at, anchor] of [[voicing.appear(), sound.appear(), arrival.breach, sound.breach], [voicing.leave(), sound.leave(), arrival.plunge, sound.plunge]] as const) {
         const begun = Math.min(...voices.map(voice => voice.delay ?? 0))
         expect(begun).toBeGreaterThanOrEqual(0)

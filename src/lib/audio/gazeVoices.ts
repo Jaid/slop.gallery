@@ -1,9 +1,9 @@
+import type {EyeArrival} from '#src/eye_arrivals/index.ts'
 import type {GazeMoment} from '../gallery/interpretation/Gaze.ts'
 import type {Voice} from 'procedural-audio'
 
 import {noise, osc} from 'procedural-audio'
 
-import eyeArrival from '../gallery/interpretation/eyeArrival.ts'
 import {arrivalVoicing} from './eyeArrivalVoices.ts'
 
 /** what a recipe of the gaze’s sound knows of the moment it sounds, see `gazeCue` */
@@ -24,7 +24,7 @@ export type GazeCue = {
 /**
  * How the curator’s gaze sounds, see `GazeSound`: a recipe for each of its moments (see `GazeMoment`), and three layers held while it looks, each as loud as the gaze has it, which an empty one leaves silent.
  */
-export type GazeVoicing = Record<GazeMoment['kind'], (cue: GazeCue) => Array<Voice>> & {
+export type GazeVoicing = Record<Exclude<GazeMoment['kind'], Passage>, (cue: GazeCue) => Array<Voice>> & Record<Passage, (arrival: EyeArrival) => Array<Voice>> & {
   /** held while the eye darts on to its next spot, loudest halfway there, as loud as its beam shines */
   motion: ReadonlyArray<Voice>
   /** held while the eye rests on its spot, as loud as its beam shines */
@@ -32,6 +32,8 @@ export type GazeVoicing = Record<GazeMoment['kind'], (cue: GazeCue) => Array<Voi
   /** held while the beam shines, as loud as it shines */
   shine: ReadonlyArray<Voice>
 }
+/** the moments the eye comes out of the work and goes back into it, which sound as the arrival it does so by */
+type Passage = 'appear' | 'leave'
 
 /** how many seconds a held layer’s voices run before they loop */
 const held = 2
@@ -70,11 +72,12 @@ const hum = (frequency: number, volume: number) => osc(frequency, held, volume, 
   },
 })
 /**
- * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the sounds made for its arrival, as the game’s seed rolled it, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs a lens’ servo, the higher and the louder the faster the eye moves, and every landing ticks into focus. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it vanishes.
+ * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the pair of sounds made for the arrival it does so by, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs a lens’ servo, the higher and the louder the faster the eye moves, and every landing ticks into focus. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it vanishes.
  * `GazeSound` reads it as it plays, so a review swapping its recipes and layers is heard at once.
  */
 const gazeVoices: GazeVoicing = {
-  ...arrivalVoicing(eyeArrival),
+  appear: arrival => arrivalVoicing(arrival).appear(),
+  leave: arrival => arrivalVoicing(arrival).leave(),
   dart: ({duration, loudness, pitch, variation}) => [servo(900 * pitch * (1 + 0.03 * variation), 1500 * pitch, 0, duration + 0.04, 0.003162 * loudness)],
   land: ({loudness, pitch, variation}) => [tick(0, 0.01581 * loudness, 4600 * Math.sqrt(pitch) * (1 + 0.04 * variation)), tick(0.028, 0.009487 * loudness, 3900 * Math.sqrt(pitch) * (1 + 0.04 * variation))],
   glance: silent,

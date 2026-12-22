@@ -15,12 +15,8 @@ export default abstract class EyeArrival {
   /** seconds into the pop-in at which the eye breaks out of the painting, which its sound breaks out at too */
   abstract readonly breach: number
   abstract readonly id: EyeArrivalId
-  /** whether the painting opens like a pair of lids, which the eye is cut to */
-  readonly lidded: boolean = false
   /** seconds into the vanishing at which the painting has swallowed the eye, which its sound goes under at too */
   abstract readonly plunge: number
-  /** whether it flings up droplets of paint */
-  readonly splashes: boolean = false
   /** seconds the eye takes to vanish once it looked at whoever watches a last time */
   abstract readonly vanish: number
 

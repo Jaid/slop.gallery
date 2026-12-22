@@ -146,7 +146,7 @@ export default class GazeSound {
   /** Plays the recipe of its voicing for the moment, unless it is silent. */
   private play(moment: GazeMoment) {
     const index = played++
-    const voices = this.voices[moment.kind](gazeCue(moment, Math.sin(index * 2.39996)))
+    const voices = 'arrival' in moment ? this.voices[moment.kind](moment.arrival) : this.voices[moment.kind](gazeCue(moment, Math.sin(index * 2.39996)))
     if (!voices.length) {
       return
     }

@@ -47,7 +47,7 @@ const work = {
   front: 0.06,
 }
 const viewer = new Vector3(0, 0, 3)
-/** the arrival of the default environment, whichever the seed of this run rolls */
+/** the arrival every gaze here pops in and vanishes by, whichever the seed of this run rolls */
 const arrival = new Liquid
 const step = 1 / 60
 /** The box of a name plate 0.6 m wide, 0.14 m high and 2 cm deep, near the work’s wall, its middle `y` from the work’s: below it, as most hang, or above it, as for a low hang. */
@@ -246,7 +246,7 @@ describe('scan path', () => {
 describe('gaze', () => {
   test('pops the eye in out of the work’s image behind where it floats, iris first, the painting moving round it, to look at the work’s middle from its place, also where it perceives whoever watches, and lights its beam', () => {
     feel.drift = 0
-    const visuals = new GazeVisuals(arrival)
+    const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 1, Infinity, arrival)
       const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
@@ -275,7 +275,7 @@ describe('gaze', () => {
       expect(gazeOf(visuals).dot(middle.sub(eye.position).normalize())).toBeGreaterThan(0.999)
       run(gaze, 0.2)
       expect(surface.visible).toBe(false)
-      expect(visuals.droplets?.visible).toBe(false)
+      expect(visuals.droplets.visible).toBe(false)
       expect(eye.scale.x).toBeCloseTo(Math.min(feel.eyeMax, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
       // It looks at the work now, and the beam runs from in front of its middle to the work’s image.
       const forward = gazeOf(visuals)
@@ -295,7 +295,7 @@ describe('gaze', () => {
     feel.glanceEvery = 0
     for (const Arrival of Object.values(eyeArrivals)) {
       const own = new Arrival
-      const visuals = new GazeVisuals(own)
+      const visuals = new GazeVisuals
       try {
         const gaze = new Gaze(visuals, work, 3, Infinity, own)
         const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
@@ -1065,6 +1065,7 @@ describe('gaze', () => {
       // It popped in once, as its time first ran, and once done, it noticed the caption, looked at whoever watches a last time and began to shrink away, once each.
       expect(told[0]).toEqual({
         kind: 'appear',
+        arrival,
         at: step,
       })
       expect(told.filter(moment => moment.kind === 'appear')).toHaveLength(1)

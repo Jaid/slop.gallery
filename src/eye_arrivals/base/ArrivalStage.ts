@@ -50,7 +50,7 @@ export default class ArrivalStage {
 
   /** Flings up droplets of paint, `seconds` ago, as hard as `strength`, `share` of their size left. */
   fling(seconds: number, strength: number, share: number) {
-    this.visuals.droplets?.show(this.at, this.ball, seconds, strength, share)
+    this.visuals.droplets.show(this.at, this.ball, seconds, strength, share)
   }
 
   /** Has the eye show nothing. */
