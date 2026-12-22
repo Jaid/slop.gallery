@@ -15,6 +15,8 @@ function fill(span: number, step: number) {
     count,
   }
 }
+/** how far out the corners between the tips of a six-pointed star lie, compared with the tips */
+const notch = 0.58
 
 /** Screens pierced with stars after Islamic geometric screens: eight-pointed stars on a square grid with small four-pointed ones between them, or six-pointed stars on a hexagonal one with small triangles between, one screen stretched over all the room or several of them. */
 export default class GirihStyle extends MotifStyle {
@@ -38,13 +40,15 @@ export default class GirihStyle extends MotifStyle {
       // Six-pointed stars in rows, every other row shifted half a step and one shorter, small triangles in the gaps of three.
       const [columns, rows] = [fill(reach.x, pitch), fill(reach.y, pitch * Math.sqrt(3) / 2)]
       // Neighboring stars’ tips meet across a web.
-      const outer = (Math.min(columns.taken, rows.taken * 2 / Math.sqrt(3)) - web) / 2
-      const triangle = columns.taken / Math.sqrt(3) - outer * 0.5 - web
+      const apart = Math.min(columns.taken, rows.taken * 2 / Math.sqrt(3))
+      const outer = (apart - web) / 2
+      // Its corners point into the notches of the stars round it, whose sides come nearer to them than the notches themselves.
+      const triangle = apart / Math.sqrt(3) - outer * notch - web * 1.2
       for (let row = 0; row < rows.count; row++) {
         const count = row % 2 ? columns.count - 1 : columns.count
         for (let column = 0; column < count; column++) {
           const center = point(columns.at(column, count), rows.at(row))
-          motifs.push(star(6, outer, outer * 0.58, 0, center))
+          motifs.push(star(6, outer, outer * notch, 0, center))
           if (triangle <= this.smallest / 2 || column === count - 1) {
             continue
           }

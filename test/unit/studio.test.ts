@@ -7,6 +7,7 @@ import type {Vec3} from 'math'
 
 import {expect, test} from 'bun:test'
 
+import {EndType, inflatePathsD, JoinType} from 'clipper2-ts'
 import hsl from 'okhsl'
 import StableRandom from 'stable-random'
 import {Vector3} from 'three/webgpu'
@@ -22,7 +23,7 @@ import {openingStyles, studioOpenings, studioOpeningStyle} from '../../src/rooms
 import {voronoiCells} from '../../src/rooms/studio/openings/lib/cells.ts'
 import {field, flanked, grid, medallion, row, staggered} from '../../src/rooms/studio/openings/lib/layouts.ts'
 import {outline, outlineKinds} from '../../src/rooms/studio/openings/lib/outlines.ts'
-import {area, contains, inset, intersect, narrowerThan, point, reach, translate, unite} from '../../src/rooms/studio/openings/lib/polygons.ts'
+import {area, contains, intersect, narrowerThan, point, reach, translate, unite} from '../../src/rooms/studio/openings/lib/polygons.ts'
 import {openingStyleIds, readOpenings} from '../../src/rooms/studio/openings/openingParameter.ts'
 import {ceilingShift, defaultStudioPlan, openingSpread, studioPlan, studioPlanRanges, studioRim, studioSlab} from '../../src/rooms/studio/plan.ts'
 import {rollOnStep} from '../../src/rooms/studio/steps.ts'
@@ -45,7 +46,7 @@ const rolled: ReadonlyArray<readonly [label: string, openings: StudioOpenings, t
     const toLight = moonDirectionOf(studioLook(seed))
     return [`seed ${seed}`, studioOpenings(seed, toLight, ''), toLight, studioPlan(seed)] as const
   }),
-  ...openingStyleIds.flatMap(style => [101, 102, 103].map(seed => {
+  ...openingStyleIds.flatMap(style => Array.from({length: 10}, (_, index) => index + 101).map(seed => {
     const toLight = moonDirectionOf(studioLook(seed))
     return [`${style} on seed ${seed}`, studioOpenings(seed, toLight, style), toLight, studioPlan(seed)] as const
   })),
@@ -288,8 +289,8 @@ test('every seed’s openings lie well inside the ceiling, each a hole of its ow
         expect(Math.abs(y), label).toBeLessThanOrEqual(depth / 2 - studioRim + 1e-6)
       }
     }
-    // Grown by half the narrowest web, the holes still keep apart.
-    expect(unite(inset(holes, -0.015)).length, label).toBe(holes.length)
+    // Grown by half the narrowest web all round, tips no farther than sides, the holes still keep apart.
+    expect(unite(inflatePathsD(holes, 0.015, JoinType.Round, EndType.Polygon, 2, 4)).length, label).toBe(holes.length)
     expect(area(holes), label).toBeGreaterThan(0.2)
   }
 })
