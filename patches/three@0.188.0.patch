@@ -111,6 +111,39 @@ index 56cd17d29de6ab47a00c89b4fbdbfd5ff40dc561..ff208d64bda2999bd7c5d72247cb2ddc
  
  		}
  
+diff --git a/examples/jsm/tsl/utils/traceLinear.js b/examples/jsm/tsl/utils/traceLinear.js
+index c719b9898bb7181ab1e0672a1af3df23a7578798..9eccb9b2d279efd4e3aba837278c4acf3f9a9c89 100644
+--- a/examples/jsm/tsl/utils/traceLinear.js
++++ b/examples/jsm/tsl/utils/traceLinear.js
+@@ -53,15 +53,20 @@ export function traceLinear( depthNode, origin, end, { steps, parameter, near, f
+ 		previousS.assign( s );
+ 		previousInFront.assign( inFront );
+ 
+-		If( inFront.not().and( refine ? acceptHit( sampleUV, s, raw, lastS ) : acceptHit( sampleUV, s, raw ) ), () => {
++		If( inFront.not(), () => {
+ 
+-			hit.assign( true );
+-			hitUV.assign( sampleUV );
+-			hitDepth.assign( raw );
+-			hitS.assign( s );
+-			hitPreviousS.assign( lastS );
+-			hitPreviousInFront.assign( lastInFront );
+-			Break();
++			// Nested, as an operand of the condition above, its texture reads would run at every step of the ray.
++			If( refine ? acceptHit( sampleUV, s, raw, lastS ) : acceptHit( sampleUV, s, raw ), () => {
++
++				hit.assign( true );
++				hitUV.assign( sampleUV );
++				hitDepth.assign( raw );
++				hitS.assign( s );
++				hitPreviousS.assign( lastS );
++				hitPreviousInFront.assign( lastInFront );
++				Break();
++
++			} );
+ 
+ 		} );
+ 
 diff --git a/src/nodes/lighting/ShadowBaseNode.js b/src/nodes/lighting/ShadowBaseNode.js
 index 7dc3a6b05316c25990963f170277d24e3204b411..abc6628b161e30becd17546ae61ad822889ddd60 100644
 --- a/src/nodes/lighting/ShadowBaseNode.js
