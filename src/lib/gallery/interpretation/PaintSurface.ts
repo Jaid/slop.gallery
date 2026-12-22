@@ -122,6 +122,8 @@ export default class PaintSurface extends Mesh<BufferGeometry, MeshBasicNodeMate
     /** how far the image reaches from the middle: left, right, down and up */
     edges: uniform(new Vector4(9, 9, 9, 9)),
     first: uniform(new Vector4(0, 0, 1, 1)),
+    /** how far in front of the image the patch lies */
+    gap: uniform(0),
     /** how far the frame’s lip stands out in front of the image */
     lip: uniform(0),
     refraction: uniform(0),
@@ -151,7 +153,7 @@ export default class PaintSurface extends Mesh<BufferGeometry, MeshBasicNodeMate
     material.mrtNode = new TransparentSpriteOutputsNode
     super(patchGeometry(), material)
     this.name = 'gaze-paint'
-    const {arms, ball, bump, collar, color, core, crease, crest, deep, edges, first, lip, refraction, relief, second, side, skin, slit, throat, twist, wet} = this.uniforms
+    const {arms, ball, bump, collar, color, core, crease, crest, deep, edges, first, gap, lip, refraction, relief, second, side, skin, slit, throat, twist, wet} = this.uniforms
     /** how far inside the image’s edges the point lies */
     const inside = (p: Node<'vec2'>) => min(min(p.x.add(edges.x), edges.y.sub(p.x)), min(p.y.add(edges.z), edges.w.sub(p.y)))
     const waves = (r: Node<'float'>) => wave(r, first).add(wave(r, second))
@@ -195,13 +197,13 @@ export default class PaintSurface extends Mesh<BufferGeometry, MeshBasicNodeMate
       // What of the painting shows there: turned round the middle and bent as by water.
       const turned = twist.x.mul(round(r, twist.y))
       const picture = vec2(seen.x.mul(cos(turned)).sub(seen.y.mul(sin(turned))), seen.x.mul(sin(turned)).add(seen.y.mul(cos(turned)))).sub(slope.mul(refraction)).toVar('paintPicture')
-      // Turned in from past the image’s edges, or from behind the frame’s lip as the camera sees it, the picture folds back in there.
-      const past = ray.xy.div(ray.z.min(-0.25)).mul(lip).toVar('paintPast')
-      const [left, right] = [edges.x.sub(past.x.negate().max(0)).sub(0.1), edges.y.sub(past.x.max(0)).sub(0.1)]
-      const [down, above] = [edges.z.sub(past.y.negate().max(0)).sub(0.1), edges.w.sub(past.y.max(0)).sub(0.1)]
-      const folded = vec2(right.sub(right.sub(picture.x.add(left).abs().sub(left)).abs()), above.sub(above.sub(picture.y.add(down).abs().sub(down)).abs()))
-      // Only as far as the picture turns, so it stays put at the very edges elsewhere.
-      picture.assign(mix(picture, folded, smoothstep(0.02, 0.2, turned.abs())))
+      // Turned in from past the image’s edges, the picture folds back in there, or where the point itself lies if that is closer to the edge, so at rest it stays put up to the very edges. Seen from aside, the frame’s lip hides the image’s near edge, and by as much as the patch lies in front of the image, the frame shows through it before its far one.
+      const aside = ray.xy.div(ray.z.min(-0.25)).toVar('paintAside')
+      const before = max(aside.negate().mul(lip), aside.mul(gap)).add(0.1).toVar('paintBefore')
+      const after = max(aside.mul(lip), aside.negate().mul(gap)).add(0.1).toVar('paintAfter')
+      const [left, right] = [edges.x.sub(before.x).max(seen.x.negate()), edges.y.sub(after.x).max(seen.x)]
+      const [down, above] = [edges.z.sub(before.y).max(seen.y.negate()), edges.w.sub(after.y).max(seen.y)]
+      picture.assign(vec2(right.sub(right.sub(picture.x.add(left).abs().sub(left)).abs()), above.sub(above.sub(picture.y.add(down).abs().sub(down)).abs())))
       const bent = screenUV.add(onScreen(flat(picture)).sub(onScreen(at)))
       const view = viewportSharedTexture(bent.clamp(0.001, 0.999))
       // Where the eye, its cornea and all, stands before that bit of the painting, whatever shows right behind the paint stands in for it.
@@ -268,6 +270,7 @@ export default class PaintSurface extends Mesh<BufferGeometry, MeshBasicNodeMate
     this.position.set(at.x, at.y, at.z + lift)
     this.scale.setScalar(radius)
     uniforms.edges.value.set((work.width / 2 + at.x) / radius, (work.width / 2 - at.x) / radius, (work.height / 2 + at.y) / radius, (work.height / 2 - at.y) / radius)
+    uniforms.gap.value = lift / radius
     uniforms.lip.value = Math.max(0, work.front - work.imageDepth) / radius
     const out = (eye.z - at.z) / radius
     // Wholly behind the image, it hides nothing.
