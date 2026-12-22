@@ -46,7 +46,8 @@ describe('trails', () => {
   test('one stable trail per environment, with all five rolls possible for each inhalation', () => {
     expect(trailIds).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak'])
     expect(Object.keys(designs)).toEqual([...trailIds])
-    expect([0, 17, 3, 1, 13, 6, 18, 5, 2, 23].map(rolledTrail)).toEqual(['gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak', 'gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak'])
+    expect(rolledTrail(0)).toBe('daybreak')
+    expect([4, 17, 3, 1, 13, 6, 18, 5, 2, 23].map(rolledTrail)).toEqual([...trailIds, ...trailIds])
     const pairs = new Set<string>
     for (let seed = 0; seed < 512; seed++) {
       const trail = rolledTrail(seed)

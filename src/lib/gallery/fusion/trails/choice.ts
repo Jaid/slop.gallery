@@ -9,7 +9,7 @@ export const jewels = [[0.08, 0.42, 1.65], [1.7, 0.36, 0.12], [1.35, 1.1, 0.38]]
 /** One trail for all ingredients of every fusion in the environment. Its roll is independent of the inhalation and rings. */
 export function rolledTrail(seed: number): TrailDesign {
   if (isDefaultSeed(seed)) {
-    return trailIds[0]
+    return 'daybreak'
   }
   return environmentRandom(seed).makeChild(['fusion', 'trail']).rollItem(trailIds)
 }
