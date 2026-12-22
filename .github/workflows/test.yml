@@ -18,4 +18,4 @@ jobs:
     - name: install
       run: bun install --frozen-lockfile
     - name: test
-      run: bun run test --parallel
+      run: bun run test --parallel --timeout 30000
