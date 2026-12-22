@@ -459,11 +459,6 @@ describe('Lodge and Corridor route', () => {
     // Rods sit on every tread, behind its center, and nosings fit within the rise.
     expect(corridorRunner.rodCenter + corridorRunner.rodRadius).toBeLessThan(corridorStairs.run / 4)
     expect(corridorRunner.nosingRadius + corridorRunner.thickness).toBeLessThan(corridorStairs.rise / 4)
-    // The path runs across a tread, then down its riser, without gaps or overlaps between steps.
-    for (let step = 0; step < corridorStairs.count - 1; step++) {
-      expect(corridorRunner.pathDistance(step, 'riser', corridorStairs.rise)).toBeCloseTo(corridorRunner.pathDistance(step + 1, 'tread', 0))
-      expect(corridorRunner.pathDistance(step, 'tread', corridorStairs.run)).toBeCloseTo(corridorRunner.pathDistance(step, 'riser', 0))
-    }
     // Every lined stretch spaces its wooden ribs at most 2.0 m apart.
     expect(timberRibSpacing).toBeLessThanOrEqual(2)
     const ribRuns = [

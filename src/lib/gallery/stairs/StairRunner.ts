@@ -43,9 +43,4 @@ export default class StairRunner {
       throw new RangeError('The flight’s treads are too shallow for stair rods and rounded nosings.')
     }
   }
-
-  /** Continuous path distance of a point on tread `step` (0-based): `s` on its top face, or `h` down its riser. */
-  pathDistance(step: number, face: 'riser' | 'tread', offset: number) {
-    return step * this.stepLength + (face === 'tread' ? offset : this.flight.run + offset)
-  }
 }

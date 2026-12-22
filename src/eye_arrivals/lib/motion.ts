@@ -7,8 +7,6 @@ import {Quaternion as Turn, Vector3} from 'three/webgpu'
 export const span = (t: number, from: number, to: number) => clamp((t - from) / (to - from), 0, 1)
 /** Eases in and out, slow at either end. */
 export const smooth = (t: number) => t * t * (3 - 2 * t)
-/** Eases in and out more gently still, at rest at either end in speed and in acceleration. */
-export const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 /** Slow off the mark, fastest at its end. */
 export const easeIn = (t: number, power = 2) => t ** power
 /** Fastest at first, braking into its end. */

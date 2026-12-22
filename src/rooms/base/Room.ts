@@ -225,11 +225,6 @@ export default abstract class Room {
     return this.airBoxes.reduce((result, box) => result.union(box), new Box3)
   }
 
-  /** whether sun shafts render while the player is inside */
-  get hasVolumetricSun() {
-    return this.volumetricSun > 0
-  }
-
   /** The world-wide id of a lamp, ambient sound, fence, wall, slot or bookmark of the room: the room’s id and the id within the room, joined by a hyphen, or just the room’s id for the empty id of its default. */
   globalId(id: string) {
     return id ? `${this.id}-${id}` : this.id

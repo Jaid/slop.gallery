@@ -98,7 +98,7 @@ describe('the Forge', () => {
   test('the air and the sun reach the three ridges, and the columns under them keep their places on the west wall', () => {
     expect(room.air[0].max.y).toBe(forgeRoof.ridge)
     expect(room.room.sunlit).toBe(true)
-    expect(room.room.hasVolumetricSun).toBe(true)
+    expect(room.volumetricSun).toBeGreaterThan(0)
     const west = wallById('forge-west')
     for (const {peak} of forgeBays) {
       const u = wallCoordinates(west, [forge.center[0] - forge.size[0] / 2, 0, forge.center[1] + peak])

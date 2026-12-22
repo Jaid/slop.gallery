@@ -201,5 +201,3 @@ export class ExhibitionBevelCornerGeometry extends BufferGeometry {
     this.computeBoundingSphere()
   }
 }
-
-export {tunnelDiagonalFloorY} from './lowerGallery.ts'

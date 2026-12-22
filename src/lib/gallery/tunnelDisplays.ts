@@ -603,4 +603,3 @@ function displayGround(x: number, z: number) {
 }
 
 export default tunnelDisplays
-export {polygonBounds} from './floorPolygons.ts'

@@ -59,11 +59,6 @@ export const satinSteel: Metal = {
   dull: hsl.integer(248, 4, 59),
   roughness: 0.28,
 }
-export const blackAnodized: Metal = {
-  bright: hsl.integer(271, 5, 19),
-  dull: hsl.integer(264, 5, 13),
-  roughness: 0.4,
-}
 
 export type FrameMetalOptions = {
   /** a pattern of its own over the metal, like an etching: how much of the bright metal shows, 0 to 1, and a relief */
