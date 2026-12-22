@@ -66,7 +66,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('drops, pastes, file selections and vi
   // Each work takes the 2:1 the picture may be at most, its thumbnail a square of the middle.
   const works = await callWebmcpTool(page, 'dump_portraits') as Array<PortraitDump>
   expect(works).toHaveLength(5)
-  for (const {height, width} of works) {
+  for (const {width, height} of works) {
     expect(width / height).toBeCloseTo(2, 2)
   }
   const thumbnails = await page.$$eval('[data-portrait] img', images => Promise.all(images.map(async image => {
