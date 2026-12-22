@@ -1,8 +1,10 @@
-import {expect, spyOn, test} from 'bun:test'
+import {beforeAll, expect, spyOn, test} from 'bun:test'
 
 import {loadingItems, startLoading} from '#src/lib/loadingItems.ts'
 import waitForLoading from '#src/lib/webmcp/waitForLoading.ts'
 
+// Another file in the same process may have left something loading, like the impasto’s knife strokes.
+beforeAll(() => waitForLoading({timeout: 4}))
 test('waiting for loading resolves at once while nothing loads, without waiting for a timer', async () => {
   const timer = spyOn(globalThis, 'setTimeout')
   try {
