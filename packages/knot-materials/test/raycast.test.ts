@@ -1,4 +1,4 @@
-import {expect, test} from 'bun:test'
+import {expect, spyOn, test} from 'bun:test'
 
 import {BackSide, DoubleSide, FrontSide, Mesh, MeshBasicNodeMaterial, Raycaster, Vector3} from 'three/webgpu'
 
@@ -81,19 +81,15 @@ test('accelerated raycasts bypass the linear Mesh vertex walk without patching T
   const mesh = new Mesh(geometry, material)
   // eslint-disable-next-line typescript/unbound-method -- Only compared by identity, never called.
   const native = Mesh.prototype.raycast
-  let vertexReads = 0
-  mesh.getVertexPosition = function (index, target) {
-    vertexReads++
-    return Mesh.prototype.getVertexPosition.call(this, index, target)
-  }
+  const vertexReads = spyOn(mesh, 'getVertexAttribute')
   const ray = new Raycaster(new Vector3(0.3, 0.1, 3), new Vector3(0, 0, -1), 0, 9)
   try {
     const expected = ray.intersectObject(mesh)
-    expect(vertexReads).toBeGreaterThan(30_000)
-    vertexReads = 0
+    expect(vertexReads.mock.calls.length).toBeGreaterThanOrEqual(geometry.getIndex()!.count)
+    vertexReads.mockClear()
     mesh.raycast = resources.raycast
     expect(ray.intersectObject(mesh).length).toBe(expected.length)
-    expect(vertexReads).toBe(0)
+    expect(vertexReads).not.toHaveBeenCalled()
     // eslint-disable-next-line typescript/unbound-method -- Only compared by identity, never called.
     expect(Mesh.prototype.raycast).toBe(native)
   } finally {
