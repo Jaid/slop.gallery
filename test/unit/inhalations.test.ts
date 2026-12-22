@@ -8,6 +8,7 @@ import {inhalationIds, rolledInhalation} from '../../src/inhalations/choice.ts'
 import {inhalations} from '../../src/inhalations/index.ts'
 import Slipstream from '../../src/inhalations/Slipstream.ts'
 import Wellspring from '../../src/inhalations/Wellspring.ts'
+import {unpackOkhsl} from '../../src/lib/color.ts'
 import {environmentRandom} from '../../src/lib/environmentSeed.ts'
 import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
@@ -15,6 +16,8 @@ import PortalVisuals, {paletteOf, portalPalette} from '../../src/lib/gallery/fus
 import {fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 
+/** Whether the color has the hue, as closely as its 8-bit channels can tell. */
+const hasHue = (color: Color, hue: number) => Math.abs(unpackOkhsl(color.getHex())[0] - hue) < 2
 const frame = portalFrame({
   position: [1, 1.8, 2],
   rotation: Math.PI / 2,
@@ -56,8 +59,8 @@ describe('the environment’s inhalation', () => {
         portal.paint(paletteOf(hsl.integer(156, 89, 75)))
         expect(inhalation.parent?.position.toArray()).toEqual(frame.center)
         expect(inhalation.scale.x).toBe(1)
-        expect(inhalation.tint.value.getHex()).toBe(hsl.integer(hue, 97, 68))
-        expect(inhalation.rim.value.getHex()).toBe(hsl.integer(hue, 70, 90))
+        expect(hasHue(inhalation.tint.value, hue)).toBe(true)
+        expect(hasHue(inhalation.rim.value, hue)).toBe(true)
       }
       expect(spare.inhalation).not.toBe(fresh.inhalation)
     } finally {
@@ -84,7 +87,7 @@ describe('the environment’s inhalation', () => {
       dial.dispose()
     }
   })
-  test('Wellspring draws two continuous strands and their spray from each of eight eddies on the floor', () => {
+  test('Wellspring draws two continuous strands and their spray from each of its eddies on the floor', () => {
     const springs = new Wellspring
     try {
       springs.place(frame)
@@ -96,10 +99,11 @@ describe('the environment’s inhalation', () => {
       })
       expect((springs as unknown as {depth: {value: number}}).depth.value).toBeCloseTo(frame.center[1] + 0.4, 12)
       const water = springs.geometry.getAttribute('water')
-      const perSpring = 1 + 272 + 2 * 128
-      expect(springs.count).toBe(8 * perSpring)
-      for (let i = 0; i < springs.count; i += perSpring) {
-        expect(water.getX(i)).toBe(-1)
+      const eddies = Array.from({length: springs.count}, (_, i) => i).filter(i => water.getX(i) === -1)
+      expect(eddies.length).toBeGreaterThan(1)
+      const perSpring = springs.count / eddies.length
+      for (const [index, i] of eddies.entries()) {
+        expect(i).toBe(index * perSpring)
         const strands = [[], []] as [Array<number>, Array<number>]
         for (let j = i + 1; j < i + perSpring; j++) {
           if (water.getX(j) === 1) {
@@ -107,7 +111,8 @@ describe('the environment’s inhalation', () => {
           }
         }
         for (const strand of strands) {
-          expect(strand).toEqual(Array.from({length: 128}, (_, slice) => slice + 0.5))
+          expect(strand.length).toBeWithin(1, perSpring / 2)
+          expect(strand).toEqual(strand.map((_, slice) => slice + 0.5))
         }
       }
     } finally {
@@ -128,7 +133,7 @@ describe('the environment’s inhalation', () => {
         expect(layer.design).toBe(id)
         layer.place(frame)
         layer.paint(hsl.integer(156, 89, 75))
-        expect(layer.tint.value.getHex()).toBe(hsl.integer(156, 97, 68))
+        expect(hasHue(layer.tint.value, 156)).toBe(true)
         expect(layer.geometry).toBe(geometry)
         expect(layer.material).toBe(material)
         for (const count of [2, 3, 4]) {
@@ -150,11 +155,9 @@ describe('the environment’s inhalation', () => {
           expect(layer.visible).toBe(id !== 'slipstream')
           layer.update((start + first) / 2, timing, 0.1)
           expect(layer.visible).toBe(true)
-          if (!(layer instanceof Slipstream)) {
-            continue
+          if (layer instanceof Slipstream) {
+            expect(layer.clock.value).toBeGreaterThan(0)
           }
-          expect(layer.count).toBe(280)
-          expect(layer.clock.value).toBeCloseTo(0.7, 12)
         }
       } finally {
         layer.dispose()

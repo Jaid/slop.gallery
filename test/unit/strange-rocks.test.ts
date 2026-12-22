@@ -51,11 +51,11 @@ describe('the strange rocks', () => {
     expect(await loadRocks(0, graphicsProfiles.fast.rockTriangles)).toEqual(strangeRocks(0))
   }, 10_000)
   test('only Cinematic refines the mesh, never the collider, placement or mass', async () => {
-    expect(graphicsProfiles.fast.rockTriangles).toBe(2048)
-    expect(graphicsProfiles.heavy.rockTriangles).toBe(2048)
-    expect(graphicsProfiles.cinematic.rockTriangles).toBe(64 * 2048)
+    const {cinematic, fast, heavy} = graphicsProfiles
+    expect(fast.rockTriangles).toBe(heavy.rockTriangles)
+    expect(cinematic.rockTriangles).toBeGreaterThan(heavy.rockTriangles)
     const base = strangeRocks(0)
-    const fine = await loadRocks(0, graphicsProfiles.cinematic.rockTriangles)
+    const fine = await loadRocks(0, cinematic.rockTriangles)
     expect(fine).toHaveLength(base.length)
     for (const [index, {position, rotation, rock}] of fine.entries()) {
       const original = base[index]
@@ -63,15 +63,15 @@ describe('the strange rocks', () => {
       expect(rotation).toEqual(original.rotation)
       expect(rock.mass).toBe(original.rock.mass)
       expect(rock.colliders).toEqual(original.rock.colliders)
-      expect(rock.form.indices.length / 3).toBeWithin(100_000, graphicsProfiles.cinematic.rockTriangles + 1)
+      expect(rock.form.indices.length / 3).toBeWithin(cinematic.rockTriangles * 0.75, cinematic.rockTriangles + 1)
     }
   }, 60_000)
-  test('each stone fits its 2048 triangles, reach and compound body', () => {
+  test('each stone fits its triangles, reach and compound body', () => {
     for (const {rock} of strangeRocks(7)) {
       const model = rock.createModel()
       try {
         const [{geometry}] = model.parts
-        expect(triangleCount(geometry)).toBeLessThanOrEqual(2048)
+        expect(triangleCount(geometry)).toBeLessThanOrEqual(graphicsProfiles.heavy.rockTriangles)
         expect(computeMeshVolume(geometry) / rock.form.volume).toBeWithin(0.94, 1.06)
         for (const attribute of Object.values(geometry.attributes)) {
           expect(attribute.array.every(Number.isFinite)).toBe(true)

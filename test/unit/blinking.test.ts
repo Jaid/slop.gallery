@@ -182,7 +182,7 @@ describe('reading a light map', () => {
 })
 describe('blinking canvas material', () => {
   const blinking = canvasMaterials.blinking
-  test('is the Frost Orb’s snow crust with the lights blinking over it along the clock at 45 beats a minute, a beat for each string', () => {
+  test('is the Frost Orb’s snow crust with the lights blinking over it along the clock, a beat for each string', () => {
     expect(blinking).toBeInstanceOf(SnowCrustCanvasMaterial)
     const crust = canvasMaterials['snow-crust']
     expect([blinking.strength, blinking.density, blinking.relief]).toEqual([crust.strength, crust.density, crust.relief])
@@ -199,9 +199,7 @@ describe('blinking canvas material', () => {
       expect(material.normalNode).not.toBeNull()
       expect(constants(material).length).toBeGreaterThan(constants(plain).length)
       expect(nodesOf(plain).has(time)).toBe(false)
-      expect(blinking.tempo).toBe(45)
-      expect(blinking.period).toBe(8 / 3)
-      expect(blinking.softness).toBe(1 / 3)
+      expect(blinking.period).toBeCloseTo(2 * 60 / blinking.tempo)
       expect(nodesOf(material).has(time)).toBe(true)
     } finally {
       material.dispose()

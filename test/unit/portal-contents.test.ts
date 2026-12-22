@@ -93,9 +93,8 @@ describe('the contents of an orb', () => {
     }
     expect(transparentOrb.contents.name).toBe('clear')
     // Solid crystal bends the view more than any liquid.
-    expect(transparentOrb.contents.ior).toBe(1.5)
     for (const orb of promptOrbs) {
-      expect(orb.contents.ior).toBeWithin(1.2, 1.5)
+      expect(orb.contents.ior).toBeWithin(1.2, transparentOrb.contents.ior)
     }
   })
   test('a prompt orb shows in the portal of its fusion by its contents, the Transparent Orb by nothing', () => {

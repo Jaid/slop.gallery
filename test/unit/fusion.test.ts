@@ -98,7 +98,7 @@ describe('portal frame', () => {
         feel.portalDistance = own
       }
     }
-    expect(frame.wall).toBe(1.45)
+    expect(frame.wall).toBe(feel.portalDistance)
     expect(out(2.4)).toBe(2.4)
     expect(out(0.6)).toBe(0.6)
     // 45% of the way across a room 4 m deep

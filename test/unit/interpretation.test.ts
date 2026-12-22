@@ -1211,9 +1211,9 @@ describe('gaze visuals', () => {
     const visuals = new GazeVisuals
     try {
       const {geometry} = visuals.beam
-      // 32 sides of two triangles each, and as many in the cap.
-      expect(geometry.index!.count).toBe(32 * 9)
-      expect(geometry.getAttribute('position').count).toBe(65)
+      // two rings of a vertex per side and the cap’s middle, two triangles to a side and one more in the cap
+      const sides = (geometry.getAttribute('position').count - 1) / 2
+      expect(geometry.index!.count).toBe(sides * 9)
       expect(visuals.beam.frustumCulled).toBe(false)
     } finally {
       visuals.dispose()
