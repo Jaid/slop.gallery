@@ -18,13 +18,13 @@
   },
   "dependencies": {
     "vite-plugin-bake-core": "workspace:*",
-    "@babel/traverse": "8.1.7",
-    "@babel/types": "8.1.6"
+    "@babel/traverse": "8.1.8",
+    "@babel/types": "8.1.8"
   },
   "peerDependencies": {
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.10.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "peerDependenciesMeta": {
     "three-mesh-bvh": {

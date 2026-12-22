@@ -17,7 +17,7 @@
     "test": "bun test --max-concurrency 1 ./test"
   },
   "dependencies": {
-    "@typescript-eslint/utils": "8.75.0"
+    "@typescript-eslint/utils": "8.77.0"
   },
   "peerDependencies": {
     "eslint": "^10.17.0"
@@ -27,8 +27,8 @@
     "eslint": "10.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@typescript-eslint/parser": "8.75.0",
-    "@typescript-eslint/rule-tester": "8.75.0"
+    "@typescript-eslint/parser": "8.77.0",
+    "@typescript-eslint/rule-tester": "8.77.0"
   },
   "files": [
     "src",

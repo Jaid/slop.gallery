@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "okhsl": "0.2.0",
-    "puppeteer-core": "26.1.0"
+    "puppeteer-core": "26.3.0"
   },
   "files": [
     "src",

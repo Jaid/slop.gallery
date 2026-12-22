@@ -18,15 +18,15 @@
     "test": "bun test --max-concurrency 1 ./test"
   },
   "dependencies": {
-    "browserslist": "4.29.6",
+    "browserslist": "4.30.0",
     "browserslist-to-esbuild": "2.1.1"
   },
   "peerDependencies": {
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "devDependencies": {
     "fs-extra": "11.4.1",
-    "vite": "8.4.2",
+    "vite": "8.4.5",
     "@types/fs-extra": "11.0.4"
   }
 }

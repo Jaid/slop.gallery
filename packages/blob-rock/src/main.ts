@@ -15,7 +15,7 @@ export type {Collider, ColliderOptions, LobeShape} from './body.ts'
 export {type Preset, presets, type Shape} from './presets.ts'
 export type {Mesh} from './surface.ts'
 
-export type BlobRockOptions = StableRandomOptions & Partial<Shape> & {
+export type BlobRockOptions = Partial<Shape> & Pick<StableRandomOptions, 'id' | 'seed'> & {
   /** Longest side of the stone’s box in your units. Defaults to 1. */
   length?: number
   /** Starting values for the six shape controls. Defaults to meld. */
@@ -55,6 +55,8 @@ export default class BlobRock {
     this.recipe = rollRecipe(new StableRandom({
       seed,
       id,
+      // Any other warm-up turns every seed into another rock.
+      warmup: 15,
     }), shape, length)
     this.field = stoneField(this.recipe)
     this.body = measure(this.field, this.recipe)

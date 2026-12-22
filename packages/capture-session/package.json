@@ -20,12 +20,12 @@
   },
   "dependencies": {
     "math": "0.1.0",
-    "minimatch": "11.0.12",
+    "minimatch": "11.0.21",
     "okhsl": "0.2.0",
     "type-fest": "6.0.3"
   },
   "peerDependencies": {
-    "puppeteer-core": "^26.1.0",
+    "puppeteer-core": "^26.3.0",
     "three": "^0.187.0"
   },
   "peerDependenciesMeta": {

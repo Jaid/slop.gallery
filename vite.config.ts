@@ -8,7 +8,6 @@ import bakeOkhslPlugin from 'rolldown-plugin-bake-okhsl'
 import hoistPopularConstantsPlugin from 'rolldown-plugin-hoist-popular-constants'
 import jxlHeadersPlugin from 'rolldown-plugin-jxl-headers'
 import thematicChunksPlugin from 'rolldown-plugin-thematic-chunks'
-import {deprecations as sassDeprecations} from 'sass-embedded'
 import {loadEnv, mergeConfig} from 'vite'
 import bakeThreePlugin from 'vite-plugin-bake-three'
 import browserslistTargetPlugin from 'vite-plugin-browserslist-target'
@@ -60,12 +59,6 @@ const getCommonConfig = (context: ConfigEnv) => {
         plugins: [
           postcssAutoprefixer,
         ],
-      },
-      preprocessorOptions: {
-        sass: {
-          // What Dart Sass 2 will remove fails the build already.
-          fatalDeprecations: sassDeprecations.dartSass2,
-        },
       },
     },
   }

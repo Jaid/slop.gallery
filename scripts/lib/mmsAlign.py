@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.13"
-# dependencies = ["numpy==2.5.5", "torch==2.15.0", "torchaudio==2.11.1"]
+# dependencies = ["numpy==2.5.5", "torch==2.16.0", "torchaudio==2.11.1"]
 #
 # [tool.uv.sources]
 # torch = {index = "pytorch-cpu"}
