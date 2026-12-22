@@ -17,7 +17,7 @@ const trailLines = 0.5
 
 /**
  * Where the curator’s eye looks on a work, shown dark with the work’s X-ray glowing in it, its wireframe or a radiograph, like on an old monitor: a disc fading out toward its edge, a faint ring round it, scanlines across it and, behind it, the spots the eye moved on from, fading away. The X-ray sways as if seen through water all along.
- * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline. Until it has an X-ray to show, see {@link show}, as a worker still draws the wireframe or an AI still paints the radiograph, or if none comes, it shows dark all the same, nothing glowing in it but its ring.
+ * A plane as large as the work’s image just in front of it, which its scale sizes, so every work’s spot shares one pipeline. The gaze lights it only once it has an X-ray to show, see {@link show}.
  */
 export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial> {
   /** the spots the eye moved on from, each its middle’s x and y in meters from the work’s middle, its radius and how much of it still shows */
@@ -33,8 +33,6 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     lines: uniform(1.6),
     /** the X-ray’s width and height in its pixels, by which it sways */
     pixels: uniform(new Vector2(1, 1)),
-    /** how much of its X-ray shows, 0 until it has one to show, which leaves the spot dark */
-    reveal: uniform(0),
     /** how brightly the ring round the spot glows */
     rim: uniform(0.35),
     /** how deep the scanlines are */
@@ -73,7 +71,7 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     }, 'gaze-spot-blank')
     this.maskNode = texture(this.blank)
     this.trail = Array.from({length: trailLength}, () => new Vector4)
-    const {clock, color, feather, lines, pixels, reveal, rim, scanlines, size, spot, sway, swayRate} = this.uniforms
+    const {clock, color, feather, lines, pixels, rim, scanlines, size, spot, sway, swayRate} = this.uniforms
     // Named, or three would name the buffer after its node and every spot would build a shader of its own.
     const trail = uniformArray(this.trail, 'vec4').setName('gazeTrail') as unknown as {element: (at: Node<'int'>) => Node<'vec4'>}
     const local = uv().sub(0.5).mul(size).toVar('spotLocal')
@@ -103,8 +101,8 @@ export default class ScanSpot extends Mesh<PlaneGeometry, MeshBasicNodeMaterial>
     // A thin ring round the spot, halfway into its feathered edge.
     const fromMiddle = local.distance(spot.xy)
     const ring = exp(fromMiddle.sub(spot.z.mul(feather.mul(-0.5).add(1))).div(spot.z.mul(0.035).max(1e-4)).pow2().negate()).mul(rim).mul(spot.w)
-    // The spots darken the work wherever the eye looks and looked, the X-ray glowing in them only as far as it has faded in, so they show dark until it is there.
-    material.colorNode = color.mul(xray.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).mul(shimmer).mul(reveal).add(ring))
+    // The spots darken the work wherever the eye looks and looked, the X-ray glowing in them.
+    material.colorNode = color.mul(xray.mul(lines).mul(current.add(behind.mul(trailLines))).mul(scan).mul(shimmer).add(ring))
     material.opacityNode = max(current, behind)
     this.castShadow = false
     this.raycast = () => {}

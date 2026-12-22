@@ -29,8 +29,6 @@ const feel = {
   glanceFor: 1,
   /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it vanishes; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
-  /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
-  startle: 0.8,
   /** how brightly the iris glows from within */
   irisGlow: 1.4,
   /** how brightly the pupil shines while it casts its beam */
@@ -97,24 +95,14 @@ const feel = {
   skimLoudness: 10,
   /** how many seconds a work hangs before the eye pops in, so it doesn’t startle whoever just hung it, also where the caption is written meanwhile; on a work hanging that long already, like one the curator is asked to interpret where it hangs, it pops in at once */
   delay: 2,
-  /** how many seconds the eye skims the work at least once it popped in, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does the work’s name plate roll to the caption, which the eye watches and stares at up close before it vanishes, so the plate of a work just hung rolls `delay` and `minimum` seconds after it was hung at the soonest */
+  /** how many seconds the eye skims the work at least, from when it popped in or, where the work’s X-ray comes only later, from when its beam lights to show it, also where the caption is written sooner, as a fusion shows its result no sooner than its own minimum; only then does it vanish, after which the work’s name plate rolls to the caption */
   minimum: 8,
-  /** how many seconds after the curator began the eye waits at most for the work’s X-ray before it pops in without it, its spot dark until the X-ray comes, if at all: a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, twelve and a half at the most so far, a wireframe a tenth of a second; it doesn’t wait for one that failed */
+  /** how many seconds after it popped in the eye waits at most for the work’s X-ray where the caption is written by then, looking about with its beam out, before it vanishes without having shown any: a radiograph an AI paints (`?xray_engine=ai`) takes about ten seconds, twelve and a half at the most so far, a wireframe a tenth of a second; it doesn’t wait for one that failed */
   xrayPatience: 15,
-  /** how many seconds after the name plate begins to roll to the caption the eye notices, its beam going out as it turns to watch the plate */
-  notice: 0.1,
-  /** how many seconds the eye watches the name plate roll, from when it noticed until it flies to the plate, a little past the end of the roll, which takes 1.6 s */
-  watch: 2,
-  /** how many seconds the eye takes to fly to the name plate once it has watched it roll */
-  approach: 0.8,
-  /** how many seconds the eye stares at the name plate from up close before it looks at whoever watches a last time */
-  stare: 0.5,
-  /** how far in front of the name plate the eye stares at it from up close, in meters straight out of its wall from its face, level with its middle across */
-  plateDistance: 0.5,
-  /** how far the eye’s ball stays clear of the name plate as it stares at it from up close, in meters: above its top edge, or below its bottom edge where the eye floats below the plate’s middle, whichever way it flies there the shorter */
-  plateClearance: 0.1,
-  /** how many seconds the eye looks at whoever watches it after it stared at the name plate, before it vanishes */
+  /** how many seconds the eye looks at whoever watches it a last time before it vanishes */
   farewell: 0.3,
+  /** how many seconds after the eye has vanished the work’s name plate rolls to the caption */
+  plateDelay: 0.4,
 }
 
 export type GazeFeel = typeof feel

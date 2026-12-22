@@ -25,12 +25,11 @@ const work: GazedWork = {
 /** how wide its frame is, in meters */
 const rail = 0.09
 const ball = eyeRadiusOf(Math.sqrt(work.width * work.height))
-/** where the eye may float: near a corner of the work, past its edge, in front of its middle and up close to the name plate below it, where the game has it vanish from */
+/** where the eye may float: near a corner of the work, past its edge and in front of its middle */
 const homes = {
   corner: new Vector3(-0.2, 0.15, 0.4),
   beyond: new Vector3(0.44, -0.55, 0.33),
   middle: new Vector3(0, 0, 0.45),
-  plate: new Vector3(0, -0.66, 0.39),
 }
 const viewer = new Vector3(0.9, 0.2, 2.4)
 const rate = 120
@@ -64,7 +63,11 @@ function run(id: EyeArrivalId, way: 'appear' | 'vanish', home: Vector3) {
     eye.position.copy(home)
     eye.quaternion.copy(rest)
     eye.scale.setScalar(ball)
-    arrival.move(stage, ball, way === 'appear' ? progress : 1, way === 'appear' ? 0 : progress)
+    if (way === 'appear') {
+      arrival.comeOut(stage, ball, progress)
+    } else {
+      arrival.goBack(stage, ball, progress)
+    }
     const {arms, bump, collar, first, second, side, skin, twist} = surface.uniforms
     return {
       position: eye.position.clone(),
@@ -85,6 +88,8 @@ const rails = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => {
   const half = new Vector3(x ? rail / 2 : work.width / 2 + rail, y ? rail / 2 : work.height / 2 + rail, work.front)
   return new Box3(middle.clone().sub(half), middle.add(half))
 })
+/** The moments an eye popped in or began to vanish among those told, each with the arrival it did so by. */
+const passagesOf = (told: ReadonlyArray<GazeMoment>) => told.filter(moment => 'arrival' in moment).map(({arrival, kind}) => [kind, arrival.id])
 /** The first arrivals a game of the seed rolls. */
 function sequenceOf(seed: number, length = 30) {
   const random = eyeArrivalRandom(seed)
@@ -111,27 +116,33 @@ describe('the environment’s eye arrivals', () => {
     expect(readEyeArrival('http://localhost/?eye_arrival=surface')).toBe('')
     expect(readEyeArrival('http://localhost/')).toBe('')
   })
-  test('go to one gaze after the other as its eye pops in, which vanishes by the same', () => {
+  test('go to one gaze after the other, one as its eye pops in and the next as it vanishes', () => {
     const random = eyeArrivalRandom(environmentSeed)
     const visuals = new GazeVisuals
     const step = 1 / 30
+    const rolled: Array<Array<EyeArrivalId>> = []
     try {
       for (let index = 0; index < 12; index++) {
-        // A work that leaves its wall before its eye pops in takes none.
+        // A work that leaves its wall before its eye pops in takes none, and one that does before its eye vanishes only the first.
         const early = new Gaze(visuals, work, index, 0)
         early.update(step, viewer, true)
         expect(early.moments).toEqual([])
+        const interrupted = new Gaze(visuals, work, index)
+        interrupted.update(step, viewer, true)
+        expect(passagesOf(interrupted.moments)).toEqual([['appear', rollEyeArrival(random, forcedEyeArrival)]])
         const gaze = new Gaze(visuals, work, index)
         const told: Array<GazeMoment> = []
-        const id = rollEyeArrival(random, forcedEyeArrival)
+        const ids = [rollEyeArrival(random, forcedEyeArrival), rollEyeArrival(random, forcedEyeArrival)]
+        rolled.push(ids)
         for (let seconds = 0; !gaze.gone; seconds += step) {
           expect(seconds).toBeLessThan(60)
           gaze.update(step, viewer, false)
           told.push(...gaze.moments)
         }
-        const passages = told.filter(moment => 'arrival' in moment)
-        expect(passages.map(({arrival, kind}) => [kind, arrival.id])).toEqual([['appear', id], ['leave', id]])
+        expect(passagesOf(told)).toEqual([['appear', ids[0]], ['leave', ids[1]]])
       }
+      // Rolled on its own, either is mostly another than the other.
+      expect(rolled.some(([came, left]) => came !== left)).toBe(!forcedEyeArrival)
     } finally {
       visuals.dispose()
     }
@@ -208,24 +219,26 @@ describe('eye arrivals', () => {
         }
       }
     })
-    test(`${id} leaves the eye and the painting alone in between`, () => {
+    test(`${id} leaves the eye and the painting alone once it popped in, and shows nothing once it vanished`, () => {
       const arrival = arrivalOf(id)
       const visuals = new GazeVisuals
       try {
         const {eye, surface} = visuals
         const stage = new ArrivalStage(visuals, work)
-        eye.position.copy(homes.corner)
-        eye.scale.setScalar(ball)
-        arrival.move(stage, ball, 0.5, 0)
-        expect(surface.visible).toBe(true)
-        eye.position.copy(homes.corner)
-        eye.scale.setScalar(ball)
-        arrival.move(stage, ball, 1, 0)
-        expect(surface.visible).toBe(false)
-        expect(visuals.droplets.visible).toBe(false)
-        expect(visuals.cut.uniforms.cutting.value).toBe(0)
-        expect(eye.position).toEqual(homes.corner)
-        expect(eye.scale.x).toBe(ball)
+        for (const way of ['comeOut', 'goBack'] as const) {
+          eye.position.copy(homes.corner)
+          eye.scale.setScalar(ball)
+          arrival[way](stage, ball, 0.5)
+          expect(surface.visible).toBe(true)
+          eye.position.copy(homes.corner)
+          eye.scale.setScalar(ball)
+          arrival[way](stage, ball, 1)
+          expect(surface.visible).toBe(false)
+          expect(visuals.droplets.visible).toBe(false)
+          expect(visuals.cut.uniforms.cutting.value).toBe(0)
+          expect(eye.position).toEqual(homes.corner)
+          expect(eye.scale.x).toBe(way === 'comeOut' ? ball : 0)
+        }
       } finally {
         visuals.dispose()
       }

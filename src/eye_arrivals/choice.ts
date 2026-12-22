@@ -9,7 +9,7 @@ export type EyeArrivalId = typeof eyeArrivalIds[number]
 /** what the environment of `seed` rolls its eye arrivals from, one after the other, see {@link rollEyeArrival} */
 export const eyeArrivalRandom = (seed: number) => environmentRandom(seed).makeChild(['interpretation', 'arrival'])
 
-/** Moves `random` on and rolls the next arrival, each as likely as the others, the one before included, unless one is `forced`. */
+/** Moves `random` on and rolls the next arrival, to come or to leave by, each as likely as the others, the one before included, unless one is `forced`. */
 export function rollEyeArrival(random: StableRandom, forced: EyeArrivalId | '' = ''): EyeArrivalId {
   return forced || random.next().rollItem(eyeArrivalIds)
 }

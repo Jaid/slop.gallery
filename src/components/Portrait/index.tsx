@@ -172,12 +172,12 @@ export default function Portrait({portrait: p}: {portrait: PortraitData}) {
           }} source={p.source} toneMapped={false} transparent={held}
         /></FramedImage>
       </group>
-      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye skims the work, and rolls to the caption once the eye is done, as the eye watches, which the work takes on as it has. */}
+      {/* The placard hides while the work orbits a fusion’s portal, and a work hangs without one until it has anything to show on it. It stays as it was while the curator’s eye is there, and rolls to the caption shortly after the eye has gone back into the work, which the work takes on as it has. */}
       <group ref={placard}>
-        <Branch if={labeled}><PortraitLabel above={p.labelAbove} creator={lettering.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.holding} pending={p.pending} reach={frame.reach} title={lettering.title} width={w} year={lettering.year} onShown={() => revealCaption(p.id)} /></Branch>
+        <Branch if={labeled}><PortraitLabel above={p.labelAbove} creator={lettering.creator} gap={world.placement.placardGap(p.wallId)} height={h} hold={gaze.shown} pending={p.pending} reach={frame.reach} title={lettering.title} width={w} year={lettering.year} onShown={() => revealCaption(p.id)} /></Branch>
       </group>
       {/* The curator’s gaze skims the work while its caption is being written, and a while at least. */}
-      <Branch if={gaze.shown}><Interpretation id={p.id} active={interpreting} body={body} crop={p.crop} frame={frame} height={h} placard={placard} position={p.position} rotation={p.rotation} settledSince={gaze.settledSince} source={p.source} width={w} onDone={gaze.done} onGone={gaze.gone} /></Branch>
+      <Branch if={gaze.shown}><Interpretation key={gaze.count} id={p.id} active={interpreting} body={body} crop={p.crop} frame={frame} height={h} position={p.position} rotation={p.rotation} settledSince={gaze.settledSince} source={p.source} width={w} onGone={gaze.gone} /></Branch>
     </group>
   </RigidBody>
 }

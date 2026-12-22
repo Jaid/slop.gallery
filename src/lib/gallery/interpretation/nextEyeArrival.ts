@@ -11,7 +11,7 @@ import {environmentSeed} from '#src/lib/gameSeed.ts'
 const arrivals = mapValues(eyeArrivals, Arrival => new Arrival)
 const random = eyeArrivalRandom(environmentSeed)
 
-/** The way the curator’s eye comes out of a work this time and goes back into it, which a gaze asks for as its eye pops in: the next one the game’s seed rolls, or always the one `?eye_arrival` asks for. */
+/** The way the curator’s eye comes out of a work this time or goes back into it, which a gaze asks for as its eye pops in and again as it begins to vanish: the next one the game’s seed rolls, or always the one `?eye_arrival` asks for. */
 export default function nextEyeArrival(): EyeArrival {
   return arrivals[rollEyeArrival(random, forcedEyeArrival)]
 }

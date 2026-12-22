@@ -8,6 +8,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import hsl from 'okhsl'
 import {Box3, Quaternion, Vector3} from 'three/webgpu'
 
+import Eyelid from '../../src/eye_arrivals/Eyelid.ts'
 import {eyeArrivals} from '../../src/eye_arrivals/index.ts'
 import Liquid from '../../src/eye_arrivals/Liquid.ts'
 import eyeRoom from '../../src/lib/gallery/interpretation/eyeRoom.ts'
@@ -47,28 +48,27 @@ const work = {
   front: 0.06,
 }
 const viewer = new Vector3(0, 0, 3)
-/** the arrival every gaze here pops in and vanishes by, whichever the seed of this run rolls */
+/** the arrival every gaze here pops in by, and vanishes by where that matters, whichever the seed of this run rolls */
 const arrival = new Liquid
 const step = 1 / 60
-/** The box of a name plate 0.6 m wide, 0.14 m high and 2 cm deep, near the work’s wall, its middle `y` from the work’s: below it, as most hang, or above it, as for a low hang. */
-const plateAt = (y = -0.95) => new Box3(new Vector3(-0.3, y - 0.07, -0.13), new Vector3(0.3, y + 0.07, -0.11))
-const middleOf = (box: Box3) => box.getCenter(new Vector3)
-/** seconds after it is done that the eye flies to the name plate, looks at whoever watches a last time and begins to shrink away, as the feel has it */
-const finale = () => {
-  const flies = feel.notice + feel.watch
-  const stared = flies + feel.approach + feel.stare
-  return {
-    flies,
-    stared,
-    leaves: stared + feel.farewell,
-  }
-}
 /** Runs the gaze on for `seconds`, as `active` says, at 60 frames a second. */
 const run = (gaze: Gaze, seconds: number, active = true) => {
   for (let frame = 0; frame < Math.round(seconds / step); frame++) {
     gaze.update(step, viewer, active)
   }
 }
+/** Runs the gaze on, the caption written, until it is done, and tells how many seconds that took. */
+const runOut = (gaze: Gaze) => {
+  let seconds = 0
+  while (!gaze.done) {
+    gaze.update(step, viewer, false)
+    seconds += step
+    expect(seconds).toBeLessThan(60)
+  }
+  return seconds
+}
+/** the work’s X-ray, which lights the eye’s beam */
+const xray = maskOf(80, 100, () => 128)
 /** Where the path rests, sampled once a second for `seconds`. */
 function rests(path: ScanPath, seconds: number, radius = 0.1) {
   const points: Array<{
@@ -249,6 +249,7 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 1, Infinity, arrival)
+      gaze.see(xray)
       const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
       gaze.update(step, viewer, true)
       const {beam, eye, surface} = visuals
@@ -291,30 +292,39 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('has the eye vanish back into the work’s image the way its arrival has it, after it looked at whoever watches a last time', () => {
+  test('has the eye vanish back into the work’s image the way its departure has it, whichever way it came, after it looked at whoever watches a last time', () => {
     feel.glanceEvery = 0
-    for (const Arrival of Object.values(eyeArrivals)) {
-      const own = new Arrival
+    // Resting on the work’s middle all along, so it has no dart to land first.
+    feel.dwell = 100
+    for (const Departure of Object.values(eyeArrivals)) {
+      const own = new Departure
       const visuals = new GazeVisuals
       try {
-        const gaze = new Gaze(visuals, work, 3, Infinity, own)
+        const gaze = new Gaze(visuals, work, 3, Infinity, arrival, own)
+        gaze.see(xray)
         const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
         const {eye, surface} = visuals
-        run(gaze, feel.minimum)
-        run(gaze, finale().leaves - step, false)
+        runOut(gaze)
+        run(gaze, feel.farewell - 2 * step, false)
         // Looking at whoever watches a last time, out at its place.
         expect(gazeOf(visuals).dot(viewer.clone().sub(eye.position).normalize())).toBeGreaterThan(0.99)
         expect(eye.position.z).toBeGreaterThan(work.front + radius)
         expect(surface.visible).toBe(false)
-        // Swallowed, it stands behind the image, which moves on until it is gone.
+        // Swallowed, it stands behind the image, which moves on until it has vanished.
         run(gaze, own.plunge + 0.1, false)
         expect(eye.scale.x).toBe(0)
         expect(eye.position.z).toBeLessThan(work.imageDepth)
         expect(surface.visible).toBe(true)
         expect(Math.abs(surface.position.x)).toBeLessThan(work.width / 2)
         expect(Math.abs(surface.position.y)).toBeLessThan(work.height / 2)
-        expect(gaze.gone).toBe(false)
+        // Vanished, nothing of it draws until it is gone a moment later, which has the name plate roll.
         run(gaze, own.vanish - own.plunge, false)
+        expect(eye.scale.x).toBe(0)
+        expect(surface.visible).toBe(false)
+        expect(gaze.gone).toBe(false)
+        run(gaze, feel.plateDelay - 0.15, false)
+        expect(gaze.gone).toBe(false)
+        run(gaze, 0.15, false)
         expect(gaze.gone).toBe(true)
         expect(eye.scale.x).toBe(0)
       } finally {
@@ -322,26 +332,39 @@ describe('gaze', () => {
       }
     }
   })
-  test('shows its spot dark as far as the beam lights it until it has the work’s X-ray, which fades in then', () => {
+  test('looks about the work and glances at whoever watches with its beam out until the work’s X-ray is there, then lights its beam', () => {
+    feel.glanceEvery = 2
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 2, Infinity, arrival)
-      run(gaze, arrival.appear + 0.2)
-      const {spot} = visuals
-      // Without an X-ray, the spot and those the eye moved on from show all the same, with nothing glowing in them.
-      expect(gaze.power).toBeGreaterThan(0.9)
-      expect(spot.uniforms.spot.value.w).toBe(gaze.power)
-      expect(spot.trail.some(sample => sample.w > 0)).toBe(true)
-      expect(spot.uniforms.reveal.value).toBe(0)
-      gaze.see(maskOf(80, 100, () => 128))
+      const {beam, eye, spot} = visuals
+      const told: Array<GazeMoment['kind']> = []
+      for (let frame = 0; frame < 12 / step; frame++) {
+        gaze.update(step, viewer, true)
+        told.push(...gaze.moments.map(({kind}) => kind))
+        expect(gaze.power).toBe(0)
+        expect(beam.uniforms.energy.value).toBe(0)
+        expect(eye.uniforms.power.value).toBe(0)
+        expect(spot.uniforms.spot.value.w).toBe(0)
+        expect(spot.trail.every(sample => sample.w === 0)).toBe(true)
+      }
+      expect(told[0]).toBe('appear')
+      expect(told.filter(kind => kind === 'dart').length).toBeGreaterThan(5)
+      expect(told.filter(kind => kind === 'glance').length).toBeGreaterThan(1)
+      // Popped in already, its beam lights within a moment, wherever it looks.
+      feel.glanceEvery = 0
+      run(gaze, feel.glanceFor)
+      gaze.see(xray)
       run(gaze, 0.1)
-      expect(spot.uniforms.reveal.value).toBeGreaterThan(0.2)
-      expect(spot.uniforms.reveal.value).toBeLessThan(0.6)
-      run(gaze, 0.3)
-      expect(spot.uniforms.reveal.value).toBe(1)
-      expect(spot.uniforms.spot.value.w).toBeGreaterThan(0)
-      // Its middle lies on the work, its radius a share of the work’s shorter side.
-      const {x, y, z} = spot.uniforms.spot.value
+      expect(gaze.power).toBeGreaterThan(0.1)
+      expect(gaze.power).toBeLessThan(0.6)
+      run(gaze, 0.2)
+      expect(gaze.power).toBe(1)
+      expect(eye.uniforms.power.value).toBe(1)
+      expect(beam.uniforms.energy.value).toBeGreaterThan(0)
+      // The spot’s middle lies on the work, its radius a share of the work’s shorter side.
+      const {w, x, y, z} = spot.uniforms.spot.value
+      expect(w).toBe(1)
       expect(Math.abs(x)).toBeLessThan(work.width / 2)
       expect(Math.abs(y)).toBeLessThan(work.height / 2)
       expect(z).toBeLessThanOrEqual(feel.spot * work.width + 1e-9)
@@ -401,7 +424,9 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
+      gaze.see(xray)
       run(gaze, arrival.appear + 0.1)
+      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
       let looked = false
       let dark = false
       for (let frame = 0; frame < 60 * 10; frame++) {
@@ -481,6 +506,7 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
+      gaze.see(xray)
       const far = new Vector3(3, 0, feel.perception + 4)
       const middle = new Vector3(0, 0, work.imageDepth)
       run(gaze, arrival.appear)
@@ -501,47 +527,81 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('once done, watches the name plate roll with its beam out, stares at it up close, looks at whoever watches and vanishes, unless the caption is written again meanwhile', () => {
+  test('once done, looks at whoever watches a last time, its beam going out, and vanishes, also where the caption is written anew meanwhile', () => {
     feel.glanceEvery = 0
+    for (const again of [false, true]) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, 5, Infinity, arrival, arrival)
+        gaze.see(xray)
+        run(gaze, feel.minimum)
+        expect(gaze.done).toBe(false)
+        expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
+        runOut(gaze)
+        expect(gaze.moments.map(({kind}) => kind)).toContain('glance')
+        run(gaze, feel.farewell - 2 * step, again)
+        expect(gazeOf(visuals).dot(viewer.clone().sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
+        expect(visuals.beam.uniforms.energy.value).toBeCloseTo(0, 6)
+        expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 6)
+        run(gaze, arrival.vanish + feel.plateDelay + 3 * step, again)
+        expect(gaze.done).toBe(true)
+        expect(gaze.gone).toBe(true)
+        expect(visuals.eye.scale.x).toBe(0)
+      } finally {
+        visuals.dispose()
+      }
+    }
+  })
+  test('lands on its spot before it is done, and just keeps looking at whoever watches where it glances at them by then', () => {
+    feel.glanceEvery = 0
+    feel.minimum = 3
+    feel.dwell = 0.2
+    // Darting most of the time, so many a minimum runs out amid a dart.
+    feel.saccade = 0.4
+    let darting = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, seed, Infinity, arrival)
+        gaze.see(xray)
+        const told: Array<GazeMoment['kind']> = []
+        const watch = (active: boolean) => {
+          gaze.update(step, viewer, active)
+          told.push(...gaze.moments.map(({kind}) => kind))
+        }
+        for (let frame = 0; frame < 3 / step; frame++) {
+          watch(true)
+        }
+        darting += told.findLast(kind => kind === 'dart' || kind === 'land') === 'dart' ? 1 : 0
+        while (!gaze.done) {
+          watch(false)
+        }
+        expect(told.at(-1)).toBe('glance')
+        expect(told.findLast(kind => kind === 'dart' || kind === 'land')).toBe('land')
+      } finally {
+        visuals.dispose()
+      }
+    }
+    expect(darting).toBeGreaterThan(2)
+    feel.glanceEvery = 1
+    feel.glanceFor = 1
     const visuals = new GazeVisuals
     try {
-      const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-      const plate = plateAt()
-      const watch = (seconds: number, active: boolean) => {
-        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
-          gaze.update(step, viewer, active, plate)
-        }
+      const gaze = new Gaze(visuals, work, 4, Infinity, arrival, arrival)
+      gaze.see(xray)
+      while (gaze.power > 0 || (gaze as unknown as {scanned: number}).scanned < feel.minimum || (gaze as unknown as {glanced: string}).glanced !== 'away') {
+        gaze.update(step, viewer, true)
       }
-      /** How straight the eye looks at the point. */
-      const toward = (point: Vector3) => gazeOf(visuals).dot(point.clone().sub(visuals.eye.position).normalize())
-      watch(feel.minimum, true)
-      expect(gaze.done).toBe(false)
-      // Done, it skims on a moment, until it notices, then turns to the name plate’s middle, its beam going out.
-      watch(feel.notice / 2, false)
+      const toward = () => gazeOf(visuals).dot(viewer.clone().sub(visuals.eye.position).normalize())
+      const told: Array<GazeMoment['kind']> = []
+      expect(toward()).toBeGreaterThan(0.999)
+      for (let frame = 0; frame < Math.round(feel.farewell / step); frame++) {
+        gaze.update(step, viewer, false)
+        told.push(...gaze.moments.map(({kind}) => kind))
+        expect(toward()).toBeGreaterThan(0.999)
+      }
       expect(gaze.done).toBe(true)
-      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
-      watch(feel.notice / 2 + 0.35, false)
-      expect(visuals.beam.uniforms.energy.value).toBe(0)
-      expect(toward(middleOf(plate))).toBeGreaterThan(0.999)
-      // It follows the name plate as it rolls off its wall.
-      plate.translate(new Vector3(0, 0, 0.3))
-      watch(step, false)
-      expect(toward(middleOf(plate))).toBeGreaterThan(0.999)
-      // Written again, it turns back to the work rather than jumping there, and skims on.
-      watch(step, true)
-      expect(gaze.done).toBe(false)
-      expect(toward(middleOf(plate))).toBeGreaterThan(0.95)
-      watch(0.5, true)
-      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
-      expect(gaze.done).toBe(false)
-      // Done again, it looks at whoever watches once it has watched the name plate and stared at it up close, before it vanishes.
-      watch(finale().stared + 0.3, false)
-      expect(toward(viewer)).toBeGreaterThan(0.999)
-      expect(gaze.gone).toBe(false)
-      expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 3)
-      watch(feel.farewell - 0.3 + arrival.vanish + step, false)
-      expect(gaze.gone).toBe(true)
-      expect(visuals.eye.scale.x).toBeCloseTo(0)
+      expect(told.filter(kind => kind !== 'leave')).toEqual([])
     } finally {
       visuals.dispose()
     }
@@ -551,139 +611,18 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
+      gaze.see(xray)
       const far = new Vector3(2, 0, feel.perception + 2)
-      const plate = plateAt()
-      for (let frame = 0; frame < Math.round((feel.minimum + finale().stared + 0.3) / step); frame++) {
-        gaze.update(step, far, frame * step < feel.minimum, plate)
+      while (!gaze.done) {
+        gaze.update(step, far, false)
       }
-      expect(gaze.done).toBe(true)
-      expect(gaze.gone).toBe(false)
+      for (let frame = 0; frame < Math.round(feel.farewell / step) - 2; frame++) {
+        gaze.update(step, far, false)
+      }
       const middle = new Vector3(0, 0, work.imageDepth)
       expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
     } finally {
       visuals.dispose()
-    }
-  })
-  test('flies to the middle of the name plate once it has watched it roll, stares at it from up close just above it, holding steadier, and looks at whoever watches from there before it vanishes, telling its flight as moments of its own rather than as a dart', () => {
-    feel.glanceEvery = 0
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-      const plate = plateAt()
-      const middle = middleOf(plate)
-      const size = Math.sqrt(work.width * work.height)
-      const ball = eyeRadiusOf(size)
-      /** how far the eye drifts about where it floats at most */
-      const drift = feel.wander * size * Math.hypot(1, 0.7, 0.4)
-      /** where the feel has it stare at the plate from: in front of its middle, its ball just clear of its top edge */
-      const near = new Vector3(middle.x, plate.max.y + ball + feel.plateClearance, plate.max.z + feel.plateDistance)
-      const told: Array<GazeMoment & {at: number}> = []
-      let clock = 0
-      /** Runs the gaze on until `seconds` on its clock. */
-      const until = (seconds: number, active: boolean) => {
-        while (clock < seconds - step / 2) {
-          gaze.update(step, viewer, active, plate)
-          clock += step
-          told.push(...gaze.moments.map(moment => ({
-            ...moment,
-            at: clock,
-          })))
-        }
-      }
-      const toward = (point: Vector3) => gazeOf(visuals).dot(point.clone().sub(visuals.eye.position).normalize())
-      until(feel.minimum, true)
-      until(feel.minimum + step, false)
-      expect(gaze.done).toBe(true)
-      const done = clock
-      const {flies, leaves, stared} = finale()
-      until(done + flies - 0.1, false)
-      // Still where it floats, watching the name plate from there.
-      expect(visuals.eye.position.distanceTo(near)).toBeGreaterThan(drift + 0.1)
-      expect(toward(middle)).toBeGreaterThan(0.999)
-      const pupil = visuals.eye.uniforms.pupil.value
-      until(done + flies + feel.approach, false)
-      // Up close in front of the name plate’s middle, just above it, staring at it, holding steadier than it floated, its beam out and its pupil narrower.
-      let farthest = 0
-      let lowest = Infinity
-      while (clock < done + flies + feel.approach + feel.stare - step / 2) {
-        until(clock + step, false)
-        farthest = Math.max(farthest, visuals.eye.position.distanceTo(near))
-        lowest = Math.min(lowest, visuals.eye.position.y - ball)
-        expect(toward(middle)).toBeGreaterThan(0.999)
-      }
-      expect(farthest).toBeLessThan(drift / 2)
-      expect(lowest).toBeGreaterThan(plate.max.y)
-      expect(visuals.beam.uniforms.energy.value).toBe(0)
-      expect(visuals.eye.uniforms.pupil.value).toBeLessThan(pupil - 0.015)
-      // It tells its flight as it sets off and as it gets there, no dart nor a landing, which would sound like one.
-      const flight = told.filter(moment => moment.at > done + feel.notice + feel.watch - step && ['arrive', 'dart', 'fly', 'land'].includes(moment.kind))
-      expect(flight.map(({kind}) => kind)).toEqual(['fly', 'arrive'])
-      expect(flight[0].at - done).toBeCloseTo(flies, 1)
-      expect(flight[1].at - flight[0].at).toBeCloseTo(feel.approach, 1)
-      // Then it looks at whoever watches from up close and shrinks away there.
-      until(done + stared + 0.3, false)
-      expect(toward(viewer)).toBeGreaterThan(0.999)
-      expect(visuals.eye.position.distanceTo(near)).toBeLessThan(drift / 2)
-      expect(gaze.gone).toBe(false)
-      until(done + leaves + arrival.vanish + step, false)
-      expect(gaze.gone).toBe(true)
-    } finally {
-      visuals.dispose()
-    }
-  })
-  test('flies back from the name plate as long as it took to fly there once the caption is written again', () => {
-    feel.glanceEvery = 0
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-      const box = plateAt()
-      const plate = middleOf(box)
-      const watch = (seconds: number, active: boolean) => {
-        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
-          gaze.update(step, viewer, active, box)
-        }
-      }
-      watch(feel.minimum, true)
-      watch(finale().flies - 0.1, false)
-      const afloat = visuals.eye.position.distanceTo(plate)
-      watch(0.1 + feel.approach + 0.2, false)
-      const near = visuals.eye.position.clone()
-      expect(near.distanceTo(plate)).toBeLessThan(afloat - 0.3)
-      watch(step, true)
-      expect(gaze.done).toBe(false)
-      // It sets off back rather than jumping there.
-      expect(visuals.eye.position.distanceTo(near)).toBeLessThan(0.02)
-      watch(feel.approach / 4, true)
-      expect(visuals.eye.position.distanceTo(near)).toBeGreaterThan(0.02)
-      expect(visuals.eye.position.distanceTo(plate)).toBeLessThan(afloat - 0.1)
-      // Back where it floats, it skims on.
-      watch(feel.approach * 0.75 + 0.2, true)
-      expect(Math.abs(visuals.eye.position.distanceTo(plate) - afloat)).toBeLessThan(0.1)
-      expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
-    } finally {
-      visuals.dispose()
-    }
-  })
-  test('stares at a name plate hung above the work from just below it, the shorter way from where it floats, as at one hung below the work from just above it', () => {
-    feel.glanceEvery = 0
-    const size = Math.sqrt(work.width * work.height)
-    const ball = eyeRadiusOf(size)
-    const drift = feel.wander * size * Math.hypot(1, 0.7, 0.4)
-    for (const hung of [0.95, -0.95]) {
-      const visuals = new GazeVisuals
-      try {
-        const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-        const plate = plateAt(hung)
-        const {flies} = finale()
-        for (let frame = 0; frame < Math.round((feel.minimum + flies + feel.approach + feel.stare / 2) / step); frame++) {
-          gaze.update(step, viewer, frame * step < feel.minimum, plate)
-        }
-        /** where the feel has it stare from: in front of the plate’s middle, its ball just clear of the plate on the side it floats on */
-        const near = new Vector3(0, hung > 0 ? plate.min.y - ball - feel.plateClearance : plate.max.y + ball + feel.plateClearance, plate.max.z + feel.plateDistance)
-        expect(visuals.eye.position.distanceTo(near)).toBeLessThan(drift / 2)
-      } finally {
-        visuals.dispose()
-      }
     }
   })
   test('skims on however close whoever it perceives stands, only glancing at them now and then', () => {
@@ -693,6 +632,7 @@ describe('gaze', () => {
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
+      gaze.see(xray)
       const told: Array<GazeMoment['kind']> = []
       let facing = 0
       let faced = 0
@@ -707,51 +647,6 @@ describe('gaze', () => {
       expect(told.filter(kind => kind === 'dart').length).toBeGreaterThan(10)
       expect(faced).toBeGreaterThan(0)
       expect(faced).toBeLessThan(feel.glanceFor)
-    } finally {
-      visuals.dispose()
-    }
-  })
-  test('keeps looking where it looked without a name plate to watch', () => {
-    feel.glanceEvery = 0
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-      run(gaze, feel.minimum)
-      // Until it just landed, as it would land first if it were darting on as the caption is written.
-      while (!gaze.moments.some(({kind}) => kind === 'land')) {
-        gaze.update(step, viewer, true)
-      }
-      const before = gazeOf(visuals)
-      run(gaze, feel.notice + 0.5, false)
-      expect(visuals.beam.uniforms.energy.value).toBe(0)
-      expect(gazeOf(visuals).dot(before)).toBeGreaterThan(0.99)
-    } finally {
-      visuals.dispose()
-    }
-  })
-  test('starts as it notices the caption is written: its pupil opens wide and it swells a little for a moment', () => {
-    feel.glanceEvery = 0
-    // Resting on the work’s middle all along, so nothing but the start widens its pupil.
-    feel.dwell = 100
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 15, Infinity, arrival)
-      const radius = eyeRadiusOf(Math.sqrt(work.width * work.height))
-      run(gaze, feel.minimum)
-      run(gaze, feel.notice - step, false)
-      const pupil = visuals.eye.uniforms.pupil.value
-      expect(visuals.eye.scale.x).toBeCloseTo(radius, 6)
-      run(gaze, 0.07 + step, false)
-      expect(visuals.eye.uniforms.pupil.value).toBeGreaterThan(pupil + 0.05)
-      expect(visuals.eye.scale.x).toBeGreaterThan(radius * 1.08)
-      run(gaze, 1.2, false)
-      expect(visuals.eye.scale.x).toBeCloseTo(radius, 3)
-      // Told not to start, it doesn’t.
-      feel.startle = 0
-      const calm = new Gaze(visuals, work, 15, Infinity, arrival)
-      run(calm, feel.minimum)
-      run(calm, feel.notice + 0.07, false)
-      expect(visuals.eye.scale.x).toBeCloseTo(radius, 6)
     } finally {
       visuals.dispose()
     }
@@ -795,37 +690,34 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('pops in and skims its minimum after the delay also where the caption is written meanwhile, so the name plate rolls no sooner than both', () => {
+  test('pops in and skims its minimum after the delay also where the caption is written meanwhile', () => {
     feel.glanceEvery = 0
+    feel.dwell = 100
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 8, 0, arrival)
-      let done: number | undefined
-      for (let frame = 0; frame < Math.round((feel.delay + feel.minimum + 1) / step) && done === undefined; frame++) {
-        // Written at once, the caption keeps nothing waiting but the eye.
-        gaze.update(step, viewer, false)
-        if (gaze.done) {
-          done = (frame + 1) * step
-        }
-      }
-      expect(done).toBeCloseTo(feel.delay + feel.minimum, 1)
+      gaze.see(xray)
+      // Written at once, the caption keeps nothing waiting but the eye.
+      expect(runOut(gaze)).toBeCloseTo(feel.delay + feel.minimum, 1)
     } finally {
       visuals.dispose()
     }
   })
-  test('skims as long as the feel’s minimum, however soon the caption is written', () => {
+  test('skims as long as the feel’s minimum, however soon the caption is written, though never leaves before it popped in', () => {
     feel.glanceEvery = 0
-    const after = finale().leaves + arrival.vanish
+    feel.dwell = 100
     const visuals = new GazeVisuals
     try {
       // Written right as the eye popped in, it skims on until its minimum is up, then is done and takes its own time to go.
-      const gaze = new Gaze(visuals, work, 12, Infinity, arrival)
+      const gaze = new Gaze(visuals, work, 12, Infinity, arrival, arrival)
+      gaze.see(xray)
       run(gaze, feel.minimum - 0.1, false)
       expect(gaze.done).toBe(false)
       expect(visuals.beam.uniforms.energy.value).toBeGreaterThan(0)
       expect(visuals.eye.scale.x).toBeCloseTo(eyeRadiusOf(Math.sqrt(work.width * work.height)), 3)
       run(gaze, 0.1 + step, false)
       expect(gaze.done).toBe(true)
+      const after = feel.farewell + arrival.vanish + feel.plateDelay
       run(gaze, after - 0.05, false)
       expect(gaze.gone).toBe(false)
       run(gaze, 0.05 + step, false)
@@ -833,108 +725,81 @@ describe('gaze', () => {
     } finally {
       visuals.dispose()
     }
-    // Without a minimum, it is done as soon as the caption is written.
+    // Without a minimum, it is done as soon as it popped in.
     feel.minimum = 0
     const quick = new GazeVisuals
     try {
       const gaze = new Gaze(quick, work, 13, Infinity, arrival)
-      run(gaze, step, false)
-      expect(gaze.done).toBe(true)
-      run(gaze, after, false)
-      expect(gaze.gone).toBe(true)
+      gaze.see(xray)
+      expect(runOut(gaze)).toBeCloseTo(arrival.appear, 1)
     } finally {
       quick.dispose()
     }
   })
-  test('told to wait for the work’s X-ray, pops in only once it is there, showing it from the first', () => {
+  test('skims its minimum from when the work’s X-ray is there, popping in and waiting for it with the caption written', () => {
     feel.glanceEvery = 0
+    feel.dwell = 100
     const visuals = new GazeVisuals
     try {
-      // On a work hung long ago, it waits for the radiograph an AI paints, showing and telling nothing meanwhile, also as the caption is written.
+      // On a work hung long ago, it pops in at once and waits for the radiograph an AI paints, also as the caption is written.
       const gaze = new Gaze(visuals, work, 16, Infinity, arrival)
-      gaze.expectXray()
-      for (let frame = 0; frame < Math.round(5 / step); frame++) {
-        gaze.update(step, viewer, false)
-        expect(gaze.moments).toEqual([])
-      }
-      expect(visuals.eye.scale.x).toBe(0)
-      expect(gaze.done).toBe(false)
-      gaze.see(maskOf(8, 10, () => 128), 'radiograph')
       gaze.update(step, viewer, false)
       expect(gaze.moments.map(({kind}) => kind)).toEqual(['appear'])
-      // Its X-ray fades in as it pops in, by the time its beam lights.
-      run(gaze, arrival.appear, false)
-      expect(visuals.spot.uniforms.reveal.value).toBe(1)
-      expect(visuals.spot.uniforms.spot.value.w).toBeGreaterThan(0)
-      // It skims its minimum from when it popped in.
-      run(gaze, feel.minimum - arrival.appear - step - 0.1, false)
+      run(gaze, 12 - step, false)
       expect(gaze.done).toBe(false)
-      run(gaze, 0.1 + step, false)
-      expect(gaze.done).toBe(true)
+      expect(gaze.power).toBe(0)
+      gaze.see(xray, 'radiograph')
+      run(gaze, 0.5, false)
+      expect(gaze.power).toBe(1)
+      expect(0.5 + runOut(gaze)).toBeCloseTo(feel.minimum, 1)
     } finally {
       visuals.dispose()
     }
-    // On a work just hung, a wireframe drawn a moment later keeps it waiting no longer than the delay.
+    // There before the eye popped in, the X-ray leaves it its minimum from then on.
     const drawn = new GazeVisuals
     try {
       const gaze = new Gaze(drawn, work, 17, 0, arrival)
-      gaze.expectXray()
       run(gaze, 0.1, false)
-      gaze.see(maskOf(8, 10, () => 255))
-      let appeared: number | undefined
-      for (let frame = 1; frame < Math.round(4 / step) && appeared === undefined; frame++) {
-        gaze.update(step, viewer, false)
-        if (gaze.moments.some(({kind}) => kind === 'appear')) {
-          appeared = 0.1 + frame * step
-        }
-      }
-      expect(appeared).toBeCloseTo(feel.delay, 1)
+      gaze.see(xray)
+      expect(0.1 + runOut(gaze)).toBeCloseTo(feel.delay + feel.minimum, 1)
     } finally {
       drawn.dispose()
     }
   })
-  test('waits for the work’s X-ray no longer once it won’t come or the feel’s patience since the gaze began runs out, showing it dark until it comes', () => {
+  test('leaves without having lit its beam where the work’s X-ray won’t come or the feel’s patience runs out with the caption written', () => {
     feel.glanceEvery = 0
-    const visuals = new GazeVisuals
-    try {
-      // One that won’t come lets it pop in at once.
-      const gaze = new Gaze(visuals, work, 18, Infinity, arrival)
-      gaze.expectXray()
-      run(gaze, 1, false)
-      expect(visuals.eye.scale.x).toBe(0)
-      gaze.missXray()
-      gaze.update(step, viewer, false)
-      expect(gaze.moments.map(({kind}) => kind)).toEqual(['appear'])
-      run(gaze, feel.minimum, false)
-      expect(gaze.done).toBe(true)
-    } finally {
-      visuals.dispose()
+    feel.dwell = 100
+    for (const [missed, stays] of [[true, feel.minimum], [false, feel.xrayPatience]] as const) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, 18, Infinity, arrival, arrival)
+        run(gaze, 1, false)
+        if (missed) {
+          gaze.missXray()
+        }
+        expect(1 + runOut(gaze)).toBeCloseTo(stays, 1)
+        // Coming only now, it neither lights the beam nor holds the eye.
+        gaze.see(xray)
+        let brightest = 0
+        for (let frame = 0; frame < Math.round((feel.farewell + arrival.vanish + feel.plateDelay) / step) + 2; frame++) {
+          gaze.update(step, viewer, false)
+          brightest = Math.max(brightest, gaze.power)
+        }
+        expect(brightest).toBe(0)
+        expect(gaze.gone).toBe(true)
+      } finally {
+        visuals.dispose()
+      }
     }
-    feel.xrayPatience = 5
+    // While the caption is still being written, it stays, however long the X-ray takes.
     const patient = new GazeVisuals
     try {
-      // Counted from when the gaze began, also on a work just hung.
-      const gaze = new Gaze(patient, work, 19, 0, arrival)
-      gaze.expectXray()
-      let appeared: number | undefined
-      for (let frame = 1; frame < Math.round(10 / step) && appeared === undefined; frame++) {
-        gaze.update(step, viewer, false)
-        if (gaze.moments.some(({kind}) => kind === 'appear')) {
-          appeared = frame * step
-        }
-      }
-      expect(appeared).toBeCloseTo(feel.xrayPatience, 1)
-      // Its spot shows dark meanwhile, and the X-ray painted only now all the same, within its minimum, which runs from when it popped in.
-      run(gaze, 1, false)
-      expect(patient.spot.uniforms.spot.value.w).toBeGreaterThan(0)
-      expect(patient.spot.uniforms.reveal.value).toBe(0)
-      gaze.see(maskOf(8, 10, () => 128), 'radiograph')
-      run(gaze, 0.5, false)
-      expect(patient.spot.uniforms.reveal.value).toBe(1)
-      run(gaze, feel.minimum - 1.6, false)
+      const gaze = new Gaze(patient, work, 19, Infinity, arrival)
+      run(gaze, feel.xrayPatience + 5)
       expect(gaze.done).toBe(false)
-      run(gaze, 0.2, false)
-      expect(gaze.done).toBe(true)
+      gaze.see(xray)
+      run(gaze, 0.5)
+      expect(gaze.power).toBe(1)
     } finally {
       patient.dispose()
     }
@@ -944,7 +809,9 @@ describe('gaze', () => {
     feel.glanceFor = 0.6
     const visuals = new GazeVisuals
     try {
-      const gaze = new Gaze(visuals, work, 14, Infinity, arrival)
+      const departure = new Eyelid
+      const gaze = new Gaze(visuals, work, 14, Infinity, arrival, departure)
+      gaze.see(xray)
       // Before its time runs, it hasn’t popped in.
       gaze.update(0, viewer, true)
       expect(gaze.moments).toEqual([])
@@ -952,6 +819,7 @@ describe('gaze', () => {
       const told: Array<GazeMoment & {at: number}> = []
       let clock = 0
       let brightest = 0
+      let done = 0
       const watch = (seconds: number, active: boolean) => {
         for (let frame = 0; frame < Math.round(seconds / step); frame++) {
           gaze.update(step, viewer, active)
@@ -961,30 +829,33 @@ describe('gaze', () => {
             at: clock,
           })))
           brightest = Math.max(brightest, gaze.power)
+          done ||= gaze.done ? clock : 0
           // The beam shines as brightly as the gaze tells, a little brighter while the eye rests on its spot.
           expect(visuals.beam.uniforms.energy.value).toBeCloseTo(gaze.power * feel.beam * (0.75 + 0.25 * gaze.settled))
         }
       }
       const written = feel.minimum + 2
       watch(written, true)
-      watch(finale().leaves + arrival.vanish + step, false)
+      // It lands first if it darts on as the caption is written.
+      watch(feel.saccade + feel.saccadeSpan + feel.farewell + departure.vanish + feel.plateDelay + 3 * step, false)
       expect(gaze.gone).toBe(true)
+      expect(done).toBeWithin(written, written + feel.saccade + feel.saccadeSpan + step)
       expect(brightest).toBeGreaterThan(0.99)
       expect(gaze.power).toBe(0)
-      // It popped in once, as its time first ran, and once done, it noticed the caption, looked at whoever watches a last time and began to shrink away, once each.
+      // It popped in once, as its time first ran, and once done, it looked at whoever watches a last time and began to vanish, once each, by its own arrival either way.
       expect(told[0]).toEqual({
         kind: 'appear',
         arrival,
         at: step,
       })
       expect(told.filter(moment => moment.kind === 'appear')).toHaveLength(1)
-      for (const [kind, after] of [['notice', feel.notice], ['leave', finale().leaves]] as const) {
-        const found = told.filter(moment => moment.kind === kind)
-        expect(found).toHaveLength(1)
-        expect(found[0].at).toBeCloseTo(written + after, 1)
-      }
+      const [left, ...others] = told.filter(moment => moment.kind === 'leave')
+      expect(others).toEqual([])
+      expect(left).toMatchObject({arrival: departure})
+      expect(left.at).toBeCloseTo(done + feel.farewell, 1)
+      expect(told.at(-1)).toBe(left)
       const farewell = told.findLast(moment => moment.kind === 'glance')
-      expect(farewell?.at).toBeCloseTo(written + finale().stared, 1)
+      expect(farewell?.at).toBeCloseTo(done, 1)
       // Darts and landings take turns, each dart as long as the feel makes one so far and each landing telling the dart it ends; done, it darts on no more.
       const skims = told.filter(moment => moment.kind === 'dart' || moment.kind === 'land')
       expect(skims.length).toBeGreaterThan(8)
@@ -1000,7 +871,7 @@ describe('gaze', () => {
         }
         expect(moment.distance).toBeGreaterThan(0)
         expect(moment.duration).toBeCloseTo(feel.saccade + feel.saccadeSpan * moment.distance)
-        expect(moment.at).toBeLessThanOrEqual(written + step)
+        expect(moment.at).toBeLessThan(done)
       }
       // It lands on its spot before it glances at whoever watches and darts on no more until it looks back at the work.
       let glancing = false
@@ -1297,7 +1168,6 @@ describe('gaze visuals', () => {
     expect(visuals.surface.visible).toBe(false)
     expect(visuals.surface.scale.x).toBe(0)
     expect(visuals.beam.uniforms.energy.value).toBe(0)
-    expect(visuals.spot.uniforms.reveal.value).toBe(0)
     expect(visuals.spot.uniforms.spot.value.w).toBe(0)
     expect(visuals.spot.trail.every(spot => spot.w === 0)).toBe(true)
     expect(GazeVisuals.take()).toBe(visuals)

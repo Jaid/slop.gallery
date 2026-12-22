@@ -72,7 +72,7 @@ const hum = (frequency: number, volume: number) => osc(frequency, held, volume, 
   },
 })
 /**
- * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the pair of sounds made for the arrival it does so by, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs a lens’ servo, the higher and the louder the faster the eye moves, and every landing ticks into focus. Its glances, its noticing the caption and its flight to the name plate stay silent, so the name plate’s roll has the end to itself and the eye glides up to the plate without a sound, the more awkwardly for it, until it vanishes.
+ * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the sound made for the arrival it does either by, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs a lens’ servo, the higher and the louder the faster the eye moves, and every landing ticks into focus. Its glances stay silent, and the name plate’s roll has the end to itself once the eye has vanished.
  * `GazeSound` reads it as it plays, so a review swapping its recipes and layers is heard at once.
  */
 const gazeVoices: GazeVoicing = {
@@ -82,9 +82,6 @@ const gazeVoices: GazeVoicing = {
   land: ({loudness, pitch, variation}) => [tick(0, 0.01581 * loudness, 4600 * Math.sqrt(pitch) * (1 + 0.04 * variation)), tick(0.028, 0.009487 * loudness, 3900 * Math.sqrt(pitch) * (1 + 0.04 * variation))],
   glance: silent,
   return: silent,
-  notice: silent,
-  fly: silent,
-  arrive: silent,
   shine: [hum(82.41, 0.000297), hum(82.8, 0.0002025), osc(1318.51, held, 0.0000378), osc(1330.51, held, 0.0000378)],
   rest: [],
   motion: [],

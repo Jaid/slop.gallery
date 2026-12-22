@@ -42,7 +42,7 @@ export default class ArrivalStage {
     return Math.min(work.width / 2 - Math.abs(at.x), work.height / 2 - Math.abs(at.y)) / ball - 1
   }
 
-  /** Brings the eye from where the gaze has it floating to `depth` in front of where it breaks the image, `aligned` of the way across and `sunk` of the way toward the image, so it clears the frame on its way in from beside the work or from its name plate, as long as it lines up first. */
+  /** Brings the eye from where the gaze has it floating to `depth` in front of where it breaks the image, `aligned` of the way across and `sunk` of the way toward the image, so it clears the frame on its way in from beside the work, as long as it lines up first. */
   enter(depth: number, aligned: number, sunk: number) {
     const {at, ball, eye, rest: {position}} = this
     eye.position.set(lerp(position.x, at.x, aligned), lerp(position.y, at.y, aligned), lerp(position.z, at.z + depth * ball, sunk))

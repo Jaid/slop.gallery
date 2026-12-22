@@ -542,7 +542,7 @@ export default class GalleryDirector {
     if (!fused) {
       return
     }
-    // Its X-ray is painted from now on, where the AI paints X-rays, so it is mostly there by the time the curator’s eye would look at it, which waits for it, rather than only once the player picks the result up or hangs it.
+    // Its X-ray is painted from now on, where the AI paints X-rays, so it is mostly there by the time the curator’s eye would skim it, which waits for it, rather than only once the player picks the result up or hangs it.
     xrayEngine.foresee(result.source, result.width, result.height)
     void this.flavor(result).catch(() => notify('The label could not be prepared.'))
   }

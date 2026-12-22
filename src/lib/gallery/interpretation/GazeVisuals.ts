@@ -65,7 +65,6 @@ export default class GazeVisuals {
     this.eye.scale.setScalar(0)
     this.eye.uniforms.power.value = 0
     this.beam.uniforms.energy.value = 0
-    this.spot.uniforms.reveal.value = 0
     this.spot.uniforms.spot.value.set(0, 0, 0, 0)
     for (const spot of this.spot.trail) {
       spot.set(0, 0, 0, 0)
