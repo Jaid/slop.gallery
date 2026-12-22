@@ -194,7 +194,7 @@ const feel = {
   /** how big the portal’s disc settles to through the delivery once the result flipped out of it, as a share of its full size, before Last Signal takes over */
   deliverySize: 0.8,
   /** seconds after the result flipped out of the portal, as its delivery begins, that the party effects the ingredients contributed burst out of its middle; a negative one bursts them out before, through the climax, though no sooner than the climax begins, the moment the portal knows the fusion succeeds */
-  effectStart: 0.5,
+  effectStart: 0.2,
   /** seconds into the fusion that the shadows of the portal’s light start to fade in, so the burst’s blaze, with the work and what was thrown into it dragged up to the portal, needn’t throw them dark and huge over the wall; before then it casts none and holds no slot of the shadow pool, which draws nothing for it */
   shadowStart: 1.34,
   /** seconds the shadows of the portal’s light take to fade in from their start; at 0 they fall fully at once */
