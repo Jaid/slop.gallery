@@ -35,6 +35,16 @@ function box(z: number, name: string) {
   return mesh
 }
 describe('aim inspection', () => {
+  test('aims along the camera’s axis, wherever an off-center projection shows it on the canvas', () => {
+    const target = box(-5, 'target')
+    camera.filmOffset = -20
+    camera.updateProjectionMatrix()
+    const {direction, hit} = inspector.getAim()
+    expect(hit!.mesh.uuid).toBe(target.uuid)
+    expect(hit!.distance).toBeCloseTo(4.5, 10)
+    expect(direction.x).toBeCloseTo(0, 10)
+    expect(direction.z).toBeCloseTo(-1, 10)
+  })
   test('returns full-precision world hits ordered by distance, once per mesh', () => {
     const back = box(-6, 'behind')
     const front = box(-2.123456789, 'front')

@@ -80,7 +80,7 @@ function visibleMaterial(material: Material) {
 
 /** On-demand geometric picking, independent of pointer lock, the HUD and physics. */
 export default class AimInspector {
-  private readonly center = new Vector2(0, 0)
+  private readonly aim = new Vector2
   private readonly raycaster = new Raycaster
 
   constructor(private readonly scene: Object3D, private readonly camera: Camera) {}
@@ -96,7 +96,9 @@ export default class AimInspector {
     raycaster.layers.mask = camera.layers.mask
     raycaster.near = camera.near
     raycaster.far = camera.far
-    raycaster.setFromCamera(this.center, camera)
+    // The player aims along the camera’s axis, which an off-center projection doesn’t show in the middle of the canvas.
+    const {elements} = camera.projectionMatrix
+    raycaster.setFromCamera(this.aim.set(-elements[8], -elements[9]), camera)
     const meshes: Array<Mesh> = []
     scene.traverseVisible(object => {
       if (isMesh(object) && object.layers.test(camera.layers)) {
