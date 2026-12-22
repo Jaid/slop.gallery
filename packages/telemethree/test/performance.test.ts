@@ -1,10 +1,9 @@
-import type {TimestampBackend} from '../src/ThreeDiagnostics.ts'
 import type {ComputeNode, WebGPURenderer} from 'three/webgpu'
 
 import {expect, test} from 'bun:test'
 
 import Info from 'three/src/renderers/common/Info.js'
-import {InspectorBase, PerspectiveCamera, RenderTarget, Scene, Vector2} from 'three/webgpu'
+import {DepthTexture, InspectorBase, PerspectiveCamera, RenderTarget, Scene, Vector2} from 'three/webgpu'
 
 import {ThreeStatistics} from '../src/main.ts'
 import ThreeDiagnostics from '../src/ThreeDiagnostics.ts'
@@ -22,7 +21,6 @@ function fixture() {
     getDrawingBufferSize: (target: Vector2) => target.set(1600, 900),
     backend: {
       isWebGPUBackend: true,
-      trackTimestamp: false,
     },
   } as unknown as WebGPURenderer
   return {
@@ -123,108 +121,127 @@ test('memory breakdown has byte estimates but no fabricated geometry or target b
   })
   expect(metrics().some(metric => ['three.memory.geometries.bytes', 'three.memory.render_targets.bytes'].includes(metric.name))).toBe(false)
 })
-function gpuFixture() {
+/** A renderer whose timers read back, once settled, the time from the start of the first pass drawn under them to the end of the last, or nothing without timestamps. */
+function gpuFixture({timestamps = true} = {}) {
+  type Timer = {
+    end: number
+    start: number
+  }
   const base = fixture()
-  const timestamps = new Map<string, number>
-  const frames = new Set<number>
-  const calls: Array<string> = []
-  const backend = Object.assign(base.renderer.backend, {
-    trackTimestamp: true,
+  const running = new Set<Timer>
+  const pending: Array<() => void> = []
+  let started = 0
+  let gpuNow = 0
+  Object.assign(base.renderer, {_initialized: true})
+  Object.assign(base.renderer.backend, {
     device: {features: new Set(['timestamp-query'])},
-    getTimestampFrames: () => [...frames],
-    hasTimestampQuery: (uid: string) => timestamps.has(uid),
-    getTimestamp: (uid: string) => timestamps.get(uid)!,
-  }) as TimestampBackend
-  const pending = new Map<string, () => void>
-  base.renderer.resolveTimestampsAsync = type => {
-    expect(backend.trackTimestamp).toBe(true)
-    calls.push(type!)
-    return new Promise<number>(resolve => {
-      pending.set(type!, () => resolve(9999))
-    })
-  }
-  const settle = async () => {
-    for (const finish of pending.values()) {
-      finish()
-    }
-    pending.clear()
-    await Bun.sleep(0)
-  }
+    beginTimer: () => {
+      const timer = {
+        end: -Infinity,
+        start: Infinity,
+      }
+      running.add(timer)
+      started++
+      return timer
+    },
+    endTimer: (timer: Timer) => new Promise(resolve => {
+      running.delete(timer)
+      pending.push(() => resolve(timestamps ? {delta: Math.max(0, timer.end - timer.start)} : null))
+    }),
+  })
   return {
     ...base,
-    timestamps,
-    frames,
-    calls,
-    backend,
-    settle,
+    /** Draws a pass, which the GPU waited 100 ms for. */
+    draw: (ms: number) => {
+      gpuNow += 100
+      for (const timer of running) {
+        timer.start = Math.min(timer.start, gpuNow)
+        timer.end = gpuNow + ms
+      }
+      gpuNow += ms
+    },
+    started: () => started,
+    settle: async () => {
+      for (const finish of pending.splice(0)) {
+        finish()
+      }
+      await Bun.sleep(0)
+    },
   }
 }
-test('GPU resolves both types once, checks exact UIDs and keeps captured context across async readback', async () => {
-  const {telemetry, renderer, backend, timestamps, frames, calls, settle, metrics, advance} = gpuFixture()
+test('GPU times each pass without the ones it starts and the waits between them, in sampled frames only, and keeps captured context across async readback', async () => {
+  const {telemetry, renderer, draw, started, settle, metrics, advance} = gpuFixture()
   const diagnostics = new ThreeDiagnostics(telemetry, renderer)
   const previous = renderer.inspector
   const stop = diagnostics.connect()
-  diagnostics.beginFrame()
+  const {inspector} = renderer
   const camera = new PerspectiveCamera
-  renderer.inspector.beginRender('r:1:1:f42', new Scene, camera, null!)
-  renderer.inspector.beginCompute('c:1:1:f42', {} as ComputeNode)
+  diagnostics.beginFrame()
+  inspector.beginRender('main', new Scene, camera, null!)
+  inspector.beginRender('mirror', new Scene, camera, null!)
+  draw(2)
+  inspector.finishRender('mirror')
+  draw(8)
+  inspector.beginRender('shadow', new Scene, camera, null!)
+  draw(4)
+  inspector.finishRender('shadow')
+  inspector.finishRender('main')
+  inspector.beginCompute('compute', {} as ComputeNode)
+  draw(3)
+  inspector.finishCompute('compute')
+  const {passes} = diagnostics.inspector
   const attributes = {room: 'sienna'}
   diagnostics.endFrame(20, attributes, () => ({}))
   attributes.room = 'lobby'
-  expect(calls).toEqual(['render', 'compute'])
+  const sampled = started()
+  const timed = [...passes]
   diagnostics.beginFrame()
-  expect(backend.trackTimestamp).toBe(false)
+  inspector.beginRender('main', new Scene, camera, null!)
+  inspector.finishRender('main')
   diagnostics.endFrame(20, {}, () => ({}))
-  expect(calls).toHaveLength(2)
-  timestamps.set('r:1:1:f42', 12)
-  timestamps.set('c:1:1:f42', 3)
-  frames.add(42)
+  expect(started()).toBe(sampled)
   await settle()
+  expect(timed.map(pass => [pass.uid, pass.gpuMs])).toEqual([['main', 8], ['mirror', 2], ['shadow', 4], ['compute', 3]])
   expect(metrics().find(metric => metric.name === 'three.gpu.render.duration')).toMatchObject({
-    value: 12,
+    value: 14,
     attributes: {room: 'sienna'},
   })
   expect(metrics().find(metric => metric.name === 'three.gpu.compute.duration')?.value).toBe(3)
-  diagnostics.beginFrame()
-  expect(backend.trackTimestamp).toBe(false)
   advance(1000)
   diagnostics.beginFrame()
-  expect(backend.trackTimestamp).toBe(true)
+  inspector.beginRender('main', new Scene, camera, null!)
+  expect(started()).toBe(sampled + 1)
   stop()
   expect(renderer.inspector).toBe(previous)
-  expect(backend.trackTimestamp).toBe(true)
 })
-test('stale, unavailable and invalidated GPU samples are absent rather than reported as zero', async () => {
-  const {telemetry, renderer, timestamps, frames, settle, metrics, advance} = gpuFixture()
-  const diagnostics = new ThreeDiagnostics(telemetry, renderer)
-  const stop = diagnostics.connect()
-  const camera = new PerspectiveCamera
-  diagnostics.beginFrame()
-  renderer.inspector.beginRender('r:1:1:f2', new Scene, camera, null!)
-  diagnostics.endFrame(20, {}, () => ({}))
-  frames.add(1)
-  timestamps.set('r:1:1:f1', 10)
-  await settle()
-  advance(1000)
-  diagnostics.beginFrame()
-  renderer.inspector.beginRender('r:1:1:f3', new Scene, camera, null!)
-  diagnostics.endFrame(20, {}, () => ({}))
-  frames.add(3)
-  timestamps.set('r:1:1:f3', 10)
-  diagnostics.reset()
-  await settle()
-  expect(metrics()).toHaveLength(0)
-  stop()
+test('unavailable and invalidated GPU samples are absent rather than reported as zero', async () => {
+  for (const timestamps of [false, true]) {
+    const {telemetry, renderer, draw, settle, metrics} = gpuFixture({timestamps})
+    const diagnostics = new ThreeDiagnostics(telemetry, renderer)
+    const stop = diagnostics.connect()
+    diagnostics.beginFrame()
+    renderer.inspector.beginRender('main', new Scene, new PerspectiveCamera, null!)
+    draw(10)
+    renderer.inspector.finishRender('main')
+    diagnostics.endFrame(20, {}, () => ({}))
+    if (timestamps) {
+      diagnostics.reset()
+    }
+    await settle()
+    expect(metrics()).toHaveLength(0)
+    stop()
+  }
 })
 test('custom inspectors retain ownership and diagnostics reject invalid intervals', () => {
-  const {telemetry, renderer, backend} = gpuFixture()
+  const {telemetry, renderer, started} = gpuFixture()
   class CustomInspector extends InspectorBase {}
   renderer.inspector = new CustomInspector
   const diagnostics = new ThreeDiagnostics(telemetry, renderer)
   const stop = diagnostics.connect()
   diagnostics.beginFrame()
   expect(diagnostics.inspectorAvailable).toBe(false)
-  expect(backend.trackTimestamp).toBe(true)
+  renderer.inspector.beginRender('main', new Scene, new PerspectiveCamera, null!)
+  expect(started()).toBe(0)
   stop()
   expect(renderer.inspector).toBeInstanceOf(CustomInspector)
   expect(() => new ThreeDiagnostics(telemetry, renderer, {gpuIntervalMs: 0})).toThrow(RangeError)
@@ -269,8 +286,8 @@ test('inspector handles nested CPU timings, shadow/fullscreen classification and
   const inspector = new ThreeInspector(() => now)
   const scene = new Scene
   const camera = new PerspectiveCamera
-  const shadow = new RenderTarget
-  shadow.texture.name = 'ShadowMap'
+  const shadow = new RenderTarget(1, 1, {depthTexture: new DepthTexture})
+  shadow.depthTexture!.name = 'Shadow / Depth'
   inspector.beginRender('main', scene, camera, null)
   now = 1
   inspector.beginRender('shadow', scene, camera, shadow)

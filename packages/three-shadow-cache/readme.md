@@ -14,7 +14,7 @@ renderer.setAnimationLoop(() => {
 })
 ```
 
-It only touches `light.shadow.autoUpdate` and `light.shadow.needsUpdate`, so it works with any renderer of Three r187 that honors them. `dispose()` hands every light back to updating every frame.
+It only touches `light.shadow.autoUpdate` and `light.shadow.needsUpdate`, so it works with any renderer of Three r188 that honors them. `dispose()` hands every light back to updating every frame.
 
 ## What counts as a change
 

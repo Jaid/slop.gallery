@@ -194,7 +194,7 @@ The `ego-player/motor` entry has no runtime React imports or browser globals and
 
 ## Dependencies and checks
 
-Use the manifest’s peer versions: React 19, Three r187, Fiber 10, Drei 11’s WebGPU entry and Rapier 2.2. All are peers, including Drei when `pointerLock={false}`. Import Canvas from `@react-three/fiber` so it shares a single WebGPU module with Rapier.
+Use the manifest’s peer versions: React 19, Three r188, Fiber 10, Drei 11’s WebGPU entry and Rapier 2.2. All are peers, including Drei when `pointerLock={false}`. Import Canvas from `@react-three/fiber` so it shares a single WebGPU module with Rapier.
 
 Run `bun run --cwd packages/ego-player test` from the repository root. Tests exercise real Rapier movement, collisions, clearance, directional sprint/dodge boosts, jumps, teleport resets, independent motors and camera stride timing. A headless React/Fiber test covers Strict Mode, updates without respawning, canvas-specific lock gating, camera ownership, refs and cleanup.
 

@@ -23,7 +23,7 @@
     "okhsl": "0.2.0"
   },
   "peerDependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "files": [
     "src",

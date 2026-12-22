@@ -32,7 +32,8 @@ export type RenderPipelineSettings = {
   bloomStrength: number
   bloomThreshold: number
   contactShadowDenoise: boolean
-  contactShadowDenoiseRadius: number
+  /** how many passes the filter takes, each reaching three times as far as the one before, so 2 average 9 pixels across and 3 average 27 */
+  contactShadowDenoisePasses: number
   contactShadowDistance: number
   contactShadowIntensity: number
   contactShadowQuality: number
@@ -133,7 +134,7 @@ export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing
     bloomThreshold: 2,
     ...profile.bloomTuning,
     contactShadowDenoise: true,
-    contactShadowDenoiseRadius: 5,
+    contactShadowDenoisePasses: 2,
     contactShadowDistance: 0.1,
     contactShadowIntensity: 0.7,
     contactShadowQuality: 1,

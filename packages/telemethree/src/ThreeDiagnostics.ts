@@ -3,18 +3,10 @@ import type {TelemetryClient} from './types.ts'
 import type {WebGPURenderer} from 'three/webgpu'
 import type {Attributes, Span, TraceContext} from 'victoria-browser-client'
 
-import {InspectorBase} from 'three/webgpu'
+import {GPUTimer, InspectorBase} from 'three/webgpu'
 
 import ThreeInspector from './ThreeInspector.ts'
 
-// Three’s public backend timestamp API is missing from @types/three.
-export type TimestampBackend = WebGPURenderer['backend'] & {
-  device?: {features: {has: (name: string) => boolean}}
-  getTimestamp: (uid: string) => number
-  getTimestampFrames: (type: string) => Array<number>
-  hasTimestampQuery: (uid: string) => boolean
-  trackTimestamp: boolean
-}
 export type ThreeDiagnosticsOptions = {
   describePass?: DescribeRenderPass
   gpuIntervalMs?: number
@@ -46,7 +38,6 @@ export default class ThreeDiagnostics {
   readonly gpuAvailable: boolean
   readonly inspector: ThreeInspector
   readonly longFramesAvailable = typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')
-  private readonly backend: TimestampBackend
   private connected = false
   private generation = 0
   private readonly gpuIntervalMs: number
@@ -58,16 +49,16 @@ export default class ThreeDiagnostics {
   private observer?: PerformanceObserver
   private readonly pending = new Set<PendingHitch>
   private readonly previousInspector: InspectorBase
-  private readonly previousTracking: boolean
   private resolving = false
   private sampled = false
+  private readonly timer: GPUTimer
 
   constructor(private readonly telemetry: TelemetryClient, private readonly renderer: WebGPURenderer, options: ThreeDiagnosticsOptions = {}) {
-    this.backend = renderer.backend as TimestampBackend
+    const {device} = renderer.backend as WebGPURenderer['backend'] & {device?: {features: {has: (name: string) => boolean}}}
     this.previousInspector = renderer.inspector
-    this.previousTracking = this.backend.trackTimestamp
-    this.gpuAvailable = this.previousTracking && this.backend.device?.features.has('timestamp-query') === true
+    this.gpuAvailable = device?.features.has('timestamp-query') === true
     this.inspector = new ThreeInspector(telemetry.now, options.describePass)
+    this.timer = new GPUTimer(renderer)
     this.gpuIntervalMs = options.gpuIntervalMs ?? 1000
     this.hitchThresholdMs = options.hitchThresholdMs ?? 100
     this.hitchCooldownMs = options.hitchCooldownMs ?? 5000
@@ -85,19 +76,14 @@ export default class ThreeDiagnostics {
   beginFrame() {
     this.inspector.reset()
     this.sampled = this.gpuAvailable && this.inspectorAvailable && !this.resolving && this.telemetry.now() >= this.nextGpu
-    if (this.gpuAvailable && this.inspectorAvailable) {
-      this.backend.trackTimestamp = this.sampled
-    }
+    this.inspector.timer = this.sampled ? this.timer : undefined
   }
 
   connect() {
     this.connected = true
-    // Never steal a user-installed inspector or its timestamp tracking policy.
+    // Never steal a user-installed inspector.
     if (this.previousInspector.constructor === InspectorBase) {
       this.renderer.inspector = this.inspector
-      if (this.gpuAvailable) {
-        this.backend.trackTimestamp = false
-      }
     }
     if (this.longFramesAvailable) {
       this.observer = new PerformanceObserver(list => {
@@ -112,7 +98,6 @@ export default class ThreeDiagnostics {
       this.observer?.disconnect()
       if (this.inspectorAvailable) {
         this.renderer.inspector = this.previousInspector
-        this.backend.trackTimestamp = this.previousTracking
       }
     }
   }
@@ -142,7 +127,7 @@ export default class ThreeDiagnostics {
           span,
           start,
           end,
-          passes: this.inspector.passes.map(pass => ({...pass})),
+          passes: [...this.inspector.passes],
           timer: setTimeout(() => this.finishHitch(hitch!), 500),
         }
         this.pending.add(hitch)
@@ -155,7 +140,7 @@ export default class ThreeDiagnostics {
       this.nextGpu = hitch ? 0 : end + this.gpuIntervalMs
       this.resolving = true
       // eslint-disable-next-line typescript/no-floating-promises -- resolve catches diagnostic failures; rendering must never await a GPU readback.
-      void this.resolve(this.inspector.passes.map(pass => ({...pass})), {...attributes}, hitch, this.generation, this.inspector.dropped === 0, durationMs)
+      void this.resolve([...this.inspector.passes], {...attributes}, hitch, this.generation, this.inspector.dropped === 0, durationMs)
     }
   }
 
@@ -163,9 +148,7 @@ export default class ThreeDiagnostics {
     this.generation++
     this.sampled = false
     this.nextGpu = 0
-    if (this.gpuAvailable && this.inspectorAvailable) {
-      this.backend.trackTimestamp = false
-    }
+    this.inspector.timer = undefined
     for (const hitch of this.pending) {
       this.finishHitch(hitch)
     }
@@ -237,19 +220,47 @@ export default class ThreeDiagnostics {
     hitch.span.end('ok', {}, hitch.end)
   }
 
-  private async resolve(passes: Array<PassSample>, attributes: Attributes, hitch: PendingHitch | undefined, generation: number, complete: boolean, frameDurationMs: number) {
+  private report(type: 'compute' | 'render', passes: ReadonlyArray<PassSample>, attributes: Attributes, hitch: PendingHitch | undefined, frameDurationMs: number) {
+    const total = passes.reduce((sum, pass) => sum + pass.gpuMs!, 0)
+    if (frameDurationMs > 0) {
+      this.telemetry.metric(`three.gpu.${type}.frame_duration`, frameDurationMs, {
+        unit: 'ms',
+        attributes,
+      })
+    }
+    this.telemetry.metric(`three.gpu.${type}.duration`, total, {
+      unit: 'ms',
+      attributes,
+    })
+    this.telemetry.increment(`three.gpu.${type}.samples`, 1, {
+      unit: '{frame}',
+      attributes,
+    })
+    hitch?.span.addEvent('three.gpu.sample', {
+      type,
+      'gpu.duration_ms': total,
+    }, hitch.end)
+  }
+
+  /** Reports the GPU time of each pass once all of them are read back. The passes belong to the hitch as well, whose span tells them their time if it still waits. */
+  private async resolve(passes: ReadonlyArray<PassSample>, attributes: Attributes, hitch: PendingHitch | undefined, generation: number, complete: boolean, frameDurationMs: number) {
     try {
-      // Start both types synchronously while tracking is enabled. Subsequent frames
-      // may disable writes while these readbacks are pending.
-      const results = await Promise.allSettled((['render', 'compute'] as const).map(async type => {
+      const timings = await Promise.all(passes.map(pass => pass.timing))
+      // A missing time is no sample rather than 0.
+      if (!this.connected || generation !== this.generation || timings.some(ms => typeof ms !== 'number')) {
+        return
+      }
+      for (const [index, pass] of passes.entries()) {
+        pass.gpuMs = timings[index]!
+      }
+      if (!complete) {
+        return
+      }
+      for (const type of ['render', 'compute'] as const) {
         const selected = passes.filter(pass => pass.kind === 'compute' === (type === 'compute'))
         if (selected.length) {
-          await this.resolveType(type, selected, attributes, hitch, generation, complete, frameDurationMs)
+          this.report(type, selected, attributes, hitch, frameDurationMs)
         }
-      }))
-      const failed = results.find(result => result.status === 'rejected')
-      if (failed?.status === 'rejected') {
-        throw failed.reason
       }
     } catch (error) {
       if (this.connected && generation === this.generation) {
@@ -260,53 +271,6 @@ export default class ThreeDiagnostics {
       }
     } finally {
       this.resolving = false
-    }
-  }
-
-  private async resolveType(type: 'compute' | 'render', passes: Array<PassSample>, attributes: Attributes, hitch: PendingHitch | undefined, generation: number, complete: boolean, frameDurationMs: number) {
-    await this.renderer.resolveTimestampsAsync(type)
-    if (!this.connected || generation !== this.generation) {
-      return
-    }
-    const frames = this.backend.getTimestampFrames(type)
-    // Never interpret info.*.timestamp or a zero as proof of a fresh measurement.
-    if (!passes.every(pass => frames.includes(Number(/:f(\d+)$/u.exec(pass.uid)?.[1])) && this.backend.hasTimestampQuery(pass.uid))) {
-      return
-    }
-    let total = 0
-    for (const pass of passes) {
-      const duration = this.backend.getTimestamp(pass.uid)
-      if (!Number.isFinite(duration) || duration < 0) {
-        return
-      }
-      pass.gpuMs = duration
-      total += duration
-    }
-    if (complete) {
-      if (frameDurationMs > 0) {
-        this.telemetry.metric(`three.gpu.${type}.frame_duration`, frameDurationMs, {
-          unit: 'ms',
-          attributes,
-        })
-      }
-      this.telemetry.metric(`three.gpu.${type}.duration`, total, {
-        unit: 'ms',
-        attributes,
-      })
-      this.telemetry.increment(`three.gpu.${type}.samples`, 1, {
-        unit: '{frame}',
-        attributes,
-      })
-      hitch?.span.addEvent('three.gpu.sample', {
-        type,
-        'gpu.duration_ms': total,
-      }, hitch.end)
-    }
-    for (const pass of passes) {
-      const detail = hitch?.passes.find(candidate => candidate.uid === pass.uid)
-      if (detail) {
-        detail.gpuMs = pass.gpuMs
-      }
     }
   }
 }

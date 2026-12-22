@@ -1,8 +1,8 @@
 import type Node from 'three/src/nodes/core/Node.js'
-import type {DirectionalLight, LightShadow, NodeBuilder, Texture} from 'three/webgpu'
+import type {DepthTexture, DirectionalLight, LightShadow, NodeBuilder, Texture} from 'three/webgpu'
 
 import {int, interleavedGradientNoise, min, positionWorld, reference, screenCoordinate, texture, vec3, vogelDiskSample} from 'three/tsl'
-import {ShadowNode} from 'three/webgpu'
+import {RenderTarget, ShadowNode} from 'three/webgpu'
 
 /** the alpha that stained glass writes into the color of a shadow map, telling its texels from those of opaque casters */
 export const stainedGlassMarker = 0.5
@@ -14,8 +14,15 @@ type FilterInputs = {
   shadowCoord: Node<'vec3'>
   shadowTexture: Texture
 }
-/** Three’s typings leave out the hook that turns the depth comparison into the shadow’s strength. */
-const {setupShadowFilter} = ShadowNode.prototype as unknown as {setupShadowFilter: (this: ShadowNode, builder: NodeBuilder, inputs: FilterInputs) => Node<'float'>}
+type ShadowTarget = {
+  depthTexture: DepthTexture
+  shadowMap: RenderTarget
+}
+/** Three’s typings leave out the hooks that create the shadow map and turn the depth comparison into the shadow’s strength. */
+const {setupRenderTarget, setupShadowFilter} = ShadowNode.prototype as unknown as {
+  setupRenderTarget: (this: ShadowNode, shadow: LightShadow, builder: NodeBuilder) => ShadowTarget
+  setupShadowFilter: (this: ShadowNode, builder: NodeBuilder, inputs: FilterInputs) => Node<'float'>
+}
 
 /**
  * A directional light’s shadow that lets stained glass tint the light passing through it.
@@ -28,6 +35,16 @@ export default class StainedGlassShadowNode extends ShadowNode {
   constructor(light: DirectionalLight, receives: (position: Node<'vec3'>) => Node<'bool'>) {
     super(light, light.shadow)
     this.receives = receives
+  }
+
+  /** Without transmitted shadows, Three’s shadow map only has a depth, so this one gets the color the glass writes its tint into. */
+  setupRenderTarget(shadow: LightShadow, builder: NodeBuilder): ShadowTarget {
+    const {depthTexture, shadowMap: depthOnly} = setupRenderTarget.call(this, shadow, builder)
+    depthOnly.depthTexture = null
+    return {
+      depthTexture,
+      shadowMap: new RenderTarget(depthOnly.width, depthOnly.height, {depthTexture}),
+    }
   }
 
   /**

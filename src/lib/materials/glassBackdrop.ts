@@ -1,13 +1,11 @@
 import type {Material, Node} from 'three/webgpu'
 
 import {cameraFar, cameraNear, linearDepth, perspectiveDepthToViewZ, screenUV, select} from 'three/tsl'
-import {DepthTexture} from 'three/webgpu'
-
-import ViewportDepthSnapshot from '../rendering/ViewportDepthSnapshot.ts'
+import {DepthTexture, ViewportDepthTextureNode} from 'three/webgpu'
 
 /** One snapshot for the distance behind the glass and all its refracted rays. Three’s viewportSafeUV takes a separate full-size copy for every ray. */
 export default function glassBackdrop(material: Material) {
-  const depth = new ViewportDepthSnapshot(screenUV, null, new DepthTexture)
+  const depth = new ViewportDepthTextureNode(screenUV, null, new DepthTexture)
   material.addEventListener('dispose', () => depth.dispose())
   const surface = linearDepth()
   return {

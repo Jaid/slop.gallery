@@ -128,7 +128,7 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
         percent('contactShadowIntensity', 'Intensity', 0, 1, 0.05),
         range('contactShadowQuality', 'Quality', 0.1, 2, 0.1),
         toggle('contactShadowDenoise', 'Denoise'),
-        range('contactShadowDenoiseRadius', 'Denoise radius', 1, 16, 1, {
+        range('contactShadowDenoisePasses', 'Denoise passes', 1, 4, 1, {
           integer: true,
           when: settings => settings.contactShadowDenoise,
         }),

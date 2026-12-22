@@ -223,7 +223,6 @@ export class GalleryRenderer extends WebgpuRenderer {
       },
       alpha: false,
       antialias: false,
-      trackTimestamp: telemetry !== null,
     })
     this.lighting = new BatchedLighting
     this.drawingPipeline = this.drawing

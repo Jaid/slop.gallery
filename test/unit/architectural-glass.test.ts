@@ -42,6 +42,7 @@ test('all rays through a pane share one depth copy per target, independent of ot
       for (const target of [view, reflection]) {
         const drawn: Array<Texture> = []
         frame.renderer = {
+          _precompilationState: null,
           getRenderTarget: () => target,
           getCanvasTarget: () => null,
           copyFramebufferToTexture: (texture: Texture) => drawn.push(texture),
@@ -81,6 +82,7 @@ test('the Lodge windows refresh the shared color for each draw, even with one ma
     const frame = new NodeFrame
     let active = target
     frame.renderer = {
+      _precompilationState: null,
       getRenderTarget: () => active,
       getDrawingBufferSize: (size: Vector2) => size.set(target.width, target.height),
       getCanvasTarget: () => null,

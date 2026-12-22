@@ -41,6 +41,7 @@ test('glass shares storage per target but refreshes the depth for each ball, not
   const copies: Array<Texture> = []
   const frame = new NodeFrame
   frame.renderer = {
+    _precompilationState: null,
     getRenderTarget: () => view,
     getCanvasTarget: () => null,
     copyFramebufferToTexture: (texture: Texture) => copies.push(texture),

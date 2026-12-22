@@ -10,7 +10,8 @@ export type FocusTransparency = {readonly focusTransparency: true}
 
 /** Accumulate visible foreground water in one byte in the existing scene pass. No water draw has to change its depth writes or geometry outputs. */
 export function attachTransparentFocus(scene: PassNode, outputs: MRTNode, distance: Node<'float'>) {
-  outputs.outputNodes.focusCoverage = Fn(({material}) => {
+  outputs.outputNodes.focusCoverage = Fn(builder => {
+    const material = builder.material!
     if ('focusTransparency' in material && material.focusTransparency === true && !material.depthWrite) {
       return vec4(backgroundAt(positionView.z.negate(), distance).oneMinus(), 0, 0, output.a)
     }

@@ -48,7 +48,7 @@
         "telemethree": "workspace:*",
         "telemethree-ego": "workspace:*",
         "telemethree-pause-menu": "workspace:*",
-        "three": "0.187.0",
+        "three": "0.188.0",
         "three-bvh-csg": "0.0.19",
         "three-fiber-game": "workspace:*",
         "three-mesh-bvh": "0.10.1",
@@ -77,7 +77,7 @@
         "@types/node": "26.6.12",
         "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
-        "@types/three": "0.187.0",
+        "@types/three": "0.188.0",
         "@vitejs/plugin-react": "6.4.0",
         "autoprefixer": "10.7.1",
         "browserslist": "4.30.0",
@@ -147,7 +147,7 @@
       "version": "0.1.0",
       "peerDependencies": {
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
       "optionalPeers": [
         "react",
@@ -164,7 +164,7 @@
       },
       "peerDependencies": {
         "puppeteer-core": "^26.3.0",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
       "optionalPeers": [
         "puppeteer-core",
@@ -201,7 +201,7 @@
         "@react-three/rapier": "^2.2.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/eslint-plugin-branch-component": {
@@ -241,7 +241,7 @@
       },
       "devDependencies": {
         "@types/fs-extra": "11.0.4",
-        "@types/three": "0.187.0",
+        "@types/three": "0.188.0",
         "fencen": "0.1.0",
         "fs-extra": "11.4.1",
         "puppeteer-core": "26.3.0",
@@ -250,7 +250,7 @@
         "vite": "8.4.5",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/make-seed": {
@@ -261,7 +261,7 @@
       "name": "material-graph-kit",
       "version": "0.1.0",
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/media-encoding": {
@@ -281,7 +281,7 @@
         "material-graph-kit": "workspace:*",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/procedural-audio": {
@@ -434,7 +434,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "victoria-browser-client": "^0.4.0",
       },
       "optionalPeers": [
@@ -451,7 +451,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "victoria-browser-client": "^0.4.0",
       },
       "optionalPeers": [
@@ -485,14 +485,14 @@
         "@react-three/rapier": "^2.2.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/three-shadow-cache": {
       "name": "three-shadow-cache",
       "version": "0.1.0",
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
     "packages/use-narrator": {
@@ -554,7 +554,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -579,7 +579,7 @@
         "@types/fs-extra": "11.0.4",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "three-bvh-csg": "^0.0.19",
         "vite": "^8.4.5",
       },
@@ -600,7 +600,7 @@
         "fs-extra": "11.4.1",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -617,7 +617,7 @@
         "fs-extra": "11.4.1",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "three-mesh-bvh": "^0.10.1",
         "vite": "^8.4.5",
       },
@@ -643,7 +643,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -737,7 +737,7 @@
         "@react-three/fiber": "^10.0.0-beta.1",
         "@react-three/tsl": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
       "optionalPeers": [
         "@react-three/fiber",
@@ -749,7 +749,7 @@
       "name": "wireframe-mask",
       "version": "0.1.0",
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
       "optionalPeers": [
         "three",
@@ -763,15 +763,15 @@
         "okhsl": "0.2.0",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
       },
     },
   },
   "patchedDependencies": {
-    "three@0.187.0": "patches/three@0.187.0.patch",
     "three-bvh-csg@0.0.19": "patches/three-bvh-csg@0.0.19.patch",
     "@react-three/fiber@10.0.0-beta.1": "patches/@react-three%2Ffiber@10.0.0-beta.1.patch",
     "@react-three/rapier@2.2.0": "patches/@react-three%2Frapier@2.2.0.patch",
+    "three@0.188.0": "patches/three@0.188.0.patch",
   },
   "overrides": {
     "@dimforge/rapier3d-compat": "0.21.0",
@@ -1142,7 +1142,7 @@
 
     "@types/stats.js": ["@types/stats.js@0.17.4", "", {}, "sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA=="],
 
-    "@types/three": ["@types/three@0.187.0", "", { "dependencies": { "@dimforge/rapier3d-compat": "~0.12.0", "@tweenjs/tween.js": "~23.1.3", "@types/stats.js": "*", "@types/webxr": ">=0.5.17", "fflate": "~0.8.3", "meshoptimizer": "~1.1.1" } }, "sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA=="],
+    "@types/three": ["@types/three@0.188.0", "", { "dependencies": { "@dimforge/rapier3d-compat": "~0.21.0", "@tweenjs/tween.js": "~23.1.3", "@types/stats.js": "*", "@types/webxr": ">=0.5.17", "fflate": "~0.8.3", "meshoptimizer": "~1.1.1" } }, "sha512-3X6QHg/isN1e9lCVKr2nrKGTSYQ20j2qRn1YMDOJi1RK2fIpGarD6X6T5+s+o4Tr7Dl6Y4GG6fLKzS70UQTJzw=="],
 
     "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
 
@@ -2120,7 +2120,7 @@
 
     "terser": ["terser@5.51.4", "", { "dependencies": { "@jridgewell/source-map": "^0.3.3", "acorn": "^8.15.0", "commander": "^2.20.0", "source-map-support": "~0.5.20" }, "bin": { "terser": "bin/terser" } }, "sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw=="],
 
-    "three": ["three@0.187.0", "", {}, "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=="],
+    "three": ["three@0.188.0", "", {}, "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg=="],
 
     "three-bvh-csg": ["three-bvh-csg@0.0.19", "", { "peerDependencies": { "three": ">=0.179.0", "three-mesh-bvh": ">=0.9.11" } }, "sha512-aYX12cVnkBV7QZFagoilf7VhL/w5VLFD2fqAYsAU1VyadMkAxjWYPsU+wOoNFc8krp+GI6PwAbT3yEeWTOu+KA=="],
 

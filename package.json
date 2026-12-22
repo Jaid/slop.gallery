@@ -48,7 +48,7 @@
     "@dimforge/rapier3d-compat": "0.21.0"
   },
   "patchedDependencies": {
-    "three@0.187.0": "patches/three@0.187.0.patch",
+    "three@0.188.0": "patches/three@0.188.0.patch",
     "three-bvh-csg@0.0.19": "patches/three-bvh-csg@0.0.19.patch",
     "@react-three/fiber@10.0.0-beta.1": "patches/@react-three%2Ffiber@10.0.0-beta.1.patch",
     "@react-three/rapier@2.2.0": "patches/@react-three%2Frapier@2.2.0.patch"
@@ -92,7 +92,7 @@
     "telemethree": "workspace:*",
     "telemethree-ego": "workspace:*",
     "telemethree-pause-menu": "workspace:*",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "three-bvh-csg": "0.0.19",
     "three-fiber-game": "workspace:*",
     "three-mesh-bvh": "0.10.1",
@@ -164,7 +164,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@types/three": "0.187.0"
+    "@types/three": "0.188.0"
   },
   "packageManager": "bun@1.5.0",
   "socialPreview": {

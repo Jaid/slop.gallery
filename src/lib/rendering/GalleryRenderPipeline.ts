@@ -1,5 +1,5 @@
 import type {RenderPipelineSettings, RenderPipelineUniform} from './renderPipelineSettings.ts'
-import type {Camera, Node, NodeMaterial, Object3D, Renderer, RenderTarget, Scene, TextureNode} from 'three/webgpu'
+import type {Camera, Node, Object3D, Renderer, RenderTarget, Scene, TextureNode} from 'three/webgpu'
 
 import {WireframeFloodPass} from 'capture-session'
 import {vxgi} from 'three/addons/lighting/vxgi/VXGINode.js'
@@ -12,8 +12,8 @@ import {ssgi} from 'three/addons/tsl/display/SSGINode.js'
 import {ssr} from 'three/addons/tsl/display/SSRNode.js'
 import {sss} from 'three/addons/tsl/display/SSSNode.js'
 import {traa} from 'three/addons/tsl/display/TRAANode.js'
-import {convertToTexture, diffuseColor, exp, float, int, interleavedGradientNoise, length, luminance, max, metalness, min, mix, mrt, normalView, output, pass, renderOutput, roughness, rtt, screenCoordinate, screenSize, screenUV, select, smoothstep, uniform, uv, vec2, vec3, vec4, velocity} from 'three/tsl'
-import {BlendMode, DirectionalLight, HalfFloatType, NoBlending, NormalBlending, PerspectiveCamera, RenderPipeline, RTTNode, Vector2} from 'three/webgpu'
+import {convertToTexture, diffuseColor, dot, exp, float, getViewPosition, int, interleavedGradientNoise, length, luminance, max, metalness, min, mix, mrt, normalView, output, pass, renderOutput, roughness, rtt, screenCoordinate, screenSize, screenUV, smoothstep, uniform, uv, vec2, vec3, vec4, velocity} from 'three/tsl'
+import {BlendMode, DirectionalLight, HalfFloatType, NormalBlending, PerspectiveCamera, RenderPipeline, RTTNode, Vector2} from 'three/webgpu'
 
 import {moodScreens} from '#src/moods/index.ts'
 
@@ -28,7 +28,7 @@ import KnotBokeh from './KnotBokeh.ts'
 import {gradeMood} from './moodGrade.ts'
 import {drawMoodScreens} from './moodScreens.ts'
 import {impactActive, screenImpact} from './screenImpact.ts'
-import {resetWarp, screenWarp, warpedScreenUV} from './screenWarp.ts'
+import {resetWarp, warpedScreenUV} from './screenWarp.ts'
 import tiltShift from './tiltShift.ts'
 import {attachTransparentFocus} from './transparentFocus.ts'
 import ZoomBlur from './ZoomBlur.ts'
@@ -156,13 +156,14 @@ export default class GalleryRenderPipeline extends RenderPipeline {
     let current: Node<'vec4'> = scenePass.getTextureNode('output')
     if (heavy) {
       const normal = scenePass.getTextureNode('normal')
-      // The denoise node’s declaration lacks the node extensions every other node has.
-      const smooth = (input: Node<'vec4'>) => own(denoise(input, depth, normal, camera)) as unknown as Node<'vec4'>
+      const smooth = (input: Node<'vec4'>) => own(denoise(input, {
+        camera,
+        depth,
+        normal,
+      }))
       // The screen-space passes see the scene unbent, so where a fusion’s warp bends the view, each pixel takes what they found where its view comes from (see `screenWarp`).
       const warped = warpedScreenUV(camera)
       const follow = <Found extends TextureNode<'float' | 'vec3' | 'vec4'>>(found: Found) => found.sample(warped.uv) as Found
-      // A pass worked out inline, like a denoise, is drawn into a texture to read it there, only while a warp draws.
-      const followInline = (node: Node<'vec4'>) => select(warped.bending.greaterThan(0), own(new ConditionalTexture(node, () => screenWarp.reach > 0)).sample(warped.uv), node)
       if (settings.ambientOcclusion) {
         const ambientOcclusion = own(ao(depth, normal, camera))
         // It sizes its targets each frame from the drawing buffer, so the cap follows resizes.
@@ -200,8 +201,8 @@ export default class GalleryRenderPipeline extends RenderPipeline {
           set(indirect.aoIntensity, 'screenSpaceIndirectLightAmbientOcclusion')
           indirect.useTemporalFiltering = settings.screenSpaceIndirectLightTemporalFiltering
           current = vec4(current.rgb.mul(follow(indirect.getAONode())), current.a)
-          // Without TRAA, nothing averages the per-pixel samples, so their fireflies are clamped and a spatial pass smooths them instead.
-          bounces.push(antiAliasing === 'traa' ? follow(indirect.getGINode()).rgb : followInline(smooth(vec4(indirect.getGINode().rgb.min(0.3), 1))).rgb)
+          // Without TRAA, nothing averages the per-pixel samples, so their fireflies are clamped and a spatial filter smooths them instead.
+          bounces.push(antiAliasing === 'traa' ? follow(indirect.getGINode()).rgb : follow(smooth(vec4(indirect.getGINode().rgb.min(0.3), 1)).getTextureNode()).rgb)
         }
         if (settings.voxelIndirectLight) {
           // Voxel cone tracing adds the bounces from what is off screen or hidden, which the screen-space pass cannot see. Faint, since it brightens far more than SSGI.
@@ -253,7 +254,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         }
       })
       if (screenSpaceReflections && camera instanceof PerspectiveCamera) {
-        // Screen-space reflections on the metallic surfaces, like gilded frames and trims, blurred by their roughness, on top of the floors’ planar mirror. The non-stochastic pass weighs every hit by metalness, so dielectrics would only cost time; a dark metal writes its reflectance there instead through its own outputs (see `MaterialOutputsNode`), or it would mirror its surroundings as brightly as gold. The normal goes in as the texture node despite the `vec3` typing, because the pass samples it at neighboring texels.
+        // Screen-space reflections on the metallic surfaces, like gilded frames and trims, blurred by their roughness, on top of the floors’ planar mirror. The pass only traces where there is some metalness, which also weighs what it found, so dielectrics cost no time; a dark metal writes its reflectance there instead through its own outputs (see `MaterialOutputsNode`), or it would mirror its surroundings as brightly as gold. The normal goes in as the texture node despite the `vec3` typing, because the pass samples it at neighboring texels.
         const metalRoughness = scenePass.getTextureNode('metalrough')
         const reflection = own(ssr(scenePass.getTextureNode('output'), depth, normal as unknown as Node<'vec3'>, {
           camera,
@@ -263,8 +264,11 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         reflection.resolutionScale = settings.screenSpaceReflectionResolutionScale
         set(reflection.maxDistance, 'screenSpaceReflectionDistance')
         set(reflection.thickness, 'screenSpaceReflectionThickness')
-        set(reflection.intensity, 'screenSpaceReflectionIntensity')
-        // The pass writes the weighted reflection in RGB and the hit distance in alpha, so it adds on rather than blends.
+        const {intensity} = reflection
+        set(intensity, 'screenSpaceReflectionIntensity')
+        // The pass gathers plain radiance, for a material to weigh by its own reflectance. Here it adds onto the lit scene, whose metals already reflect their environment, by their metalness and the more, the flatter the view grazes them. The pass weighs it itself, as it reads both anyway, while the composite may only bind 16 textures.
+        const grazing = dot(getViewPosition(uv(), float(0.5), uniform(camera.projectionMatrixInverse)).normalize(), normal.rgb).pow2().oneMinus()
+        Object.assign(reflection, {intensity: intensity.mul(metalRoughness.r).mul(grazing)})
         current = current.add(vec4(follow(reflection.getTextureNode()).rgb, 0))
       }
       if (settings.contactShadows && sun) {
@@ -278,9 +282,13 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         contact.useTemporalFiltering = antiAliasing === 'traa'
         let shadow: Node<'vec4'> = follow(contact.getTextureNode())
         if (settings.contactShadowDenoise) {
-          const denoised = own(denoise(contact.getTextureNode(), depth, normal, camera))
-          set(denoised.radius, 'contactShadowDenoiseRadius')
-          shadow = followInline(denoised as unknown as Node<'vec4'>)
+          const denoised = smooth(contact.getTextureNode())
+          set({
+            set value(count: number) {
+              denoised.iterations = count
+            },
+          }, 'contactShadowDenoisePasses')
+          shadow = follow(denoised.getTextureNode())
         }
         current = vec4(current.rgb.mul(shadow.r), current.a)
       }
@@ -341,8 +349,6 @@ export default class GalleryRenderPipeline extends RenderPipeline {
       composite = own(rtt(current, null, null, {depthBuffer: false}))
       composite.name = 'galleryComposite'
       const temporal = own(traa(composite, depth, scenePass.getTextureNode('velocity'), camera))
-      // The resolve is an opaque colorNode material, which forces alpha to 1. Without blending it is no longer opaque and keeps the resolved mask.
-      ;(temporal as typeof temporal & {_resolveMaterial: NodeMaterial})._resolveMaterial.blending = NoBlending
       // The native accessor is missing from @types/three.
       current = (temporal as typeof temporal & {getTextureNode: () => TextureNode}).getTextureNode()
     }

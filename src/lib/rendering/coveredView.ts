@@ -15,7 +15,7 @@ const covers = new WeakMap<Camera, () => CoveredShares>
 /**
  * Centers the camera’s view on what is left of the canvas while panels cover it from its sides, drawing on beneath them: the rest shows what a canvas only that large would, at the same scale. Returns how to give the view the whole canvas again.
  * The shares are read whenever the projection updates, so call the camera’s `updateProjectionMatrix()` once they change without the canvas changing its size.
- * It moves the projection itself, since temporal antialiasing sets and clears the view offset, the other way to do it, every frame. The camera’s axis then no longer runs through the middle of the canvas, so whatever aims goes by the camera’s direction.
+ * It moves the projection itself, since a view offset, the other way to do it, gives the camera the aspect ratio of the free part instead of the canvas’s. The camera’s axis then no longer runs through the middle of the canvas, so whatever aims goes by the camera’s direction.
  */
 export function coverView(camera: PerspectiveCamera, covered: () => CoveredShares) {
   covers.set(camera, covered)

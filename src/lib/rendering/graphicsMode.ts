@@ -142,7 +142,7 @@ const cinematicProfile: GraphicsProfile = {
   canvasTextureResolution: 2,
   // Faint but far-reaching: marching 40 cm toward the sun at 20% picks out the geometry, like an armor against its wall or the paints in the Painting Set.
   contactShadowTuning: {
-    contactShadowDenoiseRadius: 16,
+    contactShadowDenoisePasses: 3,
     contactShadowDistance: 0.4,
     contactShadowIntensity: 0.2,
     contactShadowQuality: 2,

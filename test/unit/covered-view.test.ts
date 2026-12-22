@@ -53,21 +53,14 @@ test.each<[string, number, number, number, number]>([
   camera.updateProjectionMatrix()
   check()
 })
-test('temporal antialiasing jitters a covered view by the same share of a pixel, and uncovering it leaves nothing behind', () => {
+test('uncovering a view leaves nothing behind', () => {
   const camera = new PerspectiveCamera(65, 16 / 9, 0.1, 100)
   const centered = camera.projectionMatrix.clone()
   const uncover = coverView(camera, () => ({
     bottom: 0.3,
     left: 0.2,
   }))
-  const covered = camera.projectionMatrix.clone()
-  const [x, y] = onCanvas(camera, points[1], 1600, 900)
-  camera.setViewOffset(1600, 900, 0.3, -0.2, 1600, 900)
-  const [jitteredX, jitteredY] = onCanvas(camera, points[1], 1600, 900)
-  expect(x - jitteredX).toBeCloseTo(0.3, 6)
-  expect(y - jitteredY).toBeCloseTo(-0.2, 6)
-  camera.clearViewOffset()
-  expect(camera.projectionMatrix.equals(covered)).toBe(true)
+  expect(camera.projectionMatrix.equals(centered)).toBe(false)
   uncover()
   expect(camera.projectionMatrix.equals(centered)).toBe(true)
   camera.fov = 40

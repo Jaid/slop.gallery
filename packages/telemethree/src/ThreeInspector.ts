@@ -1,4 +1,4 @@
-import type {Camera, ComputeNode, RenderTarget, Scene} from 'three/webgpu'
+import type {Camera, ComputeNode, GPUTimer, RenderTarget, Scene} from 'three/webgpu'
 
 import {InspectorBase} from 'three/webgpu'
 
@@ -16,6 +16,8 @@ export type PassSample = {
   name?: string
   samples?: number
   start: number
+  /** its GPU milliseconds without those of the passes it started, once they are read back, null without timestamps; only for passes under a {@link ThreeInspector.timer} */
+  timing?: Promise<number | null>
   uid: string
   width?: number
 }
@@ -24,7 +26,13 @@ export type PassSample = {
 export default class ThreeInspector extends InspectorBase {
   dropped = 0
   readonly passes: Array<PassSample> = []
+  /** times each pass from now on; without it, no pass writes timestamps */
+  timer?: GPUTimer
   private readonly active = new Map<string, PassSample>
+  private timed?: {
+    pass: PassSample
+    timer: GPUTimer
+  }
 
   constructor(private readonly now: () => number, private readonly describe?: DescribeRenderPass) {
     super()
@@ -44,7 +52,7 @@ export default class ThreeInspector extends InspectorBase {
     if ('isQuadMesh' in scene) {
       kind = 'fullscreen'
     }
-    if (target?.texture.name === 'ShadowMap') {
+    if (target?.depthTexture?.name === 'Shadow / Depth') {
       kind = 'shadow'
     }
     kind = description?.kind ?? kind
@@ -67,22 +75,49 @@ export default class ThreeInspector extends InspectorBase {
     const pass = this.active.get(uid)
     if (pass) {
       pass.cpuMs = Math.max(0, this.now() - pass.start)
+      this.pauseTimer()
       this.active.delete(uid)
     }
+    this.resumeTimer()
   }
 
   reset() {
+    this.pauseTimer()
     this.passes.length = 0
     this.active.clear()
     this.dropped = 0
   }
 
+  private pauseTimer() {
+    if (!this.timed) {
+      return
+    }
+    const {pass, timer} = this.timed
+    this.timed = undefined
+    const stretch = timer.end().then(result => result?.delta ?? null)
+    pass.timing = pass.timing ? Promise.all([pass.timing, stretch]).then(([before, ms]) => (before === null || ms === null ? null : before + ms)) : stretch
+  }
+
   private record(pass: PassSample) {
+    this.pauseTimer()
     if (this.passes.length >= 128) {
       this.dropped++
       return
     }
     this.passes.push(pass)
     this.active.set(pass.uid, pass)
+    this.resumeTimer()
+  }
+
+  /** Times the innermost pass, and it alone: a timer spans from the first pass drawn under it to the last, so running on through those a pass starts, it would take in the gaps in which the GPU waits for the next commands. */
+  private resumeTimer() {
+    const pass = this.active.values().toArray().at(-1)
+    if (this.timer && pass && !this.timed) {
+      this.timer.begin()
+      this.timed = {
+        pass,
+        timer: this.timer,
+      }
+    }
   }
 }

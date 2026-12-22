@@ -1,0 +1,230 @@
+diff --git a/build/three.nodes.js b/build/three.nodes.js
+index bcedf5d02069be1169fd6f9a6fbf01f845954ce3..f74f7b3adec839f16ca81c4ed262cd66ddc98636 100644
+--- a/build/three.nodes.js
++++ b/build/three.nodes.js
+@@ -36873,23 +36873,11 @@ class ShadowBaseNode extends Node {
+ 	 */
+ 	needsRefresh( frame ) {
+ 
+-		const { frameId, camera, scene } = frame;
+-
+-		if ( this._cameraFrameId.get( camera ) === frameId ) return false;
+-
+-		const lastUpdate = this._lastUpdate;
+-
+-		const hasMatchingShadows =
+-			lastUpdate.frameId === frameId &&
+-			lastUpdate.sceneId === scene.id &&
+-			lastUpdate.layersMask === camera.layers.mask;
+-
+-		const isNestedRender = frame.renderer._callDepth > lastUpdate.callDepth;
+-
+-		return ( hasMatchingShadows && isNestedRender ) === false;
++		// Point, spot and directional shadows don't depend on the rendering camera, so additional cameras like reflectors, also ones drawn before the main view, reuse the shadow map rendered earlier in the same frame.
++		return this._lastUpdate.frameId !== frame.frameId;
+ 
+ 	}
+ 
+ 	/**
+ 	 * The implementation performs the update of the shadow map if necessary.
+ 	 *
+diff --git a/build/three.webgpu.js b/build/three.webgpu.js
+index 56cd17d29de6ab47a00c89b4fbdbfd5ff40dc561..ff208d64bda2999bd7c5d72247cb2ddcd19dbabc 100644
+--- a/build/three.webgpu.js
++++ b/build/three.webgpu.js
+@@ -11399,12 +11399,13 @@ class Background extends DataMap {
+ 				let viewProj = cameraProjectionMatrix.mul( vec4( viewPosition.xyz, 1.0 ) );
+ 
+ 				// force background to far plane so it does not occlude objects
+-				viewProj = viewProj.setZ( viewProj.w );
++				viewProj = viewProj.setZ( renderer.reversedDepthBuffer ? 0 : viewProj.w );
+ 
+ 				const nodeMaterial = new NodeMaterial();
+ 				nodeMaterial.name = 'Background.material';
+ 				nodeMaterial.side = BackSide;
+-				nodeMaterial.depthTest = false;
++				// Depth tested at the far plane and drawn after the opaque objects, its fragments only run where nothing covers it. A logarithmic depth buffer gets the depth from the fragment, so the background goes under everything instead.
++				nodeMaterial.depthTest = renderer.logarithmicDepthBuffer !== true;
+ 				nodeMaterial.depthWrite = false;
+ 				nodeMaterial.allowOverride = false;
+ 				nodeMaterial.fog = false;
+@@ -11443,7 +11444,15 @@ class Background extends DataMap {
+ 
+ 			}
+ 
+-			renderList.unshift( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++			if ( backgroundMesh.material.depthTest === true ) {
++
++				renderList.push( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++
++			} else {
++
++				renderList.unshift( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++
++			}
+ 
+ 		} else {
+ 
+@@ -51351,16 +51360,45 @@ class WebGPUBackend extends Backend {
+ 
+ 		let descriptors = renderTargetData.descriptors;
+ 
++		// A render-target Texture can recreate its GPUTexture without changing JS identity,
++		// dimensions or samples (for example when texture.needsUpdate is set). Cached
++		// render-pass descriptors retain GPUTextureViews, so invalidate them whenever any
++		// underlying color/MSAA/depth GPU texture changes identity. See three.js #34301.
++		const attachmentTextures = [];
++		for ( const texture of renderContext.textures ) {
++
++			const textureData = this.get( texture );
++			attachmentTextures.push( textureData.texture, textureData.msaaTexture );
++			if ( textureData.msaaTextures !== undefined ) attachmentTextures.push( ...textureData.msaaTextures );
++
++		}
++
++		if ( renderContext.depth && renderContext.depthTexture != null ) {
++
++			const depthTextureData = this.get( renderContext.depthTexture );
++			attachmentTextures.push( depthTextureData.texture, depthTextureData.msaaTexture );
++			if ( depthTextureData.msaaTextures !== undefined ) attachmentTextures.push( ...depthTextureData.msaaTextures );
++
++		}
++
++		const previousAttachmentTextures = renderTargetData.descriptorAttachmentTextures;
++		const attachmentsChanged = previousAttachmentTextures !== undefined && (
++			previousAttachmentTextures.length !== attachmentTextures.length ||
++			previousAttachmentTextures.some( ( texture, index ) => texture !== attachmentTextures[ index ] )
++		);
++
+ 		if ( descriptors === undefined ||
+ 			renderTargetData.width !== renderTarget.width ||
+ 			renderTargetData.height !== renderTarget.height ||
+ 			renderTargetData.samples !== renderTarget.samples ||
++			attachmentsChanged ||
+ 			hasExternalTexture
+ 		) {
+ 
+ 			descriptors = {};
+ 
+ 			renderTargetData.descriptors = descriptors;
++			renderTargetData.descriptorAttachmentTextures = attachmentTextures;
+ 
+ 		}
+ 
+diff --git a/src/nodes/lighting/ShadowBaseNode.js b/src/nodes/lighting/ShadowBaseNode.js
+index 7dc3a6b05316c25990963f170277d24e3204b411..abc6628b161e30becd17546ae61ad822889ddd60 100644
+--- a/src/nodes/lighting/ShadowBaseNode.js
++++ b/src/nodes/lighting/ShadowBaseNode.js
+@@ -262,23 +262,11 @@ class ShadowBaseNode extends Node {
+ 	 */
+ 	needsRefresh( frame ) {
+ 
+-		const { frameId, camera, scene } = frame;
+-
+-		if ( this._cameraFrameId.get( camera ) === frameId ) return false;
+-
+-		const lastUpdate = this._lastUpdate;
+-
+-		const hasMatchingShadows =
+-			lastUpdate.frameId === frameId &&
+-			lastUpdate.sceneId === scene.id &&
+-			lastUpdate.layersMask === camera.layers.mask;
+-
+-		const isNestedRender = frame.renderer._callDepth > lastUpdate.callDepth;
+-
+-		return ( hasMatchingShadows && isNestedRender ) === false;
++		// Point, spot and directional shadows don't depend on the rendering camera, so additional cameras like reflectors, also ones drawn before the main view, reuse the shadow map rendered earlier in the same frame.
++		return this._lastUpdate.frameId !== frame.frameId;
+ 
+ 	}
+ 
+ 	/**
+ 	 * The implementation performs the update of the shadow map if necessary.
+ 	 *
+diff --git a/src/renderers/common/Background.js b/src/renderers/common/Background.js
+index f4c167dc733429ee65cd797b5edf862b2d785510..b9976f986138f635b5c1681d174f004de9a1cf95 100644
+--- a/src/renderers/common/Background.js
++++ b/src/renderers/common/Background.js
+@@ -114,12 +114,13 @@ class Background extends DataMap {
+ 				let viewProj = cameraProjectionMatrix.mul( vec4( viewPosition.xyz, 1.0 ) );
+ 
+ 				// force background to far plane so it does not occlude objects
+-				viewProj = viewProj.setZ( viewProj.w );
++				viewProj = viewProj.setZ( renderer.reversedDepthBuffer ? 0 : viewProj.w );
+ 
+ 				const nodeMaterial = new NodeMaterial();
+ 				nodeMaterial.name = 'Background.material';
+ 				nodeMaterial.side = BackSide;
+-				nodeMaterial.depthTest = false;
++				// Depth tested at the far plane and drawn after the opaque objects, its fragments only run where nothing covers it. A logarithmic depth buffer gets the depth from the fragment, so the background goes under everything instead.
++				nodeMaterial.depthTest = renderer.logarithmicDepthBuffer !== true;
+ 				nodeMaterial.depthWrite = false;
+ 				nodeMaterial.allowOverride = false;
+ 				nodeMaterial.fog = false;
+@@ -158,7 +159,15 @@ class Background extends DataMap {
+ 
+ 			}
+ 
+-			renderList.unshift( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++			if ( backgroundMesh.material.depthTest === true ) {
++
++				renderList.push( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++
++			} else {
++
++				renderList.unshift( backgroundMesh, backgroundMesh.geometry, backgroundMesh.material, 0, 0, null, null );
++
++			}
+ 
+ 		} else {
+ 
+diff --git a/src/renderers/webgpu/WebGPUBackend.js b/src/renderers/webgpu/WebGPUBackend.js
+index 57611b97d44cf5894a10e5342ba5b6ba94632fed..d7693a3d03ebd967e5572ff88e8fffecf0ef36cd 100644
+--- a/src/renderers/webgpu/WebGPUBackend.js
++++ b/src/renderers/webgpu/WebGPUBackend.js
+@@ -682,16 +682,45 @@ class WebGPUBackend extends Backend {
+ 
+ 		let descriptors = renderTargetData.descriptors;
+ 
++		// A render-target Texture can recreate its GPUTexture without changing JS identity,
++		// dimensions or samples (for example when texture.needsUpdate is set). Cached
++		// render-pass descriptors retain GPUTextureViews, so invalidate them whenever any
++		// underlying color/MSAA/depth GPU texture changes identity. See three.js #34301.
++		const attachmentTextures = [];
++		for ( const texture of renderContext.textures ) {
++
++			const textureData = this.get( texture );
++			attachmentTextures.push( textureData.texture, textureData.msaaTexture );
++			if ( textureData.msaaTextures !== undefined ) attachmentTextures.push( ...textureData.msaaTextures );
++
++		}
++
++		if ( renderContext.depth && renderContext.depthTexture != null ) {
++
++			const depthTextureData = this.get( renderContext.depthTexture );
++			attachmentTextures.push( depthTextureData.texture, depthTextureData.msaaTexture );
++			if ( depthTextureData.msaaTextures !== undefined ) attachmentTextures.push( ...depthTextureData.msaaTextures );
++
++		}
++
++		const previousAttachmentTextures = renderTargetData.descriptorAttachmentTextures;
++		const attachmentsChanged = previousAttachmentTextures !== undefined && (
++			previousAttachmentTextures.length !== attachmentTextures.length ||
++			previousAttachmentTextures.some( ( texture, index ) => texture !== attachmentTextures[ index ] )
++		);
++
+ 		if ( descriptors === undefined ||
+ 			renderTargetData.width !== renderTarget.width ||
+ 			renderTargetData.height !== renderTarget.height ||
+ 			renderTargetData.samples !== renderTarget.samples ||
++			attachmentsChanged ||
+ 			hasExternalTexture
+ 		) {
+ 
+ 			descriptors = {};
+ 
+ 			renderTargetData.descriptors = descriptors;
++			renderTargetData.descriptorAttachmentTextures = attachmentTextures;
+ 
+ 		}
+ 

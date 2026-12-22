@@ -16,7 +16,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -51,7 +51,7 @@
         "@types/fs-extra": "11.0.4",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "three-bvh-csg": "^0.0.19",
         "vite": "^8.4.5",
       },
@@ -72,7 +72,7 @@
         "fs-extra": "11.4.1",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -89,7 +89,7 @@
         "fs-extra": "11.4.1",
       },
       "peerDependencies": {
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "three-mesh-bvh": "^0.10.1",
         "vite": "^8.4.5",
       },
@@ -115,7 +115,7 @@
       "peerDependencies": {
         "@react-three/fiber": "^10.0.0-beta.1",
         "react": "^19.3.1",
-        "three": "^0.187.0",
+        "three": "^0.188.0",
         "vite": "^8.4.5",
       },
     },
@@ -369,7 +369,7 @@
 
     "tagged-tag": ["tagged-tag@1.0.0", "", {}, "sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng=="],
 
-    "three": ["three@0.187.0", "", {}, "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=="],
+    "three": ["three@0.188.0", "", {}, "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg=="],
 
     "tinyglobby": ["tinyglobby@0.2.17", "", { "dependencies": { "fdir": "^6.5.0", "picomatch": "^4.0.4" } }, "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="],
 
