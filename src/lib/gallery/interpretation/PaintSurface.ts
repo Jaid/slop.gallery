@@ -141,6 +141,8 @@ export default class PaintSurface extends Mesh<BufferGeometry, MeshBasicNodeMate
       transparent: true,
       // Its near side hides its far one.
       depthWrite: true,
+      // Where it shows nothing, like past the image’s edges, it leaves the depth alone too, or the wall round the frame would lose its ambient occlusion in the shape of the patch.
+      alphaTest: 0.004,
       fog: false,
       toneMapped: false,
     })
