@@ -152,7 +152,7 @@ export const openingFills: ReadonlyArray<OpeningFill> = [
 export function roomParts(within: Pick<WorldReach, 'covers'>): ReadonlyMap<RoomId, ReadonlyArray<OpeningFill>> {
   const hosted = Map.groupBy(openingFills.filter(fill => fill.rooms.some(room => within.covers(room))), (fill): RoomId => fill.rooms.find(room => within.covers(room))!)
   const rooms = slopGallery.rooms.map((room): RoomId => room.id).filter(room => within.covers(room))
-  return new Map(rooms.map(room => [room, hosted.get(room) ?? []]))
+  return new Map(rooms.map(room => [room, hosted.get(room) ?? []] as const))
 }
 /** Everything the room brings: its own part and the fills of the openings it hosts. */
 const partLoader = (room: RoomId, fills: ReadonlyArray<OpeningFill>) => async (): Promise<RoomPart> => {

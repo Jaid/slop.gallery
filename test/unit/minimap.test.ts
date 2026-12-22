@@ -114,7 +114,9 @@ test('the room the player stands in shows a little stronger than the others', ()
   const current = minimapRooms.find(room => room.id === initial.room)!
   const others = minimapRooms.filter(room => room.id !== current.id)
   // on every floor it shows on
-  expect(new Set(minimapRooms.filter(room => room.id === current.id).map(room => room.opacity(initial.room)))).toEqual(new Set([current.opacity(initial.room)]))
+  for (const room of minimapRooms.values().filter(({id}) => id === current.id)) {
+    expect(room.opacity(initial.room)).toBe(current.opacity(initial.room))
+  }
   expect(current.opacity(initial.room)).toBeLessThan(1)
   for (const room of others) {
     expect(room.opacity(initial.room)).toBeGreaterThan(0)
