@@ -52,7 +52,5 @@ export function environmentRandom(seed: number) {
   return new StableRandom({
     id: 'slop-gallery',
     seed,
-    // Any other warm-up rerolls every environment, the hand-picked default one included.
-    warmup: 15,
   })
 }

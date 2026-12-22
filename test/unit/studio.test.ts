@@ -260,6 +260,8 @@ test('every kind of openings is listed by its id, the default seed’s ceiling c
     expect(style.id).toBe(id)
   }
   expect(room.room.openings.style).toBe('coffers')
+  // six by six coffers of three by three openings each, see `defaultVariant`
+  expect(room.room.openings.holes).toHaveLength(6 ** 2 * 3 ** 2)
   const styles = new Set(Array.from({length: 400}, (_, seed) => studioOpeningStyle(seed + 1, '')))
   expect(studioOpenings(9, [0, 1, 0], '').style).toBe(studioOpeningStyle(9, ''))
   expect(styles).toEqual(new Set(openingStyleIds))

@@ -55,8 +55,6 @@ export default class BlobRock {
     this.recipe = rollRecipe(new StableRandom({
       seed,
       id,
-      // Any other warm-up turns every seed into another rock.
-      warmup: 15,
     }), shape, length)
     this.field = stoneField(this.recipe)
     this.body = measure(this.field, this.recipe)

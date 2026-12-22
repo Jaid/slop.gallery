@@ -52,7 +52,7 @@ export const openingStyles = {
 /** the kind of openings the default seed’s ceiling is cut with */
 export const defaultOpeningStyle: OpeningStyleId = 'coffers'
 /** the chain of rolls that cuts the default seed’s openings instead of the seed’s own, picked among the coffers it allows: six by six coffers over the whole ceiling, each pierced by three by three openings about 27 cm square */
-export const defaultVariant = 98
+export const defaultVariant = 54_667
 
 /** Spreads the distance a radius roll goes from its middle as the average of two even rolls would, most of them near it and ever fewer farther out, falling off in a straight line to none at the edge. */
 const towardMiddle = (t: number) => 1 - Math.sqrt(1 - t)

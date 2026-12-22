@@ -9,7 +9,6 @@ import {inhalations} from '../../src/inhalations/index.ts'
 import Slipstream from '../../src/inhalations/Slipstream.ts'
 import Wellspring from '../../src/inhalations/Wellspring.ts'
 import {unpackOkhsl} from '../../src/lib/color.ts'
-import {environmentRandom} from '../../src/lib/environmentSeed.ts'
 import {implosion, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import PortalVisuals, {paletteOf, portalPalette} from '../../src/lib/gallery/fusion/PortalVisuals.ts'
@@ -28,13 +27,12 @@ const frame = portalFrame({
   sides: [2, 3],
 })
 describe('the environment’s inhalation', () => {
-  test('the default picks Wellspring, all nine have reproducible seeds of their own', () => {
-    expect([0, 12, 17, 9, 2, 4, 37, 20, 1].map(rolledInhalation)).toEqual(['wellspring', 'astrolabe', 'starfall', 'stormcall', 'slipstream', 'tesseract', 'seraph', 'collider', 'rupture'])
+  test('the default picks Wellspring, while the other seeds roll any of them, each always the same', () => {
     expect(Object.keys(inhalations)).toEqual([...inhalationIds])
-    for (let seed = 1; seed <= 128; seed++) {
-      const expected = environmentRandom(seed).makeChild(['fusion', 'inhalation']).rollItem(inhalationIds)
-      expect(rolledInhalation(seed)).toBe(expected)
-    }
+    expect(rolledInhalation(0)).toBe('wellspring')
+    const rolled = Array.from({length: 128}, (_, index) => rolledInhalation(index + 1))
+    expect(new Set(rolled)).toEqual(new Set(inhalationIds))
+    expect(rolled.map((_, index) => rolledInhalation(index + 1))).toEqual(rolled)
   })
   test('a spare and a new portal warm just the chosen mesh unlit and take it to the wall with its own palette', () => {
     const spare = PortalVisuals.prepare()

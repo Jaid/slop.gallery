@@ -170,11 +170,13 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     }
     // The mouse buttons only act on the canvas under the pointer.
     await page.mouse.move(viewport.width / 2, viewport.height / 2)
+    // The wall of this room that leaves its works the most space, wherever the seed hangs them, so another work also fits on it.
+    const worksOn = ({id}: {id: string}) => rendered.portraits.filter(portrait => portrait.hung && portrait.wallId === id)
+    const wall = slopGallery.walls.filter(candidate => candidate.room === rendered.room && worksOn(candidate).length > 0).toSorted((a, b) => b.width / worksOn(b).length - a.width / worksOn(a).length)[0]
     // A work without a caption: aiming at its placard shows the interaction hint but no second copy of the title.
     const uncaptioned = new Set(slopGallery.artworks.filter(artwork => !artwork.description).map(artwork => artwork.id))
-    const work = rendered.portraits.find(portrait => uncaptioned.has(portrait.id) && portrait.hung && portrait.wallId && slopGallery.walls.find(wall => wall.id === portrait.wallId)?.room === rendered.room)!
+    const work = worksOn(wall).find(({id}) => uncaptioned.has(id))!
     expect(work).toBeDefined()
-    const wall = slopGallery.walls.find(candidate => candidate.id === work.wallId)!
     const u = wallCoordinates(wall, work.position)
     const placard = facingWall(wall.id, u, work.position[1] + portraitLabelLayout(work.height, maximumFrameReach).y)
     await teleport(page, placard.eye, placard.target)
