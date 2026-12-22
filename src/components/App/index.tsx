@@ -22,7 +22,7 @@ import {telemetry} from '#src/lib/telemetry/index.ts'
 import useSlopGalleryTelemetry from '#src/lib/telemetry/useSlopGalleryTelemetry.ts'
 import useGalleryAI from '#src/lib/useGalleryAI.ts'
 import useGalleryCommands from '#src/lib/useGalleryCommands.ts'
-import {useWorldTuningPanel} from '#src/lib/worldTuning/panel.ts'
+import {coveredWidth, useWorldTuningPanel} from '#src/lib/worldTuning/panel.ts'
 import reloadForWorldTuning from '#src/lib/worldTuning/reload.ts'
 import {currentWorldInfo} from '#src/worlds/index.ts'
 
@@ -62,12 +62,12 @@ export default function App() {
     return <RenderError><h2>WebGPU is unavailable.</h2><p>{currentWorldInfo.title} requires native WebGPU. Open it in current Chrome or Edge with hardware acceleration enabled, using HTTPS or localhost.</p></RenderError>
   }
   return <Dropzone><div className={css.layout}>
-    {/* A column of its own left of the canvas and HUD, so the panel never covers the scene it tunes */}
+    {/* A column of its own left of the menu and HUD. Only the canvas goes on beneath it, so it keeps its size, and `CoveredView` centers its view on the rest. */}
     <Branch if={tuning.open} then={WorldTuning} />
     {/* ?ratio letterboxes the screen, so the canvas keeps that shape and the menu and HUD stay on it. */}
     <div className={clsx(css.stage, letterboxSize && css.letterbox)}>
       <div className={css.screen} style={letterboxSize}>
-        <main className={css.viewport} aria-label='Interactive 3D gallery'>
+        <main className={css.viewport} aria-label='Interactive 3D gallery' style={{left: tuning.open ? -coveredWidth : 0}}>
           <RenderBoundary onFailure={() => setRenderFailed(true)}><World /></RenderBoundary>
           <Branch if={tuning.open} then={TuningBuffer} />
         </main>

@@ -5,6 +5,7 @@ import {expect, test} from 'bun:test'
 
 import {BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene} from 'three/webgpu'
 
+import {coverView} from '../../src/lib/rendering/coveredView.ts'
 import Sightline from '../../src/lib/rendering/Sightline.ts'
 
 /** A camera at the origin looking down −z at a figure of two boxes ten meters away, in a group of its own that was never drawn. */
@@ -47,6 +48,12 @@ test('the middle of the view meets what it aims at at its nearest surface, where
   figure.position.x = 3
   expect(sightline.distanceTo(figure, camera)).toBeUndefined()
   camera.position.x = 3
+  expect(sightline.distanceTo(figure, camera)).toBeCloseTo(8.5, 6)
+})
+test('a view off the middle of the canvas still aims along the camera’s axis', () => {
+  const {camera, figure} = stage()
+  const sightline = new Sightline
+  coverView(camera, () => 0.3)
   expect(sightline.distanceTo(figure, camera)).toBeCloseTo(8.5, 6)
 })
 test('only what is drawn and not looked through blocks the sight of it', () => {

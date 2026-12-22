@@ -14,6 +14,7 @@ import {cameraPose, galleryEvents, isTextInput, markPortraitInteracted, setCamer
 import {orbitables} from '#src/lib/gallery/orbitables.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import portraitOrbit from '#src/lib/gallery/portraitOrbit.ts'
+import {freeAspect} from '#src/lib/rendering/coveredView.ts'
 import {setInspectionFocus} from '#src/lib/rendering/playerView.ts'
 
 const inspectionDistanceSpeed = 0.45
@@ -131,7 +132,7 @@ export default function OrbitViewing() {
       if (!state.locked || state.held || !state.active || !controls.isLocked || document.pointerLockElement !== renderer.domElement) {
         return
       }
-      const object = findTarget(state.active, state.activeLabel === state.active, camera.aspect)
+      const object = findTarget(state.active, state.activeLabel === state.active, freeAspect(camera))
       const target = object?.locate(center.current)
       if (!object || !target) {
         return

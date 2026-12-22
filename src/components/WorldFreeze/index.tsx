@@ -10,6 +10,7 @@ import overlay from '#src/lib/overlay/index.ts'
 import FrozenFrames from '#src/lib/rendering/FrozenFrames.ts'
 import worldClock from '#src/lib/worldClock.ts'
 import worldTuning from '#src/lib/worldTuning/index.ts'
+import {useWorldTuningPanel} from '#src/lib/worldTuning/panel.ts'
 
 /** what of the gallery’s state shows in the scene: its works, the one held with its placement preview and the props fusions used up; an image dragged in under the pause menu goes into the collection instead (see `Dropzone`) */
 const pictured = ['portraits', 'held', 'placement', 'consumed', 'remains'] as const
@@ -17,7 +18,7 @@ const pictured = ['portraits', 'held', 'placement', 'consumed', 'remains'] as co
 /**
  * Stops the canvas while the world is frozen, under the pause menu of the Escape key: no frame is drawn, so nothing of the world runs, neither its physics nor its animations, until the world goes on, which continues with a frame as long as the last one before.
  * It does so inside the Canvas, at once as the clock freezes, since Canvas props only reach the scene with React’s next commit.
- * The frozen moment is drawn again whenever it would show differently: on a resized canvas, with other values of the world tuning, with a work hung, moved or brought in, after a teleport or a flight, with the UI hidden or shown, once the world got ready and, in development, after a hot update. No time passes in those frames (see `FrozenFrames`).
+ * The frozen moment is drawn again whenever it would show differently: on a resized canvas, with other values of the world tuning or its panel shown or hidden, with a work hung, moved or brought in, after a teleport or a flight, with the UI hidden or shown, once the world got ready and, in development, after a hot update. No time passes in those frames (see `FrozenFrames`).
  */
 export default function WorldFreeze() {
   const store = useStore()
@@ -61,6 +62,11 @@ export default function WorldFreeze() {
         }
       }),
       worldTuning.subscribe(refresh),
+      useWorldTuningPanel.subscribe((state, previous) => {
+        if (state.open !== previous.open) {
+          refresh()
+        }
+      }),
       overlay.subscribe(refresh),
       useLighting.subscribe(refresh),
       usePreparations.subscribe(refresh),

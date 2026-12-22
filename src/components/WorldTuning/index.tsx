@@ -10,7 +10,7 @@ import {useEffect, useState} from 'react'
 import {cssHex, unpackOkhsl} from '#src/lib/color.ts'
 import {notify} from '#src/lib/gallery.ts'
 import worldTuning from '#src/lib/worldTuning/index.ts'
-import {useWorldTuningPanel} from '#src/lib/worldTuning/panel.ts'
+import {useWorldTuningPanel, worldTuningWidth} from '#src/lib/worldTuning/panel.ts'
 import {changeWorldTuning, discardTuningBuffer, useTuningBuffer} from '#src/lib/worldTuning/tuningBuffer.ts'
 
 import css from './style.module.sass'
@@ -34,7 +34,7 @@ const copyChanges = () => {
   navigator.clipboard.writeText(JSON.stringify(changes)).then(() => notify('Copied the tuned values.')).catch(() => notify('The clipboard refused the tuned values.'))
 }
 
-/** The panel G shows with `?development`, or `?world_tuning` from the start, a column left of the canvas: every module of the world tuning in its group boxes, which change the world live. */
+/** The panel G shows with `?development`, or `?world_tuning` from the start, a pane of dark glass over the left of the canvas: every module of the world tuning in its group boxes, which change the world live. */
 export default function WorldTuning() {
   useEffect(() => {
     // Holding Space over the panel shows the frame from before the latest tweak; it is caught before the focused control or the game sees it.
@@ -65,7 +65,7 @@ export default function WorldTuning() {
     }
   }, [])
   return <aside
-    className={css.container} aria-label='World tuning' onPointerEnter={() => useWorldTuningPanel.setState({hovered: true})} onPointerLeave={() => {
+    className={css.container} aria-label='World tuning' style={{width: worldTuningWidth}} onPointerEnter={() => useWorldTuningPanel.setState({hovered: true})} onPointerLeave={() => {
       useWorldTuningPanel.setState({hovered: false})
       useTuningBuffer.setState({showing: false})
     }}

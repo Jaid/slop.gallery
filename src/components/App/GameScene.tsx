@@ -2,6 +2,7 @@ import type {GameWrapperProps} from 'three-fiber-game'
 
 import Branch from 'branch-component'
 
+import CoveredView from '#component/CoveredView'
 import Postprocessing from '#component/Postprocessing'
 import StreamPace from '#component/StreamPace'
 import TelemetryBridge from '#component/TelemetryBridge'
@@ -20,6 +21,7 @@ export default function GameScene({children}: GameWrapperProps) {
     <WebgpuCaptureBridge />
     <TelemetryBridge />
     <Branch if={isDevelopmentMode} then={TunedFov} />
+    <Branch if={isDevelopmentMode} then={CoveredView} />
     {children}
     {/* ?show_wireframe replaces the regular frame. */}
     <Branch if={isShowingWireframe} then={WireframeVision} />

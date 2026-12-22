@@ -59,6 +59,8 @@ export default class Sightline {
     target.updateWorldMatrix(true, true)
     raycaster.layers.mask = camera.layers.mask
     raycaster.setFromCamera(middle, camera)
+    // The middle of the view is the camera’s axis, which runs beside the middle of the canvas while the view is off-center.
+    camera.getWorldDirection(raycaster.ray.direction)
     return raycaster.intersectObject(target, true).at(0)?.distance
   }
 }

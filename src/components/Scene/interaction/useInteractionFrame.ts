@@ -20,8 +20,7 @@ import {describeTarget} from './describeTarget.ts'
 
 // The welcome narration only plays with `?intro_narration`.
 const introNarration = readIntroNarration()
-/** the middle of the view, which the player aims through */
-const viewCenter = new Vector2
+const canvasCenter = new Vector2
 export default function useInteractionFrame(camera: RootState['camera'], {
   direction,
   firstPose,
@@ -56,7 +55,9 @@ export default function useInteractionFrame(camera: RootState['camera'], {
     if (probing.current) {
       probeGeofences(bodyPose.place, bodyPose.velocity)
     }
-    ray.current.setFromCamera(viewCenter, camera)
+    ray.current.setFromCamera(canvasCenter, camera)
+    // The player aims along the camera’s axis, which runs beside the middle of a canvas the world tuning panel covers.
+    ray.current.ray.direction.copy(direction.current)
     ray.current.far = 9
     let closest = world.wallDistance(cameraPose.position, cameraPose.direction)
     let active: string | null = null

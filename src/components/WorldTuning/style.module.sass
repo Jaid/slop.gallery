@@ -2,14 +2,15 @@
 @use '../../style/ui'
 
 .container
+  // Above the canvas, which goes on beneath it
+  position: relative
+  z-index: 1
   flex: none
-  width: 340px
-  max-width: 50%
   height: 100%
   padding: 1rem
   overflow: auto
   overscroll-behavior: contain
-  background: colors.$surface
+  backdrop-filter: saturate(200%) blur(24px) brightness(8%)
   border-right: 1px solid colors.$border
   font-size: 0.8rem
   scrollbar-width: thin

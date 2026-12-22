@@ -3,6 +3,8 @@ import type {PerspectiveCamera} from 'three/webgpu'
 import {clamp, degreesToRadians, deltaAngle, lerp} from 'math'
 import {Matrix4, Quaternion, Spherical, Vector3} from 'three/webgpu'
 
+import {freeAspect} from '../rendering/coveredView.ts'
+
 const up = new Vector3(0, 1, 0)
 const identity = new Quaternion
 export const inspectionFov = 50
@@ -309,7 +311,7 @@ export default class OrbitInspection {
       return distance
     }
     const vertical = degreesToRadians(inspectionFov)
-    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * this.camera.aspect)
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * freeAspect(this.camera))
     return this.radius / Math.sin(Math.min(vertical, horizontal) / 2) * 0.96
   }
 
