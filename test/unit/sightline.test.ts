@@ -53,7 +53,10 @@ test('the middle of the view meets what it aims at at its nearest surface, where
 test('a view off the middle of the canvas still aims along the camera’s axis', () => {
   const {camera, figure} = stage()
   const sightline = new Sightline
-  coverView(camera, () => 0.3)
+  coverView(camera, () => ({
+    bottom: 0.2,
+    left: 0.3,
+  }))
   expect(sightline.distanceTo(figure, camera)).toBeCloseTo(8.5, 6)
 })
 test('only what is drawn and not looked through blocks the sight of it', () => {

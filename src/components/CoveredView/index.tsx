@@ -14,7 +14,7 @@ export default function CoveredView() {
     if (!open || !(camera instanceof PerspectiveCamera)) {
       return
     }
-    return coverView(camera, () => coveredWidth / get().size.width)
+    return coverView(camera, () => ({left: coveredWidth / get().size.width}))
   }, [camera, get, open])
   return null
 }

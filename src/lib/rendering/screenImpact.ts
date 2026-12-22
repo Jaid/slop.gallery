@@ -4,6 +4,7 @@ import {Vector2} from 'three/webgpu'
 /**
  * A blow the whole view takes, like a fusion’s result flipping out of its portal: the bloom swells, the image kicks inward and shakes, and a ring runs out over the screen from a point, bending the view and splitting it into its colors.
  * Whoever deals it writes these every frame; at rest every one is neutral. Only heavy graphics build it in.
+ * Its screen heights are those of the view, which panels over the canvas may leave less than the canvas’s, see `coverView`.
  */
 export const screenImpact = {
   /** how far the colors split along the ring and around it, in screen heights */
@@ -14,7 +15,7 @@ export const screenImpact = {
   cap: uniform(1),
   /** where the blow lands on the screen, in UV */
   center: uniform(new Vector2(0.5, 0.5)),
-  /** how far the image is scaled in toward the center, as a share */
+  /** how far the image is scaled in toward the middle of the view, as a share */
   punch: uniform(0),
   /** how far the ring has run out from the center, in screen heights */
   ring: uniform(0),

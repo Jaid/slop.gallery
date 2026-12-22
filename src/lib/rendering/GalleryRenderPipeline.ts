@@ -22,6 +22,7 @@ import {mirrorReflectionBlur, mirrorReflectionGrazing, mirrorReflectionLevel, mi
 import overlay from '../overlay/index.ts'
 import ConditionalTexture from './ConditionalTexture.ts'
 import ConfigurableBloomNode from './ConfigurableBloomNode.ts'
+import {freeView} from './coveredView.ts'
 import {GalleryRenderer} from './GalleryRenderer.ts'
 import KnotBokeh from './KnotBokeh.ts'
 import {gradeMood} from './moodGrade.ts'
@@ -397,8 +398,14 @@ export default class GalleryRenderPipeline extends RenderPipeline {
       // A fusion’s impact resamples the resolved view: kicked in and shaken, bent by the ring running out from where it landed and split into its colors there.
       const {aberration, center, punch, ring, ringStrength, shake} = screenImpact
       const moving = uniform(0).onRenderUpdate(() => (impactActive() ? 1 : 0))
-      const aspect = vec2(screenSize.x.div(screenSize.y), 1)
-      const kicked = screenUV.sub(0.5).mul(float(1).sub(punch)).add(0.5).add(shake.div(aspect))
+      // The impact is measured in heights of the view and kicks toward its middle, wherever panels leave it on the canvas.
+      const middleValue = new Vector2(0.5, 0.5)
+      const middle = uniform(middleValue).onRenderUpdate(() => {
+        const {x, y} = freeView(camera)
+        return middleValue.set(x, y)
+      })
+      const aspect = vec2(screenSize.x.div(screenSize.y), 1).div(uniform(1).onRenderUpdate(() => freeView(camera).height))
+      const kicked = screenUV.sub(middle).mul(float(1).sub(punch)).add(middle).add(shake.div(aspect))
       const toward = kicked.sub(center).mul(aspect)
       const distance = length(toward)
       const outward = toward.div(max(distance, 1e-4))
