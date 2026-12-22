@@ -29,8 +29,6 @@ const feel = {
   glanceFor: 1,
   /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it vanishes; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
-  /** how near the work’s middle whoever it perceives stands for the eye to stare at them rather than skim the work, in meters of the same rough walk: once it has looked on from the work’s middle, it lands on its spot, turns to them, its beam going out, and keeps looking at them until they step back, while its time runs on all the same */
-  closeRange: 2,
   /** how much the eye starts as it notices the caption is written, its pupil opening wide and itself swelling a little for a moment, from 0 for not at all */
   startle: 0.8,
   /** how brightly the iris glows from within */

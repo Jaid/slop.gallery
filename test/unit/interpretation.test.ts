@@ -686,118 +686,27 @@ describe('gaze', () => {
       }
     }
   })
-  test('stares at whoever it perceives up close instead of skimming, its beam out, and skims on once they step back', () => {
-    feel.glanceEvery = 1
+  test('skims on however close whoever it perceives stands, only glancing at them now and then', () => {
+    feel.glanceEvery = 2
     feel.glanceFor = 0.6
-    // a rough walk of 1.5 m from the work’s middle: 0.3 along the wall, 0.6 out of it and 3 × 0.2 up
-    const close = new Vector3(0.3, 0.2, work.imageDepth + 0.6)
-    expect(perceptualDistance(new Vector3(0, 0, work.imageDepth), close)).toBeLessThan(feel.closeRange)
+    const close = new Vector3(0.1, 0.05, work.front + 0.3)
     const visuals = new GazeVisuals
     try {
       const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
       const told: Array<GazeMoment['kind']> = []
-      let faced = 1
-      let lit = 0
-      /** Runs the gaze on for `seconds` with whoever watches at `at`, noting how straight it looked at them at least and how bright its beam was at most. */
-      const watch = (seconds: number, at: Vector3, active = true) => {
-        faced = 1
-        lit = 0
-        for (let frame = 0; frame < Math.round(seconds / step); frame++) {
-          gaze.update(step, at, active)
-          told.push(...gaze.moments.map(({kind}) => kind))
-          faced = Math.min(faced, gazeOf(visuals).dot(at.clone().sub(visuals.eye.position).normalize()))
-          lit = Math.max(lit, visuals.beam.uniforms.energy.value)
-        }
-      }
-      // Standing close as it pops in, they get looked past at the work’s middle, its beam lighting, and stared at only once it darted on from there and landed.
-      const middle = new Vector3(0, 0, work.imageDepth)
-      const drift = feel.drift
-      feel.drift = 0
-      watch(arrival.appear, close)
-      feel.drift = drift
-      expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.9999)
-      watch(5, close)
-      expect(lit).toBeGreaterThan(0)
-      const firstLanding = told.indexOf('land')
-      const stareBegan = told.lastIndexOf('glance')
-      expect(told.indexOf('dart')).toBeGreaterThan(0)
-      expect(firstLanding).toBeGreaterThan(told.indexOf('dart'))
-      expect(stareBegan).toBeGreaterThan(firstLanding)
-      expect(told.slice(stareBegan)).not.toContain('dart')
-      told.length = 0
-      watch(1, close)
-      expect(faced).toBeGreaterThan(0.999)
-      expect(lit).toBe(0)
-      expect(told).toEqual([])
-      // Stepping back, it turns back to the work and skims on.
-      told.length = 0
-      watch(3, viewer)
-      expect(told[0]).toBe('return')
-      expect(told).toContain('dart')
-      expect(lit).toBeGreaterThan(0)
-      // Coming close again, it lands on its spot first, then stares.
-      told.length = 0
-      watch(1, close)
-      const staring = told.lastIndexOf('glance')
-      expect(staring).toBeGreaterThan(-1)
-      expect(told.slice(staring)).not.toContain('dart')
-      expect(told.slice(0, staring).findLast(kind => kind === 'dart' || kind === 'land') ?? 'land').toBe('land')
-      watch(2, close)
-      expect(faced).toBeGreaterThan(0.999)
-      expect(told.slice(staring + 1)).not.toContain('glance')
-    } finally {
-      visuals.dispose()
-    }
-    // Whoever it doesn’t perceive, it doesn’t stare at, however close.
-    const blind = new GazeVisuals
-    try {
-      const gaze = new Gaze(blind, {
-        ...work,
-        sees: () => false,
-      }, 4, Infinity, arrival)
-      let darts = 0
-      for (let frame = 0; frame < 60 * 4; frame++) {
+      let facing = 0
+      let faced = 0
+      for (let frame = 0; frame < 30 / step; frame++) {
         gaze.update(step, close, true)
-        darts += gaze.moments.filter(({kind}) => kind === 'dart').length
+        told.push(...gaze.moments.map(({kind}) => kind))
+        // How long it looks at them without a break at most.
+        facing = gazeOf(visuals).dot(close.clone().sub(visuals.eye.position).normalize()) > 0.999 && gaze.power === 0 ? facing + step : 0
+        faced = Math.max(faced, facing)
       }
-      expect(darts).toBeGreaterThan(0)
-    } finally {
-      blind.dispose()
-    }
-  })
-  test('lets its time run on while it stares at whoever stands close, and turns to the name plate as it notices the caption is written', () => {
-    feel.glanceEvery = 0
-    const close = new Vector3(-0.2, 0.1, work.imageDepth + 1)
-    const plate = plateAt()
-    const visuals = new GazeVisuals
-    try {
-      // Written at once, the caption keeps nothing waiting but the eye’s minimum, which runs as it stares, from once it looked on from the work’s middle.
-      const gaze = new Gaze(visuals, work, 6, Infinity, arrival)
-      const toward = (point: Vector3) => gazeOf(visuals).dot(point.clone().sub(visuals.eye.position).normalize())
-      let frames = 0
-      let staredFrom: number | undefined
-      for (; frames < (feel.minimum + 1) / step; frames++) {
-        gaze.update(step, close, false, plate)
-        if (gaze.done) {
-          break
-        }
-        if (toward(close) > 0.999) {
-          staredFrom ??= frames * step
-        } else {
-          expect(staredFrom).toBeUndefined()
-        }
-      }
-      expect(staredFrom).toBeGreaterThan(arrival.appear)
-      expect(staredFrom).toBeLessThan(feel.minimum / 2)
-      expect((frames + 1) * step).toBeCloseTo(feel.minimum, 1)
-      for (let frame = 0; frame < Math.round((feel.notice - 0.05) / step); frame++) {
-        gaze.update(step, close, false, plate)
-      }
-      expect(toward(close)).toBeGreaterThan(0.999)
-      for (let frame = 0; frame < Math.round(0.5 / step); frame++) {
-        gaze.update(step, close, false, plate)
-      }
-      expect(toward(middleOf(plate))).toBeGreaterThan(0.999)
+      expect(told.filter(kind => kind === 'glance').length).toBeGreaterThan(3)
+      expect(told.filter(kind => kind === 'dart').length).toBeGreaterThan(10)
+      expect(faced).toBeGreaterThan(0)
+      expect(faced).toBeLessThan(feel.glanceFor)
     } finally {
       visuals.dispose()
     }
