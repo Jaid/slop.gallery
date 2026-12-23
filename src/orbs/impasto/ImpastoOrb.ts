@@ -9,7 +9,7 @@ export default class ImpastoOrb extends PromptOrb {
   readonly color = hsl.integer(48, 76, 71)
   readonly contents = new ImpastoOrbContents
   override readonly effect = 'smears'
-  readonly frame = ['slabs'] as const
+  readonly frame = ['canvas'] as const
   readonly id = 'impasto'
   readonly mood = 'impasto'
   readonly title = 'Impasto Orb'

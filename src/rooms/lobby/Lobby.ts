@@ -43,7 +43,7 @@ export default class Lobby extends Room {
     super({
       title: 'Lobby',
       mood: 'lobby',
-      frame: ['classic'],
+      frame: ['marly'],
       portraitArea: 30_000,
       cameras,
       fences,

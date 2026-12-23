@@ -10,7 +10,7 @@ export default class SpookOrb extends PromptOrb {
   readonly color = hsl.integer(156, 89, 75)
   readonly contents = new GhostsOrbContents
   override readonly effect = 'ghosts'
-  readonly frame = ['conjuration'] as const
+  readonly frame = ['vanitas'] as const
   readonly id = 'spook'
   /** The service paints the picture haunted without a ghost and then draws the ghosts it left out of the finished picture. */
   override readonly map = 'ghost'
