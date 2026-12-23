@@ -7,8 +7,8 @@ import {mask} from './mask.ts'
 
 /** An owl with a face on either side of its head, perched on a dial without hands. */
 export default class NoctuaryGeometry extends CarvedGeometry {
-  constructor() {
-    const stone = new Carving
+  constructor(cinematic = false) {
+    const stone = new Carving(cinematic ? 4 : 1)
     dial(stone)
     grip(stone)
     breast(stone)

@@ -120,19 +120,22 @@ describe.each(works)('%s', (id, Geometry) => {
       world.free()
     }
   })
-})
-test('First Light has a smoother hand in Cinematic, but the same physics', () => {
-  const realtime = new FirstLightGeometry
-  const cinematic = new FirstLightGeometry(true)
-  try {
-    expect(cinematic.drawRange.count).toBeGreaterThan(3 * realtime.drawRange.count)
-    expect(cinematic.drawRange.count / 3).toBeLessThanOrEqual(64 * budget)
-    expect(isClosed(cinematic)).toBe(true)
-    expect(cinematic.hulls).toEqual(realtime.hulls)
-    const {mass} = createSculpture('first-light')
-    expect(Math.abs(joinedVolume(cinematic) * 2500 - mass)).toBeLessThan(mass * 0.01)
-  } finally {
-    realtime.dispose()
-    cinematic.dispose()
-  }
+  test('is smoother in Cinematic, but the same body', () => {
+    const cinematic = new Geometry(true)
+    try {
+      expect(cinematic.drawRange.count).toBeGreaterThan(10 * drawn)
+      expect(cinematic.drawRange.count / 3).toBeLessThanOrEqual(64 * budget)
+      expect(isClosed(cinematic)).toBe(true)
+      expect(cinematic.hulls).toEqual(stone.hulls)
+      cinematic.computeBoundingBox()
+      const {min, max} = cinematic.boundingBox!
+      expect(min.y).toBeCloseTo(0, 6)
+      expect(max.distanceTo(bounds.max)).toBeLessThan(0.05)
+      expect(min.distanceTo(bounds.min)).toBeLessThan(0.05)
+      // Rounder forms hold slightly more stone than their coarse outlines.
+      expect(Math.abs(joinedVolume(cinematic) * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.03)
+    } finally {
+      cinematic.dispose()
+    }
+  }, 60_000)
 })

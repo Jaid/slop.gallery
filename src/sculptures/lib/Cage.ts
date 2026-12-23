@@ -13,11 +13,11 @@ export default class Cage {
   private readonly faces: Array<Face> = []
   private readonly points: Array<Vector3> = []
 
-  /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. The colliders always come from the first subdivision, so they are the same however smooth the cage gets. */
-  carve(stone: Carving, subdivisions = 1) {
+  /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. A single subdivision does in realtime, and every further one doubles the detail. The colliders always come from the first. */
+  carve(stone: Carving) {
     const coarse = this.refine()
     let cage = coarse
-    for (let i = 1; i < subdivisions; i++) {
+    for (let detail = 1; detail < stone.detail; detail *= 2) {
       cage = cage.refine()
     }
     stone.part(cage.settled(), cage.faces.flatMap(({loop: [a, b, c, d]}) => [a, b, c, a, c, d]))

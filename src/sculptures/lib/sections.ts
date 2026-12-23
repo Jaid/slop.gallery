@@ -15,6 +15,69 @@ export const middle = (points: ReadonlyArray<Vector3>) => {
   }
   return sum.divideScalar(points.length)
 }
+/**
+ * Rows of numbers on a smooth curve through the given ones, in `detail` steps from each to the next. No number overshoots its neighbors, so flat stretches stay flat and the farthest points stay the farthest. A turn by more degrees than `crease` stays a corner.
+ *
+ * An open curve starts and ends on the axis of its form, where whatever is 0 changes sides.
+ */
+export const curve = (rows: ReadonlyArray<ReadonlyArray<number>>, detail: number, {closed = false, crease = 67} = {}) => {
+  const width = Math.max(...rows.map(row => row.length))
+  const points = rows.map(row => samples(width, column => row[column] ?? 0))
+  if (detail === 1) {
+    return points
+  }
+  const {length} = points
+  const mirrored = (pole: Array<number>, next: Array<number>) => next.map((value, column) => (pole[column] === 0 ? -value : value))
+  const at = (index: number) => {
+    if (closed) {
+      return points[(index + length) % length]
+    }
+    if (index < 0) {
+      return mirrored(points[0], points[1])
+    }
+    return index < length ? points[index] : mirrored(points[length - 1], points[length - 2])
+  }
+  const sharp = Math.cos(crease * Math.PI / 180)
+  const spans = samples(length + 1, index => {
+    const from = at(index - 1)
+    const step = at(index).map((value, column) => value - from[column])
+    const size = Math.hypot(...step)
+    return {
+      size,
+      slopes: step.map(value => value / size),
+    }
+  })
+  /** the slopes with which the curve arrives at a point and leaves it, after Fritsch and Butland */
+  const passing = samples(length, index => {
+    const before = spans[index]
+    const after = spans[index + 1]
+    const turn = before.slopes.reduce((sum, slope, column) => sum + slope * after.slopes[column], 0)
+    if (turn < sharp) {
+      return [before.slopes, after.slopes]
+    }
+    const near = 2 * after.size + before.size
+    const far = after.size + 2 * before.size
+    const slopes = before.slopes.map((slope, column) => {
+      const next = after.slopes[column]
+      return slope * next > 0 ? (near + far) / (near / slope + far / next) : 0
+    })
+    return [slopes, slopes]
+  })
+  const result: Array<Array<number>> = []
+  for (let index = 0; index < (closed ? length : length - 1); index++) {
+    const from = points[index]
+    const to = at(index + 1)
+    const {size} = spans[index + 1]
+    const [, leaving] = passing[index]
+    const [arriving] = passing[(index + 1) % length]
+    result.push(from, ...samples(detail - 1, k => {
+      const t = (k + 1) / detail
+      const u = 1 - t
+      return from.map((value, column) => value * (1 + 2 * t) * u * u + to[column] * (3 - 2 * t) * t * t + size * t * u * (leaving[column] * u - arriving[column] * t))
+    }))
+  }
+  return closed ? result : [...result, points[length - 1]]
+}
 /** the point at `t` on the cubic Bézier curve through these control points */
 export const cubic = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: number) => {
   const s = 1 - t

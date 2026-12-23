@@ -1,6 +1,6 @@
 import type Carving from '../lib/Carving.ts'
 
-import {circle, samples, v} from '../lib/sections.ts'
+import {circle, curve, samples, v} from '../lib/sections.ts'
 
 const {PI, sin, cos} = Math
 const tau = 2 * PI
@@ -18,18 +18,18 @@ export function lotus(stone: Carving) {
       const a = j * tau / n + phase
       const length = reach * (1 + sin(3 * a) * 0.054)
       const tip = height + 0.091 * cos(4 * a + rank)
-      stone.loft(samples(17, i => {
-        const t = i / 16
+      stone.loft(detail => samples(16 * detail + 1, i => {
+        const t = i / (16 * detail)
         const width = breadth * sin(PI * t ** 1.234) ** 0.749
         const depth = 0.089 * sin(PI * t) ** 0.519 * (1.24 - 0.66 * t)
         const dir = a + 0.196 * t - 0.145 * sin(PI * t)
         const angle = 0.095 + 0.438 * rank + 0.738 * sin(PI * t * 0.92) - 0.253 * cos(2 * PI * t)
         const mid = 0.081 + length * (t + 0.053 * sin(t * PI * 2))
         const lift = tip * (t - sin(2 * PI * t) * 0.116) - (0.193 - 0.05 * rank) * sin(t * PI) + 0.087 * rank * (1 - t)
-        if (i === 0 || i === 16) {
+        if (t === 0 || t === 1) {
           return [ray(dir, mid, lift)]
         }
-        return circle(24, b => {
+        return circle(24 * detail, b => {
           const x = sin(b)
           const y = cos(b)
           const vein = 0.176 * cos(8 * b) + 0.167 * y ** 12
@@ -42,17 +42,17 @@ export function lotus(stone: Carving) {
   }
   // A seed vessel with a ring of raised eyes.
   const pod = [[-0.218, 0], [-0.154, 0.162], [-0.054, 0.258], [0.061, 0.337], [0.151, 0.316], [0.314, 0.203], [0.546, 0.193], [0.682, 0.24], [0.743, 0.24], [0.788, 0.218], [0.809, 0.192], [0.785, 0.146], [0.818, 0.079], [0.773, 0]]
-  stone.loft(pod.map(([h, r]) => circle(r ? 40 : 1, a => ray(a, r * (1 + 0.043 * sin(a * 8)), h))), [5])
+  stone.loft(detail => curve(pod, detail).map(([h, r]) => circle(r ? 40 * detail : 1, a => ray(a, r * (1 + 0.043 * sin(a * 8)), h))), [5])
   for (let j = 0; j <= 8; j++) {
     const a = j * PI / 4
-    stone.loft(samples(7, i => {
-      const t = i * PI / 6
-      return circle(i % 6 ? 10 : 1, b => ray(a, (j ? 0.142 : 0) + 0.052 * sin(t) * cos(b), 0.791 - 0.068 * cos(t), 0.052 * sin(t) * sin(b)))
+    stone.loft(detail => samples(6 * detail + 1, i => {
+      const t = i * PI / (6 * detail)
+      return circle(i % (6 * detail) ? 10 * detail : 1, b => ray(a, (j ? 0.142 : 0) + 0.052 * sin(t) * cos(b), 0.791 - 0.068 * cos(t), 0.052 * sin(t) * sin(b)))
     }))
   }
   for (let j = 0; j < 17; j++) {
     const a = j * tau / 17
     const stalk = [[0.135, 0.202, 0], [0.276, 0.271, 0.044], [0.444, 0.331, 0.035], [0.57, 0.356, 0.031], [0.633, 0.354, 0.047], [0.686, 0.348, 0.059], [0.749, 0.327, 0.046], [0.781, 0.305, 0]]
-    stone.loft(stalk.map(([h, r, width]) => circle(width ? 10 : 1, t => ray(a + 0.229 * h, r + width * cos(t), h * (1 + 0.073 * cos(7 * a)), width * sin(t)))))
+    stone.loft(detail => curve(stalk, detail).map(([h, r, width]) => circle(width ? 10 * detail : 1, t => ray(a + 0.229 * h, r + width * cos(t), h * (1 + 0.073 * cos(7 * a)), width * sin(t)))))
   }
 }

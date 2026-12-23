@@ -5,7 +5,7 @@ import Cage from '../lib/Cage.ts'
 import {circle, samples, v} from '../lib/sections.ts'
 
 const {cos, sin, sqrt, abs} = Math
-export function hand(stone: Carving, subdivisions: number) {
+export function hand(stone: Carving) {
   const cage = new Cage
   // Wrist to distal crease. At the thumb remove four faces, not a whole slice: the remaining skin becomes the web of the thumb.
   const palm = [
@@ -51,7 +51,7 @@ export function hand(stone: Carving, subdivisions: number) {
   const [a, b, c] = contour.slice(5, 8)
   const socket = [a[1], b[1], c[1], c[0], c[19], b[19], a[19], a[0]]
   finger(stone, cage, socket, 4, 0.229, [v(-0.251, 2.01, 0.157), v(-0.541, 2.285, 0.441), v(-0.521, 2.676, 0.684), v(-0.249, 3.018, 0.627)])
-  cage.carve(stone, subdivisions)
+  cage.carve(stone)
 }
 
 /** Each finger grows out of an octagonal opening in the same cage. The center line bends at the two joints; cross sections turn gradually through the bend. */
@@ -94,11 +94,11 @@ function finger(stone: Carving, cage: Cage, start: Array<number>, digit: number,
   }
   cage.face(last, `${digit}:3`)
   // Lenticular nail, arched across the finger and rounded at the cuticle.
-  stone.loft(samples(10, i => {
-    const t = i / 9
+  stone.loft(detail => samples(9 * detail + 1, i => {
+    const t = i / (9 * detail)
     const {p, width, back} = frame(2.237 + t * 0.707)
     const span = (4 * t * (1 - t)) ** 0.285
-    return circle(i === 0 || i === 9 ? 1 : 16, a => {
+    return circle(t === 0 || t === 1 ? 1 : 16 * detail, a => {
       const x = span * sin(a) * 0.575
       return p.clone().addScaledVector(width, x * radius).addScaledVector(back, radius * (0.733 - t * 0.206 + span * 0.195 * cos(a) - 0.52 * x * x))
     })
