@@ -16,10 +16,6 @@ export function lorentzianSegment(from: Offset, to: Offset, sigma: number) {
   const integral = a.mul(2).add(b).div(root).atan().sub(b.div(root).atan()).mul(2).div(root)
   return a.lessThan(1e-12).select(c.reciprocal(), integral)
 }
-/** `lorentzianSegment` normalized so that a full line piercing the glow at right angles sums to 1. */
-export function haloSegment(from: Offset, to: Offset, sigma: number) {
-  return lorentzianSegment(from, to, sigma).mul(sigma / Math.PI)
-}
 /**
  * A crisp filament profile with a short tail: the difference of two Lorentzians (σ and 2σ) falls as 1/d⁴ instead of
  * 1/d², so distant filaments do not wash the whole volume in haze. Normalized so that a piercing line sums to 1.
