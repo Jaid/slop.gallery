@@ -250,7 +250,9 @@ export default class Recipe {
         const accessor = t.callExpression(t.arrowFunctionExpression([], t.blockStatement([declaration, t.returnStatement(t.identifier(bindingName))])), [])
         expression = await this.rewrite(accessor, path, source)
       }
-      capture = !t.isFunction(init) && !t.isClass(init)
+      // Math is frozen, so functions taken from it carry no state.
+      const isMath = t.isIdentifier(init, {name: 'Math'}) && !path.scope.hasBinding('Math', true)
+      capture = !t.isFunction(init) && !t.isClass(init) && !isMath
     } else if (path.isExpression()) {
       expression = await this.rewrite(t.cloneNode(path.node, true), path, source)
       capture = !path.isFunction() && !path.isClass()

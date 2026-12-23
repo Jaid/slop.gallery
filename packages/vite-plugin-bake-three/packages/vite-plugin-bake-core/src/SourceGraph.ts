@@ -117,7 +117,8 @@ export default class SourceGraph {
     const code = suppliedCode ?? await fs.readFile(id, 'utf8')
     const ast = parse(code, {
       sourceType: 'module',
-      plugins: ['typescript', 'jsx'],
+      // In TSX, the type parameters of an arrow function would read as a tag.
+      plugins: id.endsWith('.ts') ? ['typescript'] : ['typescript', 'jsx'],
     })
     let path!: NodePath<t.Program>
     traverse(ast, {Program(program) {

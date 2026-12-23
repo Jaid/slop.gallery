@@ -99,6 +99,19 @@ test('supports static destructuring and helper functions', async () => {
   const result = await evaluate('const {x, y} = {x: 3, y: 7}; const result = new Resource(x * y)')
   expect((roundTrip(result)() as Resource).data).toBe(21)
 })
+test('takes functions from Math, but not randomness nor functions of captured objects', async () => {
+  const result = await evaluate('const {cos, sin: sine} = Math; const result = new Resource([cos(0), sine(0)])')
+  expect((roundTrip(result)() as Resource).data).toEqual([1, 0])
+  await expect(evaluate('const {random} = Math; const result = new Resource(random())')).rejects.toThrow('Unseeded randomness')
+  await expect(evaluate('const {next} = {next: () => 1}; const result = new Resource(next())')).rejects.toThrow('Captured stateful function')
+})
+test('reads the type parameters of an arrow function in a TypeScript module', async () => {
+  const result = await evaluate(`
+    const times = <Item>(count: number, make: (index: number) => Item) => Array.from({length: count}, (_, index) => make(index))
+    const result = new Resource(times(3, index => index * 2))
+  `)
+  expect((roundTrip(result)() as Resource).data).toEqual([0, 2, 4])
+})
 test('provides deterministic math modules to every adapter', async () => {
   const code = `
     import {clamp} from 'math'

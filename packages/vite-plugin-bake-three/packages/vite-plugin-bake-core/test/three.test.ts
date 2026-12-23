@@ -19,6 +19,13 @@ async function evaluate(code: string, allowFreezingRandomness = false) {
   const recipe = new Recipe(graph, adapter, allowFreezingRandomness)
   return recipe.evaluateValue(init, 1000, init.node)
 }
+test('evaluates rays', async () => {
+  const {value} = await evaluate(`
+    import {Ray, Vector3} from 'three/webgpu'
+    const result = new Ray(new Vector3(1, 2, 3), new Vector3(0, 0, 1)).at(2, new Vector3).z
+  `)
+  expect(value).toBe(5)
+})
 test('Three SimplexNoise remains deterministic by default when given an explicit RNG', async () => {
   const code = `
     import {SimplexNoise} from 'three/addons/math/SimplexNoise.js'
