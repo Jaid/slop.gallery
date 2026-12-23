@@ -53,3 +53,47 @@ export function expectClosedAndOutward(part: BufferGeometry) {
   }
   expect(edges.values().every(count => count === 2)).toBe(true)
 }
+
+/** moves the lines `joinedVolume` measures along off the middle, where a symmetrical part has its edges, as a share of their spacing */
+const shift = 0.382
+
+/** The volume within closed forms that run into each other, in cubic meters, counting what they share once. Measured along vertical lines `spacing` meters apart. */
+export function joinedVolume(part: BufferGeometry, spacing = 0.02) {
+  const positions = part.getAttribute('position')
+  const indices = part.index!
+  const lines = new Map<string, Array<[y: number, turn: number]>>
+  for (let i = 0; i < indices.count; i += 3) {
+    const [a, b, c] = [i, i + 1, i + 2].map(corner => point(positions, indices.getX(corner)))
+    const area = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)
+    if (area === 0) {
+      continue
+    }
+    for (let column = Math.ceil(Math.min(a.x, b.x, c.x) / spacing - shift); (column + shift) * spacing <= Math.max(a.x, b.x, c.x); column++) {
+      for (let row = Math.ceil(Math.min(a.z, b.z, c.z) / spacing - shift); (row + shift) * spacing <= Math.max(a.z, b.z, c.z); row++) {
+        const x = (column + shift) * spacing
+        const z = (row + shift) * spacing
+        const u = ((b.z - z) * (c.x - x) - (b.x - x) * (c.z - z)) / area
+        const v = ((c.z - z) * (a.x - x) - (c.x - x) * (a.z - z)) / area
+        if (u >= 0 && v >= 0 && u + v <= 1) {
+          // A face looking down is where the line enters a form, one looking up where it leaves it.
+          lines.getOrInsertComputed(`${column}:${row}`, () => []).push([u * a.y + v * b.y + (1 - u - v) * c.y, area > 0 ? -1 : 1])
+        }
+      }
+    }
+  }
+  let length = 0
+  for (const line of lines.values()) {
+    let depth = 0
+    let entry = 0
+    for (const [y, turn] of line.toSorted(([a], [b]) => a - b)) {
+      if (depth === 0) {
+        entry = y
+      }
+      depth += turn
+      if (depth === 0) {
+        length += y - entry
+      }
+    }
+  }
+  return length * spacing ** 2
+}

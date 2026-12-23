@@ -1,0 +1,116 @@
+import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
+
+import RAPIER from '@dimforge/rapier3d-compat'
+import {MeshBVH} from 'three-mesh-bvh'
+import {DoubleSide, Ray, Vector3} from 'three/webgpu'
+
+import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
+import FirstLightGeometry from '../../src/sculptures/first-light/FirstLightGeometry.ts'
+import {createSculpture} from '../../src/sculptures/index.ts'
+import NoctuaryGeometry from '../../src/sculptures/noctuary/NoctuaryGeometry.ts'
+import {collapsedTriangles, joinedVolume} from './fixtures/geometry.ts'
+
+const works = [
+  ['noctuary', NoctuaryGeometry],
+  ['first-light', FirstLightGeometry],
+] as const
+beforeAll(() => RAPIER.init())
+describe.each(works)('%s', (id, Geometry) => {
+  const entry = createSculpture(id)
+  const stone = new Geometry
+  const drawn = stone.drawRange.count
+  stone.computeBoundingBox()
+  const bounds = stone.boundingBox!
+  /** rays from evenly spread spots around the sculpture, each aimed at another spot within its bounds */
+  const looks = function *(count: number) {
+    const center = bounds.getCenter(new Vector3)
+    const size = bounds.getSize(new Vector3)
+    for (let i = 0; i < count; i++) {
+      const y = 1 - 2 * (i + 0.5) / count
+      const angle = i * 2.399963
+      const origin = new Vector3(Math.cos(angle) * Math.sqrt(1 - y ** 2), y, Math.sin(angle) * Math.sqrt(1 - y ** 2))
+      origin.multiplyScalar(size.length()).add(center)
+      const target = new Vector3(i * 0.7549 % 1, i * 0.5698 % 1, i * 0.4302 % 1)
+      yield new Ray(origin, target.multiply(size).add(bounds.min).sub(origin).normalize())
+    }
+  }
+  afterAll(() => {
+    stone.dispose()
+  })
+  test('consists of closed forms, stands within the socket and weighs what its catalog entry says', () => {
+    const [width, , depth] = salonSculptureSocket.size
+    expect(bounds.min.y).toBeCloseTo(0, 6)
+    expect(Math.max(-bounds.min.x, bounds.max.x)).toBeLessThan(width / 2)
+    expect(Math.max(-bounds.min.z, bounds.max.z)).toBeLessThan(depth / 2)
+    for (const [axis, length] of bounds.getSize(new Vector3).toArray().entries()) {
+      expect(length).toBeCloseTo(entry.size[axis], 2)
+    }
+    const positions = stone.getAttribute('position')
+    const spots = new Map<string, number>
+    // Vertices parted along a sharp edge are still at the same spot.
+    const spotOf = Array.from({length: positions.count}, (_, i) => spots.getOrInsert([positions.getX(i), positions.getY(i), positions.getZ(i)].join(), i))
+    const edges = new Map<number, number>
+    const {array} = stone.index!
+    for (let i = 0; i < array.length; i++) {
+      const from = spotOf[array[i]]
+      const to = spotOf[array[i % 3 === 2 ? i - 2 : i + 1]]
+      const edge = Math.min(from, to) * positions.count + Math.max(from, to)
+      edges.set(edge, (edges.get(edge) ?? 0) + Math.sign(to - from))
+    }
+    expect(edges.values().every(balance => balance === 0)).toBe(true)
+    expect(collapsedTriangles(stone)).toBe(0)
+    expect(Math.abs(joinedVolume(stone) * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.01)
+  })
+  test('draws within the budget of a Salon sculpture and only leaves out faces that never show', () => {
+    expect(drawn / 3).toBeLessThanOrEqual(32_768)
+    expect(drawn).toBeLessThan(stone.index!.count)
+    const whole = stone.clone()
+    whole.setDrawRange(0, Infinity)
+    const bvh = new MeshBVH(whole, {indirect: true})
+    let hits = 0
+    for (const ray of looks(8000)) {
+      const hit = bvh.raycastFirst(ray, DoubleSide)
+      if (!hit) {
+        continue
+      }
+      hits++
+      expect(hit.faceIndex!).toBeLessThan(drawn / 3)
+      // The first face in sight is always seen from outside.
+      expect(hit.face!.normal.dot(ray.direction)).toBeLessThan(0)
+    }
+    expect(hits).toBeGreaterThan(1000)
+    whole.dispose()
+  })
+  test('stands still by itself and is hit where its stone shows, not in the air beside it', () => {
+    const world = new RAPIER.World(new RAPIER.Vector3(0, -9.81, 0))
+    try {
+      const [width, height, depth] = salonSculptureSocket.size
+      world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(0, -height / 2, 0))
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic())
+      for (const {points, share} of stone.hulls) {
+        expect(share).toBeGreaterThan(0)
+        world.createCollider(RAPIER.ColliderDesc.convexHull(points)!.setMass(entry.mass * share), body)
+      }
+      for (let i = 0; i < 240; i++) {
+        world.step()
+      }
+      expect(Math.abs(body.mass() - entry.mass)).toBeLessThan(1)
+      const {x, y, z} = body.translation()
+      expect(Math.hypot(x, y, z)).toBeLessThan(0.005)
+      expect(Math.abs(body.rotation().w)).toBeCloseTo(1, 5)
+      const bvh = new MeshBVH(stone, {indirect: true})
+      const throws = 1000
+      let faithful = 0
+      for (const ray of looks(throws)) {
+        const seen = bvh.raycastFirst(ray, DoubleSide)?.distance
+        const felt = world.castRay(new RAPIER.Ray(ray.origin, ray.direction), 30, true, undefined, undefined, undefined, undefined, collider => collider.parent()?.handle === body.handle)?.timeOfImpact
+        if (seen === undefined ? felt === undefined : felt !== undefined && Math.abs(felt - seen) < 0.1) {
+          faithful++
+        }
+      }
+      expect(faithful / throws).toBeGreaterThan(0.85)
+    } finally {
+      world.free()
+    }
+  })
+})
