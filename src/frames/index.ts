@@ -3,6 +3,7 @@ import type {PortraitFrameId} from './lib/frameParameter.ts'
 
 import AbyssFrame from './abyss/AbyssFrame.ts'
 import AntlerFrame from './antler/AntlerFrame.ts'
+import BanneretFrame from './banneret/BanneretFrame.ts'
 import BarbizonFrame from './barbizon/BarbizonFrame.ts'
 import BleedingFrame from './bleeding/BleedingFrame.ts'
 import BrushesFrame from './brushes/BrushesFrame.ts'
@@ -18,6 +19,7 @@ import ClassicFrame from './classic/ClassicFrame.ts'
 import ClockworkFrame from './clockwork/ClockworkFrame.ts'
 import CofferFrame from './coffer/CofferFrame.ts'
 import CoffinFrame from './coffin/CoffinFrame.ts'
+import ConjurationFrame from './conjuration/ConjurationFrame.ts'
 import DecoFrame from './deco/DecoFrame.ts'
 import EvergreenFrame from './evergreen/EvergreenFrame.ts'
 import FettersFrame from './fetters/FettersFrame.ts'
@@ -30,6 +32,7 @@ import GildingFrame from './gilding/GildingFrame.ts'
 import GingerbreadFrame from './gingerbread/GingerbreadFrame.ts'
 import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
+import GraduatedFrame from './graduated/GraduatedFrame.ts'
 import GripFrame from './grip/GripFrame.ts'
 import HarvestFrame from './harvest/HarvestFrame.ts'
 import ImpastoFrame from './impasto/ImpastoFrame.ts'
@@ -44,6 +47,7 @@ import {frameIds, readFrame} from './lib/frameParameter.ts'
 import LouisFrame from './louis/LouisFrame.ts'
 import MaelstromFrame from './maelstrom/MaelstromFrame.ts'
 import MarbledFrame from './marbled/MarbledFrame.ts'
+import MarlyFrame from './marly/MarlyFrame.ts'
 import MawFrame from './maw/MawFrame.ts'
 import MeanderFrame from './meander/MeanderFrame.ts'
 import MeteoriteFrame from './meteorite/MeteoriteFrame.ts'
@@ -66,6 +70,7 @@ import SevresFrame from './sevres/SevresFrame.ts'
 import SgraffitoFrame from './sgraffito/SgraffitoFrame.ts'
 import SlabsFrame from './slabs/SlabsFrame.ts'
 import SmaltiFrame from './smalti/SmaltiFrame.ts'
+import StagFrame from './stag/StagFrame.ts'
 import StrapworkFrame from './strapwork/StrapworkFrame.ts'
 import TrampFrame from './tramp/TrampFrame.ts'
 import TravertineFrame from './travertine/TravertineFrame.ts'
@@ -81,6 +86,7 @@ export const frames = {
   classic: classicFrame,
   abyss: new AbyssFrame,
   antler: new AntlerFrame,
+  banneret: new BanneretFrame,
   barbizon: new BarbizonFrame,
   bleeding: new BleedingFrame,
   brushes: new BrushesFrame,
@@ -95,6 +101,7 @@ export const frames = {
   clockwork: new ClockworkFrame,
   coffer: new CofferFrame,
   coffin: new CoffinFrame,
+  conjuration: new ConjurationFrame,
   deco: new DecoFrame,
   evergreen: new EvergreenFrame,
   fetters: new FettersFrame,
@@ -107,6 +114,7 @@ export const frames = {
   gingerbread: new GingerbreadFrame,
   ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,
+  graduated: new GraduatedFrame,
   grip: new GripFrame,
   harvest: new HarvestFrame,
   impasto: new ImpastoFrame,
@@ -120,6 +128,7 @@ export const frames = {
   louis: new LouisFrame,
   maelstrom: new MaelstromFrame,
   marbled: new MarbledFrame,
+  marly: new MarlyFrame,
   maw: new MawFrame,
   meander: new MeanderFrame,
   meteorite: new MeteoriteFrame,
@@ -142,6 +151,7 @@ export const frames = {
   sgraffito: new SgraffitoFrame,
   slabs: new SlabsFrame,
   smalti: new SmaltiFrame,
+  stag: new StagFrame,
   strapwork: new StrapworkFrame,
   tramp: new TrampFrame,
   travertine: new TravertineFrame,

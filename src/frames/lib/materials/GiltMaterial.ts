@@ -5,15 +5,18 @@ import type {Node} from 'three/webgpu'
 import MetalMaterial from 'metal-materials'
 import {clamp, float, metalness as metalnessProperty, mix, roughness as roughnessProperty, vec2} from 'three/tsl'
 
-import {heightNormal} from '#src/lib/materials/filters.ts'
+import {heightNormal, riseNormal} from '#src/lib/materials/filters.ts'
 import MaterialOutputsNode from '#src/lib/rendering/MaterialOutputsNode.ts'
 
+import {acrossPixel, scattered} from './carving.ts'
 import {frameSurface as readSurface} from './frameAttributes.ts'
 import frameMetalGraph, {createFrameMetalGraph} from './frameMetalGraph.ts'
 import frameStudio from './frameStudio.ts'
 
 /** carving cut into the gilding, in meters of height over the surface, and how deep it cuts at most, which tells its hollows from its crests */
 export type GiltRelief = {
+  /** whether it samples the carving all across every pixel, see `acrossPixel`, so even one as fine as the pixels neither glitters nor blurs; `height` must take no derivatives of its own then */
+  antialiased?: boolean
   depth: number
   height: (surface: FrameSurface) => Float
 }
@@ -111,7 +114,8 @@ export function giltFinish({crackle = true, environmentIntensity = 1, grime = 0.
 export default class GiltMaterial extends MetalMaterial {
   constructor({burnishedReflections = false, overlay, relief, ...look}: GiltOptions = {}) {
     const surface = readSurface()
-    const carved = relief ? relief.height(surface).toVar('giltRelief') : undefined
+    const seen = relief?.antialiased ? acrossPixel(relief.height) : undefined
+    const carved = seen?.height ?? relief?.height(surface).toVar('giltRelief')
     // The carving’s own hollows count like the moulding’s, its crests like its ridges.
     const cavity = relief && carved ? clamp(surface.cavity.add(float(0.5).sub(carved.div(relief.depth)).mul(1.4)), -1, 1) : undefined
     super(giltFinish(look), {
@@ -129,7 +133,10 @@ export default class GiltMaterial extends MetalMaterial {
         this.iorNode = mix(float(this.ior), float(painted.ior), mask)
       }
     }
-    if (carved || painted?.height) {
+    if (seen) {
+      this.normalNode = riseNormal(seen.rise, heightNormal(graph.relief.add(painted?.height ?? 0)))
+      this.roughnessNode = scattered(this.roughnessNode as Float, seen.spread)
+    } else if (carved || painted?.height) {
       this.normalNode = heightNormal(graph.relief.add(carved ?? 0).add(painted?.height ?? 0))
     }
     if (burnishedReflections) {

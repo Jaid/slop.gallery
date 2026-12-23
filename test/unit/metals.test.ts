@@ -113,17 +113,21 @@ describe('the gallery’s metals', () => {
         matte: 0.34,
       },
     }), new FrameMetalMaterial({metal: brass}), new FrameMetalMaterial({metal: blackIron})]
-    const carved = new GiltMaterial({relief: {
+    const carved = [false, true].map(antialiased => new GiltMaterial({relief: {
+      antialiased,
       depth: 0.002,
       height: () => float(0.001),
-    }})
+    }}))
     try {
       const programs = new Set(plain.map(material => material.customProgramCacheKey()))
       expect(programs.size).toBe(1)
-      expect(carved.customProgramCacheKey()).not.toBe(plain[0].customProgramCacheKey())
+      for (const material of carved) {
+        programs.add(material.customProgramCacheKey())
+      }
+      expect(programs.size).toBe(3)
       expect(plain[1].metalMasking.x).toBeCloseTo(0.15)
     } finally {
-      for (const material of [...plain, carved]) {
+      for (const material of Iterator.concat(plain, carved)) {
         material.dispose()
       }
     }
