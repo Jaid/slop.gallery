@@ -1,4 +1,4 @@
-import type {BufferGeometry} from 'three/webgpu'
+import type {Box3, BufferGeometry} from 'three/webgpu'
 
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
@@ -32,6 +32,12 @@ const isClosed = (stone: BufferGeometry) => {
   }
   return edges.values().every(balance => balance === 0)
 }
+const expectOnSocket = ({min, max}: Box3) => {
+  const [width, , depth] = salonSculptureSocket.size
+  expect(min.y).toBeCloseTo(0, 6)
+  expect(Math.max(-min.x, max.x)).toBeLessThan(width / 2)
+  expect(Math.max(-min.z, max.z)).toBeLessThan(depth / 2)
+}
 const budget = 32_768
 beforeAll(() => RAPIER.init())
 describe.each(works)('%s', (id, Geometry) => {
@@ -57,10 +63,7 @@ describe.each(works)('%s', (id, Geometry) => {
     stone.dispose()
   })
   test('consists of closed forms, stands within the socket and weighs what its catalog entry says', () => {
-    const [width, , depth] = salonSculptureSocket.size
-    expect(bounds.min.y).toBeCloseTo(0, 6)
-    expect(Math.max(-bounds.min.x, bounds.max.x)).toBeLessThan(width / 2)
-    expect(Math.max(-bounds.min.z, bounds.max.z)).toBeLessThan(depth / 2)
+    expectOnSocket(bounds)
     for (const [axis, length] of bounds.getSize(new Vector3).toArray().entries()) {
       expect(length).toBeCloseTo(entry.size[axis], 2)
     }
@@ -129,7 +132,7 @@ describe.each(works)('%s', (id, Geometry) => {
       expect(cinematic.hulls).toEqual(stone.hulls)
       cinematic.computeBoundingBox()
       const {min, max} = cinematic.boundingBox!
-      expect(min.y).toBeCloseTo(0, 6)
+      expectOnSocket(cinematic.boundingBox!)
       expect(max.distanceTo(bounds.max)).toBeLessThan(0.05)
       expect(min.distanceTo(bounds.min)).toBeLessThan(0.05)
       // Rounder forms hold slightly more stone than their coarse outlines.

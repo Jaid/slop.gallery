@@ -17,7 +17,7 @@ export default class FirstLightGeometry extends CarvedGeometry {
     pool(stone)
     bee(stone)
     const placement = new Matrix4
-    placement.makeRotationY(-0.21).scale(v(0.974, 0.974, 0.974)).setPosition(0.054, 0, 0)
+    placement.makeRotationY(-0.21).scale(v(0.974, 0.974, 0.974)).setPosition(0.039, 0, 0)
     super(stone, placement)
   }
 }
