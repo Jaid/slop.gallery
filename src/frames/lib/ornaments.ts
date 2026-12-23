@@ -240,6 +240,27 @@ export function boundedSmoothPath(points: ReadonlyArray<PlanePoint>, steps: numb
   })
 }
 
+/** Points along a spiral round `center`, from the angle `from` to `to` in radians, its radius easing exponentially from `start` to `end`, in `steps` pieces. */
+export function spiralPath(center: PlanePoint, from: number, to: number, start: number, end: number, steps: number): Array<PlanePoint> {
+  return Array.from({length: steps + 1}, (_, step) => {
+    const t = step / steps
+    const angle = from + (to - from) * t
+    const radius = start * (end / start) ** t
+    return [center[0] + Math.cos(angle) * radius, center[1] + Math.sin(angle) * radius] as const
+  })
+}
+
+/** The path with its end rolled up into a volute: a spiral going on smoothly from its last point, `turns` times round, counterclockwise for positive turns and clockwise for negative ones, its radius easing from `radius` to `shrink` times that in `steps` pieces. */
+export function curled(path: ReadonlyArray<PlanePoint>, radius: number, turns: number, steps: number, shrink = 0.3): Array<PlanePoint> {
+  const [ex, ey] = path.at(-1)!
+  const [bx, by] = path.at(-2)!
+  const length = Math.hypot(ex - bx, ey - by)
+  const side = Math.sign(turns)
+  const center = [ex - (ey - by) / length * side * radius, ey + (ex - bx) / length * side * radius] as const
+  const from = Math.atan2(ey - center[1], ex - center[0])
+  return [...path, ...spiralPath(center, from, from + turns * Math.PI * 2, radius, radius * shrink, steps).slice(1)]
+}
+
 /** How many triangles a part holds, which must come from {@link ornament}, as frames add them up against their budget. */
 export function triangles(part: BufferGeometry) {
   return part.getAttribute('position').count / 3

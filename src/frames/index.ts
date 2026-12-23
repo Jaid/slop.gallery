@@ -56,7 +56,9 @@ import StrapworkFrame from './strapwork/StrapworkFrame.ts'
 import TrampFrame from './tramp/TrampFrame.ts'
 import TravertineFrame from './travertine/TravertineFrame.ts'
 import TrickOrTreatFrame from './trickortreat/TrickOrTreatFrame.ts'
+import VanitasFrame from './vanitas/VanitasFrame.ts'
 import VelvetFrame from './velvet/VelvetFrame.ts'
+import VersaillesFrame from './versailles/VersaillesFrame.ts'
 
 /** the frame of every work whose room has none of its own */
 export const classicFrame = new ClassicFrame
@@ -116,7 +118,9 @@ export const frames = {
   tramp: new TrampFrame,
   travertine: new TravertineFrame,
   trickortreat: new TrickOrTreatFrame,
+  vanitas: new VanitasFrame,
   velvet: new VelvetFrame,
+  versailles: new VersaillesFrame,
 } as const satisfies Record<PortraitFrameId, PortraitFrame>
 
 const forcedFrameId = readFrame()

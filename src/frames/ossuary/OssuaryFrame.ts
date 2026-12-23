@@ -13,7 +13,7 @@ import FrameProfile from '../lib/FrameProfile.ts'
 import {band} from '../lib/materials/carving.ts'
 import {fittedPeriod, frameSurface, fromCorner} from '../lib/materials/frameAttributes.ts'
 import frameStudio from '../lib/materials/frameStudio.ts'
-import {anatomy, dentition, skull} from './skull.ts'
+import {anatomy, dentition, skull} from '../lib/skull.ts'
 
 type Float = Node<'float'>
 type Vec2 = Node<'vec2'>

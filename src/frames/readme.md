@@ -1,6 +1,6 @@
 # Frames
 
-A frame (`base/PortraitFrame.ts`) is a kind of frame works hang in: its moulding swept round the work, its ornaments and its materials, built for any size of work. Every frame lives in a folder of its own, `src/frames/<id>`, with whatever only it needs, like the Ossuary’s `skull.ts`, and `index.ts` holds one of each by its id. `lib/frameParameter.ts` lists the ids, so `?frame` and the types know them without loading any frame.
+A frame (`base/PortraitFrame.ts`) is a kind of frame works hang in: its moulding swept round the work, its ornaments and its materials, built for any size of work. Every frame lives in a folder of its own, `src/frames/<id>`, with whatever only it needs, like the hourglass of Vanitas and its `leap.ts`, and `index.ts` holds one of each by its id. `lib/frameParameter.ts` lists the ids, so `?frame` and the types know them without loading any frame.
 
 Rooms and fusion ingredients name their frames in `frame`. In the default environment (`?seed=0`), `pickFrame` takes the first frame in the sampler. Other seeds draw one per work in a room and once per game for an ingredient. Samplers can overlap, and frames outside every sampler remain available through `?frame`.
 
@@ -24,7 +24,7 @@ Where screen-space reflections are enabled, only gold with roughness ≤ 0.25 tr
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
 
-Seven ways to work gold, all of them to be seen in the Studio and four of them in the room they hang in:
+Eight ways to work gold, all of them to be seen in the Studio and four of them in the room they hang in:
 
 | Preview | Room | Detail to look for |
 | --- | --- | --- |
@@ -35,3 +35,4 @@ Seven ways to work gold, all of them to be seen in the Studio and four of them i
 | `?room=studio&portraits=1&frame=harvest` | – | Wheat sheaves rise from beaded gilt rails. |
 | `?room=studio&portraits=1&frame=marly` | Cell | One small scallop on each miter, its ribs still crisp from across the room. |
 | `?room=studio&portraits=1&frame=prism` | Salon | Folded gold facets form diamonds where the rails meet. |
+| `?room=studio&portraits=1&frame=versailles` | – | Two mirrored Ls interlace under a crown at the top, and scrolls run over a hatched ground between the shells. |

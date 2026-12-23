@@ -2,7 +2,7 @@ import optis from 'optis'
 import readPermalink from 'read-permalink'
 
 /** the ids of every frame there is, the default first; `index.ts` holds a frame for each, which lives in the folder of its id */
-export const frameIds = ['classic', 'banneret', 'bleeding', 'brushes', 'burl', 'butcher', 'candlewax', 'canvas', 'casing', 'charred', 'checker', 'chevron', 'coffer', 'conjuration', 'evergreen', 'fetters', 'flesh', 'float', 'florentine', 'garland', 'gilding', 'ginkgo', 'glacier', 'graduated', 'grip', 'harvest', 'impasto', 'impressionist', 'kumiko', 'lancet', 'leather', 'marly', 'maw', 'meander', 'meteorite', 'mission', 'neon', 'oklad', 'orbit', 'ossuary', 'perspective', 'prism', 'ravenna', 'regolith', 'ripple', 'rowan', 'sgraffito', 'slabs', 'smalti', 'stag', 'strapwork', 'tramp', 'travertine', 'trickortreat', 'velvet'] as const
+export const frameIds = ['classic', 'banneret', 'bleeding', 'brushes', 'burl', 'butcher', 'candlewax', 'canvas', 'casing', 'charred', 'checker', 'chevron', 'coffer', 'conjuration', 'evergreen', 'fetters', 'flesh', 'float', 'florentine', 'garland', 'gilding', 'ginkgo', 'glacier', 'graduated', 'grip', 'harvest', 'impasto', 'impressionist', 'kumiko', 'lancet', 'leather', 'marly', 'maw', 'meander', 'meteorite', 'mission', 'neon', 'oklad', 'orbit', 'ossuary', 'perspective', 'prism', 'ravenna', 'regolith', 'ripple', 'rowan', 'sgraffito', 'slabs', 'smalti', 'stag', 'strapwork', 'tramp', 'travertine', 'trickortreat', 'vanitas', 'velvet', 'versailles'] as const
 /** the id of one of the frames */
 export type PortraitFrameId = typeof frameIds[number]
 

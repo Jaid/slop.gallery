@@ -1,7 +1,7 @@
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 
-import {ornament} from '../lib/frameGeometry.ts'
-import {sheet} from '../lib/ornaments.ts'
+import {ornament} from './frameGeometry.ts'
+import {sheet} from './ornaments.ts'
 
 /** values by how far down the skull from its crown, 0, to its chin, 1, interpolated in between */
 type Table = ReadonlyArray<readonly [t: number, value: number]>

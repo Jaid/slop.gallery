@@ -3,7 +3,8 @@ import type {PortraitFrameId} from '../../src/frames/index.ts'
 import {expect, test} from 'bun:test'
 
 import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeometry.ts'
-import {dentition, skull} from '../../src/frames/ossuary/skull.ts'
+import {dentition, skull} from '../../src/frames/lib/skull.ts'
+import {leap, standing} from '../../src/frames/vanitas/leap.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import specimen, {halfHeight, halfWidth} from './helpers/frameSpecimen.ts'
 
@@ -108,6 +109,22 @@ test('Ossuary’s jaw relief has no folded faces and every crown clears its neig
         return tooth.boundingBox!
       })
       expect(boxes.some((box, i) => boxes.slice(i + 1).some(other => box.intersectsBox(other)))).toBe(false)
+    }
+  }
+})
+test('Vanitas’ hourglass leaps from the shelf, never sinks into it and comes to rest upside down where it stood', () => {
+  const {liftoff, poses, rate, touchdown} = leap
+  const [first, last] = [poses[0], poses.at(-1)!]
+  expect(first.toArray()).toEqual([0, 0, 0, 1])
+  expect(last.toArray()).toEqual([0, 0, Math.PI, 1])
+  // Its last pose is the one it stays in until the next leap, so what comes before may not jump there.
+  expect(poses.at(-2)!.clone().sub(last).length()).toBeLessThan(0.01)
+  for (const [i, {y, z: angle, w: stretch}] of poses.entries()) {
+    const clear = y + 0.5 - standing(angle, stretch)
+    expect(clear).toBeGreaterThan(-1e-6)
+    const seconds = i / rate
+    if (seconds > liftoff + 0.05 && seconds < touchdown - 0.05) {
+      expect(clear).toBeGreaterThan(0.1)
     }
   }
 })
