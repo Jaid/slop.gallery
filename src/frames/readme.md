@@ -24,7 +24,7 @@ Louis XIV shell uses the same shell outline and crackle-free gilt in every graph
 
 To add a frame, give it a folder with its class `<Id>Frame.ts`, add its id to `frameIds` and the frame to `index.ts`. Name it in a room’s or an ingredient’s `frame` to include it in that sampler.
 
-Eight ways to work gold, all of them to be seen in the Studio and three of them in the room they hang in:
+Eight ways to work gold, all of them to be seen in the Studio and four of them in the room they hang in:
 
 | Preview | Room | Detail to look for |
 | --- | --- | --- |
@@ -34,5 +34,5 @@ Eight ways to work gold, all of them to be seen in the Studio and three of them 
 | `?room=studio&portraits=1&frame=smalti` | Vesper | Peacock-blue hearts pick out the fans of gold smalti beneath raised star coins. |
 | `?room=studio&portraits=1&frame=harvest` | – | Wheat sheaves rise from beaded gilt rails. |
 | `?room=studio&portraits=1&frame=kingfisher` | – | Gold wires divide turquoise and cobalt enamel. |
-| `?room=studio&portraits=1&frame=marly` | – | One small scallop on each miter, its ribs still crisp from across the room. |
+| `?room=studio&portraits=1&frame=marly` | Cell | One small scallop on each miter, its ribs still crisp from across the room. |
 | `?room=studio&portraits=1&frame=prism` | Salon | Folded gold facets form diamonds where the rails meet. |

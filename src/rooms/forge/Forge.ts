@@ -38,7 +38,7 @@ export default class Forge extends Room {
     super({
       title: 'The Forge',
       mood: 'forge',
-      frame: ['canvas'],
+      frame: ['graduated'],
       cameras,
       spawns,
       skybox: 'sky',
