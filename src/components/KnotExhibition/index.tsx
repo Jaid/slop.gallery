@@ -104,7 +104,7 @@ export default function KnotExhibition() {
           }}
         />
         <InteractiveObject id={id} action='Listen' inspectable title={finish.title} onActivate={() => narrateModel(id)}>
-          <mesh castShadow material={material} name={`knot-${finish.id}`} raycast={resources.raycast} receiveShadow>
+          <mesh castShadow count={material.passes} material={material} name={`knot-${finish.id}`} raycast={resources.raycast} receiveShadow>
             <primitive attach='geometry' object={geometry} />
             {coreMaterial && <mesh castShadow material={coreMaterial} name={`knot-${finish.id}-core`} raycast={ignoreRaycast} receiveShadow>
               <primitive attach='geometry' object={geometry} />

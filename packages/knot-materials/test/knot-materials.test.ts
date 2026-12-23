@@ -117,11 +117,33 @@ test('a knot with a core brings it along, and one whose shader fails stops count
     materials.dispose()
   }
 })
+test('a shell is drawn as often as it asks for and its core once', () => {
+  class LayeredMaterial extends KnotMaterial {
+    constructor() {
+      super(new Texture)
+      this.passes = 2
+      this.coreMaterial = new MeshPhysicalNodeMaterial
+    }
+  }
+  const geometry = createKnotGeometry()
+  const material = new LayeredMaterial
+  try {
+    const shell = createKnotMesh(geometry, material)
+    const [core] = shell.children as Array<typeof shell>
+    expect(shell.count).toBe(2)
+    expect(core.count).toBe(1)
+  } finally {
+    geometry.dispose()
+    material.dispose()
+  }
+})
 test('ordinary materials still create exactly one mesh', () => {
   const geometry = createKnotGeometry()
   const material = new MeshPhysicalNodeMaterial
   try {
-    expect(createKnotMesh(geometry, material).children).toHaveLength(0)
+    const mesh = createKnotMesh(geometry, material)
+    expect(mesh.children).toHaveLength(0)
+    expect(mesh.count).toBe(1)
   } finally {
     geometry.dispose()
     material.dispose()

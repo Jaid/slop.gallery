@@ -98,6 +98,8 @@ For vertex displacement, metadata must declare a conservative maximum distance i
 
 A material may own an optional `coreMaterial` for a solid interior beneath its alpha-cut shell. `createKnotMesh` renders both on the same geometry and transform in preview scenes, and scenes mount the core the same way, on a child mesh of the shell. Core children do not contribute duplicate raycast hits. Disposing the outer `KnotMaterial` also disposes its core, but neither disposes the caller-owned environment. Knotty Prince uses this to retain its original displaced fuzz shell over a closed felt body.
 
+A half transparent shell can also ask for several `passes`, which are drawn one right after the other as instances of the same mesh and told apart by `instanceIndex`. Triangles aren't sorted, so Supercell draws the soft edges behind another strand of the knot in its first pass and blends the others over them in its second one. Scenes hand `passes` to the shell's mesh as its `count`.
+
 ## Generate an inference prompt
 
 From the repository root:
