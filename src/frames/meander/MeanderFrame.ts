@@ -82,6 +82,7 @@ export default class MeanderFrame extends PortraitFrame {
 
   protected override createMaterials() {
     return [new FrameMetalMaterial({
+      antialiased: true,
       metal: {
         ...bronze,
         patina: {

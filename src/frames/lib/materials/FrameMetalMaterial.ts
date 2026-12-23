@@ -5,8 +5,9 @@ import type {Node} from 'three/webgpu'
 import MetalMaterial from 'metal-materials'
 import hsl from 'okhsl'
 
-import {heightNormal} from '#src/lib/materials/filters.ts'
+import {heightNormal, riseNormal} from '#src/lib/materials/filters.ts'
 
+import {acrossPixel, scattered} from './carving.ts'
 import {frameSurface as readSurface} from './frameAttributes.ts'
 import frameMetalGraph, {createFrameMetalGraph} from './frameMetalGraph.ts'
 import frameStudio from './frameStudio.ts'
@@ -61,6 +62,8 @@ export const satinSteel: Metal = {
 }
 
 export type FrameMetalOptions = {
+  /** whether it samples the relief of its `finish` all across every pixel, see `acrossPixel`, so even one as fine as the pixels neither glitters nor blurs; its `height` must take no derivatives of its own then */
+  antialiased?: boolean
   /** a pattern of its own over the metal, like an etching: how much of the bright metal shows, 0 to 1, and a relief */
   finish?: (surface: FrameSurface) => {
     brightness?: Float
@@ -109,7 +112,7 @@ export function frameMetalFinish({bright, dull, patina, roughness, texture}: Met
  * Without a pattern of its own, it shares its pipeline with every other frame metal and the gilding without relief.
  */
 export default class FrameMetalMaterial extends MetalMaterial {
-  constructor({finish, metal}: FrameMetalOptions) {
+  constructor({antialiased = false, finish, metal}: FrameMetalOptions) {
     const surface = readSurface()
     const custom = finish?.(surface)
     super(frameMetalFinish(metal), {
@@ -126,7 +129,11 @@ export default class FrameMetalMaterial extends MetalMaterial {
     if (custom.roughness) {
       this.roughnessNode = graph.roughness.add(custom.roughness)
     }
-    if (custom.height) {
+    if (custom.height && antialiased) {
+      const {rise, spread} = acrossPixel(point => finish!(point).height!)
+      this.normalNode = riseNormal(rise, heightNormal(graph.relief))
+      this.roughnessNode = scattered(this.roughnessNode as Float, spread)
+    } else if (custom.height) {
       this.normalNode = heightNormal(graph.relief.add(custom.height))
     }
   }

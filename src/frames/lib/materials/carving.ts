@@ -1,12 +1,12 @@
 import type {FrameSurface} from './frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
-import {abs, clamp, float, Fn, If, max, select, smoothstep} from 'three/tsl'
+import {abs, clamp, float, Fn, If, Loop, max, normalViewGeometry, select, smoothstep, vec2, vec4} from 'three/tsl'
 
 import {visibleDetail} from '#src/lib/materials/filters.ts'
 
 import {ornamentMember} from '../frameGeometry.ts'
-import {fittedPeriod} from './frameAttributes.ts'
+import {fittedPeriod, surfaceBeside} from './frameAttributes.ts'
 
 /** a carving worked out at the pixel’s footprint, see {@link footprintOf}, as a height */
 export type Carving = (footprint: Float) => Float
@@ -35,9 +35,73 @@ export function repeatPhase(surface: FrameSurface, period: number, reach: number
 }
 
 /** How many meters of the frame a pixel spans at the shaded point, which carvings fade by. */
-export function footprintOf(surface: FrameSurface) {
-  const p = surface.position
-  return max(p.x.fwidth(), p.y.fwidth()).max(p.z.fwidth())
+export const footprintOf = (surface: FrameSurface) => surface.footprint
+
+/** What a pixel sees of a carving, see {@link acrossPixel}. */
+export type SeenCarving = {
+  /** its mean height, in meters */
+  height: Float
+  /** how far it rises across the pixel, to the right and down the screen, in meters */
+  rise: Node<'vec2'>
+  /** how much its slopes within the pixel stray from that rise, as their variance, for {@link scattered} */
+  spread: Float
+}
+
+/** how far apart the samples of a pixel lie, in pixels: a little into its neighbors, over which the temporal antialiasing nudges it anyway */
+const sampleStep = 0.9
+/** the most a carving scatters reflections by, as the square of a roughness squared, which leaves even the finest gilt a sheen */
+const mostScattered = 0.06
+
+/**
+ * Samples a carving all across the pixel, in a grid of three by three, and fits a plane to what it finds.
+ *
+ * The normals `heightNormal` takes from a height come from the differences between neighboring pixels, one guess for every block of four. Where a carving is about as fine as the pixels, that guess is another with every nudge of the camera, so the temporal antialiasing never settles and polished leaf glitters forever. The plane’s slope is each pixel’s own and hardly changes with the nudges, which also draws the carving sharper. What the plane misses is no slope but roughness, see {@link scattered}.
+ *
+ * Works out the carving nine times, so `carve` must take no derivatives of its own; the pixel’s footprint is in the surface it gets.
+ */
+export function acrossPixel(carve: (surface: FrameSurface) => Float): SeenCarving {
+  const seen = Fn(() => {
+    const beside = surfaceBeside()
+    // Heights count from the first sample: up close, their squares would differ by less than their rounding.
+    const base = float(0).toVar('carvingBase')
+    // the mean height, its lean to the right and down, and its mean square, all weighted toward the pixel’s middle
+    const sums = vec4(0).toVar('carvingSums')
+    Loop(9, ({i}) => {
+      const offset = vec2(float(i.mod(3)).sub(1), float(i.div(3)).sub(1)).toVar('carvingOffset')
+      const height = carve(beside(offset.mul(sampleStep))).toVar('carvingSample')
+      If(i.equal(0), () => {
+        base.assign(height)
+      })
+      height.subAssign(base)
+      const weight = float(2).sub(offset.x.abs()).mul(float(2).sub(offset.y.abs())).div(16)
+      sums.addAssign(vec4(height, height.mul(offset), height.mul(height)).mul(weight))
+    })
+    const mean = sums.x
+    const lean = sums.yz.mul(2)
+    const missed = sums.w.sub(mean.mul(mean)).sub(lean.dot(lean).div(2)).max(0)
+    // A crease through the middle of the pixel misses the plane by a quarter of its slope’s square.
+    const step = beside(vec2(0)).footprint.mul(sampleStep).max(1e-6)
+    return vec4(mean.add(base), lean.div(sampleStep), missed.mul(4).div(step.mul(step)))
+  })().toVar('seenCarving')
+  return {
+    height: seen.x,
+    rise: seen.yz,
+    spread: seen.w,
+  }
+}
+
+/**
+ * The roughness of a surface whose carving strays by `spread` within the pixel, see {@link acrossPixel}: slopes too fine to see scatter its reflections like the roughness of the material itself.
+ *
+ * The bend of the moulding under the carving counts too. A highlight on a polished round can be thinner than a pixel and pulses with every nudge of the camera, along with its glow, as three widens the roughness by the bend for less than polished metal needs.
+ */
+export function scattered(roughness: Float, spread: Float) {
+  const [right, down] = [normalViewGeometry.dFdx(), normalViewGeometry.dFdy()]
+  const bend = right.dot(right).add(down.dot(down)).div(2)
+  // what three adds for the bend by itself
+  const added = right.abs().max(down.abs())
+  const strayed = (by: Float) => roughness.pow(4).add(by.min(mostScattered)).pow(0.25)
+  return strayed(spread).max(strayed(spread.add(bend)).sub(max(added.x, added.y, added.z)))
 }
 
 /** Fades a carving to its average before its features, `size` meters across, get small enough to shimmer, at the pixel’s `footprint`, see {@link footprintOf}. */
