@@ -19,7 +19,6 @@ export type KnotPreview = {
 }
 
 type OfflineRenderer = WebgpuRenderer & {
-  _animation: {stop: () => void}
   _nodes: {nodeFrame: NodeFrame}
 }
 
@@ -104,9 +103,8 @@ export default class KnotPreviewRenderer {
 
   async init() {
     await this.renderer.init()
-    // Offline sampling must not follow wall-clock latency or a requestAnimationFrame loop.
-    // These internals are isolated to this owned renderer; never replace global TSL time nodes.
-    ;(this.renderer as OfflineRenderer)._animation.stop()
+    // Offline sampling must not follow wall-clock latency: every render restarts Three’s requestAnimationFrame loop, which would advance the time set by setTime while a frame is captured.
+    this.renderer.frameAutoUpdate = false
     this.device.addEventListener('uncapturederror', event => this.errors.push(event.error.message))
   }
 
@@ -213,6 +211,7 @@ export default class KnotPreviewRenderer {
   }
 
   private setTime(seconds: number) {
+    // These internals are isolated to this owned renderer; never replace global TSL time nodes.
     const {nodeFrame} = (this.renderer as OfflineRenderer)._nodes
     nodeFrame.frameId++
     nodeFrame.time = seconds
