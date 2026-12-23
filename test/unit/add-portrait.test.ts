@@ -187,21 +187,21 @@ test('a slot takes the image in place of the work hanging there, at its own area
     target: {slot: slot.id},
     id: 'told',
     title: 'Told',
-    frame: 'louis',
+    frame: 'marly',
     canvasMaterial: 'moire',
     size: 7500,
   })
   expect(told).toMatchObject({
     id: 'told',
     title: 'Told',
-    frame: 'louis',
+    frame: 'marly',
     canvasMaterial: 'moire',
     size: 7500,
     replaced: added.id,
   })
   expect(told.width * told.height).toBeCloseTo(0.75, 10)
   expect(stored('told')).toMatchObject({
-    frame: 'louis',
+    frame: 'marly',
     canvasMaterial: 'moire',
   })
   // Untold, it shows flat.

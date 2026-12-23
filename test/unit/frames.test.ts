@@ -33,8 +33,8 @@ describe('frames', () => {
     expect(frameIds[0]).toBe('classic')
     expect(frames.classic).toBe(classicFrame)
   })
-  test('Louis uses burnished-only reflections', () => {
-    const frame = portraitFrame('louis')
+  test('Marly uses burnished-only reflections', () => {
+    const frame = portraitFrame('marly')
     expect(frame.materials[0]).toHaveProperty('mrtNode', expect.any(MaterialOutputsNode))
   })
   test('a frame cuts ornaments twice as finely by default and can opt into a finer Cinematic mesh', () => {
@@ -107,7 +107,7 @@ const orbChoices = orbs.flatMap(orb => (orb.frame ? [orb.frame] : []))
 /** samplers of several frames to draw from as a room or an orb would, whether or not one names several of them now */
 const samplers = Array.from({length: 8}, (_, index) => frameIds.slice(1 + index * 3, 4 + index * 3))
 describe('gilt frames', () => {
-  for (const id of ['harvest', 'kingfisher', 'prism'] as const) {
+  for (const id of ['harvest', 'prism'] as const) {
     test(`${id} fits its declared bounds in one material group`, () => {
       const frame = frames[id]
       for (const [width, height] of [[0.6, 1.2], [1.6, 0.9], [7, 6]]) {

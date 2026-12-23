@@ -31,7 +31,7 @@ export type PreparationLoad = {
 }
 /** what to prepare, for the tools preparing one thing of a kind */
 export type LoadInput = {
-  /** its id, like the orb `frost`, the frame `louis` or the canvas material `linen` */
+  /** its id, like the orb `frost`, the frame `marly` or the canvas material `linen` */
   id: string
 }
 export type FrameLoadInput = LoadInput & (FrameSize | {

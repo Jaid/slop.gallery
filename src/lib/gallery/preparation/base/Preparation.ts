@@ -33,7 +33,7 @@ export default abstract class Preparation {
   /** frames drawn since it mounted */
   frames = 0
   readonly id: string
-  /** what it prepares, which every preparation of the same shares, like `frame-louis` */
+  /** what it prepares, which every preparation of the same shares, like `frame-marly` */
   readonly key: string
   /** the objects it makes itself rather than through React, spares among them, which it holds until someone takes them over */
   protected readonly objects = new Set<Object3D>

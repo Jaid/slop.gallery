@@ -182,7 +182,7 @@ describe('a work up close', () => {
       ...goose,
       portfolioTitle: 'Internet Culture',
       canvasMaterial: 'prism-sweep',
-      frame: 'deco',
+      frame: 'lancet',
       interacted: true,
       year: 1924,
       width: 2.121,
@@ -197,7 +197,7 @@ describe('a work up close', () => {
     expect(textOf(html, 'portrait-size')).toBe('212\u{202F}cm × 141\u{202F}cm')
     expect(html).toContain('<dt>Portfolio</dt><dd>Internet Culture</dd>')
     expect(html).toContain('<dt>Finish</dt><dd>Prism sweep</dd>')
-    expect(html).toContain('<dt>Frame</dt><dd>Art Deco ziggurat</dd>')
+    expect(html).toContain('<dt>Frame</dt><dd>Lancet retable</dd>')
     expect(html).not.toContain('<dt>Room</dt>')
     // Its model stands above all of that, named after it, at full strength.
     expect(html.indexOf('data-testid="portrait-viewer"')).toBeLessThan(html.indexOf('id="menu-title"'))

@@ -116,7 +116,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('a work on the blinking canvas materia
           y: 2,
         },
       },
-      frame: 'whistler',
+      frame: 'marly',
       size: area,
     }) as PortraitAddition
     expect(work).toMatchObject({

@@ -56,7 +56,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the selected canvas finishes prepare 
         },
       },
       canvas_material: id,
-      frame: 'whistler',
+      frame: 'marly',
       size: 10_000,
     }) as PortraitAddition
   }

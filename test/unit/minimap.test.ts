@@ -240,7 +240,7 @@ test('the Hallway shows on the upper floor all the way down to the landing at th
 test('portrait markers take their length and depth from the framed work hanging, with a readable thickness out of its back', () => {
   const portrait = {
     ...samplePortraits[8],
-    frame: 'barbizon' as const,
+    frame: 'florentine' as const,
     position: [3, 2, -4] as [number, number, number],
     rotation: 0,
   }

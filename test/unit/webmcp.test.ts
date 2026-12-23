@@ -56,7 +56,7 @@ const bridge: WebmcpBridge = {
       ghostMapUrl: ghostMap,
     },
     ...hangingAnimation === undefined ? {} : {hangingAnimation},
-    ...frame === 'louis' ? {frame} : {},
+    ...frame === 'marly' ? {frame} : {},
     ...canvasMaterial === 'linen' || canvasMaterial === 'azulejo' ? {canvasMaterial} : {},
     ...canvasParameters ? {canvasParameters: canvasParameters as Record<string, number>} : {},
     position: [10.2, 3.13, 7.78],
@@ -166,7 +166,7 @@ const bridge: WebmcpBridge = {
     preparation: `frame-${frame}-1`,
     queued: true,
     done: false,
-    frame: frame as 'louis',
+    frame: frame as 'marly',
   }),
   loadCanvasMaterial: ({id: canvasMaterial}: LoadInput) => ({
     preparation: `canvas-material-${canvasMaterial}-1`,
@@ -918,9 +918,9 @@ test('the preparation tools pass only their own inputs to the bridge, with exact
   }
   expect(await run('load_fusion', {})).toEqual(bridge.loadFusion())
   expect(await run('load_orb', {id: 'frost'})).toEqual(await bridge.loadOrb({id: 'frost'}))
-  expect(await run('load_frame', {id: 'louis'})).toEqual(bridge.loadFrame({id: 'louis'}))
+  expect(await run('load_frame', {id: 'marly'})).toEqual(bridge.loadFrame({id: 'marly'}))
   expect(await run('load_canvas_material', {id: 'linen'})).toEqual(bridge.loadCanvasMaterial({id: 'linen'}))
-  expect(calls).toEqual([['fusion', undefined], ['orb', {id: 'frost'}], ['frame', {id: 'louis'}], ['canvas material', {id: 'linen'}]])
+  expect(calls).toEqual([['fusion', undefined], ['orb', {id: 'frost'}], ['frame', {id: 'marly'}], ['canvas material', {id: 'linen'}]])
   const exact = {
     id: 'frost',
     width: 1.25,
@@ -966,12 +966,12 @@ test('the preparation tools pass only their own inputs to the bridge, with exact
   }
   for (const input of [null, [], {}, {orb: 'frost'}, {id: ''}, {id: 3}, {
     id: 'frost',
-    frame: 'louis',
+    frame: 'marly',
   }]) {
     await expect(run('load_orb', input)).rejects.toThrow(TypeError)
   }
-  for (const input of [null, [], {}, {frame: 'louis'}, {id: ''}, {id: ['louis']}, {
-    id: 'louis',
+  for (const input of [null, [], {}, {frame: 'marly'}, {id: ''}, {id: ['marly']}, {
+    id: 'marly',
     size: 15_000,
   }]) {
     await expect(run('load_frame', input)).rejects.toThrow(TypeError)
@@ -1121,13 +1121,13 @@ test('add_portrait takes exactly one kind of target and an optional image URL, t
     target: slot,
     title: 'Invader',
     id: 'film-invader',
-    frame: 'louis',
+    frame: 'marly',
     canvas_material: 'linen',
     size: 7500,
   })).toMatchObject({
     title: 'Invader',
     id: 'film-invader',
-    frame: 'louis',
+    frame: 'marly',
     canvasMaterial: 'linen',
     size: 7500,
   })

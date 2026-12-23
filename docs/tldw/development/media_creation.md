@@ -126,7 +126,7 @@ await snap({
     image: 'https://github.com/jaid/slop.gallery/raw/HEAD/assets/icon.svg',
     target: {wall_id: 'studio-north', position: {x: 3, y: 2}},
     title: 'Slop Gallery',
-    frame: 'maelstrom',
+    frame: 'orbit',
     canvas_material: 'linen'
   }),
   call.add_portrait({
@@ -140,7 +140,7 @@ await snap({
     image: 'https://gstatic.com/webp/gallery/3.webp',
     target: {wall_id: 'studio-east', position: {x: -2.5, y: 2}},
     title: 'Winter walk',
-    frame: 'twig',
+    frame: 'stag',
     canvas_material: 'wax'
   })
 ])

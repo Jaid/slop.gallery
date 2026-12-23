@@ -4,7 +4,6 @@ import {expect, test} from 'bun:test'
 
 import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeometry.ts'
 import {dentition, skull} from '../../src/frames/ossuary/skull.ts'
-import {branch} from '../../src/frames/twig/branch.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import specimen, {halfHeight, halfWidth} from './helpers/frameSpecimen.ts'
 
@@ -110,33 +109,5 @@ test('Ossuary’s jaw relief has no folded faces and every crown clears its neig
       })
       expect(boxes.some((box, i) => boxes.slice(i + 1).some(other => box.intersectsBox(other)))).toBe(false)
     }
-  }
-})
-test('Twig’s end grain closes the bark mesh with consistently wound faces', () => {
-  const parts = branch(0.82, 0.017, 1.12, 20, 23)
-  const edges = new Map<string, number>
-  try {
-    for (const geometry of [parts.bark, parts.ends]) {
-      const p = geometry.getAttribute('position')
-      const key = (i: number) => [p.getX(i), p.getY(i), p.getZ(i)].map(value => Math.round(value * 1e6)).join(',')
-      for (let i = 0; i < p.count; i += 3) {
-        const a = key(i)
-        const b = key(i + 1)
-        const c = key(i + 2)
-          // Use directed edges: each must occur exactly once, with its opposite on the neighboring face.
-        for (const [from, to] of [[a, b], [b, c], [c, a]]) {
-          const id = `${from}:${to}`
-          edges.set(id, (edges.get(id) ?? 0) + 1)
-        }
-      }
-    }
-    const defects = [...edges].filter(([edge, count]) => {
-      const [from, to] = edge.split(':')
-      return from === to || count !== 1 || edges.get(`${to}:${from}`) !== 1
-    })
-    expect(defects).toEqual([])
-  } finally {
-    parts.bark.dispose()
-    parts.ends.dispose()
   }
 })

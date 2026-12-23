@@ -380,17 +380,17 @@ test('load_frame and load_orb keep one moulding per exact size and a portal rese
   }
 })
 test('load_frame prepares a frame once and fails for an unknown one, listing the frames', () => {
-  expect(loadFrame({id: 'louis'})).toEqual({
-    preparation: 'frame-louis-1',
+  expect(loadFrame({id: 'marly'})).toEqual({
+    preparation: 'frame-marly-1',
     queued: true,
     done: false,
-    frame: 'louis',
+    frame: 'marly',
   })
-  expect(loadFrame({id: 'louis'}).queued).toBe(false)
-  expect(() => loadFrame({id: 'cardboard'})).toThrow(/There is no frame “cardboard”\. Frames: classic, .*louis/u)
+  expect(loadFrame({id: 'marly'}).queued).toBe(false)
+  expect(() => loadFrame({id: 'cardboard'})).toThrow(/There is no frame “cardboard”\. Frames: classic, .*marly/u)
   const [preparation] = usePreparations.getState().preparations as unknown as [FramePreparation]
-  expect(preparation.key).toBe('frame-louis')
-  expect(preparation.frame).toBe(frames.louis)
+  expect(preparation.key).toBe('frame-marly')
+  expect(preparation.frame).toBe(frames.marly)
 })
 test('load_canvas_material prepares a canvas material once and fails for an unknown one, listing the canvas materials', () => {
   expect(loadCanvasMaterial({id: 'linen'})).toEqual({

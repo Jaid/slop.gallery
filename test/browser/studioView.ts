@@ -41,7 +41,7 @@ export default async function verifyStudioView() {
   const view = new StudioView
   const image = await quarteredImage()
   const wide = new PortraitModel(subject(image, 2.4, 1.6, 'classic'))
-  const tall = new PortraitModel(subject(image, 1.2, 2.1, 'oak'))
+  const tall = new PortraitModel(subject(image, 1.2, 2.1, 'mission'))
   const late = new PortraitModel(subject(image, 2, 2, 'float'))
   const timings: Record<string, number> = {}
   try {

@@ -835,7 +835,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
         properties: {
           id: {
             type: 'string',
-            description: 'the id of the frame, like classic, louis or glacier',
+            description: 'the id of the frame, like classic, marly or glacier',
             minLength: 1,
           },
           ...frameDimensions,
@@ -1215,7 +1215,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
           },
           frame: {
             type: 'string',
-            description: 'id of the frame it wears, like classic, louis or travertine. Default: its id’s roll of the frames of the slot, or else of the room the target lies in',
+            description: 'id of the frame it wears, like classic, marly or travertine. Default: its id’s roll of the frames of the slot, or else of the room the target lies in',
             minLength: 1,
           },
           canvas_material: {

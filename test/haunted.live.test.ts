@@ -126,7 +126,7 @@ const look = async (material: CanvasMaterialId | undefined, haunted: boolean) =>
         y: 2,
       },
     },
-    frame: 'whistler',
+    frame: 'marly',
     size: area,
   }) as PortraitAddition
   expect(work.canvasMaterial).toBe(material)
