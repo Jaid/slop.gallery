@@ -1,3 +1,5 @@
+import type {BufferGeometry} from 'three/webgpu'
+
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
@@ -14,6 +16,23 @@ const works = [
   ['noctuary', NoctuaryGeometry],
   ['first-light', FirstLightGeometry],
 ] as const
+/** whether every edge is passed as often in one direction as in the other */
+const isClosed = (stone: BufferGeometry) => {
+  const positions = stone.getAttribute('position')
+  const spots = new Map<string, number>
+  // Vertices parted along a sharp edge are still at the same spot.
+  const spotOf = Array.from({length: positions.count}, (_, i) => spots.getOrInsert([positions.getX(i), positions.getY(i), positions.getZ(i)].join(), i))
+  const edges = new Map<number, number>
+  const {array} = stone.index!
+  for (let i = 0; i < array.length; i++) {
+    const from = spotOf[array[i]]
+    const to = spotOf[array[i % 3 === 2 ? i - 2 : i + 1]]
+    const edge = Math.min(from, to) * positions.count + Math.max(from, to)
+    edges.set(edge, (edges.get(edge) ?? 0) + Math.sign(to - from))
+  }
+  return edges.values().every(balance => balance === 0)
+}
+const budget = 32_768
 beforeAll(() => RAPIER.init())
 describe.each(works)('%s', (id, Geometry) => {
   const entry = createSculpture(id)
@@ -45,24 +64,12 @@ describe.each(works)('%s', (id, Geometry) => {
     for (const [axis, length] of bounds.getSize(new Vector3).toArray().entries()) {
       expect(length).toBeCloseTo(entry.size[axis], 2)
     }
-    const positions = stone.getAttribute('position')
-    const spots = new Map<string, number>
-    // Vertices parted along a sharp edge are still at the same spot.
-    const spotOf = Array.from({length: positions.count}, (_, i) => spots.getOrInsert([positions.getX(i), positions.getY(i), positions.getZ(i)].join(), i))
-    const edges = new Map<number, number>
-    const {array} = stone.index!
-    for (let i = 0; i < array.length; i++) {
-      const from = spotOf[array[i]]
-      const to = spotOf[array[i % 3 === 2 ? i - 2 : i + 1]]
-      const edge = Math.min(from, to) * positions.count + Math.max(from, to)
-      edges.set(edge, (edges.get(edge) ?? 0) + Math.sign(to - from))
-    }
-    expect(edges.values().every(balance => balance === 0)).toBe(true)
+    expect(isClosed(stone)).toBe(true)
     expect(collapsedTriangles(stone)).toBe(0)
     expect(Math.abs(joinedVolume(stone) * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.01)
   })
   test('draws within the budget of a Salon sculpture and only leaves out faces that never show', () => {
-    expect(drawn / 3).toBeLessThanOrEqual(32_768)
+    expect(drawn / 3).toBeLessThanOrEqual(budget)
     expect(drawn).toBeLessThan(stone.index!.count)
     const whole = stone.clone()
     whole.setDrawRange(0, Infinity)
@@ -113,4 +120,19 @@ describe.each(works)('%s', (id, Geometry) => {
       world.free()
     }
   })
+})
+test('First Light has a smoother hand in Cinematic, but the same physics', () => {
+  const realtime = new FirstLightGeometry
+  const cinematic = new FirstLightGeometry(true)
+  try {
+    expect(cinematic.drawRange.count).toBeGreaterThan(3 * realtime.drawRange.count)
+    expect(cinematic.drawRange.count / 3).toBeLessThanOrEqual(64 * budget)
+    expect(isClosed(cinematic)).toBe(true)
+    expect(cinematic.hulls).toEqual(realtime.hulls)
+    const {mass} = createSculpture('first-light')
+    expect(Math.abs(joinedVolume(cinematic) * 2500 - mass)).toBeLessThan(mass * 0.01)
+  } finally {
+    realtime.dispose()
+    cinematic.dispose()
+  }
 })

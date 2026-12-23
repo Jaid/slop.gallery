@@ -13,13 +13,16 @@ export default class Cage {
   private readonly faces: Array<Face> = []
   private readonly points: Array<Vector3> = []
 
-  /** Subdivides the cage once and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. */
-  carve(stone: Carving) {
-    const cage = this.refine()
-    const {faces} = cage
-    const points = cage.settled()
-    const zones = Map.groupBy(faces, face => face.zone)
-    stone.part(points, faces.flatMap(({loop: [a, b, c, d]}) => [a, b, c, a, c, d]))
+  /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. The colliders always come from the first subdivision, so they are the same however smooth the cage gets. */
+  carve(stone: Carving, subdivisions = 1) {
+    const coarse = this.refine()
+    let cage = coarse
+    for (let i = 1; i < subdivisions; i++) {
+      cage = cage.refine()
+    }
+    stone.part(cage.settled(), cage.faces.flatMap(({loop: [a, b, c, d]}) => [a, b, c, a, c, d]))
+    const points = coarse.settled()
+    const zones = Map.groupBy(coarse.faces, face => face.zone)
     for (const patch of zones.values()) {
       const cloud = [...new Set(patch.flatMap(face => face.loop))].map(i => points[i])
       // Fans to its center close the patch where it borders on others.

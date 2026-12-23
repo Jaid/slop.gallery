@@ -81,8 +81,10 @@ export default class CarvedGeometry extends BufferGeometry {
         const target = hidden[Math.floor(corner / 3)] ? covered : shown
         target.push(positions.length + vertex)
       }
-      positions.push(...rounded.positions)
-      normals.push(...rounded.normals)
+      for (const [vertex, position] of rounded.positions.entries()) {
+        positions.push(position)
+        normals.push(rounded.normals[vertex])
+      }
     }
     this.setIndex([...shown, ...covered])
     this.setDrawRange(0, shown.length)

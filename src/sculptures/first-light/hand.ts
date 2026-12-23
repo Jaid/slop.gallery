@@ -5,7 +5,7 @@ import Cage from '../lib/Cage.ts'
 import {circle, samples, v} from '../lib/sections.ts'
 
 const {cos, sin, sqrt, abs} = Math
-export function hand(stone: Carving) {
+export function hand(stone: Carving, subdivisions: number) {
   const cage = new Cage
   // Wrist to distal crease. At the thumb remove four faces, not a whole slice: the remaining skin becomes the web of the thumb.
   const palm = [
@@ -51,7 +51,7 @@ export function hand(stone: Carving) {
   const [a, b, c] = contour.slice(5, 8)
   const socket = [a[1], b[1], c[1], c[0], c[19], b[19], a[19], a[0]]
   finger(stone, cage, socket, 4, 0.229, [v(-0.251, 2.01, 0.157), v(-0.541, 2.285, 0.441), v(-0.521, 2.676, 0.684), v(-0.249, 3.018, 0.627)])
-  cage.carve(stone)
+  cage.carve(stone, subdivisions)
 }
 
 /** Each finger grows out of an octagonal opening in the same cage. The center line bends at the two joints; cross sections turn gradually through the bend. */
