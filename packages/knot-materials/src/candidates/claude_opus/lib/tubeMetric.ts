@@ -31,3 +31,19 @@ export function tubeMetric(tube: Node<'vec2'>) {
 export function tubeCells(tube: Node<'vec2'>, along: number, around: number) {
   return vec2(tubeMetric(tube).x.mul(along / knotLength), tubeTurns(tube).mul(around))
 }
+const slope = (u: Node<'float'>, coefficients: ReadonlyArray<number>) => {
+  let sum: Node<'float'> = float(0)
+  for (const [index, coefficient] of coefficients.entries()) {
+    const frequency = TAU * 3 * (index + 1)
+    sum = sum.add(u.mul(frequency).cos().mul(coefficient * frequency))
+  }
+  return sum
+}
+/** Inverse of tubeMetric: arc length and distance around the tube → tube UV. Two Newton steps reach float precision. */
+export function tubeFromMetric(metric: Node<'vec2'>) {
+  let u: Node<'float'> = metric.x.div(knotLength)
+  for (let step = 0; step < 2; step++) {
+    u = u.sub(u.mul(knotLength).add(series(u, arcSeries)).sub(metric.x).div(slope(u, arcSeries).add(knotLength)))
+  }
+  return vec2(u, metric.y.div(knotCircumference).sub(series(u, twistSeries).div(TAU)))
+}

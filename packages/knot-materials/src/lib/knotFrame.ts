@@ -17,5 +17,6 @@ export function knotFrame(tube: Node<'vec2'>) {
     center,
     normal,
     position: center.add(normal.mul(0.13)),
+    tangent,
   }
 }
