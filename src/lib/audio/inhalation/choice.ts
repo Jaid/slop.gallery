@@ -26,8 +26,9 @@ export const soundFor: Record<InhalationId, CueId> = {
   starfall: 'prism',
   stormcall: 'cavitation',
   slipstream: 'flashboil',
-  tesseract: 'prism',
-  seraph: 'prism',
-  collider: 'redline',
   rupture: 'prism',
+  attractor: 'prism',
+  andromeda: 'prism',
+  roche: 'prism',
+  fission: 'prism',
 }

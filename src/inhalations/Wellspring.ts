@@ -3,9 +3,11 @@ import type {Node} from 'three/webgpu'
 
 import {atan, cos, cross, float, mix, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3} from 'three/tsl'
 
+import {ramp} from '#src/lib/gallery/fusion/ramp.ts'
+import {roll} from '#src/lib/gallery/fusion/roll.ts'
 import {bell, circle, turn} from '#src/portal_rings/lib/ringNodes.ts'
 
-import Inhalation, {roll} from './base/Inhalation.ts'
+import Inhalation from './base/Inhalation.ts'
 
 const springs = 8
 const drops = 272
@@ -13,6 +15,17 @@ const drops = 272
 const slices = 128
 /** one eddy on the floor, its spray and two strands */
 const count = 1 + drops + 2 * slices
+
+/** Its age by the inhalation’s progress. Lift the jets to the rim before the ember closes, then swallow most of the spray on the snap and feed the smaller rebound. The rest always advances. */
+export function springAge(progress: number, power: number) {
+  if (!power || progress <= 0.04 || progress >= 1) {
+    return progress
+  }
+  const [lift, pull, recoil] = [0.255, 0.37, 0.075]
+  const cruise = 1 - lift - pull - recoil
+  const drawn = 0.04 + cruise * (progress - 0.04) + 0.96 * (lift * ramp(0.04, 0.355, progress) + pull * ramp(0.355, 0.525, progress) + recoil * ramp(0.55, 0.755, progress))
+  return progress + (drawn - progress) * Math.min(power, 1)
+}
 
 /** Two jets rise from each of eight eddies. They twist together, leave the floor one after the other and draw in the last drops of spray. */
 export default class Wellspring extends Inhalation {
@@ -113,6 +126,10 @@ export default class Wellspring extends Inhalation {
     const spring = bell(r, 0.24).add(bell(r, 0.085).mul(1.16))
     const eddy = this.ink(100, 58, 0.7).mul(spring.add(spiral.mul(0.86))).add(rim.mul(ring.mul(0.46)))
     material.colorNode = mix(mix(sprayLight, strip, sheet), eddy.mul(varying(rings)), pool)
+  }
+
+  protected override pace(progress: number, power: number) {
+    return springAge(progress, power)
   }
 
   override place(frame: PortalFrame) {

@@ -4,22 +4,23 @@ import {atan, cos, float, fract, fwidth, mix, positionGeometry, sin, smoothstep,
 
 import {bell, turn} from '#src/portal_rings/lib/ringNodes.ts'
 
+import DustOrrery from './aftermaths/DustOrrery.ts'
 import Inhalation from './base/Inhalation.ts'
 
-/** Three engraved wheels. Each begins its turn as a scattering of marks. Once its two scales line up, the wheel spins down into the ember. */
+/** Three engraved wheels. Each begins its turn as a scattering of marks. Once their scales line up, they spin down into the swelling ember one by one. Seven planets stay behind on orbits of silver dust and make one last lap, see {@link DustOrrery}. */
 export default class Astrolabe extends Inhalation {
   constructor() {
     super('astrolabe', 3)
-    const {age, material, radius, tint} = this
+    this.leave(new DustOrrery)
+    const {age, material, radius, story, tint} = this
     const wheel = this.seeds('dial', i => [[0.56, 0.88, 1.34][i], i === 1 ? -1 : 1, i, 6 + i * 3])
-    const delay = wheel.z.mul(0.17)
-    const collapse = age.sub(delay).sub(0.225).div(0.43).clamp(0, 1).pow(2.4)
-    const open = smoothstep(0.01, 0.27, age.sub(delay.mul(0.31)))
+    const collapse = this.fallen(wheel.z.div(2))
+    const open = smoothstep(0.02, 0.56, story.sub(wheel.z.mul(0.11)))
     const span = wheel.x.mul(float(1).sub(collapse)).mul(float(1.34).sub(open.mul(0.34)))
     material.positionNode = this.right.mul(positionGeometry.x).add(this.upward.mul(positionGeometry.y)).mul(span.mul(2.2))
     const p = uv().sub(0.5).mul(2.2)
     const r = p.length()
-    const travel = age.mul(0.76).add(collapse.mul(1.55)).mul(wheel.y)
+    const travel = age.mul(1.1).add(collapse.mul(1.55)).mul(wheel.y)
     const angle = atan(p.y, p.x).add(travel).add(wheel.z)
     const sectors = angle.mul(wheel.w).div(turn)
     const arc = fract(sectors).sub(0.5).mul(turn).div(wheel.w)

@@ -3,6 +3,7 @@ import type {PortalShot} from './portalScene.ts'
 
 import {PerspectiveCamera, Scene} from 'three/webgpu'
 
+import InhalationLayer from '#src/inhalations/base/InhalationLayer.ts'
 import {inhalations} from '#src/inhalations/index.ts'
 import {scoreWindow} from '#src/lib/audio/inhalation/choice.ts'
 import {updateInhalation} from '#src/lib/gallery/fusion/charge.ts'
@@ -22,10 +23,11 @@ const spans: Record<InhalationId, number> = {
   starfall: 2.9,
   stormcall: 2.75,
   slipstream: 4.1,
-  tesseract: 1.64,
-  seraph: 1.46,
-  collider: 2.06,
   rupture: 1.8,
+  attractor: 1.3,
+  andromeda: 1.55,
+  roche: 1.55,
+  fission: 1.6,
 }
 /** The actual fusion interval from the burst through Vacuum’s snap to the first introduction, without the separate shockwave, sparks or ingredients. */
 export function inhalationScene(input: InhalationFrame) {
@@ -36,7 +38,7 @@ export function inhalationScene(input: InhalationFrame) {
   const stream = new Effect
   stream.place(wall)
   stream.paint(palette.swirl)
-  addLight(stream.material)
+  stream.traverse(layer => layer instanceof InhalationLayer && addLight(layer.material))
   scene.add(stream)
   const {portal, advance: tick} = portalInterval(scene, input, timing, scoreWindow(timing))
   const advance = (seconds: number) => {

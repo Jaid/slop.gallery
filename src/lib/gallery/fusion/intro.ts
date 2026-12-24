@@ -131,9 +131,9 @@ export function ringFall(t: number, {release}: EmberRhythm) {
   return fade(clamp((t - release) / fallTime, 0, 1))
 }
 
-/** From the burst to the first introduction, with the extra half pulse for three ingredients. Slipstream’s motes set off just after the burst. */
-export function inhalationProgress(elapsed: number, timing: FusionTiming, from = implosion) {
-  const start = introSeconds(from, timing)
+/** From the burst to the first introduction, with the extra half pulse for three ingredients. */
+export function inhalationProgress(elapsed: number, timing: FusionTiming) {
+  const start = introSeconds(implosion, timing)
   return (elapsed - start) / (introSeconds(timing.rhythm.beats[0], timing) - start)
 }
 

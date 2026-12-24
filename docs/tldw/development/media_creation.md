@@ -213,16 +213,16 @@ await filmRing({ring: 'saturn', 'start-radius': 1, 'end-radius': 2.5, easing: 's
 [`snapInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapInhalation.ts) and [`filmInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmInhalation.ts) capture a single [inhalation](https://github.com/Jaid/slop.gallery/blob/HEAD/src/inhalations/readme.md) as it feeds the blue and gold ember. The camera stays put from the burst until the first ingredient’s introduction. No room, ingredients, sparks or shockwave appear. Like the ring scripts, they use headless Chrome with WebGPU and need no gallery build.
 
 ```sh
-bun scripts/snapInhalation.ts seraph --lifetime 0.35
+bun scripts/snapInhalation.ts rupture --lifetime 0.35
 bun scripts/snapInhalation.ts wellspring --lifetime 0.56s --portal-opacity 0 --strength 2 --scale 3
-bun scripts/filmInhalation.ts collider --output-file out/collider.webm
+bun scripts/filmInhalation.ts slipstream --output-file out/slipstream.webm
 bun scripts/filmInhalation.ts astrolabe --ingredients 3 --portal-opacity 0 --audio false --output-file out/astrolabe.avif
 bun scripts/filmInhalation.ts rupture --lifetime 2s --size 1080 --fps 30
 ```
 
 Both write transparent lossless JPEG XLs to `out/inhalation/` by default, at 2160×2160 with 2× supersampling. `--size` sets the output side length and `--scale` the internal resolution multiplier. `--portal-opacity` fades the ember and its halo from 1 to 0 without changing the flow. `--strength` scales the stream’s light independently (default 1). Use `--help` to list the designs.
 
-For a **snapshot**, `--lifetime` is the fraction elapsed, from 0 to 1. The default 0.5 catches the instant the ember snaps open. Try 0.35 for Collider’s figure eight or 0.73 for the curling tracks after the collision. Append `s` for seconds since the burst.
+For a **snapshot**, `--lifetime` is the fraction elapsed, from 0 to 1. The default 0.5 catches the instant the ember snaps open. Try 0.42 for the whole design hanging in the room right before it falls in or 0.73 for what it leaves behind. Append `s` for seconds since the burst.
 
 For a **film**, `--lifetime` stretches the whole inhalation and its score by a factor (default 1) or to a duration in seconds with an `s` suffix, rounded to the nearest frame. The default is 80 frames at 60 fps. For either script, `--ingredients 3` selects the longer two-second rhythm (120 frames at 60 fps) instead of the one pulse shared by two and four ingredients.
 
@@ -233,7 +233,7 @@ import filmInhalation from './scripts/filmInhalation.ts'
 import snapInhalation from './scripts/snapInhalation.ts'
 
 await snapInhalation({inhalation: 'starfall', lifetime: 0.42, 'portal-opacity': 0.25})
-await filmInhalation({inhalation: 'tesseract', scale: 1.5, audio: false, 'output-file': 'out/tesseract.avif'})
+await filmInhalation({inhalation: 'rupture', scale: 1.5, audio: false, 'output-file': 'out/rupture.avif'})
 ```
 
 ## fusion trails

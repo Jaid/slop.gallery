@@ -7,9 +7,9 @@ import {inhalationScene} from '../../scripts/lib/inhalationSnapshot.ts'
 import snapInhalation, {inhalationFrame} from '../../scripts/snapInhalation.ts'
 import {inhalationIds} from '../../src/inhalations/choice.ts'
 import {inhalations} from '../../src/inhalations/index.ts'
+import {springAge} from '../../src/inhalations/Wellspring.ts'
 import {sampleRate, scoreWindow, soundFor} from '../../src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '../../src/lib/audio/inhalation/presets.ts'
-import {intakeAge} from '../../src/lib/gallery/fusion/charge.ts'
 import {portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import {portalRadius} from '../../src/lib/gallery/fusion/portalFrame.ts'
@@ -34,7 +34,7 @@ test('each design draws only its own stream and the bare ember at the snap', () 
       expect(stream).toBeInstanceOf(inhalations[inhalation])
       expect(stream.visible).toBe(true)
       expect(stream.scale.x).toBe(1)
-      expect(stream.age.value).toBeCloseTo(intakeAge(0.5, feel.chargePower, inhalation), 10)
+      expect(stream.age.value).toBeCloseTo(inhalation === 'wellspring' ? springAge(0.5, feel.chargePower) : 0.5, 10)
       expect(stream.gain.value).toBeCloseTo(1 + 0.52 * envelope.charge!.heat, 10)
       expect(stream.radius.value).toBeCloseTo(portalRadius * feel.size * envelope.size, 10)
       const {uniforms} = portal!
@@ -121,8 +121,6 @@ test('the snapshot playhead and the complete film share the short and long fusio
     try {
       const position = camera.position.clone()
       expect(stream.visible).toBe(false)
-      advance(0.02)
-      expect(stream.visible).toBe(false)
       advance(frame.life * 0.42)
       const radius = stream.radius.value
       const phase = portal!.uniforms.phase.value
@@ -142,10 +140,10 @@ test('the snapshot playhead and the complete film share the short and long fusio
 })
 test('retiming the whole motion keeps its stereo score aligned to the exact frame boundary', () => {
   const options = {
-    inhalation: 'collider',
+    inhalation: 'rupture',
     lifetime: '1.52s',
     fps: '24',
-    'output-file': 'collider.webm',
+    'output-file': 'rupture.webm',
     size: '720',
     scale: '1.5',
     'portal-opacity': '0.25',
@@ -159,7 +157,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   expect(film.frame.portalOpacity).toBe(0.25)
   expect(film.frame.life).toBe(1.5)
   const snapshot = inhalationScene(inhalationFrame({
-    inhalation: 'collider',
+    inhalation: 'rupture',
     lifetime: 0.35,
   }))
   const take = inhalationScene(film.frame)
@@ -176,7 +174,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   expect(track.sampleRate).toBe(sampleRate)
   const length = sampleRate * film.frame.life
   expect(track.samples.length).toBe(length * 2)
-  const {left, right} = synthesize(soundFor.collider, length)
+  const {left, right} = synthesize(soundFor.rupture, length)
   for (let index = 0; index < length; index += 431) {
     expect(track.samples[2 * index]).toBe(left[index] / 2)
     expect(track.samples[2 * index + 1]).toBe(right[index] / 2)
@@ -190,7 +188,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   const long = inhalationFilm({
     ...options,
     lifetime: 1.5,
-    'output-file': 'collider.avif',
+    'output-file': 'rupture.avif',
   })
   expect(long.format).toBe('avif')
   expect(long.frame.life).toBe(2)
