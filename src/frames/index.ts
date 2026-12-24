@@ -31,6 +31,7 @@ import ImpressionistFrame from './impressionist/ImpressionistFrame.ts'
 import KumikoFrame from './kumiko/KumikoFrame.ts'
 import LancetFrame from './lancet/LancetFrame.ts'
 import LeatherFrame from './leather/LeatherFrame.ts'
+import LebkuchenFrame from './lebkuchen/LebkuchenFrame.ts'
 import {frameIds, readFrame} from './lib/frameParameter.ts'
 import MarlyFrame from './marly/MarlyFrame.ts'
 import MawFrame from './maw/MawFrame.ts'
@@ -41,8 +42,10 @@ import NeonFrame from './neon/NeonFrame.ts'
 import OkladFrame from './oklad/OkladFrame.ts'
 import OrbitFrame from './orbit/OrbitFrame.ts'
 import OssuaryFrame from './ossuary/OssuaryFrame.ts'
+import PeppermintFrame from './peppermint/PeppermintFrame.ts'
 import PerspectiveFrame from './perspective/PerspectiveFrame.ts'
 import PrismFrame from './prism/PrismFrame.ts'
+import PulloverFrame from './pullover/PulloverFrame.ts'
 import RavennaFrame from './ravenna/RavennaFrame.ts'
 import RegolithFrame from './regolith/RegolithFrame.ts'
 import RippleFrame from './ripple/RippleFrame.ts'
@@ -93,6 +96,7 @@ export const frames = {
   kumiko: new KumikoFrame,
   lancet: new LancetFrame,
   leather: new LeatherFrame,
+  lebkuchen: new LebkuchenFrame,
   marly: new MarlyFrame,
   maw: new MawFrame,
   meander: new MeanderFrame,
@@ -102,8 +106,10 @@ export const frames = {
   oklad: new OkladFrame,
   orbit: new OrbitFrame,
   ossuary: new OssuaryFrame,
+  peppermint: new PeppermintFrame,
   perspective: new PerspectiveFrame,
   prism: new PrismFrame,
+  pullover: new PulloverFrame,
   ravenna: new RavennaFrame,
   regolith: new RegolithFrame,
   ripple: new RippleFrame,

@@ -3,6 +3,8 @@ import type {PortraitFrameId} from '../../src/frames/index.ts'
 import {expect, test} from 'bun:test'
 
 import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeometry.ts'
+import {loopSweep, winding} from '../../src/frames/lib/loopSweep.ts'
+import {ringSweep} from '../../src/frames/lib/ringSweep.ts'
 import {dentition, skull} from '../../src/frames/lib/skull.ts'
 import {leap, standing} from '../../src/frames/vanitas/leap.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
@@ -126,5 +128,40 @@ test('Vanitas’ hourglass leaps from the shelf, never sinks into it and comes t
     if (seconds > liftoff + 0.05 && seconds < touchdown - 0.05) {
       expect(clear).toBeGreaterThan(0.1)
     }
+  }
+})
+test('A moulding that changes on its way round closes on itself, with miters as well as with round corners', () => {
+  const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => [x * (halfWidth + 0.1), y * (halfHeight + 0.1)])
+  const mitered = loopSweep(halfWidth, halfHeight, t => [[0, 0], [0.1, 0.01 * winding(t, 3)]])
+  const rounded = ringSweep(halfWidth, halfHeight, ({turned}) => [[0, 0], [0.1, 0.01 * Math.sin(turned)]], {round: 0.03})
+  try {
+    // Every edge of a closed strip but those along its two rims is shared by two triangles.
+    for (const geometry of [mitered, rounded]) {
+      const position = geometry.getAttribute('position')
+      const at = (i: number) => [position.getX(i), position.getY(i), position.getZ(i)].map(value => Math.round(value * 1e5)).join(' ')
+      const edges = new Map<string, number>
+      for (let i = 0; i < position.count; i++) {
+        const next = i % 3 === 2 ? i - 2 : i + 1
+        const edge = [at(i), at(next)].toSorted().join('|')
+        edges.set(edge, (edges.get(edge) ?? 0) + 1)
+      }
+      const rims = edges.values().filter(count => count === 1).toArray()
+      expect(edges.values().every(count => count <= 2)).toBe(true)
+      expect(rims).toHaveLength(position.count / 3)
+    }
+    const position = mitered.getAttribute('position')
+    for (const [x, y] of corners) {
+      expect(Array.from({length: position.count}, (_, i) => Math.hypot(position.getX(i) - x, position.getY(i) - y)).some(distance => distance < 1e-6)).toBe(true)
+    }
+    // What a pattern counts its repeats by runs once round: every straight piece and a full turn.
+    const uv = rounded.getAttribute('uv')
+    const shape = rounded.getAttribute(frameShapeAttribute)
+    const straight = 4 * (halfWidth + halfHeight - 0.06)
+    expect(Math.max(...Array.from({length: uv.count}, (_, i) => uv.getX(i)))).toBeCloseTo(straight, 5)
+    expect(Math.max(...Array.from({length: uv.count}, (_, i) => shape.getY(i)))).toBeCloseTo(Math.PI * 2, 5)
+    expect(shape.getW(0)).toBeCloseTo(straight, 5)
+  } finally {
+    mitered.dispose()
+    rounded.dispose()
   }
 })
