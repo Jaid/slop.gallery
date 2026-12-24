@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
-import {cueIds, scoreWindow} from '../../src/lib/audio/inhalation/choice.ts'
+import {cueIds, linger, sampleRate, scoreWindow, soundFor} from '../../src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '../../src/lib/audio/inhalation/presets.ts'
 import {chargePinch, chargeShape, chargeWarp} from '../../src/lib/gallery/fusion/charge.ts'
 import {portalEnvelope} from '../../src/lib/gallery/fusion/envelope.ts'
@@ -46,25 +46,40 @@ describe('Vacuum', () => {
   })
 })
 describe('inhalation scores', () => {
+  test('every score belongs to one of the inhalations', () => {
+    expect(new Set(Object.values(soundFor))).toEqual(new Set(cueIds))
+  })
   test('the introduction chooses the score’s duration', () => {
     expect([2, 3, 4].map(count => scoreWindow(fusionTimingFor(count)).length)).toEqual([64_000, 96_000, 64_000])
   })
   for (const id of cueIds) {
-    test(`${id} accents the midpoint in stereo, with room for a tail and the next latch`, () => {
+    test(`${id} accents the midpoint in stereo and rings on past the next latch without stopping short`, () => {
       for (const length of [64_000, 96_000]) {
         const {left, right, bed} = synthesize(id, length)
+        expect(bed).toHaveLength(length)
         expect(bed[0]).toBe(1)
         expect(bed[length / 2]).toBeCloseTo(0.46, 1)
         expect(bed.at(-1)).toBe(1)
         expect(Bun.hash(left)).not.toBe(Bun.hash(right))
         for (const channel of [left, right]) {
-          expect(channel.length).toBe(length)
+          expect(channel.length).toBe(length + linger * sampleRate)
           expect(channel[0]).toBeCloseTo(0, 7)
-          expect(channel.subarray(-2200).every(sample => sample === 0)).toBe(true)
+          expect(channel.at(-1)).toBeCloseTo(0, 7)
           expect(channel.every(sample => Math.abs(sample) < 0.69)).toBe(true)
           expect(channel.subarray(length / 2, length / 2 + 2400).some(sample => Math.abs(sample) > 0.08)).toBe(true)
           expect(channel.subarray(length * 0.75).some(sample => Math.abs(sample) > 0.001)).toBe(true)
         }
+        /** how loud a tenth of a second is, so long after the first introduction, in dB */
+        const level = (seconds: number) => {
+          const from = length + Math.round((seconds - 0.05) * sampleRate)
+          const power = [left, right].flatMap(channel => [...channel.subarray(from, from + sampleRate / 10)]).reduce((sum, sample) => sum + sample ** 2, 0)
+          return 10 * Math.log10(power)
+        }
+        // for as long as there is anything left to hear
+        for (let seconds = -0.2; level(seconds) > level(0) - 30; seconds += 0.05) {
+          expect(level(seconds) - level(seconds + 0.1)).toBeLessThan(17)
+        }
+        expect(level(0) - level(1)).toBeGreaterThan(20)
       }
     })
   }

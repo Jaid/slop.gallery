@@ -245,7 +245,11 @@ export default class FusionSound {
     const source = new AudioBufferSourceNode(context, {buffer})
     const breath = new GainNode(context)
     this.breath = breath
-    this.backing.gain.setValueCurveAtTime(bed.subarray(skipped), when, (buffer.length - skipped - 1) / buffer.sampleRate)
+    // The score rings on after the rest of the portal is back up.
+    const ducked = bed.length - skipped - 1
+    if (ducked > 0) {
+      this.backing.gain.setValueCurveAtTime(bed.subarray(skipped), when, ducked / buffer.sampleRate)
+    }
     source.connect(breath).connect(this.panner)
     this.sources.add(source)
     source.addEventListener('ended', () => {

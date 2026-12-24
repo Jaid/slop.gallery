@@ -6,6 +6,7 @@ import {parseArgs} from 'node:util'
 
 import {sampleRate, soundFor} from '#src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '#src/lib/audio/inhalation/presets.ts'
+import {ramp} from '#src/lib/gallery/fusion/ramp.ts'
 
 import {designs, inhalationHelp, inhalationSetup} from './lib/captureInhalation.ts'
 import {filmPortal, fusionFilm, fusionOptions} from './lib/capturePortal.ts'
@@ -33,7 +34,7 @@ export function inhalationFilm(options: Omit<FilmInhalationOptions, 'inhalation'
   return fusionFilm(options, inhalationSetup(options))
 }
 
-/** Play only this design’s cue, not the surrounding fusion. Its accent lands on the snap even when the lifetime changes. */
+/** Play only this design’s cue, not the surrounding fusion. Its accent lands on the snap even when the lifetime changes. The film ends at the first introduction, so what would ring on past it fades out there. */
 export function inhalationAudio({frame, volume}: ReturnType<typeof inhalationFilm>): AudioTrack | undefined {
   if (!volume) {
     return
@@ -42,8 +43,9 @@ export function inhalationAudio({frame, volume}: ReturnType<typeof inhalationFil
   const {left, right} = synthesize(soundFor[frame.inhalation], length)
   const samples = new Float32Array(length * 2)
   for (let index = 0; index < length; index++) {
-    samples[index * 2] = left[index] * volume
-    samples[index * 2 + 1] = right[index] * volume
+    const share = volume * ramp(0, 0.13, (length - 1 - index) / sampleRate)
+    samples[index * 2] = left[index] * share
+    samples[index * 2 + 1] = right[index] * share
   }
   return {
     channels: 2,

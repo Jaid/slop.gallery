@@ -45,7 +45,7 @@ async function record(context: BaseAudioContext, job: Request): Promise<Recordin
       worker.addEventListener('messageerror', reject)
       worker.postMessage(job)
     })
-    const buffer = context.createBuffer(2, job.length, sampleRate)
+    const buffer = context.createBuffer(2, left.length, sampleRate)
     buffer.getChannelData(0).set(left)
     buffer.getChannelData(1).set(right)
     return {

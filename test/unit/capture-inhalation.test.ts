@@ -175,7 +175,10 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   const length = sampleRate * film.frame.life
   expect(track.samples.length).toBe(length * 2)
   const {left, right} = synthesize(soundFor.rupture, length)
-  for (let index = 0; index < length; index += 431) {
+  // It fades out with the film rather than ringing on.
+  expect(left.length).toBeGreaterThan(length)
+  expect(track.samples.subarray(-2).every(sample => sample === 0)).toBe(true)
+  for (let index = 0; index < length - 0.14 * sampleRate; index += 431) {
     expect(track.samples[2 * index]).toBe(left[index] / 2)
     expect(track.samples[2 * index + 1]).toBe(right[index] / 2)
   }
