@@ -8,6 +8,10 @@ import {Vector2, Vector3} from 'three/webgpu'
  * The warp writes it while it draws, the pipeline lays it at rest before every scene pass; with two warps on screen at once, the last one drawn wins. Only heavy graphics read it.
  */
 export const screenWarp = {
+  /** how far the colors split toward the middle */
+  chroma: uniform(0),
+  /** how dark the middle turns, 0–1 */
+  darkness: uniform(0),
   /** where the ripple’s crest is, in reaches from the middle */
   front: uniform(0),
   /** the warp’s middle in the world */
@@ -22,6 +26,8 @@ export const screenWarp = {
   twist: uniform(0),
 }
 
+/** which of the colors a warp splits apart: red, green or blue */
+export type ColorSide = -1 | 0 | 1
 /** how a warp bends the view around its middle */
 export type WarpBend = Record<'front' | 'pull' | 'ripple' | 'twist', Node<'float'>>
 
@@ -39,6 +45,17 @@ export function warpSource(point: Node<'vec2'>, {front, pull, ripple, twist}: Wa
   const wave = exp(crest.mul(crest).negate()).mul(ripple).mul(falloff.mul(4).min(1))
   // Each point shows what lies farther out while the pull is positive, which draws the view in.
   return swirled.mul(pull.mul(falloff).mul(falloff).add(1)).add(point.div(max(rho, 1e-4)).mul(wave))
+}
+
+/** How much farther out than {@link warpSource} a warp takes one of the colors at `rho` reaches from its middle, as a factor: `side` is 1 for red, 0 for green and −1 for blue, which it splits apart toward its middle. */
+export function warpSplit(rho: Node<'float'>, chroma: Node<'float'>, side: ColorSide) {
+  return float(1).sub(rho).max(0).mul(chroma).mul(side).add(1)
+}
+
+/** How much of the view’s light a warp leaves at `rho` reaches from its middle, 0–1: light falls into the middle, a dark well around it and a dimmer stretch all over. */
+export function warpShade(rho: Node<'float'>, darkness: Node<'float'>) {
+  const well = exp(rho.mul(rho).mul(-60)).mul(darkness)
+  return float(1).sub(well).mul(float(1).sub(darkness.mul(0.35).mul(float(1).sub(rho).max(0))))
 }
 
 /** The screen point, in UV, mirrored at the edges of the screen as often as it takes to land on it, so a warp reaching past the edge of the view never runs out of view to show. */
@@ -82,11 +99,20 @@ export function warpedScreenUV(camera?: Camera) {
     return scale.value
   })
   const bending = uniform(0).onRenderUpdate(look)
-  /** where the view shown at another point, in UV, comes from */
-  const at = (point: Node<'vec2'>): Node<'vec2'> => select(bending.greaterThan(0), mirrored(center.add(warpSource(point.sub(center).div(scale), screenWarp).mul(scale))), point)
+  /** the point, in UV, in reaches from the warp’s middle */
+  const inReaches = (point: Node<'vec2'>) => point.sub(center).div(scale)
+  /** where the view shown at another point, in UV, comes from, by default the middle one of the colors the warp splits apart */
+  const at = (point: Node<'vec2'>, side: ColorSide = 0): Node<'vec2'> => {
+    const place = inReaches(point)
+    const source = warpSource(place, screenWarp)
+    return select(bending.greaterThan(0), mirrored(center.add((side ? source.mul(warpSplit(place.length(), screenWarp.chroma, side)) : source).mul(scale))), point)
+  }
+  /** how much of its light the warp leaves the view at the point, in UV */
+  const shade = (point: Node<'vec2'>): Node<'float'> => select(bending.greaterThan(0), warpShade(inReaches(point).length(), screenWarp.darkness), float(1))
   return {
     at,
     bending,
+    shade,
     uv: at(screenUV),
   }
 }

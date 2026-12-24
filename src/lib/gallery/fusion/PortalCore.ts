@@ -1,4 +1,5 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
+import type {ColorSide} from '../../rendering/screenWarp.ts'
 import type {ArtworkCrop} from '../artworkCrop.ts'
 import type {AvatarBlend} from './feel.ts'
 import type {LastSignal} from './lastSignal.ts'
@@ -16,7 +17,9 @@ import {warpedScreenUV} from '../../rendering/screenWarp.ts'
 import SharedViewportDepthNode from '../../rendering/SharedViewportDepthNode.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 import {cropSquare} from '../artworkCrop.ts'
+import {backdrop} from './Backdrop.ts'
 import {coolingLength, dissolveGrowth, dissolveStart} from './beat.ts'
+import {drawOrder} from './drawOrder.ts'
 import {avatarBlends} from './feel.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
@@ -140,7 +143,7 @@ export type PortalPalette = {
 export default class PortalCore extends Group {
   /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
   readonly contents?: OrbContents
-  /** the boxes around the solid things in orbit, which the lens spares: from the world into the space whose middle is that of the box, and how far it reaches from there, 0 for none */
+  /** the boxes around the solid things in orbit, which the lens spares, showing the {@link backdrop} where it would show them a second time: from the world into the space whose middle is that of the box, and how far it reaches from there, 0 for none */
   readonly held = [spared(), spared()]
   /** the image the disc shows, swapped for each of the images */
   readonly image = new PortalImage
@@ -370,24 +373,30 @@ export default class PortalCore extends Group {
     // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
     this.depth = contents ? new ViewportDepthTextureNode(room.uv, null, new DepthTexture) : new SharedViewportDepthNode(room.uv)
     const lensSource = middleUV.add(bent.mul(lensing)).clamp(0, 1).toVar('portalLensSource')
-    // It bends what lies behind the portal, the farther the more, and leaves what the portal holds where it is, so it stays with its tether and trail and doesn’t show a second time beside itself.
-    const bendable = (point: Node<'vec2'>) => {
-      const from = room.at(point)
-      const depth = this.depth.sample(from)
-      const seen = cameraProjectionMatrixInverse.mul(vec4(from.x.mul(2).sub(1), from.y.mul(-2).add(1), depth.x, 1))
+    /** whether the portal holds what the scene shows at a point, in UV */
+    const holds = (point: Node<'vec2'>) => {
+      const seen = cameraProjectionMatrixInverse.mul(vec4(point.x.mul(2).sub(1), point.y.mul(-2).add(1), this.depth.sample(point).x, 1))
       const place = cameraWorldMatrix.mul(vec4(seen.xyz.div(seen.w), 1))
-      return this.held.reduce((share: Node<'float'>, {extent, toLocal}) => {
+      return this.held.reduce((any: Node<'float'>, {extent, toLocal}) => {
         const off = toLocal.mul(place).xyz.abs().sub(extent)
-        return share.mul(step(0, max(off.x, max(off.y, off.z))))
-      }, smoothstep(0, bentFrom, this.ahead(depth)))
+        return any.max(step(max(off.x, max(off.y, off.z)), 0))
+      }, float(0))
     }
-    // The pixels around its source blend into it, so none of them may show the edge of what it spares either.
-    const around = ([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([x, y]) => bendable(lensSource.add(vec2(x, y).div(screenSize))))
-    const lensUV = mix(screenUV, lensSource, around.reduce((least: Node<'float'>, share) => least.min(share), bendable(screenUV))).toVar('portalLensUV')
+    // It bends what lies behind the portal, the farther the more, and leaves what the portal holds where it is, so it stays with its tether and trail. How far tells the room alone, or the wall would bend another way where something held is in front of it.
+    const bendable = (point: Node<'vec2'>) => smoothstep(0, bentFrom, this.ahead(backdrop.depth.sample(room.at(point))))
+    const kept = holds(room.uv).toVar('portalKept')
+    const lensUV = mix(screenUV, lensSource, bendable(screenUV).min(bendable(lensSource)).mul(kept.oneMinus())).toVar('portalLensUV')
     const view = viewportSharedTexture(lensUV)
     // Only this node copies the view each render; the split colors read its copy instead of copying it again.
     const apart = screenUV.sub(middleUV).mul(splitting.mul(grasp).mul(0.16))
-    const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
+    /** The `seen` view at the point, in UV, in the color of the `side`, or the room behind it where that shows what the portal holds, which would show a second time beside itself: bent, split and darkened by the room’s warp as the view of it would be, for the very pixel the view shows there. */
+    const unheld = (seen: Node<'vec4'>, point: Node<'vec2'>, side: ColorSide) => {
+      const pixel = point.mul(screenSize).floor().add(0.5).div(screenSize)
+      const from = room.at(pixel, side)
+      return mix(seen, backdrop.view.sample(from).mul(room.shade(pixel)), holds(from).mul(kept.oneMinus()))
+    }
+    const [redward, blueward] = [lensUV.add(apart).clamp(0, 1), lensUV.sub(apart).clamp(0, 1)]
+    const lensed = vec3(unheld(texture(view.value, redward), redward, 1).r, unheld(view, lensUV, 0).g, unheld(texture(view.value, blueward), blueward, -1).b)
     const lensAlpha = smoothstep(0, 0.02, refraction)
     const coverage = max(faceAlpha, lensAlpha)
     const overLens = (color: Node<'vec3'>) => mix(lensed, color, faceAlpha.div(coverage.max(0.001)))
@@ -461,6 +470,8 @@ export default class PortalCore extends Group {
       position: discCorner,
     }))
     this.disc.name = 'fusion-portal-disc'
+    // After the windows at order 0, so none can overwrite the shared color between the disc and its filling, and after what is transparent about the things in orbit.
+    this.disc.renderOrder = drawOrder.disc
     if (contents) {
       // The disc again, as far as the filling reaches, its picture painted with the contents in it: their march runs once for the point, ahead of everything it is mixed into.
       this.filling = new Mesh(roundPatch(fillingReach / reach), this.material({
@@ -472,9 +483,7 @@ export default class PortalCore extends Group {
         position: discCorner,
       }))
       this.filling.name = 'fusion-portal-filling'
-      // After the windows at order 0, so none can overwrite the shared color between the disc and its filling.
-      this.disc.renderOrder = 0.25
-      this.filling.renderOrder = 0.5
+      this.filling.renderOrder = drawOrder.filling
       // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
       this.filling.scale.setScalar(0)
     }

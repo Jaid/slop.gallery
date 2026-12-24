@@ -10,6 +10,7 @@ import {inhalations} from '#src/inhalations/index.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 
 import Spares from '../preparation/Spares.ts'
+import Backdrop from './Backdrop.ts'
 import PrismRipple from './impact/PrismRipple.ts'
 import PortalCore from './PortalCore.ts'
 import {momentRings} from './portalRings.ts'
@@ -82,6 +83,8 @@ export default class PortalVisuals {
   static take(contents?: OrbContents) {
     return spares.take(spare => spare.core.contents === contents) ?? new PortalVisuals(contents)
   }
+  /** copies the room without what the portal holds, for the lens of its core */
+  readonly backdrop = new Backdrop
   readonly core: PortalCore
   readonly inhalation = new Inhale
   /** the ripple the strike that opened it sends out from where it struck the work */
@@ -101,10 +104,11 @@ export default class PortalVisuals {
     }
     this.root.name = 'fusion'
     this.middle.add(this.warp, this.core, this.sparks, this.inhalation)
-    this.root.add(this.middle, ...this.trails, ...this.tethers, ...this.tails, this.ripple)
+    this.root.add(this.backdrop, this.middle, ...this.trails, ...this.tethers, ...this.tails, this.ripple)
   }
 
   dispose() {
+    this.backdrop.dispose()
     this.core.dispose()
     this.sparks.dispose()
     this.warp.dispose()

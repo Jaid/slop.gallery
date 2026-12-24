@@ -3,8 +3,10 @@ import type {Node, Renderer, Texture} from 'three/webgpu'
 import {afterEach, describe, expect, test} from 'bun:test'
 
 import {screenUV} from 'three/tsl'
-import {NodeFrame, RenderTarget, ViewportDepthTextureNode} from 'three/webgpu'
+import {NodeFrame, RenderTarget, ViewportDepthTextureNode, ViewportTextureNode} from 'three/webgpu'
 
+import {backdrop} from '../../src/lib/gallery/fusion/Backdrop.ts'
+import {drawOrder} from '../../src/lib/gallery/fusion/drawOrder.ts'
 import PortalCore from '../../src/lib/gallery/fusion/PortalCore.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
@@ -56,6 +58,51 @@ test('glass shares storage per target but refreshes the depth for each ball, not
   frame.renderId++
   frame.updateBeforeNode(first)
   expect(copies).toHaveLength(3)
+})
+test('the lens reads the room as it was right before what the portal holds drew, copied once a render for every portal', () => {
+  const target = kept(new RenderTarget(20, 10))
+  const copies: Array<Texture> = []
+  const frame = new NodeFrame
+  frame.renderer = {
+    _precompilationState: null,
+    getRenderTarget: () => target,
+    getCanvasTarget: () => null,
+    copyFramebufferToTexture: (texture: Texture) => copies.push(texture),
+  } as unknown as Renderer
+  const room = [backdrop.view, backdrop.depth].map(node => node.getTextureForReference(target))
+  /** the copies of the room a mesh of the portal reads */
+  const readsOf = (mesh: unknown) => {
+    const reads = new Set<ViewportTextureNode>
+    ;(mesh as {material: {colorNode: Node}}).material.colorNode.traverse(node => {
+      if (node instanceof ViewportTextureNode && room.includes(node.getTextureForReference(target))) {
+        reads.add(node)
+      }
+    })
+    return reads
+  }
+  frame.renderId++
+  for (const contents of [undefined, spookOrb.contents]) {
+    const visuals = kept(new PortalVisuals(contents))
+    const {backdrop: copy, core} = visuals
+    const lenses = core.children.filter(child => child.name !== 'fusion-portal-glow')
+    expect(copy.scale.toArray()).toEqual([0, 0, 0])
+    expect(copy.frustumCulled).toBe(false)
+    // after the room at 0
+    expect(copy.renderOrder).toBeGreaterThan(0)
+    expect(copy.renderOrder).toBeLessThan(drawOrder.solid)
+    // The filling reads them with the same nodes as the disc, within a shader function.
+    for (const mesh of [copy, core.getObjectByName('fusion-portal-disc')]) {
+      const reads = readsOf(mesh)
+      expect(new Set(reads.values().map(node => node.getTextureForReference(target).uuid))).toEqual(new Set(room.map(({uuid}) => uuid)))
+      for (const node of reads) {
+        frame.updateBeforeNode(node)
+      }
+    }
+    for (const {renderOrder} of lenses) {
+      expect(renderOrder).toBeGreaterThan(drawOrder.solid)
+    }
+  }
+  expect(copies.map(({uuid}) => uuid).toSorted()).toEqual(room.map(({uuid}) => uuid).toSorted())
 })
 test('the filling keeps the disc’s depth separate from later draws and frees both targets’ copies with the portal', () => {
   const core = new PortalCore(momentRings, spookOrb.contents)

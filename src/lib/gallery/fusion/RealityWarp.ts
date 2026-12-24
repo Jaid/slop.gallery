@@ -1,9 +1,9 @@
 import type {Node} from 'three/webgpu'
 
-import {cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, exp, float, modelWorldMatrix, positionGeometry, smoothstep, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, modelWorldMatrix, positionGeometry, smoothstep, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
 import {Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
-import {mirrored, screenWarp, warpSource} from '../../rendering/screenWarp.ts'
+import {mirrored, screenWarp, warpShade, warpSource, warpSplit} from '../../rendering/screenWarp.ts'
 import TransparentSpriteOutputsNode from '../../rendering/TransparentSpriteOutputsNode.ts'
 
 /**
@@ -53,7 +53,6 @@ export default class RealityWarp extends Mesh<PlaneGeometry, MeshBasicNodeMateri
     // in reaches, from the middle
     const p = uv().sub(0.5).mul(2).toVar('warpPoint')
     const rho = p.length().toVar('warpDistance')
-    const falloff = float(1).sub(rho).max(0).toVar('warpFalloff')
     const source = warpSource(p, this.uniforms).toVar('warpSource')
     const middle = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz
     const onScreen = (point: Node<'vec2'>) => {
@@ -61,23 +60,21 @@ export default class RealityWarp extends Mesh<PlaneGeometry, MeshBasicNodeMateri
       const clip = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(world, 1))
       return clip.xy.div(clip.w).mul(vec2(0.5, -0.5)).add(0.5)
     }
-    const split = falloff.mul(chroma)
     const view = viewportSharedTexture(mirrored(onScreen(source)))
     // Only this node copies the view each render; the other channels read its copy instead of copying it again.
     const copy = view.value
-    const red = texture(copy, mirrored(onScreen(source.mul(split.add(1))))).r
-    const blue = texture(copy, mirrored(onScreen(source.mul(float(1).sub(split))))).b
-    // Light falls into the middle: a dark well around it and a dimmer stretch all over.
-    const well = exp(rho.mul(rho).mul(-60)).mul(darkness)
-    const dim = float(1).sub(well).mul(float(1).sub(darkness.mul(0.35).mul(falloff)))
-    material.colorNode = vec3(red, (view as unknown as Node<'vec4'>).g, blue).mul(dim)
+    const red = texture(copy, mirrored(onScreen(source.mul(warpSplit(rho, chroma, 1))))).r
+    const blue = texture(copy, mirrored(onScreen(source.mul(warpSplit(rho, chroma, -1))))).b
+    material.colorNode = vec3(red, (view as unknown as Node<'vec4'>).g, blue).mul(warpShade(rho, darkness))
     material.opacityNode = smoothstep(1, 0.9, rho)
     this.onBeforeRender = () => {
-      const {front, pull, ripple, twist} = this.uniforms
+      const {chroma: splitting, darkness: dimming, front, pull, ripple, twist} = this.uniforms
       // At no reach it bends nothing, like a warp drawn ahead of its portal to compile, and leaves the view to any other warp.
       if (reach.value <= 0) {
         return
       }
+      screenWarp.chroma.value = splitting.value
+      screenWarp.darkness.value = dimming.value
       screenWarp.front.value = front.value
       screenWarp.pull.value = pull.value
       screenWarp.ripple.value = ripple.value

@@ -6,7 +6,7 @@ import type {RapierRigidBody} from '@react-three/rapier'
 import type {Camera, Object3D} from 'three/webgpu'
 
 import {clamp} from 'math'
-import {Box3, Matrix4, Plane, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, Matrix4, Mesh, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 import {portraitFrame} from '#src/frames/index.ts'
@@ -84,6 +84,16 @@ const tumbleAxis = (id: string) => {
 const orderGlass = (group: Object3D, order: number) => group.traverse(child => {
   child.renderOrder = order
 })
+/** Has the meshes of a solid satellite draw after the room while the portal holds it, so the copy its lens has of the room goes without it, and along with the room again after. What has an order of its own keeps it. */
+const orderSolid = (group: Object3D, held: boolean) => {
+  const [from, to] = held ? [0, drawOrder.solid] : [drawOrder.solid, 0]
+  group.traverse(child => {
+    // The order of a group would come before that of everything outside it.
+    if (child instanceof Mesh && child.renderOrder === from) {
+      child.renderOrder = to
+    }
+  })
+}
 /** Grows what the portal handed back to its size, from the scale it had then, overshooting a little. */
 function regrow({group, released = 0, releasedScale}: Held, elapsed: number) {
   group.scale.setScalar(releasedScale + (1 - releasedScale) * easeOutBack(clamp((elapsed - released) / regrowth, 0, 1)))
@@ -123,6 +133,9 @@ export default class Satellites {
       }
     }
     for (const satellite of this.list ?? []) {
+      if (!satellite.orbit.glass) {
+        orderSolid(satellite.group, false)
+      }
       // Gone with its prop, invisible in the portal’s middle until then, or the result, which its portrait grows on.
       if (satellite.consumed || satellite.kind === 'work' && satellite.released !== undefined) {
         continue
@@ -161,10 +174,12 @@ export default class Satellites {
     return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
   }
 
-  /** Draws a glass orb over the portal’s lens, unless the disc, `radius` meters around `center`, covers it for the camera. */
+  /** Draws a glass orb over the portal’s lens, unless the disc, `radius` meters around `center`, covers it for the camera, and what is solid ahead of the lens but after the room. */
   layer(camera: Camera | undefined, center: Vector3, radius: number) {
     for (const {group, orbit, pose, released} of this.list ?? []) {
-      if (orbit.glass && released === undefined) {
+      if (!orbit.glass) {
+        orderSolid(group, released === undefined)
+      } else if (released === undefined) {
         orderGlass(group, camera && covers(camera, center, radius, pose.position) ? drawOrder.covered : drawOrder.glass)
       }
     }

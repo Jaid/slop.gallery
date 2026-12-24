@@ -3,10 +3,11 @@ import type {RapierRigidBody} from '@react-three/rapier'
 
 import {afterEach, expect, test} from 'bun:test'
 
-import {Group} from 'three/webgpu'
+import {Group, Mesh, Vector3} from 'three/webgpu'
 
 import Satellites from '../../src/components/FusionPortal/Satellites.ts'
 import {resultScale} from '../../src/lib/gallery/fusion/climax.ts'
+import {drawOrder} from '../../src/lib/gallery/fusion/drawOrder.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
 import {portalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
@@ -39,19 +40,20 @@ afterEach(() => {
     resultStartSize: startSize,
   })
 })
-test('the result flips out as big as the feel has it on the frame its body left the wall, after which its portrait grows it as the feel has it on every frame, on beyond the portal closing', () => {
-  const fusion = new Fusion({
-    work,
-    partner: {
-      kind: 'item',
-      id: 'prop-orb-spook',
-      consumed: true,
-    },
-    looks: [{source: '/work.jxl'}],
-    latches: ['charge', 'glass'],
-    effects: [],
-  }, {frame})
-  // the work’s rigid body object, hanging on its wall, and the group inside it, which the portal flies around
+/** a fusion of the work with an orb */
+const fuse = () => new Fusion({
+  work,
+  partner: {
+    kind: 'item',
+    id: 'prop-orb-spook',
+    consumed: true,
+  },
+  looks: [{source: '/work.jxl'}],
+  latches: ['charge', 'glass'],
+  effects: [],
+}, {frame})
+/** the work’s rigid body object, hanging on its wall, and the group inside it, which the portal flies around */
+const hang = () => {
   const holder = new Group
   const group = new Group
   holder.position.set(...work.position)
@@ -60,6 +62,33 @@ test('the result flips out as big as the feel has it on the frame its body left 
     body: {} as RapierRigidBody,
     group,
   })
+  return {
+    group,
+    holder,
+  }
+}
+test('a work draws after the copy of the room and ahead of the lens for as long as the portal holds it', () => {
+  const fusion = fuse()
+  const {group} = hang()
+  const [image, paint] = [new Mesh, new Mesh]
+  paint.renderOrder = drawOrder.marks
+  group.add(image, paint)
+  const satellites = new Satellites(fusion)
+  const orders = () => [group, image, paint].map(({renderOrder}) => renderOrder)
+  const at = (elapsed: number) => {
+    satellites.update(elapsed)
+    satellites.layer(undefined, new Vector3(...frame.center), frame.radius)
+    return orders()
+  }
+  // What has an order of its own keeps it, and a group’s would come before that of everything outside it.
+  expect(at(fusionTiming.intro + 1)).toEqual([0, drawOrder.solid, drawOrder.marks])
+  satellites.dispose()
+  expect(orders()).toEqual([0, 0, drawOrder.marks])
+  fusion.abort()
+})
+test('the result flips out as big as the feel has it on the frame its body left the wall, after which its portrait grows it as the feel has it on every frame, on beyond the portal closing', () => {
+  const fusion = fuse()
+  const {group, holder} = hang()
   const satellites = new Satellites(fusion)
   feel.resultStartSize = 0.25
   feel.resultGrowth = 4
