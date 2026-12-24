@@ -3,17 +3,19 @@ import type {Writer} from '../../src/lib/gallery/fusion/trails/Trace.ts'
 
 import {describe, expect, test} from 'bun:test'
 
-import {Box3, Mesh, Quaternion, Vector3} from 'three/webgpu'
+import {Box3, Mesh, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
 import {inhalationIds, rolledInhalation} from '../../src/inhalations/choice.ts'
-import {grab, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
+import {covers, drawOrder} from '../../src/lib/gallery/fusion/drawOrder.ts'
+import {introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
 import {satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
 import {fusionPulse, fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
 import {rolledTrail, trailIds} from '../../src/lib/gallery/fusion/trails/choice.ts'
 import {designs} from '../../src/lib/gallery/fusion/trails/designs.ts'
 import Ink from '../../src/lib/gallery/fusion/trails/Ink.ts'
-import Trace, {impression, penUp} from '../../src/lib/gallery/fusion/trails/Trace.ts'
+import Trace, {impression, penDown, penUp} from '../../src/lib/gallery/fusion/trails/Trace.ts'
+import {spookOrb} from '../../src/orbs/index.ts'
 
 const frame: PortalFrame = {
   center: [4, 2, 1.565],
@@ -54,7 +56,7 @@ describe('trails', () => {
     }
     expect(pairs.size).toBe(inhalationIds.length * trailIds.length)
   })
-  test('the actual glass decides which marks and knots follow the room, even without orb contents', () => {
+  test('the actual glass decides which marks follow the room', () => {
     const glass = writer(1)
     const solid = writer(1)
     solid.orbit.glass = false
@@ -63,11 +65,32 @@ describe('trails', () => {
     const opaque = new Trace(frame, timing, solid)
     expect(clear.marks.at(-1)!.warp.x).toBe(0)
     expect(opaque.marks.at(-1)!.warp.x).toBeCloseTo(1.5)
-    const spare = PortalVisuals.prepare()
-    const portal = PortalVisuals.take(undefined, true)
-    expect(spare).toBe(portal)
-    expect(portal.tethers.map(t => [t.renderOrder, t.material.depthTest])).toEqual([[-2, true], [-0.5, false]])
-    portal.dispose()
+  })
+  test('the marks, the tethers and a glass orb draw after the portal’s lens has bent the view and before its glow, with and without an orb’s contents', () => {
+    for (const contents of [undefined, spookOrb.contents]) {
+      const portal = new PortalVisuals(contents)
+      const order = (part: string) => portal.core.getObjectByName(`fusion-portal-${part}`)?.renderOrder ?? 0
+      const lens = Math.max(order('disc'), order('filling'))
+      const held = [...portal.tethers, ...portal.trails.flatMap(ink => ink.children)].map(({renderOrder}) => renderOrder)
+      expect(Math.min(...held)).toBeGreaterThan(lens)
+      // The orb hides the end of the tether inside it.
+      expect(Math.max(...held)).toBeLessThan(drawOrder.glass)
+      expect(drawOrder.glass).toBeLessThan(order('glow'))
+      portal.dispose()
+    }
+  })
+  test('the disc covers a glass orb only while that passes behind it', () => {
+    const camera = new PerspectiveCamera(50)
+    camera.position.set(0, 2, 5)
+    camera.lookAt(0, 2, 0)
+    camera.updateMatrixWorld()
+    const center = new Vector3(0, 2, 0)
+    const covered = (x: number, z: number) => covers(camera, center, 0.5, new Vector3(x, 2, z))
+    expect(covered(0, -0.5)).toBe(true)
+    expect(covered(0, 0.5)).toBe(false)
+    // Farther away, it looks closer to the middle.
+    expect(covered(0.54, -0.5)).toBe(true)
+    expect(covered(0.56, -0.5)).toBe(false)
   })
   for (const id of trailIds) {
     test(`${id} warms only the chosen materials, keeps its geometry through release and disposes every layer`, () => {
@@ -81,7 +104,7 @@ describe('trails', () => {
       const draw = (time: number) => ink.update(held, frame, timing, time)
       expect(ink.energy.value).toBe(0)
       draw(4.79)
-      expect(ink.energy.value).toBeCloseTo(0.85, 2)
+      expect(ink.energy.value).toBeCloseTo(0.8, 2)
       const geometry = meshes.map(mesh => mesh.geometry)
       const stamp = geometry.map(g => Bun.hash(g.getAttribute('position').array.buffer))
       let freed = 0
@@ -118,7 +141,7 @@ describe('trails', () => {
     test(`reconstructs the centers of the held volumes all the way through the whirl for ${count} ingredients`, () => {
       for (let index = 0; index < count; index++) {
         const held = writer(index)
-        const first = introSeconds(grab(index, timing.rhythm), timing)
+        const first = penDown(timing)
         const trace = new Trace(frame, timing, held)
         expect(trace.length).toBeGreaterThan(8)
         // The work is part of the room’s warp. The glass ball is drawn over it.
@@ -143,7 +166,7 @@ describe('trails', () => {
     test(`at ${count} ingredients, release freezes the entire trace and starts the dissolve, which ends before brewing`, () => {
       const trace = new Trace(frame, timing, writer(0))
       const snapshot = trace.marks.map(mark => mark.point.toArray())
-      const at = (time: number) => impression(0, time, timing)
+      const at = (time: number) => impression(time, timing)
       expect(at(introSeconds(timing.rhythm.ignition, timing))).toBeUndefined()
       expect(at(release)!.dry).toBe(0)
       for (const time of [release, timing.intro + 0.27, release + 0.08, timing.intro, release + 0.63]) {
@@ -157,8 +180,8 @@ describe('trails', () => {
       expect(at(release + fusionPulse / 2 + 1e-6)).toBeUndefined()
       expect(at(timing.intro + timing.lull)).toBeUndefined()
       expect(at(timing.minimum)).toBeUndefined()
-      expect(impression(0, release, timing, timing.intro - 2)).toBeUndefined()
-      expect(impression(0, release, timing, release - 0.1)!.writing).toBe(release - 0.1)
+      expect(impression(release, timing, timing.intro - 2)).toBeUndefined()
+      expect(impression(release, timing, release - 0.1)!.writing).toBe(release - 0.1)
     })
   }
 })

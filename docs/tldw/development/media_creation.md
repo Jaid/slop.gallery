@@ -250,7 +250,7 @@ bun scripts/filmTrail.ts milky-way --lifetime 3s --size 1080 --fps 30
 
 `--source both` (default) draws both wakes. Use `work` for the one bent by the room as it was laid down or `orb` for the one drawn over that distortion. Isolating a wake keeps its original path, start time and pattern. `--ingredients 2|3|4` selects the fusion’s timing, not the number of trails. `--portal-opacity 0` removes the portal and its halo. `--strength` scales the trails’ brightness independently (default 1).
 
-For a **snapshot**, `--lifetime` is the fraction elapsed (default 0.5) or seconds since ignition with an `s` suffix. For a **film**, it’s a duration multiplier (default 1) or the duration in seconds with an `s` suffix. At the default 60 fps the trails grow for 64 frames and dissolve in place over another 40.
+For a **snapshot**, `--lifetime` is the fraction elapsed (default 0.5) or seconds since ignition with an `s` suffix. For a **film**, it’s a duration multiplier (default 1) or the duration in seconds with an `s` suffix. At the default 60 fps the trails set off after 5 frames, as the tethers start to pull the ingredients along, grow until frame 64 and dissolve in place over another 40.
 
 Both scripts default to transparent lossless JPEG XLs in `out/trail/`, with `--size 2160` and `--scale 2`. Use `--output-file` to choose another film format. WebM shows the glow over black with the fusion’s whirl and release in stereo. Animated JPEG XL and AVIF keep transparency and get the sound in a separate `.opus` file. `--audio false` mutes it and `--audio 50` halves the volume.
 

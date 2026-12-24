@@ -6,8 +6,8 @@ import type {MomentRings} from './portalRings.ts'
 import type {BufferGeometry, Node, Texture, TextureNode} from 'three/webgpu'
 
 import {lerp} from 'math'
-import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, min, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode} from 'three/webgpu'
+import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, min, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenSize, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
+import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Matrix4, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode} from 'three/webgpu'
 
 import {bell, glowReach, handover, plainShockwaveSpeed, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
@@ -31,6 +31,8 @@ const ballReach = 0.85
 const fillingSegments = 64
 /** how far in front of the portal something has to stand to hide it entirely, in meters, so whatever passes through its plane fades in front of it instead of cutting a hard line */
 const hiddenOver = 0.04
+/** how far behind the portal its lens bends the view fully, in meters: the nearer to it, the less, as light has less of a way to stray on, so the floor under it doesn’t fold where it passes below */
+const bentFrom = 0.8
 /** how clear a stirred image used to be by the time its first drops came through the vortex enough to see, where its clarity starts now */
 const firstDrops = 0.28
 /** how clear a stirred image is by the time its first drops have faded in, so none of it shows at a clarity of 0 */
@@ -69,6 +71,11 @@ function blended(base: Node<'vec3'>, layer: Node<'vec3'>, mode: Node<'float'>) {
   }
   return chosen
 }
+/** The box of something the lens leaves where it is, see `held` of {@link PortalCore}. */
+const spared = () => ({
+  extent: uniform(new Vector3),
+  toLocal: uniform(new Matrix4),
+})
 
 /** Each image has its own square, even while several marble together. Only the portal’s UVs change, never the texture the work shares with it. */
 export class PortalImage {
@@ -133,6 +140,8 @@ export type PortalPalette = {
 export default class PortalCore extends Group {
   /** the contents of an orb that fill the disc in the stead of that ingredient’s image, if it shows any */
   readonly contents?: OrbContents
+  /** the boxes around the solid things in orbit, which the lens spares: from the world into the space whose middle is that of the box, and how far it reaches from there, 0 for none */
+  readonly held = [spared(), spared()]
   /** the image the disc shows, swapped for each of the images */
   readonly image = new PortalImage
   /** the images of up to four ingredients, which the confluence marbles together */
@@ -352,17 +361,34 @@ export default class PortalCore extends Group {
     // Around the disc, the view bends toward it like light around a star and twists along with the vortex.
     const middle = cameraProjectionMatrix.mul(cameraViewMatrix).mul(modelWorldMatrix.mul(vec4(0, 0, 0, 1)))
     const middleUV = middle.xy.div(middle.w).mul(vec2(0.5, -0.5)).add(0.5)
-    const refraction = select(closing, energy.mul(lens), energy)
+    /** how far the lens reaches here: it lets go toward the quad’s edge by bending the view less, as a bent view fading over the straight one would show everything twice */
+    const grasp = smoothstep(reach, reach * 0.55, rho).mul(lens)
+    const refraction = energy.mul(grasp)
     const bent = rotate(screenUV.sub(middleUV), float(0.8).div(rho.mul(rho).add(0.25)).mul(refraction)) as unknown as Node<'vec2'>
     const lensing = float(1).sub(float(0.55).mul(refraction.min(1.2)).div(rho.mul(rho).add(0.15)))
-    const lensUV = middleUV.add(bent.mul(lensing)).toVar('portalLensUV')
-    const view = viewportSharedTexture(lensUV.clamp(0, 1))
-    // Only this node copies the view each render; the split colors read its copy instead of copying it again.
-    const apart = screenUV.sub(middleUV).mul(splitting.mul(0.16))
-    const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
-    const lensAlpha = smoothstep(reach, reach * 0.55, rho).mul(lens).mul(energy.min(1))
+    const room = warpedScreenUV()
     // The disc and its filling share their nodes of the view and of the depth, which copy them once each render, as the first of them draws, so the filling sees what the disc saw.
-    this.depth = contents ? new ViewportDepthTextureNode(warpedScreenUV().uv, null, new DepthTexture) : new SharedViewportDepthNode(warpedScreenUV().uv)
+    this.depth = contents ? new ViewportDepthTextureNode(room.uv, null, new DepthTexture) : new SharedViewportDepthNode(room.uv)
+    const lensSource = middleUV.add(bent.mul(lensing)).clamp(0, 1).toVar('portalLensSource')
+    // It bends what lies behind the portal, the farther the more, and leaves what the portal holds where it is, so it stays with its tether and trail and doesn’t show a second time beside itself.
+    const bendable = (point: Node<'vec2'>) => {
+      const from = room.at(point)
+      const depth = this.depth.sample(from)
+      const seen = cameraProjectionMatrixInverse.mul(vec4(from.x.mul(2).sub(1), from.y.mul(-2).add(1), depth.x, 1))
+      const place = cameraWorldMatrix.mul(vec4(seen.xyz.div(seen.w), 1))
+      return this.held.reduce((share: Node<'float'>, {extent, toLocal}) => {
+        const off = toLocal.mul(place).xyz.abs().sub(extent)
+        return share.mul(step(0, max(off.x, max(off.y, off.z))))
+      }, smoothstep(0, bentFrom, this.ahead(depth)))
+    }
+    // The pixels around its source blend into it, so none of them may show the edge of what it spares either.
+    const around = ([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([x, y]) => bendable(lensSource.add(vec2(x, y).div(screenSize))))
+    const lensUV = mix(screenUV, lensSource, around.reduce((least: Node<'float'>, share) => least.min(share), bendable(screenUV))).toVar('portalLensUV')
+    const view = viewportSharedTexture(lensUV)
+    // Only this node copies the view each render; the split colors read its copy instead of copying it again.
+    const apart = screenUV.sub(middleUV).mul(splitting.mul(grasp).mul(0.16))
+    const lensed = vec3(texture(view.value, lensUV.add(apart).clamp(0, 1)).r, (view as unknown as Node<'vec4'>).g, texture(view.value, lensUV.sub(apart).clamp(0, 1)).b)
+    const lensAlpha = smoothstep(0, 0.02, refraction)
     const coverage = max(faceAlpha, lensAlpha)
     const overLens = (color: Node<'vec3'>) => mix(lensed, color, faceAlpha.div(coverage.max(0.001)))
     let discOpacity = coverage.mul(this.unhidden(this.depth))
@@ -519,6 +545,11 @@ export default class PortalCore extends Group {
     }
   }
 
+  /** how far the quads stand in front of what is at the `depth`, in meters */
+  private ahead(depth: ViewportDepthTextureNode) {
+    return positionView.z.sub(perspectiveDepthToViewZ(depth, cameraNear, cameraFar))
+  }
+
   private material({additive = false, color, name = additive ? 'fusion-portal-glow' : 'fusion-portal-disc', opacity, position}: {
     additive?: boolean
     color: Node<'vec3'>
@@ -587,8 +618,7 @@ export default class PortalCore extends Group {
    * Each quad reads the depth anew as it draws, so a quad drawn later is also hidden by what wrote depth in between, like a glass orb passing in front.
    */
   private unhidden(depth: ViewportDepthTextureNode) {
-    const backdrop = perspectiveDepthToViewZ(depth, cameraNear, cameraFar)
-    return smoothstep(0, hiddenOver, positionView.z.sub(backdrop))
+    return smoothstep(0, hiddenOver, this.ahead(depth))
   }
 }
 

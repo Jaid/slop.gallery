@@ -78,10 +78,8 @@ export default class PortalVisuals {
     return visuals
   }
   /** Visuals for a portal opening now, which shows the `contents` of an orb, if given any: those {@link prepare} made for the same if any are left, otherwise new ones. */
-  static take(contents?: OrbContents, glass = !!contents) {
-    const visuals = spares.take(spare => spare.core.contents === contents) ?? new PortalVisuals(contents)
-    visuals.tethers[1].followGlass(glass)
-    return visuals
+  static take(contents?: OrbContents) {
+    return spares.take(spare => spare.core.contents === contents) ?? new PortalVisuals(contents)
   }
   readonly core: PortalCore
   readonly inhalation = new Inhale
@@ -89,14 +87,13 @@ export default class PortalVisuals {
   readonly ripple = new PrismRipple
   readonly root = new Group
   readonly sparks = new PortalSparks
-  readonly tethers: ReadonlyArray<Tether>
+  readonly tethers = [new Tether(5.1), new Tether(17.3)]
   readonly trails = [new Ink(trail, 0), new Ink(trail, 1)]
   readonly warp = new RealityWarp
   private readonly middle = new Group
 
   constructor(contents?: OrbContents) {
     this.core = new PortalCore(momentRings, contents)
-    this.tethers = [new Tether(5.1), new Tether(17.3, !!contents)]
     for (const ink of this.trails) {
       designs[trail](ink)
     }

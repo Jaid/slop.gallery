@@ -18,6 +18,7 @@ import feel from './feel.ts'
 import {emergence, implosion, introClock, introSeconds, ringFall, tornOpen, whirling} from './intro.ts'
 import {lastSignal} from './lastSignal.ts'
 import {momentRings} from './portalRings.ts'
+import {strainAt} from './pull.ts'
 import {clarityBetween, imageAt, surfacingShare, turnAt, turnFrom, turnStart} from './timing.ts'
 
 /** what the portal’s disc shows: one of the images by its index, or the result */
@@ -566,17 +567,18 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
   if (t <= ignition) {
     return settled
   }
-  // It spins up with the whirl, flares as it lets go and pulls the room inward.
+  // It strains to turn the satellites, drawn together and turning ahead of them, spins up with the whirl, flares at full speed and pulls the room inward.
+  const strained = strainAt(t - ignition)
   const speed = whirling(t, timing.rhythm)
   const fall = ringFall(t, timing.rhythm)
-  const letGo = t - release
+  const peaked = t - release
   return {
     ...settled,
-    energy: settled.energy + 0.5 * speed + fall,
-    flash: settled.flash + (letGo < 0 ? 0 : 0.35 * Math.exp(-letGo * 25)),
-    light: settled.light + 25 * speed + 30 * fall,
-    size: settled.size * (1 - 0.08 * speed - 0.15 * Math.sin(Math.PI * fall)),
-    spin: settled.spin + 12 * speed + 6 * Math.sin(Math.PI * fall),
+    energy: settled.energy + 0.5 * speed + 0.25 * strained + fall,
+    flash: settled.flash + (peaked < 0 ? 0 : 0.35 * Math.exp(-peaked * 25)),
+    light: settled.light + 25 * speed + 12 * strained + 30 * fall,
+    size: settled.size * (1 - 0.08 * speed - 0.05 * strained - 0.15 * Math.sin(Math.PI * fall)),
+    spin: settled.spin + 12 * speed + 6 * strained + 6 * Math.sin(Math.PI * fall),
   }
 }
 /** The ingredient whose satellite the ember yanks in `t` seconds into the choreography, as its turn of the surfacing motif. */

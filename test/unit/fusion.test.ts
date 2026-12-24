@@ -10,10 +10,11 @@ import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fus
 import {brewing, handedOver, portalEnvelope, ringLasting, vanishRingOver} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion, {resultPatience} from '../../src/lib/gallery/fusion/Fusion.ts'
-import {emergence, grab, implosion, introSeconds, introTether, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
+import {emergence, grab, implosion, introSeconds, introTether, laps, pulse, setsOff, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
+import {bowAt, gathering, speedAt, turnedAt, turnedInAll} from '../../src/lib/gallery/fusion/pull.ts'
 import {firstTurn, fusionPulse, fusionTiming, fusionTimingFor, imageAt, introTurns, minimumTurns, nextTurn, surfacingShare, turnAt, turnFrom, turnStart, vanished} from '../../src/lib/gallery/fusion/timing.ts'
 import {tweenCurves} from '../../src/lib/tweens.ts'
 import worldClock from '../../src/lib/worldClock.ts'
@@ -1052,14 +1053,14 @@ describe('intro', () => {
     }
   })
   test('keeps everything above the floor, clear of the wall while it whirls and moving smoothly', () => {
-    const setOff = introSeconds(ignition, fusionTiming)
+    const started = introSeconds(ignition, fusionTiming)
     for (const satellite of satellites) {
       let last: Vector3 | undefined
       for (let elapsed = 0; elapsed < end + 0.5; elapsed += 1 / 120) {
         const {position, scale} = satellitePose(frame, fusionTiming, satellite, elapsed, undefined, pose())
         expect(Number.isFinite(position.x + position.y + position.z + scale)).toBe(true)
         expect(position.y).toBeGreaterThan(0.3)
-        if (elapsed >= setOff) {
+        if (elapsed >= started) {
           expect(wallSide(position)).toBeGreaterThan(0.1)
         }
         // The coast reaches 37 m/s just after release, the 50 cm kick 44 m/s just after landing.
@@ -1091,29 +1092,81 @@ describe('intro', () => {
     }
     expect(portalEnvelope(0, undefined, undefined, fusionTiming, pair).size).toBeLessThan(0.1)
   })
-  test('whirls both extra laps on tethers from the last beat on, lets go of them at full speed and sets both circling freely', () => {
+  /** how far the work’s tether bows `t` seconds into the choreography */
+  const bow = (t: number) => introTether(0, introSeconds(t, fusionTiming), fusionTiming)!.bow
+  test('whirls both extra laps on tethers from the last beat on, at full speed by the release', () => {
     const {landing} = rhythm
-    expect(whirled(ignition, rhythm)).toBe(0)
+    const off = setsOff(rhythm)
+    expect(whirled(off, rhythm)).toBe(0)
+    expect(whirling(off, rhythm)).toBe(0)
     expect(whirling(release, rhythm)).toBeCloseTo(1, 9)
     expect(whirled(landing, rhythm)).toBeCloseTo(laps * Math.PI * 2, 9)
     expect(whirled(landing + 1, rhythm)).toBeCloseTo(laps * Math.PI * 2, 9)
     let angle = 0
     for (let t = ignition; t < landing + 0.5; t += 0.005) {
-      expect(whirled(t, rhythm)).toBeGreaterThanOrEqual(angle)
+      expect(whirled(t, rhythm)).toBeGreaterThan(angle - 1e-9)
       angle = whirled(t, rhythm)
     }
-    // It whirls them slowly at first and gathers speed ever faster toward the release.
-    const halfway = (ignition + release) / 2
-    expect(whirling(halfway, rhythm)).toBeLessThan(0.3)
-    expect(whirled(halfway, rhythm)).toBeLessThan(whirled(release, rhythm) / 6)
-    for (const index of [0, 1]) {
-      expect(introTether(index, introSeconds(grab(index, rhythm), fusionTiming) - 1e-3, fusionTiming)).toBeUndefined()
-      expect(introTether(index, introSeconds(grab(index, rhythm) + 0.1, fusionTiming), fusionTiming)?.reach).toBeCloseTo(1, 6)
-      expect(introTether(index, introSeconds(release + 0.1, fusionTiming), fusionTiming)).toBeUndefined()
-      expect(introTether(index, end + 3, fusionTiming)).toBeUndefined()
+    // The angle and the speed tell the same whirl.
+    const rate = (t: number) => (whirled(t + 1e-5, rhythm) - whirled(t - 1e-5, rhythm)) / 2e-5
+    for (let t = off + 0.01; t < release - 0.01; t += 0.01) {
+      expect(rate(t) / rate(release - 1e-4)).toBeCloseTo(whirling(t, rhythm), 2)
     }
+    // It whirls them slowly at first and gathers speed toward the release.
+    const halfway = (ignition + release) / 2
+    expect(whirling(halfway, rhythm)).toBeLessThan(0.35)
+    expect(whirled(halfway, rhythm)).toBeLessThan(whirled(release, rhythm) / 5)
     expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(feel.orbitSpeed * 4)
     expect(Math.abs(introOrbitRate(just, fusionTiming) - feel.orbitSpeed)).toBeLessThan(0.3)
+  })
+  test('the tethers hold on without a gap until the landing beat breaks them', () => {
+    for (const index of [0, 1]) {
+      const lashed = introSeconds(grab(index, rhythm), fusionTiming)
+      expect(introTether(index, lashed - 1e-3, fusionTiming)).toBeUndefined()
+      for (let elapsed = lashed + 0.08; elapsed < end; elapsed += 0.005) {
+        const {glow, reach, width} = introTether(index, elapsed, fusionTiming)!
+        expect(reach).toBeCloseTo(1, 9)
+        expect(glow).toBeGreaterThan(0.9)
+        expect(width).toBeGreaterThan(0.5)
+      }
+      expect(introTether(index, end, fusionTiming)).toBeUndefined()
+      // It thrums as it is drawn tight, but rests right as it breaks.
+      expect(Math.abs(introTether(index, just, fusionTiming)!.wave)).toBeLessThan(0.002)
+    }
+  })
+  test('the tethers bow and the portal turns before the ingredients give way, hang straight and bow again', () => {
+    const off = setsOff(rhythm)
+    const middle = new Vector3(...frame.center)
+    for (const satellite of satellites) {
+      const where = (t: number) => satellitePose(frame, fusionTiming, satellite, introSeconds(t, fusionTiming), undefined, pose()).position.sub(middle).normalize()
+      // It hardly moved by then.
+      expect(where(off).angleTo(where(ignition))).toBeLessThan(0.1)
+    }
+    // Once a tether has caught on, it bows before anything moves.
+    expect(bow(off)).toBeGreaterThan(0.08)
+    const straight = ignition + feel.straightAfter
+    const first = Math.max(...Array.from({length: 40}, (_, i) => bow(ignition + 0.12 + (straight - ignition - 0.12) * i / 40)))
+    expect(first).toBeCloseTo(feel.firstBow, 1)
+    expect(Math.abs(bow(straight))).toBeLessThan(first / 4)
+    expect(bow(release)).toBeGreaterThan(feel.lastBow * 0.9)
+    const [resting, straining] = [ignition - 0.02, ignition + 0.28].map(seconds => portalEnvelope(introSeconds(seconds, fusionTiming), undefined, undefined, fusionTiming, pair).spin)
+    expect(straining).toBeGreaterThan(resting + 3)
+  })
+  test('the tethers speed the ingredients up only while they are bowed, and as far in all however long the first bow lasts', () => {
+    for (let at = 0; at < gathering; at += 0.01) {
+      const gained = speedAt(at + 1e-4) - speedAt(at)
+      expect(gained).toBeGreaterThanOrEqual(0)
+      if (bowAt(at) < 0.01) {
+        expect(gained).toBeLessThan(1e-5)
+      }
+    }
+    expect(speedAt(feel.straightAfter)).toBeGreaterThan(0.25)
+    const {straightAfter: own} = feel
+    for (const after of [0.45, 0.6, 0.72, 0.9]) {
+      feel.straightAfter = after
+      expect(turnedAt(gathering)).toBeCloseTo(turnedInAll, 9)
+    }
+    feel.straightAfter = own
   })
   test('the landing still carries the ingredients along the wall after the extra lap', () => {
     const center = new Vector3(...frame.center)

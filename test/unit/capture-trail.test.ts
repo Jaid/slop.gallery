@@ -7,7 +7,7 @@ import {trailAudio} from '../../scripts/lib/captureTrail.ts'
 import {wall} from '../../scripts/lib/portalScene.ts'
 import {trailScene} from '../../scripts/lib/trailSnapshot.ts'
 import snapTrail, {trailFrame} from '../../scripts/snapTrail.ts'
-import {grab, introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
+import {introSeconds, setsOff} from '../../src/lib/gallery/fusion/intro.ts'
 import {fusionPulse, fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
 import {trailIds} from '../../src/lib/gallery/fusion/trails/choice.ts'
 import {impression, penUp, trailWindow} from '../../src/lib/gallery/fusion/trails/Trace.ts'
@@ -86,7 +86,7 @@ test('isolating either wake preserves its timing, marks, seeds and camera even w
     both.dispose()
   }
 })
-test('the full lifetime covers the staggered grabs, release and last half pulse of drying, even after a seek', () => {
+test('the full lifetime covers the strain, the whirl, its full speed and the last half pulse of drying, even after a seek', () => {
   for (const ingredients of [2, 3, 4]) {
     const options = {
       trail: 'aurora',
@@ -114,11 +114,13 @@ test('the full lifetime covers the staggered grabs, release and last half pulse 
       const position = camera.position.clone()
       const [first, second] = strokes.map(stroke => stroke.ink)
       expect(first.visible || second.visible).toBe(false)
-      advance((introSeconds(grab(1, timing.rhythm), timing) - start) / 2)
-      expect(first.visible).toBe(true)
-      expect(second.visible).toBe(false)
+      // While the ingredients still strain against their tethers, they leave no marks.
+      const off = introSeconds(setsOff(timing.rhythm), timing) - start
+      advance(off * 0.9)
+      expect(first.visible || second.visible).toBe(false)
+      advance(off + 0.05)
+      expect(first.visible && second.visible).toBe(true)
       advance(release - start)
-      expect(second.visible).toBe(true)
       expect(first.dry.value).toBeCloseTo(0, 10)
       const phase = portal!.uniforms.phase.value
       advance(release - start + fusionPulse / 4)
@@ -127,7 +129,7 @@ test('the full lifetime covers the staggered grabs, release and last half pulse 
       advance(frame.life)
       expect(first.visible || second.visible).toBe(false)
       advance(release - start)
-      expect(first.energy.value).toBeCloseTo(impression(0, release, timing)!.energy, 10)
+      expect(first.energy.value).toBeCloseTo(impression(release, timing)!.energy, 10)
       expect(portal!.uniforms.phase.value).toBe(phase)
       expect(camera.position).toEqual(position)
     } finally {

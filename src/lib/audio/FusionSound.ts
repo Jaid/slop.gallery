@@ -9,7 +9,8 @@ import {atContextTime, whiteNoise} from 'procedural-audio'
 import {rolledInhalation} from '#src/inhalations/choice.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 
-import {drags, grab, implosion, introSeconds, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
+import feel from '../gallery/fusion/feel.ts'
+import {drags, grab, implosion, introSeconds, lunge, setsOff, whirled, whirling, yank} from '../gallery/fusion/intro.ts'
 import {fusionTiming, introTurns} from '../gallery/fusion/timing.ts'
 import {prepareArcCrack} from './arcCrack.ts'
 import {scoreWindow} from './inhalation/choice.ts'
@@ -372,7 +373,7 @@ export default class FusionSound {
     beds.whoosh.gain.setTargetAtTime(level * 0.022, now, 0.1)
   }
 
-  /** The whirl and release alone, starting at ignition. The landing has a separate sound. */
+  /** The whirl alone, starting at ignition. The landing has a separate sound. */
   whirl(start: number, timing: FusionTiming) {
     const {ignition, landing, release} = timing.rhythm
     const at = (seconds: number) => start + introSeconds(seconds - ignition, timing)
@@ -395,8 +396,45 @@ export default class FusionSound {
       volume: 0.075,
       attack: whirlUp * 0.95,
     })
+    // The tethers groan whenever they bow under the load: as they set the satellites going, and again as they are drawn ever tighter from then on.
+    const caught = ignition + lunge
+    const straight = ignition + feel.straightAfter
+    const strained = until(caught, straight)
+    this.tone(at(caught), strained + 0.05, {
+      frequency: 58,
+      end: 104,
+      volume: 0.05,
+      attack: strained * 0.5,
+      type: 'triangle',
+      vibrato: [19, 40],
+    })
+    this.hiss(at(caught), strained + 0.04, {
+      filter: 'bandpass',
+      frequency: 420,
+      end: 1150,
+      q: 9,
+      volume: 0.07,
+      attack: strained * 0.5,
+    })
+    const drawn = until(straight, landing)
+    this.tone(at(straight), drawn + 0.01, {
+      frequency: 66,
+      end: 158,
+      volume: 0.045,
+      attack: drawn * 0.97,
+      type: 'triangle',
+      vibrato: [23, 45],
+    })
+    this.hiss(at(straight), drawn + 0.01, {
+      filter: 'bandpass',
+      frequency: 520,
+      end: 1900,
+      q: 9,
+      volume: 0.06,
+      attack: drawn * 0.97,
+    })
     let passes = 0
-    for (let moment: number = ignition; moment < landing; moment += 0.002) {
+    for (let moment = setsOff(timing.rhythm); moment < landing; moment += 0.002) {
       const due = Math.floor(whirled(moment, timing.rhythm) / (Math.PI / 3))
       if (due <= passes) {
         continue
@@ -411,20 +449,7 @@ export default class FusionSound {
         attack: 0.03 + 0.04 * (1 - speed),
       })
     }
-    // It lets go: a snap and a twang, then a rush into the landing beat.
-    this.hiss(at(release), 0.04, {
-      filter: 'highpass',
-      frequency: 3600,
-      volume: 0.13,
-      attack: 0.001,
-    })
-    this.tone(at(release), 0.22, {
-      frequency: 1300,
-      end: 320,
-      volume: 0.022,
-      attack: 0.002,
-      type: 'triangle',
-    })
+    // At full speed, a rush into the landing beat.
     const falling = until(release, landing)
     this.hiss(at(release), falling + 0.02, {
       filter: 'lowpass',
@@ -471,7 +496,7 @@ export default class FusionSound {
     this.play(source.connect(shaping), source, start, duration, volume, attack, Math.random() * 3)
   }
 
-  /** The intro (see `intro.ts`) that starts at `start`: a pinprick of glass and an inhale rising over a pressure drop while the work rattles and is dragged in, a crack, a boom and a gong as the singularity bursts, a swarm of glints as the motes stream back in, the ember’s heartbeat, a beat latching each ingredient on with a magnetic clamp charging up, an orb pinging like glass besides, rising toward the ignition, and yanking it in with a whoosh, and a last one igniting the portal with a short roar and a chord, and the portal’s slingshot: the zip of its tethers lashing out, a whir climbing to a howl under whooshes passing ever faster while it whirls them around, a snap and a twang as it lets go, a rush, a boom, a blast of air, a bright chord and glitter on landing. */
+  /** The intro (see `intro.ts`) that starts at `start`: a pinprick of glass and an inhale rising over a pressure drop while the work rattles and is dragged in, a crack, a boom and a gong as the singularity bursts, a swarm of glints as the motes stream back in, the ember’s heartbeat, a beat latching each ingredient on with a magnetic clamp charging up, an orb pinging like glass besides, rising toward the ignition, and yanking it in with a whoosh, and a last one igniting the portal with a short roar and a chord, and the portal’s slingshot: the zip of its tethers lashing out, their groan whenever they bow under the load, a whir climbing to a howl under whooshes passing ever faster while it whirls them around, a rush, a boom, a blast of air, a bright chord and glitter on landing, and a snap and a twang as the tethers break. */
   private intro(start: number, timing: FusionTiming, kinds: ReadonlyArray<IngredientLatch>) {
     const ingredients = kinds.length
     const at = (seconds: number) => start + introSeconds(seconds, timing)
@@ -639,6 +664,20 @@ export default class FusionSound {
       })
     }
     this.whirl(at(ignition), timing)
+    // The tethers break on the landing beat: a snap and a twang.
+    this.hiss(at(landing), 0.04, {
+      filter: 'highpass',
+      frequency: 3600,
+      volume: 0.13,
+      attack: 0.001,
+    })
+    this.tone(at(landing), 0.22, {
+      frequency: 1300,
+      end: 320,
+      volume: 0.022,
+      attack: 0.002,
+      type: 'triangle',
+    })
     // It lands: a boom, a blast of air, a bright chord and glitter.
     this.tone(at(landing), 1.2, {
       frequency: 120,

@@ -3,6 +3,7 @@ import type {PortalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import type {AvatarPhase} from '#src/lib/gallery/fusion/feel.ts'
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
+import type Tether from '#src/lib/gallery/fusion/Tether.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
@@ -30,6 +31,8 @@ import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
 import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
 import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/PortalVisuals.ts'
+import {follow} from '#src/lib/gallery/fusion/strand.ts'
+import {bowAhead} from '#src/lib/gallery/fusion/tetherBow.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
 import {resetImpact, screenImpact} from '#src/lib/rendering/screenImpact.ts'
 import {shadowIntensityKey, softShadowKey} from '#src/lib/rendering/shadowPool.ts'
@@ -59,6 +62,7 @@ const lightBoost = {
 }
 const middle = new Vector3
 const seen = new Vector3
+const aim = new Vector3
 /** how far around the portal the climax’s warp drags the room in, in meters, less than the intro’s, so its pull stays clear of the screen’s edges */
 const reboundReach = 3.2
 /** seconds after the latest shockwave left the rim that the next one takes over, as the portal tells its glow when it foresees none to: far more than any lives */
@@ -112,7 +116,7 @@ export default class PortalShow {
     this.fusion = fusion
     this.satellites = new Satellites(fusion)
     this.rehearsal = new ResultRehearsal(fusion, source => this.image(source), renderer)
-    this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)), !!fusion.spec.partner.orb)
+    this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)))
     // An orb’s contents stand in the portal as in the orb, upright, facing out of the wall.
     this.visuals.core.uniforms.contentsFront.value.fromArray(fusion.frame.normal)
     this.palette = paletteOf(fusion.spec.color)
@@ -226,31 +230,17 @@ export default class PortalShow {
     updateInhalation(visuals.inhalation, elapsed, timing, uniforms.radius.value, charge)
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
-    for (const [index, tether] of visuals.tethers.entries()) {
-      const center = this.satellites.centers[index]
-      const held = center && introTether(index, elapsed, timing)
-      tether.uniforms.energy.value = held ? held.glow : 0
-      if (!held) {
-        tether.bow.value.setScalar(0)
-        continue
-      }
-      // Its knot sits inside the satellite rather than at its middle, which a work has in front of its image.
-      const grip = this.satellites.grip(index, middle)
-      tether.grip(grip)
-      tether.uniforms.clock.value = elapsed
-      tether.uniforms.flow.value = held.flow
-      tether.uniforms.knot.value = held.knot
-      tether.uniforms.slack.value = held.slack
-      tether.uniforms.width.value = held.width
-      tether.uniforms.to.value.copy(middle)
-      tether.uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
-      tether.lead(frame, introOrbitRate(elapsed, timing))
+    this.satellites.layer(camera, middle, uniforms.radius.value)
+    for (const [index, {extent, toLocal}] of visuals.core.held.entries()) {
+      this.satellites.solid(index, toLocal.value, extent.value)
     }
     for (const [index, trail] of visuals.trails.entries()) {
       // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
       trail.update(this.satellites.held(index), frame, timing, elapsed, fusion.canceledAt)
     }
     this.rebound(moment, elapsed, left, envelope.pulseSwell)
+    // Once the room is bent as it will be, as they follow it.
+    this.hold(elapsed)
     this.impact(moment, elapsed, camera)
     this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
     // Its shadows fade in as it opens, from when and over as long as the feel has them, and fade out as the climax draws the satellites into the light, where they would sweep ever larger over the room, until when the feel has them gone; while there are none, before and after, it holds no slot of the shadow pool, which draws nothing for it.
@@ -355,6 +345,25 @@ export default class PortalShow {
     if (stage === 'brewing' && turn !== undefined && turn !== this.turn) {
       this.turn = turn
       sound?.surface(turn)
+    }
+  }
+
+  /** The tethers `elapsed` seconds into the fusion, lashing out and pulling the satellites along until the landing beat breaks them. */
+  private hold(elapsed: number) {
+    const {fusion: {frame}, satellites, visuals: {core, tethers, warp}} = this
+    middle.fromArray(frame.center)
+    for (const [index, tether] of tethers.entries()) {
+      const {uniforms} = tether
+      uniforms.clock.value = elapsed
+      uniforms.disc.value = core.uniforms.radius.value
+      uniforms.to.value.copy(middle)
+      // The room’s warp bends a solid work, which the scene draws before it, but not a glass orb.
+      follow(uniforms, warp.visible && !satellites.held(index)?.orbit.glass ? warp.uniforms : undefined)
+      if (this.tie(tether, index, elapsed)) {
+        continue
+      }
+      uniforms.energy.value = 0
+      tether.bow.value.setScalar(0)
     }
   }
 
@@ -487,5 +496,28 @@ export default class PortalShow {
         playArcCrack(engine.world, struck.point, struck.strength)
       }
     }
+  }
+
+  /** Has a tether hold the satellite of orbit `index` `elapsed` seconds into the fusion, returning whether it does. */
+  private tie(tether: Tether, index: number, elapsed: number) {
+    const {fusion: {frame, timing}, satellites} = this
+    const {uniforms} = tether
+    const center = satellites.centers[index]
+    const held = center && introTether(index, elapsed, timing)
+    if (!held) {
+      return false
+    }
+    // Bowed, it enters the satellite from where it leads, not from the portal’s middle. Its knot sits inside the satellite rather than at its middle, which a work has in front of its image.
+    bowAhead(frame, center, middle, held.bow, aim).multiplyScalar(2).addScaledVector(middle, 0.5).addScaledVector(center, 0.5)
+    const grip = satellites.grip(index, aim)
+    tether.grip(grip)
+    uniforms.from.value.lerpVectors(middle, grip?.knot ?? center, held.reach)
+    tether.lead(frame, held.bow, held.wave)
+    uniforms.energy.value = held.glow
+    uniforms.flow.value = held.flow
+    uniforms.knot.value = held.knot
+    uniforms.slack.value = held.slack
+    uniforms.width.value = held.width
+    return true
   }
 }

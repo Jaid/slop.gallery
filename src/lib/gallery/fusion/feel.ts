@@ -205,6 +205,12 @@ const feel = {
   shadowFadeOut: 1,
   /** strength of Vacuum’s pinch and release halfway through the inhalation */
   chargePower: 1.2,
+  /** how far a tether bows ahead as it sets its satellite going, as a share of its length */
+  firstBow: 0.42,
+  /** how far a tether bows ahead at full speed, as a share of its length, until it lets go on the landing beat */
+  lastBow: 0.5,
+  /** seconds of the choreography after the ignition that the tethers hang straight again after their first bow, see `pull.ts` */
+  straightAfter: 0.72,
   /** extra meters a satellite can swing out on the landing beat before easing back by the first turn */
   landingKick: 0.5,
   /** radians per second the satellites circle the portal at while it brews */

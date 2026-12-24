@@ -6,7 +6,8 @@ import {clamp, fade} from 'math'
 import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
-import {dragged, drags, implosion, introClock, introSeconds, pulse, whirled, whirlRate, yank} from './intro.ts'
+import {dragged, drags, implosion, introClock, introSeconds, lunge, pulse, setsOff, whirled, whirlRate, yank} from './intro.ts'
+import {strainAt, tautAt} from './pull.ts'
 import {ramp as smoothstep} from './ramp.ts'
 import {bank, turn as fullTurn, overrun, phaseLead, swingWide} from './swing.ts'
 import {canCoast, firstTurn, fusionPulse} from './timing.ts'
@@ -22,6 +23,12 @@ const shrinkFrom = 0.35
 export const fizzleRelease = 0.3
 /** how far the tethers pull the satellites in while the intro whirls them, as a share of the orbit */
 const tightened = 0.1
+/** how the satellites strain against the tethers as those set them off: how far the tether knocks them out as it hits them, in meters, how far a work leans against the pull, in radians, and how far they tremble, in meters */
+const straining = {
+  hit: 0.035,
+  lean: 0.13,
+  tremble: 0.009,
+}
 /** how far out along the wall the landing beat knocks the satellites at most, as a share of their distance from the portal’s middle */
 const knockReach = 0.8
 /** seconds after the landing that the knock has flung them out furthest */
@@ -256,7 +263,7 @@ function spring(after: number, displaced: number, kick: number, seconds: number)
   return (displaced * Math.cos(swing * after) + kick * Math.sin(swing * after)) * Math.exp(-decay * after) * taper
 }
 /**
- * The satellite’s pose `elapsed` seconds into the intro (see `intro.ts`): torn loose and dragged toward the singularity, knocked back out into the air by its burst and, on its beat of the ember, yanked to its place beside it, from where the last beat sets it off around the portal, whirled extra laps on the portal’s tether.
+ * The satellite’s pose `elapsed` seconds into the intro (see `intro.ts`): torn loose and dragged toward the singularity, knocked back out into the air by its burst and, on its beat of the ember, yanked to its place beside it, where the portal’s tether strains to move it after the last beat, sets it off and whirls it extra laps around the portal.
  */
 function entering(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, elapsed: number, out: SatellitePose) {
   const t = introClock(elapsed, timing)
@@ -281,17 +288,24 @@ function entering(frame: PortalFrame, timing: FusionTiming, satellite: Satellite
   if (t <= ignition) {
     return out
   }
-  // The tether whirls it extra laps around the portal, pulled in a little, then lets go, and it coasts on out into the orbit, overshooting it and springing back.
+  // It strains against the tether until that sets it off and whirls it extra laps around the portal, pulled in a little. At full speed it swings on out into the orbit, overshooting it and springing back.
   const letGo = t - release
-  const reach = letGo < 0 ? 1 - tightened * fade(clamp((t - ignition) / 0.2, 0, 1)) : 1 + spring(introSeconds(letGo, timing), -tightened, 0.1, introSeconds(landing - release, timing))
+  const strained = strainAt(t - ignition)
+  const reach = letGo < 0 ? 1 - tightened * tautAt(t - ignition) : 1 + spring(introSeconds(letGo, timing), -tightened, 0.1, introSeconds(landing - release, timing))
   orbitPoint(frame, angle, 1, unwhirled)
   orbitPoint(frame, angle + whirled(t, timing.rhythm), reach, whirledTo)
   out.position.add(whirledTo).sub(unwhirled)
+  const hit = Math.max(0, t - ignition - lunge) / 0.03
+  // It trembles against the pull until it gives way.
+  const givenWay = setsOff(timing.rhythm)
+  const shudder = straining.tremble * strained ** 2 * (1 - smoothstep(givenWay, givenWay + 0.2, t))
+  away.subVectors(whirledTo, center.fromArray(frame.center)).normalize()
+  out.position.addScaledVector(away, straining.hit * hit * Math.exp(1 - hit) + shudder * Math.sin(t * 97 + index * 2)).addScaledVector(up, shudder * Math.sin(t * 113 + index))
   if (!satellite.tumble) {
     // A work keeps facing the room from wherever the whirl takes it.
     orbitFacing(frame, unwhirled, 0, facingBefore)
     orbitFacing(frame, whirledTo, 0, facingAfter)
-    out.quaternion.premultiply(facingAfter.multiply(facingBefore.invert()))
+    out.quaternion.premultiply(facingAfter.multiply(facingBefore.invert())).multiply(roll.setFromAxisAngle(z.set(0, 0, 1), straining.lean * strained + 2 * shudder * Math.sin(t * 89)))
   }
   return out
 }

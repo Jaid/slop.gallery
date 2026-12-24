@@ -5,11 +5,13 @@ import type {Writer} from './Trace.ts'
 import type {Node} from 'three/webgpu'
 
 import {mulberry32} from 'math/random'
-import {attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cross, exp, float, positionGeometry, rotate, smoothstep, step, uniform, varying, vec4} from 'three/tsl'
+import {attribute, cameraPosition, cross, exp, float, positionGeometry, smoothstep, step, uniform, varying} from 'three/tsl'
 import {AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector3} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../../rendering/TransparentSpriteOutputsNode.ts'
-import {unhidden} from '../ribbonDepth.ts'
+import {drawOrder} from '../drawOrder.ts'
+import {beside, unhidden} from '../ribbonDepth.ts'
+import {asLaid} from '../roomBend.ts'
 import Trace, {impression} from './Trace.ts'
 
 export type Scalar = Node<'float'>
@@ -31,29 +33,6 @@ type Stamp = Age & {
 }
 
 export const bell = (distance: Scalar, radius: Scalar | number) => exp(distance.div(radius).pow2().negate())
-const face = (point: Node<'vec2'>) => cameraWorldMatrix.mul(vec4(point, 0, 0)).xyz
-/**
- * Where the camera saw the point as it was laid down. Invert warpSource at that instant. Otherwise the room’s own moving lens still reels the entire wake in at release, even with perfectly stationary world-space geometry.
- * The lens only changes the projected position. Retain the depth of the mark; reproject for whatever camera draws it, including a mirror or a viewer moving around the paused scene.
- */
-function asLaid(point: Light, center: Light, warp: Light) {
-  const view = cameraViewMatrix.mul(vec4(point, 1))
-  const portal = cameraViewMatrix.mul(vec4(center, 1))
-  const scale = view.z.negate().max(0.001).div(portal.z.negate().max(0.001))
-  const from = view.xy.sub(portal.xy.mul(scale))
-  const radius = from.length().div(scale.mul(warp.z.max(0.001))).min(1)
-  // r · (1 + pull · (1 − r)²) = radius. Two Newton steps suffice throughout the whirl (pull ≤ 0.3).
-  let r = radius
-  for (let i = 0; i < 2; i++) {
-    const grip = warp.y.mul(r.oneMinus())
-    const error = r.mul(grip.mul(r.oneMinus()).add(1)).sub(radius)
-    r = r.sub(error.div(grip.mul(r.mul(3).oneMinus()).add(1)))
-  }
-  const amount = r.oneMinus().pow2()
-  const seen = rotate(from, amount.mul(warp.x).negate()) as unknown as Node<'vec2'>
-  const shift = seen.div(amount.mul(warp.y).add(1)).sub(from)
-  return point.add(face(shift.mul(smoothstep(0.01, 0.08, view.z.max(portal.z).negate()))))
-}
 /** Widen a subpixel thread to the pixel footprint without making it brighter. */
 export const line = (distance: Scalar, radius: Scalar | number) => {
   const aa = distance.fwidth().mul(0.42)
@@ -116,6 +95,8 @@ export default class Ink extends Group {
   readonly energy = uniform(0)
   readonly offset
   private readonly center = uniform(new Vector3)
+  /** the portal’s disc, in meters */
+  private readonly disc = uniform(0)
   private readonly head = uniform(0)
   private readonly meshes: Array<{
     geometry: (trace?: Trace) => BufferGeometry
@@ -216,7 +197,7 @@ export default class Ink extends Group {
 
   /** Warm the materials on one unlit quad each. Only the seized ingredient knows the geometry of the actual stroke. */
   update(writer: Writer | undefined, frame: PortalFrame, timing: FusionTiming, elapsed: number, canceledAt?: number) {
-    const state = writer && impression(writer.orbit.index, elapsed, timing, canceledAt)
+    const state = writer && impression(elapsed, timing, canceledAt)
     this.visible = !!state
     this.energy.value = state?.energy ?? 0
     if (!writer || !state) {
@@ -225,6 +206,7 @@ export default class Ink extends Group {
     if (!this.trace) {
       this.trace = new Trace(frame, timing, writer)
       this.center.value.copy(this.trace.center)
+      this.disc.value = frame.radius
       for (const {mesh, geometry} of this.meshes) {
         mesh.geometry.dispose()
         mesh.geometry = geometry(this.trace)
@@ -262,13 +244,16 @@ export default class Ink extends Group {
     material.name = `${this.name}-${this.meshes.length}`
     material.mrtNode = new TransparentSpriteOutputsNode
     material.positionNode = position
-    material.colorNode = color.mul(this.energy).mul(unhidden)
+    // The portal’s disc hides what passes behind it.
+    const {outside, past} = beside(this.center, this.disc)
+    const besideDisc = outside.max(past.oneMinus())
+    material.colorNode = color.mul(this.energy).mul(unhidden).mul(besideDisc)
     material.opacityNode = float(1)
     const mesh = new Mesh(geometry(), material)
     mesh.name = material.name
     mesh.frustumCulled = false
-    // Already bent as the work and orb were when they wrote the marks, not by the room’s later pull or recoil.
-    mesh.renderOrder = -0.5
+    // Already bent as the work and orb were when they wrote the marks, not by the room’s later pull or recoil, nor by the portal’s lens, which leaves what stands in front of it alone.
+    mesh.renderOrder = drawOrder.marks
     this.meshes.push({
       mesh,
       geometry,

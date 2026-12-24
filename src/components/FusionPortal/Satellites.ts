@@ -3,14 +3,16 @@ import type {Grip, GripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import type {SatelliteOrbit, SatellitePose} from '#src/lib/gallery/fusion/orbit.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
-import type {Object3D} from 'three/webgpu'
+import type {Camera, Object3D} from 'three/webgpu'
 
 import {clamp} from 'math'
 import {Box3, Matrix4, Plane, Quaternion, Vector3} from 'three/webgpu'
 
+import {frameBack} from '#src/frames/base/PortraitFrame.ts'
 import {portraitFrame} from '#src/frames/index.ts'
 import {useGallery} from '#src/lib/gallery.ts'
 import {resultScale} from '#src/lib/gallery/fusion/climax.ts'
+import {covers, drawOrder} from '#src/lib/gallery/fusion/drawOrder.ts'
 import {gripMiddle, gripOf, meshGripVolume, portraitGripVolume} from '#src/lib/gallery/fusion/grip.ts'
 import {handBack} from '#src/lib/gallery/fusion/handBack.ts'
 import {fizzleRelease, satellitePhase, satellitePose} from '#src/lib/gallery/fusion/orbit.ts'
@@ -33,6 +35,8 @@ type Held = {
 }
 type Satellite = Held & {
   body: RapierRigidBody
+  /** the box around all of it, in its own space */
+  bounds: Box3
   /** whether the fusion used it up, which leaves it to vanish with its prop */
   consumed?: boolean
   kind: 'portrait' | 'prop' | 'work'
@@ -76,6 +80,10 @@ const tumbleAxis = (id: string) => {
   const axis = new Vector3(Math.cos(turn), 0.8, Math.sin(turn))
   return axis.normalize()
 }
+/** Has the meshes of a glass orb draw in the given order. */
+const orderGlass = (group: Object3D, order: number) => group.traverse(child => {
+  child.renderOrder = order
+})
 /** Grows what the portal handed back to its size, from the scale it had then, overshooting a little. */
 function regrow({group, released = 0, releasedScale}: Held, elapsed: number) {
   group.scale.setScalar(releasedScale + (1 - releasedScale) * easeOutBack(clamp((elapsed - released) / regrowth, 0, 1)))
@@ -153,10 +161,33 @@ export default class Satellites {
     return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
   }
 
+  /** Draws a glass orb over the portal’s lens, unless the disc, `radius` meters around `center`, covers it for the camera. */
+  layer(camera: Camera | undefined, center: Vector3, radius: number) {
+    for (const {group, orbit, pose, released} of this.list ?? []) {
+      if (orbit.glass && released === undefined) {
+        orderGlass(group, camera && covers(camera, center, radius, pose.position) ? drawOrder.covered : drawOrder.glass)
+      }
+    }
+  }
+
   /** The middle of what a tether grips of the satellite of orbit `index` as it is this frame, in the world, see {@link gripMiddle}, or nothing while it isn’t held. */
   middle(index: number, out: Vector3) {
     const satellite = this.held(index)
     return satellite && gripMiddle(satellite.group, satellite.volume, out)
+  }
+
+  /** The box around the solid satellite of orbit `index` as it is this frame, for the portal’s lens to spare, see `held` of `PortalCore`: none for a glass orb, which draws after the lens. */
+  solid(index: number, toLocal: Matrix4, extent: Vector3) {
+    const satellite = this.held(index)
+    if (!satellite || satellite.orbit.glass) {
+      extent.setScalar(0)
+      return
+    }
+    const {bounds, group} = satellite
+    group.updateWorldMatrix(true, false)
+    toLocal.copy(group.matrixWorld).invert().premultiply(matrix.makeTranslation(bounds.getCenter(offset).negate()))
+    // Leave a little room for how the warp and the antialiasing move its edges.
+    bounds.getSize(extent).multiplyScalar(0.5).addScalar(0.02)
   }
 
   /** Moves every satellite to where it is `elapsed` seconds into the fusion and hands back those whose time has come. */
@@ -223,6 +254,9 @@ export default class Satellites {
     satellite.released = elapsed ?? Number.NEGATIVE_INFINITY
     satellite.releasedScale = satellite.group.scale.x
     if (satellite.kind === 'prop') {
+      if (satellite.orbit.glass) {
+        orderGlass(satellite.group, drawOrder.covered)
+      }
       propObjects.get(satellite.id)?.unleash(velocity, spin)
       return
     }
@@ -273,7 +307,7 @@ export default class Satellites {
     const {spec} = this.fusion
     const list: Array<Satellite> = []
     const portraits = useGallery.getState().portraits
-    const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, volume: GripVolume, tumble?: Vector3) => {
+    const add = (kind: Satellite['kind'], id: string, body: RapierRigidBody, group: Object3D, scale: number, volume: GripVolume, bounds = volume.box, tumble?: Vector3) => {
       const start = poseOf(group)
       const index = kind === 'work' ? 0 : 1
       list.push({
@@ -282,6 +316,7 @@ export default class Satellites {
         body,
         group,
         volume,
+        bounds,
         orbit: {
           index,
           glass: kind === 'prop' && !!spec.partner.orb,
@@ -303,6 +338,16 @@ export default class Satellites {
       const portrait = portraits.find(candidate => candidate.id === id)
       return portrait ? Math.min(1, satelliteSize / (Math.max(portrait.width, portrait.height) + portraitFrame(portrait.frame).reach * 2)) : 1
     }
+    /** a work with its frame */
+    const portraitBounds = (id: string) => {
+      const portrait = portraits.find(candidate => candidate.id === id)
+      if (!portrait) {
+        return
+      }
+      const {front, reach} = portraitFrame(portrait.frame)
+      const corner = new Vector3(portrait.width / 2 + reach, portrait.height / 2 + reach, front)
+      return new Box3(new Vector3(-corner.x, -corner.y, frameBack), corner)
+    }
     /** what of a work a tether grips: its frame between the backing board and the image, recessed behind the work’s middle */
     const portraitVolume = (id: string, group: Object3D) => {
       const portrait = portraits.find(candidate => candidate.id === id)
@@ -310,13 +355,13 @@ export default class Satellites {
     }
     const work = portraitObjects.get(spec.work.id)
     if (work) {
-      add('work', spec.work.id, work.body, work.group, portraitScale(spec.work.id), portraitVolume(spec.work.id, work.group))
+      add('work', spec.work.id, work.body, work.group, portraitScale(spec.work.id), portraitVolume(spec.work.id, work.group), portraitBounds(spec.work.id))
     }
     const {partner} = spec
     if (partner.kind === 'portrait') {
       const portrait = portraitObjects.get(partner.id)
       if (portrait) {
-        add('portrait', partner.id, portrait.body, portrait.group, portraitScale(partner.id), portraitVolume(partner.id, portrait.group))
+        add('portrait', partner.id, portrait.body, portrait.group, portraitScale(partner.id), portraitVolume(partner.id, portrait.group), portraitBounds(partner.id))
       }
     } else {
       const prop = propObjects.get(partner.id)
@@ -324,7 +369,7 @@ export default class Satellites {
       if (prop?.seize()) {
         box.setFromObject(prop.group)
         const size = Math.max(...box.getSize(offset))
-        add('prop', partner.id, prop.body, prop.group, Math.min(1, propSize / Math.max(size, 1e-3)), meshGripVolume(prop.group), tumbleAxis(partner.id))
+        add('prop', partner.id, prop.body, prop.group, Math.min(1, propSize / Math.max(size, 1e-3)), meshGripVolume(prop.group), undefined, tumbleAxis(partner.id))
       }
     }
     return list

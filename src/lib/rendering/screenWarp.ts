@@ -23,7 +23,7 @@ export const screenWarp = {
 }
 
 /** how a warp bends the view around its middle */
-export type WarpBend = Pick<typeof screenWarp, 'front' | 'pull' | 'ripple' | 'twist'>
+export type WarpBend = Record<'front' | 'pull' | 'ripple' | 'twist', Node<'float'>>
 
 /** Lays the warp at rest, until one draws again. */
 export function resetWarp() {
@@ -82,9 +82,11 @@ export function warpedScreenUV(camera?: Camera) {
     return scale.value
   })
   const bending = uniform(0).onRenderUpdate(look)
-  const bent = mirrored(center.add(warpSource(screenUV.sub(center).div(scale), screenWarp).mul(scale)))
+  /** where the view shown at another point, in UV, comes from */
+  const at = (point: Node<'vec2'>): Node<'vec2'> => select(bending.greaterThan(0), mirrored(center.add(warpSource(point.sub(center).div(scale), screenWarp).mul(scale))), point)
   return {
+    at,
     bending,
-    uv: select(bending.greaterThan(0), bent, screenUV),
+    uv: at(screenUV),
   }
 }

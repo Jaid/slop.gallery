@@ -51,26 +51,26 @@ afterEach(() => {
   feel.landingKick = originalKick
 })
 describe('swing', () => {
-  test('forced drag leads both ingredients in the direction of travel, growing with speed and shrinking with the free length', () => {
+  test('a bowed tether leads both ingredients in the direction of travel and straightens as it is shortened', () => {
     const tether = new Tether(5.1)
     const center = new Vector3(...frame.center)
     tether.uniforms.to.value.copy(center)
     for (const side of [-1, 1]) {
       const end = new Vector3(side, 2, 0)
-      const offset = (rate: number, length = 1) => {
+      const offset = (share: number, length = 1) => {
         tether.uniforms.from.value.lerpVectors(center, end, length)
-        tether.lead(frame, rate)
+        tether.lead(frame, share)
         return tether.bow.value.clone()
       }
       expect(offset(0).length()).toBe(0)
-      expect(offset(27, 0).length()).toBe(0)
-      const fast = offset(26)
+      expect(offset(0.5, 0).length()).toBe(0)
+      const fast = offset(0.5)
       expect(fast.x).toBeCloseTo(0)
       expect(fast.y * side).toBeLessThan(0)
       expect(fast.z * side).toBeGreaterThan(0)
       expect(fast.length()).toBeGreaterThan(0.4)
-      expect(offset(13).length()).toBeCloseTo(fast.length() / 2)
-      expect(offset(26, 0.25).length()).toBeCloseTo(fast.length() / 4)
+      expect(offset(0.25).length()).toBeCloseTo(fast.length() / 2)
+      expect(offset(0.5, 0.25).length()).toBeCloseTo(fast.length() / 4)
     }
     tether.dispose()
   })

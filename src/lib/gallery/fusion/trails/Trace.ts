@@ -6,7 +6,7 @@ import type {FusionTiming} from '../timing.ts'
 import {clamp} from 'math'
 import {Quaternion, Vector3} from 'three/webgpu'
 
-import {grab, introClock, introSeconds, whirling, whirlWarp} from '../intro.ts'
+import {introClock, introSeconds, setsOff, whirling, whirlWarp} from '../intro.ts'
 import {satellitePose} from '../orbit.ts'
 import {ramp} from '../ramp.ts'
 import {fusionPulse} from '../timing.ts'
@@ -24,14 +24,17 @@ export type Mark = {
   warp: Vector3
 }
 
-/** The tether lets go while the work and orb are still flying. From then on they leave no new marks. */
+/** At full speed the pens lift, while the work and orb are still flying on their tethers. From then on they leave no new marks. */
 export const penUp = (timing: FusionTiming, canceledAt?: number) => Math.min(introSeconds(timing.rhythm.release, timing), canceledAt ?? Infinity)
 
 const drying = fusionPulse / 2
 
-/** Both strokes share a playhead from the work’s first mark until the last light has dissolved. */
+/** The pens are down from when the tethers set the satellites off. While they only strain and tremble in place, they would scribble one spot over. */
+export const penDown = (timing: FusionTiming) => introSeconds(setsOff(timing.rhythm), timing)
+
+/** Both strokes share a playhead from the ignition, which the sound of the whirl starts with, until the last light has dissolved. */
 export function trailWindow(timing: FusionTiming) {
-  const start = introSeconds(grab(0, timing.rhythm), timing)
+  const start = introSeconds(timing.rhythm.ignition, timing)
   const release = penUp(timing)
   return {
     start,
@@ -41,8 +44,8 @@ export function trailWindow(timing: FusionTiming) {
 }
 
 /** The envelope of the light, shared by the timeline and the drawing. The fragments themselves go out separately. */
-export function impression(index: number, elapsed: number, timing: FusionTiming, canceledAt?: number) {
-  const first = introSeconds(grab(index, timing.rhythm), timing)
+export function impression(elapsed: number, timing: FusionTiming, canceledAt?: number) {
+  const first = penDown(timing)
   const last = penUp(timing, canceledAt)
   const dry = Math.max(0, (elapsed - last) / drying)
   if (elapsed <= first || last <= first || dry >= 1) {
@@ -69,7 +72,7 @@ export default class Trace {
   private readonly start: number
 
   constructor(frame: PortalFrame, timing: FusionTiming, {orbit, volume}: Writer) {
-    const first = introSeconds(grab(orbit.index, timing.rhythm), timing)
+    const first = penDown(timing)
     const last = penUp(timing)
     const steps = Math.max(1, Math.ceil((last - first) * 480))
     this.start = first

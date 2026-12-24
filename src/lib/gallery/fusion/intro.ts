@@ -3,12 +3,16 @@ import type {FusionTiming} from './timing.ts'
 
 import {clamp, fade} from 'math'
 
+import feel from './feel.ts'
+import {bowAt, gathering, givingWay, speedAt, strainAt, turnedAt, turnedInAll} from './pull.ts'
+import {ramp} from './ramp.ts'
+
 /**
  * How a fusion opens, once and never looped, over its first {@link FusionTiming.intro} seconds. Its moments are choreographed in seconds at a pulse of 1.5 s and stretch with the timing’s.
  *
  * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
- * At that, the portal lashes a tether out to each and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed it lets go: the trails dissolve where they were drawn, while the ingredients coast an extra lap through the landing. The shockwave kicks them out along their tangents and they ease back toward their orbits.
+ * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed the trails lift off and dissolve where they were drawn, while the tethers hold on, drawn ever tighter, until the shockwave of the landing breaks them. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits.
  *
  * The singularity takes one pulse, then the ember inhales for one pulse or, for an odd number of ingredients, one and a half. Only then does it introduce each ingredient for half a pulse. That puts the ignition on a whole pulse and the landing one pulse later.
  *
@@ -28,9 +32,9 @@ export const dragged = 0.62
 /** how long after its beat the ember yanks its satellite in */
 export const yank = 0.1
 /** how long a tether takes to lash out to its satellite */
-const lunge = 0.06
-/** time between release at full speed and the landing beat */
-const fallTime = 0.3
+export const lunge = 0.08
+/** time between the whirl’s full speed and the landing beat */
+const fallTime = pulse - gathering
 /** how long the room wobbles like jelly after the burst */
 const wobble = 1.35
 
@@ -46,7 +50,7 @@ export type EmberRhythm = {
   ignition: number
   /** when the landing shockwave hits, ending the intro */
   landing: number
-  /** when the portal lets go and the trails start dissolving */
+  /** when the whirl is at full speed: the trails lift off and start dissolving, and the room falls toward the landing, while the tethers still hold */
   release: number
   /** when each ingredient shows in the ember, from its beat, whose bell rings with the beat, to the next */
   turns: ReadonlyArray<readonly [number, number]>
@@ -77,10 +81,8 @@ export function grab(index: number, {ignition}: EmberRhythm) {
 
 /** how many extra laps the whirl adds to the orbit */
 export const laps = 2
-/** how the whirl speeds up until the release: as the time since it began to this power, which keeps it slow at first and gathers speed ever faster toward the release */
-const rise = 2
 /** how fast the whirl peaks, in radians per second of the choreography, so that it adds exactly its {@link laps} by the time the satellites have slowed back to the orbit’s speed as the intro ends */
-const whirlPeak = laps * 2 * Math.PI / ((pulse - fallTime) / (rise + 1) + fallTime / 2)
+const whirlPeak = laps * 2 * Math.PI / (turnedInAll + fallTime / 2)
 /** how long the room ripples on after landing, in seconds of the choreography */
 const aftershock = 0.9
 /** how far the view bends around the singularity, in meters */
@@ -96,29 +98,24 @@ export function introSeconds(seconds: number, {intro, rhythm}: FusionTiming) {
   return seconds * (intro / rhythm.landing)
 }
 
-/** radians the whirl has added to the orbit `t` seconds into the choreography: speeding up ever harder until the release, coasting back to the orbit’s speed after it, exactly its {@link laps} in all */
+/** when the pull of the tethers sets the satellites off, until which they only strain against it */
+export function setsOff({ignition}: EmberRhythm) {
+  return ignition + givingWay
+}
+
+/** radians the whirl has added to the orbit `t` seconds into the choreography: none until they {@link setsOff}, then speeding up as the tethers pull until the release, coasting back to the orbit’s speed after it, exactly its {@link laps} in all */
 export function whirled(t: number, {ignition, release}: EmberRhythm) {
-  if (t <= ignition) {
-    return 0
-  }
-  const up = Math.min(t, release) - ignition
-  let angle = whirlPeak * (release - ignition) * (up / (release - ignition)) ** (rise + 1) / (rise + 1)
+  let turned = turnedAt(clamp(t - ignition, 0, gathering))
   if (t > release) {
     const coast = clamp((t - release) / fallTime, 0, 1)
-    angle += whirlPeak * fallTime * (coast - (coast ** 6 - 3 * coast ** 5 + 2.5 * coast ** 4))
+    turned += fallTime * (coast - (coast ** 6 - 3 * coast ** 5 + 2.5 * coast ** 4))
   }
-  return angle
+  return whirlPeak * turned
 }
 
 /** how fast the whirl turns `t` seconds into the choreography, as a share of its peak */
 export function whirling(t: number, {ignition, release}: EmberRhythm) {
-  if (t <= ignition) {
-    return 0
-  }
-  if (t <= release) {
-    return ((t - ignition) / (release - ignition)) ** rise
-  }
-  return 1 - fade(clamp((t - release) / fallTime, 0, 1))
+  return t <= release ? speedAt(clamp(t - ignition, 0, gathering)) : 1 - fade(clamp((t - release) / fallTime, 0, 1))
 }
 
 /** radians per second the whirl adds to the orbit `elapsed` seconds into the fusion */
@@ -197,23 +194,35 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
 }
 
 /**
- * How the tether of satellite `index` holds it `elapsed` seconds into the fusion, or nothing once it let go: it lashes out from the portal with a flash, grips the satellite with a glowing knot and holds taut while it whirls it, ever brighter and thicker, then lets go at the release and whips back in.
- * `reach` is how far out toward the satellite its knot is, from 0 at the portal’s middle, and `flow` how far the beads have run, in radians of their pattern.
+ * How the tether of satellite `index` holds it `elapsed` seconds into the fusion, or nothing before it lashes out and once the landing beat has broken it: it lashes out from the portal in an arc, grips the satellite with a flash of its knot, bows ahead whenever it pulls it along and holds on while it whirls it, ever brighter and, at full speed, ever tighter.
+ * `reach` is how far out toward the satellite its knot is, from 0 at the portal’s middle, and `flow` how far the beads have run, in radians of their pattern. `bow` is how far it bows ahead, as a share of its length, and `wave` how far the ringing swings its halves to either side, in meters.
  */
 export function introTether(index: number, elapsed: number, timing: FusionTiming) {
   const t = introClock(elapsed, timing)
-  const grabbed = t - grab(index, timing.rhythm)
-  const letGo = clamp((t - timing.rhythm.release) / 0.07, 0, 1)
-  if (grabbed < 0 || letGo >= 1) {
+  const {rhythm} = timing
+  const grabbed = t - grab(index, rhythm)
+  if (grabbed < 0 || elapsed >= timing.intro) {
     return
   }
-  const speed = whirling(t, timing.rhythm)
+  const since = t - rhythm.ignition
+  const speed = speedAt(clamp(since, 0, gathering))
+  const held = strainAt(since)
+  const out = clamp(grabbed / lunge, 0, 1)
+  /** how much tighter it is drawn since full speed, until it breaks */
+  const tension = ramp(rhythm.release - 0.12, rhythm.landing, t)
+  /** seconds since it caught on and since it sprang straight, once it did */
+  const caught = grabbed - lunge
+  const straight = since - feel.straightAfter
+  const after = (seconds: number, decay: number) => (seconds < 0 ? 0 : Math.exp(-seconds * decay))
   return {
+    bow: 0.24 * (1 - out) + bowAt(since) * (1 - 0.15 * tension),
     flow: 9 * (grabbed + 2 * grabbed ** 2),
-    glow: 1 + 1.6 * Math.exp(-grabbed * 16) + 0.9 * speed + 1.5 * letGo,
-    knot: 0.8 + 0.6 * speed,
-    reach: fade(clamp(grabbed / lunge, 0, 1)) * (1 - letGo),
-    slack: grabbed < lunge ? 1 : 0.06 + 1.4 * letGo,
-    width: 0.55 + 0.25 * speed,
+    glow: 1 + 1.6 * Math.exp(-grabbed * 16) + 0.9 * speed + 0.6 * held + 0.4 * after(straight, 14) + 0.9 * tension,
+    knot: 0.8 + 0.6 * speed + 0.5 * held + 1.2 * after(caught, 18),
+    reach: 1 - (1 - out) ** 3,
+    slack: out < 1 ? 1 : 0.06 + 0.5 * after(caught, 16) + 0.12 * after(straight, 9),
+    // It thrums as it is drawn tight and rests right as it breaks.
+    wave: 0.05 * after(caught, 11) * Math.sin(caught * 62) + 0.035 * after(straight, 7) * Math.sin(straight * 47) + 0.02 * tension * Math.sin((rhythm.landing - t) * 128),
+    width: 0.6 + 0.2 * speed + 0.18 * held - 0.14 * tension,
   }
 }
