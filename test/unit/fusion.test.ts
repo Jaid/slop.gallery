@@ -1119,7 +1119,7 @@ describe('intro', () => {
     expect(introOrbitRate(introSeconds(release, fusionTiming), fusionTiming)).toBeGreaterThan(feel.orbitSpeed * 4)
     expect(Math.abs(introOrbitRate(just, fusionTiming) - feel.orbitSpeed)).toBeLessThan(0.3)
   })
-  test('the tethers hold on without a gap until the landing beat breaks them', () => {
+  test('the tethers hold on without a gap until the landing beat snaps them', () => {
     for (const index of [0, 1]) {
       const lashed = introSeconds(grab(index, rhythm), fusionTiming)
       expect(introTether(index, lashed - 1e-3, fusionTiming)).toBeUndefined()
@@ -1130,7 +1130,7 @@ describe('intro', () => {
         expect(width).toBeGreaterThan(0.5)
       }
       expect(introTether(index, end, fusionTiming)).toBeUndefined()
-      // It thrums as it is drawn tight, but rests right as it breaks.
+      // It thrums as it is drawn tight, but rests right as it snaps.
       expect(Math.abs(introTether(index, just, fusionTiming)!.wave)).toBeLessThan(0.002)
     }
   })

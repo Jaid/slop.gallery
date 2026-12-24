@@ -16,6 +16,7 @@ import {momentRings} from './portalRings.ts'
 import PortalSparks from './PortalSparks.ts'
 import RealityWarp from './RealityWarp.ts'
 import Tether from './Tether.ts'
+import TetherTail from './TetherTail.ts'
 import {rolledTrail} from './trails/choice.ts'
 import {designs} from './trails/designs.ts'
 import Ink from './trails/Ink.ts'
@@ -57,7 +58,7 @@ export function paletteOf(color?: number): PortalPalette {
 }
 
 /**
- * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the inhalation and a tether and a trail for each of the two things orbiting it, or the intro and the climax, the warp. All but the tethers and the trails stand at the portal’s middle; those lay themselves out in the world.
+ * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the inhalation and a tether and a trail for each of the two things orbiting it, or the intro and the climax, the warp, and what the landing leaves of the tethers, their tails. All but the tethers, their tails and the trails stand at the portal’s middle; those lay themselves out in the world.
  * The portal of a fusion with an orb whose contents it shows in its disc is made for those contents, see `PortalCore`.
  * At radius 0 and without energy, nothing shows, but every part still draws, which lets their pipelines compile behind the loading screen.
  * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
@@ -87,6 +88,7 @@ export default class PortalVisuals {
   readonly ripple = new PrismRipple
   readonly root = new Group
   readonly sparks = new PortalSparks
+  readonly tails = [new TetherTail(5.1), new TetherTail(17.3)]
   readonly tethers = [new Tether(5.1), new Tether(17.3)]
   readonly trails = [new Ink(trail, 0), new Ink(trail, 1)]
   readonly warp = new RealityWarp
@@ -99,7 +101,7 @@ export default class PortalVisuals {
     }
     this.root.name = 'fusion'
     this.middle.add(this.warp, this.core, this.sparks, this.inhalation)
-    this.root.add(this.middle, ...this.trails, ...this.tethers, this.ripple)
+    this.root.add(this.middle, ...this.trails, ...this.tethers, ...this.tails, this.ripple)
   }
 
   dispose() {
@@ -108,7 +110,7 @@ export default class PortalVisuals {
     this.warp.dispose()
     this.inhalation.dispose()
     this.ripple.dispose()
-    for (const part of Iterator.concat(this.tethers, this.trails)) {
+    for (const part of Iterator.concat(this.tethers, this.tails, this.trails)) {
       part.dispose()
     }
   }
@@ -120,7 +122,7 @@ export default class PortalVisuals {
       rim,
       swirl,
     })
-    for (const {uniforms} of [this.core, this.sparks, ...this.tethers]) {
+    for (const {uniforms} of [this.core, this.sparks, ...this.tethers, ...this.tails]) {
       uniforms.rim.value.copy(rim)
       uniforms.swirl.value.copy(swirl)
     }

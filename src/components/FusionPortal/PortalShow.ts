@@ -4,13 +4,14 @@ import type {AvatarPhase} from '#src/lib/gallery/fusion/feel.ts'
 import type Fusion from '#src/lib/gallery/fusion/Fusion.ts'
 import type {PortalPalette} from '#src/lib/gallery/fusion/PortalCore.ts'
 import type Tether from '#src/lib/gallery/fusion/Tether.ts'
+import type TetherTail from '#src/lib/gallery/fusion/TetherTail.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
 import type {Camera, Texture} from 'three/webgpu'
 
-import {clamp} from 'math'
+import {clamp, fade} from 'math'
 import hsl from 'okhsl'
 import {Color, Group, PointLight, Vector3} from 'three/webgpu'
 
@@ -31,6 +32,8 @@ import {introOrbitRate, orbitAngle} from '#src/lib/gallery/fusion/orbit.ts'
 import {momentRings} from '#src/lib/gallery/fusion/portalRings.ts'
 import portalShadow from '#src/lib/gallery/fusion/portalShadow.ts'
 import PortalVisuals, {emberPalette, paletteOf} from '#src/lib/gallery/fusion/PortalVisuals.ts'
+import {halfGlow} from '#src/lib/gallery/fusion/snap.ts'
+import SnappedTether, {nodes} from '#src/lib/gallery/fusion/SnappedTether.ts'
 import {follow} from '#src/lib/gallery/fusion/strand.ts'
 import {bowAhead} from '#src/lib/gallery/fusion/tetherBow.ts'
 import portraitObjects from '#src/lib/gallery/portraitObjects.ts'
@@ -98,6 +101,8 @@ export default class PortalShow {
   private readonly satellites: Satellites
   /** which turn of the images the disc showed last, which tells a new image surfacing from the last one still sinking */
   private shown?: 'result' | number
+  /** what is left of each tether once the landing beat has snapped it, by its satellite’s orbit, worked out as it is first seen */
+  private readonly snapped: Array<SnappedTether> = []
   private sound?: FusionSound
   private stage: Stage = 'brewing'
   /** the strike that opened it: where, how hard and whether its crack still has to sound */
@@ -348,21 +353,33 @@ export default class PortalShow {
     }
   }
 
-  /** The tethers `elapsed` seconds into the fusion, lashing out and pulling the satellites along until the landing beat breaks them. */
+  /** The tethers `elapsed` seconds into the fusion: lashing out and pulling the satellites along until the landing beat snaps them, which leaves the portal’s halves to be sucked in and the satellites’ to trail off them like tails. */
   private hold(elapsed: number) {
-    const {fusion: {frame}, satellites, visuals: {core, tethers, warp}} = this
-    middle.fromArray(frame.center)
+    const {fusion: {outcome, timing}, satellites, visuals: {core, tails, tethers, warp}} = this
+    const age = elapsed - timing.intro
+    // A fizzling portal takes what is left of them along.
+    const gain = outcome?.kind === 'failure' ? 1 - fade(clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)) : 1
+    middle.fromArray(this.fusion.frame.center)
     for (const [index, tether] of tethers.entries()) {
-      const {uniforms} = tether
-      uniforms.clock.value = elapsed
-      uniforms.disc.value = core.uniforms.radius.value
-      uniforms.to.value.copy(middle)
+      const tail = tails[index]
       // The room’s warp bends a solid work, which the scene draws before it, but not a glass orb.
-      follow(uniforms, warp.visible && !satellites.held(index)?.orbit.glass ? warp.uniforms : undefined)
-      if (this.tie(tether, index, elapsed)) {
+      const bent = warp.visible && !satellites.orbiting(index)?.orbit.glass ? warp.uniforms : undefined
+      for (const {uniforms} of [tether, tail]) {
+        uniforms.clock.value = elapsed
+        uniforms.disc.value = core.uniforms.radius.value
+        uniforms.to.value.copy(middle)
+        follow(uniforms, bent)
+      }
+      const snapped = this.remains(index, age)
+      tail.visible = snapped !== undefined
+      if (snapped) {
+        this.trail(tail, snapped, index, age, gain)
+      }
+      const shown = snapped ? this.suck(tether, snapped, age, gain) : this.tie(tether, index, elapsed)
+      if (shown) {
         continue
       }
-      uniforms.energy.value = 0
+      tether.uniforms.energy.value = 0
       tether.bow.value.setScalar(0)
     }
   }
@@ -440,6 +457,17 @@ export default class PortalShow {
     uniforms.twist.value = state.twist
   }
 
+  /** What is left of the tether of orbit `index` `age` seconds after the landing beat, which snaps every one that holds something, while any of it is. */
+  private remains(index: number, age: number) {
+    const {fusion: {frame, timing}, satellites, snapped} = this
+    const held = satellites.orbiting(index)
+    if (!held || age < 0 || age >= feel.tailLinger) {
+      return
+    }
+    snapped[index] ??= new SnappedTether(frame, timing, held, (elapsed, out) => satellites.poseAt(index, elapsed, out), feel.tailLinger)
+    return snapped[index]
+  }
+
   /** Shows what the envelope asks for, magnified or whipped around as it says: an ingredient’s image, framed as the feel has the avatars of the `phase` it shows in, or the result, once its image is decoded, or the contents of an orb, which fill the disc as they are. */
   private show({image, twist, zoom}: PortalEnvelope, phase: AvatarPhase) {
     const {core} = this.visuals
@@ -498,7 +526,26 @@ export default class PortalShow {
     }
   }
 
-  /** Has a tether hold the satellite of orbit `index` `elapsed` seconds into the fusion, returning whether it does. */
+  /** Has the portal suck its half of a snapped tether in, `age` seconds after the snap, returning whether any of it is left. */
+  private suck(tether: Tether, snapped: SnappedTether, age: number, gain: number) {
+    const {bow, uniforms} = tether
+    const gone = snapped.portalHalf(age, uniforms.from.value, bow.value)
+    if (gone === undefined) {
+      return false
+    }
+    tether.grip(undefined)
+    uniforms.energy.value = halfGlow(age) * gain
+    uniforms.flow.value = snapped.flow + age * 60
+    uniforms.gone.value.set(gone, snapped.length * gone / snapped.torn)
+    // Its torn end is white-hot.
+    uniforms.knot.value = 0.55
+    uniforms.slack.value = 0.06 + 4 * age
+    uniforms.wave.value.setScalar(0)
+    uniforms.width.value = 0.66
+    return true
+  }
+
+  /** Has a whole tether hold the satellite of orbit `index` `elapsed` seconds into the fusion, returning whether it does. */
   private tie(tether: Tether, index: number, elapsed: number) {
     const {fusion: {frame, timing}, satellites} = this
     const {uniforms} = tether
@@ -515,9 +562,21 @@ export default class PortalShow {
     tether.lead(frame, held.bow, held.wave)
     uniforms.energy.value = held.glow
     uniforms.flow.value = held.flow
+    uniforms.gone.value.set(0, 0)
     uniforms.knot.value = held.knot
     uniforms.slack.value = held.slack
     uniforms.width.value = held.width
     return true
+  }
+
+  /** Has the limp half of a snapped tether trail the satellite of orbit `index`, `age` seconds after the snap. */
+  private trail(tail: TetherTail, snapped: SnappedTether, index: number, age: number, gain: number) {
+    const {uniforms} = tail
+    tail.lay(snapped, age, gain)
+    // Slack as it is, it leaves the satellite wherever it hangs.
+    tail.grip(this.satellites.grip(index, snapped.at(snapped.buried(age) * (nodes - 1), age, aim)))
+    uniforms.flow.value = snapped.flow + 6 * (1 - Math.exp(-age * 3))
+    uniforms.knot.value = 0.4 + 0.9 * Math.exp(-age * 2)
+    uniforms.width.value = 0.62 - 0.1 * age / snapped.linger
   }
 }

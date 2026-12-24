@@ -157,7 +157,7 @@ export default class Satellites {
 
   /** the satellite of orbit `index` while the portal still holds it */
   held(index: number) {
-    const satellite = this.list?.find(candidate => candidate.orbit.index === index)
+    const satellite = this.orbiting(index)
     return satellite && satellite.released === undefined && !satellite.consumed ? satellite : undefined
   }
 
@@ -174,6 +174,21 @@ export default class Satellites {
   middle(index: number, out: Vector3) {
     const satellite = this.held(index)
     return satellite && gripMiddle(satellite.group, satellite.volume, out)
+  }
+
+  /** the satellite of orbit `index`, also once the portal has handed it back */
+  orbiting(index: number) {
+    return this.list?.find(candidate => candidate.orbit.index === index)
+  }
+
+  /** Where the satellite of orbit `index` is `elapsed` seconds into the fusion, as far as is known by now, or nothing once the portal hands it back. */
+  poseAt(index: number, elapsed: number, out: SatellitePose) {
+    const satellite = this.orbiting(index)
+    const {emergedAt} = this.fusion
+    if (!satellite || emergedAt !== undefined && elapsed >= emergedAt || this.spatOut(satellite, elapsed)) {
+      return
+    }
+    return this.locate(satellite, elapsed, out)
   }
 
   /** The box around the solid satellite of orbit `index` as it is this frame, for the portal’s lens to spare, see `held` of `PortalCore`: none for a glass orb, which draws after the lens. */
@@ -193,7 +208,7 @@ export default class Satellites {
   /** Moves every satellite to where it is `elapsed` seconds into the fusion and hands back those whose time has come. */
   update(elapsed: number) {
     const {fusion} = this
-    const {frame, outcome, timing} = fusion
+    const {frame} = fusion
     this.list ??= this.seize()
     for (const satellite of this.list) {
       if (satellite.consumed) {
@@ -210,11 +225,8 @@ export default class Satellites {
         }
         continue
       }
-      satellitePose(frame, timing, satellite.orbit, elapsed, outcome, satellite.pose)
-      if (fusion.canceledAt !== undefined && elapsed >= fusion.canceledAt) {
-        this.jolt(satellite, elapsed - fusion.canceledAt)
-      }
-      if (outcome?.kind === 'failure' && satellite.kind !== 'work' && elapsed >= outcome.at + fizzleRelease * timing.fizzle) {
+      this.locate(satellite, elapsed, satellite.pose)
+      if (this.spatOut(satellite, elapsed)) {
         // Spat out of the dying portal to its side, and up a little.
         this.place(satellite)
         const [nx, , nz] = frame.normal
@@ -267,7 +279,7 @@ export default class Satellites {
   }
 
   /** Knocks the satellite out from the portal and shakes it, `since` seconds after the player broke the fusion off, which dies down within a second. */
-  private jolt({orbit, pose}: Satellite, since: number) {
+  private jolt({orbit}: Satellite, since: number, pose: SatellitePose) {
     // out by up to 7 cm, an eighth of a second after
     const knock = 1.44 * since * Math.exp(-since * 8)
     const shake = 0.05 * Math.exp(-since * 5)
@@ -289,6 +301,16 @@ export default class Satellites {
   private leavesRemains() {
     const id = this.fusion.spec.partner.remains
     return this.fusion.emergedAt !== undefined && useGallery.getState().remains.some(remains => remains.id === id)
+  }
+
+  /** Where the satellite is `elapsed` seconds into the fusion, shaken once the player broke that off. */
+  private locate(satellite: Satellite, elapsed: number, out: SatellitePose) {
+    const {canceledAt, frame, outcome, timing} = this.fusion
+    satellitePose(frame, timing, satellite.orbit, elapsed, outcome, out)
+    if (canceledAt !== undefined && elapsed >= canceledAt) {
+      this.jolt(satellite, elapsed - canceledAt, out)
+    }
+    return out
   }
 
   /** Moves the group to its pose in the world, through its rigid body’s object. */
@@ -373,6 +395,12 @@ export default class Satellites {
       }
     }
     return list
+  }
+
+  /** Whether the dying portal of a failed fusion has spat it out by then, which it does with all but the work. */
+  private spatOut({kind}: Satellite, elapsed: number) {
+    const {outcome, timing} = this.fusion
+    return outcome?.kind === 'failure' && kind !== 'work' && elapsed >= outcome.at + fizzleRelease * timing.fizzle
   }
 
   /** Spits what it holds out of the portal toward the room, a little to the side, below the result’s flight, `elapsed` seconds into the fusion, or right away. */

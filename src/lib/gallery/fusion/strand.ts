@@ -25,12 +25,12 @@ const entering = 0.001
 /** how close to the face it enters through the knot’s glow fades out from, in meters, so the face cuts no edge into it */
 const glowFade = 0.04
 /** a bell curve over `distance`, 1 at 0 and about 0.37 at `size` */
-const bell = (distance: Scalar, size: Scalar | number) => {
+export const bell = (distance: Scalar, size: Scalar | number) => {
   const scaled = distance.div(size)
   return exp(scaled.mul(scaled).negate())
 }
 
-/** what every strand of a tether has */
+/** what every strand of a tether has, whole or torn */
 export const strandUniforms = () => ({
   /** how the room bends what it holds on to, see `alongWith`: its twist, pull and reach, or 0 for glass, which draws after the room */
   bend: uniform(new Vector3),

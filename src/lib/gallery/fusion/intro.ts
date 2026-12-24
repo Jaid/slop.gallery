@@ -12,7 +12,7 @@ import {ramp} from './ramp.ts'
  *
  * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
- * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed the trails lift off and dissolve where they were drawn, while the tethers hold on, drawn ever tighter, until the shockwave of the landing breaks them. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits.
+ * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed the trails lift off and dissolve where they were drawn, while the tethers hold on, drawn ever tighter, until the shockwave of the landing snaps them in the middle. The portal sucks its halves back in. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits, each trailing its limp half until that has dissolved (see `SnappedTether`).
  *
  * The singularity takes one pulse, then the ember inhales for one pulse or, for an odd number of ingredients, one and a half. Only then does it introduce each ingredient for half a pulse. That puts the ignition on a whole pulse and the landing one pulse later.
  *
@@ -194,7 +194,7 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
 }
 
 /**
- * How the tether of satellite `index` holds it `elapsed` seconds into the fusion, or nothing before it lashes out and once the landing beat has broken it: it lashes out from the portal in an arc, grips the satellite with a flash of its knot, bows ahead whenever it pulls it along and holds on while it whirls it, ever brighter and, at full speed, ever tighter.
+ * How the tether of satellite `index` holds it `elapsed` seconds into the fusion, or nothing before it lashes out and once the landing beat has snapped it: it lashes out from the portal in an arc, grips the satellite with a flash of its knot, bows ahead whenever it pulls it along and holds on while it whirls it, ever brighter and, at full speed, ever tighter.
  * `reach` is how far out toward the satellite its knot is, from 0 at the portal’s middle, and `flow` how far the beads have run, in radians of their pattern. `bow` is how far it bows ahead, as a share of its length, and `wave` how far the ringing swings its halves to either side, in meters.
  */
 export function introTether(index: number, elapsed: number, timing: FusionTiming) {
@@ -208,7 +208,7 @@ export function introTether(index: number, elapsed: number, timing: FusionTiming
   const speed = speedAt(clamp(since, 0, gathering))
   const held = strainAt(since)
   const out = clamp(grabbed / lunge, 0, 1)
-  /** how much tighter it is drawn since full speed, until it breaks */
+  /** how much tighter it is drawn since full speed, until it snaps */
   const tension = ramp(rhythm.release - 0.12, rhythm.landing, t)
   /** seconds since it caught on and since it sprang straight, once it did */
   const caught = grabbed - lunge
@@ -221,7 +221,7 @@ export function introTether(index: number, elapsed: number, timing: FusionTiming
     knot: 0.8 + 0.6 * speed + 0.5 * held + 1.2 * after(caught, 18),
     reach: 1 - (1 - out) ** 3,
     slack: out < 1 ? 1 : 0.06 + 0.5 * after(caught, 16) + 0.12 * after(straight, 9),
-    // It thrums as it is drawn tight and rests right as it breaks.
+    // It thrums as it is drawn tight and rests right as it snaps.
     wave: 0.05 * after(caught, 11) * Math.sin(caught * 62) + 0.035 * after(straight, 7) * Math.sin(straight * 47) + 0.02 * tension * Math.sin((rhythm.landing - t) * 128),
     width: 0.6 + 0.2 * speed + 0.18 * held - 0.14 * tension,
   }
