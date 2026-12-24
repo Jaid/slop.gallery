@@ -323,14 +323,14 @@ describe('the portal rings of a game', () => {
     expect(rolledRingId(0, 'landing')).toBe('speckle')
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
-        emergence: 'eclipse',
+        emergence: 'hyperspace',
         inhalation: 'crown',
-        introduction: 'crown',
+        introduction: 'caustics',
         catch: 'none',
         landing: 'iris',
         brewing: 'shockwave',
-        consumption: 'saturn',
-        climax: 'fireflies',
+        consumption: 'hyperspace',
+        climax: 'speckle',
         vanish: 'none',
       })
     }
