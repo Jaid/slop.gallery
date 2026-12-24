@@ -1,4 +1,7 @@
+import type {FusionOutcome} from '../../src/lib/gallery/fusion/Fusion.ts'
 import type {PortalFrame} from '../../src/lib/gallery/fusion/portalFrame.ts'
+import type RealityWarp from '../../src/lib/gallery/fusion/RealityWarp.ts'
+import type {FusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import type {Writer} from '../../src/lib/gallery/fusion/trails/Trace.ts'
 
 import {describe, expect, test} from 'bun:test'
@@ -7,10 +10,11 @@ import {Box3, Mesh, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
 import {inhalationIds, rolledInhalation} from '../../src/inhalations/choice.ts'
 import {covers, drawOrder} from '../../src/lib/gallery/fusion/drawOrder.ts'
-import {introSeconds} from '../../src/lib/gallery/fusion/intro.ts'
-import {satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
+import {introSeconds, warpIntro} from '../../src/lib/gallery/fusion/intro.ts'
+import {backInOrbit, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import PortalVisuals from '../../src/lib/gallery/fusion/PortalVisuals.ts'
-import {fusionPulse, fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
+import {fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
 import {rolledTrail, trailIds} from '../../src/lib/gallery/fusion/trails/choice.ts'
 import {designs} from '../../src/lib/gallery/fusion/trails/designs.ts'
 import Ink from '../../src/lib/gallery/fusion/trails/Ink.ts'
@@ -44,6 +48,22 @@ const writer = (index: number): Writer => ({
   },
   volume: {box: new Box3(new Vector3(-1, -0.5, -0.095), new Vector3(1, 0.5, -0.04))},
 })
+/** the middle of what the writer holds, as the fusion really moves it */
+const middleAt = ({orbit, volume}: Writer, timing: FusionTiming, time: number, outcome?: FusionOutcome) => {
+  const {position, quaternion, scale} = satellitePose(frame, timing, orbit, time, outcome, {
+    position: new Vector3,
+    quaternion: new Quaternion,
+    scale: 1,
+  })
+  return volume.box.getCenter(new Vector3).multiplyScalar(scale).applyQuaternion(quaternion).add(position)
+}
+const failure = (at: number, interruptedSwing = false) => ({
+  outcome: {
+    kind: 'failure' as const,
+    at,
+    ...interruptedSwing ? {interruptedSwing} : {},
+  },
+})
 describe('trails', () => {
   test('one stable trail per environment, with every roll possible for each inhalation', () => {
     expect(Object.keys(designs)).toEqual([...trailIds])
@@ -61,10 +81,13 @@ describe('trails', () => {
     const solid = writer(1)
     solid.orbit.glass = false
     const timing = fusionTimingFor(2)
-    const clear = new Trace(frame, timing, glass)
-    const opaque = new Trace(frame, timing, solid)
-    expect(clear.marks.at(-1)!.warp.x).toBe(0)
-    expect(opaque.marks.at(-1)!.warp.x).toBeCloseTo(1.5)
+    const release = introSeconds(timing.rhythm.release, timing)
+    const twist = (held: Writer) => {
+      const trace = new Trace(frame, timing, held)
+      return trace.at(trace.written(release)).warp.x
+    }
+    expect(twist(glass)).toBe(0)
+    expect(twist(solid)).toBeCloseTo(1.5)
   })
   test('the marks, the tethers and a glass orb draw after the portal’s lens has bent the view and before its glow, with and without an orb’s contents', () => {
     for (const contents of [undefined, spookOrb.contents]) {
@@ -93,7 +116,7 @@ describe('trails', () => {
     expect(covered(0.56, -0.5)).toBe(false)
   })
   for (const id of trailIds) {
-    test(`${id} warms only the chosen materials, keeps its geometry through release and disposes every layer`, () => {
+    test(`${id} warms only the chosen materials, keeps its geometry through the landing and disposes every layer`, () => {
       const ink = new Ink(id, 0)
       designs[id](ink)
       const meshes = ink.children.filter((child): child is Mesh => child instanceof Mesh)
@@ -118,9 +141,9 @@ describe('trails', () => {
           })
         }
       }
-      for (const time of [5.1, 5.55, 4.79, 6]) {
+      for (const time of [5.1, 5.55, 4.79, 5.95, 6.4, 6.6]) {
         draw(time)
-        expect(ink.visible).toBe(time < 6)
+        expect(ink.visible).toBe(time < 6.5)
         if (ink.visible) {
           // on the playhead, backward too, for marks that move by themselves
           expect(ink.clock.value).toBe(time)
@@ -137,51 +160,149 @@ describe('trails', () => {
   }
   for (const count of [2, 3, 4]) {
     const timing = fusionTimingFor(count)
-    const release = penUp(timing)
-    test(`reconstructs the centers of the held volumes all the way through the whirl for ${count} ingredients`, () => {
+    const lifted = penUp(timing)
+    const back = backInOrbit(timing)
+    const release = introSeconds(timing.rhythm.release, timing)
+    test(`follows the centers of the held volumes from the whirl through the kick back into their orbit for ${count} ingredients`, () => {
+      // The pens lift on the way there, but the feel can have them follow it to the end.
+      expect(lifted).toBeCloseTo(timing.intro + feel.trailUntil, 9)
+      expect(lifted).toBeLessThan(back)
       for (let index = 0; index < count; index++) {
         const held = writer(index)
         const first = penDown(timing)
         const trace = new Trace(frame, timing, held)
-        expect(trace.length).toBeGreaterThan(8)
-        // The work is part of the room’s warp. The glass ball is drawn over it.
-        expect(trace.marks.at(-1)!.warp.x).toBeCloseTo(held.orbit.glass ? 0 : 1.5)
-        const pose = {
-          position: new Vector3,
-          quaternion: new Quaternion,
-          scale: 1,
-        }
+        expect(trace.length).toBeGreaterThan(25)
         let error = 0
-        for (let i = 0; i <= 431; i++) {
-          const time = release - (release - first) * i / 431
+        for (let i = 0; i <= 1231; i++) {
+          const time = back - (back - first) * i / 1231
           const actual = trace.at(trace.written(time))
-          satellitePose(frame, timing, held.orbit, time, undefined, pose)
-          const middle = held.volume.box.getCenter(new Vector3).multiplyScalar(pose.scale).applyQuaternion(pose.quaternion).add(pose.position)
-          error = Math.max(error, actual.point.distanceTo(middle))
+          error = Math.max(error, actual.point.distanceTo(middleAt(held, timing, time)))
           expect(actual.at).toBeCloseTo(time, 7)
         }
-        expect(error).toBeLessThan(0.001)
+        expect(error).toBeLessThan(0.002)
       }
     })
-    test(`at ${count} ingredients, release freezes the entire trace and starts the dissolve, which ends before brewing`, () => {
+    test(`at ${count} ingredients, lifting the pens freezes the entire trace and starts the dissolve`, () => {
       const trace = new Trace(frame, timing, writer(0))
       const snapshot = trace.marks.map(mark => mark.point.toArray())
       const at = (time: number) => impression(time, timing)
       expect(at(introSeconds(timing.rhythm.ignition, timing))).toBeUndefined()
-      expect(at(release)!.dry).toBe(0)
-      for (const time of [release, timing.intro + 0.27, release + 0.08, timing.intro, release + 0.63]) {
+      for (const time of [release, timing.intro, timing.intro + 0.4, lifted - 0.01]) {
         const {dry, writing, energy} = at(time)!
-        expect(writing).toBe(release)
-        expect(trace.written(writing)).toBeCloseTo(trace.length, 7)
-        expect(dry).toBeCloseTo((time - release) / (fusionPulse / 2))
+        expect(writing).toBe(time)
+        expect(dry).toBe(0)
+        expect(energy).toBeCloseTo(1, 6)
+      }
+      for (const time of [lifted, lifted + 0.47, lifted + 0.2]) {
+        const {dry, writing, energy} = at(time)!
+        expect(writing).toBe(lifted)
+        expect(dry).toBeCloseTo((time - lifted) / feel.trailDrying)
         expect(energy).toBeGreaterThan(0)
       }
       expect(trace.marks.map(mark => mark.point.toArray())).toEqual(snapshot)
-      expect(at(release + fusionPulse / 2 + 1e-6)).toBeUndefined()
-      expect(at(timing.intro + timing.lull)).toBeUndefined()
+      expect(at(lifted + feel.trailDrying + 1e-6)).toBeUndefined()
       expect(at(timing.minimum)).toBeUndefined()
-      expect(impression(release, timing, timing.intro - 2)).toBeUndefined()
-      expect(impression(release, timing, release - 0.1)!.writing).toBe(release - 0.1)
+      expect(impression(release, timing, {canceledAt: timing.intro - 2})).toBeUndefined()
+      expect(impression(release, timing, {canceledAt: release - 0.1})!.writing).toBe(release - 0.1)
     })
   }
+  test('the marks of the whirl keep how the room was bent as each was laid', () => {
+    const timing = fusionTimingFor(2)
+    const [work, orb] = [0, 1].map(index => new Trace(frame, timing, writer(index)))
+    const warp = {uniforms: Object.fromEntries(['chroma', 'darkness', 'front', 'pull', 'reach', 'ripple', 'twist'].map(name => [name, {value: 0}]))} as unknown as RealityWarp
+    for (let time = penDown(timing) + 0.01; time < timing.intro; time += 1 / 90) {
+      warpIntro(warp, time, timing)
+      const {twist, pull, reach} = warp.uniforms
+      const laid = work.at(work.written(time)).warp.toArray()
+      for (const [index, {value}] of [twist, pull, reach].entries()) {
+        expect(laid[index]).toBeCloseTo(value, 2)
+      }
+      expect(orb.at(orb.written(time)).warp.toArray()).toEqual([0, 0, 0])
+    }
+  })
+  test('the pens lift before a fusion that breaks off sends the satellites another way than the one traced', () => {
+    const timing = fusionTimingFor(2)
+    const {intro, lull} = timing
+    const release = introSeconds(timing.rhythm.release, timing)
+    for (const [course, lifts] of [
+      [failure(intro), release],
+      [failure(intro + 0.6), release],
+      [failure(intro, true), intro],
+      [failure(intro + 0.6, true), intro + 0.6],
+      [failure(intro + lull + 0.4), penUp(timing)],
+      [{
+        canceledAt: intro + 0.2,
+        ...failure(intro + 0.2, true),
+      }, intro + 0.2],
+      [{
+        canceledAt: release - 0.3,
+        ...failure(intro),
+      }, release - 0.3],
+    ] as const) {
+      expect(penUp(timing, course)).toBeCloseTo(lifts, 10)
+      for (const index of [0, 1]) {
+        const held = writer(index)
+        const trace = new Trace(frame, timing, held)
+        let error = 0
+        for (let time = penDown(timing); time <= lifts; time += 0.0031) {
+          error = Math.max(error, trace.at(trace.written(time)).point.distanceTo(middleAt(held, timing, time, course.outcome)))
+        }
+        expect(error).toBeLessThan(0.002)
+      }
+    }
+  })
+  test('the marks are laid down ahead, one trail at a time, well before the whirl sets off', () => {
+    for (const count of [2, 3, 4]) {
+      const timing = fusionTimingFor(count)
+      const inks = Array.from({length: count}, (_, index) => {
+        const ink = new Ink('daybreak', index)
+        designs.daybreak(ink)
+        return ink
+      })
+      const meshes = inks.map(ink => ink.children[0] as Mesh)
+      const blank = meshes.map(mesh => mesh.geometry)
+      const laid: Array<number> = []
+      for (let time = 0; time < penDown(timing); time += 1 / 60) {
+        const before = meshes.filter((mesh, index) => mesh.geometry !== blank[index]).length
+        for (const [index, ink] of inks.entries()) {
+          ink.update(writer(index), frame, timing, time)
+          expect(ink.visible).toBe(false)
+        }
+        const after = meshes.filter((mesh, index) => mesh.geometry !== blank[index]).length
+        expect(after - before).toBeLessThan(2)
+        if (after > before) {
+          laid.push(time)
+        }
+      }
+      expect(laid).toHaveLength(count)
+      expect(penDown(timing) - laid.at(-1)!).toBeGreaterThan(0.3)
+      for (const ink of inks) {
+        ink.dispose()
+      }
+    }
+  })
+  test('the feel can lift the pens anywhere from full speed on, without laying the marks anew', () => {
+    const timing = fusionTimingFor(2)
+    const release = introSeconds(timing.rhythm.release, timing)
+    const {trailUntil} = feel
+    const ink = new Ink('daybreak', 0)
+    designs.daybreak(ink)
+    try {
+      const geometries = new Set
+      for (const [until, lifts] of [[release - timing.intro, release], [0, timing.intro], [1, timing.intro + 1], [9, backInOrbit(timing)]] as const) {
+        feel.trailUntil = until
+        expect(penUp(timing)).toBeCloseTo(lifts, 9)
+        ink.update(writer(0), frame, timing, lifts + feel.trailDrying / 2)
+        expect(ink.visible).toBe(true)
+        expect(ink.dry.value).toBeCloseTo(0.5, 9)
+        geometries.add((ink.children[0] as Mesh).geometry)
+        ink.update(writer(0), frame, timing, lifts + feel.trailDrying + 0.001)
+        expect(ink.visible).toBe(false)
+      }
+      expect(geometries.size).toBe(1)
+    } finally {
+      feel.trailUntil = trailUntil
+      ink.dispose()
+    }
+  })
 })

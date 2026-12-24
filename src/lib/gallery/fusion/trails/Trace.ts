@@ -1,3 +1,4 @@
+import type Fusion from '../Fusion.ts'
 import type {GripVolume} from '../grip.ts'
 import type {SatelliteOrbit} from '../orbit.ts'
 import type {PortalFrame} from '../portalFrame.ts'
@@ -6,10 +7,11 @@ import type {FusionTiming} from '../timing.ts'
 import {clamp} from 'math'
 import {Quaternion, Vector3} from 'three/webgpu'
 
+import feel from '../feel.ts'
 import {introClock, introSeconds, setsOff, whirling, whirlWarp} from '../intro.ts'
-import {satellitePose} from '../orbit.ts'
+import {backInOrbit, satellitePose} from '../orbit.ts'
 import {ramp} from '../ramp.ts'
-import {fusionPulse} from '../timing.ts'
+import {firstTurn} from '../timing.ts'
 
 export type Writer = {
   orbit: SatelliteOrbit
@@ -20,17 +22,33 @@ export type Mark = {
   at: number
   meters: number
   point: Vector3
-  /** Room distortion when the object crossed this point, not at the current playhead. */
+  /** Room distortion when the object crossed this point during the whirl, not at the current playhead. */
   warp: Vector3
 }
+/** how the fusion goes, as far as that is known by now */
+export type Course = Pick<Fusion, 'canceledAt' | 'outcome'>
 
-/** At full speed the pens lift, while the work and orb are still flying on their tethers. From then on they leave no new marks. */
-export const penUp = (timing: FusionTiming, canceledAt?: number) => Math.min(introSeconds(timing.rhythm.release, timing), canceledAt ?? Infinity)
-
-const drying = fusionPulse / 2
+/**
+ * The pens follow the work and orb through the whirl, off their circle as the landing beat knocks them out of it and back into their orbit, unless the feel lifts them sooner. From then on they leave no new marks.
+ * They also lift as the player breaks the fusion off or as it fails. One known to fail before the satellites are at full speed sends them another way from there on than the one traced.
+ */
+export function penUp(timing: FusionTiming, {canceledAt = Infinity, outcome}: Course = {}) {
+  const lifted = Math.min(timing.intro + feel.trailUntil, backInOrbit(timing), canceledAt)
+  if (outcome?.kind !== 'failure') {
+    return lifted
+  }
+  const followed = outcome.interruptedSwing || outcome.at >= firstTurn(timing)
+  return Math.min(lifted, followed ? outcome.at : introSeconds(timing.rhythm.release, timing))
+}
 
 /** The pens are down from when the tethers set the satellites off. While they only strain and tremble in place, they would scribble one spot over. */
 export const penDown = (timing: FusionTiming) => introSeconds(setsOff(timing.rhythm), timing)
+
+/** The whole flight is laid down ahead, halfway through its ingredient’s introduction. That takes a few milliseconds, which the whirl setting off can’t spare, and never two of them in one frame. */
+export function layDown({orbit}: Writer, timing: FusionTiming) {
+  const [from, to] = timing.rhythm.turns[orbit.index]
+  return introSeconds((from + to) / 2, timing)
+}
 
 /** Both strokes share a playhead from the ignition, which the sound of the whirl starts with, until the last light has dissolved. */
 export function trailWindow(timing: FusionTiming) {
@@ -39,20 +57,21 @@ export function trailWindow(timing: FusionTiming) {
   return {
     start,
     release,
-    end: release + drying,
+    end: release + feel.trailDrying,
   }
 }
 
 /** The envelope of the light, shared by the timeline and the drawing. The fragments themselves go out separately. */
-export function impression(elapsed: number, timing: FusionTiming, canceledAt?: number) {
+export function impression(elapsed: number, timing: FusionTiming, course?: Course) {
   const first = penDown(timing)
-  const last = penUp(timing, canceledAt)
-  const dry = Math.max(0, (elapsed - last) / drying)
+  const last = penUp(timing, course)
+  const dry = Math.max(0, (elapsed - last) / feel.trailDrying)
   if (elapsed <= first || last <= first || dry >= 1) {
     return
   }
   const writing = Math.min(elapsed, last)
-  const speed = whirling(introClock(writing, timing), timing.rhythm)
+  // It stays as bright as at full speed while the satellites coast on.
+  const speed = whirling(Math.min(introClock(writing, timing), timing.rhythm.release), timing.rhythm)
   const energy = ramp(first, first + 0.16, writing) * (0.66 + 0.34 * speed) * (1 - ramp(0.52, 1, dry))
   return {
     writing,
@@ -61,7 +80,7 @@ export function impression(elapsed: number, timing: FusionTiming, canceledAt?: n
   }
 }
 
-/** A fixed, seekable record of the orbit. Sample once, not once per rendered frame: it has to work just as well when the first frame shown is already in the dissolve. */
+/** A fixed, seekable record of the whole flight, wherever the pens lift. Sample once, not once per rendered frame: it has to work just as well when the first frame shown is already in the dissolve. */
 export default class Trace {
   readonly center: Vector3
   readonly length: number
@@ -73,7 +92,7 @@ export default class Trace {
 
   constructor(frame: PortalFrame, timing: FusionTiming, {orbit, volume}: Writer) {
     const first = penDown(timing)
-    const last = penUp(timing)
+    const last = backInOrbit(timing)
     const steps = Math.max(1, Math.ceil((last - first) * 480))
     this.start = first
     this.rate = steps / (last - first)
@@ -94,7 +113,7 @@ export default class Trace {
       // Only a glass orb draws after the distortion. Painted works and ordinary props move with the room.
       const warp = new Vector3
       if (!orbit.glass) {
-        const {twist, pull, reach} = whirlWarp(whirling(introClock(at, timing), timing.rhythm))
+        const {twist, pull, reach} = whirlWarp(introClock(at, timing), timing.rhythm)
         warp.set(twist, pull, reach)
       }
       // The middle of a work’s paint and backing, not the group origin out in front of it. Same transform as Satellites.place → gripMiddle.

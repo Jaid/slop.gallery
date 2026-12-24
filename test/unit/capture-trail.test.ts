@@ -7,8 +7,9 @@ import {trailAudio} from '../../scripts/lib/captureTrail.ts'
 import {wall} from '../../scripts/lib/portalScene.ts'
 import {trailScene} from '../../scripts/lib/trailSnapshot.ts'
 import snapTrail, {trailFrame} from '../../scripts/snapTrail.ts'
+import feel from '../../src/lib/gallery/fusion/feel.ts'
 import {introSeconds, setsOff} from '../../src/lib/gallery/fusion/intro.ts'
-import {fusionPulse, fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
+import {fusionTimingFor} from '../../src/lib/gallery/fusion/timing.ts'
 import {trailIds} from '../../src/lib/gallery/fusion/trails/choice.ts'
 import {impression, penUp, trailWindow} from '../../src/lib/gallery/fusion/trails/Trace.ts'
 
@@ -43,7 +44,7 @@ test('every trail draws the two real strokes and only the bare portal, with addi
           expect(mesh.material.blendDstAlpha).toBe(OneFactor)
           // Glass is drawn over the room’s warp. The work follows the distortion when each mark was laid down.
           const warp = (mesh as Mesh).geometry.getAttribute('atBend')
-          expect(warp.getX(warp.count - 1) > 0).toBe(!held.orbit.glass)
+          expect(Array.from({length: warp.count}, (_, index) => warp.getX(index)).some(twist => twist > 0)).toBe(!held.orbit.glass)
         }
       }
     } finally {
@@ -86,7 +87,9 @@ test('isolating either wake preserves its timing, marks, seeds and camera even w
     both.dispose()
   }
 })
-test('the full lifetime covers the strain, the whirl, its full speed and the last half pulse of drying, even after a seek', () => {
+/** from the ignition until the trails have dissolved that the ingredients drew on their way back into their orbit */
+const frames = 150
+test('the full lifetime covers the strain, the whirl, the way back into the orbit and the drying, even after a seek', () => {
   for (const ingredients of [2, 3, 4]) {
     const options = {
       trail: 'aurora',
@@ -97,14 +100,16 @@ test('the full lifetime covers the strain, the whirl, its full speed and the las
     expect(encoding.output.endsWith('.animated.jxl')).toBe(true)
     expect(encoding.transparent).toBe(true)
     expect(encoding.fps).toBe(60)
-    expect(encoding.frameCount).toBe(104)
+    expect(encoding.frameCount).toBe(frames)
     expect(volume).toBe(1)
     const timing = fusionTimingFor(ingredients)
     const {start, release, end} = trailWindow(timing)
     expect(start).toBe(introSeconds(timing.rhythm.ignition, timing))
     expect(release).toBe(penUp(timing))
-    expect(end - release).toBeCloseTo(fusionPulse / 2, 10)
-    expect(frame.life).toBeCloseTo(end - start, 10)
+    expect(end - release).toBeCloseTo(feel.trailDrying, 10)
+    // A film is a whole number of frames long, and its clock keeps that pace.
+    expect(frame.life).toBe(frames / 60)
+    const pace = frame.life / (end - start)
     expect(trailFrame({
       ...options,
       lifetime: '1s',
@@ -115,20 +120,20 @@ test('the full lifetime covers the strain, the whirl, its full speed and the las
       const [first, second] = strokes.map(stroke => stroke.ink)
       expect(first.visible || second.visible).toBe(false)
       // While the ingredients still strain against their tethers, they leave no marks.
-      const off = introSeconds(setsOff(timing.rhythm), timing) - start
+      const off = (introSeconds(setsOff(timing.rhythm), timing) - start) * pace
       advance(off * 0.9)
       expect(first.visible || second.visible).toBe(false)
       advance(off + 0.05)
       expect(first.visible && second.visible).toBe(true)
-      advance(release - start)
+      advance((release - start) * pace)
       expect(first.dry.value).toBeCloseTo(0, 10)
       const phase = portal!.uniforms.phase.value
-      advance(release - start + fusionPulse / 4)
+      advance((release - start + feel.trailDrying / 2) * pace)
       expect(first.dry.value).toBeCloseTo(0.5, 10)
       expect(second.dry.value).toBeCloseTo(0.5, 10)
-      advance(frame.life)
+      advance(frame.life + 1e-6)
       expect(first.visible || second.visible).toBe(false)
-      advance(release - start)
+      advance((release - start) * pace)
       expect(first.energy.value).toBeCloseTo(impression(release, timing)!.energy, 10)
       expect(portal!.uniforms.phase.value).toBe(phase)
       expect(camera.position).toEqual(position)
@@ -166,7 +171,7 @@ test('custom films retime both clocks to whole frames without changing the trace
     audio: false,
   })
   expect(longer.format).toBe('avif')
-  expect(longer.encoding.frameCount).toBe(208)
+  expect(longer.encoding.frameCount).toBe(frames * 2)
   expect(longer.volume).toBe(0)
   const shot = trailScene(trailFrame({
     ...options,
@@ -203,7 +208,7 @@ test('invalid trail captures fail before opening Chrome', async () => {
   }
   expect(() => trailFrame({
     trail,
-    lifetime: '2s',
+    lifetime: '5s',
   })).toThrow('--lifetime')
   expect(() => trailFilm({
     trail,

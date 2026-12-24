@@ -55,7 +55,8 @@ export function trailScene(input: TrailFrame) {
   const camera = new PerspectiveCamera(40, 1, 0.01, 30)
   camera.position.fromArray(wall.center)
   // Look down the inclined orbit slightly to separate the two wakes from the disc.
-  const distance = 2.15 / Math.tan(camera.fov * Math.PI / 360)
+  // Far enough out for the whole flight and the widest marks along it.
+  const distance = 2.6 / Math.tan(camera.fov * Math.PI / 360)
   const elevation = Math.PI / 9
   camera.position.y += distance * Math.sin(elevation)
   camera.position.z += distance * Math.cos(elevation)

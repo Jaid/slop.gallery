@@ -239,9 +239,11 @@ export default class PortalShow {
     for (const [index, {extent, toLocal}] of visuals.core.held.entries()) {
       this.satellites.solid(index, toLocal.value, extent.value)
     }
+    const spared = this.spared(elapsed)
     for (const [index, trail] of visuals.trails.entries()) {
-      // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the intro leaves trails of silk; the satellites spiral into the portal through the climax without any.
-      trail.update(this.satellites.held(index), frame, timing, elapsed, fusion.canceledAt)
+      // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the flight into the orbit leaves trails; the satellites spiral into the portal through the climax without any. What it has drawn stays in the air even once the portal hands the satellite back.
+      trail.update(this.satellites.orbiting(index), frame, timing, elapsed, fusion)
+      trail.energy.value *= spared
     }
     this.rebound(moment, elapsed, left, envelope.pulseSwell)
     // Once the room is bent as it will be, as they follow it.
@@ -353,13 +355,12 @@ export default class PortalShow {
     }
   }
 
-  /** The tethers `elapsed` seconds into the fusion: lashing out and pulling the satellites along until the landing beat snaps them, which leaves the portal’s halves to be sucked in and the satellites’ to trail off them like tails. */
+  /** The tethers `elapsed` seconds into the fusion, along with the room their satellites’ trails hang in: lashing out and pulling the satellites along until the landing beat snaps them, which leaves the portal’s halves to be sucked in and the satellites’ to trail off them like tails. */
   private hold(elapsed: number) {
-    const {fusion: {outcome, timing}, satellites, visuals: {core, tails, tethers, warp}} = this
+    const {fusion: {frame, timing}, satellites, visuals: {core, tails, tethers, trails, warp}} = this
     const age = elapsed - timing.intro
-    // A fizzling portal takes what is left of them along.
-    const gain = outcome?.kind === 'failure' ? 1 - fade(clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)) : 1
-    middle.fromArray(this.fusion.frame.center)
+    const gain = this.spared(elapsed)
+    middle.fromArray(frame.center)
     for (const [index, tether] of tethers.entries()) {
       const tail = tails[index]
       // The room’s warp bends a solid work, which the scene draws before it, but not a glass orb.
@@ -370,6 +371,7 @@ export default class PortalShow {
         uniforms.to.value.copy(middle)
         follow(uniforms, bent)
       }
+      follow(trails[index].room, bent)
       const snapped = this.remains(index, age)
       tail.visible = snapped !== undefined
       if (snapped) {
@@ -507,6 +509,12 @@ export default class PortalShow {
       surfacing.value = Number(image.clarity > clarity.value)
     }
     clarity.value = image.clarity
+  }
+
+  /** How much a portal leaves of the tethers and the trails `elapsed` seconds into the fusion, 0 to 1: a fizzling one takes them along. */
+  private spared(elapsed: number) {
+    const {outcome, timing} = this.fusion
+    return outcome?.kind === 'failure' ? 1 - fade(clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)) : 1
   }
 
   /** The strike that opened the fusion, `elapsed` seconds after it: its ripple, and its crack once, as soon as it can sound. */

@@ -36,6 +36,9 @@ const knockPeak = 0.25
 /** seconds after the landing from which they are back in their orbit, two pulses, as the first image’s turn ends */
 const knockBack = 2 * fusionPulse
 
+/** seconds into the fusion that the satellites are back in their orbit, after the landing beat knocked them out of it */
+export const backInOrbit = ({intro}: Pick<FusionTiming, 'intro'>) => intro + knockBack
+
 /** something orbiting a fusion’s portal: the work or what was thrown into it */
 export type SatelliteOrbit = {
   /** a glass orb draws after the room’s distortion and needs less clearance than a tumbling solid prop */

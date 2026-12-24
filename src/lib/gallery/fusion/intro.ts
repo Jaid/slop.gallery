@@ -12,7 +12,7 @@ import {ramp} from './ramp.ts'
  *
  * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
- * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed the trails lift off and dissolve where they were drawn, while the tethers hold on, drawn ever tighter, until the shockwave of the landing snaps them in the middle. The portal sucks its halves back in. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits, each trailing its limp half until that has dissolved (see `SnappedTether`).
+ * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed they swing out on them, drawn ever tighter, until the shockwave of the landing snaps the tethers in the middle. The portal sucks its halves back in. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits, each trailing its limp half until that has dissolved (see `SnappedTether`). Their trails follow them all the way there and leave the way they flew hanging in the air (see `trails/Trace.ts`).
  *
  * The singularity takes one pulse, then the ember inhales for one pulse or, for an odd number of ingredients, one and a half. Only then does it introduce each ingredient for half a pulse. That puts the ignition on a whole pulse and the landing one pulse later.
  *
@@ -50,7 +50,7 @@ export type EmberRhythm = {
   ignition: number
   /** when the landing shockwave hits, ending the intro */
   landing: number
-  /** when the whirl is at full speed: the trails lift off and start dissolving, and the room falls toward the landing, while the tethers still hold */
+  /** when the whirl is at full speed: the room falls toward the landing, while the tethers still hold */
   release: number
   /** when each ingredient shows in the ember, from its beat, whose bell rings with the beat, to the next */
   turns: ReadonlyArray<readonly [number, number]>
@@ -134,11 +134,12 @@ export function inhalationProgress(elapsed: number, timing: FusionTiming) {
   return (elapsed - start) / (introSeconds(timing.rhythm.beats[0], timing) - start)
 }
 
-/** The bend at the instant a trail mark is laid. Keep it independent of the later recoil. */
-export function whirlWarp(speed: number) {
+/** How the room bends `t` seconds into the choreography, from the ignition to the landing beat: it swirls with the whirl and pulls inward as that falls toward the landing. A trail’s mark of the whirl keeps the bend of the instant it is laid, independent of the later recoil. */
+export function whirlWarp(t: number, rhythm: EmberRhythm) {
+  const speed = whirling(t, rhythm)
   return {
     twist: 1.5 * speed,
-    pull: 0.3 * speed,
+    pull: 0.3 * speed + 0.6 * ringFall(t, rhythm),
     reach: warpReach,
   }
 }
@@ -173,9 +174,9 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
       // The room swirls with the whirl and pulls inward as the ingredients break free.
       const speed = whirling(t, timing.rhythm)
       const fall = ringFall(t, timing.rhythm)
-      const bend = whirlWarp(speed)
+      const bend = whirlWarp(t, timing.rhythm)
       twist.value = bend.twist
-      pull.value = bend.pull + 0.6 * fall
+      pull.value = bend.pull
       darkness.value = 0.25 * speed + 0.35 * fall
       chroma.value = 0.05 * speed + 0.05 * fall
       ripple.value = 0

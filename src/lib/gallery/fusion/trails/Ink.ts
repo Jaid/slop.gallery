@@ -1,18 +1,19 @@
 import type {PortalFrame} from '../portalFrame.ts'
 import type {FusionTiming} from '../timing.ts'
 import type {TrailDesign} from './choice.ts'
-import type {Writer} from './Trace.ts'
+import type {Course, Writer} from './Trace.ts'
 import type {Node} from 'three/webgpu'
 
 import {mulberry32} from 'math/random'
-import {attribute, cameraPosition, cross, exp, float, positionGeometry, smoothstep, step, uniform, varying} from 'three/tsl'
-import {AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector3} from 'three/webgpu'
+import {attribute, cameraPosition, cross, exp, float, mix, positionGeometry, smoothstep, step, uniform, varying} from 'three/tsl'
+import {AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector2, Vector3} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../../rendering/TransparentSpriteOutputsNode.ts'
 import {drawOrder} from '../drawOrder.ts'
+import feel from '../feel.ts'
 import {beside, unhidden} from '../ribbonDepth.ts'
-import {asLaid} from '../roomBend.ts'
-import Trace, {impression} from './Trace.ts'
+import {alongWith, asLaid} from '../roomBend.ts'
+import Trace, {impression, layDown} from './Trace.ts'
 
 export type Scalar = Node<'float'>
 type Print = ReturnType<Trace['at']> & {
@@ -31,6 +32,9 @@ type Stamp = Age & {
   /** Across the camera-facing quad, from −1 to 1. */
   p: Node<'vec2'>
 }
+
+/** how long before the landing beat the marks of the whirl turn into those of the flight, in seconds, so its way grows out of the circle rather than starting at a cut */
+const parting = 0.08
 
 export const bell = (distance: Scalar, radius: Scalar | number) => exp(distance.div(radius).pow2().negate())
 /** Widen a subpixel thread to the pixel footprint without making it brighter. */
@@ -94,10 +98,22 @@ export default class Ink extends Group {
   readonly dry = uniform(0)
   readonly energy = uniform(0)
   readonly offset
+  /** how the room is bent now, see `follow` of `strand.ts` */
+  readonly room = {
+    bend: uniform(new Vector3),
+    ripple: uniform(new Vector2),
+  }
+
   private readonly center = uniform(new Vector3)
   /** the portal’s disc, in meters */
   private readonly disc = uniform(0)
+  /** how much longer than by themselves the marks glow that are laid down from the landing beat on */
+  private readonly flightLife = uniform(1)
   private readonly head = uniform(0)
+  /** seconds into the fusion of the landing beat */
+  private readonly landing = uniform(0)
+  /** how much longer than by themselves the marks of the whirl glow */
+  private readonly life = uniform(1)
   private readonly meshes: Array<{
     geometry: (trace?: Trace) => BufferGeometry
     mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>
@@ -169,9 +185,7 @@ export default class Ink extends Group {
     // Disappear before rasterization, not by discarding transparent fragments from thousands of quads.
     const lit = step(1e-6, age.live)
     const offset = shift.mul(lit)
-    const bend = attribute<'vec3'>('atBend', 'vec3')
-    const position = asLaid(center.xyz.add(offset), this.center, bend)
-    this.layer(geometryOf, position, color.mul(varying(age.live)))
+    this.layer(geometryOf, this.seen(center.xyz.add(offset), axis.w), color.mul(varying(age.live)))
   }
 
   /** Turn the ribbon to the eye but limit its width at tight bends by its measured curvature in projection. */
@@ -192,18 +206,18 @@ export default class Ink extends Group {
       ...age,
       y,
     }).mul(age.live).mul(smoothstep(radius * 0.84, radius, y.abs()).oneMinus())
-    this.layer(stripGeometry, asLaid(position, this.center, attribute<'vec3'>('atBend', 'vec3')), color)
+    this.layer(stripGeometry, this.seen(position, stroke.y), color)
   }
 
   /** Warm the materials on one unlit quad each. Only the seized ingredient knows the geometry of the actual stroke. */
-  update(writer: Writer | undefined, frame: PortalFrame, timing: FusionTiming, elapsed: number, canceledAt?: number) {
-    const state = writer && impression(elapsed, timing, canceledAt)
+  update(writer: Writer | undefined, frame: PortalFrame, timing: FusionTiming, elapsed: number, course?: Course) {
+    const state = writer && impression(elapsed, timing, course)
     this.visible = !!state
     this.energy.value = state?.energy ?? 0
-    if (!writer || !state) {
+    if (!writer) {
       return
     }
-    if (!this.trace) {
+    if (!this.trace && (state || elapsed >= layDown(writer, timing))) {
       this.trace = new Trace(frame, timing, writer)
       this.center.value.copy(this.trace.center)
       this.disc.value = frame.radius
@@ -212,22 +226,34 @@ export default class Ink extends Group {
         mesh.geometry = geometry(this.trace)
       }
     }
+    if (!this.trace || !state) {
+      return
+    }
     this.head.value = this.trace.written(state.writing)
     this.now.value = state.writing
     this.dry.value = state.dry
+    this.landing.value = timing.intro
+    this.life.value = feel.trailLife
+    this.flightLife.value = feel.flightLife
     this.clock.value = elapsed
   }
 
-  /** As the hand speeds up, draw a longer stroke but don’t let it wind over itself. At release both clocks stop, leaving only `dry` to eat through the marks. */
+  /** As the hand speeds up, draw a longer stroke but don’t let it wind over itself, unless the feel has its marks live longer. Off the circle it never does, so those of the flight can last. Once the pens lift both clocks stop, leaving only `dry` to eat through the marks. */
   private age(meters: Scalar, born: Scalar) {
     const behind = this.head.sub(meters)
-    const age = behind.mul(0.17).add(this.now.sub(born).mul(1.55)).saturate()
+    const life = mix(this.life, this.flightLife, this.flown(born))
+    const age = behind.mul(0.17).add(this.now.sub(born).mul(1.55)).div(life).saturate()
     const live = smoothstep(0, 0.125, behind).mul(smoothstep(0, 0.09, meters)).mul(smoothstep(0.32, 1, age).oneMinus())
     return {
       meters,
       age,
       live,
     }
+  }
+
+  /** whether a mark belongs to the flight, from the landing beat on, rather than to the whirl */
+  private flown(born: Scalar) {
+    return smoothstep(this.landing.sub(parting), this.landing, born)
   }
 
   private layer(geometry: (trace?: Trace) => BufferGeometry, position: Light, color: Light) {
@@ -252,12 +278,18 @@ export default class Ink extends Group {
     const mesh = new Mesh(geometry(), material)
     mesh.name = material.name
     mesh.frustumCulled = false
-    // Already bent as the work and orb were when they wrote the marks, not by the room’s later pull or recoil, nor by the portal’s lens, which leaves what stands in front of it alone.
+    // Already bent as the work and orb were when they wrote the marks of the whirl, not by the room’s later pull or recoil, or as they are now, nor by the portal’s lens, which leaves what stands in front of it alone.
     mesh.renderOrder = drawOrder.marks
     this.meshes.push({
       mesh,
       geometry,
     })
     this.add(mesh)
+  }
+
+  /** Where the room shows a point of a mark. The whirl’s stay as they were laid down, while the flight’s hang in the room and wobble along with the landing’s jolt and its ripple, as the work ahead of them does. */
+  private seen(point: Light, born: Scalar) {
+    const {bend, ripple} = this.room
+    return mix(asLaid(point, this.center, attribute<'vec3'>('atBend', 'vec3')), alongWith(point, this.center, bend, ripple), this.flown(born))
   }
 }

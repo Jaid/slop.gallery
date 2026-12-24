@@ -213,6 +213,14 @@ const feel = {
   straightAfter: 0.72,
   /** seconds after the landing beat that a satellite’s half of its snapped tether has dissolved */
   tailLinger: 2,
+  /** how long the marks of a trail glow behind the satellites while the portal whirls those around, as a share of about half a lap at full speed */
+  trailLife: 1,
+  /** how long those glow that the satellites lay down once the landing beat has knocked them off their circle, like `trailLife` */
+  flightLife: 3,
+  /** seconds after the landing beat, or before it if negative, that the satellites lay down no more of their trails, no later than when they are back in their orbit */
+  trailUntil: 0.67,
+  /** seconds a trail takes to dissolve in place once the satellites lay down no more of it */
+  trailDrying: 0.5,
   /** extra meters a satellite can swing out on the landing beat before easing back by the first turn */
   landingKick: 0.5,
   /** radians per second the satellites circle the portal at while it brews */
