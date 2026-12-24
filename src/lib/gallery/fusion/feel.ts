@@ -76,15 +76,15 @@ const feel = {
   rings: {
     emergence: {
       design: 'hyperspace',
-      linked: true,
-      start: 0.8,
+      linked: false,
+      start: 0.99,
       end: 2,
       duration: 0.67,
       curve: 'superellipse',
-      superellipse: 1,
+      superellipse: 0.5,
       elasticness: 0.1,
       strength: 1,
-      life: 0.9,
+      life: 0.95,
     },
     inhalation: {
       design: 'crown',
@@ -167,7 +167,7 @@ const feel = {
       curve: 'coast',
       superellipse: 0.5,
       elasticness: 0.1,
-      strength: 1,
+      strength: 0.5,
       life: 1.5,
     },
     vanish: {
