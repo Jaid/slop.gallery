@@ -6,12 +6,18 @@ import BraidRing from './BraidRing.ts'
 import CausticsRing from './CausticsRing.ts'
 import CometsRing from './CometsRing.ts'
 import CrownRing from './CrownRing.ts'
+import DysonRing from './DysonRing.ts'
 import EclipseRing from './EclipseRing.ts'
+import EinsteinRing from './EinsteinRing.ts'
 import EnergyRing from './EnergyRing.ts'
+import FerrofluidRing from './FerrofluidRing.ts'
 import FirefliesRing from './FirefliesRing.ts'
 import GalaxyRing from './GalaxyRing.ts'
 import GlitchRing from './GlitchRing.ts'
+import HyperspaceRing from './HyperspaceRing.ts'
+import InfinityRing from './InfinityRing.ts'
 import IrisRing from './IrisRing.ts'
+import JuliaRing from './JuliaRing.ts'
 import MoltenRing from './MoltenRing.ts'
 import NeonRing from './NeonRing.ts'
 import NoneRing from './NoneRing.ts'
@@ -61,6 +67,12 @@ export const portalRings = [
   new ParallaxRing,
   new SaturnRing,
   new ReactorRing,
+  new EinsteinRing,
+  new JuliaRing,
+  new InfinityRing,
+  new HyperspaceRing,
+  new FerrofluidRing,
+  new DysonRing,
 ] as const
 /** no ring at all, for a moment that sends out no shockwave, which no seed rolls */
 export const noneRing = new NoneRing
