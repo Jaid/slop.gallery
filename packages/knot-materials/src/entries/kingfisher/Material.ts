@@ -86,6 +86,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.79)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.positionNode = relief()
     const silk = brocade()
     this.colorNode = silk.rgb

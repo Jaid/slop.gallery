@@ -111,7 +111,7 @@ function seigaihaField(cells: Node<'vec2'>) {
     tileRnd2,
   }
 }
-// Each scale swells into a smooth lacquer dome. It is summed over every nearby scale instead of following the front-most one, so the surface stays smooth where scales overlap and across cell edges; vertices 1.3–2.8 cm apart can follow it. The gold beads stay in the per-pixel relief.
+// Each scale swells into a smooth lacquer dome. It is summed over every nearby scale instead of following the front-most one, so the surface stays smooth where scales overlap and across cell edges; vertices 2.6–2.8 cm apart can follow it. The gold beads stay in the per-pixel relief.
 const displacedMakiE = Fn(([tube]: [Node<'vec2'>]) => {
   const {position, normal} = knotFrame(tube)
   const local = tubeCells(tube, columns, rows).fract()

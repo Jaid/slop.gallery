@@ -123,6 +123,10 @@ export default class extends ReliefMaterial {
   constructor(environment: Texture) {
     super(environment, 0.6)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.positionNode = positionGeometry.add(normalLocal.mul(bulge(uv(), time) as Node<'float'>))
     this.applyFinish(watch(uv(), positionGeometry, tubeEye(), positionView.length(), time))
     this.specularIntensity = 0.53

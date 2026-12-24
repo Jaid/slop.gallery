@@ -34,6 +34,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {crown, bowl, breath} = crownFields(tube)
     this.positionNode = reliefPosition(tube)

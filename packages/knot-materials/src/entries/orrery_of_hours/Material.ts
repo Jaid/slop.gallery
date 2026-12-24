@@ -63,6 +63,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 0.8
     const tube = uv()
     const relief = Fn(([coordinate]: [Node<'vec2'>]) => {

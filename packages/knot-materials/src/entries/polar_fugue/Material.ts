@@ -65,6 +65,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.39)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.coreMaterial = new Resonator(environment)
     this.side = DoubleSide
     const tube = uv()

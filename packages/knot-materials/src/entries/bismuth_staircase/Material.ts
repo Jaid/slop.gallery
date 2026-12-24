@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing} = viewerFrame()
     // Hopper growth: the crystal advances in discrete rectilinear terraces.
     const q = p.mul(3.6)

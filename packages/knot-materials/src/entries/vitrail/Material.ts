@@ -42,6 +42,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.55)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, grazing, near, intimate} = viewerFrame()
     const tile = uv().mul(vec2(2, 1))
     const panesField = panes(tile, 26, 6)

@@ -8,6 +8,7 @@ import {pathToFileURL} from 'node:url'
 import {cameraPosition, positionView, positionViewDirection} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
+import {splitKnotSegments} from '../src/geometry.ts'
 import {knots} from '../src/main.ts'
 import StudioEnvironment from '../src/StudioEnvironment.ts'
 
@@ -74,6 +75,7 @@ test('all material modules construct with caller-owned lighting and valid shadin
         expect(material.envMap).toBe(environment)
         expect(material).toBeInstanceOf(MeshPhysicalNodeMaterial)
         expect(material.map).toBeNull()
+        expect(() => splitKnotSegments(material.segments), exhibit.id).not.toThrow()
         if (material.opacityNode) {
           if (material.alphaTest > 0) {
             expect(material.transparent, exhibit.id).toBe(false)

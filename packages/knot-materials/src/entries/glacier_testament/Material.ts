@@ -18,6 +18,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.15)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 1.1
     const {p, view, facing, rim, near, intimate} = viewerFrame()
     const crevasseField = mx_noise_float(p.mul(5.5).add(vec3(13.1, 7.7, 3.3)))

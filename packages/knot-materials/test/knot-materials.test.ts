@@ -5,7 +5,7 @@ import {expect, spyOn, test} from 'bun:test'
 import {MeshPhysicalNodeMaterial, Texture} from 'three/webgpu'
 
 import createKnotMesh from '../src/createKnotMesh.ts'
-import {createKnotGeometry} from '../src/geometry.ts'
+import {KnotGeometries} from '../src/geometry.ts'
 import KnotMaterials from '../src/KnotMaterials.ts'
 import KnotMaterial from '../src/lib/KnotMaterial.ts'
 
@@ -75,7 +75,7 @@ test('a shader that arrives after disposal is never built, and disposal releases
   let materialDisposals = 0
   material.addEventListener('dispose', () => materialDisposals++)
   let geometryDisposals = 0
-  materials.resources.items[0].geometry.addEventListener('dispose', () => geometryDisposals++)
+  materials.resources.geometryOf({}, material).addEventListener('dispose', () => geometryDisposals++)
   unsubscribe()
   materials.dispose()
   expect(materialDisposals).toBe(1)
@@ -117,35 +117,42 @@ test('a knot with a core brings it along, and one whose shader fails stops count
     materials.dispose()
   }
 })
-test('a shell is drawn as often as it asks for and its core once', () => {
+test('a shell is drawn as often as it asks for and its core once, both as finely cut as it asks for', () => {
   class LayeredMaterial extends KnotMaterial {
     constructor() {
       super(new Texture)
       this.passes = 2
+      this.segments = {
+        along: 128,
+        around: 48,
+      }
       this.coreMaterial = new MeshPhysicalNodeMaterial
     }
   }
-  const geometry = createKnotGeometry()
+  const geometries = new KnotGeometries
   const material = new LayeredMaterial
   try {
-    const shell = createKnotMesh(geometry, material)
+    const shell = createKnotMesh(geometries, material)
     const [core] = shell.children as Array<typeof shell>
     expect(shell.count).toBe(2)
     expect(core.count).toBe(1)
+    expect(shell.geometry.getIndex()!.count).toBe(128 * 48 * 6)
+    expect(core.geometry).toBe(shell.geometry)
   } finally {
-    geometry.dispose()
+    geometries.dispose()
     material.dispose()
   }
 })
 test('ordinary materials still create exactly one mesh', () => {
-  const geometry = createKnotGeometry()
+  const geometries = new KnotGeometries
   const material = new MeshPhysicalNodeMaterial
   try {
-    const mesh = createKnotMesh(geometry, material)
+    const mesh = createKnotMesh(geometries, material)
     expect(mesh.children).toHaveLength(0)
     expect(mesh.count).toBe(1)
+    expect(mesh.geometry).toBe(geometries.get())
   } finally {
-    geometry.dispose()
+    geometries.dispose()
     material.dispose()
   }
 })

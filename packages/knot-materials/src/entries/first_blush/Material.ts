@@ -107,6 +107,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.72)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.positionNode = gardenHeight()
     const flower = petals()
     this.colorNode = flower.rgb

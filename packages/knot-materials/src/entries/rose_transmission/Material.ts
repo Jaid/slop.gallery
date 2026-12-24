@@ -62,6 +62,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.15)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 1.15
     const tube = uv()
     const {radius, theta, lead} = roseField(tube)

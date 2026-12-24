@@ -19,6 +19,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const cameraLocal = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz
     const magnetDistance = cameraLocal.length()

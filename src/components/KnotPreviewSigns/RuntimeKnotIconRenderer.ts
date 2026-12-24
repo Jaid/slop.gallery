@@ -2,7 +2,7 @@ import type {KnotEntry, KnotMaterialLoader} from 'knot-materials/types.ts'
 import type {Mesh} from 'three/webgpu'
 
 import createKnotMesh from 'knot-materials/createKnotMesh.ts'
-import {createKnotGeometry} from 'knot-materials/geometry.ts'
+import {KnotGeometries} from 'knot-materials/geometry.ts'
 import StudioEnvironment from 'knot-materials/StudioEnvironment.ts'
 import {HalfFloatType, PerspectiveCamera, RenderTarget, SRGBColorSpace, UnsignedByteType} from 'three/webgpu'
 
@@ -51,7 +51,7 @@ export default class RuntimeKnotIconRenderer extends Studio {
   private active?: Mesh
   private readonly camera = new PerspectiveCamera(previewFov, 1, 0.05, 100)
   private readonly environment = new StudioEnvironment
-  private readonly geometry = createKnotGeometry()
+  private readonly geometries = new KnotGeometries
   private readonly iconSize: number
   private readonly renderSize: number
   private readonly target: RenderTarget
@@ -79,7 +79,7 @@ export default class RuntimeKnotIconRenderer extends Studio {
     this.releaseMaterial()
     this.validationTarget.dispose()
     this.target.dispose()
-    this.geometry.dispose()
+    this.geometries.dispose()
     this.environment.dispose()
   }
 
@@ -144,7 +144,7 @@ export default class RuntimeKnotIconRenderer extends Studio {
       throw new Error('A runtime knot icon material is already active.')
     }
     const Material = await this.load(item)
-    this.active = createKnotMesh(this.geometry, new Material(this.environment))
+    this.active = createKnotMesh(this.geometries, new Material(this.environment))
     this.active.frustumCulled = false
     this.stage.add(this.active)
     this.errors.length = 0

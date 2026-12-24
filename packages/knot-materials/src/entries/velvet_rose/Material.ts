@@ -14,6 +14,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.35)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const breath = vec3(0, time.mul(0.02), time.mul(0.013))
 // Heavy drape folds that push the silhouette as well as the shading.

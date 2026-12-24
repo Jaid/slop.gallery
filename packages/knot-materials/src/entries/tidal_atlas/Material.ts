@@ -20,6 +20,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.9)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, facing, grazing, near, intimate} = viewerFrame()
     const continentalWarp = mx_noise_float(p.mul(2.1).add(vec3(4.3, -1.7, 2.8))).mul(0.42)
     const continents = mx_fractal_noise_float(p.mul(4.1).add(continentalWarp), 5, 2.04, 0.52).mul(0.5).add(0.5)

@@ -181,6 +181,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.02)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const coord = tubeCells(uv(), 1, 1)
     this.positionNode = positionGeometry.add(normalLocal.mul(swell(coord, time) as Node<'float'>))
     const {distance} = viewerFrame()

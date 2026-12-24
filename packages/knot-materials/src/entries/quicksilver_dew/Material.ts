@@ -16,6 +16,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.25)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near} = viewerFrame()
     const droplets = beads(p.mul(5), 4.7)
     const flow = mx_noise_float(p.mul(7).add(vec3(0, 0, time.mul(0.05)))).mul(0.5).add(0.5)

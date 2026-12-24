@@ -34,6 +34,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.5)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, near, intimate} = viewerFrame()
     const tube = uv()
     const thread = silk(tube.mul(vec2(3, 1)))

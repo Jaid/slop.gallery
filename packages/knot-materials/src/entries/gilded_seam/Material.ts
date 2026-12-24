@@ -17,6 +17,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.42)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, facing, grazing, objectDistance} = viewerFrame()
     const proximity = objectDistance.smoothstep(1.45, 4.4).oneMinus()
     const warp = mx_noise_vec3(p.mul(1.35)).mul(0.36)

@@ -214,6 +214,11 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0)
     this.name = knotData.id
+    // Between fewer segments around the tube, the mesh would lie deeper within the round one than `isBehindStrand` allows for.
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const isFirstPass = instanceIndex.equal(0)
     const isDue = isBehindStrand(knotChart().eye).select(isFirstPass, isFirstPass.not()).toVar()
     const coverage = setup(this, isDue)

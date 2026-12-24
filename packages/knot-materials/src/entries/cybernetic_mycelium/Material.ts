@@ -23,6 +23,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.82)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const p = positionGeometry
     const dispView = displacementView()
 // Organic domain warp for anastomosing 3D mycelial cord networks

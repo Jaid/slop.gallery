@@ -14,6 +14,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.95)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
 // Warp the fracture lattice so the shards are torn and uneven rather than
 // a tidy turtle shell.

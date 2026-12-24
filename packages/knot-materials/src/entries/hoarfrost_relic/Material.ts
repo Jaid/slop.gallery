@@ -16,6 +16,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.8)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, rim, objectDistance} = viewerFrame()
     const close = objectDistance.smoothstep(1.5, 4.8).oneMinus()
     const intimate = objectDistance.smoothstep(1.15, 3.1).oneMinus()

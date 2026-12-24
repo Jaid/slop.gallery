@@ -21,6 +21,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.7)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, facing, grazing, near, intimate} = viewerFrame()
     const macro = mx_fractal_noise_float(p.mul(5.5).add(vec3(2.1, -0.7, 4.2)), 4, 2.08, 0.53).mul(0.5).add(0.5)
     const tufts = mx_fractal_noise_float(p.mul(24).add(macro.mul(2.4)), 3, 2.2, 0.5).mul(0.5).add(0.5)

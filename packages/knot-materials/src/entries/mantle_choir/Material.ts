@@ -110,6 +110,10 @@ export default class extends ReliefMaterial {
   constructor(environment: Texture) {
     super(environment, 0.65)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.positionNode = positionGeometry.add(normalLocal.mul(raft(positionGeometry, time) as Node<'float'>))
     this.applyFinish(furnace(positionGeometry, normalLocal, viewerFrame().view, positionView.length(), time))
   }

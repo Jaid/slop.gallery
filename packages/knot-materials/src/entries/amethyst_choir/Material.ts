@@ -18,6 +18,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, near, intimate} = viewerFrame()
     this.positionNode = p.add(normalLocal.normalize().mul(relief(p.mul(7)).mul(0.007).add(mx_noise_float(p.mul(11)).mul(0.0015))))
     const boundary = relief(p.mul(7))

@@ -14,6 +14,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.9)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, rim, near} = viewerFrame()
     const stoneNoise = mx_fractal_noise_float(p.mul(1.8), 3, 2, 0.55)
     const stoneColor = mix(color(hsl.integer(179, 5, 20)), color(hsl.integer(161, 8, 28)), stoneNoise.mul(0.5).add(0.5))

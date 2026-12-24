@@ -1,13 +1,13 @@
 import type {KnotEntry} from '../../src/types.ts'
 import type {RenderFrame} from './renderSettings.ts'
-import type {Mesh, MeshPhysicalNodeMaterial, NodeFrame} from 'three/webgpu'
+import type {NodeFrame} from 'three/webgpu'
 
 import hsl from 'okhsl'
 import {WebgpuRenderer} from 'three-fiber-game'
 import {ACESFilmicToneMapping, AmbientLight, DirectionalLight, HalfFloatType, HemisphereLight, PerspectiveCamera, RenderTarget, Scene} from 'three/webgpu'
 
 import createKnotMesh from '../../src/createKnotMesh.ts'
-import {createKnotGeometry} from '../../src/geometry.ts'
+import {KnotGeometries} from '../../src/geometry.ts'
 import loadKnotMaterial from '../../src/materials.ts'
 import StudioEnvironment from '../../src/StudioEnvironment.ts'
 import {createOutputTarget} from './createOutputTarget.ts'
@@ -31,13 +31,13 @@ const renderSize = (size: number) => Math.round(size * previewSupersampling)
 
 /** Detached scene, private frame clock, and explicit GPU readback. Never changes the live game. */
 export default class KnotPreviewRenderer {
-  private active?: Mesh<typeof this.geometry, MeshPhysicalNodeMaterial>
+  private active?: ReturnType<typeof createKnotMesh>
   private readonly animationTarget = createOutputTarget(renderSize(inspectionAnimationSize), renderSize(inspectionAnimationSize))
   private readonly camera = new PerspectiveCamera(previewBaseFov, 1, 0.05, 100)
   private readonly closeupTarget = createOutputTarget(closeupSize[0], closeupSize[1])
   private readonly environment = new StudioEnvironment
   private readonly errors: Array<string> = []
-  private readonly geometry = createKnotGeometry()
+  private readonly geometries = new KnotGeometries
   private readonly renderer = new WebgpuRenderer({
     antialias: true,
     alpha: true,
@@ -96,7 +96,7 @@ export default class KnotPreviewRenderer {
     this.stillTarget.dispose()
     this.closeupTarget.dispose()
     this.animationTarget.dispose()
-    this.geometry.dispose()
+    this.geometries.dispose()
     this.environment.dispose()
     await this.renderer.dispose()
   }
@@ -168,7 +168,7 @@ export default class KnotPreviewRenderer {
       throw new Error('A preview material is already active.')
     }
     const Material = await loadKnotMaterial(item)
-    this.active = createKnotMesh(this.geometry, new Material(this.environment))
+    this.active = createKnotMesh(this.geometries, new Material(this.environment))
     this.active.frustumCulled = false
     this.scene.add(this.active)
     this.errors.length = 0
@@ -196,8 +196,10 @@ export default class KnotPreviewRenderer {
   }
 
   private radius(item: KnotEntry) {
-    this.geometry.computeBoundingSphere()
-    const sphere = this.geometry.boundingSphere!
+    // The camera keeps its distance however finely the material cuts the mesh.
+    const geometry = this.geometries.get()
+    geometry.computeBoundingSphere()
+    const sphere = geometry.boundingSphere!
     return sphere.radius + sphere.center.length() + (item.displacement ?? 0)
   }
 

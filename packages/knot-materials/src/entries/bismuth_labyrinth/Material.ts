@@ -14,6 +14,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.2)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {view, facing, grazing, near, intimate} = viewerFrame()
     const p = positionGeometry
     // Stepped terrace field — quantized noise creates flat plateaus with sharp edges

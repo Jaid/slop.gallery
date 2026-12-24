@@ -38,6 +38,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.9)
     this.name = data.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {p, facing, grazing, near, intimate} = viewerFrame()
     const relief = bronzeRelief(tube)

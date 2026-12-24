@@ -39,6 +39,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const crack = craquelure(p)
     const leaf = mx_noise_float(p.mul(300).add(9)).mul(0.5).add(0.5)

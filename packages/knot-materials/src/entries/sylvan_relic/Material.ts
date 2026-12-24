@@ -16,6 +16,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.55)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, near, intimate} = viewerFrame()
     // Derivative-free tuft relief for the vertex stage.
     const tuftRaw = mx_noise_float(p.mul(9)).mul(0.5).add(0.5)

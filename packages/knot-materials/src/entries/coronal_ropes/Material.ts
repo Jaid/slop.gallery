@@ -44,6 +44,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0) // An incandescent star emits its own light; zero external reflection
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {p, facing, grazing, near, intimate} = viewerFrame()
     // Convective acoustic displacement of the stellar photosphere

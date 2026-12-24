@@ -70,6 +70,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.72)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     this.positionNode = dialPosition(tube)
     const epsilon = 0.0004

@@ -36,7 +36,7 @@ export default class KnotMaterials {
   private started = false
 
   constructor(private readonly entries: ReadonlyArray<KnotResourceEntry>, private readonly load: KnotMaterialLoader, environment?: Texture) {
-    this.resources = new KnotResources(entries)
+    this.resources = new KnotResources
     this.environment = environment ?? (this.ownEnvironment = new StudioEnvironment)
     this.snapshot = Array.from({length: entries.length})
   }

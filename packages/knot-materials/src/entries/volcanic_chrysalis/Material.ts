@@ -13,6 +13,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, near} = viewerFrame()
     // Irregular Voronoi tectonic plates: F2 - F1 approaches zero at cell boundaries.
     // A low-frequency vector warp breaks the remaining cellular regularity without moving the cracks over time.

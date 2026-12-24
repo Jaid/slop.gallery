@@ -15,6 +15,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.9)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 0.85
     const p = positionGeometry
     const cameraLocal = modelWorldMatrixInverse

@@ -55,6 +55,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const view = cameraPosition.sub(positionWorld).normalize()
     const star = asterism(normalWorld, view)

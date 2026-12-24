@@ -43,6 +43,10 @@ export default class extends ReliefKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.85)
     this.name = data.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {p, facing, grazing, intimate} = viewerFrame()
     const baseNormal = this.sculpt(sampleTube => carving(sampleTube).height)

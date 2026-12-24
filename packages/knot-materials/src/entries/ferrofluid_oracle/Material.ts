@@ -14,6 +14,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.9)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, grazing, rim, near, intimate} = viewerFrame()
     const n = normalLocal.normalize()
     const align = n.dot(view).max(0).pow(2.15)

@@ -85,7 +85,7 @@ export default function KnotExhibition() {
       if (!material) {
         return null
       }
-      const {geometry, colliderVertices} = resources.items[index]
+      const geometry = resources.geometryOf(finish, material)
       const {coreMaterial} = material
       const id = `prop-knot-${finish.id}`
       const body = () => propObjects.get(id)?.body
@@ -97,7 +97,7 @@ export default function KnotExhibition() {
         key={finish.id} id={id} blockedMessage={() => 'Knock this Knot out of its showcase first.'} canGrab={outOfShowcase} colliders={false} orbit={{radius: baseRadius + (finish.displacement ?? 0)}} position={[finish.position[0], knotFloatHeight, finish.position[2]]} recoverAsDynamic={outOfShowcase} rotation={[0, finish.rotation, 0]} title={`${finish.label} · ${finish.title} · ${finish.modelTitle}`} type='fixed'
       >
         <ConvexHullCollider
-          args={[colliderVertices]} contactSkin={finish.displacement ?? 0} mass={knotMass} onContactForce={({target}) => {
+          args={[resources.colliderVertices]} contactSkin={finish.displacement ?? 0} mass={knotMass} onContactForce={({target}) => {
             if (target.rigidBody) {
               rotation.release(target.rigidBody)
             }

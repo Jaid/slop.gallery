@@ -26,6 +26,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.05)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, near, intimate} = viewerFrame()
     const t = time.mul(0.22)
     const swell = waves(p.add(vec3(t.mul(0.05), t.mul(0.04), float(0))))

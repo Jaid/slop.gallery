@@ -17,7 +17,7 @@ const rotation = (value: [number, number, number]) => {
 test('showcase hull clears its own nameplate through a full revolution at maximum displacement', () => {
   const maximum = knots.reduce((best, knot) => ((knot.displacement ?? 0) > (best.displacement ?? 0) ? knot : best))
   const displacement = maximum.displacement ?? 0
-  const resources = new KnotResources([maximum])
+  const resources = new KnotResources
   const world = new RAPIER.World({
     x: 0,
     y: -9.81,
@@ -28,7 +28,7 @@ test('showcase hull clears its own nameplate through a full revolution at maximu
     const exhibit = knotExhibition[0]
     const knot = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(exhibit.position[0], knotFloatHeight, exhibit.position[2]))
     world.createCollider(
-      RAPIER.ColliderDesc.convexHull(resources.items[0].colliderVertices)!
+      RAPIER.ColliderDesc.convexHull(resources.colliderVertices)!
         .setContactSkin(displacement)
         .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS),
       knot,

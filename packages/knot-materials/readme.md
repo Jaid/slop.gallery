@@ -94,6 +94,21 @@ For vertex displacement, metadata must declare a conservative maximum distance i
 
 `KnotMaterials` loads the selected shaders on first subscription. Its `getSnapshot()` works with `useSyncExternalStore`: a scene mounts each knot once its material arrives and renders its `coreMaterial` on a child mesh if present. `dispose()` releases the geometry, materials and any environment the collection created; a supplied environment remains owned by the caller.
 
+### Mesh density
+
+A material chooses how finely its mesh is cut by `segments`, which its shell and core share:
+
+```ts
+this.segments = 16_384 // cells, spread over both axes so that they come out about square: 364 along the knot × 45 around the tube
+this.segments = {along: 256, around: 64} // or both axes by hand
+```
+
+A cell is two triangles. The default of 8192 cells is 256 × 32, so 16 384 triangles. Vertices only matter to what `positionNode` moves and to the outline: relief needs at least four segments per repeat of its smallest feature, and details in `normalNode` need none. Few segments make a faceted knot.
+
+At the default, the facets of a smooth tube lie up to 0.47 mm deeper than at the 256 × 64 all knots used to have. Those whose relief changed by more than that between both keep `{along: 256, around: 64}`.
+
+`KnotGeometries` makes each cut once. Colliders and raycasts always use the default one, undisplaced.
+
 ### Opaque cores under alpha-cut shells
 
 A material may own an optional `coreMaterial` for a solid interior beneath its alpha-cut shell. `createKnotMesh` renders both on the same geometry and transform in preview scenes, and scenes mount the core the same way, on a child mesh of the shell. Core children do not contribute duplicate raycast hits. Disposing the outer `KnotMaterial` also disposes its core, but neither disposes the caller-owned environment. Knotty Prince uses this to retain its original displaced fuzz shell over a closed felt body.

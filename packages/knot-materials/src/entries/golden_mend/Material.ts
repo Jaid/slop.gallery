@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, intimate} = viewerFrame()
 // The break network: a warped Voronoi skeleton, so no two shards are alike.
     const warp = mx_noise_vec3(p.mul(3.4)).mul(0.12)

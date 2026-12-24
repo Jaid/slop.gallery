@@ -11,6 +11,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.3)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const p = positionGeometry
     const facing = normalViewGeometry.dot(positionViewDirection).abs().clamp()
     const grazing = facing.oneMinus()

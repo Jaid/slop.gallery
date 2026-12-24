@@ -51,6 +51,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.22)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const {seam, fracture, plates} = crust(p, time)
     this.positionNode = positionGeometry.add(normalLocal.mul(seam.mul(-0.6).add(fracture.mul(-0.26)).add(plates.mul(0.05)).mul(knotData.displacement)))

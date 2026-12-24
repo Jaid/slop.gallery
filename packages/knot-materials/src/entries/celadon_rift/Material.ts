@@ -14,6 +14,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, near, intimate} = viewerFrame()
     const scale = 4.2
 // Warping hard is what turns a Voronoi diagram into a fracture.

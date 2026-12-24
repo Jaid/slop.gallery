@@ -47,6 +47,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.18)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 1.18
     const tube = uv()
     const feather = featherField(tube)

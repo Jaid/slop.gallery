@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.02)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const p = positionGeometry
     const {view, grazing, near, intimate} = viewerFrame()
     const tube = uv()

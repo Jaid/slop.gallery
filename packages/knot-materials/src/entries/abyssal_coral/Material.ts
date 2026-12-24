@@ -14,6 +14,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.42)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, intimate} = viewerFrame()
     const current = p.mul(2.35).add(vec3(time.mul(0.01), time.mul(-0.007), time.mul(0.005)))
     const coralField = mx_fractal_noise_float(current, 4, 2.08, 0.56)

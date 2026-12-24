@@ -26,6 +26,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.38)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, view, rim, near, intimate} = viewerFrame()
     const tube = uv()
     // Basalt plates. This field is also the vertex displacement, so it must

@@ -116,6 +116,10 @@ export default class extends ReliefMaterial {
   constructor(environment: Texture) {
     super(environment, 0.96)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.positionNode = positionGeometry.add(normalLocal.mul(ribbon(uv(), time) as Node<'float'>))
     const {normal, extra: cap} = this.applyFinish(sugar(uv(), positionGeometry, tubeEye(), positionView.length(), time))
     const n = normalViewGeometry

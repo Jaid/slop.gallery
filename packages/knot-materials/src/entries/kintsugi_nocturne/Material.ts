@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.32)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const clay = mx_noise_float(p.mul(3.1)).mul(0.5).add(0.5)
     const firing = mx_noise_float(p.mul(20)).mul(0.5).add(0.5)

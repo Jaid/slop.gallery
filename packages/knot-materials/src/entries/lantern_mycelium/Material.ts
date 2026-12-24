@@ -17,6 +17,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.45)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const normal = normalLocal
 // The substrate: split heartwood, fibrous along the grain and pitted with old wounds.

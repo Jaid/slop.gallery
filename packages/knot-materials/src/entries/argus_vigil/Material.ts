@@ -76,6 +76,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.15)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     // The vertex stage only sees the soft swelling. Lids, beads and rays are finer than the mesh.
     const vertexSocket = eyeSocket(tubeMetric(uv()))
     this.positionNode = positionGeometry.add(normalLocal.mul(lidDome(vertexSocket.local)))

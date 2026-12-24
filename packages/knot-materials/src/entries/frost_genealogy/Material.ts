@@ -129,6 +129,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.85)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const tube = uv()
 // The cold runs along the seam under the knot; the crown keeps its bare glass.

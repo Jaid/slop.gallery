@@ -38,6 +38,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.2)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, intimate} = viewerFrame()
     const loop = time.mul(Math.PI)
     const drift = vec3(loop.sin().mul(0.22), loop.mul(2).cos().mul(0.16), loop.mul(3).sin().mul(0.12))

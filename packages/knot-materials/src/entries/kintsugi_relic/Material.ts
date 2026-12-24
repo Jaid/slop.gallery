@@ -31,6 +31,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.15) // Crisp studio softbox reflections on glazed celadon and burnished gold
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {p, facing, grazing, near, intimate} = viewerFrame()
     // 1. Physical Relief Displacement: urushi lacquer bead sits proud of the porcelain

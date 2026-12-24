@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.3)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing} = viewerFrame()
 // Convection: hot plasma wells up in the middle of every cell and sinks at the walls.
     const boil = mx_noise_vec3(p.mul(1.6).add(vec3(time.mul(0.02), time.mul(-0.015), time.mul(0.01)))).mul(0.05)

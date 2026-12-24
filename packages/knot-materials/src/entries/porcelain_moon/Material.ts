@@ -17,6 +17,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.85)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, near, intimate} = viewerFrame()
     const fracture = cellularBoundary(p.mul(5.5))
     // Raised gold, computed without derivatives for the vertex stage.

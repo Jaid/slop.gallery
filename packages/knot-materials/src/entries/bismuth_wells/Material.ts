@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
     // Controlled environment intensity preserves rich metallic interference contrast
     super(environment, 0.55)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {facing, rim, near, intimate} = viewerFrame()
     // 2D grid of hopper crystal domains along the knot surface

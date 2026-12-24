@@ -37,6 +37,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.95)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const {U, V, pleat} = foldFields(tube)
     this.positionNode = foldedPosition(tube)

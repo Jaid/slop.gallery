@@ -15,6 +15,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.95)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     this.envMapIntensity = 0.8
     const {p, view, facing, grazing, near, intimate, rim} = viewerFrame()
     near

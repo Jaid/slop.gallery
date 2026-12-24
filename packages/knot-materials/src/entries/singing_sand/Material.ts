@@ -81,6 +81,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.5)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {near, intimate, grazing} = viewerFrame()
     const tube = uv()
 // The plate is always ringing in two notes at once, drifting into each other like a choir.

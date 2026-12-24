@@ -60,6 +60,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1.15)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     this.positionNode = ferrofluid(tube, float(0), cameraLocal)
     const stepU = 3e-4

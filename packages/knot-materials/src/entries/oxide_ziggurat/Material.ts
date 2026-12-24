@@ -32,6 +32,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.92)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const tube = uv()
     const dispView = displacementView()
     const grid = vec2(hoppersAlong, hoppersAround)

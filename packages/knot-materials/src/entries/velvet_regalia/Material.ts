@@ -40,6 +40,10 @@ export default class extends BaseKnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.55)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near, intimate} = viewerFrame()
     const tube = uv()
     const pile = mx_fractal_noise_float(p.mul(48), 2, 2, 0.5)

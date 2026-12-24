@@ -11,6 +11,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.8)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const p = positionGeometry
     const crust = mx_fractal_noise_float(p.mul(3.1), 5, 2, 0.5)
     const lift = crust.mul(0.5).add(0.5)

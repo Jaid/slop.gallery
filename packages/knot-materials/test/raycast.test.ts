@@ -2,15 +2,15 @@ import {expect, spyOn, test} from 'bun:test'
 
 import {BackSide, DoubleSide, FrontSide, Mesh, MeshBasicNodeMaterial, Raycaster, Vector3} from 'three/webgpu'
 
+import {defaultKnotSegments} from '../src/geometry.ts'
 import KnotResources from '../src/KnotResources.ts'
-import {knotsById} from '../src/main.ts'
 
+const plain = {segments: defaultKnotSegments}
 test('shared Knot BVH preserves native hits, face indices, UVs, sides and transformed distances', () => {
-  const entries = [knotsById.get('lenticular_mirage')!, knotsById.get('coralline_crown')!]
-  const resources = new KnotResources(entries)
+  const resources = new KnotResources
   let hits = 0
   try {
-    for (const {geometry} of resources.items) {
+    for (const geometry of [resources.geometryOf({}, plain), resources.geometryOf({displacement: 0.085}, plain)]) {
       const material = new MeshBasicNodeMaterial
       const mesh = new Mesh(geometry, material)
       try {
@@ -74,9 +74,8 @@ test('shared Knot BVH preserves native hits, face indices, UVs, sides and transf
   }
 })
 test('accelerated raycasts bypass the linear Mesh vertex walk without patching Three prototypes', () => {
-  const entry = knotsById.get('lenticular_mirage')!
-  const resources = new KnotResources([entry])
-  const {geometry} = resources.items[0]
+  const resources = new KnotResources
+  const geometry = resources.geometryOf({}, plain)
   const material = new MeshBasicNodeMaterial
   const mesh = new Mesh(geometry, material)
   // eslint-disable-next-line typescript/unbound-method -- Only compared by identity, never called.
@@ -92,6 +91,27 @@ test('accelerated raycasts bypass the linear Mesh vertex walk without patching T
     expect(vertexReads).not.toHaveBeenCalled()
     // eslint-disable-next-line typescript/unbound-method -- Only compared by identity, never called.
     expect(Mesh.prototype.raycast).toBe(native)
+  } finally {
+    material.dispose()
+    resources.dispose()
+  }
+})
+test('a knot is met at the surface of the default mesh, however finely its own is cut', () => {
+  const resources = new KnotResources
+  const material = new MeshBasicNodeMaterial
+  const ray = new Raycaster(new Vector3(0.3, 0.1, 3), new Vector3(0, 0, -1), 0, 9)
+  try {
+    const distances = [defaultKnotSegments, 32_768, {
+      along: 48,
+      around: 6,
+    }].map(segments => {
+      const mesh = new Mesh(resources.geometryOf({}, {segments}), material)
+      mesh.raycast = resources.raycast
+      return ray.intersectObject(mesh).map(({distance}) => distance)
+    })
+    expect(distances[0].length).toBeGreaterThan(0)
+    expect(distances[1]).toEqual(distances[0])
+    expect(distances[2]).toEqual(distances[0])
   } finally {
     material.dispose()
     resources.dispose()

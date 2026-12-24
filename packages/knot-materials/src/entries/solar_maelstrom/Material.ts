@@ -15,6 +15,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.2)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, grazing, near} = viewerFrame()
     const drift = vec3(time.mul(0.012), time.mul(0.007), time.mul(0.005))
 // Fractal domain warp plus a fine jitter, so the fracture network runs jagged instead of geometric.

@@ -12,6 +12,10 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 1)
     this.name = knotData.id
+    this.segments = {
+      along: 256,
+      around: 64,
+    }
     const {p, facing, grazing, near, intimate} = viewerFrame()
     const tube = uv()
 // Metric of the knot's own UV: about 4.5 units along the tube, 0.82 around it.
