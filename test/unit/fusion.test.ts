@@ -10,7 +10,7 @@ import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fus
 import {brewing, handedOver, portalEnvelope, ringLasting, vanishRingOver} from '../../src/lib/gallery/fusion/envelope.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion, {resultPatience} from '../../src/lib/gallery/fusion/Fusion.ts'
-import {grab, implosion, introSeconds, introTether, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
+import {emergence, grab, implosion, introSeconds, introTether, laps, pulse, tornOpen, whirled, whirling} from '../../src/lib/gallery/fusion/intro.ts'
 import {introOrbitRate, orbitAngle, orbitPoint, satellitePose} from '../../src/lib/gallery/fusion/orbit.ts'
 import {portalFrame, portalRadius, portalRebound, satelliteSize, touchesPortal} from '../../src/lib/gallery/fusion/portalFrame.ts'
 import {momentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
@@ -162,14 +162,14 @@ describe('timeline', () => {
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseStrength).toBe(feel.rings.brewing.strength)
     expect(portalEnvelope(intro + image + 0.1, undefined, undefined, hasty, pair).pulseMoment).toBe('brewing')
   }))
-  test('the singularity’s shockwave as it has torn open is the emergence’s, the burst’s the inhalation’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => drawing(everyMoment, () => {
+  test('the singularity’s shockwave as it tears open is the emergence’s, the burst’s the inhalation’s, each ingredient’s beat introduces it with one of the introduction’s, the ignition’s catches them and the result’s is the climax’s', () => drawing(everyMoment, () => {
     const {beats} = rhythm
     const at = (seconds: number, outcome?: FusionOutcome, emergedAt?: number) => portalEnvelope(introSeconds(seconds, fusionTiming), outcome, emergedAt, fusionTiming, pair)
-    expect(at(tornOpen - 0.01).pulseMoment).toBeUndefined()
-    expect(at(tornOpen - 0.01).pulseStrength).toBe(0)
+    expect(at(emergence - 0.01).pulseMoment).toBeUndefined()
+    expect(at(emergence - 0.01).pulseStrength).toBe(0)
     // Each ages in seconds, however long the intro is stretched.
-    for (const seconds of [tornOpen + 0.1, implosion - 0.1]) {
-      expect(at(seconds).pulse).toBeCloseTo(introSeconds(seconds - tornOpen, fusionTiming), 9)
+    for (const seconds of [emergence + 0.01, tornOpen, implosion - 0.1]) {
+      expect(at(seconds).pulse).toBeCloseTo(introSeconds(seconds - emergence, fusionTiming), 9)
       expect(at(seconds).pulseMoment).toBe('emergence')
       expect(at(seconds).pulseStrength).toBe(feel.rings.emergence.strength)
     }
@@ -209,10 +209,15 @@ describe('timeline', () => {
       expect(landing.pulseSize).toBeCloseTo(at(intro).size, 4)
     }
     expect(at(intro + 0.08).size).toBeGreaterThan(at(intro + 0.08).pulseSize * 1.2)
-    // The emergence’s leaves the singularity as it has torn open, which grows on as it feeds.
+    // The emergence’s leaves the singularity still tearing open, so it runs out of the disc that opens to, which grows on as it feeds.
     const torn = introSeconds(tornOpen, fusionTiming)
-    expect(at(torn + 0.3).pulseMoment).toBe('emergence')
-    expect(at(torn + 0.3).pulseSize).toBeCloseTo(at(torn).size, 4)
+    const emerged = introSeconds(emergence + 0.01, fusionTiming)
+    expect(at(emerged).size).toBeLessThan(at(torn).size / 2)
+    for (const elapsed of [emerged, torn + 0.3]) {
+      expect(at(elapsed).pulseMoment).toBe('emergence')
+      expect(at(elapsed).pulseSize).toBeCloseTo(at(torn).size, 9)
+      expect(at(elapsed).pulseSwell).toBeCloseTo(at(elapsed).size / at(torn).size, 9)
+    }
     expect(at(torn + 0.9).size).toBeGreaterThan(at(torn + 0.9).pulseSize * 1.4)
     // The inhalation’s leaves the ember as it bursts, before it pops wide.
     const burst = introSeconds(implosion, fusionTiming)
@@ -529,7 +534,7 @@ describe('timeline', () => {
     const emergedAt = minimum + climax
     const at = (elapsed: number) => portalEnvelope(elapsed, success, elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair)
     const moments = {
-      emergence: introSeconds(tornOpen + 0.1, fusionTiming),
+      emergence: introSeconds(emergence + 0.1, fusionTiming),
       inhalation: introSeconds(implosion + 0.1, fusionTiming),
       introduction: introSeconds(beats[0] + 0.1, fusionTiming),
       catch: introSeconds(ignition + 0.1, fusionTiming),
@@ -699,16 +704,16 @@ describe('timeline', () => {
       outcome?: FusionOutcome
     } = {}) => handedOver(elapsed, outcome, !late && outcome.kind === 'success' && elapsed >= emergedAt ? emergedAt : undefined, fusionTiming, pair, canceledAt, lasting)
     // The inhalation takes over at the burst only if it sends out a ring. Otherwise the first introduction is next, if it sends out one.
-    const opening = introSeconds(tornOpen + 0.1, fusionTiming)
+    const opening = introSeconds(emergence + 0.1, fusionTiming)
     drawing({
       inhalation: noneRing,
       introduction: shockwave,
     }, () => {
       expect(over(opening, 2)).toBeUndefined()
-      expect(over(opening, 3)).toBeCloseTo(introSeconds(beats[0] - tornOpen, fusionTiming), 9)
+      expect(over(opening, 3)).toBeCloseTo(introSeconds(beats[0] - emergence, fusionTiming), 9)
     })
     drawing({inhalation: shockwave}, () => {
-      expect(over(opening, 2)).toBeCloseTo(introSeconds(implosion - tornOpen, fusionTiming), 9)
+      expect(over(opening, 2)).toBeCloseTo(introSeconds(implosion - emergence, fusionTiming), 9)
     })
     const beat = introSeconds(beats[0], fusionTiming)
     drawing({introduction: shockwave}, () => {

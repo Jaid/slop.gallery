@@ -15,7 +15,7 @@ import {sinceTurn, twistAt, whippedAt, zoomAt} from './beat.ts'
 import {chargeAt, chargeEmber} from './charge.ts'
 import {confluence} from './climax.ts'
 import feel from './feel.ts'
-import {implosion, introClock, introSeconds, ringFall, tornOpen, whirling} from './intro.ts'
+import {emergence, implosion, introClock, introSeconds, ringFall, tornOpen, whirling} from './intro.ts'
 import {lastSignal} from './lastSignal.ts'
 import {momentRings} from './portalRings.ts'
 import {clarityBetween, imageAt, surfacingShare, turnAt, turnFrom, turnStart} from './timing.ts'
@@ -58,7 +58,7 @@ export type PortalEnvelope = {
   pulseLife?: number
   /** the moment of the fusion the latest shockwave belongs to, whose portal ring draws it; none for one like any other, the recoil’s and a fizzle’s pop */
   pulseMoment?: RingMoment
-  /** the disc’s size at the latest shockwave’s emission, in the same units as {@link size} */
+  /** the disc’s size at the latest shockwave’s emission, in the same units as {@link size}; the emergence’s leaves it still tearing open, so it takes the size it opens to */
   pulseSize?: number
   pulseStrength: number
   /** the current size divided by the emission size, for rings linked to the portal’s radius */
@@ -113,7 +113,8 @@ const flicker = (seconds: number) => {
 /** The portal `elapsed` seconds into a fusion showing `images` images, which its intro, the outcome, the moment its result emerged and the moment the player broke it off shape; it has only emerged from `emergedAt` on. Sample the emission radius from the clock so seeking needs no frame history. */
 export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number, canceledAt?: number): PortalEnvelope & Required<Pick<PortalEnvelope, 'pulseSize' | 'pulseSwell'>> {
   const envelope = undimmed(elapsed, outcome, emergedAt, timing, images, canceledAt)
-  const pulseSize = undimmed(elapsed - envelope.pulse + leaving, outcome, emergedAt, timing, images, canceledAt).size
+  const left = envelope.pulseMoment === 'emergence' ? introSeconds(tornOpen, timing) : elapsed - envelope.pulse + leaving
+  const pulseSize = undimmed(left, outcome, emergedAt, timing, images, canceledAt).size
   // Keep the radius at emission. Only a linked ring follows the ember as it pinches shut and snaps open.
   const charge = chargeAt(elapsed, timing, canceledAt)
   if (charge) {
@@ -479,8 +480,8 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
     // A dark ball with a burning rim, which tears open at once, grows as it feeds and collapses to a point right before it bursts.
     const feeding = t / implosion
     const collapse = 1 - 0.85 * fade(clamp((t - implosion + 0.15) / 0.15, 0, 1))
-    /** how long since it has torn open, which sends out the emergence’s shockwave */
-    const torn = t - tornOpen
+    /** how long since the emergence’s shockwave left it as it tears open */
+    const emerged = t - emergence
     return {
       burst: never,
       burstStrength: 0,
@@ -492,9 +493,9 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
       // It swallows its own light as it collapses, so the burst flares out of the dark.
       light: (4 + 8 * feeding) * collapse,
       // Its shockwave ages in seconds, however long the intro is stretched, like the ember’s.
-      pulse: torn < 0 ? never : introSeconds(torn, timing),
-      pulseMoment: torn < 0 ? undefined : 'emergence',
-      pulseStrength: torn < 0 ? 0 : feel.rings.emergence.strength,
+      pulse: emerged < 0 ? never : introSeconds(emerged, timing),
+      pulseMoment: emerged < 0 ? undefined : 'emergence',
+      pulseStrength: emerged < 0 ? 0 : feel.rings.emergence.strength,
       size: (0.14 + 0.2 * feeding ** 2) * fade(clamp(t / tornOpen, 0, 1)) * collapse,
       spin: 3 + 10 * feeding ** 2,
     }

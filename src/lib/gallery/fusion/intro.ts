@@ -15,7 +15,9 @@ import {clamp, fade} from 'math'
  * The portal’s envelope, the satellites’ orbit and the fusion’s sound play their parts of it; this module holds its moments and drives the warp, the inhalation, the tethers and the trails.
  */
 export const pulse = 1.5
-/** when the singularity has torn open as wide as it opens at once, after which it only grows as slowly as it feeds until it collapses: the portal’s emergence, which sends out its shockwave */
+/** when the singularity sends out the shockwave of the portal’s emergence: while it is still tearing open, so the two open up together */
+export const emergence = 0.05
+/** when the singularity has torn open as wide as it opens at once, after which it only grows as slowly as it feeds until it collapses */
 export const tornOpen = 0.15
 /** when the singularity, full, collapses and bursts: on the first pulse */
 export const implosion = pulse
