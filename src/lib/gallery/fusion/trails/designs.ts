@@ -3,14 +3,25 @@ import type Ink from './Ink.ts'
 import type {Scalar} from './Ink.ts'
 import type {Node} from 'three/webgpu'
 
-import {abs, cameraPosition, cameraWorldMatrix, cos, cross, float, floor, fract, hash, mix, mx_noise_float, sin, smoothstep, step, vec2, vec3, vec4} from 'three/tsl'
+import {abs, asin, cameraPosition, cameraWorldMatrix, cos, cross, exp, float, floor, fract, hash, mix, mx_noise_float, sin, smoothstep, step, vec2, vec3, vec4} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
 
+import {roll} from '../roll.ts'
 import {jewels} from './choice.ts'
 import {bell, line} from './Ink.ts'
 
 const turn = Math.PI * 2
-const gone = (age: Scalar, end: Scalar, span: number) => smoothstep(end.sub(span), end, age).oneMinus()
+const gone = (age: Scalar, end: Scalar | number, span: number) => smoothstep(typeof end === 'number' ? end - span : end.sub(span), end, age).oneMinus()
+/** Numbers the stamps of a stroke in the order they are laid down, starting over with each stroke, so several of them can make up one figure. */
+function counter() {
+  let before = Infinity
+  let index = 0
+  return (meters: number) => {
+    index = meters < before ? 0 : index + 1
+    before = meters
+    return index
+  }
+}
 /** Wind a few hairs round each of the old sapphire, coral and gold threads. Every hair has its own weak spots along the length of the *laid* silk. */
 function gossamer(ink: Ink) {
   ink.strip(0.27, ({meters, age, y}) => {
@@ -147,6 +158,125 @@ function daybreak(ink: Ink) {
     }
   })
 }
+/** A comet’s two tails. Needles of blue ions stream straight back, knotted and pulsing, while golden dust peels away in curved striae. */
+function perihelion(ink: Ink) {
+  ink.strip(0.45, ({meters, age, y}) => {
+    const flow = meters.add(ink.offset)
+    const heat = age.mul(0.4).add(ink.dry)
+    const spine = y.add(age.mul(0.15))
+    let rays: Node<'float'> = float(0)
+    for (let i = 0; i < 6; i++) {
+      const kink = sin(flow.mul(4.1 + i).sub(ink.clock.mul(7 - i))).mul(0.01).add(sin(flow.mul(13 - i).add(i * 2)).mul(0.004))
+      const ray = spine.sub(age.pow(0.7).mul((i - 2.5) * 0.036)).add(kink.mul(age.add(0.2)))
+      const knots = mx_noise_float(vec3(flow.mul(5.5).add(ink.clock.mul(6)), i * 3.7, ink.offset)).mul(0.9).add(0.72).max(0.08)
+      rays = rays.add(line(ray, 0.0038).mul(knots))
+    }
+    const ions = vec3(0.13, 0.72, 2.9).mul(rays.mul(1.5).add(bell(spine, 0.055).mul(0.26))).mul(gone(heat, 0.76, 0.32))
+    // The dust fans out on one side only, combed into striae by the sun.
+    const u = y.sub(age.mul(0.02)).div(age.mul(0.44).add(0.035))
+    const fan = smoothstep(-0.04, 0.16, u).mul(smoothstep(1, 0.28, u))
+    const comb = mx_noise_float(vec3(flow.mul(15).add(y.mul(27)), u.mul(1.3), ink.offset)).mul(0.62).add(0.55).max(0).pow(1.7)
+    const grain = mx_noise_float(vec3(flow.mul(46).add(y.mul(80)), y.mul(24), 3)).mul(0.5).add(0.75)
+    const dust = mix(vec3(2.7, 1.62, 0.62), vec3(1.55, 0.36, 0.07), u.saturate()).mul(fan.mul(comb).mul(grain)).mul(gone(heat, comb.mul(0.2).add(0.6), 0.3))
+    const coma = vec3(1.2, 2.5, 2.1).mul(bell(age, 0.03).mul(bell(y, 0.05)).mul(1.7))
+    return ions.add(dust.mul(1.7)).add(coma)
+  })
+  ink.stamps(64, ({point, dice: [a, b]}, up) => {
+    point.addScaledVector(up, b ** 1.7 * 0.34 - 0.02 - a * 0.04)
+  }, ({p, dice, age}) => {
+    const heat = age.mul(0.35).add(ink.dry)
+    const flicker = sin(dice.z.mul(60).add(ink.clock.mul(17))).mul(0.45).add(0.6)
+    const rank = dice.w.pow(5)
+    const size = rank.mul(0.034).add(0.0085)
+    const ice = bell(p.length(), 0.3).mul(3).add(bell(p.x.mul(p.y), 0.012).mul(bell(p.length(), 0.42)).mul(rank).mul(3))
+    return {
+      shift: cameraWorldMatrix.mul(vec4(p.mul(size), 0, 0)).xyz,
+      color: mix(vec3(2.4, 1.5, 0.66), vec3(0.7, 1.6, 2.6), dice.x).mul(ice).mul(flicker).mul(gone(heat, dice.w.mul(0.32).add(0.62), 0.2)),
+    }
+  })
+}
+/** how many sparks make up one branch of the willow, each a little later on the same way down */
+const chain = 16
+/** how many branches hang off each meter */
+const branches = 42
+/** A golden willow shell. Thousands of glitter stars hang off the stroke in long strands, droop under their own weight and crackle out. */
+function kamuro(ink: Ink) {
+  ink.strip(0.05, ({age, y}) => vec3(3.2, 1.75, 0.55).mul(line(y, 0.005).add(bell(y, 0.017).mul(0.4))).mul(gone(age.mul(0.7).add(ink.dry), 0.5, 0.4)))
+  const count = counter()
+  ink.stamps(branches * chain, mark => {
+    const {direction, meters, point} = mark
+    const index = count(meters)
+    const branch = Math.floor(index / chain)
+    const root = (branch + 0.5) / branches
+    point.addScaledVector(direction, root - meters)
+    mark.meters = root
+    mark.dice = [roll(branch, 31), roll(branch, 32), roll(branch, 33), index % chain / chain]
+  }, ({p, dice, age, center, axis}) => {
+    // Every strand is one shot: thrown out, slowed by the air and pulled down.
+    const late = dice.w
+    const time = age.mul(1.5).add(ink.dry.mul(0.6)).sub(late.mul(0.34))
+    const flown = time.max(0)
+    const outward = cross(axis, vec3(0, 1, 0)).normalize()
+    const push = axis.mul(dice.x.sub(0.5).mul(1.3)).add(vec3(0, dice.y.mul(2.1).sub(0.45), 0)).add(outward.mul(dice.z.sub(0.5).mul(2.5)))
+    const speed = exp(flown.mul(-3.2))
+    const place = push.mul(speed.oneMinus().div(3.2)).sub(vec3(0, flown.pow2().mul(0.44), 0))
+    const velocity = push.mul(speed).sub(vec3(0, flown.mul(0.88), 0))
+    const heading = velocity.div(velocity.length().max(1e-4))
+    const side = cross(cameraPosition.sub(center), heading).normalize()
+    const length = velocity.length().mul(0.026).add(0.013)
+    const flicker = sin(dice.x.mul(90).add(late.mul(57)).add(ink.clock.mul(31))).mul(0.5).add(0.5)
+    const heat = age.mul(0.36).add(ink.dry)
+    const crackle = step(0.93, sin(dice.y.mul(70).add(late.mul(131)).add(ink.clock.mul(53))).mul(0.5).add(0.5)).mul(smoothstep(0.2, 0.5, heat))
+    const glow = bell(p.y, 0.4).mul(bell(p.x, 0.62))
+    const gold = mix(vec3(3.3, 2.1, 0.86), vec3(2.1, 0.55, 0.07), late.add(flown.mul(0.5)).saturate())
+    return {
+      shift: place.add(heading.mul(p.x.mul(length))).add(side.mul(p.y).mul(0.0094)).mul(step(0, time)),
+      color: gold.mul(glow).mul(flicker.mul(1.5).add(0.75)).mul(late.mul(-0.72).add(1)).add(vec3(5, 4.6, 3.8).mul(crackle.mul(glow))).mul(gone(heat, dice.z.mul(0.24).sub(late.mul(0.14)).add(0.76), 0.17)),
+    }
+  })
+}
+/** A comb jelly of the deep. Rows of beating cilia send rainbows racing down a glass body, and the dark water answers with sparks of blue. */
+function abyssal(ink: Ink) {
+  ink.strip(0.36, ({age, meters, y}) => {
+    const x = meters.add(ink.offset)
+    const heat = age.mul(0.32).add(ink.dry)
+    const swim = sin(x.mul(4.4).sub(ink.clock.mul(3.1)))
+    const breadth = sin(x.mul(7.1).sub(ink.clock.mul(5))).mul(0.026).add(sin(x.mul(2.3)).mul(0.03)).add(0.205)
+    const k = y.sub(swim.mul(0.045)).div(breadth)
+    const body = smoothstep(1.02, 0.97, abs(k))
+    const around = asin(k.clamp(-0.999, 0.999))
+    const depth = cos(around)
+    let combs: Node<'vec3'> = vec3(0)
+    for (let i = 0; i < 4; i++) {
+      const row = around.sub((i - 1.5) * 0.72).sub(sin(x.mul(1.7)).mul(0.24))
+      const plate = bell(fract(x.mul(30).add(sin(ink.clock.mul(9).sub(x.mul(9)).add(i)).mul(0.24))).sub(0.5), 0.21)
+      const wave = fract(x.mul(1.55).sub(ink.clock.mul(1.35)).add(i * 0.21))
+      const hue = cos(vec3(0, 2.1, 4.2).add(wave.mul(turn)).add(age.mul(4))).mul(0.5).add(0.5).pow(1.5)
+      combs = combs.add(hue.mul(bell(row, 0.105).mul(plate)).mul(bell(wave.sub(0.5), 0.27).mul(6.4).add(0.8)))
+    }
+    const veins = abs(mx_noise_float(vec3(x.mul(6), around.mul(3), ink.clock.mul(0.7))))
+    // Glass shows where it curves away from the eye.
+    const glass = vec3(0.025, 0.24, 0.95).mul(depth.oneMinus().pow(2.2).mul(2).add(0.16)).add(vec3(0.42, 0.06, 0.95).mul(bell(veins, 0.05).mul(0.34).mul(depth)))
+    const rim = vec3(0.16, 0.95, 2.1).mul(line(abs(k).sub(0.985), 0.02).mul(1.5))
+    const gut = vec3(1.5, 0.3, 0.75).mul(bell(k.add(swim.mul(0.2)), 0.085).mul(0.75))
+    return glass.add(gut).add(rim).mul(gone(heat, 0.64, 0.32)).add(combs.mul(gone(heat, sin(x.mul(9)).mul(0.08).add(0.8), 0.2))).mul(body)
+  })
+  ink.stamps(105, ({point, dice: [a, b]}, up) => {
+    point.addScaledVector(up, (a - 0.5) * 0.92)
+    point.y += (b - 0.5) * 0.2
+  }, ({p, dice, age, meters}) => {
+    const heat = age.mul(0.32).add(ink.dry)
+    const shock = fract(meters.mul(0.7).sub(ink.clock.mul(1.35)).add(abs(dice.x.sub(0.5)).mul(0.9)))
+    const lit = bell(shock.sub(0.4), 0.1).mul(3.4).add(0.26)
+    const size = dice.z.pow(4).mul(0.028).add(0.0095)
+    const drift = vec3(sin(ink.clock.mul(2).add(dice.w.mul(20))), cos(ink.clock.mul(1.7).add(dice.y.mul(20))), sin(ink.clock.mul(1.3).add(dice.x.mul(9)))).mul(0.018)
+    const d = p.length()
+    return {
+      shift: cameraWorldMatrix.mul(vec4(p.mul(size), 0, 0)).xyz.add(drift),
+      color: mix(vec3(0.05, 0.5, 2.8), vec3(0.1, 2.1, 1.8), dice.w).mul(bell(d, 0.24).mul(2.6).add(bell(d, 0.55).mul(0.3))).mul(lit).mul(gone(heat, dice.y.mul(0.3).add(0.62), 0.16)),
+    }
+  })
+}
 
 export const designs: Record<TrailDesign, (ink: Ink) => void> = {
   gossamer,
@@ -154,4 +284,7 @@ export const designs: Record<TrailDesign, (ink: Ink) => void> = {
   aurora,
   'milky-way': milkyWay,
   daybreak,
+  perihelion,
+  kamuro,
+  abyssal,
 }

@@ -333,7 +333,7 @@ await filmInhalation({inhalation: 'rupture', scale: 1.5, audio: false, 'output-f
 
 #### fusion trails
 
-[`snapTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapTrail.ts) and [`filmTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmTrail.ts) capture `gossamer`, `cinders`, `aurora`, `milky-way` or `daybreak` as the portal whirls a work and a glass orb around it. Only the trails and the blue and gold portal show. The camera stays put from ignition through release until the last marks fade.
+[`snapTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapTrail.ts) and [`filmTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmTrail.ts) capture `gossamer`, `cinders`, `aurora`, `milky-way`, `daybreak`, `perihelion`, `kamuro` or `abyssal` as the portal whirls a work and a glass orb around it. Only the trails and the blue and gold portal show. The camera stays put from ignition through release until the last marks fade.
 
 ```sh
 bun scripts/snapTrail.ts daybreak --lifetime 0.56

@@ -47,7 +47,7 @@ describe('trails', () => {
     expect(Object.keys(designs)).toEqual([...trailIds])
     expect(rolledTrail(0)).toBe('daybreak')
     const pairs = new Set<string>
-    for (let seed = 0; seed < 512; seed++) {
+    for (let seed = 0; seed < 1536; seed++) {
       const trail = rolledTrail(seed)
       pairs.add(`${rolledInhalation(seed)}:${trail}`)
       expect(rolledTrail(seed)).toBe(trail)
@@ -74,7 +74,7 @@ describe('trails', () => {
       const ink = new Ink(id, 0)
       designs[id](ink)
       const meshes = ink.children.filter((child): child is Mesh => child instanceof Mesh)
-      expect(meshes.length).toBe(id === 'cinders' || id === 'daybreak' ? 2 : 1)
+      expect(meshes.length).toBe(id === 'gossamer' || id === 'aurora' || id === 'milky-way' ? 1 : 2)
       const materials = meshes.map(mesh => mesh.material)
       const timing = fusionTimingFor(2)
       const held = writer(0)

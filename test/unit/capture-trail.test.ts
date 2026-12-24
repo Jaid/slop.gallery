@@ -33,7 +33,7 @@ test('every trail draws the two real strokes and only the bare portal, with addi
       for (const {ink, held} of strokes) {
         expect(ink.visible).toBe(true)
         expect(ink.energy.value).toBeGreaterThan(0)
-        expect(ink.children).toHaveLength(trail === 'cinders' || trail === 'daybreak' ? 2 : 1)
+        expect(ink.children).toHaveLength(trail === 'gossamer' || trail === 'aurora' || trail === 'milky-way' ? 1 : 2)
         for (const mesh of ink.children) {
           if (!(mesh instanceof Mesh && mesh.material instanceof MeshBasicNodeMaterial)) {
             throw new TypeError('Expected a trail layer.')
