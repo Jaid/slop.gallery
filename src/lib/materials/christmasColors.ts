@@ -1,6 +1,6 @@
 import hsl from 'okhsl'
 
-/** the colors of the Christmas Orb’s Christmas Eve, shared by its glass, its mood, its party effect and the Garland frame, as packed sRGB */
+/** the colors of the Christmas Orb’s Christmas Eve, shared by its glass, its mood, its party effect and its frames, as packed sRGB */
 export const christmasColors = {
   /** fir needles in their own shade, a deep blue green */
   fir: hsl.integer(155, 75, 18),

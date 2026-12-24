@@ -20,7 +20,6 @@ import FettersFrame from './fetters/FettersFrame.ts'
 import FleshFrame from './flesh/FleshFrame.ts'
 import FloatFrame from './float/FloatFrame.ts'
 import FlorentineFrame from './florentine/FlorentineFrame.ts'
-import GarlandFrame from './garland/GarlandFrame.ts'
 import GildingFrame from './gilding/GildingFrame.ts'
 import GinkgoFrame from './ginkgo/GinkgoFrame.ts'
 import GlacierFrame from './glacier/GlacierFrame.ts'
@@ -83,7 +82,6 @@ export const frames = {
   flesh: new FleshFrame,
   float: new FloatFrame,
   florentine: new FlorentineFrame,
-  garland: new GarlandFrame,
   gilding: new GildingFrame,
   ginkgo: new GinkgoFrame,
   glacier: new GlacierFrame,

@@ -1,9 +1,5 @@
 import {describe, expect, test} from 'bun:test'
 
-import {frameBack} from '../../src/frames/base/PortraitFrame.ts'
-import {frames} from '../../src/frames/index.ts'
-import {frameShapeAttribute, ornamentMember} from '../../src/frames/lib/frameGeometry.ts'
-import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
 import {culledFirDistance, firBranches, firDistance, firExtent, firLeader, firOutline, firWhorls, hangingClearance, leaderBottom, leaderDistance, nestledSink, snowHeight, treeLayout, treeStar, trunk, twigRolls, twigVariety, whorlDistance, whorlMargin, whorlRows} from '../../src/orbs/christmas/tree.ts'
@@ -155,38 +151,6 @@ describe('Christmas tree in the glass', () => {
       expect(corner).toBeLessThan(0.98)
       expect(center[1] - half[1]).toBeLessThan(snowHeight(center[0], center[2]))
       expect(Math.hypot(center[0], center[2]) - Math.max(half[0], half[2]) * Math.SQRT2).toBeGreaterThan(trunk.radius)
-    }
-  })
-})
-describe('Garland frame', () => {
-  const garland = frames.garland
-  test('keeps its garland, holly, lights and bow in front of its lacquer and within its reach, and every graphics mode gets the same frame', () => {
-    for (const [width, height] of [[1.2, 0.8], [0.6, 0.6], [3, 2]]) {
-      const geometries = [...new Set(Object.values(graphicsProfiles).map(profile => profile.frameTriangles))].map(budget => garland.createGeometry(width, height, budget))
-      try {
-        const [geometry] = geometries
-        for (const other of geometries.slice(1)) {
-          expect(other.getAttribute('position').count).toBe(geometry.getAttribute('position').count)
-        }
-        const position = geometry.getAttribute('position')
-        const shape = geometry.getAttribute(frameShapeAttribute)
-        const materials = new Set(geometry.groups.map(group => group.materialIndex))
-        expect(materials).toEqual(new Set(garland.materials.keys()))
-        for (let index = 0; index < position.count; index++) {
-          expect(Math.abs(position.getX(index))).toBeLessThanOrEqual(width / 2 + garland.reach + 1e-6)
-          expect(Math.abs(position.getY(index))).toBeLessThanOrEqual(height / 2 + garland.reach + 1e-6)
-          expect(position.getZ(index)).toBeLessThanOrEqual(garland.front + 1e-6)
-          expect(position.getZ(index)).toBeGreaterThanOrEqual(frameBack - 1e-6)
-          if (shape.getX(index) >= ornamentMember && position.getZ(index) > garland.imageDepth) {
-            // No ornament in front of the image reaches in over it.
-            expect(Math.max(Math.abs(position.getX(index)) - width / 2, Math.abs(position.getY(index)) - height / 2)).toBeGreaterThan(0)
-          }
-        }
-      } finally {
-        for (const geometry of geometries) {
-          geometry.dispose()
-        }
-      }
     }
   })
 })
