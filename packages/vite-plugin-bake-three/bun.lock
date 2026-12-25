@@ -43,7 +43,7 @@
         "decode-brotli": "0.1.0",
         "fs-extra": "11.4.1",
         "magic-string": "1.5.2",
-        "math": "0.1.0",
+        "math": "0.2.0",
         "minimatch": "11.0.21",
         "type-fest": "6.0.3",
       },
@@ -337,7 +337,7 @@
 
     "magic-string": ["magic-string@1.5.2", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-2qRBu+k3e4ZLm5+37y3SCuyZTKnb0wu+yl31AHzCOS18Ys4KU4KRhcVb07LEGwiU7biGuHR1Bc6bWlovOUByaA=="],
 
-    "math": ["math@0.1.0", "", {}, "sha512-hq5KkLblFiR8OO8ZYqPK02mBqrXuxJ6hwvhL3ZM9OFkAR82/20n4H768SWl4yVVrufh8VijEm42D4V9N8hDa2g=="],
+    "math": ["math@0.2.0", "", {}, "sha512-RMsD7CsNgZa2v3ZwTMDb+zp36su72rjn8q3AOcbOXoD6CcPjuQgfcwC/3+/fKraP9r2SX6q6PRCq6w4vKDEOIg=="],
 
     "minimatch": ["minimatch@11.0.21", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.8", "brace-expansion": "^5.0.12" } }, "sha512-MhIDAXkYLC3dd86HJ0tXjjwa1f0KqNG9God8K4clEF1RoSPN2ewMH9qbglXX2r/ik/S1ihBgFUWYVre2jwTpVg=="],
 

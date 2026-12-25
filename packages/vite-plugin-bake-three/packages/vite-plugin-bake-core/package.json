@@ -22,7 +22,7 @@
     "decode-brotli": "0.1.0",
     "fs-extra": "11.4.1",
     "magic-string": "1.5.2",
-    "math": "0.1.0",
+    "math": "0.2.0",
     "minimatch": "11.0.21",
     "type-fest": "6.0.3",
     "@babel/core": "8.1.9",

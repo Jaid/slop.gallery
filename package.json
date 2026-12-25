@@ -73,7 +73,7 @@
     "knot-materials": "workspace:*",
     "make-seed": "workspace:*",
     "material-graph-kit": "workspace:*",
-    "math": "0.1.0",
+    "math": "0.2.0",
     "media-encoding": "workspace:*",
     "metal-materials": "workspace:*",
     "minimatch": "11.0.21",

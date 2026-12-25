@@ -6,6 +6,7 @@ import * as noise from 'math/noise'
 import * as mathRandom from 'math/random'
 import * as shapes from 'math/shapes'
 import * as time from 'math/time'
+import * as view from 'math/view'
 
 import {NotBakeableError} from './types.ts'
 
@@ -37,6 +38,7 @@ const modules = new Map<string, NativeModule>([
   ['math/noise', noise],
   ['math/shapes', shapes],
   ['math/time', time],
+  ['math/view', view],
 ])
 
 /** Built-in pure math capabilities shared by every bake adapter. */

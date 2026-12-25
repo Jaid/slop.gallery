@@ -10,7 +10,7 @@ Shared infrastructure for annotation-free Vite resource compilers. The primary u
 - The Vite plugin discovers definition/call boundaries, performs replacements, emits content-addressed assets, supplies source maps, tracks watch dependencies and removes unused assets.
 - The dependency-free browser runtime fetches/decompresses each retained snapshot once and returns synchronous factories that reconstruct fresh resource graphs.
 
-`math` plus its exported subpaths (`math/noise`, `math/random`, `math/time`, `math/shapes`, `math/geometry`, `math/color`, `math/ik`) are built-in trusted capabilities for every adapter. Seeded PRNG/noise operations are available under the default strict policy. `./three` contains the reusable Three capability/type adapter. Optional CSG support is imported lazily. `./runtime` contains no Vite, Babel, Node, Three, math or canvas implementation imports.
+`math` plus its exported subpaths (`math/noise`, `math/random`, `math/time`, `math/shapes`, `math/geometry`, `math/color`, `math/ik`, `math/view`) are built-in trusted capabilities for every adapter. Seeded PRNG/noise operations are available under the default strict policy. `./three` contains the reusable Three capability/type adapter. Optional CSG support is imported lazily. `./runtime` contains no Vite, Babel, Node, Three, math or canvas implementation imports.
 
 ## Adapter API
 

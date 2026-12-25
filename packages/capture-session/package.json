@@ -19,7 +19,7 @@
     "test": "bun test ./test"
   },
   "dependencies": {
-    "math": "0.1.0",
+    "math": "0.2.0",
     "minimatch": "11.0.21",
     "okhsl": "0.2.0"
   },

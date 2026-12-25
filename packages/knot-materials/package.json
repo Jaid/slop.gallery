@@ -23,7 +23,7 @@
     "update:announcements": "bun scripts/updateAnnouncements.ts"
   },
   "dependencies": {
-    "math": "0.1.0",
+    "math": "0.2.0",
     "media-encoding": "workspace:*",
     "okhsl": "0.2.0",
     "three-mesh-bvh": "0.10.1"

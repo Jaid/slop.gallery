@@ -18,7 +18,7 @@
     "test": "bun test ./test"
   },
   "dependencies": {
-    "math": "0.1.0"
+    "math": "0.2.0"
   },
   "files": [
     "src",

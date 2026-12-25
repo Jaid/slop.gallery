@@ -29,7 +29,7 @@
         "knot-materials": "workspace:*",
         "make-seed": "workspace:*",
         "material-graph-kit": "workspace:*",
-        "math": "0.1.0",
+        "math": "0.2.0",
         "media-encoding": "workspace:*",
         "metal-materials": "workspace:*",
         "minimatch": "11.0.21",
@@ -137,7 +137,7 @@
       "name": "blob-rock",
       "version": "0.1.0",
       "dependencies": {
-        "math": "0.1.0",
+        "math": "0.2.0",
         "meshoptimizer": "1.3.0",
         "stable-random": "0.4.0",
       },
@@ -158,7 +158,7 @@
       "name": "capture-session",
       "version": "0.1.0",
       "dependencies": {
-        "math": "0.1.0",
+        "math": "0.2.0",
         "minimatch": "11.0.21",
         "okhsl": "0.2.0",
       },
@@ -190,7 +190,7 @@
       "dependencies": {
         "branch-component": "0.4.0",
         "compose-id": "0.2.0",
-        "math": "0.1.0",
+        "math": "0.2.0",
       },
       "devDependencies": {
         "@dimforge/rapier3d-compat": "0.21.0",
@@ -234,7 +234,7 @@
       "name": "knot-materials",
       "version": "0.1.0",
       "dependencies": {
-        "math": "0.1.0",
+        "math": "0.2.0",
         "media-encoding": "workspace:*",
         "okhsl": "0.2.0",
         "three-mesh-bvh": "0.10.1",
@@ -288,7 +288,7 @@
       "name": "procedural-audio",
       "version": "0.1.0",
       "dependencies": {
-        "math": "0.1.0",
+        "math": "0.2.0",
       },
     },
     "packages/rapier-body-contact": {
@@ -571,7 +571,7 @@
         "decode-brotli": "0.1.0",
         "fs-extra": "11.4.1",
         "magic-string": "1.5.2",
-        "math": "0.1.0",
+        "math": "0.2.0",
         "minimatch": "11.0.21",
         "type-fest": "6.0.3",
       },
@@ -1704,7 +1704,7 @@
 
     "material-graph-kit": ["material-graph-kit@workspace:packages/material-graph-kit"],
 
-    "math": ["math@0.1.0", "", {}, "sha512-hq5KkLblFiR8OO8ZYqPK02mBqrXuxJ6hwvhL3ZM9OFkAR82/20n4H768SWl4yVVrufh8VijEm42D4V9N8hDa2g=="],
+    "math": ["math@0.2.0", "", {}, "sha512-RMsD7CsNgZa2v3ZwTMDb+zp36su72rjn8q3AOcbOXoD6CcPjuQgfcwC/3+/fKraP9r2SX6q6PRCq6w4vKDEOIg=="],
 
     "mdast-util-find-and-replace": ["mdast-util-find-and-replace@3.0.5", "", { "dependencies": { "@types/mdast": "^4.0.0", "escape-string-regexp": "^5.0.0", "unist-util-is": "^6.0.0", "unist-util-visit-parents": "^6.1.0" } }, "sha512-of3wZLEBWpK8mSYy8wmKnwyxfUKjhCkXxGLz45DVBqfcahTP37LscCK+0oAZh+ReZ5OunPDkB2zdGMIxrojLhw=="],
 
