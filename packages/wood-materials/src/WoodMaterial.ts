@@ -1,4 +1,6 @@
-import type {BoardLayout, WoodFinish} from './WoodFinish.ts'
+import type {LaidWoodGraph} from './laid.ts'
+import type {WoodMarks} from './marks.ts'
+import type {BoardLayout, ParquetLayout, WoodFinish} from './WoodFinish.ts'
 import type {WoodGraph} from './woodGraph.ts'
 import type {WoodAxis} from './WoodUniforms.ts'
 import type {Texture} from 'three/webgpu'
@@ -7,6 +9,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {createBoardsGraph} from './boards.ts'
 import {attributeGrain, axisGrain} from './grains.ts'
+import {createParquetGraph} from './parquet.ts'
 import {createWoodGraph} from './woodGraph.ts'
 import WoodUniforms from './WoodUniforms.ts'
 
@@ -22,36 +25,38 @@ export type WoodMaterialOptions = {
   glow?: readonly [red: number, green: number, blue: number]
   /** where the grain comes from, the `woodGrain` attribute by default */
   grain?: WoodGrainSource
-  /** the graph to run, built by `createWoodGraph` from a grain and a mask of its own, like a frame’s attributes; build it once and hand it to every material that shares it */
+  /** the graph to run, built by `createWoodGraph` from a grain, a mask and marks of its own, like a frame’s attributes; build it once and hand it to every material that shares it */
   graph?: WoodGraph
+  /** what a tool or the years left on the wood, like `adzeMarks()`, in a graph of its own; make it once and hand it to every material that shares it */
+  marks?: WoodMarks
+  /** lays the wood as parquet, mapped by world position, see {@link createParquetGraph} */
+  parquet?: ParquetLayout
 }
 
-let attributeGraph: WoodGraph | undefined
-let axisGraph: WoodGraph | undefined
-let boardsGraph: WoodGraph | undefined
+const builders = {
+  attribute: (marks?: WoodMarks) => createWoodGraph(attributeGrain(), {}, {marks}),
+  axis: (marks?: WoodMarks) => createWoodGraph(axisGrain(), {}, {marks}),
+  boards: createBoardsGraph,
+  parquet: createParquetGraph,
+}
+const unmarked = {}
+/** the graphs built so far, by their marks */
+const graphs = new WeakMap<typeof unmarked | WoodMarks, Partial<Record<keyof typeof builders, WoodGraph>>>
 
-/** The graph of every wood whose grain comes from `source`, or of all boards, built the first time it is asked for. Every axis shares one graph, as the axis is a uniform. */
-export function woodGraph(source: WoodGrainSource | 'boards' = 'attribute') {
-  switch (source) {
-    case 'attribute': {
-      attributeGraph ??= createWoodGraph(attributeGrain())
-      return attributeGraph
-    }
-    case 'boards': {
-      boardsGraph ??= createBoardsGraph()
-      return boardsGraph
-    }
-    default: {
-      axisGraph ??= createWoodGraph(axisGrain())
-      return axisGraph
-    }
-  }
+/** The graph of every wood whose grain comes from `source`, or of all boards or parquet, with the same `marks` or none, built the first time it is asked for. Every axis shares one graph, as the axis is a uniform. */
+export function woodGraph(source: 'boards' | 'parquet', marks?: WoodMarks): LaidWoodGraph
+export function woodGraph(source?: WoodGrainSource | 'boards' | 'parquet', marks?: WoodMarks): WoodGraph
+export function woodGraph(source: WoodGrainSource | 'boards' | 'parquet' = 'attribute', marks?: WoodMarks): WoodGraph {
+  const kind = source in builders ? source as keyof typeof builders : 'axis'
+  const built = graphs.getOrInsertComputed(marks ?? unmarked, () => ({}))
+  built[kind] ??= builders[kind](marks)
+  return built[kind]
 }
 
 /**
  * Physically based wood whose whole look is a {@link WoodFinish}: a timber, its rings, pores, figure, rays, knots and burl, oiled, waxed, lacquered or stained.
  *
- * Every instance of a grain runs one shader graph, built once per page, and reads its finish from uniforms, so any number of timbers and finishes compile one pipeline, and a new finish never compiles anything. Assigning {@link finish} changes the look live.
+ * Every instance of a grain and its marks runs one shader graph, built once per page, and reads its finish from uniforms, so any number of timbers and finishes compile one pipeline, and a new finish never compiles anything. Assigning {@link finish} changes the look live.
  *
  * Fine rings and pores fade to their average before they could shimmer; it needs neither UVs nor tangents.
  */
@@ -61,11 +66,13 @@ export default class WoodMaterial extends MeshPhysicalNodeMaterial {
   /** its uniforms, as objects: three tells materials apart by whether their numbers are 0, which would split finishes into builds of their own */
   readonly wood = new WoodUniforms
   #finish: WoodFinish
-  constructor(finish: WoodFinish, {boards, environment = null, glow, grain = 'attribute', graph}: WoodMaterialOptions = {}) {
+  constructor(finish: WoodFinish, {boards, environment = null, glow, grain = 'attribute', graph, marks, parquet}: WoodMaterialOptions = {}) {
     super()
-    this.graph = graph ?? woodGraph(boards ? 'boards' : grain)
+    this.graph = graph ?? woodGraph(boards ? 'boards' : (parquet ? 'parquet' : grain), marks)
     if (boards) {
       this.wood.setBoards(boards)
+    } else if (parquet) {
+      this.wood.setParquet(parquet)
     } else if (grain !== 'attribute') {
       this.wood.setAxis(grain)
     }

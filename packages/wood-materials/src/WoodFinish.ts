@@ -1,3 +1,5 @@
+import type {Sawing} from './sawing.ts'
+
 /**
  * What a kind of wood looks like as it grew, every value of which a {@link WoodMaterial} takes as a uniform, so all timbers share one shader.
  *
@@ -34,6 +36,8 @@ export type Timber = {
 
 /** A {@link Timber} as it was finished: oiled, waxed, lacquered or stained. */
 export type WoodFinish = {
+  /** how far a wire brush wore the soft early wood away between the growth rings, from not at all at 0, by default, to deeply at 1 */
+  brushed?: number
   /** a clear coat over the wood, from an oiled, satin surface at 0 to a high French polish at 1 */
   gloss?: number
   /** how blurry the clear coat’s own reflections are, 0.1 by default */
@@ -67,6 +71,8 @@ export type BoardLayout = {
   bevel: number
   /** the shortest and the longest board in a course, both `Infinity` for boards that run unbroken, like a wall’s lining from floor to ceiling */
   length: readonly [number, number]
+  /** how the boards were sawn from their logs, each a little differently, `flat` by default, or `false` for the timber’s plain, straight figure, which is cheaper to draw */
+  sawn?: Sawing | false
   /** half the width of the dark joint between boards */
   seam: number
   /** the color in the joints, an sRGB hex number */
@@ -76,5 +82,33 @@ export type BoardLayout = {
   /** how the boards lie on faces within 15° of upright, whichever way they face: `level` along the face, by default, or `upright`, so one layout lines every wall of a room */
   walls?: 'level' | 'upright'
   /** how wide a board is */
+  width: number
+}
+
+/** the ways parquet can be laid */
+export type ParquetPattern = 'basketweave' | 'blocks' | 'chevron' | 'herringbone'
+
+/** How parquet’s blocks are cut and laid, in world meters, see `WoodMaterialOptions.parquet`. */
+export type ParquetLayout = {
+  /** turns the pattern round y, from x toward z, in radians, like π/4 for herringbone that zigzags along x, 0 by default */
+  angle?: number
+  /** the eased edge of every block */
+  bevel: number
+  /** stands the blocks on end, so the floor shows their rings as arcs round the pith, like a workshop’s */
+  endGrain?: boolean
+  /** how long a block is, along its middle; herringbone and basketweave round it to whole widths */
+  length: number
+  /** where the pattern starts, in world x and z, the world’s origin by default */
+  origin?: readonly [x: number, z: number]
+  pattern: ParquetPattern
+  /** how the blocks were sawn from their logs, `flat` by default, or `false` for the timber’s plain, straight figure, as for boards; blocks on end aren’t */
+  sawn?: Sawing | false
+  /** half the width of the dark joint between blocks */
+  seam: number
+  /** the color in the joints, an sRGB hex number */
+  seamColor: number
+  /** decorrelates two surfaces that share a layout */
+  seed: number
+  /** how wide a block is */
   width: number
 }

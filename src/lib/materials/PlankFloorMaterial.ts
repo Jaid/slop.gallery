@@ -1,6 +1,6 @@
 import type {PlanarReflection} from './PlanarMirrorMaterial.ts'
 import type {Boards} from './woods.ts'
-import type {BoardsGraph} from 'wood-materials'
+import type {LaidWoodGraph} from 'wood-materials'
 
 import hsl from 'okhsl'
 import {max, mx_noise_float, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
@@ -38,7 +38,7 @@ export const satinVarnish: PlankFinish = {
 
 let rippled: ReturnType<typeof createRipple> | undefined
 /** A faint, broad waviness in the finish of every mirroring floor, which bends the mirrored lamps the way a hand-laid floor does. */
-function createRipple(boards: BoardsGraph) {
+function createRipple(boards: LaidWoodGraph) {
   const footprint = max(positionWorld.x.fwidth(), positionWorld.z.fwidth())
   const seed = woodProperty('joints', 'vec4').y.mod(997)
   const waves = mx_noise_float(vec3(positionWorld.x.mul(2.3), positionWorld.z.mul(2.3), seed))
@@ -54,7 +54,7 @@ export default class PlankFloorMaterial extends PlanarMirrorMaterial {
   readonly wood = new WoodUniforms
 
   constructor(readonly boards: Boards = siennaFloorboards, reflections = true, readonly finish: PlankFinish = satinVarnish) {
-    const graph = woodGraph('boards') as BoardsGraph
+    const graph = woodGraph('boards')
     const roughness = reflections ? finish.roughness.mirrored : finish.roughness.matte
     super(null, {
       color: hsl.integer(0, 0, 100),

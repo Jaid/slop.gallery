@@ -2,7 +2,7 @@ import type {WoodGrain} from './woodGraph.ts'
 import type {Object3D} from 'three/webgpu'
 
 import {materialProperty} from 'material-graph-kit'
-import {attribute, hash, normalGeometry, positionGeometry, select, uniform, varying, vec3} from 'three/tsl'
+import {attribute, hash, mix, normalGeometry, positionGeometry, select, uniform, varying, vec3} from 'three/tsl'
 
 /**
  * The grain the geometry bakes into the vec3 attribute `name`, piece by piece: meters along the fibers, meters across them and a seed of the piece, so stiles, rails, boards and legs each show their own grain direction and no two pieces share the same figure.
@@ -37,11 +37,18 @@ export function axisGrain(): WoodGrain {
   const side = select(fiber.y.abs().greaterThan(0.9), vec3(1, 0, 0), vec3(0, 1, 0))
   const u = fiber.cross(side).normalize()
   const v = fiber.cross(u)
+  // Marks lie over the face itself: beside the fibers on the piece’s flanks and across both other axes on its ends, blended by a mask of 0 and 1, as a flank’s direction vanishes there.
+  const end = fiber.dot(n).abs().step(0.9)
+  const beside = mix(n.cross(fiber), v, end).normalize()
   const turn = piece.mul(Math.PI * 2)
   const pith = u.mul(turn.cos()).add(v.mul(turn.sin())).mul(hash(piece.mul(7919).floor().add(31)).mul(0.35).add(0.2))
   return {
     along,
     across: p.sub(fiber.mul(along)).sub(pith).length(),
+    face: {
+      across: p.dot(beside),
+      along: mix(along, p.dot(u), end),
+    },
     piece,
   }
 }

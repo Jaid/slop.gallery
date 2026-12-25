@@ -5,8 +5,9 @@ import {expect, test} from 'bun:test'
 import {float} from 'three/tsl'
 import {DataTexture, Mesh, Vector4} from 'three/webgpu'
 
-import WoodMaterial, {attributeGrain, createWoodGraph, setEnvironmentSeed, timbers, woodGraph} from '../src/main.ts'
-import {drawnSeedTurn, seedTurn} from '../src/seeds.ts'
+import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, woodGraph} from '../src/main.ts'
+import {sawings} from '../src/sawing.ts'
+import {drawnSeedTurn, layoutOffset, seedTurn} from '../src/seeds.ts'
 import {ringAverage} from '../src/WoodUniforms.ts'
 
 const finishes = Object.values(timbers).map((timber): WoodFinish => ({
@@ -63,6 +64,14 @@ test('a new finish only writes uniforms', () => {
   }).toThrow(RangeError)
   expect(material.finish.scale).toBe(0.4)
   expect(material.wood.surface.w).toBe(0.4)
+  // Neither does a wire brush.
+  expect(material.wood.wear.x).toBe(0)
+  material.finish = {
+    ...finish,
+    brushed: 0.7,
+  }
+  expect(material.customProgramCacheKey()).toBe(key)
+  expect(material.wood.wear.x).toBe(0.7)
   // So is the figure’s seed, a whole number that turns every piece’s value, and none for seed 0.
   expect(material.wood.seed.x).toBe(0)
   material.finish = {
@@ -184,6 +193,110 @@ test('boards line walls on the same graph, upright, unbroken and turned on level
   expect([alongX, alongZ, acrossX, acrossZ].map(value => Math.round(value))).toEqual([0, 1, -1, 0])
   // Unbroken boards keep finite lengths in the uniforms, which the shader never divides by Infinity.
   expect(lining.wood.boards).toEqual(new Vector4(0.25, 1, 1, 0.006))
+})
+test('boards are sawn flat unless their layout says otherwise, on the same graph', () => {
+  const layout = {
+    axis: 'x',
+    width: 0.2,
+    length: [1, 3],
+    bevel: 0.003,
+    seam: 0.002,
+    seed: 5,
+    seamColor: 0x22_11_08,
+  } as const
+  const flat = new WoodMaterial(finishes[0], {boards: layout})
+  expect(flat.wood.sawing.toArray()).toEqual([...sawings.flat])
+  for (const sawn of ['rift', 'quarter', false] as const) {
+    const material = new WoodMaterial(finishes[0], {
+      boards: {
+        ...layout,
+        sawn,
+      },
+    })
+    expect(material.graph).toBe(flat.graph)
+    expect(material.customProgramCacheKey()).toBe(flat.customProgramCacheKey())
+    // The rings’ density switches the sawing off, which leaves the timber’s plain figure.
+    expect(material.wood.sawing.toArray()).toEqual(sawn ? [...sawings[sawn]] : [0, 0, 0, 0])
+  }
+})
+test('every pattern of parquet shares one graph, closes without gaps and rejects blocks wider than long', () => {
+  const layout = {
+    pattern: 'herringbone',
+    width: 0.07,
+    length: 0.4,
+    bevel: 0.002,
+    seam: 0.001,
+    seed: 3,
+    seamColor: 0x22_11_08,
+  } as const
+  const patterns = ['blocks', 'herringbone', 'chevron', 'basketweave'] as const
+  const floors = patterns.map(pattern => new WoodMaterial(finishes[0], {
+    parquet: {
+      ...layout,
+      pattern,
+    },
+  }))
+  for (const floor of floors) {
+    expect(floor.graph).toBe(woodGraph('parquet'))
+    expect(floor.customProgramCacheKey()).toBe(floors[0].customProgramCacheKey())
+    expect(floor.wood.sawing.toArray()).toEqual([...sawings.flat])
+  }
+  const numbers = new Set(floors.map(floor => floor.wood.pattern.x))
+  expect(numbers.size).toBe(patterns.length)
+  // Only herringbone and basketweave need a block to be as long as a whole number of them is wide.
+  expect(floors.map(floor => Number((floor.wood.boards.y / layout.width).toFixed(6)))).toEqual([5.714286, 6, 5.714286, 6])
+  const onEnd = new WoodMaterial(finishes[0], {
+    parquet: {
+      ...layout,
+      pattern: 'blocks',
+      endGrain: true,
+      angle: Math.PI / 2,
+      origin: [4, -7],
+    },
+  })
+  expect(onEnd.graph).toBe(floors[0].graph)
+  expect(onEnd.wood.pattern).toEqual(new Vector4(0, 1, 4, -7))
+  // A quarter turn from x runs the pattern along z.
+  const [alongX, alongZ, acrossX, acrossZ] = onEnd.wood.boardFrame.toArray()
+  expect([alongX, alongZ, acrossX, acrossZ].map(value => Math.round(value) + 0)).toEqual([0, 1, -1, 0])
+  expect(onEnd.wood.sawing.toArray()).toEqual([0, 0, 0, 0])
+  expect(() => new WoodMaterial(finishes[0], {
+    parquet: {
+      ...layout,
+      length: 0.05,
+    },
+  })).toThrow(RangeError)
+})
+test('a layout’s seed is a whole number of any size, which keeps every course countable', () => {
+  expect(layoutOffset(0)).toBe(1_000_003)
+  expect(layoutOffset(23)).toBe(1_000_003 + 23 * 7919)
+  for (const seed of [-1, 65_536, 2 ** 31]) {
+    const offset = layoutOffset(seed)
+    expect(Number.isInteger(offset)).toBe(true)
+    expect(offset).toBeGreaterThanOrEqual(1_000_003)
+    // Whole numbers stay exact in a float below 2²⁴, with courses and streams to add.
+    expect(offset).toBeLessThan(2_000_006)
+  }
+  expect(() => layoutOffset(0.5)).toThrow(RangeError)
+})
+test('woods with the same marks share a graph of their own per grain, which plain wood never pays for', () => {
+  const marks = layerMarks(adzeMarks(), dryingChecks())
+  const hewn = finishes.slice(0, 3).map(finish => new WoodMaterial(finish, {
+    grain: 'level',
+    marks,
+  }))
+  for (const material of hewn) {
+    expect(material.graph).toBe(hewn[0].graph)
+    expect(material.customProgramCacheKey()).toBe(hewn[0].customProgramCacheKey())
+  }
+  const plain = woodGraph('level')
+  expect(hewn[0].graph).toBe(woodGraph('x', marks))
+  expect(hewn[0].graph).not.toBe(plain)
+  expect(woodGraph('level')).toBe(plain)
+  expect(woodGraph('attribute', marks)).not.toBe(hewn[0].graph)
+  // Marks are told apart by the function itself.
+  expect(woodGraph('boards', sawMarks())).not.toBe(woodGraph('boards', sawMarks()))
+  expect(woodGraph('boards', marks).joint).toBeDefined()
 })
 test('a graph of its own runs any grain and mask, shared by whoever is handed it', () => {
   const graph = createWoodGraph(attributeGrain('carvedGrain'), {

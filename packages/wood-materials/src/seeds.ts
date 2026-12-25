@@ -7,6 +7,14 @@ import {uniform} from 'three/tsl'
 const goldenRatio = 0.61803398875
 let environmentSeed = 0
 
+/** What a layout’s `seed` adds to the number of each of its courses and blocks: enough to keep them positive for ±10 km, as hashes need, and little enough for floats to hold every one of them exactly, whatever the seed. */
+export function layoutOffset(seed: number) {
+  if (!Number.isInteger(seed)) {
+    throw new RangeError('A layout’s seed needs to be a whole number.')
+  }
+  return 1_000_003 + repeat(seed * 7919, 1_000_003)
+}
+
 /** How far `seed` turns every piece’s value round its unit, from 0 to 1, exactly 0 for seed 0. */
 export const seedTurn = (seed: number) => repeat(seed * goldenRatio, 1)
 
