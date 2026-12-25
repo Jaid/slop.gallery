@@ -88,6 +88,16 @@ test('hashed seeds spread evenly over the whole range', () => {
   const chiSquared = counts.reduce((sum, count) => sum + (count - expected) ** 2 / expected, 0)
   expect(chiSquared / (maximumSeed - 1)).toBeWithin(0.97, 1.03)
 })
+test('every seed can be found by hashing, leaving none undrawn', () => {
+  const found = new Set<number>
+  const bytes = new Uint8Array(4)
+  const view = new DataView(bytes.buffer)
+  for (let blob = 0; blob < 1_000_000; blob++) {
+    view.setUint32(0, blob, true)
+    found.add(makeSeed(bytes))
+  }
+  expect(found.size).toBe(maximumSeed)
+})
 test('hashed seeds stay what they were, as saved worlds rely on them', () => {
   expect({
     text: makeSeed('Hanover'),
