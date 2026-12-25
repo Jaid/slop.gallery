@@ -11,6 +11,7 @@ import {AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Gr
 import TransparentSpriteOutputsNode from '../../../rendering/TransparentSpriteOutputsNode.ts'
 import {drawOrder} from '../drawOrder.ts'
 import feel from '../feel.ts'
+import {ramp} from '../ramp.ts'
 import {beside, unhidden} from '../ribbonDepth.ts'
 import {alongWith, asLaid} from '../roomBend.ts'
 import Trace, {impression, layDown} from './Trace.ts'
@@ -35,6 +36,8 @@ type Stamp = Age & {
 
 /** how long before the landing beat the marks of the whirl turn into those of the flight, in seconds, so its way grows out of the circle rather than starting at a cut */
 const parting = 0.08
+/** how far ahead and behind along the stroke a mark’s bend is taken from, in meters, so a ribbon narrows and widens gradually where the flight turns tighter or straighter at once */
+const bending = 0.15
 
 export const bell = (distance: Scalar, radius: Scalar | number) => exp(distance.div(radius).pow2().negate())
 /** Widen a subpixel thread to the pixel footprint without making it brighter. */
@@ -61,6 +64,7 @@ function stripGeometry(trace?: Trace) {
   const after = new Vector3
   const tangent = new Vector3
   const bend = new Vector3
+  const eased = new Vector3
   for (const [i, mark] of marks.entries()) {
     const {point, meters, at} = mark
     const a = marks[Math.max(0, i - 1)]
@@ -69,6 +73,11 @@ function stripGeometry(trace?: Trace) {
     after.subVectors(b.point, point).normalize()
     tangent.addVectors(before, after).normalize()
     bend.subVectors(after, before).multiplyScalar(2 / Math.max(b.meters - a.meters, 1e-5))
+    if (trace) {
+      // At first, the bend from mark to mark stays, which the ingredients’ trembling against their ropes makes so tight that the ribbon starts out thin.
+      eased.addVectors(trace.at(meters - bending).point, trace.at(meters + bending).point).addScaledVector(point, -2).divideScalar(bending ** 2)
+      bend.lerp(eased, ramp(0.2, 0.4, meters))
+    }
     for (const side of [-1, 1]) {
       positions.push(point.x, point.y, point.z)
       strokes.push(meters, at, side)

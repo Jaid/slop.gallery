@@ -251,6 +251,35 @@ describe('trails', () => {
       }
     }
   })
+  test('a ribbon narrows and widens gradually along the flight, even where that turns tighter or straighter at once', () => {
+    const timing = fusionTimingFor(2)
+    for (const index of [0, 1]) {
+      const ink = new Ink('aurora', index)
+      designs.aurora(ink)
+      ink.update(writer(index), frame, timing, timing.intro)
+      const {geometry} = ink.children[0] as Mesh
+      const [bend, heading, stroke] = ['bend', 'heading', 'stroke'].map(name => geometry.getAttribute(name))
+      const [here, before, along] = [new Vector3, new Vector3, new Vector3]
+      /** what turns the stroke off its heading at a mark, which alone narrows the ribbon */
+      const turning = (vertex: number, out: Vector3) => out.fromBufferAttribute(bend, vertex).cross(along.fromBufferAttribute(heading, vertex))
+      let steepest = 0
+      let tightest = 0
+      // two vertices to a mark, one on either side
+      for (let vertex = 2; vertex < bend.count; vertex += 2) {
+        if (stroke.getY(vertex) < timing.intro) {
+          continue
+        }
+        turning(vertex, here)
+        turning(vertex - 2, before)
+        tightest = Math.max(tightest, here.length())
+        steepest = Math.max(steepest, here.distanceTo(before) / (stroke.getX(vertex) - stroke.getX(vertex - 2)))
+      }
+      // still told of the bends it has to narrow in
+      expect(tightest).toBeGreaterThan(1)
+      expect(steepest).toBeLessThan(20)
+      ink.dispose()
+    }
+  })
   test('the marks are laid down ahead, one trail at a time, well before the whirl sets off', () => {
     for (const count of [2, 3, 4]) {
       const timing = fusionTimingFor(count)
