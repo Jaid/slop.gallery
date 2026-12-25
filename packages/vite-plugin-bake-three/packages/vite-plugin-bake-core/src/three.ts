@@ -1,5 +1,6 @@
 import type {BakeAdapter, CanvasPixels, NativeType} from './types.ts'
 
+import {ConvexHull} from 'three/addons/math/ConvexHull.js'
 import {SimplexNoise} from 'three/addons/math/SimplexNoise.js'
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import * as Three from 'three/webgpu'
@@ -108,6 +109,7 @@ export function threeAdapter(options: {
     modules: new Map([
       ['three', native],
       ['three/webgpu', native],
+      ['three/addons/math/ConvexHull.js', {ConvexHull}],
       ['three/addons/utils/BufferGeometryUtils.js', {
         mergeVertices,
         mergeGeometries,

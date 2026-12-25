@@ -26,6 +26,18 @@ test('evaluates rays', async () => {
   `)
   expect(value).toBe(5)
 })
+test('evaluates convex hulls', async () => {
+  const {value} = await evaluate(`
+    import {ConvexHull} from 'three/addons/math/ConvexHull.js'
+    import {Vector3} from 'three/webgpu'
+    const result = (() => {
+      const hull = new ConvexHull
+      hull.setFromPoints([0, 1, 2, 3, 4, 5, 6, 7].map(corner => new Vector3(corner & 1, corner >> 1 & 1, corner >> 2)))
+      return hull.faces.reduce((sum, {area}) => sum + area, 0)
+    })()
+  `)
+  expect(value).toBeCloseTo(6, 10)
+})
 test('Three SimplexNoise remains deterministic by default when given an explicit RNG', async () => {
   const code = `
     import {SimplexNoise} from 'three/addons/math/SimplexNoise.js'
