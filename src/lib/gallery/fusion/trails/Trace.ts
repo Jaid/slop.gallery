@@ -28,6 +28,9 @@ export type Mark = {
 /** how the fusion goes, as far as that is known by now */
 export type Course = Pick<Fusion, 'canceledAt' | 'outcome'>
 
+/** how long the end of a trail takes to turn soft as its fusion breaks off, which no pen can ease off ahead of, in seconds */
+const softening = 0.15
+
 /**
  * The pens follow the work and orb through the whirl, off their circle as the landing beat knocks them out of it and back into their orbit, unless the feel lifts them sooner. From then on they leave no new marks.
  * They also lift as the player breaks the fusion off or as it fails. One known to fail before the satellites are at full speed sends them another way from there on than the one traced.
@@ -73,10 +76,13 @@ export function impression(elapsed: number, timing: FusionTiming, course?: Cours
   // It stays as bright as at full speed while the satellites coast on.
   const speed = whirling(Math.min(introClock(writing, timing), timing.rhythm.release), timing.rhythm)
   const energy = ramp(first, first + 0.16, writing) * (0.66 + 0.34 * speed) * (1 - ramp(0.52, 1, dry))
+  const planned = penUp(timing)
   return {
     writing,
     dry,
     energy,
+    // The pens ease off toward the lift as planned. As one comes sooner, the soft end moves in from there, so no mark jumps.
+    lift: planned + (last - planned) * ramp(last, last + softening, elapsed),
   }
 }
 

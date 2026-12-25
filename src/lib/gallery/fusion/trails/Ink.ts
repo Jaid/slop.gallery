@@ -123,12 +123,16 @@ export default class Ink extends Group {
   private readonly landing = uniform(0)
   /** how much longer than by themselves the marks of the whirl glow */
   private readonly life = uniform(1)
+  /** where the stroke runs out, in meters */
+  private readonly lift = uniform(0)
   private readonly meshes: Array<{
     geometry: (trace?: Trace) => BufferGeometry
     mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>
   }> = []
   private readonly now = uniform(0)
   private readonly seed: number
+  /** how far ahead of the lift the pen eases off, in meters */
+  private readonly taper = uniform(0)
   private trace?: Trace
 
   constructor(readonly design: TrailDesign, index: number) {
@@ -242,16 +246,20 @@ export default class Ink extends Group {
     this.now.value = state.writing
     this.dry.value = state.dry
     this.landing.value = timing.intro
+    this.lift.value = this.trace.written(state.lift)
+    this.taper.value = feel.trailTaper
     this.life.value = feel.trailLife
     this.flightLife.value = feel.flightLife
     this.clock.value = elapsed
   }
 
-  /** As the hand speeds up, draw a longer stroke but don’t let it wind over itself, unless the feel has its marks live longer. Off the circle it never does, so those of the flight can last. Once the pens lift both clocks stop, leaving only `dry` to eat through the marks. */
+  /** As the hand speeds up, draw a longer stroke but don’t let it wind over itself, unless the feel has its marks live longer. Off the circle it never does, so those of the flight can last. Those laid down as the pen eases off are born old, so the stroke dissolves toward its end the way it does toward its beginning. Once the pens lift both clocks stop, leaving only `dry` to eat through the marks. */
   private age(meters: Scalar, born: Scalar) {
     const behind = this.head.sub(meters)
     const life = mix(this.life, this.flightLife, this.flown(born))
-    const age = behind.mul(0.17).add(this.now.sub(born).mul(1.55)).div(life).saturate()
+    const faded = behind.mul(0.17).add(this.now.sub(born).mul(1.55)).div(life).saturate()
+    const eased = meters.sub(this.lift).div(this.taper.max(1e-3)).add(1).saturate()
+    const age = faded.oneMinus().mul(eased.oneMinus()).oneMinus()
     const live = smoothstep(0, 0.125, behind).mul(smoothstep(0, 0.09, meters)).mul(smoothstep(0.32, 1, age).oneMinus())
     return {
       meters,

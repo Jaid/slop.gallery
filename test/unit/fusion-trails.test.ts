@@ -280,6 +280,31 @@ describe('trails', () => {
       ink.dispose()
     }
   })
+  test('the pens ease off toward the planned lift, and the soft end moves in without a jump as a fusion breaks off sooner', () => {
+    const timing = fusionTimingFor(2)
+    const planned = penUp(timing)
+    const from = penDown(timing) + 0.01
+    for (let time = from; time < planned + feel.trailDrying; time += 0.01) {
+      expect(impression(time, timing)!.lift).toBe(planned)
+    }
+    // The last breaks off while the pens already ease off.
+    for (const at of [timing.intro - 0.2, timing.intro + 0.3, planned - 0.05]) {
+      const course = {canceledAt: at}
+      const liftAt = (time: number) => impression(time, timing, course)!.lift
+      expect(liftAt(from)).toBe(planned)
+      expect(liftAt(at)).toBe(planned)
+      let before = planned
+      for (let time = at; time < at + 0.2; time += 0.001) {
+        const lift = liftAt(time)
+        expect(lift).toBeLessThanOrEqual(before)
+        expect(before - lift).toBeLessThan((planned - at) * 0.02)
+        before = lift
+      }
+      expect(before).toBeCloseTo(at, 9)
+      // on the playhead, backward too
+      expect(liftAt(at)).toBe(planned)
+    }
+  })
   test('the marks are laid down ahead, one trail at a time, well before the whirl sets off', () => {
     for (const count of [2, 3, 4]) {
       const timing = fusionTimingFor(count)
