@@ -70,7 +70,23 @@ Where the grain lies decides the graph, and every graph is built once:
 
 - `grain: 'attribute'`, the default, reads the vec3 attribute `woodGrain` the geometry bakes piece by piece: meters along the fibers, meters across them and a seed of the piece, so every stile, board and leg shows its own grain.
 - `grain: 'x' | 'y' | 'z' | 'level'` runs the fibers along an axis of the mesh, or along whichever of x and z lies in the face. The rings lie round a pith some way off the piece, as round a log, so they arc through it and run on round its edges. All axes share one graph, as the axis is a uniform.
-- `boards: layout` lays boards in staggered courses, mapped by world position so separate meshes continue each other’s joints, every board a piece of its own. All layouts share one graph, as the layout is uniforms too.
+- `boards: layout` lays boards in staggered courses, mapped by world position so separate meshes continue each other’s joints, every board a piece of its own. On floors, ceilings and slopes they run along the layout’s `axis`, turned round y by its `angle` (π/4 lays them diagonally); on faces within 15° of upright they lie level along the face, or stand `walls: 'upright'`, whichever way the wall faces, so one material lines a whole room. `length: [Infinity, Infinity]` runs them unbroken, without butt joints, like a lining from floor to ceiling. All layouts share one graph, as the layout is uniforms too.
+
+```typescript
+const lining = new WoodMaterial({timber: timbers.cedar, roughness: 0.8}, {
+  boards: {
+    axis: 'x',
+    angle: -Math.PI / 4,
+    walls: 'upright',
+    width: 0.25,
+    length: [Infinity, Infinity],
+    bevel: 0.008,
+    seam: 0.005,
+    seed: 7,
+    seamColor: hsl.integer(56, 28, 11),
+  },
+})
+```
 - `graph: createWoodGraph(grain, mask)` runs any grain, like a frame’s attributes, with a mask of hollows (`hollow`), shade (`shade`) and relief of its own (`relief`). Build it once and hand it to every material that should share it.
 
 ## Other materials

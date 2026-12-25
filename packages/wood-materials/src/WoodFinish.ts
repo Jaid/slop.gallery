@@ -59,11 +59,13 @@ export type WoodFinish = {
 
 /** How boards are cut and laid, in world meters, see `WoodMaterialOptions.boards`. */
 export type BoardLayout = {
-  /** the world axis the boards run along */
+  /** turns the boards on floors, ceilings and slopes round y, from x toward z, in radians, like π/4 for boards laid diagonally, 0 by default */
+  angle?: number
+  /** the world axis the boards run along on floors, ceilings and slopes */
   axis: 'x' | 'z'
   /** the eased edge of every board */
   bevel: number
-  /** the shortest and the longest board in a course */
+  /** the shortest and the longest board in a course, both `Infinity` for boards that run unbroken, like a wall’s lining from floor to ceiling */
   length: readonly [number, number]
   /** half the width of the dark joint between boards */
   seam: number
@@ -71,6 +73,8 @@ export type BoardLayout = {
   seamColor: number
   /** decorrelates two surfaces that share a layout */
   seed: number
+  /** how the boards lie on faces within 15° of upright, whichever way they face: `level` along the face, by default, or `upright`, so one layout lines every wall of a room */
+  walls?: 'level' | 'upright'
   /** how wide a board is */
   width: number
 }

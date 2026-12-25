@@ -31,6 +31,8 @@ export function ringAverage(exponent: number) {
 export default class WoodUniforms {
   /** the fibers’ axis, one of x, y and z, or w for whichever horizontal axis lies in the face */
   readonly axis = new Vector4(1, 0, 0, 0)
+  /** how boards lie on floors, ceilings and slopes: x and z of the direction they run along, then of the direction they lie side by side across */
+  readonly boardFrame = new Vector4(1, 0, 0, 1)
   /** board width, shortest and longest board and bevel, in meters */
   readonly boards = new Vector4(0.15, 1, 2, 0.003)
   readonly dark = new Color
@@ -40,7 +42,7 @@ export default class WoodUniforms {
   readonly figure = new Vector4
   /** the light it gets from its surroundings beyond the scene’s lights, scattered back in its own color, as a linear factor */
   readonly glow = new Color(0, 0, 0)
-  /** the seam’s half width, the seed’s offset and whether the boards run along z, 0 or 1 */
+  /** the seam’s half width, the seed’s offset, whether the boards run unbroken and whether they stand upright on walls, 0 or 1 each */
   readonly joints = new Vector4(0.002, 1_000_003, 0, 0)
   /** the boards as they were last laid by {@link setBoards}, if ever */
   layout?: BoardLayout
@@ -60,14 +62,19 @@ export default class WoodUniforms {
   }
 
   setBoards(layout: BoardLayout) {
-    const {axis, bevel, length: [shortest, longest], seam, seamColor, seed, width} = layout
-    if (!(width > 0) || !(shortest > 0) || !(longest >= shortest)) {
-      throw new RangeError('Boards need a positive width and a shortest length no longer than the longest.')
+    const {angle = 0, axis, bevel, length: [shortest, longest], seam, seamColor, seed, walls = 'level', width} = layout
+    const unbroken = shortest === Infinity
+    if (!(width > 0) || !(shortest > 0) || !(longest >= shortest) || longest === Infinity && !unbroken) {
+      throw new RangeError('Boards need a positive width and a shortest length no longer than the longest, both Infinity for unbroken boards.')
     }
     this.layout = layout
-    this.boards.set(width, shortest, longest, bevel)
+    // The angle turns both directions round y, from x toward z.
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+    const turn = (x: number, z: number) => [x * cos - z * sin, x * sin + z * cos]
+    this.boardFrame.set(...(axis === 'z' ? [...turn(0, 1), ...turn(1, 0)] : [...turn(1, 0), ...turn(0, 1)]) as [number, number, number, number])
+    this.boards.set(width, unbroken ? 1 : shortest, unbroken ? 1 : longest, bevel)
     // Hashes need non-negative seeds; the offset keeps every course index positive for ±10 km.
-    this.joints.set(seam, 1_000_003 + seed * 7919, axis === 'z' ? 1 : 0, 0)
+    this.joints.set(seam, 1_000_003 + seed * 7919, unbroken ? 1 : 0, walls === 'upright' ? 1 : 0)
     this.seamColor.setHex(seamColor)
   }
 

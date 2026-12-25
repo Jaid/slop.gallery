@@ -66,8 +66,7 @@ export default class WoodMaterial extends MeshPhysicalNodeMaterial {
     this.graph = graph ?? woodGraph(boards ? 'boards' : grain)
     if (boards) {
       this.wood.setBoards(boards)
-    }
-    if (grain !== 'attribute') {
+    } else if (grain !== 'attribute') {
       this.wood.setAxis(grain)
     }
     if (glow) {

@@ -136,8 +136,10 @@ test('boards share one graph whatever their layout, tell the layout they were la
   expect(ceiling.graph).toBe(floor.graph)
   expect(floor.graph).toBe(woodGraph('boards'))
   expect(floor.wood.boards).toEqual(new Vector4(0.2, 1, 3, 0.003))
-  expect(ceiling.wood.joints.z).toBe(1)
+  expect(floor.wood.boardFrame).toEqual(new Vector4(1, 0, 0, 1))
+  expect(ceiling.wood.boardFrame).toEqual(new Vector4(0, 1, 1, 0))
   expect(ceiling.wood.joints.y).toBe(1_000_003 + 9 * 7919)
+  expect(ceiling.wood.joints.z).toBe(0)
   expect(floor.wood.layout).toBe(layout)
   const unboarded = new WoodMaterial(finishes[0])
   expect(unboarded.wood.layout).toBeUndefined()
@@ -153,6 +155,35 @@ test('boards share one graph whatever their layout, tell the layout they were la
       length: [3, 1],
     },
   })).toThrow(RangeError)
+  expect(() => new WoodMaterial(finishes[0], {
+    boards: {
+      ...layout,
+      length: [1, Infinity],
+    },
+  })).toThrow(RangeError)
+})
+test('boards line walls on the same graph, upright, unbroken and turned on level faces', () => {
+  const lining = new WoodMaterial(finishes[0], {
+    boards: {
+      axis: 'x',
+      angle: Math.PI / 2,
+      walls: 'upright',
+      width: 0.25,
+      length: [Infinity, Infinity],
+      bevel: 0.006,
+      seam: 0.004,
+      seed: 7,
+      seamColor: 0x22_11_08,
+    },
+  })
+  expect(lining.graph).toBe(woodGraph('boards'))
+  expect(lining.wood.joints.z).toBe(1)
+  expect(lining.wood.joints.w).toBe(1)
+  // A quarter turn from x runs the boards along z, lying side by side across −x.
+  const [alongX, alongZ, acrossX, acrossZ] = lining.wood.boardFrame.toArray()
+  expect([alongX, alongZ, acrossX, acrossZ].map(value => Math.round(value))).toEqual([0, 1, -1, 0])
+  // Unbroken boards keep finite lengths in the uniforms, which the shader never divides by Infinity.
+  expect(lining.wood.boards).toEqual(new Vector4(0.25, 1, 1, 0.006))
 })
 test('a graph of its own runs any grain and mask, shared by whoever is handed it', () => {
   const graph = createWoodGraph(attributeGrain('carvedGrain'), {
