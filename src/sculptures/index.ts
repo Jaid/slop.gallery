@@ -6,6 +6,7 @@ import FirstLightSculpture from './first-light/FirstLightSculpture.ts'
 import NoctuarySculpture from './noctuary/NoctuarySculpture.ts'
 import SoundingsSculpture from './soundings/SoundingsSculpture.ts'
 import TideLedgerSculpture from './tide-ledger/TideLedgerSculpture.ts'
+import UpwellingSculpture from './upwelling/UpwellingSculpture.ts'
 
 /** The first entry is the default seed’s sculpture. Append new entries rather than reordering existing ones. */
 export const sculptures = {
@@ -15,6 +16,7 @@ export const sculptures = {
   'tide-ledger': TideLedgerSculpture,
   noctuary: NoctuarySculpture,
   'first-light': FirstLightSculpture,
+  upwelling: UpwellingSculpture,
 } as const
 
 export type SculptureId = keyof typeof sculptures

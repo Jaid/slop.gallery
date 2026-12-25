@@ -10,11 +10,13 @@ import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
 import FirstLightGeometry from '../../src/sculptures/first-light/FirstLightGeometry.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import NoctuaryGeometry from '../../src/sculptures/noctuary/NoctuaryGeometry.ts'
+import UpwellingGeometry from '../../src/sculptures/upwelling/UpwellingGeometry.ts'
 import {collapsedTriangles, joinedStone} from './fixtures/geometry.ts'
 
 const works = [
   ['noctuary', NoctuaryGeometry],
   ['first-light', FirstLightGeometry],
+  ['upwelling', UpwellingGeometry],
 ] as const
 /** whether every edge is passed as often in one direction as in the other */
 const isClosed = (stone: BufferGeometry) => {

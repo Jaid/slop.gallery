@@ -2,11 +2,16 @@ import {Vector3} from 'three/webgpu'
 
 const tau = 2 * Math.PI
 
-/** A cross-section of a form: a closed loop of stations or a single pole where the form ends. Neighboring loops have matching stations. */
+/** A cross-section of a form: a closed loop of stations or a single pole where the form ends. Neighboring loops have matching stations, or one of them has several times as many. */
 export type Section = Array<Vector3>
 
 export const v = (x: number, y: number, z: number) => new Vector3(x, y, z)
 export const samples = <T>(count: number, sample: (index: number) => T) => Array.from({length: count}, (_, index) => sample(index))
+/** the value at a step between two of a row, for a mesh that takes more steps than the row has */
+export const between = (values: ReadonlyArray<number>, step: number) => {
+  const low = Math.min(values.length - 2, Math.floor(step))
+  return values[low] + (values[low + 1] - values[low]) * (step - low)
+}
 export const circle = <T>(count: number, sample: (angle: number, index: number) => T) => samples(count, index => sample(tau * index / count, index))
 export const middle = (points: ReadonlyArray<Vector3>) => {
   const sum = new Vector3

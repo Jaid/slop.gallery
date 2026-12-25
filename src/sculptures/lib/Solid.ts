@@ -88,14 +88,23 @@ export default class Solid {
     }
   }
 
-  /** whether the stone of this form surrounds that point of another one: the first face on the way out is seen from behind */
+  /** Whether the stone of this form surrounds that point of another one: the way out leaves it more often than it enters it. That also holds for a form that folds over into itself. */
   private holds(point: number, of: Solid) {
     const origin = new Vector3
     origin.fromArray(of.points, point * 3)
     if (!this.geometry.boundingBox!.containsPoint(origin)) {
       return false
     }
-    const hit = this.bvh.raycastFirst(new Ray(origin, wayOut), DoubleSide)
-    return Boolean(hit?.face && hit.face.normal.dot(wayOut) > 0)
+    let exits = 0
+    let last = -1
+    for (const {distance, face} of this.bvh.raycast(new Ray(origin, wayOut), DoubleSide).toSorted((a, b) => a.distance - b.distance)) {
+      // Where the way out meets an edge, both of its faces report it.
+      if (!face || distance === last) {
+        continue
+      }
+      exits += Math.sign(face.normal.dot(wayOut))
+      last = distance
+    }
+    return exits > 0
   }
 }

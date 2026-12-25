@@ -32,8 +32,18 @@ const enclosedVolume = (points: Array<Vector3>, indices: Array<number>) => {
   }
   return volume
 }
+/** the station of a section that lies next to number `k` of `count` on its neighbor, which may have more of them */
+const station = (k: number, section: Section, count: number) => Math.floor(k * section.length / count) % section.length
+
+export type Weave = {
+  /** Divides every quad along its shorter diagonal, for sections that slide along each other. */
+  sheared?: boolean
+  /** The second half of a loop runs back behind the first one, and both sides are divided along the same diagonals, or the two sides of a thin sheet would cut through each other where it is twisted. */
+  twofold?: boolean
+}
+
 /** the faces between consecutive sections */
-const stitch = (rows: Array<Section>, periodic: boolean) => {
+const stitch = (rows: Array<Section>, periodic: boolean, {sheared = false, twofold = false}: Weave = {}) => {
   const points = rows.flat()
   const indices: Array<number> = []
   let offset = 0
@@ -41,11 +51,21 @@ const stitch = (rows: Array<Section>, periodic: boolean) => {
     const a = rows[i]
     const b = rows[(i + 1) % rows.length]
     const end = (offset + a.length) % points.length
-    for (let k = 0; k < Math.max(a.length, b.length); k++) {
-      const l = k % a.length
-      const m = (k + 1) % a.length
-      const r = k % b.length
-      const s = (k + 1) % b.length
+    const count = Math.max(a.length, b.length)
+    for (let k = 0; k < count; k++) {
+      const l = station(k, a, count)
+      const m = station(k + 1, a, count)
+      const r = station(k, b, count)
+      const s = station(k + 1, b, count)
+      if (twofold && k >= count / 2 || sheared && a[m].distanceToSquared(b[r]) < a[l].distanceToSquared(b[s])) {
+        if (l !== m) {
+          indices.push(offset + l, offset + m, end + r)
+        }
+        if (r !== s) {
+          indices.push(offset + m, end + s, end + r)
+        }
+        continue
+      }
       if (l !== m) {
         indices.push(offset + l, offset + m, end + s)
       }
@@ -67,7 +87,7 @@ export type SectionBuilder = (detail: number) => Array<Section>
 /**
  * Collects the closed forms a sculpture is carved from, which may run into each other, together with the convex pieces that thrown things bounce off. `CarvedGeometry` joins them.
  *
- * More `detail`, a power of 2, only refines what is drawn. The colliders always come from the sections at a detail of 1.
+ * More `detail`, a whole number and a power of 2 if there is a `Cage`, only refines what is drawn. The colliders always come from the sections at a detail of 1.
  */
 export default class Carving {
   readonly hulls: Array<CarvedHull> = []
@@ -115,11 +135,12 @@ export default class Carving {
       const b = rows[(i + 1) % rows.length]
       const centerA = middle(a)
       const centerB = middle(b)
-      for (let k = 0; k < Math.max(a.length, b.length); k++) {
-        const l = k % a.length
-        const m = (k + 1) % a.length
-        const r = k % b.length
-        const s = (k + 1) % b.length
+      const stations = Math.max(a.length, b.length)
+      for (let k = 0; k < stations; k++) {
+        const l = station(k, a, stations)
+        const m = station(k + 1, a, stations)
+        const r = station(k, b, stations)
+        const s = station(k + 1, b, stations)
         // Split the wedge between corresponding sectors into three tetrahedra.
         weight += Math.abs(tetrahedron(a[l], a[m], b[s], centerA)) + Math.abs(tetrahedron(a[l], b[s], b[r], centerA)) + Math.abs(tetrahedron(b[r], b[s], centerB, centerA))
       }
@@ -149,5 +170,32 @@ export default class Carving {
       indices,
       crease,
     })
+  }
+
+  /** The convex piece between two sheets of a skin, whose rows and stations lie opposite each other. */
+  slab(one: Array<Section>, other: Array<Section>) {
+    let volume = 0
+    for (let i = 1; i < one.length; i++) {
+      for (let k = 1; k < one[i].length; k++) {
+        const [a, b, c, d] = [one[i - 1][k - 1], one[i - 1][k], one[i][k], one[i][k - 1]]
+        const area = c.clone().sub(a).cross(d.clone().sub(b)).length() / 2
+        volume += area * (a.distanceTo(other[i - 1][k - 1]) + c.distanceTo(other[i][k])) / 2
+      }
+    }
+    this.collider([...one.flat(), ...other.flat()], volume)
+  }
+
+  /** Stitches sections that are already as fine as they should be, without a collider. `lid` closes the first loop, which it needs unless its stations meet in pairs. */
+  weave(rows: Array<Section>, {crease, lid = false, ...weave}: Weave & {
+    crease?: number
+    lid?: boolean
+  } = {}) {
+    const {indices, points} = stitch(rows, false, weave)
+    if (lid) {
+      for (let k = 1; k < rows[0].length - 1; k++) {
+        indices.push(0, k + 1, k)
+      }
+    }
+    this.part(points, indices, crease)
   }
 }
