@@ -1,0 +1,1 @@
+Every look is plain data: a `Timber` and how it was finished. The material reads it from uniforms, so all looks laid the same way share **one compiled shader**. A new timber, or a hundred materials of different finishes, compiles nothing new, and a finish can change live.

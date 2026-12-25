@@ -16,6 +16,8 @@
     "./*": "./src/*"
   },
   "scripts": {
+    "readme": "bun tldw",
+    "render:sheets": "bun scripts/renderSheets.ts",
     "test": "bun test ./test"
   },
   "dependencies": {
@@ -25,6 +27,10 @@
   },
   "peerDependencies": {
     "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "capture-page": "0.3.0",
+    "tldw": "10.0.0"
   },
   "files": [
     "src",

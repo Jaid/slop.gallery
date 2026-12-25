@@ -1,29 +1,63 @@
 # wood-materials
 
-One physically based Three.js/TSL wood for any number of looks, from knotty pine boards to French-polished burl walnut. Every look is a plain `WoodFinish` object, a `Timber` and how it was finished, which the material reads from uniforms, so all of them share **one shader graph and one compiled pipeline** per way the grain is laid out: a new timber, or a hundred materials of different finishes, compiles nothing new, and a finish can change live.
+One shared Three.js/TSL wood shader for any number of timbers and finishes, from oiled pine boards to French-polished burl, without a pipeline per look
 
-```typescript
+Every look is plain data: a `Timber` and how it was finished. The material reads it from uniforms, so all looks laid the same way share **one compiled shader**. A new timber, or a hundred materials of different finishes, compiles nothing new, and a finish can change live.
+
+## screenshots
+
+![every timber](docs/tldw/screenshots/every_timber.avif)
+
+![layouts cuts and marks](docs/tldw/screenshots/layouts_cuts_and_marks.avif)
+
+## minimal example
+
+```ts
 import WoodMaterial, {timbers} from 'wood-materials'
 
-const table = new WoodMaterial({timber: timbers.walnut, roughness: 0.45})
-const bench = new WoodMaterial({timber: timbers.teak, roughness: 0.35, gloss: 0.2}, {grain: 'x'})
-
-table.finish = {timber: timbers.burlWalnut, roughness: 0.3, gloss: 0.9} // only uniforms change
+const table = new WoodMaterial({
+  timber: timbers.walnut,
+  roughness: 0.45,
+}, {grain: 'x'})
+// Changes the look live. Only uniforms change, so nothing compiles.
+table.finish = {
+  timber: timbers.burlWalnut,
+  roughness: 0.3,
+  gloss: 0.9,
+}
 ```
 
-It needs WebGPU (`three/webgpu`) and no textures, UVs or tangents. Fine rings and pores fade to their average before they could shimmer.
+## features
 
-## Timbers
+- 38 timbers from holly to ebony, and your own by spreading one
+- growth rings, pores, rays, knots and burl without textures, UVs or tangents
+- boards, herringbone, chevron, basketweave and end-grain blocks that line floors, ceilings and walls
+- flat-sawn, rift-sawn and quarter-sawn grain, every piece cut from a log of its own
+- marks of the adze, the sawmill, the wire brush and of years of drying
+- seeds for a look, a whole world or a single mesh
+- fine detail that fades to its average before it could shimmer
+
+## requirements
+
+- WebGPU through `three/webgpu`
+- three 0.188
+
+## usage
+
+### timbers
 
 - light: `holly`, `maple`, `birdseyeMaple` (dotted with eyes), `spruce`, `hinoki`, `birch`, `beech`, `pear`, `olive` (wildly streaked), `zebrawood` (striped) and `pine` (knotty)
-- golden to brown: `douglasFir`, `larch` (knotty), `oak` (quartersawn, with rays), `lacewood` (all rays), `iroko`, `chestnut`, `teak`, `ash`, `elm` and `cedar`
+- golden to brown: `douglasFir`, `larch` (knotty), `oak` (flecked by its rays), `lacewood` (all rays), `iroko`, `chestnut`, `teak`, `ash`, `elm` and `cedar`
 - red to purple: `cherry`, `yew`, `redwood`, `padauk`, `amboynaBurl`, `bubinga`, `mahogany`, `sapele` (ribbon-striped), `cocobolo` and `purpleheart`
 - dark: `walnut`, `burlWalnut`, `pitchPine`, `rosewood`, `wenge`, `bogOak` and `ebony`
 
 Make your own by spreading one:
 
 ```typescript
+import type {Timber} from 'wood-materials'
+
 import hsl from 'okhsl'
+import {timbers} from 'wood-materials'
 
 const smokedOak = {
   ...timbers.oak,
@@ -33,74 +67,218 @@ const smokedOak = {
 } satisfies Timber
 ```
 
-Colors are packed sRGB numbers, which the presets write as whole OkHSL channels with [okhsl](https://www.npmjs.com/package/okhsl)’s `hsl.integer(hue, saturation, lightness)`. What a timber holds:
+Colors are packed sRGB numbers, which the presets write as whole OkHSL channels with [okhsl](https://npmjs.com/package/okhsl).
 
-| Key | What it adds |
+| Key | What it draws |
 | --- | --- |
-| `light`, `dark`, `ring` | the figure’s early and late wood and the thin, dark line between growth rings |
-| `rings`, `ringFineness`, `meander` | how densely the growth rings lie (radians per meter across the grain), how thin their late wood is and how far they wander |
+| `light`, `dark`, `ring` | the figure’s lighter and darker wood and the thin, dark line between growth rings |
+| `rings`, `ringFineness`, `meander` | how densely the growth rings lie, in radians per meter across the grain, how thin their dark lines are and how far they wander |
 | `figure`, `variation` | how strongly the figure swings between light and dark, and how much the pieces cut from it differ in tone |
-| `pores` | how strongly open pores stipple the surface and tooth it |
+| `pores` | how strongly open pores stipple the surface |
 | `rays` | the glossy flecks of quartersawn oak |
 | `knots` | dark eyes the rings swirl round |
 | `burl` | clusters of eyes warping the rings |
 
-A finish adds `roughness`, `gloss` (a clear coat) and `glossRoughness`, `stain`, `reflections`, `relief` (how deep pores and rings are cut), `grime` (what darkens a mask’s hollows), `scale` (how large the whole grain is drawn, 0.5 for half as large on a small piece) and `seed` (a whole number that picks another figure from the same timber, for when a knot or a burl’s swirl lands badly). Features a timber leaves out cost nothing: the graph skips them in uniform branches, which every pixel of a draw takes alike.
+Rays, knots and burl cost a timber without them nothing, as the shader skips them.
 
-## Seeds
+### finishes
 
-Three whole numbers pick a wood’s figure, its knots, burl, meander and the tone of every piece, and add up, 0 by default each:
+A finish is a `timber` with a `roughness` and any of these:
 
-- a finish’s `seed`, for one look,
-- `setEnvironmentSeed(seed)`, for every wood on the page, like the seed a game’s world is built from,
-- a mesh’s `userData.woodSeed`, for instances sharing one material, like four benches round a fountain.
+| Key | Default | What it does |
+| --- | --- | --- |
+| `gloss` | `0` | a clear coat, from an oiled surface at 0 to a high French polish at 1 |
+| `glossRoughness` | `0.1` | how blurry the clear coat’s own reflections are |
+| `stain` | white | a color over the timber, which multiplies it |
+| `reflections` | `0.6` | how strongly it reflects its environment |
+| `relief` | `1` | how deep its pores and rings are cut |
+| `brushed` | `0` | how far a wire brush wore the soft wood away between the rings, up to 1 |
+| `grime` | `0` | how dark old wax and dust turned the hollows a mask tells of |
+| `scale` | `1` | how large the whole grain is drawn, like 0.5 for half as large on a small piece |
+| `seed` | `0` | picks another figure from the same timber, see [seeds](#seeds) |
 
-None of them compiles anything or splits a material: the environment’s and the mesh’s seed reach the shader through a uniform three fills for every mesh as it draws it.
+### grain
+
+The second argument tells where the fibers run:
+
+- `grain: 'x' | 'y' | 'z'` runs them along an axis of the mesh. The rings lie round a pith some way off the piece, as in a log, so they arc through it and run on round its edges.
+- `grain: 'level'` runs them along whichever of x and z lies in the face, for pieces built along either.
+- `grain: 'attribute'`, the default, reads them from the geometry, which lets the parts of one mesh each have a grain of their own, like the legs and the top of a table.
+- `boards` and `parquet` lay whole surfaces, see below.
+
+For `'attribute'`, the geometry holds a vec3 `woodGrain` per vertex: the meters along the fibers, the meters across them and a whole number that tells its piece from the others.
 
 ```typescript
+import {BoxGeometry, Float32BufferAttribute} from 'three/webgpu'
+
+const leg = new BoxGeometry(0.06, 0.7, 0.06)
+const {array, count} = leg.getAttribute('position')
+const grain = Array.from({length: count}, (_, i) => {
+  const [x, y, z] = array.subarray(i * 3)
+  // Slanted across the leg, so its four sides show different rings.
+  return [y, x * 0.83 + z * 0.57, 1]
+})
+leg.setAttribute('woodGrain', new Float32BufferAttribute(grain.flat(), 3))
+```
+
+### boards
+
+`boards` lays staggered courses by world position, so separate meshes continue each other’s joints and one material can line a whole room.
+
+```typescript
+import hsl from 'okhsl'
+import WoodMaterial, {timbers} from 'wood-materials'
+
+const floor = new WoodMaterial({
+  timber: timbers.oak,
+  roughness: 0.6,
+}, {
+  boards: {
+    axis: 'x',
+    width: 0.19,
+    length: [1.5, 2.8], // the shortest and the longest board
+    bevel: 0.003,
+    seam: 0.0016, // half as wide as the joint
+    seamColor: hsl.integer(54, 40, 7),
+    seed: 23,
+  },
+})
+```
+
+- `axis` is the world axis the boards run along on floors, ceilings and slopes, and `angle` turns them from there, like π/4 for boards laid diagonally.
+- `walls` tells how they lie on upright faces, whichever way those face: `'level'`, by default, or `'upright'`.
+- `length: [Infinity, Infinity]` runs them unbroken, like a wall’s lining from floor to ceiling.
+
+### parquet
+
+`parquet` lays blocks the same way, in a `pattern`: `'herringbone'`, `'chevron'`, `'basketweave'` or `'blocks'`, a running bond.
+
+```typescript
+const hall = new WoodMaterial({
+  timber: timbers.walnut,
+  roughness: 0.4,
+}, {
+  parquet: {
+    pattern: 'herringbone',
+    width: 0.07,
+    length: 0.42,
+    angle: Math.PI / 4,
+    origin: [4, -2],
+    bevel: 0.002,
+    seam: 0.0008,
+    seamColor: hsl.integer(49, 35, 5),
+    seed: 11,
+  },
+})
+```
+
+- `origin` is where the pattern starts, in world x and z, like the middle of the room.
+- `endGrain: true` stands the blocks on end, so the floor shows their rings as arcs, like an old workshop’s.
+- Herringbone and basketweave only close if a block is as long as a whole number of them is wide, so they round `length` to that.
+
+### sawing
+
+`sawn` tells how boards and blocks were cut from their logs:
+
+| `sawn` | Figure |
+| --- | --- |
+| `'flat'`, the default | the rings nest into arches, called cathedrals |
+| `'rift'` | nearly straight lines |
+| `'quarter'` | straight lines, and all of the timber’s rays |
+| `false` | the timber’s plain figure without a log, a little cheaper to draw |
+
+### marks
+
+`marks` leaves what a tool or the years did to the wood, on any grain, boards or parquet:
+
+- `adzeMarks({depth, length, width})`: the scoops of hewn timber
+- `sawMarks({depth, radius, spacing})`: the arcs of a circular saw on rough-sawn boards
+- `dryingChecks({chance, width})`: cracks along the fibers
+- `layerMarks(...marks)`: several of them at once
+
+```typescript
+import WoodMaterial, {adzeMarks, dryingChecks, layerMarks, timbers} from 'wood-materials'
+
+const hewn = layerMarks(adzeMarks(), dryingChecks({chance: 0.45}))
+const finish = {
+  timber: timbers.elm,
+  roughness: 0.6,
+}
+const beam = new WoodMaterial(finish, {
+  grain: 'x',
+  marks: hewn,
+})
+const post = new WoodMaterial(finish, {
+  grain: 'y',
+  marks: hewn,
+})
+```
+
+Marks compile into a shader of their own, which every material with the same marks shares. Make them once, like `hewn`, and hand them to all of those materials: calling `adzeMarks()` again makes new marks and another shader. Wood without marks never pays for them.
+
+Marks of your own are a function from a point of the `WoodFace` to its `relief` in meters and its `shade`, both as TSL nodes.
+
+### seeds
+
+Three whole numbers pick a wood’s figure, its knots, burl and marks and the tone of every piece. They add up and are 0 by default:
+
+- a finish’s `seed`, for one look
+- `setEnvironmentSeed(seed)`, for every wood on the page, like the seed a game’s world is built from
+- a mesh’s `userData.woodSeed`, for meshes that share a material
+
+```typescript
+import {setEnvironmentSeed} from 'wood-materials'
+
 setEnvironmentSeed(worldSeed)
 benches.forEach((bench, index) => {
   bench.userData.woodSeed = index
 })
 ```
 
-## Grain
+None of them compiles anything or splits a material. The `seed` of a layout is another matter: it lays the boards and blocks themselves differently.
 
-Where the grain lies decides the graph, and every graph is built once:
+## advanced usage
 
-- `grain: 'attribute'`, the default, reads the vec3 attribute `woodGrain` the geometry bakes piece by piece: meters along the fibers, meters across them and a seed of the piece, so every stile, board and leg shows its own grain.
-- `grain: 'x' | 'y' | 'z' | 'level'` runs the fibers along an axis of the mesh, or along whichever of x and z lies in the face. The rings lie round a pith some way off the piece, as round a log, so they arc through it and run on round its edges. All axes share one graph, as the axis is a uniform.
-- `boards: layout` lays boards in staggered courses, mapped by world position so separate meshes continue each other’s joints, every board a piece of its own. On floors, ceilings and slopes they run along the layout’s `axis`, turned round y by its `angle` (π/4 lays them diagonally); on faces within 15° of upright they lie level along the face, or stand `walls: 'upright'`, whichever way the wall faces, so one material lines a whole room. `length: [Infinity, Infinity]` runs them unbroken, without butt joints, like a lining from floor to ceiling. All layouts share one graph, as the layout is uniforms too.
+### surroundings
+
+- `environment` is what the wood reflects instead of the scene’s environment. The material borrows it and never disposes it.
+- `glow` is light it gets from its surroundings beyond the scene’s lights, as linear RGB factors, which it scatters back in its own color.
+
+### graphs of your own
+
+`createWoodGraph(grain, mask, {marks, normal})` builds the wood’s nodes from any grain, like attributes of your own. The optional `mask` tells what the geometry knows about a point: how deep in a hollow it lies (`hollow`), how much light reaches it (`shade`) and relief like carving (`relief`). The third argument takes `marks` and the view-space `normal` that relief tilts. Build the graph once and hand it to every material that shares it.
 
 ```typescript
-const lining = new WoodMaterial({timber: timbers.cedar, roughness: 0.8}, {
-  boards: {
-    axis: 'x',
-    angle: -Math.PI / 4,
-    walls: 'upright',
-    width: 0.25,
-    length: [Infinity, Infinity],
-    bevel: 0.008,
-    seam: 0.005,
-    seed: 7,
-    seamColor: hsl.integer(56, 28, 11),
-  },
+import {attribute} from 'three/tsl'
+import WoodMaterial, {attributeGrain, createWoodGraph} from 'wood-materials'
+
+const carved = createWoodGraph(attributeGrain(), {
+  hollow: attribute<'float'>('cavity', 'float'),
 })
+const frame = new WoodMaterial({
+  ...finish,
+  grime: 0.5,
+}, {graph: carved})
 ```
-- `graph: createWoodGraph(grain, mask)` runs any grain, like a frame’s attributes, with a mask of hollows (`hollow`), shade (`shade`) and relief of its own (`relief`). Build it once and hand it to every material that should share it.
 
-## Other materials
+The nodes in `material.graph`, like `color`, `roughness`, `rings`, `pores`, `knot` and the `joint` of boards and parquet, are there to build on too. Assign the same node objects to every instance of a subclass.
 
-The uniforms live in a `WoodUniforms` object the material holds as `wood`, read by dotted `materialProperty` paths (`material-graph-kit`), so a material of another class can run the graphs too, like a floor that mirrors the room:
+### other materials
+
+A material of any class can run the wood’s graphs, like a floor that mirrors its room. It only has to hold the uniforms as `wood`:
 
 ```typescript
-class MirroredFloor extends PlanarMirrorMaterial {
+import type {ParquetLayout, WoodFinish} from 'wood-materials'
+
+import {woodGraph, WoodUniforms} from 'wood-materials'
+
+class MirroringParquet extends MirrorMaterial {
   readonly wood = new WoodUniforms
 
-  constructor(layout: BoardLayout, finish: WoodFinish) {
+  constructor(layout: ParquetLayout, finish: WoodFinish) {
     super()
-    const graph = woodGraph('boards')
-    this.wood.setBoards(layout)
+    const graph = woodGraph('parquet')
+    this.wood.setParquet(layout)
     this.wood.setFinish(finish)
     this.colorNode = graph.color
     this.roughnessNode = graph.roughness
@@ -109,8 +287,43 @@ class MirroredFloor extends PlanarMirrorMaterial {
 }
 ```
 
-## What still splits pipelines
+## architecture
 
-Three compiles one pipeline per distinct shader, so each graph, what three itself varies per object (lighting, shadow receiving, instancing, `side`) and anything that replaces one of the material’s nodes splits them. Build on the shared nodes in `material.graph` (`color`, `roughness`, `relief`, `rings`, `pores`, `knot`, …) to extend a wood, and assign the same node objects to every instance of your subclass.
+Three compiles one pipeline per distinct shader. These split them:
 
-The material borrows `environment` and never disposes it. `glow` is light it gets from its surroundings beyond the scene’s lights, which it scatters back in its own color.
+- where the grain comes from: the attribute, an axis of the mesh, boards, parquet or a graph of your own
+- the marks
+- what three itself varies per object, like lighting, shadow receiving, instancing and `side`
+- anything that replaces one of the material’s nodes
+
+Everything else is a uniform: timbers, finishes, axes, layouts, patterns, cuts and seeds. They live in objects, as three tells materials apart by whether their numbers are 0. The shader skips what a wood doesn’t use in branches on those uniforms, which every pixel of a draw takes alike.
+
+## development
+
+The readme is made from `docs/tldw` by [tldw](https://github.com/Jaid/tldw), so edit it there and run `bun run readme`.
+
+`bun run render:sheets` draws the sample sheets above with the package itself, which needs ImageMagick and a browser with WebGPU. Set `BROWSER` to pick one.
+
+### setting up
+
+```sh
+git clone git@github.com:Jaid/slop.gallery.git
+cd slop.gallery/packages/wood-materials
+bun install
+```
+
+### testing
+
+```sh
+bun run test
+```
+
+## license
+
+[MIT License](https://github.com/Jaid/slop.gallery/raw/HEAD/packages/wood-materials/license.txt)<br>
+Copyright © 2026, Jaid \<jaid.jsx@gmail.com> (https://github.com/jaid)
+
+<!--
+readme generated with tldw v10.0.0 from ./docs/tldw
+github.com/Jaid/tldw
+-->

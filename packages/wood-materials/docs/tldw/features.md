@@ -1,0 +1,7 @@
+- 38 timbers from holly to ebony, and your own by spreading one
+- growth rings, pores, rays, knots and burl without textures, UVs or tangents
+- boards, herringbone, chevron, basketweave and end-grain blocks that line floors, ceilings and walls
+- flat-sawn, rift-sawn and quarter-sawn grain, every piece cut from a log of its own
+- marks of the adze, the sawmill, the wire brush and of years of drying
+- seeds for a look, a whole world or a single mesh
+- fine detail that fades to its average before it could shimmer

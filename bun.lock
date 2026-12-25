@@ -770,6 +770,10 @@
         "math": "0.2.0",
         "okhsl": "0.2.0",
       },
+      "devDependencies": {
+        "capture-page": "0.3.0",
+        "tldw": "10.0.0",
+      },
       "peerDependencies": {
         "three": "^0.188.0",
       },

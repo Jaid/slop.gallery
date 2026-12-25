@@ -1,0 +1,4 @@
+# Not on npm yet: turn both on once it is.
+installation: false
+shields: false
+tryInBrowser: false
