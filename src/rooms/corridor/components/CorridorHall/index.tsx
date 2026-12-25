@@ -5,7 +5,7 @@ import useDisposable from 'disposable-lifetime/react'
 import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {Color} from 'three/webgpu'
-import WoodMaterial from 'wood-materials'
+import WoodMaterial, {dryingChecks} from 'wood-materials'
 
 import PendantLamps from '#component/PendantLamps'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
@@ -36,13 +36,21 @@ const roofBoards: Boards = {
 /** The lanterns’ light thrown back by the lit plaster and floor onto the faces of the timbers and boards that turn away from every lantern, like the outer sides of the purlins and the ridge beam: a warm glow of about a tenth of their own color. */
 const bounceColor = new Color(hsl.integer(74, 40, 38))
 const bounce = [bounceColor.r, bounceColor.g, bounceColor.b] as const
+/** The frames’ oak was framed green and tore open along its fibers as it dried. */
+const driedOpen = dryingChecks({
+  chance: 0.6,
+  width: 0.005,
+})
 
 /** The Corridor’s long hall as a timber-framed gallery, see {@link corridorHall}: its frames, roof and gables, which collide, and the rugs and lanterns in its bays. Its walls and floor are the Corridor’s own. */
 export default function CorridorHall() {
   const geometry = useDisposable(useMemo(() => new CorridorHallGeometry, []))
   const collision = useMemo(() => [geometry.timber, geometry.boarding].map(colliderGeometry), [geometry])
   // Old, dark-oiled oak for the frames, rails and casing, which stands out from the plaster.
-  const oak = useDisposable(useMemo(() => lightIndoors(new WoodMaterial(woodFinishes.hallOak, {glow: bounce})), []))
+  const oak = useDisposable(useMemo(() => lightIndoors(new WoodMaterial(woodFinishes.hallOak, {
+    glow: bounce,
+    marks: driedOpen,
+  })), []))
   const boarding = useDisposable(useMemo(() => lightIndoors(createBoards(roofBoards, {
     roughness: 0.8,
     reflections: 0.2,

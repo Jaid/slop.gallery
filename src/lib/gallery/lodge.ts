@@ -125,8 +125,9 @@ export const lodgeFloorboards: Boards = {
   },
   timber: boardTimber('Lodge floorboards', [hsl.integer(57, 50, 29), hsl.integer(63, 54, 46)], hsl.integer(56, 52, 18), 0.6),
 }
-/** The oil rubbed into the Lodge’s boards: a faint, blurred mirror of the room, as strong at grazing angles as looking down, which leaves the lamps no highlights of their own on the fully rough boards. */
+/** The oil rubbed into the Lodge’s wire-brushed boards: a faint, blurred mirror of the room, as strong at grazing angles as looking down, which leaves the lamps no highlights of their own on the fully rough boards. */
 export const lodgeFloorOil = {
+  brushed: 0.7,
   envMapIntensity: 0.25,
   roughness: {
     mirrored: 1,

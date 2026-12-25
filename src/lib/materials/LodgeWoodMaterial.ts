@@ -1,9 +1,12 @@
 import type {BoardLayout} from 'wood-materials'
 
 import hsl from 'okhsl'
-import WoodMaterial from 'wood-materials'
+import WoodMaterial, {sawMarks} from 'wood-materials'
 
 import {woodFinishes} from './woods.ts'
+
+/** the arcs the sawmill’s blade left on the boards, which nobody planed */
+const roughSawn = sawMarks()
 
 /** The cedar lining’s boards, standing unbroken from floor to ceiling on every wall, whichever way it faces, and running diagonally over ceilings and reveals, with narrow dark seams between them. */
 export const cedarLining: BoardLayout = {
@@ -18,9 +21,12 @@ export const cedarLining: BoardLayout = {
   seamColor: hsl.integer(56, 28, 11),
 }
 
-/** Vertical cedar boards with narrow dark seams, a finish of the shared wood on the shared boards. */
+/** Vertical, rough-sawn cedar boards with narrow dark seams, a finish of the shared wood on the shared boards. */
 export default class LodgeWoodMaterial extends WoodMaterial {
   constructor() {
-    super(woodFinishes.cedar, {boards: cedarLining})
+    super(woodFinishes.cedar, {
+      boards: cedarLining,
+      marks: roughSawn,
+    })
   }
 }
