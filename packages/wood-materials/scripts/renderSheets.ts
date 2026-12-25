@@ -4,13 +4,14 @@ import capturePage from 'capture-page'
 
 import page from './sheet.html'
 
-/** where tldw looks for the readme’s screenshots, which it shows by file name */
+/** where the readme’s `screenshots.md` embeds the sheets from */
 const folder = join(import.meta.dir, '../docs/tldw/screenshots')
 /** the sheets by the name of their file, with the height of their page */
 const sheets = {
   every_timber: 640,
   layouts_cuts_and_marks: 400,
 }
+await Bun.$`mkdir -p ${folder}`
 await using server = Bun.serve({
   development: false,
   port: 0,
@@ -30,8 +31,7 @@ for (const [sheet, height] of Object.entries(sheets)) {
     wait: {selector: 'body[data-drawn]'},
     width: 1600,
   })
-  const file = join(folder, `${sheet}.avif`)
-  // GitHub and npm don’t show JPEG XL.
-  await Bun.write(file, await Bun.$`magick png:- -quality 70 avif:- < ${buffer}`.blob())
+  const file = join(folder, `${sheet}.jxl`)
+  await Bun.$`cjxl - ${file} --effort 10 --brotli_effort 11 --distance 1 < ${buffer}`.quiet()
   console.log(file)
 }

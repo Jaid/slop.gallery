@@ -6,9 +6,9 @@ Every look is plain data: a `Timber` and how it was finished. The material reads
 
 ## screenshots
 
-![every timber](docs/tldw/screenshots/every_timber.avif)
+![All 38 timbers, each as a flat-sawn board](docs/tldw/screenshots/every_timber.jxl)
 
-![layouts cuts and marks](docs/tldw/screenshots/layouts_cuts_and_marks.avif)
+![Boards sawn flat, rift and quarter, herringbone, chevron, basketweave, end-grain blocks and wood that was adzed, rough-sawn and wire-brushed](docs/tldw/screenshots/layouts_cuts_and_marks.jxl)
 
 ## minimal example
 
@@ -302,7 +302,7 @@ Everything else is a uniform: timbers, finishes, axes, layouts, patterns, cuts a
 
 The readme is made from `docs/tldw` by [tldw](https://github.com/Jaid/tldw), so edit it there and run `bun run readme`.
 
-`bun run render:sheets` draws the sample sheets above with the package itself, which needs ImageMagick and a browser with WebGPU. Set `BROWSER` to pick one.
+`bun run render:sheets` draws the sample sheets above with the package itself, which needs `cjxl` and a browser with WebGPU. Set `BROWSER` to pick one.
 
 ### setting up
 
