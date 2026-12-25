@@ -7,7 +7,7 @@ import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 
-import {floor, northWest, studioFloorStudies} from './floorStudies.ts'
+import {floor, northWest, studioFloorStudies, studioParquets} from './floorStudies.ts'
 
 /** a finish of the Studio: what it reads as, and how to load what makes it, which loads its materials only once picked */
 export type StudioFinish<Make> = {
@@ -368,6 +368,7 @@ export const studioFloors = {
     },
   },
   ...studioFloorStudies,
+  ...studioParquets,
 } satisfies Record<string, StudioFinish<(options: StudioFloorOptions) => StudioFloorFinish>>
 
 export type StudioWallId = keyof typeof studioWalls

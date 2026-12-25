@@ -24,12 +24,11 @@ export type RoomFloorMaterials = {
   slab: Material
 }
 
-export default function RoomFloor({glass, materials, room, stone, wood}: {
+export default function RoomFloor({glass, materials, room, stone}: {
   glass: Material
   materials?: RoomFloorMaterials
   room: FloorRoom
   stone: Texture
-  wood: Texture
 }) {
   const plan = roomFloorPlan(room)
   const reflection = materials?.reflection
@@ -38,10 +37,8 @@ export default function RoomFloor({glass, materials, room, stone, wood}: {
     color: number
     map?: Texture
   }>> = {
-    vesper: {
-      map: wood,
-      color: hsl.integer(67, 34, 70),
-    },
+    // under its herringbone
+    vesper: {color: hsl.integer(57, 42, 24)},
   }
   const surface = surfaces[room.id] ?? {
     map: stone,
@@ -56,7 +53,7 @@ export default function RoomFloor({glass, materials, room, stone, wood}: {
       <Branch if={plan.glazing}><FloorGlass glass={glass} glazing={plan.glazing!} name={room.id} /></Branch>
     </RigidBody>
     <Branch if={reflection}><group rotation={[-Math.PI / 2, 0, 0]}><primitive object={reflection!} /></group></Branch>
-    <Branch if={room.id === 'vesper'}><WoodFloor depth={room.size[1]} texture={wood} width={room.size[0]} /></Branch>
+    <Branch if={room.id === 'vesper'}><WoodFloor depth={room.size[1]} width={room.size[0]} /></Branch>
     <Branch not={room.id === 'banquet'}>
       {plan.seams.map(({center: [x, z], size: [width, depth]}, i) => <Box key={i} color={hsl.integer(89, 15, 66)} envMapIntensity={envMapIntensity} name={`${room.id}-floor-seam`} position={[x, 0.008, z]} size={[width, 0.008, depth]} />)}
       {plan.inlays.map(({center: [x, z], size: [width, depth]}, i) => <Box key={i} material={materials?.inlay ?? metal(metalFinishes.inlayBrass)} name={`${room.id}-floor-inlay`} position={[x, 0.015, z]} size={[width, 0.012, depth]} />)}

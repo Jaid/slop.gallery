@@ -96,7 +96,7 @@ const floorY = varnishedFloorY
 /** where the moon’s light stands, with a shadow frustum round the whole Cell and its roof */
 const moon = sunGeometry(moonDirection, sunlitPoints(sandbox.rooms))
 
-/** The Sandbox’s Cell: a hall with the Vesper’s varnished wood underfoot, papered like the Sienna under a gabled, coffered ceiling with roof lights and the Sienna’s chandelier, lit besides by the moon through the roof lights and a faint studio fill from no visible source, the work `?turntable` asks for turning in front of its east wall, and beyond its north wall the passage on to the round room with the items on their pedestals, or the door that closes it while there are none. */
+/** The Sandbox’s Cell: a hall with varnished wood underfoot, papered like the Sienna under a gabled, coffered ceiling with roof lights and the Sienna’s chandelier, lit besides by the moon through the roof lights and a faint studio fill from no visible source, the work `?turntable` asks for turning in front of its east wall, and beyond its north wall the passage on to the round room with the items on their pedestals, or the door that closes it while there are none. */
 export default function CellRoom() {
   const surfaces = useArenaSurfaces()
   // The Sienna’s damask, its baseboards, casings and cornice in one varnished timber, which the ceiling’s beams share.

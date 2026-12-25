@@ -16,7 +16,6 @@ export default function LobbyFloor({room, ...props}: {
   glass: Material
   room: FloorRoom
   stone: Texture
-  wood: Texture
 }) {
   const slab = useDisposable(useMemo(() => new TravertineFloorMaterial({
     // The seams are laid every tile from the room’s north-west corner.

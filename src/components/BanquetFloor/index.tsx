@@ -16,7 +16,6 @@ export default function BanquetFloor(props: {
   glass: Material
   room: FloorRoom
   stone: Texture
-  wood: Texture
 }) {
   const slab = useDisposable(useMemo(() => new CheckeredMarbleFloorMaterial({
     loss: 0,

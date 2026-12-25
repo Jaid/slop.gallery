@@ -46,10 +46,9 @@ const salonWalls = slopGallery.walls.filter(wall => wall.room === 'salon')
 const bounce = daylight.mul(vec3(...new Color(hsl.integer(269, 100, 92))).mul(positionWorld.y.smoothstep(salonLanternBase, salonDomeSpringY).mul(0.05).add(0.05)).add(vec3(...new Color(hsl.integer(69, 100, 95.7))).mul(0.025)))
 
 /** The Salon: walls frescoed in Pompeian red over a socle painted as marble and hung frame to frame, polished terrazzo underfoot and, overhead, a lantern after the Tribuna of the Uffizi. */
-export default function SalonRoom({glass, stone, wood}: {
+export default function SalonRoom({glass, stone}: {
   glass: Material
   stone: Texture
-  wood: Texture
 }) {
   // Painted as nero portoro round raised fields of giallo antico, the way Pompeian socles were.
   const socle = useDisposable(useMemo(() => new FauxMarbleMaterial(portoro), []))
@@ -69,7 +68,7 @@ export default function SalonRoom({glass, stone, wood}: {
   }), [terrazzo])
   return <group name='salon'>
     <group position={[room.center[0], 0, room.center[1]]}>
-      <RoomFloor glass={glass} materials={floor} room={room} stone={stone} wood={wood} />
+      <RoomFloor glass={glass} materials={floor} room={room} stone={stone} />
       <Lantern />
     </group>
     {salonWalls.map(wall => <WallDressing key={wall.id} fields={fields} gilt={metal(metalFinishes.gold)} socle={socle} wall={wall} />)}

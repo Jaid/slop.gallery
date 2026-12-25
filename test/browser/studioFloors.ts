@@ -3,7 +3,7 @@ import {AmbientLight, DataUtils, DirectionalLight, HalfFloatType, Mesh, MeshBasi
 
 import {floorJoint, hexGrid} from '../../src/lib/materials/floors/grout.ts'
 import {floorPlane} from '../../src/lib/materials/floors/layout.ts'
-import {studioFloorStudies} from '../../src/rooms/studio/floorStudies.ts'
+import {studioFloorStudies, studioParquets} from '../../src/rooms/studio/floorStudies.ts'
 
 const resolution = 256
 
@@ -42,7 +42,10 @@ export default async function verifyStudioFloors() {
       const raw = await renderer.readRenderTargetPixelsAsync(target, 0, 0, resolution, resolution) as Uint16Array
       return Float32Array.from(raw, value => DataUtils.fromHalfFloat(value))
     }
-    for (const [id, study] of Object.entries(studioFloorStudies)) {
+    for (const [id, study] of Object.entries({
+      ...studioFloorStudies,
+      ...studioParquets,
+    })) {
       const make = await study.load()
       for (const reflections of [false, true]) {
         const finish = make({

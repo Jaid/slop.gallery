@@ -6,8 +6,11 @@ import {oak, walnut} from 'wood-materials/timbers.ts'
 
 import FrameWoodMaterial from '../../src/frames/lib/materials/FrameWoodMaterial.ts'
 import {lodgeFloorboards, lodgeFloorOil} from '../../src/lib/gallery/lodge.ts'
+import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import LodgeTimberMaterial from '../../src/lib/materials/LodgeTimberMaterial.ts'
 import LodgeWoodMaterial from '../../src/lib/materials/LodgeWoodMaterial.ts'
+import ParquetFloorMaterial from '../../src/lib/materials/ParquetFloorMaterial.ts'
+import {parquets} from '../../src/lib/materials/parquets.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import {createBoards, createJoinery, siennaFloorboards, woodFinishes} from '../../src/lib/materials/woods.ts'
 
@@ -56,6 +59,20 @@ test('mirroring floors, matte floors and ceilings of boards all run the boardsâ€
     expect(mirrored.normalNode).not.toBe(matte.normalNode)
     expect(matte.normalNode).toBe(ceiling.normalNode)
     expect(mirrored.wood.joints.z).toBe(0)
+  })
+})
+test('every parquet runs one graph, which the Forgeâ€™s floor only inlays its brass into', () => {
+  const floors = Object.values(parquets).map(parquet => new ParquetFloorMaterial(parquet, true))
+  const forge = new EndGrainMaterial(true)
+  disposing([...floors, forge], () => {
+    for (const floor of floors) {
+      expect(floor.colorNode).toBe(floors[0].colorNode)
+      expect(floor.normalNode).toBe(floors[0].normalNode)
+    }
+    expect(forge.colorNode).not.toBe(floors[0].colorNode)
+    // Its blocks stand on end, laid from the middle of the hall.
+    expect(forge.wood.pattern.y).toBe(1)
+    expect(forge.wood.pattern.z).not.toBe(0)
   })
 })
 test('frame woods without carving or shade of their own share one graph, whatever their timber and finish', () => {

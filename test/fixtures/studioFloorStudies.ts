@@ -14,7 +14,6 @@ export const floorStudyModules = {
   cotto: 'CottoFloorMaterial',
   'encaustic-star': 'EncausticStarFloorMaterial',
   cork: 'CorkFloorMaterial',
-  'chevron-oak': 'ChevronOakMaterial',
 } as const satisfies Record<keyof typeof studioFloorStudies, string>
 
 export const floorStudyIds = Object.keys(floorStudyModules) as Array<keyof typeof floorStudyModules>

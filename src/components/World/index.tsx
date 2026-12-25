@@ -47,19 +47,19 @@ const {reach} = slopGallery
 const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   lobby: async () => {
     const {default: Room} = await import('#src/rooms/lobby/components/LobbyRoom/index.tsx')
-    return ({glass, lobbyWall, picturePlaster, stone, wood}) => <Room cladding={lobbyWall} glass={glass.lobby} plaster={picturePlaster} stone={stone} wood={wood} />
+    return ({glass, lobbyWall, picturePlaster, stone}) => <Room cladding={lobbyWall} glass={glass.lobby} plaster={picturePlaster} stone={stone} />
   },
   vesper: async () => {
     const {default: Room} = await import('#src/rooms/vesper/components/VesperRoom/index.tsx')
-    return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, stone}) => <Room glass={glass.lobby} stone={stone} />
   },
   banquet: async () => {
     const {default: Room} = await import('#src/rooms/banquet/components/BanquetRoom/index.tsx')
-    return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, stone}) => <Room glass={glass.lobby} stone={stone} />
   },
   antechamber: async () => {
     const {default: Room} = await import('#src/rooms/antechamber/components/AntechamberRoom/index.tsx')
-    return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, stone}) => <Room glass={glass.lobby} stone={stone} />
   },
   hallway: async () => {
     const {default: Room} = await import('#src/rooms/hallway/components/HallwayRoom/index.tsx')
@@ -71,7 +71,7 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   },
   salon: async () => {
     const {default: Room} = await import('#src/rooms/salon/components/SalonRoom/index.tsx')
-    return ({glass, stone, wood}) => <Room glass={glass.lobby} stone={stone} wood={wood} />
+    return ({glass, stone}) => <Room glass={glass.lobby} stone={stone} />
   },
   forge: async () => {
     const {default: Room} = await import('#src/rooms/forge/components/ForgeRoom/index.tsx')

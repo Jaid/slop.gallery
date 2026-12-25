@@ -50,14 +50,14 @@ const temperatures = mapValues(banquetLightTemperatures, ({light, surface}): Cei
 }))
 
 /** Lit by breakable LED panes with their own dimming lights instead of fixed light boxes, over a long table down its middle. */
-export default function BanquetRoom({glass, stone, wood}: Omit<Parameters<typeof BanquetFloor>[0], 'room'>) {
+export default function BanquetRoom({glass, stone}: Omit<Parameters<typeof BanquetFloor>[0], 'room'>) {
   return <>
     <group name='banquet-room' position={[room.center[0], 0, room.center[1]]}>
       <RigidBody colliders={false} type='fixed'>
         <CuboidCollider args={[width / 2, 0.15, depth / 2]} position={[0, room.height + 0.1, 0]} />
       </RigidBody>
       <Box color={hsl.integer(93, 24, 88)} position={[0, room.height - 0.02, 0]} size={[width, 0.18, depth]} />
-      <BanquetFloor glass={glass} room={room} stone={stone} wood={wood} />
+      <BanquetFloor glass={glass} room={room} stone={stone} />
       <PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} />
     </group>
     <BanquetSettings service={service} />

@@ -1,4 +1,4 @@
-import type {BoardLayout, Timber, WoodFinish, WoodMaterialOptions} from 'wood-materials'
+import type {BoardLayout, ParquetLayout, Timber, WoodFinish, WoodMaterialOptions} from 'wood-materials'
 
 import hsl from 'okhsl'
 import WoodMaterial, {timbers} from 'wood-materials'
@@ -6,6 +6,11 @@ import WoodMaterial, {timbers} from 'wood-materials'
 /** boards as they are laid, and the timber they are cut from */
 export type Boards = {
   layout: BoardLayout
+  timber: Timber
+}
+/** parquet as it is laid, and the timber its blocks are cut from */
+export type Parquet = {
+  layout: ParquetLayout
   timber: Timber
 }
 

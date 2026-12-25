@@ -1,22 +1,33 @@
-import type {Texture} from 'three/webgpu'
+import type {FloorFinish} from '#src/lib/materials/base/LaidWoodMaterial.ts'
 
 import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 
-import WoodFloorMaterial from '#src/lib/materials/WoodFloorMaterial.ts'
+import ParquetFloorMaterial from '#src/lib/materials/ParquetFloorMaterial.ts'
+import {parquets} from '#src/lib/materials/parquets.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
-const {mirrorReflections} = graphicsProfile
+/** The Vesper’s varnish, glossy enough to mirror the room through a blur, as strongly at grazing angles as looking down. */
+const varnish: FloorFinish = {
+  roughness: {
+    mirrored: 0.2,
+    matte: 0.72,
+  },
+  reflection: {
+    strength: 0.2,
+    grazingStrength: 0,
+    gaussianBlur: 20,
+    loss: 0,
+  },
+}
 
-export default function WoodFloor({width, depth, texture, reflections}: {
+/** The Vesper’s walnut herringbone, a millimeter over its slabs. */
+export default function WoodFloor({width, depth}: {
   depth: number
-  reflections?: boolean
-  texture: Texture
   width: number
 }) {
-  const reflective = reflections ?? mirrorReflections
-  const material = useDisposable(useMemo(() => new WoodFloorMaterial(texture, reflective), [reflective, texture]))
+  const material = useDisposable(useMemo(() => new ParquetFloorMaterial(parquets.walnutHerringbone, graphicsProfile.mirrorReflections, varnish), []))
   const reflection = material.reflectionTarget
   return <mesh name='mona-ribbit-room-wood-floor' position={[0, 0.001, 0]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
     <planeGeometry args={[width, depth]} />

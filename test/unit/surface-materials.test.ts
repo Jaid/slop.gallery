@@ -12,6 +12,8 @@ import OnyxFloorMaterial from '../../src/lib/materials/floors/OnyxFloorMaterial.
 import TreadPlateFloorMaterial from '../../src/lib/materials/floors/TreadPlateFloorMaterial.ts'
 import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
+import ParquetFloorMaterial from '../../src/lib/materials/ParquetFloorMaterial.ts'
+import {parquets} from '../../src/lib/materials/parquets.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import SlateFloorMaterial from '../../src/lib/materials/SlateFloorMaterial.ts'
 import TerrazzoFloorMaterial, {venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
@@ -26,6 +28,7 @@ const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = 
   ['tread plate', reflections => new TreadPlateFloorMaterial([0, 0], reflections)],
   ['plank', reflections => new PlankFloorMaterial(siennaFloorboards, reflections)],
   ['oiled plank', reflections => new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil)],
+  ['parquet', reflections => new ParquetFloorMaterial(parquets.walnutHerringbone, reflections)],
   ['checkered marble', reflections => new CheckeredMarbleFloorMaterial({
     origin: [0, 0],
     tile: 1,

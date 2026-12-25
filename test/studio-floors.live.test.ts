@@ -6,17 +6,20 @@ import {expect, test} from 'bun:test'
 import {callWebmcpTool, waitForLoadingItems} from 'capture-session/script'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
-import {studioFloorStudies} from '../src/rooms/studio/floorStudies.ts'
-import {floorStudyIds} from './fixtures/studioFloorStudies.ts'
+import {studioFloorStudies, studioParquets} from '../src/rooms/studio/floorStudies.ts'
 
-async function mountFloor(page: Page, floor: keyof typeof studioFloorStudies) {
+const floors = {
+  ...studioFloorStudies,
+  ...studioParquets,
+}
+async function mountFloor(page: Page, floor: string, title: string) {
   await callWebmcpTool(page, 'set_world_tuning', {values: {studio: {floor}}})
   // The selector changes before the import resolves. Wait for the material on the slab.
   const deadline = Date.now() + 30_000
   for (;;) {
     const {rooms} = await callWebmcpTool(page, 'analyze_world') as WorldAnalysis
     const mesh = rooms.studio.meshes.find(({path}) => path.endsWith('/studio-floor'))
-    if (mesh?.material === studioFloorStudies[floor].title) {
+    if (mesh?.material === title) {
       expect(mesh.triangles).toBe(2)
       break
     }
@@ -54,8 +57,8 @@ for (const graphics of ['fast', 'heavy']) {
       fov: 50,
     }))
     const started = await page.evaluate(() => performance.timeOrigin)
-    for (const floor of floorStudyIds) {
-      await mountFloor(page, floor)
+    for (const [floor, {title}] of Object.entries(floors)) {
+      await mountFloor(page, floor, title)
       await waitForFrames(page, 10)
       const {nonBlackFraction, meanLuminance} = await page.evaluate(async () => {
         const frame = await globalThis.slopGallery!.captureFrame!()

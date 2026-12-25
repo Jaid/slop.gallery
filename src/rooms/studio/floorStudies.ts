@@ -1,4 +1,5 @@
 import type {FloorOrigin} from '#src/lib/materials/floors/layout.ts'
+import type {parquets} from '#src/lib/materials/parquets.ts'
 import type {FloorSize} from '../base/Room.ts'
 import type {Material, Object3D} from 'three/webgpu'
 
@@ -38,6 +39,20 @@ function study(title: string, origin: (options: StudioFloorOptions) => FloorOrig
     },
   }
 }
+/** One of the parquets, laid out from the middle of the floor. */
+function parquet(title: string, id: keyof typeof parquets) {
+  return {
+    title,
+    async load() {
+      const [{default: ParquetFloorMaterial}, {laidFrom, parquets}] = await Promise.all([import('#src/lib/materials/ParquetFloorMaterial.ts'), import('#src/lib/materials/parquets.ts')])
+      return (options: StudioFloorOptions) => {
+        const material = new ParquetFloorMaterial(laidFrom(center(options), parquets[id]), options.reflections)
+        material.name = title
+        return floor(material)
+      }
+    },
+  }
+}
 
 /** New finishes live in the Studio pool, not in any Gallery room. Keep one lazy entry per material. */
 export const studioFloorStudies = {
@@ -53,5 +68,12 @@ export const studioFloorStudies = {
   cotto: study('Hexagonal cotto', world, () => import('#src/lib/materials/floors/CottoFloorMaterial.ts')),
   'encaustic-star': study('Encaustic star cement', northWest, () => import('#src/lib/materials/floors/EncausticStarFloorMaterial.ts')),
   cork: study('Waxed cork', northWest, () => import('#src/lib/materials/floors/CorkFloorMaterial.ts')),
-  'chevron-oak': study('Smoked oak chevron', center, () => import('#src/lib/materials/floors/ChevronOakMaterial.ts')),
+}
+
+/** Parquets of the shared wood, which run one shader between them, whichever the Studio lays, and the gallery’s own parquet floors with them. */
+export const studioParquets = {
+  'chevron-oak': parquet('Smoked oak chevron', 'smokedChevron'),
+  'walnut-herringbone': parquet('Walnut herringbone', 'walnutHerringbone'),
+  'oak-basketweave': parquet('Oak basketweave', 'oakBasketweave'),
+  'end-grain': parquet('End-grain blocks', 'workshopBlocks'),
 }

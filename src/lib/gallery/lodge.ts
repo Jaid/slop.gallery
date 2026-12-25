@@ -1,4 +1,4 @@
-import type {PlankFinish} from '../materials/PlankFloorMaterial.ts'
+import type {FloorFinish} from '../materials/base/LaidWoodMaterial.ts'
 import type {Boards} from '../materials/woods.ts'
 import type {FloorRectangle} from './floors.ts'
 import type {PassageCutout} from './passages/Passage.ts'
@@ -138,7 +138,7 @@ export const lodgeFloorOil = {
     loss: 0,
     gaussianBlur: 8,
   },
-} as const satisfies PlankFinish
+} as const satisfies FloorFinish
 
 /** Whether the position lies in the window’s deep niche, on its sill up to its lintel. */
 export function insideLodgeWindow(position: Vec3) {

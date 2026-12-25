@@ -476,8 +476,8 @@ test('the Studio keeps the Cell’s finishes in the default environment and roll
   expect(seedRange.some(seed => studioWallId(seed) !== studioFloorId(seed))).toBe(true)
   expect(studioWallId(7)).toBe(studioWallId(7))
 })
-test('the Studio registers every selected floor alongside its nine borrowed finishes', () => {
-  expect(new Set(Object.keys(studioFloors))).toEqual(new Set(['cell', 'arena', 'lobby', 'sienna', 'salon', 'oculus', 'banquet', 'lodge', 'moonfall', ...floorStudyIds]))
+test('the Studio registers every selected floor and parquet alongside its nine borrowed finishes', () => {
+  expect(new Set(Object.keys(studioFloors))).toEqual(new Set(['cell', 'arena', 'lobby', 'sienna', 'salon', 'oculus', 'banquet', 'lodge', 'moonfall', ...floorStudyIds, 'chevron-oak', 'walnut-herringbone', 'oak-basketweave', 'end-grain']))
 })
 test('every finish of the Studio loads and makes the materials of each of its walls, a polished floor’s mirror only where reflections are on', async () => {
   const walls = studio.walls.filter(wall => wall.room === room.id)
