@@ -22,7 +22,7 @@ Cinematic graphics have 64 times the triangle budget. To use it, let the geometr
 
 A work can be one continuous surface, like Antiphon, Soundings and Tide Ledger. If it is made of many forms, as Noctuary and First Light are, collect them in a `lib/Carving.ts`: `loft` stitches a closed form from cross-sections, `foot` one that stands on the socket, and a `lib/Cage.ts` rounds off a branching one. Each brings its colliders. `new Carving(4)` draws everything four times finer in either direction: `loft` and `foot` ask for the sections at a given detail, and `curve` leads a smooth line through a table of radii. The colliders always come from a detail of 1. `lib/CarvedGeometry.ts` then joins the forms. It doesn’t cut them into each other but leaves the faces within other forms out of the draw range, so only what shows counts toward the budget of 32 768 triangles. Every form stays closed.
 
-Forms that run into each other share stone, so the sum of their volumes is too high for the mass. `joinedVolume` in `test/unit/fixtures/geometry.ts` counts it once, and `test/unit/carved-sculptures.test.ts` checks the catalog entry against it.
+Forms that run into each other share stone, so the sum of their volumes is too high for the mass. `joinedStone` in `test/unit/fixtures/geometry.ts` counts it once, and `test/unit/carved-sculptures.test.ts` checks the catalog entry against it. Colliders that run into each other split what they share (`lib/shareStone.ts`), so a sculpture has its center of mass where its stone is.
 
 ## Contributing a sculpture
 

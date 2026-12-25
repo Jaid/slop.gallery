@@ -54,14 +54,18 @@ export function expectClosedAndOutward(part: BufferGeometry) {
   expect(edges.values().every(count => count === 2)).toBe(true)
 }
 
-/** moves the lines `joinedVolume` measures along off the middle, where a symmetrical part has its edges, as a share of their spacing */
+/** moves the lines `joinedStone` measures along off the middle, where a symmetrical part has its edges, as a share of their spacing */
 const shift = 0.382
 
-/** The volume within closed forms that run into each other, in cubic meters, counting what they share once. Measured along vertical lines `spacing` meters apart. */
-export function joinedVolume(part: BufferGeometry, spacing = 0.02) {
+/** The volume within closed forms that run into each other, in cubic meters, and its center of mass, counting what they share once. Measured along vertical lines `spacing` meters apart. */
+export function joinedStone(part: BufferGeometry, spacing = 0.02) {
   const positions = part.getAttribute('position')
   const indices = part.index!
-  const lines = new Map<string, Array<[y: number, turn: number]>>
+  const lines = new Map<string, {
+    crossings: Array<[y: number, turn: number]>
+    x: number
+    z: number
+  }>
   for (let i = 0; i < indices.count; i += 3) {
     const [a, b, c] = [i, i + 1, i + 2].map(corner => point(positions, indices.getX(corner)))
     const area = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)
@@ -76,24 +80,34 @@ export function joinedVolume(part: BufferGeometry, spacing = 0.02) {
         const v = ((c.z - z) * (a.x - x) - (c.x - x) * (a.z - z)) / area
         if (u >= 0 && v >= 0 && u + v <= 1) {
           // A face looking down is where the line enters a form, one looking up where it leaves it.
-          lines.getOrInsertComputed(`${column}:${row}`, () => []).push([u * a.y + v * b.y + (1 - u - v) * c.y, area > 0 ? -1 : 1])
+          lines.getOrInsertComputed(`${column}:${row}`, () => ({
+            crossings: [],
+            x,
+            z,
+          })).crossings.push([u * a.y + v * b.y + (1 - u - v) * c.y, area > 0 ? -1 : 1])
         }
       }
     }
   }
   let length = 0
-  for (const line of lines.values()) {
+  const center = new Vector3
+  for (const {crossings, x, z} of lines.values()) {
     let depth = 0
     let entry = 0
-    for (const [y, turn] of line.toSorted(([a], [b]) => a - b)) {
+    for (const [y, turn] of crossings.toSorted(([a], [b]) => a - b)) {
       if (depth === 0) {
         entry = y
       }
       depth += turn
-      if (depth === 0) {
-        length += y - entry
+      if (!(depth === 0)) {
+        continue
       }
+      length += y - entry
+      center.addScaledVector(new Vector3(x, (y + entry) / 2, z), y - entry)
     }
   }
-  return length * spacing ** 2
+  return {
+    center: center.divideScalar(length),
+    volume: length * spacing ** 2,
+  }
 }

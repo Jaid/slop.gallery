@@ -4,6 +4,7 @@ import {Box3, BufferAttribute, BufferGeometry, Matrix4, Vector3} from 'three/web
 
 import roundEdges from './roundEdges.ts'
 import {samples, v} from './sections.ts'
+import shareStone from './shareStone.ts'
 import Solid from './Solid.ts'
 
 export type Hull = {
@@ -90,10 +91,15 @@ export default class CarvedGeometry extends BufferGeometry {
     this.setDrawRange(0, shown.length)
     this.setAttribute('position', new BufferAttribute(flatten(positions, point => point.applyMatrix4(placement)), 3))
     this.setAttribute('normal', new BufferAttribute(flatten(normals, normal => normal.transformDirection(placement)), 3))
-    const total = hulls.reduce((sum, hull) => sum + hull.volume, 0)
-    this.hulls = hulls.map(({points, volume}) => ({
-      points: flatten(outermost(points), point => point.applyMatrix4(placement)),
-      share: volume / total,
+    const pieces = hulls.map(({points, volume}) => ({
+      points: outermost(points),
+      volume,
+    }))
+    const borne = shareStone(pieces)
+    const total = borne.reduce((sum, volume) => sum + volume, 0)
+    this.hulls = pieces.map(({points}, i) => ({
+      points: flatten(points, point => point.applyMatrix4(placement)),
+      share: borne[i] / total,
     }))
   }
 }

@@ -10,7 +10,7 @@ import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
 import FirstLightGeometry from '../../src/sculptures/first-light/FirstLightGeometry.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import NoctuaryGeometry from '../../src/sculptures/noctuary/NoctuaryGeometry.ts'
-import {collapsedTriangles, joinedVolume} from './fixtures/geometry.ts'
+import {collapsedTriangles, joinedStone} from './fixtures/geometry.ts'
 
 const works = [
   ['noctuary', NoctuaryGeometry],
@@ -69,7 +69,7 @@ describe.each(works)('%s', (id, Geometry) => {
     }
     expect(isClosed(stone)).toBe(true)
     expect(collapsedTriangles(stone)).toBe(0)
-    expect(Math.abs(joinedVolume(stone) * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.01)
+    expect(Math.abs(joinedStone(stone).volume * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.01)
   })
   test('draws within the budget of a Salon sculpture and only leaves out faces that never show', () => {
     expect(drawn / 3).toBeLessThanOrEqual(budget)
@@ -105,6 +105,8 @@ describe.each(works)('%s', (id, Geometry) => {
         world.step()
       }
       expect(Math.abs(body.mass() - entry.mass)).toBeLessThan(1)
+      // Pieces that run into each other don’t both bear the stone they share.
+      expect(joinedStone(stone).center.distanceTo(body.localCom() as Vector3)).toBeLessThan(0.06)
       const {x, y, z} = body.translation()
       expect(Math.hypot(x, y, z)).toBeLessThan(0.005)
       expect(Math.abs(body.rotation().w)).toBeCloseTo(1, 5)
@@ -136,7 +138,7 @@ describe.each(works)('%s', (id, Geometry) => {
       expect(max.distanceTo(bounds.max)).toBeLessThan(0.05)
       expect(min.distanceTo(bounds.min)).toBeLessThan(0.05)
       // Rounder forms hold slightly more stone than their coarse outlines.
-      expect(Math.abs(joinedVolume(cinematic) * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.03)
+      expect(Math.abs(joinedStone(cinematic).volume * 2500 - entry.mass)).toBeLessThan(entry.mass * 0.03)
     } finally {
       cinematic.dispose()
     }
