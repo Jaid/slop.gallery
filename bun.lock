@@ -259,9 +259,6 @@
     "packages/make-seed": {
       "name": "make-seed",
       "version": "0.1.0",
-      "dependencies": {
-        "math": "0.2.0",
-      },
     },
     "packages/material-graph-kit": {
       "name": "material-graph-kit",

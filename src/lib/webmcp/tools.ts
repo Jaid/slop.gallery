@@ -27,11 +27,10 @@ import type {Rarity} from 'knot-materials/rarities.ts'
 import type VictoriaClient from 'victoria-browser-client'
 
 import {normalizeMeshPattern, wireframeFloodAnchors, wireframeFloodDirections, wireframeFloodModes, wireframeFloodShapes, wireframeLineStyles} from 'capture-session'
-import {maximumSeed} from 'make-seed'
 
 import {canvasMaterialIds, canvasMaterialLabels, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {shaderParameterNames} from '#src/canvas_materials/lib/shaderParameters.ts'
-import {isSeed} from '#src/lib/environmentSeed.ts'
+import {isSeed, maximumSeed} from '#src/lib/environmentSeed.ts'
 import {drawingSchema, readDrawing} from '#src/lib/overlay/drawing.ts'
 import {isLayerId, layerIdSchema, layerSchema, readLayer} from '#src/lib/overlay/layer.ts'
 import {colliderPattern} from '#src/lib/physics/colliderDisplay.ts'

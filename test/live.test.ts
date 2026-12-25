@@ -6,11 +6,11 @@ import {expect, test} from 'bun:test'
 
 import {defaultEgoOptions} from 'ego-player'
 import fs from 'fs-extra'
-import {maximumSeed} from 'make-seed'
 import {vec3} from 'math'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForGallery} from '../scripts/lib/headlessGallery.ts'
 import {maximumFrameReach} from '../src/frames/base/PortraitFrame.ts'
+import {maximumSeed} from '../src/lib/environmentSeed.ts'
 import {portraitLabelLayout} from '../src/lib/gallery/portraitLabel.ts'
 import {wallCoordinates, wallPosition} from '../src/lib/placement/wallGeometry.ts'
 import slopGallery from '../src/worlds/gallery/index.ts'

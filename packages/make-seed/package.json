@@ -2,7 +2,7 @@
   "name": "make-seed",
   "version": "0.1.0",
   "type": "module",
-  "description": "Makes a seed from 1 through 65 536, rolled with Web Crypto or derived from a number, text or bytes",
+  "description": "Makes a seed as a uint32, a uint16 or bytes, rolled with Web Crypto or derived from a number, text or bytes",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {
@@ -12,13 +12,12 @@
   },
   "main": "src/main.ts",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./bytes": "./src/bytes.ts",
+    "./uint16": "./src/uint16.ts"
   },
   "scripts": {
     "test": "bun test ./test"
-  },
-  "dependencies": {
-    "math": "0.2.0"
   },
   "files": [
     "src",

@@ -3,10 +3,10 @@ import {tmpdir} from 'node:os'
 import {basename, join} from 'node:path'
 
 import fs from 'fs-extra'
-import makeSeed from 'make-seed'
 
 import {filmInputs} from '../../scripts/lib/filmInputs.ts'
 import {StitchTimeline} from '../../scripts/lib/stitchTimeline.ts'
+import {makeGameSeed} from '../../src/lib/environmentSeed.ts'
 
 test('two globby builds × minimatch seeds play target first, skipping exclusions and non-builds, and arguments given again play again', async () => {
   const root = await fs.mkdtemp(join(tmpdir(), 'film-builds-'))
@@ -57,7 +57,7 @@ test('seed patterns use the requested range, while literal brace ranges can reac
     'seed-range': '1..201',
     target: 'false',
   })
-  expect(inputs.map(input => input.seed)).toEqual(['65534', '65535', '200', '201', '1', String(makeSeed('Hanover'))])
+  expect(inputs.map(input => input.seed)).toEqual(['65534', '65535', '200', '201', '1', String(makeGameSeed('Hanover'))])
   await expect(filmInputs({
     seed: '999999?',
     target: 'false',

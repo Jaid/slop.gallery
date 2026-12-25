@@ -1,9 +1,17 @@
-import makeSeed, {maximumSeed} from 'make-seed'
+import type {SeedInput} from 'make-seed'
+
+import makeSeed from 'make-seed/uint16'
 import optis from 'optis'
 import readPermalink from 'read-permalink'
 import StableRandom from 'stable-random'
 
-/** A canonical game seed: made by `make-seed`, or 0 for the default environment. */
+/** the largest seed of a game */
+export const maximumSeed = 65_536
+
+/** A game seed from 1 to {@link maximumSeed}, rolled, or always the same for the same input. What `make-seed` makes 0 becomes the largest one, as 0 asks for the default environment. */
+export const makeGameSeed = (input?: SeedInput) => makeSeed(input) || maximumSeed
+
+/** A canonical game seed: made by {@link makeGameSeed}, or 0 for the default environment. */
 export const isSeed = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximumSeed
 
 /** Reads a canonical game seed, as stored or used as a numeric range bound. */
@@ -15,7 +23,7 @@ export function parseSeed(value: unknown): number | undefined {
 /** A supplied seed may also name a world with text or a number outside the roll range. A missing or bare flag keeps the stored seed. */
 export function coerceEnvironmentSeed(value: unknown): number | undefined {
   if (typeof value === 'number' || typeof value === 'string' && value !== '') {
-    return parseSeed(value) ?? makeSeed(value)
+    return parseSeed(value) ?? makeGameSeed(value)
   }
 }
 

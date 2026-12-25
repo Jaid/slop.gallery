@@ -3,7 +3,6 @@ import type {PauseMenuStage as MenuStage} from 'use-pause-menu/core'
 
 import {afterEach, beforeAll, beforeEach, describe, expect, spyOn, test} from 'bun:test'
 
-import {maximumSeed} from 'make-seed'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 
@@ -13,7 +12,7 @@ import Minimap from '#component/Minimap'
 
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
-import {parseSeed} from '../../src/lib/environmentSeed.ts'
+import {maximumSeed, parseSeed} from '../../src/lib/environmentSeed.ts'
 import {cameraPose, toggleSound} from '../../src/lib/gallery/actions.ts'
 import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'

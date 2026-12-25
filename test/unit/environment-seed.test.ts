@@ -1,8 +1,6 @@
-import {expect, test} from 'bun:test'
+import {expect, spyOn, test} from 'bun:test'
 
-import makeSeed, {maximumSeed} from 'make-seed'
-
-import {defaultSeed, effectiveSeed, environmentRandom, isDefaultSeed, isSeed, parseSeed, readSeedOverride} from '../../src/lib/environmentSeed.ts'
+import {defaultSeed, effectiveSeed, environmentRandom, isDefaultSeed, isSeed, makeGameSeed, maximumSeed, parseSeed, readSeedOverride} from '../../src/lib/environmentSeed.ts'
 import {orbs} from '../../src/orbs/index.ts'
 
 test('?seed resolves supplied seeds into the game range and ignores a bare or absent flag', () => {
@@ -10,7 +8,7 @@ test('?seed resolves supplied seeds into the game range and ignores a bare or ab
   expect(readSeedOverride('https://slop.gallery/?graphics=fast&seed=0')).toBe(0)
   expect(readSeedOverride(`?seed=${maximumSeed}`)).toBe(maximumSeed)
   for (const value of ['Hanover', '-1', '1564501177', '9007199254740993', String(maximumSeed + 1)]) {
-    expect(readSeedOverride(`?seed=${value}`)).toBe(makeSeed(value))
+    expect(readSeedOverride(`?seed=${value}`)).toBe(makeGameSeed(value))
   }
   expect(readSeedOverride('?seed')).toBeUndefined()
   expect(readSeedOverride('?seed=')).toBeUndefined()
@@ -20,6 +18,14 @@ test('?seed resolves supplied seeds into the game range and ignores a bare or ab
   expect(isSeed(7)).toBe(true)
   expect(isSeed('7')).toBe(false)
   expect(isSeed(-1)).toBe(false)
+})
+test('a game seed never comes out as the 0 of the default environment', () => {
+  using random = spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView>(array: T) => array)
+  expect(makeGameSeed()).toBe(maximumSeed)
+  expect(random).toHaveBeenCalledTimes(1)
+  expect(readSeedOverride(`?seed=${2 * maximumSeed}`)).toBe(maximumSeed)
+  expect(readSeedOverride(`?seed=${maximumSeed + 1}`)).toBe(1)
+  expect(readSeedOverride('?seed=-1')).toBe(maximumSeed - 1)
 })
 test('an override wins over the stored seed', () => {
   expect(effectiveSeed(9, 5)).toBe(5)

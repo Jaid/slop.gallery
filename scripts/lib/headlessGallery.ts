@@ -5,12 +5,11 @@ import type {Browser, Page} from 'puppeteer-core'
 import {basename, join, resolve, sep} from 'node:path'
 
 import fs from 'fs-extra'
-import {maximumSeed} from 'make-seed'
 import {radiansToDegrees} from 'math'
 import puppeteer from 'puppeteer-core'
 import {createServer} from 'vite'
 
-import {coerceEnvironmentSeed} from '#src/lib/environmentSeed.ts'
+import {coerceEnvironmentSeed, maximumSeed} from '#src/lib/environmentSeed.ts'
 import {queryParameters} from '#src/lib/queryOverrides.ts'
 import {parseStreamBudget} from '#src/lib/rendering/streamBudget.ts'
 import {readWorldReach, worldReachModes} from '#src/worlds/base/WorldReach.ts'
