@@ -10,6 +10,7 @@ import type {Portrait, ThrownItem} from '../../src/lib/gallery/types.ts'
 
 import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 
+import {vec3} from 'math'
 import hsl from 'okhsl'
 
 import * as lights from '../../src/canvas_materials/blinking/blinkingLights.ts'
@@ -1081,7 +1082,7 @@ test('the result flips out of the portal as a loose portrait, no sooner than the
       rotation,
     })
     expect(portrait.velocity?.[1]).toBeGreaterThan(3)
-    expect(Math.hypot(...portrait.spin!)).toBeGreaterThan(5)
+    expect(vec3.length(portrait.spin!)).toBeGreaterThan(5)
     // Where the AI paints X-rays, the result’s is painted from now on, before the player can pick it up or hang it.
     expect(foresee.mock.calls).toEqual([[fused, portrait.width, portrait.height]])
     // The portal delivers the result and vanishes before it closes.

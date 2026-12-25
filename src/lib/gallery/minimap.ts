@@ -1,5 +1,7 @@
 import type {Portrait, Quat, Vec3} from './types.ts'
 
+import {radiansToDegrees, vec2} from 'math'
+
 import {portraitFrame} from '#src/frames/index.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -32,7 +34,7 @@ export function minimapPortrait(portrait: Portrait) {
   return {
     position,
     floor: slopGallery.mapFloor(slopGallery.portraitRoom(portrait, position), position),
-    angle: Math.hypot(...across) > 1e-9 ? Math.atan2(across[1], across[0]) * 180 / Math.PI : -portrait.rotation * 180 / Math.PI,
+    angle: vec2.length(across) > 1e-9 ? radiansToDegrees(Math.atan2(across[1], across[0])) : radiansToDegrees(-portrait.rotation),
     center: [position[0] + facing[0] * out, position[2] + facing[1] * out] as const,
     width: portrait.width + frame.reach * 2,
     depth,

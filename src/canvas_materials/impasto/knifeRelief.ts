@@ -1,6 +1,7 @@
 import type {ImageSize} from '../lib/canvasSurface.ts'
 import type {Texture} from 'three/webgpu'
 
+import {clamp} from 'math'
 import {DataTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RedFormat} from 'three/webgpu'
 
 import {maximumArtworkEdge} from '#src/lib/gallery/imagePolicy.ts'
@@ -15,7 +16,7 @@ const reliefDensity = 1600
 /** the most texels a relief has, at a lower density on works larger than about 3.3 m², so the workers lay even their strokes in about half a second */
 const reliefTexels = 2 ** 23
 /** how many workers lay the strokes, each a band of rows of every relief */
-const workerCount = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1))
+const workerCount = clamp(navigator.hardwareConcurrency - 1, 1, 4)
 /** the reliefs asked of the workers, by the id of their request: what takes each band of strokes as it arrives, and what gives up on the rest */
 const requests = new Map<number, {
   lay: (bottom: number, strokes: Float16Array) => void

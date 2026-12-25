@@ -3,6 +3,7 @@ import type PlacedRoom from '../base/PlacedRoom.ts'
 import type {PlacedLamp} from '../base/PlacedRoom.ts'
 import type {RoomPlacement} from '../base/World.ts'
 
+import {vec3} from 'math'
 import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
@@ -150,7 +151,7 @@ export default class SlopGallery extends World<GalleryRoom> {
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
     const deck = lobbyBalconyRayDistance(origin, direction)
-    const wall = hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) : Infinity
-    return Math.min(wall, deck === undefined ? Infinity : deck * Math.hypot(...direction)) + 0.3
+    const wall = hit ? vec3.distance(hit.position, origin) : Infinity
+    return Math.min(wall, deck === undefined ? Infinity : deck * vec3.length(direction)) + 0.3
   }
 }

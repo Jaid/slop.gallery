@@ -6,7 +6,7 @@ import type {FloorInlet} from './PassageFloorInlet.ts'
 import type {FloorOutlet} from './PassageFloorOutlet.ts'
 import type {RouteArc, RoutePiece, RouteStation} from './PassageRoute.ts'
 
-import {clamp} from 'math'
+import {clamp, remap, smoothstep, wrapAngle} from 'math'
 
 import {wallCoordinates} from '../../placement/wallGeometry.ts'
 import {vaultShellThickness, wallFace} from '../architectureDimensions.ts'
@@ -127,7 +127,7 @@ const simplifyProfile = (profile: ReadonlyArray<readonly [number, number]>) => {
     let deviation = profileTolerance
     for (let index = first + 1; index < last; index++) {
       const [u, y] = profile[index]
-      const off = Math.abs(y - (u1 - u0 > 1e-12 ? y0 + (y1 - y0) * (u - u0) / (u1 - u0) : y0))
+      const off = Math.abs(y - (u1 - u0 > 1e-12 ? remap(u, u0, u1, y0, y1) : y0))
       if (off <= deviation) {
         continue
       }
@@ -142,11 +142,6 @@ const simplifyProfile = (profile: ReadonlyArray<readonly [number, number]>) => {
   }
   split(0, profile.length - 1)
   return profile.filter((_, index) => kept.has(index))
-}
-/** a smooth step from 0 at `s` = 0 and below up to 1 at 1 and beyond */
-const smoothstep = (s: number) => {
-  const t = clamp(s, 0, 1)
-  return t * t * (3 - 2 * t)
 }
 
 /**
@@ -366,7 +361,7 @@ export default class RoutedPassage {
       return 0
     }
     const {easeIn = 0, easeOut = 0, slope} = this.crossfall
-    const eased = Math.min(easeIn > 0 ? smoothstep(station.along / easeIn) : 1, easeOut > 0 ? smoothstep((this.route.length - station.along) / easeOut) : 1)
+    const eased = Math.min(easeIn > 0 ? smoothstep(0, easeIn, station.along) : 1, easeOut > 0 ? smoothstep(0, easeOut, this.route.length - station.along) : 1)
     const half = Math.min(this.reach(station, -1), this.reach(station, 1)) - wallFace
     return slope * eased * Math.max(0, half - Math.abs(right))
   }
@@ -390,7 +385,7 @@ export default class RoutedPassage {
    */
   turnStep(piece: RouteArc, detail = 1) {
     const outer = piece.radius + this.width / 2 + vaultShellThickness
-    return Math.min(Math.max(Math.sqrt(8 * routeCurveTolerance / outer), turnSteps[0]), turnSteps[1]) / detail
+    return clamp(Math.sqrt(8 * routeCurveTolerance / outer), turnSteps[0], turnSteps[1]) / detail
   }
 
   /**
@@ -428,7 +423,7 @@ export default class RoutedPassage {
     }
     const reference = piece.startAngle + piece.sweep * near / piece.length
     const turned = Math.atan2(z - piece.center[1], x - piece.center[0]) - reference
-    const wrapped = turned - Math.round(turned / (Math.PI * 2)) * Math.PI * 2
+    const wrapped = wrapAngle(turned)
     return {
       offset: near + Math.sign(piece.sweep) * wrapped * piece.radius,
       right: Math.sign(piece.sweep) * (piece.radius - Math.hypot(x - piece.center[0], z - piece.center[1])),
@@ -686,7 +681,7 @@ export default class RoutedPassage {
       const {point: [x, z], heading} = station
       const y = this.floorY(station, side * half)
       const u = wallCoordinates(wall, [x - Math.sin(heading) * side * half, y, z + Math.cos(heading) * side * half])
-      return [Math.min(Math.max(u, -wall.width / 2), wall.width / 2), y - wall.center[1]]
+      return [clamp(u, -wall.width / 2, wall.width / 2), y - wall.center[1]]
     })
     return {
       ...wall,

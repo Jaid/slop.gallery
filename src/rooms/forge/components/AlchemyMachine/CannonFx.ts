@@ -2,6 +2,7 @@ import type {Vec3} from '#src/lib/gallery.ts'
 import type {PartyEffectId, PartyShow, PartySite} from '#src/party_effects/index.ts'
 import type {Object3D} from 'three/webgpu'
 
+import {clamp, smoothstep, vec3} from 'math'
 import {uniform} from 'three/tsl'
 import {Group} from 'three/webgpu'
 
@@ -100,7 +101,7 @@ export default class CannonFx {
 
   /** Brings everything to `clock`, the machine’s clock: the barrel’s pose and shape, the blast and the effects bursting out. */
   update(clock: number, barrel: Object3D | null) {
-    const gathering = Math.min(Math.max((clock - this.chargedAt) / charging, 0), 1)
+    const gathering = clamp((clock - this.chargedAt) / charging, 0, 1)
     const since = clock - this.firedAt
     const fired = this.firedAt >= this.chargedAt
     // The swell runs up the barrel while it gathers itself and bursts out of the muzzle as it goes off.
@@ -108,7 +109,7 @@ export default class CannonFx {
       this.swell.at.value = alchemyCannon.length
       this.swell.size.value = since < 0.12 ? swelling * (1 - since / 0.12) : 0
     } else {
-      const eased = gathering * gathering * (3 - 2 * gathering)
+      const eased = smoothstep(0, 1, gathering)
       this.swell.at.value = 0.08 + (alchemyCannon.length - 0.1) * eased
       this.swell.size.value = swelling * Math.sin(Math.PI * Math.min(gathering * 1.6, 1) / 2)
     }
@@ -119,7 +120,7 @@ export default class CannonFx {
       barrel.scale.set(1 - wobble / 2, 1 + wobble, 1 - wobble / 2)
       const kick = since < 0.04 ? since / 0.04 : Math.exp(-(since - 0.04) / recoil[1] * 4)
       const back = since >= 0 && since < recoil[1] * 3 ? recoil[0] * kick : 0
-      barrel.position.set(...breech.map((value, index) => value - axis[index] * back) as Vec3)
+      barrel.position.set(...vec3.scaleAndAdd(vec3.create(), breech, axis, -back))
     }
     const engine = SoundEngine.existing()
     const audio = engine && useGallery.getState().sound ? engine : undefined

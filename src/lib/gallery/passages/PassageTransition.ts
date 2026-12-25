@@ -2,6 +2,8 @@ import type {FloorPolygon} from '../floorPolygons.ts'
 import type {FloorRectangle} from '../floors.ts'
 import type Passage from './Passage.ts'
 
+import {vec2} from 'math'
+
 import {cutFloorOpening} from '../floorPolygons.ts'
 
 /** Depth of each timber portal along the passage. */
@@ -43,12 +45,9 @@ export default class PassageTransition {
     this.start = this.spanLength - length
     this.frames = [this.start, this.spanLength - transitionFrameDepth]
     const rectangle = (from: number, to: number): FloorRectangle => {
-      const along = (from + to) / 2
-      const x = start[0] + (end[0] - start[0]) * along / this.spanLength
-      const z = start[1] + (end[1] - start[1]) * along / this.spanLength
       const alongX = start[1] === end[1]
       return {
-        center: [x, z],
+        center: vec2.lerp(vec2.create(), start, end, (from + to) / 2 / this.spanLength),
         size: alongX ? [to - from, passage.width] : [passage.width, to - from],
       }
     }

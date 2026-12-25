@@ -1,6 +1,8 @@
 import type {Vec3} from '../gallery/types.ts'
 import type {Wall} from './wallGeometry.ts'
 
+import {vec3} from 'math'
+
 import {PlacementSpace} from './base/PlacementSpace.ts'
 
 export type HallBounds = {
@@ -61,6 +63,6 @@ export class HallPlacementSpace extends PlacementSpace {
         nearest = distance
       }
     }
-    return nearest === Infinity ? Infinity : nearest * Math.hypot(...direction)
+    return nearest === Infinity ? Infinity : nearest * vec3.length(direction)
   }
 }

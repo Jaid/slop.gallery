@@ -4,6 +4,7 @@ import type {Orb} from '#src/orbs/index.ts'
 import type CannonFx from './CannonFx.ts'
 import type {Object3D} from 'three/webgpu'
 
+import {vec3} from 'math'
 import {shiftVoices} from 'procedural-audio'
 import {uniform} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
@@ -112,7 +113,7 @@ export default class AlchemyWorks {
       }
       const next = AlchemyWorks.holderOrb(holder, this.counts.holder + 1)
       for (const [, position] of propPositions()) {
-        if (Math.hypot(...position.map((value, axis) => value - next.position[axis])) < orbRadius * 2) {
+        if (vec3.distance(position, next.position) < orbRadius * 2) {
           return
         }
       }

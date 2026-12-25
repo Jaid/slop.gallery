@@ -13,6 +13,7 @@ import type {Group, Object3D} from 'three/webgpu'
 import {useFrame} from '@react-three/fiber'
 import {RigidBody, useAfterPhysicsStep, useRapier} from '@react-three/rapier'
 import Branch from 'branch-component'
+import {degreesToRadians, vec3} from 'math'
 import {useEffect, useLayoutEffect, useRef} from 'react'
 import {Box3, Vector3} from 'three/webgpu'
 
@@ -73,7 +74,7 @@ export function showPropAt({group}: PropHandle, point: Vec3) {
   group.position.copy(holder.worldToLocal(propTarget.set(...point)))
 }
 /** how far below the middle of the view a carried prop floats, in radians: low and in the middle, as if held in front of the chest */
-const holdTilt = 15 * Math.PI / 180
+const holdTilt = degreesToRadians(15)
 /** how far from the eye a carried prop’s surface stays, roughly, in meters, before its size adds to it: very near, without reaching the near plane */
 const holdGap = 0.35
 /** how much a carried prop’s size, half its longest side, adds to its distance, so a large one stays in view instead of filling it; an orb floats 0.55 m away */
@@ -102,17 +103,17 @@ type HoldLine = {
 /** Where a prop held `distance` away floats, for an eye at `position` looking along `direction` with `up` as the view’s up: down the view’s middle, tilted by {@link holdTilt}. */
 const holdLine = (position: Vec3, direction: Vec3, distance: number, up: Vec3 = worldUp): HoldLine => {
   // The view’s up, square to where it looks, also when only the world’s up is known.
-  const along = up[0] * direction[0] + up[1] * direction[1] + up[2] * direction[2]
-  const square = up.map((value, axis) => value - direction[axis] * along)
-  const length = Math.hypot(...square) || 1
-  const tilt = direction.map((value, axis) => value * Math.cos(holdTilt) - square[axis] / length * Math.sin(holdTilt))
+  const square = vec3.scaleAndAdd(vec3.create(), up, direction, -vec3.dot(up, direction))
+  vec3.normalize(square, square)
+  const tilt = vec3.scale(vec3.create(), direction, Math.cos(holdTilt))
+  vec3.scaleAndAdd(tilt, tilt, square, -Math.sin(holdTilt))
   return {
     direction,
     origin: [position[0], position[1] - holdDrop, position[2]],
-    target: position.map((value, axis) => value + tilt[axis] * distance) as Vec3,
+    target: vec3.scaleAndAdd(vec3.create(), position, tilt, distance),
   }
 }
-const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < shownTolerance
+const near = (a: Vec3, b: Vec3) => vec3.distance(b, a) < shownTolerance
 /** what the player does with a prop, logged as `gallery.prop.<event>` */
 type PropEvent = 'dropped' | 'grabbed' | 'thrown'
 /** why a dropped prop left the hand: let go of, or dropped as something else ended carrying it, like the pause menu opening */

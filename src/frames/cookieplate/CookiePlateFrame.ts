@@ -1,6 +1,7 @@
 import type {PlanePoint} from '../lib/ornaments.ts'
 import type {RingPoint} from '../lib/ringSweep.ts'
 
+import {clamp, remap} from 'math'
 import hsl from 'okhsl'
 import {array, color, float, mix, mx_noise_float, mx_worley_noise_float, normalLocal, vec2} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -41,7 +42,7 @@ function glazed(r: number) {
     return line.at(next === -1 ? -1 : 0)![1]
   }
   const [[ar, az], [br, bz]] = [line[next - 1], line[next]]
-  return az + (bz - az) * (r - ar) / (br - ar)
+  return remap(r, ar, br, az, bz)
 }
 
 /** The good plate, which only comes out once a year. */
@@ -65,7 +66,7 @@ export default class CookiePlateFrame extends PortraitFrame {
     const plate = ringSweep(x, y, ({share, turned}): Array<RingPoint> => {
       // Thrown by hand: its rim is never quite level.
       const uneven = 0.0011 * Math.sin(share * Math.PI * 6 + 1) + 0.0006 * Math.sin(share * Math.PI * 22 + turned)
-      return line.map(([r, z], i) => [r, z + (r < 0.1 ? 0 : uneven * Math.min(1, Math.max(0, (z + 0.0545) / 0.018))), 0, runs[i]])
+      return line.map(([r, z], i) => [r, z + (r < 0.1 ? 0 : uneven * clamp((z + 0.0545) / 0.018, 0, 1)), 0, runs[i]])
     }, {
       corner: 7 * detail,
       crease: 1.4,
@@ -74,7 +75,7 @@ export default class CookiePlateFrame extends PortraitFrame {
       round,
     })
     const around = 4 * (x + y) + 0.4
-    const count = Math.max(6, Math.min(44, Math.round(around / 0.0985)))
+    const count = clamp(Math.round(around / 0.0985), 6, 44)
     const pitch = around / count
     const size = Math.min(0.15, 0.139 * Math.max(1, pitch / 0.0985) ** 0.4)
     const places = wayRound(x, y, 0.073, 0.05, count, 0.35)

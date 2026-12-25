@@ -1,6 +1,6 @@
 import type {Vec3} from '../types.ts'
 
-import {clamp} from 'math'
+import {clamp, vec3} from 'math'
 import {Curve, Quaternion, Vector3} from 'three/webgpu'
 
 export type RailingAnchor = {
@@ -118,7 +118,7 @@ export default class RailingPath extends Curve<Vector3> {
     const span = distances[high] - distances[low]
     const f = span > 0 ? (distance - distances[low]) / span : 0
     return {
-      ground: a.ground.map((value, i) => value + (b.ground[i] - value) * f) as Vec3,
+      ground: vec3.lerp(vec3.create(), a.ground, b.ground, f),
       height: a.height + (b.height - a.height) * f,
     }
   }

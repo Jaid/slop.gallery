@@ -7,6 +7,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import {defaultEgoOptions} from 'ego-player/motor'
+import {vec3} from 'math'
 import {mulberry32} from 'math/random'
 import {Mesh, MeshBasicMaterial, Object3D, Raycaster, Vector3} from 'three/webgpu'
 
@@ -82,7 +83,7 @@ const crossing = (z: number) => {
   for (const point of stepsFrom(cannonLaunch.position, cannonLaunch.velocity)) {
     if (point[2] <= z) {
       const share = (previous[2] - z) / (previous[2] - point[2])
-      return previous.map((value, axis) => value + (point[axis] - value) * share) as Vec3
+      return vec3.lerp(vec3.create(), previous, point, share)
     }
     previous = point
   }

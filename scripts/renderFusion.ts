@@ -12,7 +12,7 @@ import {parseArgs} from 'node:util'
 
 import {join, parse, resolve} from 'forward-slash-path'
 import fs from 'fs-extra'
-import {clamp} from 'math'
+import {clamp, radiansToDegrees, remapClamp, vec3} from 'math'
 import {codecOptions, filmSettings} from 'media-encoding/film'
 
 import {portraitFrame} from '#src/frames/index.ts'
@@ -139,7 +139,7 @@ const recoilReach = 1.8
 
 /** How the throw moves the camera on top of its path `time` seconds into the film, as offsets of its radius and height in meters and its field of view in degrees: it dollies after the orb as it flies, rising a little with its arc, and the strike knocks it back, further than it stood when it threw, until the singularity’s pull draws it in again for the burst. */
 export function throwMotion(time: number, {strike, throwAt}: Pick<Timeline, 'strike' | 'throwAt'>) {
-  const flight = clamp((time - throwAt) / (strike - throwAt), 0, 1)
+  const flight = remapClamp(time, throwAt, strike, 0, 1)
   const struck = kick(time - strike)
   const recoil = struck * (1 - ease((time - strike - 0.35) / 1.1))
   return {
@@ -179,7 +179,7 @@ const aroundPortal = (world: World, portal: PortalFrame, angle: number, radius: 
   const direction = turned(portal.normal, portal.tangent, angle)
   const at: Vec3 = [portal.center[0], portal.floor + height, portal.center[2]]
   const room = world.wallDistance(at, direction) - 0.5
-  return add(at, scale(direction, Math.max(0.5, Math.min(radius, room))))
+  return add(at, scale(direction, clamp(radius, 0.5, room)))
 }
 /** how much of the view the result lying on the floor takes, across its longer side as seen from its middle, while the camera looks down on it as it falls; its near edge, closer to the camera, takes more */
 const resultFill = 0.66
@@ -251,12 +251,12 @@ export function resultClosing(landing: Landing, {aspect, ceiling, world}: {
     normal,
     top: normalize(sub(top, scale(normal, dot(top, normal)))),
     approach: normalize(length(across) > 1e-6 ? across : top),
-    elevation: Math.asin(clamp(dot(toward, normal), -1, 1)) * 180 / Math.PI,
+    elevation: radiansToDegrees(Math.asin(clamp(dot(toward, normal), -1, 1))),
     distance: length(sub(vantage, center)),
     fov: resultFov,
     aligned: {
       distance,
-      fov: distance < viewing ? 2 * Math.atan(frame.viewedFill(landing.width, landing.height, aspect, distance) / distance) * 180 / Math.PI : portraitFov,
+      fov: distance < viewing ? radiansToDegrees(2 * Math.atan(frame.viewedFill(landing.width, landing.height, aspect, distance) / distance)) : portraitFov,
     },
   }
 }
@@ -526,7 +526,7 @@ const slotSpace = (world: World, slot: PortraitSlot) => {
     sides: Math.min(3, world.wallDistance(probe, scale(tangent, -1)), world.wallDistance(probe, tangent)),
   }
 }
-const isSlotOf = (slot: PortraitSlot, position: Vec3) => Math.hypot(...position.map((value, axis) => value - slot.position[axis])) < 1e-6
+const isSlotOf = (slot: PortraitSlot, position: Vec3) => vec3.distance(position, slot.position) < 1e-6
 /** The work the fusion takes in the world, by --portrait, --room and --slot: a default work where the seed hangs it, or an image hung in a slot of the room. */
 const resolveWork = async (world: World, {portrait, room, slot: slotId}: {
   portrait?: string

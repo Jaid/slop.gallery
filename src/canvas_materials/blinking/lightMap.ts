@@ -1,5 +1,8 @@
 import type {Pixels} from '../lib/imageMaps.ts'
 
+import {clamp} from 'math'
+import {colorspace} from 'math/color'
+
 /**
  * The pixel work of reading a light map into the bulbs the blinking material switches on, on typed arrays, so a worker reads a 2K light map in well under a second.
  * A light map is the image an image model draws along with a work’s image, like Nano Banana 3 for a Christmas Orb’s result: every bulb of the picture’s lights, which the picture shows switched off, as a shape in the color and brightness of its light on transparency or black.
@@ -386,8 +389,8 @@ export function outlineContrast(bulb: Shape, pixels: Int32Array, edges: Float32A
       for (let slackX = -outlineSlack; slackX <= outlineSlack; slackX++) {
         let sum = 0
         for (const [index, x] of borderX.entries()) {
-          const movedX = Math.min(width - 1, Math.max(0, x + offsetX + slackX))
-          const movedY = Math.min(height - 1, Math.max(0, borderY[index] + offsetY + slackY))
+          const movedX = clamp(x + offsetX + slackX, 0, width - 1)
+          const movedY = clamp(borderY[index] + offsetY + slackY, 0, height - 1)
           sum += edges[movedY * width + movedX]
         }
         best = Math.max(best, sum / borderX.length)
@@ -472,16 +475,13 @@ export function squaredDistances(features: Uint8Array, width: number, height: nu
   return grid
 }
 
-const toLinear = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-const toSrgb = (value: number) => (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055)
-
 /**
  * How many of the picture’s pixels a pixel of the glow textures spans along each side for bulbs of `medianArea` pixels: the typical bulb keeps a radius of at least 6 of them, while a glow reaching ten radii from a large bulb is figured on a coarser grid, 16 times faster at 4.
  * The glow is smooth and drawn only around the bulbs, whose edges the masks keep at the picture’s full size.
  */
 export function fieldScaleOf(medianArea: number) {
   const radius = Math.sqrt((medianArea || 0) / Math.PI)
-  return Math.min(4, Math.max(1, Math.floor(radius / 6)))
+  return clamp(Math.floor(radius / 6), 1, 4)
 }
 
 /**
@@ -511,7 +511,7 @@ export function glowField({pixels, shapes}: Shapes, lights: ReadonlyArray<Color>
       features[(Math.floor(y / scale) - top) * boxWidth + Math.floor(x / scale) - left] = 1
     }
     const squared = squaredDistances(features, boxWidth, boxHeight)
-    const [r, g, b] = lights[index].map(toLinear)
+    const [r, g, b] = lights[index].map(colorspace.srgbToLinear)
     const reach = (maxReach * radius) ** 2
     for (let y = 0; y < boxHeight; y++) {
       for (let x = 0; x < boxWidth; x++) {
@@ -535,9 +535,9 @@ export function glowField({pixels, shapes}: Shapes, lights: ReadonlyArray<Color>
       distance[cell] = 255
       continue
     }
-    distance[cell] = Math.round(Math.min(maxReach, Math.max(0, -blend * Math.log(total))) / maxReach * 255)
+    distance[cell] = Math.round(clamp(-blend * Math.log(total), 0, maxReach) / maxReach * 255)
     for (let channel = 0; channel < 3; channel++) {
-      light[cell * 3 + channel] = Math.round(toSrgb(Math.min(1, sums[cell * 3 + channel] / total)) * 255)
+      light[cell * 3 + channel] = Math.round(colorspace.linearToSrgb(Math.min(1, sums[cell * 3 + channel] / total)) * 255)
     }
   }
   return {
@@ -623,7 +623,7 @@ export function soften(mask: Uint8Array, width: number, height: number, shapes: 
       for (let x = left; x <= right; x++) {
         let sum = 0
         for (let tap = -2; tap <= 2; tap++) {
-          sum += mask[y * width + Math.min(width - 1, Math.max(0, x + tap))] * softening[tap + 2]
+          sum += mask[y * width + clamp(x + tap, 0, width - 1)] * softening[tap + 2]
         }
         across[(y - first) * boxWidth + x - left] = sum
       }
@@ -632,7 +632,7 @@ export function soften(mask: Uint8Array, width: number, height: number, shapes: 
       for (let x = left; x <= right; x++) {
         let sum = 0
         for (let tap = -2; tap <= 2; tap++) {
-          sum += across[(Math.min(last, Math.max(first, y + tap)) - first) * boxWidth + x - left] * softening[tap + 2]
+          sum += across[(clamp(y + tap, first, last) - first) * boxWidth + x - left] * softening[tap + 2]
         }
         out[y * width + x] = Math.round(sum)
       }

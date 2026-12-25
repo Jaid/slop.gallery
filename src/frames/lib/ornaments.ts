@@ -1,5 +1,6 @@
 import type {OrnamentOptions} from './frameGeometry.ts'
 
+import {clamp} from 'math'
 import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {cavityAttribute, ornament} from './frameGeometry.ts'
@@ -131,7 +132,7 @@ export function tube(path: ReadonlyArray<PlanePoint>, radius: (t: number) => num
     const [x, y] = path[column]
     const [nx, ny] = normals[column]
     const width = radius(lengths[column] / total)
-    const side = Math.min(sides, Math.max(0, row - 1))
+    const side = clamp(row - 1, 0, sides)
     const angle = (side / sides - 0.5) * Math.PI
     const across = Math.sin(angle) * width
     const [px, py] = [x + nx * across, y + ny * across]
@@ -228,7 +229,7 @@ export function smoothPath(points: ReadonlyArray<PlanePoint>, steps: number): Ar
   return result
 }
 /** `value` kept between `a` and `b`, whichever is the smaller. */
-const within = (value: number, a: number, b: number) => Math.min(Math.max(value, Math.min(a, b)), Math.max(a, b))
+const within = (value: number, a: number, b: number) => clamp(value, Math.min(a, b), Math.max(a, b))
 /**
  * Points along a smooth curve through the control points like {@link smoothPath}, `steps` pieces between each two, but with every piece kept in the box its two control points span: an outline smoothed this way runs no thicker and no longer than drawn, where a plain spline bulges past a long piece’s ends. For the outlines of turned and lathed ornaments, whose points are their length along and their radius out.
  */

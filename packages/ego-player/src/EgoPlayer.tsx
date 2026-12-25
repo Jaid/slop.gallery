@@ -10,6 +10,7 @@ import {PointerLockControls} from '@react-three/drei/webgpu'
 import {useFrame, useThree} from '@react-three/fiber'
 import {CapsuleCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, useRapier} from '@react-three/rapier'
 import Branch from 'branch-component'
+import {quat} from 'math'
 import {useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react'
 
 import EgoDiagnostics from './EgoDiagnostics.ts'
@@ -232,7 +233,7 @@ export default function EgoPlayer({cameraEnabled = true, casualZoomFactor = 2, c
       if (!motor) {
         return
       }
-      if (rotation && (!rotation.every(Number.isFinite) || Math.hypot(...rotation) === 0)) {
+      if (rotation && (!rotation.every(Number.isFinite) || quat.length(rotation) === 0)) {
         throw new RangeError('ego-player: teleport rotation must be a finite, nonzero quaternion.')
       }
       if (!destination.every(Number.isFinite)) {

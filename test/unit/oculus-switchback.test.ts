@@ -2,6 +2,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {lerp} from 'math'
 import {BoxGeometry, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
@@ -109,7 +110,7 @@ for (const lower of oculusLowerRamps) {
           }
         }
         for (const t of [0.001, 0.1, 0.5, 0.9, 0.999]) {
-          const x = oculusApproach.x + (lower.x - oculusApproach.x) * t
+          const x = lerp(oculusApproach.x, lower.x, t)
           const ray = new Raycaster(new Vector3(x, lower.floorY + 0.5, crossingZ), new Vector3(0, -1, 0))
           expect(ray.intersectObject(mesh)[0].point.y).toBeCloseTo(lower.floorY, 5)
           expect(floorHeight([x, lower.floorY + 0.5, crossingZ])).toBeCloseTo(lower.floorY, 5)

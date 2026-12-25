@@ -7,7 +7,7 @@ import type {Hues} from 'absent-hue'
 import type {Vector3Like} from 'three/webgpu'
 import type {WireframeMask} from 'wireframe-mask'
 
-import {clamp, lerp} from 'math'
+import {clamp, lerp, smoothstep} from 'math'
 import {mulberry32} from 'math/random'
 import {Box3, Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
@@ -82,10 +82,6 @@ const farewellTurn = 0.25
 const regardTime = 0.15
 /** how fast the eye leans after what it looks at, per second, so a glance across the work doesn’t jerk it along */
 const leaning = 3
-const smoothstep = (from: number, to: number, value: number) => {
-  const t = clamp((value - from) / (to - from), 0, 1)
-  return t * t * (3 - 2 * t)
-}
 /** how far the eye drifts about where it floats along each axis of the work, as a share of `feel.wander`: across it, up it and out of it */
 const sway = new Vector3(1, 0.7, 0.4)
 /** how much room the eye keeps from anything in its way, in meters, beyond the box it keeps within and its radius */
@@ -310,7 +306,7 @@ export default class Gaze {
     // It regards whoever watches only while it perceives them, turning its regard to them and away gently as they come and go.
     this.perceived = this.perceives(viewer)
     const perceiving = this.perceived ? 1 : 0
-    this.regard = this.regard === undefined ? perceiving : perceiving + (this.regard - perceiving) * Math.exp(-step / regardTime)
+    this.regard = this.regard === undefined ? perceiving : lerp(perceiving, this.regard, Math.exp(-step / regardTime))
     // It pops in as its time first runs.
     if (this.age === 0 && step > 0) {
       moments.push({

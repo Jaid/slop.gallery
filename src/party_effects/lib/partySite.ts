@@ -1,5 +1,7 @@
 import type {Vec3} from '#src/lib/gallery/types.ts'
 
+import {lerp} from 'math'
+
 /**
  * where a party effect plays: the point it bursts out of, its origin, like the middle of a fusion’s portal or the muzzle of the alchemy machine’s cannon, and the level directions it faces
  *
@@ -50,7 +52,7 @@ export function around([along, up, out]: PartyOffset, radius: number): Array<Par
 
 /** `steps` + 1 moments evenly from `from` to `to` seconds, both included, or none should `to` come before `from`. */
 export function moments(from: number, to: number, steps: number) {
-  return to < from ? [] : Array.from({length: steps + 1}, (_, step) => from + (to - from) * step / steps)
+  return to < from ? [] : Array.from({length: steps + 1}, (_, step) => lerp(from, to, step / steps))
 }
 
 /** Where the offset from the center of `site` lies in the world. */

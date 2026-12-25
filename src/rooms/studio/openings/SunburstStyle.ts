@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Ring} from './lib/cells.ts'
 
+import {clamp, lerp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {ringCells} from './lib/cells.ts'
 import {circle, panes, point} from './lib/polygons.ts'
@@ -22,7 +24,7 @@ export default class SunburstStyle extends MotifStyle {
     const radius = Math.min(reach.x, reach.y)
     const bar = this.bar(rolls, 0.04, 0.06, radius)
     // About as wide rays at the rim whatever the size, within reason.
-    const count = Math.max(8, Math.round(rolls.integer('count', 12, 24) * Math.min(1.8, Math.max(0.5, radius / 1.6))))
+    const count = Math.max(8, Math.round(rolls.integer('count', 12, 24) * clamp(radius / 1.6, 0.5, 1.8)))
     // The rays start where they are wide enough to let light through.
     const hub = Math.max(radius * rolls.between('hub', 0.1, 0.18), count * (bar + this.smallest) / (Math.PI * 2))
     const turn = rolls.between('turn', 0, Math.PI * 2)
@@ -33,7 +35,7 @@ export default class SunburstStyle extends MotifStyle {
       offset: 0,
     }]
     if (rolls.chance('fork', 0.5)) {
-      const fork = hub + (radius - hub) * rolls.between('fork-at', 0.4, 0.6)
+      const fork = lerp(hub, radius, rolls.between('fork-at', 0.4, 0.6))
       rings.push({
         count,
         inner: hub,

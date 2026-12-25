@@ -1,6 +1,7 @@
 import type {FloorPolygon} from '../floorPolygons.ts'
 import type {FloorRectangle} from '../floors.ts'
 
+import {clamp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {wallFace} from '../architectureDimensions.ts'
@@ -110,10 +111,10 @@ export default class FloorHollow {
     if (across < -1e-9 || across > columns + 1e-9 || along < -1e-9 || along > rows + 1e-9) {
       return
     }
-    const column = Math.min(Math.max(Math.floor(across), 0), columns - 1)
-    const row = Math.min(Math.max(Math.floor(along), 0), rows - 1)
-    const u = Math.min(Math.max(across - column, 0), 1)
-    const t = Math.min(Math.max(along - row, 0), 1)
+    const column = clamp(Math.floor(across), 0, columns - 1)
+    const row = clamp(Math.floor(along), 0, rows - 1)
+    const u = clamp(across - column, 0, 1)
+    const t = clamp(along - row, 0, 1)
     const at = (c: number, r: number) => this.y - this.sink(cx - width / 2 + width * c / columns, cz - depth / 2 + depth * r / rows)
     const [a, b, c, d] = [at(column, row), at(column + 1, row), at(column, row + 1), at(column + 1, row + 1)]
     return t + u <= 1 ? a + (b - a) * u + (c - a) * t : d + (c - d) * (1 - u) + (b - d) * (1 - t)

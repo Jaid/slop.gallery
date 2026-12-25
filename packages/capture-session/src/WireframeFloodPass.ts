@@ -1,5 +1,6 @@
 import type {Camera, Node, PerspectiveCamera, Renderer, Scene} from 'three/webgpu'
 
+import {remap} from 'math'
 import {clamp, exp, exp2, float, max, mix, perspectiveDepthToViewZ, screenUV, step, texture, uniform, vec2, vec3, vec4} from 'three/tsl'
 import {Color, DepthTexture, RenderTarget, Vector2, Vector3} from 'three/webgpu'
 
@@ -184,7 +185,7 @@ export default class WireframeFloodPass {
       }
       const {radius: from, time: fromTime} = radiusHistory[after - 1]
       const {radius: to, time: toTime} = radiusHistory[after]
-      glowRadii[index] = from + (to - from) * (time - fromTime) / (toTime - fromTime)
+      glowRadii[index] = remap(time, fromTime, toTime, from, to)
     }
   }
 }

@@ -1,5 +1,6 @@
 import type {Placement} from '../lib/frameGeometry.ts'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {float, vec2} from 'three/tsl'
 import {ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2, Vector3} from 'three/webgpu'
@@ -147,7 +148,7 @@ export default class LancetFrame extends PortraitFrame {
   override createGeometry(width: number, height: number, budget = frameTriangleBudget) {
     // Always an odd number of bays between the standards, with the high one in the middle. On unusually long cornices leave more space between gables rather than flattening the arches or adding triangles without bound.
     const span = width + 2 * (pierX - capitalRadius)
-    const pairs = Math.max(0, Math.min(6, Math.round((span / bayWidth - 1) / 2)))
+    const pairs = clamp(Math.round((span / bayWidth - 1) / 2), 0, 6)
     const pitch = span / (2 * pairs + 1)
     const bays = Array.from({length: 2 * pairs + 1}, (_, i): Placement => ({
       position: [(i - pairs) * pitch, height / 2 + sill, -0.045],

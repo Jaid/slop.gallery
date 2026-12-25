@@ -1,3 +1,4 @@
+import {degreesToRadians} from 'math'
 import {Vector3} from 'three/webgpu'
 
 const tau = 2 * Math.PI
@@ -42,7 +43,7 @@ export const curve = (rows: ReadonlyArray<ReadonlyArray<number>>, detail: number
     }
     return index < length ? points[index] : mirrored(points[length - 1], points[length - 2])
   }
-  const sharp = Math.cos(crease * Math.PI / 180)
+  const sharp = Math.cos(degreesToRadians(crease))
   const spans = samples(length + 1, index => {
     const from = at(index - 1)
     const step = at(index).map((value, column) => value - from[column])

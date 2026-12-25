@@ -1,5 +1,6 @@
 import type {SpawnBookmark, Vec3} from './types.ts'
 
+import {vec3} from 'math'
 import {Euler, Quaternion} from 'three/webgpu'
 
 import {carriedTuning} from '#src/lib/worldTuning/carryOver.ts'
@@ -32,7 +33,7 @@ export function nextBookmark(position: Vec3, list: ReadonlyArray<SpawnBookmark>,
   if (!list.length) {
     return null
   }
-  const distances = list.map(bookmark => Math.hypot(bookmark.position[0] - position[0], bookmark.position[1] - position[1], bookmark.position[2] - position[2]))
+  const distances = list.map(bookmark => vec3.distance(position, bookmark.position))
   const closest = distances.indexOf(Math.min(...distances))
   // Cycling through the list from the current bookmark reaches every one, while “closest other” could bounce between two neighbors forever.
   return distances[closest] <= bookmarkRadius ? (closest + (backward ? list.length - 1 : 1)) % list.length : closest

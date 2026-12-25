@@ -3,6 +3,7 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 
 import {afterEach, describe, expect, test} from 'bun:test'
 
+import {vec3} from 'math'
 import {Group, Vector3} from 'three/webgpu'
 
 import Satellites from '../../src/components/FusionPortal/Satellites.ts'
@@ -110,7 +111,7 @@ describe('fusion remains', () => {
     // Toward the room, below the result’s flight.
     expect(velocity[0] * nx + velocity[2] * nz).toBeCloseTo(2.4, 9)
     expect(velocity[1]).toBe(1.6)
-    expect(Math.hypot(...spin)).toBeGreaterThan(0)
+    expect(vec3.length(spin)).toBeGreaterThan(0)
     expect(worldPosition(group).y).toBeCloseTo(frame.center[1] - 0.25, 9)
     expect(group.scale.x).toBeCloseTo(0.05, 9)
     satellites.update(emergedAt + 1)

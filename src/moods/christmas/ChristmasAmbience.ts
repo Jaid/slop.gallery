@@ -3,7 +3,8 @@ import type {NoiseBed, OneShots, Range} from 'ambience-emitter'
 import type {Position, RingingBody, Strike} from 'procedural-audio'
 
 import {AmbienceLoop} from 'ambience-emitter'
-import {clamp} from 'math'
+import {clamp, vec3} from 'math'
+import {easing} from 'math/time'
 import {ringBuffer} from 'procedural-audio'
 
 import {reverberationImpulse} from '#src/lib/audio/transformers/reverberation.ts'
@@ -419,7 +420,7 @@ export default class ChristmasAmbience extends AmbienceLoop {
           continue
         }
         const jolt = Math.random() < rhythm.jolt[0] ? rhythm.jolt[1] : 1
-        yield [time + Math.random() * rhythm.lateness, accent * jolt * (1 - Math.random() * rhythm.slack) * presence(Math.hypot(...flight.at(time))) ** rhythm.power] as const
+        yield [time + Math.random() * rhythm.lateness, accent * jolt * (1 - Math.random() * rhythm.slack) * presence(vec3.length(flight.at(time))) ** rhythm.power] as const
       }
     }
   }
@@ -513,16 +514,16 @@ export default class ChristmasAmbience extends AmbienceLoop {
     const [far, near] = whoosh.frequency
     const points = Math.max(2, Math.ceil(duration * curveRate) + 1)
     const times = Array.from({length: points}, (_, index) => start + index / (points - 1) * duration)
-    const distance = (time: number) => Math.hypot(...flight.at(time))
+    const distance = (time: number) => vec3.length(flight.at(time))
     const shares = times.map(time => presence(distance(time)))
     // how straight the sleigh heads for the listener, 1, or away from it, −1: how quickly it comes closer, of how fast it flies
     const heading = times.map(time => {
       const [before, after] = [flight.at(time - 0.05), flight.at(time + 0.05)]
-      const speed = Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2])
+      const speed = vec3.distance(before, after)
       return (distance(time - 0.05) - distance(time + 0.05)) / Math.max(speed, Number.EPSILON)
     })
     // equal in power through the overlaps, as the two whooshes are noise of their own
-    const fades = times.map(time => Math.sin(Math.PI / 2 * Math.min(1, (time - start) / legs.overlap, (start + duration - time) / legs.overlap)))
+    const fades = times.map(time => easing.sineOut(Math.min(1, (time - start) / legs.overlap, (start + duration - time) / legs.overlap)))
     const frequencies = shares.map((share, index) => flight.whoosh * far * (near / far) ** share * 2 ** (whoosh.skew * heading[index]))
     team.sweep(start, duration, whoosh.volume, {
       frequencies,

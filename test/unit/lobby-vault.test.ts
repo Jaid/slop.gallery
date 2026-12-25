@@ -1,5 +1,6 @@
 import {afterAll, describe, expect, test} from 'bun:test'
 
+import {degreesToRadians} from 'math'
 import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
@@ -197,7 +198,7 @@ describe('the sun and the sky', () => {
     const sun = sunGeometry(middaySun, points)
     const direction = new Vector3(...sun.direction)
     expect(direction.length()).toBeCloseTo(1, 9)
-    expect(direction.y).toBeCloseTo(Math.sin(51 * Math.PI / 180), 9)
+    expect(direction.y).toBeCloseTo(Math.sin(degreesToRadians(51)), 9)
     const position = new Vector3(...sun.position)
     const forward = direction.clone().negate()
     const worldUp = new Vector3(0, 1, 0)

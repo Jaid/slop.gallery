@@ -4,6 +4,8 @@ import type {Vec3} from '../types.ts'
 import type {PendantMount} from './CeilingProbe.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {vec2} from 'math'
+
 import CeilingProbe from './CeilingProbe.ts'
 
 /** how far a passage’s lights hang under its crown */
@@ -20,7 +22,8 @@ export function passageLightCount(passage: Passage, span: number, spacing = pass
 export function passageLight(passage: Passage, span: number, index: number, spacing = passageLightSpacing): Vec3 {
   const {start, end} = passage.spans[span]
   const t = (index + 0.5) / passageLightCount(passage, span, spacing)
-  return [start[0] + (end[0] - start[0]) * t, passage.floorY + passage.height - passageLightDrop, start[1] + (end[1] - start[1]) * t]
+  const [x, z] = vec2.lerp(vec2.create(), start, end, t)
+  return [x, passage.floorY + passage.height - passageLightDrop, z]
 }
 
 /** Evenly spaced lights along every span, hung from the vault, timber lining or the flat roof slabs over the elbows. */

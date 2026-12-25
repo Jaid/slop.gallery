@@ -1,3 +1,4 @@
+import {clamp, degreesToRadians, vec2} from 'math'
 import {BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Vector3} from 'three/webgpu'
 
 /** [mean distance from the axis, height, scallop depth, lobe dip]: the radius swells by the scallop on the lobes and shrinks by it in the hollows between them, where the height sinks by the dip. */
@@ -18,7 +19,7 @@ export type LobedProfileOptions = {
   uv?: (point: number, around: number) => readonly [number, number]
 }
 
-const defaultSmoothAngle = 40 * Math.PI / 180
+const defaultSmoothAngle = degreesToRadians(40)
 
 /**
  * Sweeps a 2D profile around the y axis as a smooth, lobed surface, like a gadrooned bowl or a scalloped lip.
@@ -56,7 +57,7 @@ export default class LobedProfileGeometry extends BufferGeometry {
       if (!before || !after) {
         return false
       }
-      return Math.acos(Math.min(1, Math.max(-1, before[0] * after[0] + before[1] * after[1]))) >= smoothAngle
+      return Math.acos(clamp(vec2.dot(before, after), -1, 1)) >= smoothAngle
     }
     const positions: Array<number> = []
     const uvs: Array<number> = []

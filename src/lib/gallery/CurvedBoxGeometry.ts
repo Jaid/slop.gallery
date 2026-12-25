@@ -1,5 +1,6 @@
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp} from 'math'
 import {BoxGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 
 import splitPolygon from './splitPolygon.ts'
@@ -41,7 +42,7 @@ export function curveSegments(width: number, radius: number, tolerance?: number)
   if (!(tolerance > 0)) {
     throw new RangeError('A curve’s tolerance needs to be positive.')
   }
-  const turn = Math.min(Math.max(Math.sqrt(8 * tolerance / Math.abs(radius)), toleratedTurn[0]), toleratedTurn[1])
+  const turn = clamp(Math.sqrt(8 * tolerance / Math.abs(radius)), toleratedTurn[0], toleratedTurn[1])
   return Math.max(1, Math.ceil(Math.abs(width / radius) / turn - 1e-9))
 }
 

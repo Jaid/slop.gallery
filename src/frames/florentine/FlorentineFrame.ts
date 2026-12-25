@@ -2,6 +2,7 @@ import type {Placement} from '../lib/frameGeometry.ts'
 import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
+import {clamp, lerp, smoothstep as smooth} from 'math'
 import hsl from 'okhsl'
 import {float, max, smoothstep, vec2} from 'three/tsl'
 
@@ -70,10 +71,6 @@ function fixedTriangles(detail: number) {
   const [along, round] = bindingMesh(detail)
   return 4 * (around * rings * 2 + (along + 2) * (round + 2) * 2)
 }
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
 /** How wide a leaf is at the share `u` of its length from its base, as a share of its widest: narrower at its base, broad until well past its middle and closing to a point at its tip, like a lobe of acanthus. Its lobes are carved into it, too fine for its outline. */
 const leafWidth = (u: number) => (u < 0.5 ? 0.4 + 0.6 * Math.sin(Math.PI / 2 * u / 0.5) : Math.cos(Math.PI / 2 * ((u - 0.5) / 0.5) ** 2.2))
 /** How far proud a leaf stands along its length, as a share of its thickness: low where it starts out from under the one before, highest where its tip curls up over the next. */
@@ -81,7 +78,7 @@ const leafRise = (u: number) => 0.35 + 0.65 * smooth(0, 0.55, u) + 0.8 * smooth(
 /** How far proud a leaf stands across, from −1 to 1, as a share of its rise: its edges curling up out of a channel either side of the raised midrib, flattening toward its point. */
 const leafCup = (u: number, v: number) => {
   const pointed = smooth(0.85, 1, u)
-  return (0.35 + 0.6 * Math.abs(v) ** 1.6 + 0.25 * Math.exp(-((v / 0.15) ** 2))) * (1 - pointed) + 0.8 * pointed
+  return lerp(0.35 + 0.6 * Math.abs(v) ** 1.6 + 0.25 * Math.exp(-((v / 0.15) ** 2)), 0.8, pointed)
 }
 /**
  * A leaf of the run, wrapping the torus as it runs along the top member from its base at x = 0 toward +x, `length` meters long, made of `along` pieces after a sunk heel and `around` pieces between two sunk edges.
@@ -89,7 +86,7 @@ const leafCup = (u: number, v: number) => {
 function runLeaf(length: number, [along, around]: LeafDetail) {
   return sheet(along + 1, around + 2, (column, row) => {
     const u = Math.max(0, column - 1) / along
-    const v = Math.min(1, Math.max(-1, (row - 1) / around * 2 - 1))
+    const v = clamp((row - 1) / around * 2 - 1, -1, 1)
     const sunk = column === 0 || row === 0 || row === around + 2
     // Swirling round the torus toward its outside as it runs.
     const angle = v * leaf.wrap * leafWidth(u) + leaf.twist * smooth(0.25, 1, u)
@@ -123,8 +120,8 @@ function cornerRosette(detail: number) {
 function middleBinding(detail: number) {
   const [along, around] = bindingMesh(detail)
   return sheet(along + 2, around + 2, (column, row) => {
-    const u = Math.min(1, Math.max(0, (column - 1) / along))
-    const v = Math.min(1, Math.max(-1, (row - 1) / around * 2 - 1))
+    const u = clamp((column - 1) / along, 0, 1)
+    const v = clamp((row - 1) / around * 2 - 1, -1, 1)
     const sunk = column === 0 || column === along + 2 || row === 0 || row === around + 2
     const angle = v * binding.wrap
     const out = torus.radius + (sunk ? -0.0015 : binding.lift * (0.85 + 0.15 * Math.sin(Math.PI * u)))

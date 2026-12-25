@@ -3,6 +3,8 @@ import type {Wall} from '../../placement/wallGeometry.ts'
 import type {FloorChunk, FloorPolygon} from '../floorPolygons.ts'
 import type {Vec3} from '../types.ts'
 
+import {vec2} from 'math'
+
 import {wallCoordinates} from '../../placement/wallGeometry.ts'
 import {wallFace} from '../architectureDimensions.ts'
 import {floorChunks, insidePolygon} from '../floorPolygons.ts'
@@ -74,7 +76,7 @@ export default class Passage {
     const half = width / 2
     const directions = path.slice(1).map((end, i): Point => {
       const start = path[i]
-      const length = Math.hypot(end[0] - start[0], end[1] - start[1])
+      const length = vec2.distance(start, end)
       if (!(length > tolerance)) {
         throw new RangeError('A passage’s spans need a length.')
       }
@@ -83,7 +85,7 @@ export default class Passage {
     // The turn at each point between two spans: positive to the right, seen from above with north up.
     const turns = directions.slice(1).map((after, i) => {
       const before = directions[i]
-      return Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1])
+      return vec2.signedAngle(before, after)
     })
     if (turns.some(turn => Math.abs(turn) < tolerance || Math.abs(turn) > Math.PI / 2 + tolerance)) {
       throw new RangeError('A passage turns by up to a right angle at each point between its spans.')
@@ -95,14 +97,14 @@ export default class Passage {
       const before = rightOf(directions[Math.max(i - 1, 0)])
       const after = rightOf(directions[Math.min(i, directions.length - 1)])
       // Mitered: as far off the point as it takes to stay half the width off both spans.
-      const scale = side * half / (1 + before[0] * after[0] + before[1] * after[1])
+      const scale = side * half / (1 + vec2.dot(before, after))
       return [point[0] + (before[0] + after[0]) * scale, point[1] + (before[1] + after[1]) * scale]
     })
     const [left, right] = [corners(-1), corners(1)]
     for (const [i, direction] of directions.entries()) {
       const start = path[i]
       const end = path[i + 1]
-      const length = Math.hypot(end[0] - start[0], end[1] - start[1])
+      const length = vec2.distance(start, end)
       const span = {
         start,
         end,
@@ -157,7 +159,7 @@ export default class Passage {
           center: [(start[0] + end[0]) / 2, floorY, (start[1] + end[1]) / 2],
           // It faces back across the passage, against the side it stands on.
           rotation: Math.atan2(side * dz, -side * dx),
-          width: Math.hypot(end[0] - start[0], end[1] - start[1]),
+          width: vec2.distance(start, end),
           height: height - 0.3,
           sticky: false,
           trimStyle: 'plain',
@@ -168,7 +170,10 @@ export default class Passage {
           if (!along) {
             return []
           }
-          const [from, to] = along.map((share): Vec3 => [start[0] + (end[0] - start[0]) * share, floorY, start[1] + (end[1] - start[1]) * share])
+          const [from, to] = along.map((share): Vec3 => {
+            const [x, z] = vec2.lerp(vec2.create(), start, end, share)
+            return [x, floorY, z]
+          })
           // The wall has to pass through the cutout, not only touch it.
           if (Math.abs((from[0] + to[0]) / 2 - position[0]) >= size[0] / 2 || Math.abs((from[2] + to[2]) / 2 - position[2]) >= size[2] / 2) {
             return []

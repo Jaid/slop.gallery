@@ -1,6 +1,8 @@
 import type {NarrationTiming, NarrationWord, RecognizedWord} from './types.ts'
 import type {AudioProgress} from 'use-audio-queue/core'
 
+import {clamp} from 'math'
+
 type Range = Pick<NarrationWord, 'from' | 'to'>
 
 /** the whitespace-separated words of a narration’s text as character ranges, the units every timing refers to */
@@ -166,7 +168,7 @@ export function narrationCursor(words: ReadonlyArray<Range>, progress: AudioProg
   return {
     word,
     seconds: progress.seconds,
-    progress: Math.min(1, Math.max(0, (progress.seconds - span.start) / Math.max(0.05, span.end - span.start))),
+    progress: clamp((progress.seconds - span.start) / Math.max(0.05, span.end - span.start), 0, 1),
   }
 }
 

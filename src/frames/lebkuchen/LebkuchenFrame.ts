@@ -4,6 +4,7 @@ import type {LoopPoint} from '../lib/loopSweep.ts'
 import type {PlanePoint, RestingSurface} from '../lib/ornaments.ts'
 import type {BufferGeometry, Node} from 'three/webgpu'
 
+import {clamp, DEGREES_TO_RADIANS as degree} from 'math'
 import hsl from 'okhsl'
 import {array, color, float, mix, mx_noise_float, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -36,7 +37,7 @@ const profile = FrameProfile.from([-0.005, imageDepth])
   .line(0.1, frameBack)
   .line(-0.005, frameBack)
 /** how many scallops the cutter left along a side; the piping follows them, in the shader, too */
-const scallops = (half: number) => Math.min(15, Math.max(3, Math.round(2 * (half + 0.12) / 0.082)))
+const scallops = (half: number) => clamp(Math.round(2 * (half + 0.12) / 0.082), 3, 15)
 const edgeOf = (half: number, share: number) => 0.1175 + 0.0125 * Math.abs(Math.sin(share * scallops(half) * Math.PI)) ** 0.75
 /** The kinds of things on the cookie: on the dough the man and the heart, in icing the piping, in candy the drops, almonds, cherries and buttons. */
 const kinds = {
@@ -48,7 +49,6 @@ const kinds = {
   button: 3,
 } as const
 const on: RestingSurface = () => face
-const degree = Math.PI / 180
 /** half a gingerbread man one unit tall, counterclockwise from beside his crown to between his legs, the head, the hand and the foot drawn with a compass */
 const manSide: ReadonlyArray<PlanePoint> = [
   ...spiralPath([0, 0.32], 90 * degree, 206 * degree, 0.183, 0.183, 6).slice(1),
@@ -126,7 +126,7 @@ export default class LebkuchenFrame extends PortraitFrame {
       const half = halves[member]
       const at = (part: BufferGeometry) => place(part, [seat])
       // An even number of swags, so a drop hangs in the middle of every side but where the man or the heart is.
-      const count = 2 * Math.min(4, Math.max(1, Math.round(half / 0.15)))
+      const count = 2 * clamp(Math.round(half / 0.15), 1, 4)
       const run = half + 0.022
       const path: Array<PlanePoint> = []
       const steps = 8 * detail

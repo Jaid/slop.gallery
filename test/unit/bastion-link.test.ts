@@ -5,6 +5,7 @@ import {afterAll, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {vec2} from 'math'
 import {DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
@@ -177,7 +178,7 @@ test('it opens out of the curve’s level landing through a bare arch the size o
   for (const [index, corner] of left.corners.slice(0, -1).entries()) {
     const next = left.corners[index + 1]
     for (let share = 0; share <= 1; share += 0.05) {
-      const [x, z] = [corner[0] + (next[0] - corner[0]) * share, corner[1] + (next[1] - corner[1]) * share]
+      const [x, z] = vec2.lerp(vec2.create(), corner, next, share)
       expect(Math.hypot(x - westShoulder.center[0], z - westShoulder.center[1]) - westShoulder.radius).toBeGreaterThan(0.29)
     }
   }

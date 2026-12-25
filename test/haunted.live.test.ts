@@ -6,6 +6,7 @@ import type {Page} from 'puppeteer-core'
 import {expect, test} from 'bun:test'
 
 import {callWebmcpTool} from 'capture-session/script'
+import {clamp, degreesToRadians, lerp, smoothstep} from 'math'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import HauntedCanvasMaterial from '../src/canvas_materials/haunted/HauntedCanvasMaterial.ts'
@@ -40,19 +41,18 @@ const correctionOf = (rgb: Rgb, amount: number): Rgb => {
   const {blackPoint, brightness, contrast, gamma, saturation} = shipping.correction
   const curved = rgb.map(channel => {
     const bent = (Math.max(0, (channel / 255 - blackPoint) / Math.max(0.01, 1 - blackPoint)) * brightness) ** (1 / Math.max(0.01, gamma))
-    const within = Math.min(0.9999, Math.max(0.0001, bent))
+    const within = clamp(bent, 0.0001, 0.9999)
     return within ** contrast / (within ** contrast + (1 - within) ** contrast) + Math.max(0, bent - 1)
   })
   const luma = 0.2126 * curved[0] + 0.7152 * curved[1] + 0.0722 * curved[2]
-  return rgb.map((channel, index) => channel + (Math.max(0, luma + (curved[index] - luma) * saturation) * 255 - channel) * amount) as Rgb
+  return rgb.map((channel, index) => lerp(channel, Math.max(0, lerp(luma, curved[index], saturation)) * 255, amount)) as Rgb
 }
 /** What the haunted material turns a color of the picture far from its ghosts into where they show as far as `revealed` (0–1): the share of the color correction that doesn’t keep to the area round them. */
 const lookOf = (rgb: Rgb, revealed: number): Rgb => correctionOf(rgb, revealed * (1 - shipping.correction.focus))
 /** how far the haunted material reveals its ghosts at the angle of `degrees` off head-on, 0–1 */
 const revealedAt = (degrees: number) => {
   const {revealFrom, revealTo} = shipping
-  const share = Math.min(1, Math.max(0, (Math.sin(degrees * Math.PI / 180) - revealFrom) / (revealTo - revealFrom)))
-  return share * share * (3 - 2 * share)
+  return smoothstep(revealFrom, revealTo, Math.sin(degreesToRadians(degrees)))
 }
 /** Paints the test picture and its ghost map in the page, as blob URLs: a slate night with a lighter band across its middle, and a ghost filling the left half of the picture, white on black. */
 const paintTestImages = (page: Page) => page.evaluate(async ({width, height, colors}) => {
@@ -87,7 +87,7 @@ const project = ([x, y, z]: Vec3, eye: Vec3, yaw: number) => {
   const [dx, dy, dz] = [x - eye[0], y - eye[1], z - eye[2]]
   const depth = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
   const across = dx * Math.cos(yaw) - dz * Math.sin(yaw)
-  const tangent = Math.tan(fov / 2 * Math.PI / 180)
+  const tangent = Math.tan(degreesToRadians(fov / 2))
   return {
     x: Math.round(view.width / 2 * (1 + across / (depth * tangent * view.width / view.height))),
     y: Math.round(view.height / 2 * (1 - dy / (depth * tangent))),
@@ -139,7 +139,7 @@ const look = async (material: CanvasMaterialId | undefined, haunted: boolean) =>
   const spots: Array<Vec3> = [[x - width / 4, y, z], [x + width / 4, y, z]]
   const seen: Record<string, Array<Rgb>> = {}
   for (const angle of [0, slant]) {
-    const yaw = angle * Math.PI / 180
+    const yaw = degreesToRadians(angle)
     const eye: Vec3 = [x - distance * Math.sin(yaw), y, z + distance * Math.cos(yaw)]
     await page.evaluate(camera => globalThis.slopGallery!.fly!(camera), {
       position: eye,

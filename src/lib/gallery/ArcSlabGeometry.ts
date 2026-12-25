@@ -1,3 +1,6 @@
+import type {Vec3} from 'math'
+
+import {vec3} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 export type ArcSlabOptions = {
@@ -13,7 +16,7 @@ export type ArcSlabOptions = {
   z: readonly [number, number]
 }
 
-const vertex = (values: Array<number>, index: number) => values.slice(index * 3, index * 3 + 3)
+const vertex = (values: Array<number>, index: number): Vec3 => [values[index * 3], values[index * 3 + 1], values[index * 3 + 2]]
 const segmentsFor = (radius: number, sweep: number) => Math.max(1, Math.ceil(sweep / (2 * Math.acos(1 - Math.min(1, 0.005 / radius)))))
 
 /**
@@ -55,15 +58,12 @@ export default class ArcSlabGeometry extends BufferGeometry {
           const d = a + 1
           for (const [i, j, k] of [[a, b, c], [a, c, d]] as const) {
             const [pa, pb, pc] = [vertex(positions, i), vertex(positions, j), vertex(positions, k)]
-            const u = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]]
-            const v = [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]]
-            const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+            const cross = vec3.cross(vec3.create(), vec3.sub(vec3.create(), pb, pa), vec3.sub(vec3.create(), pc, pa))
             // A slab reaching the axis closes its ends with fans; the quads there collapse into one triangle each.
-            if (Math.hypot(...cross) < 1e-12) {
+            if (vec3.length(cross) < 1e-12) {
               continue
             }
-            const n = vertex(normals, i)
-            if (cross[0] * n[0] + cross[1] * n[1] + cross[2] * n[2] >= 0) {
+            if (vec3.dot(cross, vertex(normals, i)) >= 0) {
               indices.push(i, j, k)
             } else {
               indices.push(i, k, j)

@@ -1,6 +1,7 @@
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {Room} from '#src/rooms/index.ts'
 
+import {vec3} from 'math'
 import {lazy} from 'react'
 
 import {FloorPlanPlacementSpace} from '#src/lib/placement/FloorPlanPlacementSpace.ts'
@@ -59,6 +60,6 @@ export default abstract class Sandbox<Kind extends SandboxRoom = SandboxRoom> ex
   /** How far a ray from the origin travels until it meets a wall, a little farther than the wall itself, and on through the openings. */
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
-    return hit ? Math.hypot(...hit.position.map((value, index) => value - origin[index]) as Vec3) + 0.3 : Infinity
+    return hit ? vec3.distance(hit.position, origin) + 0.3 : Infinity
   }
 }

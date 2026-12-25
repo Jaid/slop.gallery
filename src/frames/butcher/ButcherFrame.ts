@@ -1,6 +1,7 @@
 import type {Metal} from '../lib/materials/FrameMetalMaterial.ts'
 import type {Node} from 'three/webgpu'
 
+import {clamp, degreesToRadians} from 'math'
 import hsl from 'okhsl'
 import {color, float, hash, max, mix, mx_noise_float, positionLocal, select, time, uv, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -85,11 +86,11 @@ const cleaverSteel: Metal = {
 function hookLine(shank: number, detail: number) {
   const pieces = 20 * detail
   const top = Array.from({length: pieces + 1}, (_, index) => {
-    const angle = (210 - index / pieces * 270) * Math.PI / 180
+    const angle = degreesToRadians(210 - index / pieces * 270)
     return [Math.cos(angle) * 0.0078, Math.sin(angle) * 0.0078] as const
   })
   const bottom = Array.from({length: pieces + 1}, (_, index) => {
-    const angle = (180 + index / pieces * 220) * Math.PI / 180
+    const angle = degreesToRadians(180 + index / pieces * 220)
     return [0.012 + Math.cos(angle) * 0.012, -shank + Math.sin(angle) * 0.012] as const
   })
   return [...top, [0.0016, -0.016] as const, [0, -shank * 0.6] as const, ...bottom]
@@ -167,7 +168,7 @@ export default class ButcherFrame extends PortraitFrame {
     const detail = frameDetail(budget, 4)
     const railY = halfHeight + rail.r
     const railLength = width + 0.2
-    const count = Math.min(hook.most, Math.max(2, Math.floor(width / hook.spacing)))
+    const count = clamp(Math.floor(width / hook.spacing), 2, hook.most)
     const spots = Array.from({length: count}, (_, index) => ({
       index,
       position: [((index + 0.5 + (scatter(index, 1) - 0.5) * 0.5) / count - 0.5) * (width - 0.04), railY, railZ - hook.thickness / 2] as const,

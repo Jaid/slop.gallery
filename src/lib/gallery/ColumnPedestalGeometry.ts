@@ -1,5 +1,7 @@
 import type {ProfilePoint} from './RevolvedProfileGeometry.ts'
 
+import {lerp} from 'math'
+
 import {mergeParts} from '../geometry.ts'
 import {colliderGeometry} from './architecture.ts'
 import LobedProfileGeometry from './LobedProfileGeometry.ts'
@@ -45,7 +47,7 @@ export const columnPedestalRadius = {
 const sides = 72
 /** points round a quarter or half circle round `[x, y]`, from angle `from` to `to`, ellipse radii `rx` and `ry` */
 const arc = ([x, y]: ProfilePoint, [rx, ry]: ProfilePoint, from: number, to: number, steps = 8): Array<ProfilePoint> => Array.from({length: steps + 1}, (_, index) => {
-  const angle = from + (to - from) * index / steps
+  const angle = lerp(from, to, index / steps)
   return [x + Math.cos(angle) * rx, y + Math.sin(angle) * ry] as const
 })
 

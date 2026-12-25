@@ -1,6 +1,8 @@
 import type {Wall, WallOpening} from '../placement/wallGeometry.ts'
 import type {Vec3} from './types.ts'
 
+import {lerp} from 'math'
+
 import {baseboardCapFront, vaultShellThickness, wallFace} from './architectureDimensions.ts'
 import {bastionLinkStart, bastionLinkStripZ, bastionLinkWidth, bastionPassages, lodgeSpurEndZ, lodgeSpurHeight, lodgeSpurWidth, lodgeSpurWindow, lodgeSpurX} from './bastion.ts'
 import {cisternFloor, insideCistern} from './cistern/cistern.ts'
@@ -40,7 +42,7 @@ function elbowSag(x: number, z: number) {
   if (x <= west || x >= east) {
     return 0
   }
-  const valley = elbowX + (endX - elbowX) * toGate
+  const valley = lerp(elbowX, endX, toGate)
   const share = x < valley ? (x - west) / (valley - west) : (east - x) / (east - valley)
   return climbCrossfall * (climbMouth.width / 2 - wallFace) * share
 }

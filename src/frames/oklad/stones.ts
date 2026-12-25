@@ -1,5 +1,6 @@
 import type {OrnamentPoint, PlanePoint} from '../lib/ornaments.ts'
 
+import {lerp, repeat} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {ornament} from '../lib/frameGeometry.ts'
@@ -26,11 +27,11 @@ export const cushionGirdle: Girdle = s => {
 export function octagonGirdle(corner: number): Girdle {
   const corners: Array<PlanePoint> = [[1, corner - 1], [1, 1 - corner], [1 - corner, 1], [corner - 1, 1], [-1, 1 - corner], [-1, corner - 1], [corner - 1, -1], [1 - corner, -1]]
   return s => {
-    const at = (s % 1 + 1) % 1 * 8
+    const at = repeat(s, 1) * 8
     const index = Math.floor(at)
     const [ax, ay] = corners[index]
     const [bx, by] = corners[(index + 1) % 8]
-    return [ax + (bx - ax) * (at - index), ay + (by - ay) * (at - index)]
+    return [lerp(ax, bx, at - index), lerp(ay, by, at - index)]
   }
 }
 
@@ -86,7 +87,7 @@ export function stepCrown(girdle: Girdle, size: StoneSize, height: number, {kind
   // The corners of each ring at every eighth of the way round, the girdle first, the table last; the lower steps steeper than the upper ones.
   const rings = Array.from({length: steps + 1}, (_, ring) => {
     const share = ring / steps
-    const scale = 1 - (1 - table) * share
+    const scale = lerp(1, table, share)
     return Array.from({length: 8}, (__, corner) => onGirdle(girdle, size, corner / 8, scale, height * Math.sin(share * Math.PI / 2)))
   })
   const triangles: Array<readonly [OrnamentPoint, OrnamentPoint, OrnamentPoint]> = []

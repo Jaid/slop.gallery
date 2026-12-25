@@ -8,6 +8,8 @@ import type {IngredientLatch, IngredientLook} from './FusionRecipe.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
+import {clamp} from 'math'
+
 import worldClock from '../../worldClock.ts'
 import {vanishRingOver} from './envelope.ts'
 import feel from './feel.ts'
@@ -337,7 +339,7 @@ export default class Fusion {
     while (!this.closed && this.elapsed() < due()) {
       let timer: ReturnType<typeof setTimeout> | undefined
       const woken = await Promise.race([this.over.promise, ...settled ? [settled] : [], new Promise<void>(resolve => {
-        timer = setTimeout(resolve, Math.min(poll, Math.max(1, (due() - this.elapsed()) * 1000)))
+        timer = setTimeout(resolve, clamp((due() - this.elapsed()) * 1000, 1, poll))
       })])
       clearTimeout(timer)
       if (woken === true) {

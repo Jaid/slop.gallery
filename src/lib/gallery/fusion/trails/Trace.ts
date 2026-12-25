@@ -4,13 +4,12 @@ import type {SatelliteOrbit} from '../orbit.ts'
 import type {PortalFrame} from '../portalFrame.ts'
 import type {FusionTiming} from '../timing.ts'
 
-import {clamp} from 'math'
+import {clamp, smoothstep} from 'math'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import feel from '../feel.ts'
 import {introClock, introSeconds, setsOff, whirling, whirlWarp} from '../intro.ts'
 import {backInOrbit, satellitePose} from '../orbit.ts'
-import {ramp} from '../ramp.ts'
 import {firstTurn} from '../timing.ts'
 
 export type Writer = {
@@ -75,14 +74,14 @@ export function impression(elapsed: number, timing: FusionTiming, course?: Cours
   const writing = Math.min(elapsed, last)
   // It stays as bright as at full speed while the satellites coast on.
   const speed = whirling(Math.min(introClock(writing, timing), timing.rhythm.release), timing.rhythm)
-  const energy = ramp(first, first + 0.16, writing) * (0.66 + 0.34 * speed) * (1 - ramp(0.52, 1, dry))
+  const energy = smoothstep(first, first + 0.16, writing) * (0.66 + 0.34 * speed) * (1 - smoothstep(0.52, 1, dry))
   const planned = penUp(timing)
   return {
     writing,
     dry,
     energy,
     // The pens ease off toward the lift as planned. As one comes sooner, the soft end moves in from there, so no mark jumps.
-    lift: planned + (last - planned) * ramp(last, last + softening, elapsed),
+    lift: planned + (last - planned) * smoothstep(last, last + softening, elapsed),
   }
 }
 

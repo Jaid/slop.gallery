@@ -1,6 +1,7 @@
 import type {GrainMapping} from './woodGrain.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {insetPolygon, mergeParts} from '../geometry.ts'
@@ -40,7 +41,7 @@ const panelEdge = 0.26
 const arc = (center: Point, radius: number, from: number, to: number, minimumSegments = 1) => {
   const segments = Math.max(minimumSegments, Math.ceil(Math.abs(to - from) / Math.PI * halfCircleSegments))
   return Array.from({length: segments + 1}, (_, index) => {
-    const angle = from + (to - from) * index / segments
+    const angle = lerp(from, to, index / segments)
     return [center[0] + Math.cos(angle) * radius, center[1] + Math.sin(angle) * radius] as Point
   })
 }

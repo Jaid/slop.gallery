@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Polygon, Polygons} from './lib/polygons.ts'
 
+import {clamp} from 'math'
+
 import OpeningStyle from './base/OpeningStyle.ts'
 import {arc, circle, inset, narrowerThan, point, rotate, stroke, subtract, translate} from './lib/polygons.ts'
 
@@ -31,7 +33,7 @@ export default class LancetStyle extends OpeningStyle {
     const tracery = rolls.chance('tracery', 0.65)
     const flip = rolls.chance('flip', 0.5)
     // As many tiers as keep the lancets about as slender as rolled, as many side by side as keep them about as wide, then more of them if a tier is too shallow for their heads.
-    const tiers = Math.min(3, Math.max(1, Math.round((spread[across] * 2 + gap) / (widest * slender + gap))))
+    const tiers = clamp(Math.round((spread[across] * 2 + gap) / (widest * slender + gap)), 1, 3)
     const length = (spread[across] * 2 - (tiers - 1) * gap) / tiers
     let count = Math.max(1, Math.round((spread[along] * 2 + gap) / (widest + gap)))
     const width = () => (spread[along] * 2 - (count - 1) * gap) / count

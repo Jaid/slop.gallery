@@ -1,6 +1,8 @@
 import type {Placement, Portrait, Vec3} from '../../gallery/types.ts'
 import type {PlacementOptions, Wall} from '../wallGeometry.ts'
 
+import {vec3} from 'math'
+
 import {aiAvailable} from '../../ai/settings.ts'
 import portraitLabel, {placardSide, portraitLabelLayout} from '../../gallery/portraitLabel.ts'
 import {insideOpening, placementIssue, placementIssues, placementReach, wallCoordinates, wallPosition, wallRayDistance} from '../wallGeometry.ts'
@@ -43,7 +45,7 @@ export abstract class PlacementSpace {
       ...obstruction.placement,
       placard,
     } : null
-    const length = Math.hypot(...direction)
+    const length = vec3.length(direction)
     for (const candidateWall of this.walls) {
       const distance = wallRayDistance(candidateWall, origin, direction)
       if (distance < 0 || distance >= nearest) {

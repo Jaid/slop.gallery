@@ -1,4 +1,4 @@
-import {clamp, remapClamp} from 'math'
+import {clamp, remapClamp, vec3} from 'math'
 
 /** a point in the listener’s space, in meters */
 export type Position = readonly [x: number, y: number, z: number]
@@ -21,7 +21,7 @@ const farCutoff = 2200
 
 /** How far, 0–1, the listener at `listener` is on a sound’s way from `near` to `far` round `position`: 0 within `near`, 1 from `far` on. */
 export function hearingShare(position: Position, listener: Position, {far, near}: Hearing) {
-  const distance = Math.hypot(listener[0] - position[0], listener[1] - position[1], listener[2] - position[2])
+  const distance = vec3.distance(position, listener)
   return remapClamp(distance, near, far, 0, 1)
 }
 

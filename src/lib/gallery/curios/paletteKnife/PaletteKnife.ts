@@ -3,6 +3,7 @@ import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp, vec3} from 'math'
 import {Color, ExtrudeGeometry, Shape} from 'three/webgpu'
 import WoodMaterial from 'wood-materials'
 
@@ -23,7 +24,7 @@ const linear = (hex: number): Rgb => {
   const {r, g, b} = new Color(hex)
   return [r, g, b]
 }
-const blend = ([r, g, b]: Rgb, [toR, toG, toB]: Rgb, share: number): Rgb => [r + (toR - r) * share, g + (toG - g) * share, b + (toB - b) * share]
+const blend = (from: Rgb, to: Rgb, share: number): Rgb => vec3.lerp(vec3.create(), from, to, share)
 const paints = {
   yellow: linear(oilPaints.cadmiumYellow),
   red: linear(oilPaints.vermilion),
@@ -118,7 +119,7 @@ function paintScoopGeometry() {
       const ridge = 1 + 0.45 * Math.exp(-(((t - 0.35) / 0.25) ** 2)) * (0.5 + 0.5 * Math.cos(u - 0.6))
       const y = bladeThickness - 0.0002 + height * (1 - t ** 2.4) * ridge
       const swirl = 0.5 + 0.5 * Math.sin(u * 1.5 + z * 45 + x * 30)
-      const base = blend(paints.yellow, paints.red, Math.min(1, Math.max(0, 0.5 + 0.5 * Math.sin(u + 0.8))))
+      const base = blend(paints.yellow, paints.red, clamp(0.5 + 0.5 * Math.sin(u + 0.8), 0, 1))
       const pigment = blend(base, swirl > 0.65 ? paints.white : paints.blue, Math.max(0, swirl - 0.45) * 1.4)
       return {
         position: [x, y, z],

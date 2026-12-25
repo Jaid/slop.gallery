@@ -7,6 +7,7 @@ import {expect, test} from 'bun:test'
 import {defaultEgoOptions} from 'ego-player'
 import fs from 'fs-extra'
 import {maximumSeed} from 'make-seed'
+import {vec3} from 'math'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForGallery} from '../scripts/lib/headlessGallery.ts'
 import {maximumFrameReach} from '../src/frames/base/PortraitFrame.ts'
@@ -322,7 +323,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: visible WebGPU, w
     await Bun.sleep(400)
     const thrown = await propState()
     expect(thrown.collidersEnabled.every(Boolean)).toBe(true)
-    expect(Math.hypot(...thrown.visualPosition.map((value, axis) => value - beforeThrow[axis]))).toBeGreaterThan(0.2)
+    expect(vec3.distance(thrown.visualPosition, beforeThrow)).toBeGreaterThan(0.2)
     expect(Math.hypot(thrown.position.x - hanging.position.x, thrown.position.y - hanging.position.y, thrown.position.z - hanging.position.z)).toBeGreaterThan(0.1)
     await pause(page)
     // Both captures of the frozen scene keep its size.

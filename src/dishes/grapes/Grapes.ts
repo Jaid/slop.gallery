@@ -2,6 +2,7 @@ import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {attribute, color, float, mix, mx_noise_float, positionGeometry, uv} from 'three/tsl'
 import {CatmullRomCurve3, IcosahedronGeometry, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Vector3} from 'three/webgpu'
@@ -51,7 +52,7 @@ function shoot(points: Array<Vec3>, steps: number, sides: number, base: number, 
   return latticeGeometry(Array.from({length: steps + 1}, (_, i) => {
     const t = i / steps
     const center = curve.getPointAt(t)
-    const radius = base + (cut - base) * t
+    const radius = lerp(base, cut, t)
     return Array.from({length: sides}, (_column, j) => {
       const a = j * 2 * Math.PI / sides
       return {position: center.clone().addScaledVector(normals[i], radius * Math.cos(a)).addScaledVector(binormals[i], -radius * Math.sin(a)).toArray()}
@@ -71,7 +72,7 @@ function vineLeaf() {
   const edge = [...half.map(([u, v]) => [u, -v]), ...half.slice(1, -1).toReversed()]
   const midrib = 0.135
   return latticeGeometry([
-    edge.map(([u, v]) => leafPoint(midrib + (u - midrib) * 0.5, v * 0.5)),
+    edge.map(([u, v]) => leafPoint(lerp(midrib, u, 0.5), v * 0.5)),
     edge.map(([u, v]) => leafPoint(u, v)),
     edge.map(([u, v]) => leafPoint(u, v, 0.0007)),
   ], {

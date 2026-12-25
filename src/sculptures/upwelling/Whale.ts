@@ -3,9 +3,10 @@ import type {Frame} from '../lib/Path.ts'
 import type {Section} from '../lib/sections.ts'
 import type {Vector3} from 'three/webgpu'
 
+import {smoothstep, wrap} from 'math'
+
 import Path from '../lib/Path.ts'
 import {between, circle, samples, v} from '../lib/sections.ts'
-import {smooth} from '../lib/smooth.ts'
 import {interpolate, track} from '../lib/track.ts'
 
 const {abs, cos, exp, max, min, PI, sign, sin} = Math
@@ -137,7 +138,7 @@ export default class Whale {
   barnacles(spots: ReadonlyArray<readonly [at: number, around: number, size: number]>, stations = 14) {
     for (const [at, around, size] of spots) {
       this.inlay(at, abs(around), around < 0 ? -1 : 1, stations, [[1.12, -0.3], [1, 0.08], [0.76, 0.5], [0.52, 0.78], [0.42, 0.74], [0.33, 0.2], [0, 0.12]], ([radius, height], turn) => {
-        const plate = 1 + 0.045 * cos(turn * 7) * smooth(0.4, 0.6, radius) + 0.07 * cos(turn + size * 900)
+        const plate = 1 + 0.045 * cos(turn * 7) * smoothstep(0.4, 0.6, radius) + 0.07 * cos(turn + size * 900)
         return [radius * plate * size * cos(turn), radius * plate * size * sin(turn), height * size]
       })
     }
@@ -180,7 +181,7 @@ export default class Whale {
       if (i / detail < lastPleated) {
         return loop(at, steps.length * detail, k => angleOf(k / detail, angles))
       }
-      const even = smooth(navel, 0.8, at)
+      const even = smoothstep(navel, 0.8, at)
       const count = steps.length / 2 * detail
       return loop(at, count, k => {
         const angle = angleOf(k / detail * 2, angles)
@@ -242,7 +243,7 @@ export default class Whale {
       for (const [joint, strength] of joints) {
         knob += strength * bump(t - joint, 0.021)
       }
-      const scallop = 0.0042 * cos(t * 2 * PI * 9.5) * smooth(0.2, 0.35, t) * (1 - smooth(0.9, 1, t))
+      const scallop = 0.0042 * cos(t * 2 * PI * 9.5) * smoothstep(0.2, 0.35, t) * (1 - smoothstep(0.9, 1, t))
       return circle(t === 1 ? 1 : count, turn => {
         const along = cos(turn)
         const across = sin(turn)
@@ -250,7 +251,7 @@ export default class Whale {
         const rear = max(0, -along) ** 3
         const x = chord * breadth * along + knob * 0.021 * front + scallop * rear
         // A thick rounded front that thins toward the trailing edge, with shallow hollows between the bones.
-        const bones = 1 - 0.13 * cos(turn * 6) * smooth(0.1, 0.3, t) * (1 - smooth(0.7, 0.95, t))
+        const bones = 1 - 0.13 * cos(turn * 6) * smoothstep(0.1, 0.3, t) * (1 - smoothstep(0.7, 0.95, t))
         const y = (thickness * (1 + 0.46 * along) * bones + knob * 0.0125 * front) * across
         return point.clone().addScaledVector(normal, x * line.length).addScaledVector(side, y * upside * line.length)
       })
@@ -317,7 +318,7 @@ export default class Whale {
       const middle = (front + rear) / 2
       const chord = (rear - front) / 2
       // The trailing edge of every whale is torn in a way of its own.
-      const torn = 0.0032 * tear * (sin(out * 29 + u * 3) + 0.7 * sin(out * 46 + sign(u) * 1.3)) * smooth(0.12, 0.3, out) * (1 - smooth(0.86, 0.98, out))
+      const torn = 0.0032 * tear * (sin(out * 29 + u * 3) + 0.7 * sin(out * 46 + sign(u) * 1.3)) * smoothstep(0.12, 0.3, out) * (1 - smoothstep(0.86, 0.98, out))
       return circle(out === 1 ? 1 : stations * detail, turn => {
         const along = -cos(turn)
         const y = middle + chord * along + torn * max(0, along) ** 4
@@ -325,7 +326,7 @@ export default class Whale {
         const z = thickness * sin(turn) * (1 - 0.42 * along) * ribs
         const bend = curl[u < 0 ? 0 : 1] * (out ** 2 * 1.5 - 0.2 * sin(out * PI))
         // Their rear halves dish away from the pull of the water.
-        const dish = 0.13 * smooth(0, 0.35, out) * max(0, along) ** 2 * chord
+        const dish = 0.13 * smoothstep(0, 0.35, out) * max(0, along) ** 2 * chord
         const x = u * (span - 0.35 * max(0, abs(curl[u < 0 ? 0 : 1])) * out)
         return point.clone().addScaledVector(side, x * size).addScaledVector(tangent, y * size).addScaledVector(normal, (z + bend + dish) * size)
       })
@@ -375,7 +376,7 @@ export default class Whale {
         const angle = polar * lobe * (1 + 0.3 * pupil * cos(turn) ** 2) * PI / 180
         const {x, y, z} = axis.clone().multiplyScalar(cos(angle)).addScaledVector(right, sin(angle) * cos(turn)).addScaledVector(up, sin(angle) * sin(turn)).multiplyScalar(radius * scale)
         // drawn out toward the corners, which it has to fill
-        const wide = 1 + 0.42 * smooth(31, 62, polar)
+        const wide = 1 + 0.42 * smoothstep(31, 62, polar)
         return this.near(eye.at, eye.angle, flank, x * wide * this.eyeSize, y * this.eyeSize, (z - 0.96) * this.eyeSize)
       })
     }), {
@@ -453,16 +454,16 @@ export default class Whale {
     const height = upward > 0 ? above : below
     const fromMouth = angle - mouth
     // The rostrum is a flat lid that sits within the broad bowl of the lower jaw.
-    const flat = 1 - 0.16 * open * smooth(0.02, 0.1, at)
-    let lift = -open * 0.007 * smooth(-34, -2, fromMouth) * (fromMouth < 0 ? 1 : bump(fromMouth, 4))
+    const flat = 1 - 0.16 * open * smoothstep(0.02, 0.1, at)
+    let lift = -open * 0.007 * smoothstep(-34, -2, fromMouth) * (fromMouth < 0 ? 1 : bump(fromMouth, 4))
     lift += open * 0.007 * bump(fromMouth - 11, 9)
-    lift += 0.0035 * bump(angle, 9) * smooth(0.01, 0.04, at) * (1 - smooth(0.15, 0.18, at))
+    lift += 0.0035 * bump(angle, 9) * smoothstep(0.01, 0.04, at) * (1 - smoothstep(0.15, 0.18, at))
     lift += 0.01 * bump(at - 0.203, 0.024) * bump(angle, 17)
     lift += 0.006 * bump(at - eye.at, 0.022) * bump(angle - eye.angle, 12)
     lift += 0.011 * bump(at - 0.605, 0.045) * bump(angle, 20)
     // The keel of the tail stock with its row of knuckles. Each spans two sections of the mother in realtime, so they show there as well.
-    lift += 0.004 * bump(angle, 15) * smooth(0.64, 0.7, at) * (1 - smooth(0.93, 0.98, at)) * (1 + this.knuckles * cos(at * 2 * PI / 0.056))
-    lift += 0.003 * bump(180 - angle, 15) * smooth(0.72, 0.8, at) * (1 - smooth(0.93, 0.98, at))
+    lift += 0.004 * bump(angle, 15) * smoothstep(0.64, 0.7, at) * (1 - smoothstep(0.93, 0.98, at)) * (1 + this.knuckles * cos(at * 2 * PI / 0.056))
+    lift += 0.003 * bump(180 - angle, 15) * smoothstep(0.72, 0.8, at) * (1 - smoothstep(0.93, 0.98, at))
     if (folded) {
       lift -= open * 0.0105 * bump(fromMouth, 2.4)
       lift -= this.pleat(at, angle, throat, below)
@@ -475,13 +476,13 @@ export default class Whale {
     const x = width * across * lipped + slopeX * slope
     const y = height * sign(upward) * abs(upward) ** flat + slopeY * slope
     // The chin juts out below the snout.
-    const jut = 0.014 * (1 - upward) / 2 * (1 - smooth(0.02, 0.16, at)) * smooth(0, 0.012, at)
+    const jut = 0.014 * (1 - upward) / 2 * (1 - smoothstep(0.02, 0.16, at)) * smoothstep(0, 0.012, at)
     return point.clone().addScaledVector(side, flank * x * size).addScaledVector(normal, y * size).addScaledVector(tangent, -jut * size)
   }
 
   /** A spot above the skin. Here the angle runs on across the midlines, negative on the other flank, and around as often as it likes. */
   spot(at: number, around: number, height = 0) {
-    const angle = around - 360 * Math.round(around / 360)
+    const angle = wrap(around, -180, 180)
     const flank = angle < 0 ? -1 : 1
     return this.skin(at, abs(angle), flank, false).addScaledVector(this.outward(at, abs(angle), flank), height)
   }
@@ -513,11 +514,11 @@ export default class Whale {
         const edgeUp = (across > 0 ? above : below) * abs(across) ** 1.25 + 0.09 * along
         const aft = (edgeAft + (2.45 * along - edgeAft) * share) * (1 - 0.3 * inside)
         const up = (edgeUp + (1.7 * across + 0.1 - edgeUp) * share) * (1 - 0.3 * inside)
-        const dome = bulge * exp(-((aft / 1.55) ** 2) - (up / 1.35) ** 2) * (1 - smooth(0.6, 1, share))
+        const dome = bulge * exp(-((aft / 1.55) ** 2) - (up / 1.35) ** 2) * (1 - smoothstep(0.6, 1, share))
         // The upper lid is the heavier one.
-        const heavy = creased * (across > 0 ? 1.25 : 0.75 - 0.5 * smooth(0.35, 0.5, share))
+        const heavy = creased * (across > 0 ? 1.25 : 0.75 - 0.5 * smoothstep(0.35, 0.5, share))
         // Its folds run out toward the corners instead of circling the eye.
-        const full = 1 - smooth(0.12, 0.36, share) * (1 - abs(across) ** 0.9)
+        const full = 1 - smoothstep(0.12, 0.36, share) * (1 - abs(across) ** 0.9)
         return this.near(eye.at, eye.angle, flank, aft * this.eyeSize, up * this.eyeSize, (dome + fold * (fold > -0.2 ? heavy * full : 1)) * this.eyeSize)
       })
     }), {
@@ -548,7 +549,7 @@ export default class Whale {
     const pitch = (180 - throat) / pleats * PI / 180 * below
     const distance = min(1, abs(across - line) * 2)
     const end = 0.47 + 0.13 * (line / pleats) ** 0.7 - 0.022 * (line % 2) - 0.014 * (line % 3)
-    const fade = smooth(0.006, 0.05, at) * (1 - smooth(end - 0.07, end, at))
+    const fade = smoothstep(0.006, 0.05, at) * (1 - smoothstep(end - 0.07, end, at))
     // Broad straps with narrow cuts between them.
     return 0.44 * pitch * fade * (1 - distance) ** 1.9
   }

@@ -1,5 +1,6 @@
 import type {Placement, PortraitRatio, PortraitSlot, Vec3} from './types.ts'
 
+import {vec3} from 'math'
 import optis from 'optis'
 import readPermalink from 'read-permalink'
 import {create} from 'zustand'
@@ -154,7 +155,7 @@ export function slotIssue(slot: PortraitSlot, slots: ReadonlyArray<PortraitSlot>
 /** The slot a ray from the eye first meets, frame or placard, unless a wall is in the way, or `null`. */
 export function aimedSlot(origin: Vec3, direction: Vec3, slots: ReadonlyArray<PortraitSlot>) {
   const wallHit = world.placement.findPlacement(origin, direction, 0, 0, [])
-  const reach = wallHit ? Math.hypot(...wallHit.position.map((value, index) => value - origin[index])) + 0.05 : Infinity
+  const reach = wallHit ? vec3.distance(wallHit.position, origin) + 0.05 : Infinity
   let nearest: PortraitSlot | null = null
   let nearestDistance = reach
   for (const slot of slots) {
@@ -167,7 +168,7 @@ export function aimedSlot(origin: Vec3, direction: Vec3, slots: ReadonlyArray<Po
     if (distance <= 0 || distance >= nearestDistance) {
       continue
     }
-    const hit = origin.map((value, index) => value + direction[index] * distance)
+    const hit = vec3.scaleAndAdd(vec3.create(), origin, direction, distance)
     const across = (hit[0] - slot.position[0]) * Math.cos(slot.rotation) - (hit[2] - slot.position[2]) * Math.sin(slot.rotation)
     const up = hit[1] - slot.position[1]
     // Include the placard on its side, with 5 cm to spare.

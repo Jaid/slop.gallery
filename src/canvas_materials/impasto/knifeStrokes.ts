@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 /** what the knife lays its strokes by */
 export type KnifeStrokesRequest = {
   /** how many texels of the relief lie along a meter of the work */
@@ -44,8 +46,8 @@ export default function layKnifeStrokes({density, guide, height, rows: [bottom, 
   const scale = size * unit
   const squareMeters = width * height / density ** 2
   const luma = (x: number, y: number) => {
-    const column = Math.max(0, Math.min(guide.width - 1, Math.floor(x * guide.width / width)))
-    const row = Math.max(0, Math.min(guide.height - 1, Math.floor(y * guide.height / height)))
+    const column = clamp(Math.floor(x * guide.width / width), 0, guide.width - 1)
+    const row = clamp(Math.floor(y * guide.height / height), 0, guide.height - 1)
     const index = 4 * (column + row * guide.width)
     return (guide.data[index] * 0.22 + guide.data[index + 1] * 0.71 + guide.data[index + 2] * 0.07) / 255
   }

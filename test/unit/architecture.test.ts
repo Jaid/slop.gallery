@@ -3,6 +3,7 @@ import type {Wall, WallOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {clamp, lerp, remap} from 'math'
 import {computeMeshVolume} from 'three-bvh-csg'
 import {BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, Raycaster, ShapeUtils, Vector3} from 'three/webgpu'
 
@@ -206,7 +207,7 @@ describe('boolean architecture', () => {
                     }
                     const [u0, y0] = profile[above - 1]
                     const [u1, y1] = profile[above]
-                    return y0 + (y1 - y0) * (u - u0) / (u1 - u0)
+                    return remap(u, u0, u1, y0, y1)
                   }
                   const end = hole.u + side * (hole.width / 2 + clear)
                   const floors = [floorAt(jamb), floorAt(end), ...profile?.filter(([u]) => u >= Math.min(jamb, end) && u <= Math.max(jamb, end)).map(([, height]) => height) ?? []]
@@ -426,8 +427,8 @@ describe('boolean architecture', () => {
             }
             const onChord = head.slice(1).some((to, chord) => {
               const from = head[chord]
-              const along = Math.min(1, Math.max(0, ((corner.x - from.x) * (to.x - from.x) + (corner.y - from.y) * (to.y - from.y)) / from.distanceToSquared(to)))
-              return Math.hypot(from.x + (to.x - from.x) * along - corner.x, from.y + (to.y - from.y) * along - corner.y) < 1e-5
+              const along = clamp(((corner.x - from.x) * (to.x - from.x) + (corner.y - from.y) * (to.y - from.y)) / from.distanceToSquared(to), 0, 1)
+              return Math.hypot(lerp(from.x, to.x, along) - corner.x, lerp(from.y, to.y, along) - corner.y) < 1e-5
             })
             expect(onChord).toBe(true)
           }

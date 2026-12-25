@@ -3,6 +3,7 @@ import type {FrameSurface} from './materials/frameAttributes.ts'
 import type {PlanePoint, RestingSurface, SheetOptions} from './ornaments.ts'
 import type {Node} from 'three/webgpu'
 
+import {clamp, lerp, smoothstep} from 'math'
 import {float} from 'three/tsl'
 
 import leanNormals from './leanNormals.ts'
@@ -29,10 +30,6 @@ export type Frond = {
 
 type Float = Node<'float'>
 
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
 /** The moulding with its narrow hollows filled in, for an ornament to lie across instead of sinking into every one. */
 export const spanning = (rest: RestingSurface, reach = 0.012): RestingSurface => (x, y) => Math.max(...[-1, -0.5, 0, 0.5, 1].flatMap(step => [rest(x + step * reach, y), rest(x, y + step * reach)]))
 
@@ -54,8 +51,8 @@ export function scallop({height, radius, ribs, spread}: Scallop, detail: number,
     const t = Math.min(1, row / rows)
     const angle = (u * 2 - 1) * spread
     const outline = radius * (1 - 0.24 * s ** 3) * (0.945 + 0.055 * crest)
-    const back = Math.sin(Math.PI / 2 * Math.min(1, t / 0.46)) * (1 - 0.6 * smooth(0.4, 1, t)) + 0.17 * smooth(0.84, 1, t)
-    const rib = 0.38 * smooth(0, 0.4, t) * (crest - 0.6) * (0.5 + 0.5 * t)
+    const back = Math.sin(Math.PI / 2 * Math.min(1, t / 0.46)) * (1 - 0.6 * smoothstep(0.4, 1, t)) + 0.17 * smoothstep(0.84, 1, t)
+    const rib = 0.38 * smoothstep(0, 0.4, t) * (crest - 0.6) * (0.5 + 0.5 * t)
     // Behind the lip the underside runs back in to the foot of the shell.
     const share = row === rows + 2 ? 0.42 : (row === rows + 1 ? 0.965 : t)
     const z = row === rows + 2 ? -foot : height * (back + rib) * (1 - 0.2 * s ** 2) - (row === rows + 1 ? height * 0.17 : 0)
@@ -63,7 +60,7 @@ export function scallop({height, radius, ribs, spread}: Scallop, detail: number,
   }, {
     cavity: (column, row) => {
       const crest = 0.5 - 0.5 * Math.cos(column / columns * ribs * 2 * Math.PI)
-      return row > rows ? 0.9 : 0.62 - crest * 1.25 - 0.25 * smooth(0.8, 1, row / rows)
+      return row > rows ? 0.9 : 0.62 - crest * 1.25 - 0.25 * smoothstep(0.8, 1, row / rows)
     },
     pole: true,
     ...options,
@@ -87,13 +84,13 @@ function follow(path: ReadonlyArray<PlanePoint>) {
     }
   }
   return (share: number) => {
-    const distance = Math.min(1, Math.max(0, share)) * lengths.at(-1)!
-    const index = Math.min(path.length - 2, Math.max(0, lengths.findLastIndex(length => length <= distance)))
+    const distance = clamp(share, 0, 1) * lengths.at(-1)!
+    const index = clamp(lengths.findLastIndex(length => length <= distance), 0, path.length - 2)
     const [[ax, ay], [bx, by]] = [path[index], path[index + 1]]
     const length = lengths[index + 1] - lengths[index]
     const t = (distance - lengths[index]) / length
     return {
-      point: [ax + (bx - ax) * t, ay + (by - ay) * t] as const,
+      point: [lerp(ax, bx, t), lerp(ay, by, t)] as const,
       run: [(bx - ax) / length, (by - ay) / length] as const,
     }
   }
@@ -117,20 +114,20 @@ export function frond(points: ReadonlyArray<PlanePoint>, {height, lobes, width}:
   const lobeAt = (column: number) => Math.abs(Math.sin(Math.PI * column / (steps * detail))) ** 0.62
   return leanNormals(sheet(columns, across + 2, (column, row) => {
     const t = lobeShare(column / columns)
-    const v = Math.min(1, Math.max(-1, (row - 1) / across * 2 - 1))
+    const v = clamp((row - 1) / across * 2 - 1, -1, 1)
     const {point: [x, y], run: [dx, dy]} = at(t)
     const lobe = lobeAt(column)
     const body = Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.13)) ** 0.7
-    const half = width * body * (0.6 + 0.4 * lobe) * (1 - smooth(0.9, 1, t) * 0.75)
+    const half = width * body * (0.6 + 0.4 * lobe) * (1 - smoothstep(0.9, 1, t) * 0.75)
     // Every lobe points toward the tip.
-    const lean = Math.abs(v) ** 1.4 * width * 0.42 * body * (1 - smooth(0.8, 1, t))
+    const lean = Math.abs(v) ** 1.4 * width * 0.42 * body * (1 - smoothstep(0.8, 1, t))
     const [px, py] = [x - dy * v * half + dx * lean, y + dx * v * half + dy * lean]
     if (row === 0 || row === across + 2) {
       return [px, py, foot(px, py)]
     }
     const rib = Math.exp(-((v / 0.2) ** 2)) * 0.3
     const roll = 0.55 * Math.abs(v) ** 2.2 * (0.35 + 0.65 * lobe)
-    return [px, py, rest(px, py) + height * ((0.35 + rib + roll) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.05))) + 0.62 * smooth(0.7, 1, t))]
+    return [px, py, rest(px, py) + height * ((0.35 + rib + roll) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.05))) + 0.62 * smoothstep(0.7, 1, t))]
   }, {
     cavity: (column, row) => {
       const v = Math.min(1, Math.abs((row - 1) / across * 2 - 1))

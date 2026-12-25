@@ -2,6 +2,7 @@ import type {SculptureModelProps} from '#src/sculptures/index.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 
 import {RigidBody} from '@react-three/rapier'
+import {vec3} from 'math'
 import {useRef} from 'react'
 
 import Orbitable from '#component/Orbitable'
@@ -10,7 +11,7 @@ import {salonSculpture, salonSculptureSpot} from '#src/lib/gallery/salonSculptur
 
 const Model = await salonSculpture.loadModel()
 const orbit = {
-  radius: Math.hypot(...salonSculpture.size) / 2,
+  radius: vec3.length(salonSculpture.size) / 2,
   ceilingY: salonCeiling.underside,
 }
 

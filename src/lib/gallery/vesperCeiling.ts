@@ -1,3 +1,5 @@
+import {vec2} from 'math'
+
 import {wallFace, wallTop} from './architectureDimensions.ts'
 
 /** a section of the ceiling across one of its sides: how far in from the walls’ faces, and how high */
@@ -93,7 +95,7 @@ export function vesperCoveSection(angle: number) {
   const {cove, ledge, springY} = vesperCeiling
   const point: CeilingSection = [ledge + cove.run * (1 - Math.cos(angle)), springY + cove.rise * Math.sin(angle)]
   const normal = [cove.rise * Math.cos(angle), -cove.run * Math.sin(angle)] as const
-  const length = Math.hypot(...normal)
+  const length = vec2.length(normal)
   return {
     point,
     normal: [normal[0] / length, normal[1] / length] as CeilingSection,

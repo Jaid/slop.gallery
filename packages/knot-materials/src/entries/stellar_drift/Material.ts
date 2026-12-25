@@ -1,6 +1,6 @@
 import type {Node, Texture} from 'three/webgpu'
 
-import {lerp} from 'math'
+import {lerp, smoothstep} from 'math'
 import {normalGeometry, sampler, texture3D, time, uv, varying, vec3, wgsl, wgslFn} from 'three/tsl'
 import {Data3DTexture, LinearFilter, RepeatWrapping} from 'three/webgpu'
 
@@ -139,10 +139,7 @@ function fields() {
     }
     const lo = Array.from({length: size}, (_, i) => 4 * Math.floor(i / scale))
     const hi = lo.map(x => (x + 4) % (4 * cells))
-    const smooth = lo.map((_, i) => {
-      const t = i % scale / scale
-      return t * t * (3 - 2 * t)
-    })
+    const smooth = lo.map((_, i) => smoothstep(0, scale, i % scale))
     let index = 0
     for (let z = 0; z < size; z++) {
       const front = cells * cells * lo[z]

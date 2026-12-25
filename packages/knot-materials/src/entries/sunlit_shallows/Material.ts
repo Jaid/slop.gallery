@@ -1,5 +1,6 @@
 import type {Node, Texture} from 'three/webgpu'
 
+import {degreesToRadians, vec2 as vector2} from 'math'
 import hsl from 'okhsl'
 import {cameraPosition, color, float, mix, mx_fractal_noise_float, mx_noise_float, normalLocal, normalWorld, positionWorld, refract, time, transformNormalToView, uv, vec2, vec3} from 'three/tsl'
 
@@ -21,11 +22,11 @@ type Wave = {
 }
 /** Sum-of-sines swell on the tube’s arc-length coordinates; wave numbers are whole cycles around and along, so the surface closes over both seams. */
 const makeWaves = (specs: Array<[number, number, number]>, slope: number, speed: number): Array<Wave> => specs.map(([degrees, wavelength, weight], index) => {
-  const angle = degrees * Math.PI / 180
+  const angle = degreesToRadians(degrees)
   const m = Math.round(knotLength * Math.cos(angle) / wavelength)
   const n = Math.round(knotCircumference * Math.sin(angle) / wavelength)
   const k: [number, number] = [TAU * m / knotLength, TAU * n / knotCircumference]
-  const magnitude = Math.hypot(...k)
+  const magnitude = vector2.length(k)
   return {
     k,
     amplitude: slope * weight / magnitude,

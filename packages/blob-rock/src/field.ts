@@ -1,6 +1,7 @@
 import type {Frame} from './body.ts'
 import type {Recipe} from './recipe.ts'
 
+import {lerp} from 'math'
 import {simplex3d} from 'math/noise'
 
 import {supportRadius} from './recipe.ts'
@@ -95,7 +96,7 @@ export function refine(recipe: Recipe, coarse: Field, frame: Frame, size: Readon
         const u = x0 + x / factor
         const i = row + Math.floor(u)
         const dx = u - Math.floor(u)
-        const d = interpolate(coarse.field, i, coarse.nx, dx, dy) * (1 - dz) + interpolate(coarse.field, i + stride, coarse.nx, dx, dy) * dz
+        const d = lerp(interpolate(coarse.field, i, coarse.nx, dx, dy), interpolate(coarse.field, i + stride, coarse.nx, dx, dy), dz)
         if (Math.abs(d) < band) {
           active[at] = 1
           field[at] = 10
@@ -119,9 +120,9 @@ export function refine(recipe: Recipe, coarse: Field, frame: Frame, size: Readon
 }
 
 function interpolate(field: Float32Array, i: number, row: number, x: number, y: number) {
-  const a = field[i] * (1 - x) + field[i + 1] * x
-  const b = field[i + row] * (1 - x) + field[i + row + 1] * x
-  return a * (1 - y) + b * y
+  const a = lerp(field[i], field[i + 1], x)
+  const b = lerp(field[i + row], field[i + row + 1], x)
+  return lerp(a, b, y)
 }
 function sample({blobs, planes, noise, seed, seam, edge}: Recipe, {field, nx, ny, nz, step, ox, oy, oz}: Grid, members?: Uint16Array, active?: Uint8Array) {
   const grain = simplex3d.create(seed)

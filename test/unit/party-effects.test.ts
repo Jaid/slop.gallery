@@ -4,6 +4,8 @@ import type {AudioOutput} from 'procedural-audio'
 
 import {describe, expect, test} from 'bun:test'
 
+import {vec3, wrapAngle} from 'math'
+
 import {galleryEvents, spawnPartyEffect} from '../../src/lib/gallery.ts'
 import feel from '../../src/lib/gallery/fusion/feel.ts'
 import Fusion from '../../src/lib/gallery/fusion/Fusion.ts'
@@ -352,7 +354,7 @@ describe('party effects', () => {
     }, 0)
     for (const tendril of lashingTendrils) {
       const reach = tendrilReach(tendril)
-      expect(Math.hypot(...reach)).toBeCloseTo(tendril.length, 9)
+      expect(vec3.length(reach)).toBeCloseTo(tendril.length, 9)
       expect(reach[2]).toBeGreaterThan(0)
       expect(offsetPosition(frame, reach)[2]).toBeGreaterThan(frame.center[2])
       expect(offsetPosition(turned, reach)[0]).toBeGreaterThan(turned.center[0])
@@ -380,7 +382,7 @@ describe('party effects', () => {
         const height = drop.start[1] + (drop.velocity[1] + terminal) * (1 - decay) / drag - terminal * landing
         expect(height).toBeCloseTo(floor + splatLift, 3)
         expect(speed).toBeGreaterThan(0)
-        expect(speed).toBeLessThanOrEqual(Math.hypot(...drop.velocity) + terminal + 1e-9)
+        expect(speed).toBeLessThanOrEqual(vec3.length(drop.velocity) + terminal + 1e-9)
         expect(drop.delay + landing).toBeLessThan(bloodFading.start)
       }
     }
@@ -436,7 +438,7 @@ describe('party effects', () => {
       expect(Math.hypot(endAlong, endUp) - Math.hypot(startAlong, startUp)).toBeGreaterThan(smear.width)
       expect(Math.abs(smear.slant)).toBeLessThan(Math.PI / 4)
       const heading = smearHeading(smear, 0)
-      expect(Math.atan2(endUp - startUp, endAlong - startAlong)).toBeCloseTo(Math.atan2(Math.sin(heading), Math.cos(heading)), 9)
+      expect(Math.atan2(endUp - startUp, endAlong - startAlong)).toBeCloseTo(wrapAngle(heading), 9)
       expect(smear.delay + smear.duration).toBeLessThan(smear.crumble)
       expect(smear.crumble).toBeGreaterThanOrEqual(smearCrumbling.start)
       expect(smear.crumble).toBeLessThanOrEqual(smearCrumbling.start + smearCrumbling.stagger)

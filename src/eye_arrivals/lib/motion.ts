@@ -1,20 +1,18 @@
 import type {Quaternion} from 'three/webgpu'
 
-import {clamp, lerp} from 'math'
+import {lerp, remapClamp, smoothstep} from 'math'
 import {Quaternion as Turn, Vector3} from 'three/webgpu'
 
 /** How far `t` has come from `from` to `to`: 0 before, 1 after. */
-export const span = (t: number, from: number, to: number) => clamp((t - from) / (to - from), 0, 1)
+export const span = (t: number, from: number, to: number) => remapClamp(t, from, to, 0, 1)
 /** Eases in and out, slow at either end. */
-export const smooth = (t: number) => t * t * (3 - 2 * t)
+const smooth = (t: number) => smoothstep(0, 1, t)
 /** Slow off the mark, fastest at its end. */
 export const easeIn = (t: number, power = 2) => t ** power
 /** Fastest at first, braking into its end. */
 export const easeOut = (t: number, power = 2) => 1 - (1 - t) ** power
 /** Up from 0 to 1 halfway and back down to 0. */
 export const bell = (t: number) => Math.sin(Math.PI * t)
-/** Degrees in radians. */
-export const degrees = (angle: number) => angle * Math.PI / 180
 /** What is left `seconds` after something sprung was let go of at 1, swinging `rate` times a second and calming down by `calming` e-folds a second; 0 before it was. */
 export const ringing = (seconds: number, rate: number, calming: number) => (seconds < 0 ? 0 : Math.exp(-calming * seconds) * Math.cos(Math.PI * 2 * rate * seconds))
 /** Runs through `keys`, each `[t, value]` in the order of their `t`, easing each stretch between two by `curve`: the first value before the first key, the last after the last. */

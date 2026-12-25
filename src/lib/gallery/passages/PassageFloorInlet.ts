@@ -1,5 +1,7 @@
 import type PassageRoute from './PassageRoute.ts'
 
+import {remapClamp} from 'math'
+
 import easedRamp, {easedRampKnots} from '../easedRamp.ts'
 
 /** A straight passage’s floor at its mouth, sampled from the floor it joins, blending back into its route’s floor over `length` meters. */
@@ -40,8 +42,8 @@ export default class PassageFloorInlet {
     const row = Math.max(0, this.along.findIndex(value => value >= along) - 1)
     const nextColumn = this.across.findIndex(value => value >= right)
     const column = nextColumn === -1 ? this.across.length - 2 : Math.max(0, nextColumn - 1)
-    const t = Math.min(Math.max((along - this.along[row]) / (this.along[row + 1] - this.along[row]), 0), 1)
-    const u = Math.min(Math.max((right - this.across[column]) / (this.across[column + 1] - this.across[column]), 0), 1)
+    const t = remapClamp(along, this.along[row], this.along[row + 1], 0, 1)
+    const u = remapClamp(right, this.across[column], this.across[column + 1], 0, 1)
     const [a, b] = [this.rows[row][column], this.rows[row][column + 1]]
     const [c, d] = [this.rows[row + 1][column], this.rows[row + 1][column + 1]]
     return t + u <= 1 ? a + (b - a) * u + (c - a) * t : d + (c - d) * (1 - u) + (b - d) * (1 - t)

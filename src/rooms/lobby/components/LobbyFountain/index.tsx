@@ -1,4 +1,4 @@
-import type {Vec3} from '#src/lib/gallery.ts'
+import {vec3} from 'math'
 
 import {useAmbienceEmitter} from '#src/ambience_emitters/lib/ambienceEmitters.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
@@ -9,7 +9,7 @@ import slopGallery from '#src/worlds/gallery/index.ts'
  */
 const Model = await lobbyFountain.loadModel()
 /** where the fountain’s water sounds from, in the world: the mouth of its tallest jet */
-const mouth = lobbyFountainSpot.map((value, axis) => value + lobbyFountain.mouth[axis]) as Vec3
+const mouth = vec3.add(vec3.create(), lobbyFountainSpot, lobbyFountain.mouth)
 
 /** The Lobby’s fountain, the one the seed rolled, standing in the middle of the Lobby and sounding from its tallest jet’s mouth. */
 export default function LobbyFountain() {

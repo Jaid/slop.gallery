@@ -2,6 +2,7 @@ import type {Vec3} from '../types.ts'
 import type PassageTransition from './PassageTransition.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {vec3} from 'math'
 import {BoxGeometry, Matrix4, Vector2} from 'three/webgpu'
 
 import {mergeParts} from '../../geometry.ts'
@@ -63,8 +64,7 @@ export default class TransitionGeometry {
     }
     // Boxes in passage space: x across, y up from the floor, z along the final span. Grain runs along `grain`.
     const box = (min: Vec3, max: Vec3, grain: 0 | 1 | 2) => {
-      const size = max.map((value, i) => value - min[i]) as Vec3
-      const geometry = new BoxGeometry(...size)
+      const geometry = new BoxGeometry(...vec3.sub(vec3.create(), max, min))
       geometry.translate(...max.map((value, i) => (value + min[i]) / 2) as Vec3)
       return grainUvs(geometry, grain).applyMatrix4(transform)
     }

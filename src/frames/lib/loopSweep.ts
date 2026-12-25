@@ -1,5 +1,6 @@
 import type {SectionPoint} from './FrameProfile.ts'
 
+import {clamp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {creased} from './bodies.ts'
@@ -30,7 +31,7 @@ export function loopSweep(halfWidth: number, halfHeight: number, section: (t: nu
   for (const [member, [[ox, oy], [rx, ry]]] of members.entries()) {
     const half = member % 2 ? halfHeight : halfWidth
     const away = member % 2 ? halfWidth : halfHeight
-    const pieces = Math.max(3, Math.min(most, Math.ceil(2 * (half + 0.05) / piece)))
+    const pieces = clamp(Math.ceil(2 * (half + 0.05) / piece), 3, most)
     const rows = Array.from({length: pieces + 1}, (_, station) => {
       const share = station / pieces
       const points = section((member + share) % 4, member, share)

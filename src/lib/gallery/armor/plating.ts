@@ -53,10 +53,6 @@ const creaseSpan = 26
 const sign = (value: number) => (value < 0 ? -1 : 1)
 /** a superellipse’s coordinate of the direction’s coordinate, squarer the larger `square` is */
 export const squared = (value: number, square: number) => sign(value) * Math.abs(value) ** (2 / square)
-export const smoothstep = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
 /** `count` angles evenly round from straight behind, in degrees */
 export const columnsOf = (count: number) => Array.from({length: count}, (_, index) => -180 + index * 360 / count)
 /** `count + 1` angles evenly from `from` to `to`, in degrees, both ends included */

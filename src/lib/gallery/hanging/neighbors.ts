@@ -1,5 +1,7 @@
 import type {Vec3} from 'math'
 
+import {deltaAngle, lerp} from 'math'
+
 import {heft} from './motion.ts'
 
 /** how far apart the edges of two works on the same wall may be, in meters, for the blow of one slapped onto it to still reach the other, barely */
@@ -40,7 +42,7 @@ export function hangingNeighbors<Work extends Hung>(work: Pick<Hung, 'height' | 
     if (other.id === work.id || !other.hung || other.fusing || other.reserved) {
       continue
     }
-    const turned = Math.atan2(Math.sin(other.rotation - work.rotation), Math.cos(other.rotation - work.rotation))
+    const turned = deltaAngle(work.rotation, other.rotation)
     if (Math.abs(turned) > 0.02) {
       continue
     }
@@ -53,7 +55,7 @@ export function hangingNeighbors<Work extends Hung>(work: Pick<Hung, 'height' | 
     }
     neighbors.push({
       gap,
-      strength: blow * (1 - (1 - faintest) * gap / neighborReach),
+      strength: blow * lerp(1, faintest, gap / neighborReach),
       work: other,
     })
   }

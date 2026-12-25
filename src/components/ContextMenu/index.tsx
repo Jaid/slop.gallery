@@ -2,6 +2,7 @@ import type {IconName} from '#component/Icon'
 import type {KeyboardEvent} from 'react'
 
 import Branch from 'branch-component'
+import {clamp} from 'math'
 import {useLayoutEffect, useRef} from 'react'
 
 import Icon from '#component/Icon'
@@ -54,8 +55,8 @@ export default function ContextMenu({items, label, onClose, x, y}: ContextMenuPr
     const {width, height} = element.getBoundingClientRect()
     const {clientWidth, clientHeight} = document.documentElement
     // Its corner at the point where it fits; otherwise as near as the viewport allows.
-    element.style.left = `${Math.max(margin, Math.min(x, clientWidth - width - margin))}px`
-    element.style.top = `${Math.max(margin, Math.min(y, clientHeight - height - margin))}px`
+    element.style.left = `${clamp(x, margin, clientWidth - width - margin)}px`
+    element.style.top = `${clamp(y, margin, clientHeight - height - margin)}px`
     element.querySelector('button')?.focus({preventScroll: true})
   }, [x, y])
   const handleKey = (event: KeyboardEvent<HTMLDivElement>) => {

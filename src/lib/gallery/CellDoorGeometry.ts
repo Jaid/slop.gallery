@@ -1,6 +1,7 @@
 import type {WallOpening} from '../placement/wallGeometry.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp, vec2} from 'math'
 import {BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry} from 'three/webgpu'
 
 import {insetPolygon, mergeParts} from '../geometry.ts'
@@ -53,7 +54,7 @@ const halfCircleSegments = 48
 const arc = (center: Point, radius: number, from: number, to: number) => {
   const segments = Math.max(1, Math.ceil(Math.abs(to - from) / Math.PI * halfCircleSegments))
   return Array.from({length: segments + 1}, (_, index) => {
-    const angle = from + (to - from) * index / segments
+    const angle = lerp(from, to, index / segments)
     return [center[0] + Math.cos(angle) * radius, center[1] + Math.sin(angle) * radius] as const
   })
 }
@@ -74,7 +75,7 @@ const around = (points: ReadonlyArray<Point>, spacing: number) => {
     return {
       from: point,
       to: next,
-      length: Math.hypot(next[0] - point[0], next[1] - point[1]),
+      length: vec2.distance(point, next),
     }
   })
   const perimeter = edges.reduce((sum, edge) => sum + edge.length, 0)
@@ -90,7 +91,7 @@ const around = (points: ReadonlyArray<Point>, spacing: number) => {
     }
     const {from, to, length} = edges[edge]
     const t = length ? (distance - start) / length : 0
-    result.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t])
+    result.push(vec2.lerp(vec2.create(), from, to, t))
   }
   return result
 }

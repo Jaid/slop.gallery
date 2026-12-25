@@ -4,6 +4,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {clamp, degreesToRadians, radiansToDegrees} from 'math'
 import {Box3, DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {baseboardCapFront, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
@@ -95,7 +96,7 @@ describe('the suit of armor', () => {
     const ray = new Raycaster
     for (let theta = -180; theta < 180; theta += 7.5) {
       const reach = gorgetBorderReach(theta) - 0.002
-      const [x, z] = [reach * Math.sin(theta * Math.PI / 180), reach * Math.cos(theta * Math.PI / 180)]
+      const [x, z] = [reach * Math.sin(degreesToRadians(theta)), reach * Math.cos(degreesToRadians(theta))]
       ray.set(new Vector3(x, collar + 0.05, z), new Vector3(0, -1, 0))
       const [hit] = ray.intersectObject(armor)
       expect(hit).toBeDefined()
@@ -225,7 +226,7 @@ function scene() {
     }
   }
   /** how far it leans from upright, in degrees */
-  const lean = () => Math.acos(Math.min(1, Math.max(-1, upOf(body).y))) * 180 / Math.PI
+  const lean = () => radiansToDegrees(Math.acos(clamp(upOf(body).y, -1, 1)))
   /** where the helmet lies in the suit’s frame */
   const headInFrame = () => {
     const at = body.translation()

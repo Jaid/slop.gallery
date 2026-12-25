@@ -1,6 +1,6 @@
 import type {FusionTiming} from './timing.ts'
 
-import {clamp} from 'math'
+import {clamp, smoothstep} from 'math'
 
 import {vanished} from './timing.ts'
 
@@ -19,10 +19,7 @@ export function lastSignal(elapsed: number, emergedAt: number, timing: Pick<Fusi
   const left = emergedAt + vanished(timing) - elapsed
   const progress = timing.vanish > 0 ? clamp(1 - left / timing.vanish, 0, 1) : 1
   // Match the phosphors’ WGSL smoothstep, not the quintic fade of the room lights.
-  const rise = (from: number, to: number) => {
-    const t = clamp((progress - from) / (to - from), 0, 1)
-    return t * t * (3 - 2 * t)
-  }
+  const rise = (from: number, to: number) => smoothstep(from, to, progress)
   const flat = rise(0.095, 0.51)
   const height = 1 - flat + 0.065 * rise(0, 0.12) * (1 - rise(0.12, 0.27))
   const width = (1 + flat * 0.27) * (1 - rise(0.56, 0.82))

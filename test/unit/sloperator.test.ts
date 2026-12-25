@@ -4,6 +4,7 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 
 import {afterEach, expect, test} from 'bun:test'
 
+import {lerp, remap, vec3, wrapAngle} from 'math'
 import {Box3, Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {apseOpeningPoint, apseOpenings} from '../../src/lib/gallery/bastion.ts'
@@ -382,8 +383,8 @@ test('his armchair stands in front of the Lodge’s east window, its back to it,
   for (const height of [seatHeight + SloperatorGeometry.height - 0.02, seatHeight + SloperatorGeometry.height - 0.22]) {
     const target = [x, lodge.floorY + height, z] as const
     const share = (lodgeEastWindow.x - eye[0]) / (target[0] - eye[0])
-    const sillY = eye[1] + (target[1] - eye[1]) * share
-    const acrossZ = eye[2] + (target[2] - eye[2]) * share
+    const sillY = lerp(eye[1], target[1], share)
+    const acrossZ = lerp(eye[2], target[2], share)
     expect(share).toBeGreaterThan(0)
     expect(share).toBeLessThan(1)
     expect(sillY).toBeGreaterThan(lodgeEastWindow.bottom)
@@ -413,8 +414,8 @@ test('his other armchair stands in front of the Lodge’s west window, its back 
       const target = [x, lodge.floorY + height, z] as const
       for (const planeX of [lodgeWindow.tunnelX, lodgeWindow.roomX]) {
         const share = (planeX - eye[0]) / (target[0] - eye[0])
-        const crossY = eye[1] + (target[1] - eye[1]) * share
-        const crossZ = eye[2] + (target[2] - eye[2]) * share
+        const crossY = lerp(eye[1], target[1], share)
+        const crossZ = lerp(eye[2], target[2], share)
         expect(share).toBeGreaterThan(0)
         expect(share).toBeLessThan(1)
         expect(crossY).toBeGreaterThan(lodgeWindow.bottom)
@@ -458,7 +459,7 @@ test('the Oculus sees his back on the Lobby’s north bench from the back of its
   const openingNorthZ = openingZ - lobby.opening.size[1] / 2
   const platformY = oculusPlatform.position[1] + oculusPlatform.size[1] / 2
   /** where the line from the eye to his head crosses the Lobby’s floor */
-  const throughFloor = (eye: Vec3, height: number) => eye[2] + (z - eye[2]) * (0 - eye[1]) / (height - eye[1])
+  const throughFloor = (eye: Vec3, height: number) => remap(0, eye[1], height, eye[2], z)
   /** the crown of his hat and the middle of his head */
   const [crown, head] = [fountainBench.height + SloperatorGeometry.height - 0.02, fountainBench.height + SloperatorGeometry.height - 0.22]
   for (const height of [crown, head]) {
@@ -511,7 +512,7 @@ test('in the Exhibition he stands on its sloping floor, looking through the east
   const {tunnel} = lowerGallery
   for (const height of [figureBounds().max.y - 0.02, 1.5, 1.2]) {
     const target: Vec3 = [x, y + height, z]
-    const at = (share: number) => eye.map((value, axis) => value + (target[axis] - value) * share) as Vec3
+    const at = (share: number) => vec3.lerp(vec3.create(), eye, target, share)
     const shareAtZ = (planeZ: number) => (planeZ - eye[2]) / (target[2] - eye[2])
     // through the window, between its jambs and over its sill, where it pierces the apse’s wall
     const {center, radius} = oculusApse.arcs[window.arc]
@@ -521,7 +522,7 @@ test('in the Exhibition he stands on its sloping floor, looking through the east
     }
     const [wallX, wallY, wallZ] = at(share)
     const off = Math.atan2(wallZ - center[1], wallX - center[0]) - window.angle
-    expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * radius).toBeLessThan(window.width / 2)
+    expect(Math.abs(wrapAngle(off)) * radius).toBeLessThan(window.width / 2)
     expect(wallY - platformY).toBeGreaterThan(window.bottom)
     expect(wallY - platformY).toBeLessThan(window.height)
     // over the edge of the platform

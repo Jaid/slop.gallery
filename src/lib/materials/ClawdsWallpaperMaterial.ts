@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {degreesToRadians} from 'math'
 import hsl from 'okhsl'
 import {abs, cameraPosition, color, float, max, mix, mx_cell_noise_float, mx_noise_float, normalWorldGeometry, positionWorld, select, time, vec2, vec3} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
@@ -117,7 +118,7 @@ export const flowerStickerReach = Math.max(...flowerSticker.petals.map(([[x, y]]
 
 /** Distance to a petal’s fill: a rounded cone from where its axis passes closest to the heart out to its tip, after Inigo Quilez’ uneven capsule. */
 function petal(p: Vec2, [[x, y], direction, tipRadius, baseRadius]: Petal) {
-  const angle = direction * Math.PI / 180
+  const angle = degreesToRadians(direction)
   const dx = Math.cos(angle)
   const dy = Math.sin(angle)
   // The middle of the tip’s round, and how far along the axis it lies from the base.
@@ -298,7 +299,7 @@ export default class ClawdsWallpaperMaterial extends MeshStandardNodeMaterial {
     const fromCenter = select(isEven, fromEven, fromOdd).toVar('flowerFromCenter')
     // A random number from 0 to 1 per sticker, another for every `k`. Doubled, as cell noise floors its input: the odd rows’ centers lie halfway between whole numbers and would share the numbers of an even neighbor.
     const random = (k: number) => mx_cell_noise_float(vec3(cell.mul(2), k))
-    const turn = random(0).mul(2).sub(1).mul(tilt * Math.PI / 180).toVar('flowerTurn')
+    const turn = random(0).mul(2).sub(1).mul(degreesToRadians(tilt)).toVar('flowerTurn')
     const toSticker = (vector: Vec2) => vec2(vector.x.mul(turn.cos()).add(vector.y.mul(turn.sin())), vector.y.mul(turn.cos()).sub(vector.x.mul(turn.sin())))
     const scale = size / 2 / flowerStickerReach
     const p = toSticker(fromCenter).div(scale).toVar('flowerPoint')

@@ -2,13 +2,13 @@ import type {FusionOutcome} from './Fusion.ts'
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, fade, lerp, remapClamp, smootherstep, smoothstep} from 'math'
+import {easing} from 'math/time'
 import {Matrix4, Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
 import {dragged, drags, implosion, introClock, introSeconds, lunge, pulse, setsOff, whirled, whirlRate, yank} from './intro.ts'
 import {strainAt, tautAt} from './pull.ts'
-import {ramp as smoothstep} from './ramp.ts'
 import {bank, turn as fullTurn, overrun, phaseLead, swingWide} from './swing.ts'
 import {canCoast, firstTurn, fusionPulse} from './timing.ts'
 
@@ -96,7 +96,7 @@ export function landingKnock(elapsed: number, {intro}: Pick<FusionTiming, 'intro
     return 0
   }
   if (after < knockPeak) {
-    return knockReach * (1 - (1 - after / knockPeak) ** 3)
+    return knockReach * easing.cubicOut(after / knockPeak)
   }
   return knockReach * (1 - fade((after - knockPeak) / (knockBack - knockPeak)))
 }
@@ -158,7 +158,7 @@ export function satellitePose(frame: PortalFrame, timing: FusionTiming, satellit
     })
     orbiting(frame, satellite, elapsed, angle, (1 - progress) ** 2, out)
     knockOut(frame, out.position, landingKnock(elapsed, timing))
-    out.scale = satellite.scale * (1 - fade(clamp((progress - shrinkFrom) / (0.95 - shrinkFrom), 0, 1)))
+    out.scale = satellite.scale * (1 - smootherstep(shrinkFrom, 0.95, progress))
     return out
   }
   if (outcome?.kind === 'failure' && elapsed > outcome.at) {
@@ -171,7 +171,7 @@ export function satellitePose(frame: PortalFrame, timing: FusionTiming, satellit
     const homing = fade((progress - fizzleRelease) / (1 - fizzleRelease))
     out.position.lerpVectors(from.position, satellite.home.position, homing).addScaledVector(normal.fromArray(frame.normal), Math.sin(Math.PI * homing) * 0.25)
     out.quaternion.slerpQuaternions(from.quaternion, satellite.home.quaternion, homing)
-    out.scale = from.scale + (1 - from.scale) * homing
+    out.scale = lerp(from.scale, 1, homing)
     return out
   }
   // Coast one more lap after release. A fizzle before the coast can finish needs the ordinary hand-back path instead.
@@ -279,7 +279,7 @@ function entering(frame: PortalFrame, timing: FusionTiming, satellite: Satellite
   const angle = rampedAngle(satellite.phase, elapsed, introSeconds(ignition, timing), introSeconds(pulse, timing))
   orbiting(frame, satellite, elapsed, angle, 1, out)
   // It bobs in its place until the last beat sets it off.
-  const dangling = 1 - fade(clamp((t - ignition) / pulse, 0, 1))
+  const dangling = 1 - smootherstep(0, pulse, t - ignition)
   out.position.addScaledVector(tangent.fromArray(frame.tangent), 0.05 * Math.sin(t * 3.1 + index) * dangling).addScaledVector(up, 0.03 * Math.sin(t * 4.3 + index * 2) * dangling)
   // Yanked from where it drifted, it springs past its place and back.
   loose(frame, timing, satellite, yanked, from)
@@ -287,7 +287,7 @@ function entering(frame: PortalFrame, timing: FusionTiming, satellite: Satellite
   const pull = 1 - Math.exp(-after * 7) * Math.cos(after * 12)
   out.position.lerpVectors(from.position, out.position, pull)
   out.quaternion.slerpQuaternions(from.quaternion, target.copy(out.quaternion), clamp(pull, 0, 1))
-  out.scale = from.scale + (out.scale - from.scale) * clamp(pull, 0, 1.1)
+  out.scale = lerp(from.scale, out.scale, clamp(pull, 0, 1.1))
   if (t <= ignition) {
     return out
   }
@@ -327,13 +327,13 @@ function loose(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrb
     out.quaternion.premultiply(turn.setFromAxisAngle(toward, 0.12 * shake * Math.sin(t * 71)))
     return out
   }
-  const drag = clamp((t - start) / (implosion - start), 0, 1)
+  const drag = remapClamp(t, start, implosion, 0, 1)
   // It swirls the way the view does and spins around its fall.
   const swirl = 2.4 * drag ** 2
   offset.subVectors(satellite.start.position, center).applyAxisAngle(normal.fromArray(frame.normal), -swirl)
   out.position.copy(center).addScaledVector(offset, 1 - dragged * drag ** 2.3)
   out.quaternion.premultiply(turn.setFromAxisAngle(toward, 7 * drag ** 2.5 + Math.max(0, t - implosion) * 3))
-  out.scale = 1 + (satellite.scale - 1) * 0.5 * drag
+  out.scale = lerp(1, satellite.scale, 0.5 * drag)
   if (t > implosion) {
     // The burst knocks it out to its own side, a little beyond the orbit, where it drifts.
     const after = t - implosion

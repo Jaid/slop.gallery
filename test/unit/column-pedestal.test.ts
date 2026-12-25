@@ -1,5 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
+
 import ColumnPedestalGeometry, {columnPedestalHeight, columnPedestalRadius, columnShaft, fluteLobe} from '../../src/lib/gallery/ColumnPedestalGeometry.ts'
 import OrbHolderGeometry from '../../src/lib/gallery/OrbHolderGeometry.ts'
 import CellLayout from '../../src/rooms/cell/CellLayout.ts'
@@ -61,7 +63,7 @@ describe('the column pedestal', () => {
     // Deepening steadily from the fillet to the middle of the channel.
     let previous = 1
     for (let step = 1; step <= 50; step++) {
-      const value = lobe(fillet + (Math.PI - fillet) * step / 50)
+      const value = lobe(lerp(fillet, Math.PI, step / 50))
       expect(value).toBeLessThan(previous)
       previous = value
     }

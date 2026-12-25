@@ -2,6 +2,7 @@ import type {OrbitSettings} from '../../src/lib/camera/OrbitInspection.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import {degreesToRadians, deltaAngle} from 'math'
 import {PerspectiveCamera, Vector3} from 'three/webgpu'
 
 import OrbitInspection, {inspectionFov} from '../../src/lib/camera/OrbitInspection.ts'
@@ -26,7 +27,7 @@ function settle(orbit: OrbitInspection) {
 }
 /** how much of the narrower half of the view the orbited sphere takes up, by angle, a little over 1 where it just overflows it */
 function framing(camera: PerspectiveCamera) {
-  const vertical = camera.fov * Math.PI / 180
+  const vertical = degreesToRadians(camera.fov)
   const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect)
   return Math.asin(0.85 / camera.position.distanceTo(center)) / (Math.min(vertical, horizontal) / 2)
 }
@@ -183,7 +184,7 @@ describe('hold-to-orbit camera', () => {
       orbit.addInput(i < 150 ? 0.01 : -0.01, 0)
       orbit.update(portrait, 1 / 60)
       const angle = Math.atan2(camera.position.x - portrait.x, camera.position.z - portrait.z)
-      turned += Math.abs(Math.atan2(Math.sin(angle - previous), Math.cos(angle - previous)))
+      turned += Math.abs(deltaAngle(previous, angle))
       previous = angle
       expect(camera.position.z).toBeLessThan(portrait.z)
     }
@@ -271,7 +272,7 @@ describe('hold-to-orbit camera', () => {
       },
     })
     const angle = () => Math.atan2(camera.position.x - center.x, camera.position.z - center.z)
-    const turned = (from: number) => Math.atan2(Math.sin(angle() - from), Math.cos(angle() - from))
+    const turned = (from: number) => deltaAngle(from, angle())
     settle(orbit)
     const start = angle()
     const height = camera.position.y

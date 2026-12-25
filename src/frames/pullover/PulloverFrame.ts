@@ -3,6 +3,7 @@ import type {KnitPlace} from '../lib/materials/knitting.ts'
 import type {PlanePoint} from '../lib/ornaments.ts'
 import type {RingPlace, RingPoint} from '../lib/ringSweep.ts'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {float, select, vec2} from 'three/tsl'
 
@@ -112,7 +113,7 @@ export default class PulloverFrame extends PortraitFrame {
     const section = (place: RingPlace) => {
       const {bulge, fold} = slack(place)
       return points.map(({r, z, row}): RingPoint => {
-        const loose = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (r - 0.02) / 0.115))))
+        const loose = Math.max(0, Math.sin(Math.PI * clamp((r - 0.02) / 0.115, 0, 1)))
         const seam = Math.exp(-(((r - 0.0295) / 0.006) ** 2)) + Math.exp(-(((r - 0.1175) / 0.006) ** 2))
         const deep = Math.min(1, seam + Math.max(0, (-0.045 - z) / 0.04))
         return [r + loose * bulge * 0.5, z + loose * (bulge + fold * Math.sin(r * 60)), z > -0.045 || r > 0.02 ? deep : 0.4 * deep, row]

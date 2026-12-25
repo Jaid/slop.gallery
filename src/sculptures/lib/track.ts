@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 type Table = ReadonlyArray<ReadonlyArray<number>>
 
 /** how steeply a column passes a row */
@@ -30,7 +32,7 @@ export const interpolate = (rows: Table, at: number) => {
     i++
   }
   const step = rows[i + 1][0] - rows[i][0]
-  const t = Math.min(1, Math.max(0, (at - rows[i][0]) / step))
+  const t = clamp((at - rows[i][0]) / step, 0, 1)
   const u = 1 - t
   return Array.from({length: rows[0].length - 1}, (_, k) => {
     const column = k + 1

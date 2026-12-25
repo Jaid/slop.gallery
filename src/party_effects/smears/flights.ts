@@ -1,6 +1,8 @@
 import type {ImpastoPaint} from '#src/lib/materials/impastoPaints.ts'
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {clamp, lerp} from 'math'
+
 import {portalRadius} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {impastoIndex} from '#src/lib/materials/impastoPaints.ts'
 
@@ -153,7 +155,7 @@ export function smearHeading({angle, slant}: KnifeSmear, seconds: number) {
 
 /** How far the smear’s path bows off straight `share` of the way along it, in meters, most in its middle and none at either end. */
 export function smearBow({bend}: KnifeSmear, share: number) {
-  const along = Math.min(1, Math.max(0, share))
+  const along = clamp(share, 0, 1)
   return bend * 4 * along * (1 - along)
 }
 
@@ -178,7 +180,7 @@ export function smearPoint(smear: KnifeSmear, share: number, seconds: number): P
   const around = smear.angle + smearDrift.spin * since
   const heading = smearHeading(smear, since)
   const [start, end] = smear.reach
-  const along = start + (end - start) * share
+  const along = lerp(start, end, share)
   // The knife sets down on the ring at its angle and drags on along its heading, bowing off it the way the burst swirls.
   const setDown = start * swell + smearSlide(since)
   const bow = smearBow(smear, share) * swell
@@ -190,6 +192,6 @@ export function smearPoint(smear: KnifeSmear, share: number, seconds: number): P
 /** How far the smear’s quad reaches to either side of its middle line, in meters, `share` of the way along it, `seconds` after it was set down: as wide as the blade, narrower where it set down and spreading toward where it lifted off, squashed wider by the slap at first, with room round the paint. `SlappedSmears` lays its quads out the same way. */
 export function smearReach({width}: KnifeSmear, share: number, seconds: number) {
   const slap = 1 + smearSlap.overshoot * Math.exp(-Math.max(0, seconds) / smearSlap.seconds)
-  const spreading = smearSpreading[0] + (smearSpreading[1] - smearSpreading[0]) * Math.min(1, Math.max(0, share))
+  const spreading = lerp(smearSpreading[0], smearSpreading[1], clamp(share, 0, 1))
   return width * 0.5 * slap * spreading * smearQuad.margin
 }

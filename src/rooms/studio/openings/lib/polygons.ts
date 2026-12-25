@@ -1,6 +1,7 @@
 import type {PathD, PathsD, PointD, PolyPathD} from 'clipper2-ts'
 
 import {areaD, booleanOpDWithPolyTree, ClipType, differenceD, EndType, FillRule, getBoundsPathsD, inflatePathsD, intersectD, JoinType, pointInPolygonD, PointInPolygonResult, PolyTreeD, unionD} from 'clipper2-ts'
+import {lerp} from 'math'
 
 import {circleSegments} from '#src/lib/geometry.ts'
 
@@ -30,7 +31,7 @@ export type Shape = {
 export function arc(center: Point, radius: number, from: number, to: number): Polygon {
   const segments = Math.max(2, Math.ceil(circleSegments(radius, roundTolerance) * Math.abs(to - from) / (Math.PI * 2)))
   return Array.from({length: segments + 1}, (_, index) => {
-    const angle = from + (to - from) * index / segments
+    const angle = lerp(from, to, index / segments)
     return point(center.x + Math.cos(angle) * radius, center.y + Math.sin(angle) * radius)
   })
 }
@@ -175,7 +176,7 @@ export function halfPlane(polygon: Polygon, on: Point, normal: Point): Polygon {
       continue
     }
     const t = here / (here - there)
-    kept.push(point(current.x + (next.x - current.x) * t, current.y + (next.y - current.y) * t))
+    kept.push(point(lerp(current.x, next.x, t), lerp(current.y, next.y, t)))
   }
   return kept
 }

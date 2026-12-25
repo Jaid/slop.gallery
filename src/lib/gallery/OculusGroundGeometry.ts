@@ -1,3 +1,6 @@
+import type {Vec3} from 'math'
+
+import {clamp, degreesToRadians, smoothstep, vec2, vec3} from 'math'
 import {ADDITION, Brush, Evaluator, SUBTRACTION} from 'three-bvh-csg'
 import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicNodeMaterial, Shape, ShapeUtils, Vector2} from 'three/webgpu'
 
@@ -203,7 +206,7 @@ class ArchCutterGeometry extends BufferGeometry {
     const at = (x: number, u: number, y: number) => [tower.x + x, tower.floorY + y, towerArch.z - u] as const
     const xs = [-reach, ...Array.from({length: sections + 1}, (_, i) => -bridgeHalfWidth + bridgeHalfWidth * 2 * i / sections), reach]
     const walls = xs.map(x => {
-      const along = Math.max(-bridgeHalfWidth, Math.min(bridgeHalfWidth, x))
+      const along = clamp(x, -bridgeHalfWidth, bridgeHalfWidth)
       const depth = Math.sqrt(tower.radius ** 2 - along ** 2)
       // A hair inside the faceted cylinder, so the bridge leaves no sliver standing beside its chords.
       return {
@@ -235,11 +238,10 @@ class ArchCutterGeometry extends BufferGeometry {
           const angle = tangentAngle + (Math.PI - tangentAngle) * k / highSteps
           // Pointing away from the passage: into the roof, turning into the tower’s wall.
           const wall = Math.max(0, -Math.cos(angle))
-          const normal = [-radial[0] * wall, Math.sin(angle), -Math.cos(angle) * (1 - (1 - Math.abs(radial[1])) * wall)]
-          const length = Math.hypot(...normal)
+          const normal: Vec3 = [-radial[0] * wall, Math.sin(angle), -Math.cos(angle) * (1 - (1 - Math.abs(radial[1])) * wall)]
           return {
             position: at(x, highU + highRadius * Math.cos(angle), highY + highRadius * Math.sin(angle)),
-            normal: normal.map(value => value / length) as unknown as readonly [number, number, number],
+            normal: vec3.normalize(normal, normal),
             arc: 1,
           }
         }),
@@ -249,19 +251,16 @@ class ArchCutterGeometry extends BufferGeometry {
     const positions: Array<number> = []
     const normals: Array<number> = []
     const face = ([a, b, c]: Array<readonly [number, number, number]>) => {
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
-      const result = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-      const length = Math.hypot(...result)
-      return result.map(value => value / length) as unknown as readonly [number, number, number]
+      const result = vec3.cross(vec3.create(), vec3.sub(vec3.create(), b, a), vec3.sub(vec3.create(), c, a))
+      return vec3.normalize(result, result)
     }
     // The cross section is star-shaped around a point inside the passage, which tells every face which way is out.
     const inside = at(0, 0, 2)
     const triangle = (corners: Array<Vertex>, outward?: readonly [number, number, number], smooth = false) => {
       const flat = face(corners.map(({position}) => position))
       const center = [0, 1, 2].map(axis => corners.reduce((sum, {position}) => sum + position[axis], 0) / 3)
-      const direction = outward ?? [0, center[1] - inside[1], center[2] - inside[2]]
-      const flip = flat[0] * direction[0] + flat[1] * direction[1] + flat[2] * direction[2] < 0
+      const direction = outward ?? [0, center[1] - inside[1], center[2] - inside[2]] as const
+      const flip = vec3.dot(flat, direction) < 0
       for (const corner of flip ? [corners[0], corners[2], corners[1]] : corners) {
         positions.push(...corner.position)
         normals.push(...smooth ? corner.normal! : (flip ? flat.map(value => -value) : flat))
@@ -306,7 +305,7 @@ class TowerGeometry extends BufferGeometry {
     const top = tower.floorY + tower.height
     const {floorY, radius} = tower
     const rim = 0.2
-    const arcStep = 2.64 * Math.PI / 180
+    const arcStep = degreesToRadians(2.64)
     const count = towerDeck.length
     const at = (index: number) => (index + count) % count
     const outline = towerDeck.map(({point}) => point)
@@ -323,8 +322,8 @@ class TowerGeometry extends BufferGeometry {
     // 0 along the rim, 1 at the bottom, with level tangents at both ends.
     const ease = (index: number, y: number) => {
       const span = top - rim - bottom(index)
-      const t = Math.min(1, Math.max(0, (top - rim - y) / span))
-      return [t * t * (3 - 2 * t), y > top - rim || y < bottom(index) ? 0 : -6 * t * (1 - t) / span] as const
+      const t = clamp((top - rim - y) / span, 0, 1)
+      return [smoothstep(0, 1, t), y > top - rim || y < bottom(index) ? 0 : -6 * t * (1 - t) / span] as const
     }
     // Along a bridge, every level is lifted by as far as the bridge has climbed there.
     const point = (index: number, y: number) => {
@@ -347,13 +346,13 @@ class TowerGeometry extends BufferGeometry {
       const next = corner === 'before' || grounded[index] && !grounded[at(index + 1)] ? index : index + 1
       const a = point(previous, level)
       const b = point(next, level)
-      const ring = [b[0] - a[0], 0, b[2] - a[2]]
+      const ring: Vec3 = [b[0] - a[0], 0, b[2] - a[2]]
       const slope = ease(index, level)[1]
-      const vertical = [(targetX - outline[index][0]) * slope, 1, (targetZ - outline[index][1]) * slope]
-      const result = [vertical[1] * ring[2] - vertical[2] * ring[1], vertical[2] * ring[0] - vertical[0] * ring[2], vertical[0] * ring[1] - vertical[1] * ring[0]]
+      const vertical: Vec3 = [(targetX - outline[index][0]) * slope, 1, (targetZ - outline[index][1]) * slope]
+      const result = vec3.cross(vec3.create(), vertical, ring)
       // The outline runs counterclockwise in the floor plan, so the outside lies to the right of the ring’s direction.
-      const sign = Math.sign(result[0] * ring[2] - result[2] * ring[0]) / Math.hypot(...result)
-      return result.map(value => value * sign) as unknown as readonly [number, number, number]
+      const sign = Math.sign(result[0] * ring[2] - result[2] * ring[0]) / vec3.length(result)
+      return vec3.scale(result, result, sign)
     }
     type Vertex = {
       /** its height before a bridge’s climb lifts it */
@@ -401,11 +400,7 @@ class TowerGeometry extends BufferGeometry {
     })
     const positions: Array<number> = []
     const normals: Array<number> = []
-    const face = ([a, b, c]: Array<readonly [number, number, number]>) => {
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
-      return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-    }
+    const face = ([a, b, c]: Array<readonly [number, number, number]>) => vec3.cross(vec3.create(), vec3.sub(vec3.create(), b, a), vec3.sub(vec3.create(), c, a))
     const triangle = (corners: Array<Vertex>, flip: boolean) => {
       for (const corner of flip ? [corners[0], corners[2], corners[1]] : corners) {
         positions.push(...corner.position)
@@ -465,7 +460,7 @@ class TowerGeometry extends BufferGeometry {
       }
     }
     // A bridge’s body climbs, so its floor and its underside run across it from side to side, point by point, instead of joining the level caps. Its first and last points are where it leaves the deck, before it climbs.
-    const bodies = towerNecks.map((neck, index) => (neck.wallDistance === undefined ? [] : towerDeck.keys().filter(i => towerDeck[i].neck === index && !towerDeck[i].shoulder && Math.hypot(...towerDeck[i].local) > radius + 1e-6).toArray()))
+    const bodies = towerNecks.map((neck, index) => (neck.wallDistance === undefined ? [] : towerDeck.keys().filter(i => towerDeck[i].neck === index && !towerDeck[i].shoulder && vec2.length(towerDeck[i].local) > radius + 1e-6).toArray()))
     const climbing = new Set(bodies.flatMap(body => body.slice(1, -1)))
     /** the normal of a bridge’s floor at a point of its outline, tilted back by its climb, or of its underside */
     const slopeNormal = (index: number, up: boolean) => {

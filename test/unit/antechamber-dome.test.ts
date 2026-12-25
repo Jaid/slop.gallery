@@ -1,5 +1,6 @@
 import {expect, test} from 'bun:test'
 
+import {degreesToRadians} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import antechamberDome, {antechamberDomeGeometry, antechamberGlassPlacements, antechamberLatticeGeometry, antechamberLatticeY, antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
@@ -18,7 +19,7 @@ test('the round windows keep clear of one another, the springing and the oculus'
   for (const [index, {direction, radius}] of windows.entries()) {
     const elevation = Math.asin(direction.y)
     expect(elevation - radius).toBeGreaterThan(0.1)
-    expect(elevation + radius).toBeLessThan(antechamberDome.oculus * Math.PI / 180 - 0.1)
+    expect(elevation + radius).toBeLessThan(degreesToRadians(antechamberDome.oculus) - 0.1)
     for (const other of windows.slice(index + 1)) {
       expect(direction.angleTo(other.direction)).toBeGreaterThan(radius + other.radius + 0.05)
     }
@@ -52,10 +53,10 @@ test('the lattice rests on the rim of the oculus and covers it', () => {
   const lattice = antechamberLatticeGeometry()
   lattice.computeBoundingBox()
   const {min, max} = lattice.boundingBox!
-  const oculusRadius = antechamberDome.radius * Math.cos(antechamberDome.oculus * Math.PI / 180)
+  const oculusRadius = antechamberDome.radius * Math.cos(degreesToRadians(antechamberDome.oculus))
   expect(max.x).toBeGreaterThan(oculusRadius)
   // The geometry holds 32-bit floats.
   expect(min.y).toBeCloseTo(0, 6)
   expect(max.y).toBeCloseTo(antechamberDome.latticeDepth, 6)
-  expect(antechamberLatticeY).toBeLessThan(antechamberDome.radius * Math.sin(antechamberDome.oculus * Math.PI / 180))
+  expect(antechamberLatticeY).toBeLessThan(antechamberDome.radius * Math.sin(degreesToRadians(antechamberDome.oculus)))
 })

@@ -1,5 +1,7 @@
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {lerp, remapClamp, smoothstep, vec3} from 'math'
+
 /** a note of the tune the lights keep time with */
 export type LightsNote = {
   /** seconds after the burst that it sounds */
@@ -104,12 +106,6 @@ export const starRadius = 0.12
 export const bulbReach = 0.18
 
 type Point = readonly [number, number, number]
-const lerp = (from: Point, to: Point, share: number): Point => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share]
-const distance = (from: Point, to: Point) => Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
-const smoothstep = (value: number) => {
-  const share = Math.min(1, Math.max(0, value))
-  return share * share * (3 - 2 * share)
-}
 /** How far up the tree the string has climbed by `share` of its way round it, from 0 to 1: it rises slowly at first and only gathers pace over its first turn, which lies round the tree’s foot as a whole ring, then climbs steadily. */
 function climb(share: number) {
   const ring = lightTree.ring / lightTree.turns
@@ -121,8 +117,8 @@ function turnPoint(share: number): Point {
   const {axis, base, radius, tip, top, turns} = lightTree
   const angle = (share * turns - 0.25) * Math.PI * 2
   share = climb(share)
-  const width = radius + (tip - radius) * share
-  return [width * Math.sin(angle), base + (top - base) * share, axis + width * Math.cos(angle)]
+  const width = lerp(radius, tip, share)
+  return [width * Math.sin(angle), lerp(base, top, share), axis + width * Math.cos(angle)]
 }
 /** where the string runs from the origin to the tree’s foot, at 0 to 1: out of the origin down to the left, swinging round into the first turn the way it runs on */
 function leadPoint(share: number): Point {
@@ -149,11 +145,11 @@ function layOutPath() {
   const last = turnPoint(1)
   const seat: Point = [0, lightTree.top + lightTree.crown, lightTree.axis]
   for (let step = 1; step <= 40; step++) {
-    dense.push(lerp(last, seat, step / 40))
+    dense.push(vec3.lerp(vec3.create(), last, seat, step / 40))
   }
   const lengths = [0]
   for (let index = 1; index < dense.length; index++) {
-    lengths.push(lengths[index - 1] + distance(dense[index - 1], dense[index]))
+    lengths.push(lengths[index - 1] + vec3.distance(dense[index - 1], dense[index]))
   }
   const lead = lengths[leadSteps]
   const length = lengths.at(-1)!
@@ -166,7 +162,7 @@ function layOutPath() {
       cursor++
     }
     const share = Math.min(1, (at - lengths[cursor]) / Math.max(1e-9, lengths[cursor + 1] - lengths[cursor]))
-    samples.set([...lerp(dense[cursor], dense[cursor + 1], share), smoothstep(at / lead)], index * 4)
+    samples.set([...vec3.lerp(vec3.create(), dense[cursor], dense[cursor + 1], share), smoothstep(0, lead, at)], index * 4)
   }
   return {
     lead,
@@ -204,7 +200,7 @@ export function treeTurning(seconds: number) {
 /** How far along its path the star at the head of the string is `seconds` after the burst, in meters: it shoots out of the origin and slows down as it winds up round the tree, crowns it and stays there until it bursts. */
 export function headDistance(seconds: number) {
   const [windFrom, windTo] = lightsTiming.winding
-  const winding = Math.min(1, Math.max(0, (seconds - windFrom) / (windTo - windFrom)))
+  const winding = remapClamp(seconds, windFrom, windTo, 0, 1)
   return pathLength * (1 - (1 - winding) ** 2)
 }
 
@@ -213,7 +209,7 @@ export const dissolveJitter = 0.16
 /** the waves along the string, as how many radians they turn every meter and where they start, that tell how much later than the front each point of it dissolves */
 export const dissolveWaves = [[23.3, 0], [9.1, 2]] as const
 /** where the front of the dissolve lies on the way from the tree’s foot to the star, from 0 to 1, at the height `up` above the origin, unlifted, as the path’s samples have it */
-export const dissolveHeight = (up: number) => Math.min(1, Math.max(0, (up - lightTree.base) / (lightTree.top + lightTree.crown - lightTree.base)))
+export const dissolveHeight = (up: number) => remapClamp(up, lightTree.base, lightTree.top + lightTree.crown, 0, 1)
 /**
  * Seconds after the burst that the point of the string `along` meters from the origin dissolves: a front rises up the tree from its foot to just below the star, which each point dissolves up to {@link dissolveJitter} after, by waves along the string, so it burns away in pieces; the lead dissolves at the heights it runs through, like the tree.
  * `WindingLights` dissolves the string the same way on the GPU.
@@ -236,7 +232,7 @@ export function pathPoint(along: number): readonly [number, number, number, numb
   const position = Math.min(Math.max(0, along) / pathStep, pathSamples.length / 4 - 1.001)
   const index = Math.floor(position)
   const share = position - index
-  const at = (offset: number) => pathSamples[index * 4 + offset] + (pathSamples[(index + 1) * 4 + offset] - pathSamples[index * 4 + offset]) * share
+  const at = (offset: number) => lerp(pathSamples[index * 4 + offset], pathSamples[(index + 1) * 4 + offset], share)
   return [at(0), at(1), at(2), at(3)]
 }
 

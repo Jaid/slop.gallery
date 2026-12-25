@@ -4,6 +4,7 @@ import type {Group} from 'three/webgpu'
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import {Ray} from '@dimforge/rapier3d-compat'
+import {degreesToRadians, vec3} from 'math'
 import {createRef} from 'react'
 import {Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
 
@@ -269,7 +270,7 @@ test('the Hallway keeps low enough behind the dome that the midday sun still rea
   for (const {direction} of sunward) {
     // The window’s middle and its sill straight below it on the dome.
     const sill = new Vector3(direction.x, 0, direction.z)
-    sill.setLength(Math.cos(Math.asin(direction.y) - lower.radius * Math.PI / 180)).setY(Math.sin(Math.asin(direction.y) - lower.radius * Math.PI / 180))
+    sill.setLength(Math.cos(Math.asin(direction.y) - degreesToRadians(lower.radius))).setY(Math.sin(Math.asin(direction.y) - degreesToRadians(lower.radius)))
     for (const point of [direction, sill]) {
       const origin = new Vector3(0, springY, antechamberZ)
       origin.addScaledVector(point, antechamberDome.radius)
@@ -369,7 +370,7 @@ test('each side has a real, front-facing miniature slot in every upper bay, in r
       expect(stop).toBeDefined()
       expect(stop!).toBeLessThan(1)
       expect(gallery.placement.findPlacement(below, toward, slot.width, slot.height, [])).toBeNull()
-      expect(gallery.wallDistance(below, toward)).toBeCloseTo(stop! * Math.hypot(...toward) + 0.3, 6)
+      expect(gallery.wallDistance(below, toward)).toBeCloseTo(stop! * vec3.length(toward) + 0.3, 6)
     }
   }
 })

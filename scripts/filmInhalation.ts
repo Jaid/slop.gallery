@@ -4,9 +4,10 @@ import type {AudioTrack} from 'media-encoding/film'
 
 import {parseArgs} from 'node:util'
 
+import {smoothstep} from 'math'
+
 import {sampleRate, soundFor} from '#src/lib/audio/inhalation/choice.ts'
 import {synthesize} from '#src/lib/audio/inhalation/presets.ts'
-import {ramp} from '#src/lib/gallery/fusion/ramp.ts'
 
 import {designs, inhalationHelp, inhalationSetup} from './lib/captureInhalation.ts'
 import {filmPortal, fusionFilm, fusionOptions} from './lib/capturePortal.ts'
@@ -43,7 +44,7 @@ export function inhalationAudio({frame, volume}: ReturnType<typeof inhalationFil
   const {left, right} = synthesize(soundFor[frame.inhalation], length)
   const samples = new Float32Array(length * 2)
   for (let index = 0; index < length; index++) {
-    const share = volume * ramp(0, 0.13, (length - 1 - index) / sampleRate)
+    const share = volume * smoothstep(0, 0.13, (length - 1 - index) / sampleRate)
     samples[index * 2] = left[index] * share
     samples[index * 2 + 1] = right[index] * share
   }

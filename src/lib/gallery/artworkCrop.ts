@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 /** a work’s region of interest, as the AI service tells it with a caption: the center from the top left as fractions of width and height, and the radius as a fraction of half the shorter side */
 export type ArtworkCrop = {
   radius: number
@@ -19,8 +21,8 @@ export function cropSquare({width, height}: {
   width: number
 }, crop?: ArtworkCrop) {
   const side = Math.max(1, (crop?.radius ?? 1) * Math.min(width, height))
-  const left = Math.max(0, Math.min(width - side, (crop?.x ?? 0.5) * width - side / 2))
-  const top = Math.max(0, Math.min(height - side, (crop?.y ?? 0.5) * height - side / 2))
+  const left = clamp((crop?.x ?? 0.5) * width - side / 2, 0, width - side)
+  const top = clamp((crop?.y ?? 0.5) * height - side / 2, 0, height - side)
   return {
     left,
     top,

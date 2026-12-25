@@ -4,6 +4,7 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import {vec3} from 'math'
 import {Euler, PerspectiveCamera, Quaternion, Vector3} from 'three'
 
 import {radians, shotAngles} from '../../scripts/lib/fusionCamera.ts'
@@ -82,7 +83,7 @@ describe('fitting a shot to points', () => {
     const look: Vec3 = [0.2, -0.3, 1]
     const tight = fitShot(cloud, look, 50, 1)
     const loose = fitShot(kept, look, 50, 1)
-    expect(Math.hypot(...loose.position.map((value, axis) => value - tight.position[axis]))).toBeLessThan(0.05)
+    expect(vec3.distance(loose.position, tight.position)).toBeLessThan(0.05)
   })
 })
 describe('--emphasis party', () => {
@@ -118,7 +119,7 @@ describe('--emphasis party', () => {
     expect(closing.from[2] * portal.normal[2]).toBeGreaterThan(0.9)
     const reach = (time: number) => {
       const shot = partyShot(closing, time, partyTimeline)
-      return Math.hypot(...shot.position.map((value, axis) => value - shot.target[axis]))
+      return vec3.distance(shot.position, shot.target)
     }
     expect(reach(partyTimeline.end)).toBeLessThan(reach(partyTimeline.emergence) * 0.8)
     // It only ever comes closer, over a few seconds, never faster than a slow walk.
@@ -127,7 +128,7 @@ describe('--emphasis party', () => {
     for (let time = partyTimeline.emergence; time < partyTimeline.end; time += 1 / 60) {
       expect(reach(time + 1 / 60)).toBeLessThanOrEqual(reach(time) + 1e-3)
       const [before, after] = [partyShot(closing, time, partyTimeline), partyShot(closing, time + 1 / 60, partyTimeline)]
-      expect(Math.hypot(...after.position.map((value, axis) => value - before.position[axis])) * 60).toBeLessThan(1.25)
+      expect(vec3.distance(after.position, before.position) * 60).toBeLessThan(1.25)
     }
   })
   test('takes over from the camera’s path as the result flips out, smoothly, and holds the party from a moment later', () => {
@@ -143,7 +144,7 @@ describe('--emphasis party', () => {
     let previous = emphasized(base, closing, partyTimeline.emergence, partyTimeline)
     for (let time = partyTimeline.emergence; time <= partyTimeline.end; time += 1 / 60) {
       const shot = emphasized(base, closing, time, partyTimeline)
-      expect(Math.hypot(...shot.position.map((value, axis) => value - previous.position[axis]))).toBeLessThan(0.06)
+      expect(vec3.distance(shot.position, previous.position)).toBeLessThan(0.06)
       previous = shot
     }
   })
@@ -196,7 +197,7 @@ describe('--emphasis result', () => {
     for (let time = timeline.emergence; time <= timeline.end + 1e-9; time += 1 / 60) {
       const shot = resultShot(closing, time, timeline)
       const turn = cameraOf(shot).quaternion
-      expect(Math.hypot(...shot.position.map((value, axis) => value - previous.position[axis]))).toBeLessThan(0.03)
+      expect(vec3.distance(shot.position, previous.position)).toBeLessThan(0.03)
       // the whole orientation, roll included, turns less than 2° a frame even where it looks almost straight down
       expect(turn.angleTo(previousLook)).toBeLessThan(radians(2))
       previous = shot

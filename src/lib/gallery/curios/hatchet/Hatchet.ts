@@ -2,6 +2,7 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 
+import {lerp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 import WoodMaterial from 'wood-materials'
 
@@ -36,8 +37,8 @@ function cheek(along: number, behindEdge: number) {
   const edgeX = -0.154 - 0.03 * (1 - (2 * along - 1) ** 2)
   const bevel = Math.min(1, behindEdge / shoulder) ** 1.15
   return {
-    x: edgeX * (1 - behindEdge) + 0.08 * behindEdge,
-    y: bottom + (top - bottom) * along,
+    x: lerp(edgeX, 0.08, behindEdge),
+    y: lerp(bottom, top, along),
     half: 0.00045 + 0.023 * bevel * (1 - 0.09 * Math.abs(2 * along - 1)),
     polish: Math.max(0.12, 1 - behindEdge / 0.35),
   }

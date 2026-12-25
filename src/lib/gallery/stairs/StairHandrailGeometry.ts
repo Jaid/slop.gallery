@@ -1,5 +1,6 @@
 import type StairTurn from './StairTurn.ts'
 
+import {clamp} from 'math'
 import {BufferGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 
 /** half the path length over which a grade change is eased into a parabolic vertical curve */
@@ -42,7 +43,7 @@ export default class StairHandrailGeometry extends BufferGeometry {
       entry + arc + exit,
     ].filter(distance => distance >= 0 && distance <= entry + arc + exit)
     const stations = distances.map(distance => {
-      const angle = Math.min(Math.max((distance - entry) / radius, 0), Math.PI)
+      const angle = clamp((distance - entry) / radius, 0, Math.PI)
       const along = distance < entry ? distance - entry : Math.max(distance - entry - arc, 0)
       const normal = new Vector3(-Math.sin(angle), 0, Math.cos(angle))
       const tangent = new Vector3(Math.cos(angle), 0, Math.sin(angle))

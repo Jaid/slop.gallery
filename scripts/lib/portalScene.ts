@@ -4,6 +4,7 @@ import type {FusionTiming} from '#src/lib/gallery/fusion/timing.ts'
 import type {PortalRing} from '#src/portal_rings/index.ts'
 import type {Material, Object3D, Scene} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {AdditiveBlending, CustomBlending, Mesh, MeshBasicNodeMaterial, OneFactor, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
 
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
@@ -88,7 +89,7 @@ export function portalInterval(scene: Scene, input: PortalShot, timing: FusionTi
     }
   }
   const advance = (seconds: number) => {
-    const elapsed = start + (end - start) * (seconds / input.life)
+    const elapsed = lerp(start, end, seconds / input.life)
     const envelope = envelopeAt(elapsed)
     const radius = wall.radius * feel.size * envelope.size
     if (portal) {

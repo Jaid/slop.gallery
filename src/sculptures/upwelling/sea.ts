@@ -2,8 +2,9 @@ import type Carving from '../lib/Carving.ts'
 import type {Section} from '../lib/sections.ts'
 import type {Side, Tide} from './Current.ts'
 
+import {smoothstep} from 'math'
+
 import {between, samples, v} from '../lib/sections.ts'
-import {smooth} from '../lib/smooth.ts'
 import {track} from '../lib/track.ts'
 import Current, {shore, twist} from './Current.ts'
 
@@ -59,14 +60,14 @@ const tideAt = (turn: number): Tide => {
     const full = (1 - min(1, abs(offset) / (offset < 0 ? behind : ahead)) ** 2.2) ** 1.9
     const weight = full * height
     sum.height += weight
-    sum.curl += weight * curl * smooth(0.1, 0.7, full)
+    sum.curl += weight * curl * smoothstep(0.1, 0.7, full)
     sum.radius += weight * radius
   }
   // In the calm, a wave would stand a meter from the middle.
   const still = 1e-3
   return {
     // What hardly rises has nothing to throw.
-    curl: sum.curl / (sum.height + still) * smooth(0.08, 0.26, sum.height),
+    curl: sum.curl / (sum.height + still) * smoothstep(0.08, 0.26, sum.height),
     height: sum.height,
     radius: (sum.radius + still) / (sum.height + still),
   }
@@ -99,7 +100,7 @@ const raise = (currents: ReadonlyArray<Current>, detail: number): Record<Side, A
     const along = middles[i][(k + 1) % currents.length].clone().sub(middles[i].at(k - 1)!)
     // The foot spreads level. Above it, the sheet is as thick as it should be, however much it is bent.
     const level = v(-middle.x, 0, -middle.z).normalize()
-    const out = level.lerp(up.cross(along).normalize(), smooth(0, 0.3, share)).normalize()
+    const out = level.lerp(up.cross(along).normalize(), smoothstep(0, 0.3, share)).normalize()
     return current.settle(middle.clone().addScaledVector(out, current.half(share, name) * (name === 'back' ? 1 : -1)), share, name)
   }))
   return {

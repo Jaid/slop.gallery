@@ -1,6 +1,6 @@
 import type {PerspectiveCamera} from 'three/webgpu'
 
-import {clamp, degreesToRadians, deltaAngle, lerp} from 'math'
+import {clamp, degreesToRadians, deltaAngle, lerp, remapClamp} from 'math'
 import {Matrix4, Quaternion, Spherical, Vector3} from 'three/webgpu'
 
 import {freeAspect} from '../rendering/coveredView.ts'
@@ -185,7 +185,7 @@ export default class OrbitInspection {
   getProximity(center: Vector3) {
     const [min, max] = this.getDistanceFactors()
     const distanceFactor = this.camera.position.distanceTo(center) / this.getBaseDistance()
-    return 1 - clamp((distanceFactor - min) / (max - min), 0, 1)
+    return 1 - remapClamp(distanceFactor, min, max, 0, 1)
   }
 
   release() {

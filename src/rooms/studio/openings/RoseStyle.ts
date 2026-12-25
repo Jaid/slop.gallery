@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Ring} from './lib/cells.ts'
 
+import {lerp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {ringCells} from './lib/cells.ts'
 import {circle, panes, point} from './lib/polygons.ts'
@@ -28,7 +30,7 @@ export default class RoseStyle extends MotifStyle {
     const turn = rolls.between('turn', 0, Math.PI * 2)
     const oculi = rolls.chance('oculi', 0.45)
     // The rings’ edges, from the hub out, the inner ones a little narrower than the outer.
-    const edges = [hub, ...Array.from({length: tiers}, (_, index) => hub + (radius - hub) * ((index + 1) / tiers) ** 0.9)]
+    const edges = [hub, ...Array.from({length: tiers}, (_, index) => lerp(hub, radius, ((index + 1) / tiers) ** 0.9))]
     const rings: Array<Ring> = [{
       count: 1,
       inner: 0,

@@ -1,9 +1,10 @@
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, positionGeometry, vec2} from 'three/tsl'
-import {Color, MathUtils} from 'three/webgpu'
+import {Color} from 'three/webgpu'
 
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, inside, visibleDetail} from '#src/lib/materials/filters.ts'
@@ -36,7 +37,7 @@ function sectionAt(x: number) {
   const a = bream[i - 1]
   const b = bream[i]
   const t = (x - a[0]) / (b[0] - a[0])
-  return [1, 2, 3, 4].map(k => MathUtils.lerp(a[k], b[k], t))
+  return [1, 2, 3, 4].map(k => lerp(a[k], b[k], t))
 }
 function roastedSkin() {
   const skin = glazedSurface(0.35)
@@ -82,9 +83,9 @@ function fin(rays: number, detail: number, span: (t: number) => readonly [Vec3, 
   const web = loft(raysAcross, sides, ({root, tip, ridge}, u) => {
     const along = (1 - Math.cos(u)) / 2
     const reach = along * (0.91 + ridge * 0.09)
-    const x = MathUtils.lerp(root[0], tip[0], reach)
-    const z = MathUtils.lerp(root[2], tip[2], reach)
-    const y = MathUtils.lerp(root[1], tip[1], reach) + along * ridge * 0.0018 + Math.sin(u) * (0.001 + 0.0012 * ridge)
+    const x = lerp(root[0], tip[0], reach)
+    const z = lerp(root[2], tip[2], reach)
+    const y = lerp(root[1], tip[1], reach) + along * ridge * 0.0018 + Math.sin(u) * (0.001 + 0.0012 * ridge)
     return [x, y + (seat?.(x, z) ?? 0), z]
   })
   const ochre = new Color(hsl.integer(65, 69, 58))

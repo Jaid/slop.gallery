@@ -1,3 +1,5 @@
+import {clamp, lerp, remapClamp, vec3, wrap} from 'math'
+
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 
 /**
@@ -201,16 +203,15 @@ const hash = (index: number, seed: number) => {
   const value = Math.sin(index * 127.1 + seed * 311.7) * 43_758.5453
   return value - Math.floor(value)
 }
-const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 /** How far out the fir’s outline reaches at the height `y`, through the tips of its branches. */
 export function outlineRadius(y: number) {
   const {bottom, fullness, radius, top} = firOutline
-  return radius * clamp((top - y) / (top - bottom)) ** fullness
+  return radius * clamp((top - y) / (top - bottom), 0, 1) ** fullness
 }
 /** How the branches of the whorl `index` grow, between how those of the lowest whorl and of the highest do. */
 const grown = (key: 'droop' | 'rise', index: number) => {
   const [lowest, highest] = whorlGrowth[key]
-  return lowest + (highest - lowest) * (index / (whorlRows.count - 1)) ** (key === 'rise' ? 1.3 : 1)
+  return lerp(lowest, highest, (index / (whorlRows.count - 1)) ** (key === 'rise' ? 1.3 : 1))
 }
 /** The whorls, laid out as the module loads, which takes only a few dozen operations. */
 export const firWhorls: ReadonlyArray<FirWhorl> = (() => {
@@ -219,7 +220,7 @@ export const firWhorls: ReadonlyArray<FirWhorl> = (() => {
   return Array.from({length: count}, (_, index) => {
     const height = lowest + index * spacing + (hash(index, 11) - 0.5) * 2 * stray
     const [most, fewest] = whorlGrowth.branches
-    const branches = Math.round(fewest + (most - fewest) * outlineRadius(height - grown('droop', index)) / firOutline.radius)
+    const branches = Math.round(lerp(fewest, most, outlineRadius(height - grown('droop', index)) / firOutline.radius))
     const whorl = {
       height,
       branches,
@@ -256,11 +257,11 @@ export function firBranches() {
 const bladeParting = (firBlades.upper.elevation + firBlades.lower.elevation) / 2
 /** How far the twigs of a blade growing `base` out along a branch’s stem reach out across their blade: furthest a third of the way out, tapering to nothing at the tip, and never into the room of the neighboring branches. */
 export function twigReach(branch: FirBranch, room: number, base: number, blade: FirBlade) {
-  const along = clamp(base / branch.length)
+  const along = clamp(base / branch.length, 0, 1)
   return Math.max(0, Math.min(branch.spread * blade.reach * 2.6 * (1 - along) * Math.sqrt(along), (base * room - firTwigs.thickness) / Math.cos(blade.elevation)))
 }
 /** How thick a stem is `share` of the way out to its tip. */
-const stemThickness = (share: number) => firStem.base + (firStem.tip - firStem.base) * share
+const stemThickness = (share: number) => lerp(firStem.base, firStem.tip, share)
 /** A triangle wave of period 1 between 0 and 1, which, unlike the fraction of a number, never jumps, so a rounding error can’t flip it from one end to the other. */
 const triangle = (value: number) => Math.abs(2 * (value - Math.floor(value)) - 1)
 /** the golden ratio’s fraction, and the fractions of its multiples by which a blade and a branch turn the roll of {@link twigVariety} on */
@@ -313,7 +314,7 @@ export function branchDistance(whorl: FirWhorl, index: number, a: number, b: num
   const on = clamp(out, 0, reach)
   const across = forward * sine - outward * cosine
   const curl = (lift - bend * on) * on * bladeCosine
-  return Math.min(stem, needlesDistance(across, out - on, athwart - curl, thickness + (tip - thickness) * on / reach))
+  return Math.min(stem, needlesDistance(across, out - on, athwart - curl, lerp(thickness, tip, on / reach)))
 }
 /**
  * The distance from a point to the needles round a twig, from its offset to the nearest point on the twig: across the twig within its blade, along it and across the blade, where the needles stand {@link firTwigs}’ flatness as far as within it, `radius` round the twig.
@@ -336,7 +337,7 @@ export function whorlDistance(whorl: FirWhorl, x: number, y: number, z: number) 
 /** where the leader starts, at its whorl */
 export const leaderBottom = firWhorls[firLeader.whorl].height
 /** How far the leader’s twigs growing at the height `base` reach out from it, the less the higher up. */
-const leaderTwigReach = (base: number) => firLeader.reach * clamp((firOutline.top - base) / (firOutline.top - leaderBottom))
+const leaderTwigReach = (base: number) => firLeader.reach * clamp((firOutline.top - base) / (firOutline.top - leaderBottom), 0, 1)
 /** The distance from a point to the leader, the slender shoot standing up out of the highest whorl to the top, with its twigs, in radii of the orb, negative inside it: the two places of twigs nearest the point, every place turned on from the one below by the golden angle. */
 export function leaderDistance([x, y, z]: readonly [number, number, number]) {
   const {angle, around, spacing, thickness} = firLeader
@@ -351,7 +352,7 @@ export function leaderDistance([x, y, z]: readonly [number, number, number]) {
     const base = leaderBottom + station * spacing
     const sector = Math.PI * 2 / around
     const offset = Math.atan2(z, x) - station * goldenAngle
-    const delta = offset - Math.round(offset / sector) * sector
+    const delta = wrap(offset, -sector / 2, sector / 2)
     const radial = out * Math.cos(delta)
     const lateral = out * Math.sin(delta)
     const reach = Math.max(leaderTwigReach(base) / sine, 1e-4)
@@ -365,7 +366,7 @@ export function leaderDistance([x, y, z]: readonly [number, number, number]) {
 }
 /** How thick the trunk is at the height `y`, tapering from the lowest whorl up. */
 export function trunkRadius(y: number) {
-  return trunk.radius + (trunk.tip - trunk.radius) * clamp((y - firWhorls[0].height) / (trunk.top - firWhorls[0].height))
+  return remapClamp(y, firWhorls[0].height, trunk.top, trunk.radius, trunk.tip)
 }
 /** The distance from a point to the trunk, from the snow up into the leader, in radii of the orb, negative inside it. */
 export function trunkDistance([x, y, z]: readonly [number, number, number]) {
@@ -518,13 +519,13 @@ const layFairyLights = (): ReadonlyArray<FairyLight> => {
   const samples = 2000
   const path = Array.from({length: samples + 1}, (_, index) => {
     const t = index / samples
-    const y = bottom + (top - bottom) * t
+    const y = lerp(bottom, top, t)
     return [y, Math.PI * 2 * turns * t + 0.4, outlineRadius(y)] as const
   })
   const lengths = [0]
   for (let index = 1; index < path.length; index++) {
     const [a, b] = [around(...path[index - 1]), around(...path[index])]
-    lengths.push(lengths[index - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
+    lengths.push(lengths[index - 1] + vec3.distance(a, b))
   }
   const total = lengths.at(-1)!
   return Array.from({length: count}, (_, index) => {

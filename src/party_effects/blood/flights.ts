@@ -1,5 +1,7 @@
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {clamp, vec3} from 'math'
+
 import {moments} from '../lib/partySite.ts'
 
 /** what a piece of the blood is: a drop, a speck of the mist that sprays out with the drops, which the air holds up and takes no splat from, the pool gathering on the floor under the origin or the stream pouring down into it */
@@ -137,7 +139,7 @@ export const shutter = 1 / 50
 
 /** How strongly the air slows a drop `size` meters thick down, as a rate per second: by gravity over the speed it falls at in the end, which a fine speck reaches at once and a thick drop hardly ever. */
 export function airDrag(size: number) {
-  return gravity / Math.min(Math.max(size * 1300, 0.7), 9)
+  return gravity / clamp(size * 1300, 0.7, 9)
 }
 
 /** Where a drop is, up from the origin, and how fast it rises, `seconds` after it left at `up` m/s from `height`, slowed by `drag`. */
@@ -200,7 +202,7 @@ export function surgeVolume(seconds: number) {
 /** How much of the pour had left the origin `seconds` after the burst: the trickle and every beat’s surge so far, as `BloodSpray` lets it flow, in seconds at a flow of 1. */
 function poured(seconds: number) {
   const {flowing: [from, to], trickle} = bloodPour
-  const left = Math.min(Math.max(seconds, from), to)
+  const left = clamp(seconds, from, to)
   return trickle * (left - from) + bloodBeats.reduce((sum, {at, strength}) => sum + strength * surgeVolume(left - at - from), 0)
 }
 
@@ -338,7 +340,7 @@ export function bloodExtent(drops: ReadonlyArray<BloodDrop>, floor: number, sinc
     const path = moments(Math.min(flown, landing), landing, 8).map(seconds => bloodFlight(drop, seconds).offset)
     // its stain, as wide as `BloodSpray` spreads it by how fast it struck and stretched by how flat
     const {velocity} = bloodFlight(drop, landing)
-    const speed = Math.hypot(...velocity)
+    const speed = vec3.length(velocity)
     const elongation = 1 / Math.max(Math.abs(velocity[1]) / Math.max(speed, 0.0001), 0.28)
     const reach = drop.size * (speed * 0.45 + 2.2) / 2 * (elongation + 1)
     const [x, , z] = path.at(-1)!

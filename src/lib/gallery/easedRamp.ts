@@ -1,11 +1,10 @@
-import {clamp} from 'math'
+import {clamp, lerp, smoothstep} from 'math'
 
 /** At most this far apart along a ramp, its eased profile runs straight from knot to knot. */
 export const rampKnotSpacing = 0.25
 
 /** how many straight stretches a ramp `length` meters long takes, none longer than `spacing` */
 const stretches = (length: number, spacing: number) => Math.max(1, Math.ceil(length / spacing))
-const eased = (t: number) => t * t * (3 - 2 * t)
 
 /**
  * How far up a ramp `length` meters long a point `along` meters into it has climbed, as a fraction of its whole rise: level where it starts and where it ends, steepest halfway, like the ramp up the Oculus’ tower.
@@ -15,8 +14,7 @@ export default function easedRamp(along: number, length: number, spacing = rampK
   const count = stretches(length, spacing)
   const position = clamp(along / length, 0, 1) * count
   const index = Math.min(Math.floor(position), count - 1)
-  const from = eased(index / count)
-  return from + (eased((index + 1) / count) - from) * (position - index)
+  return lerp(smoothstep(0, 1, index / count), smoothstep(0, 1, (index + 1) / count), position - index)
 }
 
 /** How steeply the eased profile climbs `along` meters into a ramp `length` meters long, as a fraction of its whole rise per meter: halfway, 1.5 times as steeply as a straight ramp would. */
@@ -52,7 +50,7 @@ export function easedRampTurnKnots(length: number, rise: number, turn: number, s
     if (index && previous !== undefined) {
       const gaps = Math.ceil((at - previous) / spacing - 1e-9)
       for (let gap = 1; gap < gaps; gap++) {
-        knots.push(previous + (at - previous) * gap / gaps)
+        knots.push(lerp(previous, at, gap / gaps))
       }
     }
     knots.push(at)

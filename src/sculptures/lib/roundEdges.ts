@@ -1,5 +1,6 @@
 import type {CarvedPart} from './Carving.ts'
 
+import {clamp, degreesToRadians} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import Groups from './Groups.ts'
@@ -19,7 +20,7 @@ export default function roundEdges({crease, indices, points}: CarvedPart) {
     }
     normal.crossVectors(sides[0], sides[1]).normalize().toArray(facing, face)
     for (const [k, side] of sides.entries()) {
-      angles[face + k] = Math.acos(Math.min(1, Math.max(-1, -side.dot(sides[(k + 2) % 3]))))
+      angles[face + k] = Math.acos(clamp(-side.dot(sides[(k + 2) % 3]), -1, 1))
     }
   }
   // the corners at each point: those of point p start at starts[p]
@@ -35,7 +36,7 @@ export default function roundEdges({crease, indices, points}: CarvedPart) {
   for (const [corner, point] of indices.entries()) {
     cornersAt[filled[point]++] = corner
   }
-  const smooth = Math.cos(crease * Math.PI / 180)
+  const smooth = Math.cos(degreesToRadians(crease))
   const groups = new Groups(indices.length)
   for (const [corner, from] of indices.entries()) {
     const next = after(corner)

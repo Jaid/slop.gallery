@@ -1,3 +1,5 @@
+import {lerp} from 'math'
+
 import lowerGallery, {oculusPlatform} from './lowerGallery.ts'
 
 /** a circular arc of the apse’s outline, around `center` from the polar angle `from` to `to`, which grow from the west over the north to the east */
@@ -68,7 +70,7 @@ export function apseOutline(offset = 0, step = 1 / 16): Array<Point> {
   for (const {center, radius, from, to} of apseArcs(offset)) {
     const steps = Math.max(1, Math.ceil((to - from) / step))
     for (let i = points.length ? 1 : 0; i <= steps; i++) {
-      const angle = from + (to - from) * i / steps
+      const angle = lerp(from, to, i / steps)
       points.push([center[0] + Math.cos(angle) * radius, center[1] + Math.sin(angle) * radius])
     }
   }

@@ -4,6 +4,8 @@ import type {FloorRectangle} from './floors.ts'
 import type {StairBeam} from './stairs/StairFlight.ts'
 import type {Vec3} from './types.ts'
 
+import {clamp, vec2} from 'math'
+
 import {wallCoordinates} from '../placement/wallGeometry.ts'
 import {wallFace} from './architectureDimensions.ts'
 import {floorChunks, insidePolygon} from './floorPolygons.ts'
@@ -100,17 +102,16 @@ type DisplayLevel = {
   }
 }
 
-const add = ([ax, az]: Point, [bx, bz]: Point, scale = 1): Point => [ax + scale * bx, az + scale * bz]
+const add = (a: Point, b: Point, scale = 1): Point => vec2.scaleAndAdd(vec2.create(), a, b, scale)
 const dir = (a: Point, b: Point): Point => {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const length = vec2.distance(a, b)
   return [(b[0] - a[0]) / length, (b[1] - a[1]) / length]
 }
-const dist = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1])
 const rightOf = ([hx, hz]: Point): Point => [-hz, hx]
 const yawOf = ([hx, hz]: Point) => Math.atan2(hx, hz)
 /** Convex elbow polygon where two runs of width `stairWidth` meet at `corner` turning from `d1` to `d2`. */
 function elbowPolygon(corner: Point, d1: Point, d2: Point, halfW: number) {
-  const turn = Math.atan2(d1[0] * d2[1] - d1[1] * d2[0], d1[0] * d2[0] + d1[1] * d2[1])
+  const turn = vec2.signedAngle(d1, d2)
   const elbow = halfW * Math.tan(Math.abs(turn) / 2)
   const inside = Math.sign(turn)
   const r1 = rightOf(d1)
@@ -137,7 +138,7 @@ function elbowPolygon(corner: Point, d1: Point, d2: Point, halfW: number) {
 /** Wall segment from `from` to `to` facing `inwardSide` × `rightOf(to - from)` (`1` = right-hand side of `from -> to`, `-1` = left-hand side). `slope` is vertical rise per meter along `from -> to`. */
 function segmentWall(id: string, from: Point, to: Point, floorMidY: number, height: number, inwardSide: -1 | 1, slope = 0): Wall {
   const [dx, dz] = dir(from, to)
-  const length = dist(from, to)
+  const length = vec2.distance(from, to)
   const nx = -dz * inwardSide
   const nz = dx * inwardSide
   const rotation = Math.atan2(nx, nz)
@@ -236,7 +237,7 @@ const tunnelDisplays = (['west', 'east'] as const).map(side => {
   let p2 = add(p3, d3, -(plan.lowerSteps * going + halfW))
   for (let i = 0; i < 12; i++) {
     const d2Try = dir(p1, p2)
-    const turn2Try = Math.atan2(d2Try[0] * d3[1] - d2Try[1] * d3[0], d2Try[0] * d3[0] + d2Try[1] * d3[1])
+    const turn2Try = vec2.signedAngle(d2Try, d3)
     const elbow2Try = halfW * Math.tan(Math.abs(turn2Try) / 2)
     p2 = add(p3, d3, -(plan.lowerSteps * going + elbow2Try))
   }
@@ -244,12 +245,12 @@ const tunnelDisplays = (['west', 'east'] as const).map(side => {
   const d2 = dir(p1, p2)
   const c1 = elbowPolygon(p1, d1, d2, halfW)
   const c2 = elbowPolygon(p2, d2, d3, halfW)
-  const upperLen = dist(p0, c1.end1)
+  const upperLen = vec2.distance(p0, c1.end1)
   const entryLanding = upperLen - plan.upperSteps * going
   if (entryLanding < wallFace + displayStairway.threshold - 1e-6) {
     throw new RangeError(`${id}: upper entry landing ${entryLanding.toFixed(3)} m is shorter than required threshold.`)
   }
-  const midLen = dist(c1.start2, c2.end1)
+  const midLen = vec2.distance(c1.start2, c2.end1)
   const totalSteps = Math.floor((balconyY - landingY) / rise + 1e-9)
   const middleCount = totalSteps - plan.upperSteps - plan.lowerSteps - 3
   if (middleCount < 1) {
@@ -577,7 +578,7 @@ function displayGround(x: number, z: number) {
       if (level.ramp) {
         const along = (x - level.ramp.start[0]) * level.ramp.direction[0] + (z - level.ramp.start[1]) * level.ramp.direction[1]
         return {
-          floor: level.floor + Math.min(Math.max(along, 0), level.ramp.length) * level.ramp.slope,
+          floor: level.floor + clamp(along, 0, level.ramp.length) * level.ramp.slope,
           headroom: level.headroom,
         }
       }

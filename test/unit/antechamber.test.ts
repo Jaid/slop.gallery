@@ -4,6 +4,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {vec3} from 'math'
 import {Box3, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {antechamberArch, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
@@ -37,13 +38,11 @@ afterAll(() => {
 })
 /** the unit direction from one point to another */
 const toward = (from: Vec3, to: Vec3): Vec3 => {
-  const delta = to.map((value, axis) => value - from[axis]) as Vec3
-  const length = Math.hypot(...delta)
-  return delta.map(value => value / length) as Vec3
+  const delta = vec3.sub(vec3.create(), to, from)
+  return vec3.normalize(delta, delta)
 }
-const distance = (from: Vec3, to: Vec3) => Math.hypot(...to.map((value, axis) => value - from[axis]))
 /** Whether nothing but air lies between the points, by the walls the placement rays meet. */
-const clear = (from: Vec3, to: Vec3) => slopGallery.wallDistance(from, toward(from, to)) > distance(from, to)
+const clear = (from: Vec3, to: Vec3) => slopGallery.wallDistance(from, toward(from, to)) > vec3.distance(from, to)
 /** The wall’s surface as a mesh in the museum’s frame. */
 const wallMesh = (id: string) => {
   const wall = walls.find(value => value.id === id)!

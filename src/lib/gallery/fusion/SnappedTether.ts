@@ -3,7 +3,7 @@ import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 import type {Writer} from './trails/Trace.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, fade, lerp, smootherstep} from 'math'
 import {Matrix4, Object3D, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {gripOf} from './grip.ts'
@@ -167,9 +167,9 @@ export default class SnappedTether {
     const [later, farther] = [moment - before, node - near]
     const from = (before * nodes + near) * 3
     const read = (axis: number) => {
-      const here = record[from + axis] + (record[from + nodes * 3 + axis] - record[from + axis]) * later
-      const next = record[from + 3 + axis] + (record[from + nodes * 3 + 3 + axis] - record[from + 3 + axis]) * later
-      return here + (next - here) * farther
+      const here = lerp(record[from + axis], record[from + nodes * 3 + axis], later)
+      const next = lerp(record[from + 3 + axis], record[from + nodes * 3 + 3 + axis], later)
+      return lerp(here, next, farther)
     }
     return out.set(read(0), read(1), read(2))
   }
@@ -196,7 +196,7 @@ export default class SnappedTether {
     const {axis, control, frame, knot, spin, torn} = this
     const portal = between.fromArray(frame.center)
     // It whips round with the portal before that yanks it in.
-    const gone = torn + (1 - torn) * (age / suckedIn) ** 2.2
+    const gone = lerp(torn, 1, (age / suckedIn) ** 2.2)
     const turned = -spin * (1 - Math.exp(-age * windingDown)) / windingDown
     // The rest of a parabola is one too.
     corner.lerpVectors(control, portal, gone)
@@ -284,9 +284,9 @@ export default class SnappedTether {
       const age = (moment - 1 + sub / steps) / kept
       if (count) {
         const share = sub / steps
-        speeds[0] = (x + (to.x - x) * share - points[0]) / seconds
-        speeds[1] = (y + (to.y - y) * share - points[1]) / seconds
-        speeds[2] = (z + (to.z - z) * share - points[2]) / seconds
+        speeds[0] = (lerp(x, to.x, share) - points[0]) / seconds
+        speeds[1] = (lerp(y, to.y, share) - points[1]) / seconds
+        speeds[2] = (lerp(z, to.z, share) - points[2]) / seconds
         for (let axis = 0; axis < 3; axis++) {
           points[axis] += speeds[axis] * seconds
         }
@@ -294,7 +294,7 @@ export default class SnappedTether {
       rope.step(seconds, this.lengthAt(age) / (nodes - 1), count, stirred * Math.sin(age * 3.1 + orbit.index * 2), stirred * Math.cos(age * 2.3 + orbit.index))
     }
     // At first it comes out where it always has.
-    this.within[moment] = this.within[0] + (this.edge(this.lengthAt(moment / kept) / (nodes - 1)) - this.within[0]) * fade(clamp(moment / kept / 0.2, 0, 1))
+    this.within[moment] = lerp(this.within[0], this.edge(this.lengthAt(moment / kept) / (nodes - 1)), smootherstep(0, 0.2, moment / kept))
     this.keep(moment)
   }
 }

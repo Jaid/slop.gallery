@@ -1,5 +1,7 @@
 import type {SectionPoint} from './FrameProfile.ts'
 
+import {clamp, remapClamp} from 'math'
+
 /** an edge of the outline as a line through the section: a point of it and how much further forward it lies per meter further out */
 type OutlineEdge = {
   r: number
@@ -24,7 +26,7 @@ function spanEdge(r: number, ra: number, za: number, rb: number, zb: number) {
     return
   }
   const upright = Math.abs(rb - ra) < 1e-12
-  const z = upright ? za : za + (zb - za) * Math.min(1, Math.max(0, (r - ra) / (rb - ra)))
+  const z = upright ? za : remapClamp(r, ra, rb, za, zb)
   spanBack = Math.min(spanBack, z, upright ? zb : z)
   spanFront = Math.max(spanFront, z, upright ? zb : z)
 }
@@ -157,7 +159,7 @@ export default class ProfileSolid {
   /** Whether one of the stretch’s layers holds everything from the depth `back` to the depth `front` at `r` out past the opening, or where the stretch ends nearest to that. */
   private stretchHolds(stretch: number, r: number, back: number, front: number) {
     const {breaks} = this
-    const at = Math.min(breaks[stretch + 1], Math.max(breaks[stretch], r))
+    const at = clamp(r, breaks[stretch], breaks[stretch + 1])
     const layers = this.layers[stretch]
     for (const layer of layers) {
       if (back >= depthOn(layer.back, at) - tolerance && front <= depthOn(layer.front, at) + tolerance) {

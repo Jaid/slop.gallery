@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "compose-id": "0.2.0",
+    "math": "0.2.0",
     "use-audio-queue": "workspace:*"
   },
   "peerDependencies": {

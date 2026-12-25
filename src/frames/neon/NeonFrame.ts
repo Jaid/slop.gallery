@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {abs, attribute, color, float, length, max, min, mix, mx_noise_float, normalView, positionViewDirection, select, time, uv, vec2, vec3} from 'three/tsl'
@@ -132,7 +133,7 @@ export default class NeonFrame extends PortraitFrame {
     const spots = tubes.flatMap(({corner, reach}) => [[halfWidth, halfHeight, [0, 1]], [halfHeight, halfWidth, [1, 0]], [halfWidth, halfHeight, [0, -1]], [halfHeight, halfWidth, [-1, 0]]].flatMap(([along, across, out]) => {
       const [half, side, [ox, oy]] = [along as number, across as number, out as Array<number>]
       const run = 2 * (half + reach - corner) - 0.02
-      const count = Math.min(Math.ceil(supports.most / 4), Math.max(2, Math.ceil(run / supports.spacing)))
+      const count = clamp(Math.ceil(run / supports.spacing), 2, Math.ceil(supports.most / 4))
       return Array.from({length: count}, (_, index) => {
         const offset = -run / 2 + run * (index + 0.5) / count
         const [x, y] = ox === 0 ? [offset, oy * (side + reach)] : [ox * (side + reach), -offset]

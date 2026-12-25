@@ -1,6 +1,7 @@
 import type {OrnamentPoint} from '../lib/ornaments.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, positionGeometry, time, vec2, vec3} from 'three/tsl'
 import {DoubleSide, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial} from 'three/webgpu'
@@ -79,7 +80,7 @@ function digit(index: number, kind: number, detail: number) {
     return size * (radii[i - 1] + f * (radii[i] - radii[i - 1]))
   }, detail * 6, {
     kind,
-    cavity: (_, p) => Math.min(1, Math.max(0, (0.093 - p.y) / length)),
+    cavity: (_, p) => clamp((0.093 - p.y) / length, 0, 1),
   })
   const [x, y, z] = curve(1)
   const tip = sheet(4 * detail, 5 * detail, (column, row) => {

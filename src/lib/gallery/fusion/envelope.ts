@@ -6,7 +6,8 @@ import type {EmberRhythm} from './intro.ts'
 import type {LastSignal} from './lastSignal.ts'
 import type {FusionTiming} from './timing.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, fade, lerp, smootherstep} from 'math'
+import {easing} from 'math/time'
 
 import {noneRing} from '#src/portal_rings/index.ts'
 import {handover} from '#src/portal_rings/lib/ringNodes.ts'
@@ -178,7 +179,7 @@ export function brewing(elapsed: number, timing: FusionTiming, images: number, u
   // The landing beat falls: the portal blazes up, swells and lurches, and a big shockwave greets it, until the first image’s comes after it, or instead of that one without a lull.
   const landing = landed <= surfaced
   const onset = Math.min(landed / 0.03, 1)
-  const swell = Math.sin(Math.PI / 2 * Math.min(landed / 0.08, 1)) * Math.exp(-landed * 5)
+  const swell = easing.sineOut(Math.min(landed / 0.08, 1)) * Math.exp(-landed * 5)
   return {
     ...calm,
     burst: landing ? landed : calm.burst,
@@ -275,7 +276,7 @@ function openingShadow(elapsed: number) {
   if (since < 0) {
     return 0
   }
-  return feel.shadowFadeIn > 0 ? fade(clamp(since / feel.shadowFadeIn, 0, 1)) : 1
+  return feel.shadowFadeIn > 0 ? smootherstep(0, feel.shadowFadeIn, since) : 1
 }
 /** How dark the shadows of the portal’s light fall `since` seconds into the climax, as it draws the satellites into the light, where they would sweep ever larger over the room: fading out until {@link feel}’s `shadowEnd` over its `shadowFadeOut`, though from no sooner than the climax begins, which the portal can’t see coming, and gone from then on. */
 function climaxShadow(since: number) {
@@ -290,7 +291,7 @@ function climaxShadow(since: number) {
 function fizzleDimming(elapsed: number, failedAt: number, timing: FusionTiming) {
   const end = failedAt + timing.fizzle
   const length = timing.fizzle * dimming
-  return length > 0 ? fade(clamp((elapsed - end + length) / length, 0, 1)) : Number(elapsed >= end)
+  return length > 0 ? smootherstep(0, length, elapsed - end + length) : Number(elapsed >= end)
 }
 /**
  * The portal’s `light` keeping the beat of the turns of its images `elapsed` seconds into a fusion, of the turns that began before `until`: it flares up to {@link feel}’s `beatLight` as each begins, with its bell and its shockwave, and sags toward the next one by its `beatSag`, recovered from the sag by the share `recovered`.
@@ -303,10 +304,10 @@ function turnBeat(light: number, elapsed: number, timing: FusionTiming, until = 
     return light
   }
   const settle = Math.min(0.3, timing.image / 2)
-  const sag = 1 - feel.beatSag * fade(clamp((since - settle) / (timing.image - settle), 0, 1)) * (1 - recovered)
+  const sag = 1 - feel.beatSag * smootherstep(settle, timing.image, since) * (1 - recovered)
   const sagged = light * sag
   const peak = Math.max(sagged, feel.beatLight)
-  return sagged + (peak - sagged) * Math.exp(-since * 5)
+  return lerp(sagged, peak, Math.exp(-since * 5))
 }
 /** The portal as long as nobody broke it off. */
 function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number): PortalEnvelope {
@@ -325,10 +326,10 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     return {
       ...brewed,
       image,
-      embers: fade(clamp(progress / 0.4, 0, 1)),
+      embers: smootherstep(0, 0.4, progress),
       energy,
       spin: brewingSpin.base * feel.spin * (1 - progress),
-      size: (1 - fade(clamp((progress - fizzlePop) / (1 - fizzlePop), 0, 1))) * (1 + Math.sin(elapsed * 60) * 0.08 * (1 - progress)),
+      size: (1 - smootherstep(fizzlePop, 1, progress)) * (1 + Math.sin(elapsed * 60) * 0.08 * (1 - progress)),
       ...popped < 0 ? {
         pulse: Math.min(failing.pulse + elapsed - outcome.at + leaving, never),
         pulseStrength: failing.pulseStrength,
@@ -357,7 +358,7 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
     clarity: sinking.clarity * (1 - progress / 0.12),
   } : {
     result: true as const,
-    clarity: fade(clamp((progress - 0.12) / 0.38, 0, 1)),
+    clarity: smootherstep(0, 0.38, progress - 0.12),
   }
   if (emergedAt === undefined) {
     const energy = 1 + 0.8 * progress ** 2
@@ -369,8 +370,8 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
       energy,
       spin: brewingSpin.base * feel.spin + 6 * progress ** 2,
       // It draws in as the satellites fall into it, then swells just before it lets go.
-      size: (1 - 0.18 * Math.sin(Math.PI * Math.min(progress / 0.8, 1)) + 0.2 * fade(clamp((progress - 0.8) / 0.2, 0, 1))) * (1 + 0.4 * marble),
-      flash: 0.5 * fade(clamp((progress - 0.85) / 0.15, 0, 1)),
+      size: (1 - 0.18 * Math.sin(Math.PI * Math.min(progress / 0.8, 1)) + 0.2 * smootherstep(0, 0.2, progress - 0.8)) * (1 + 0.4 * marble),
+      flash: 0.5 * smootherstep(0, 0.15, progress - 0.85),
       // Its light recovers from the last beat’s sag, sinks as it draws the satellites in and surges toward the blaze it lets go with.
       light: turnBeat(brewingLight * energy, elapsed, timing, outcome.at, progress) * (1 - 0.45 * Math.sin(Math.PI * Math.min(progress / 0.75, 1))) + 60 * progress ** 4,
       shadow: climaxShadow(elapsed - outcome.at),
@@ -378,12 +379,12 @@ function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: 
   }
   // The result is out. The blaze settles through the delivery, then Last Signal flattens the disc to a line and pinches it off. Its optional ring leaves at the start of the vanish and lives on its own clock.
   const after = Math.max(0, elapsed - emergedAt)
-  const unit = feel.deliverySize + (blazeSize - feel.deliverySize) * Math.exp(-after * 5)
+  const unit = lerp(feel.deliverySize, blazeSize, Math.exp(-after * 5))
   const signal = lastSignal(elapsed, emergedAt, timing, unit)
   // The room light and sparks fade smoothly, independently of the collapsing beam and the last glint.
   const glowing = signal ? (1 - signal.progress ** 2) ** 2 : 1
   /** how strongly it glows as its blaze dies down to its delivery’s, before the vanish dims it */
-  const glow = deliveryGlow + (1.8 - deliveryGlow) * Math.exp(-after * 2.2)
+  const glow = lerp(deliveryGlow, 1.8, Math.exp(-after * 2.2))
   return {
     ...withoutImage(brewed),
     beatPulse: 0,
@@ -480,7 +481,7 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
   if (t < implosion) {
     // A dark ball with a burning rim, which tears open at once, grows as it feeds and collapses to a point right before it bursts.
     const feeding = t / implosion
-    const collapse = 1 - 0.85 * fade(clamp((t - implosion + 0.15) / 0.15, 0, 1))
+    const collapse = 1 - 0.85 * smootherstep(0, 0.15, t - implosion + 0.15)
     /** how long since the emergence’s shockwave left it as it tears open */
     const emerged = t - emergence
     return {
@@ -497,16 +498,16 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
       pulse: emerged < 0 ? never : introSeconds(emerged, timing),
       pulseMoment: emerged < 0 ? undefined : 'emergence',
       pulseStrength: emerged < 0 ? 0 : feel.rings.emergence.strength,
-      size: (0.14 + 0.2 * feeding ** 2) * fade(clamp(t / tornOpen, 0, 1)) * collapse,
+      size: (0.14 + 0.2 * feeding ** 2) * smootherstep(0, tornOpen, t) * collapse,
       spin: 3 + 10 * feeding ** 2,
     }
   }
   const {beats, dub, gathering, ignition, landing, release, turns} = timing.rhythm
   const ingredients = turns.length
   const burst = t - implosion
-  const kindled = fade(clamp((t - gathering[0]) / (gathering[1] - gathering[0]), 0, 1))
+  const kindled = smootherstep(gathering[0], gathering[1], t)
   // The burst pops it wide before it shrinks to an ember, which grows as the motes stream in and a step with every beat, the last step to the portal’s full size.
-  let size = 0.12 + (growth[0] - 0.12) * kindled + 0.5 * easeOutBack(clamp(burst / 0.12, 0, 1)) * Math.exp(-burst * 6)
+  let size = lerp(0.12, growth[0], kindled) + 0.5 * easeOutBack(clamp(burst / 0.12, 0, 1)) * Math.exp(-burst * 6)
   let kick = 0
   let since = burst
   let latest = -1
@@ -516,7 +517,7 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
       continue
     }
     const step = index < ingredients ? (growth[1] - growth[0]) / ingredients : growth[2] - growth[1]
-    size += step * fade(clamp(after / 0.25, 0, 1))
+    size += step * smootherstep(0, 0.25, after)
     // Lub, dub.
     kick += 0.22 * Math.exp(-after * 9) + (after >= dub ? 0.12 * Math.exp(-(after - dub) * 9) : 0)
     since = after
@@ -539,7 +540,7 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
     flash: 0.6 * Math.exp(-burst * 8) + (ignited === undefined ? 0 : 0.28 * Math.exp(-ignited * 8)),
     image,
     // The ember bends the view once the room has stopped wobbling.
-    lens: (0.4 * kindled + 0.6 * fade(clamp((t - ignition + 0.3) / 0.6, 0, 1))) * fade(clamp((t - implosion - 0.75) / 0.4, 0, 1)),
+    lens: (0.4 * kindled + 0.6 * smootherstep(0, 0.6, t - ignition + 0.3)) * smootherstep(0, 0.4, t - implosion - 0.75),
     light: brewingLight * energy * Math.min(1, size + 0.2) + 90 * Math.exp(-burst * 5) + (ignited === undefined ? 0 : 35 * Math.exp(-ignited * 5)),
     // Its shockwave ages in seconds, however long the intro is stretched, like any other, so the moment it left lies that many seconds back.
     pulse: introSeconds(since, timing),
@@ -549,11 +550,11 @@ function opening(elapsed: number, timing: FusionTiming, images: number): PortalE
     spin: 1.2 + 1.2 * kindled + 4 * Math.exp(-burst * 2) + (ignited === undefined ? 0 : 3 * Math.exp(-ignited * 2)),
   }
   // It settles into the brewing portal over its last half second.
-  const weight = fade(clamp((t - landing + 0.55) / 0.55, 0, 1))
+  const weight = smootherstep(0, 0.55, t - landing + 0.55)
   let settled = own
   if (weight > 0) {
     const brewed = brewing(elapsed, timing, images)
-    const mix = (a: number, b: number) => a + (b - a) * weight
+    const mix = (a: number, b: number) => lerp(a, b, weight)
     settled = {
       ...own,
       energy: mix(own.energy, brewed.energy),

@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {degreesToRadians} from 'math'
 import {Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Sphere, SphereGeometry, TorusGeometry, Vector3} from 'three/webgpu'
 
 import {averageLightness, backdropFor, backdropLightness, fallbackBackdrop, frameObject, gray, lightnessOf, snapshotFov, snapshotSize, snapshotWindow} from '../../src/lib/rendering/studio/studioSnapshot.ts'
@@ -81,7 +82,7 @@ describe('frameObject', () => {
   test('a flat object is framed closer than its bounding sphere would allow', () => {
     const {box, distance} = look(ring(), new Vector3(0, 1, 0.001))
     const radius = box.getBoundingSphere(new Sphere).radius
-    const sphereDistance = radius / Math.sin(Math.atan(snapshotWindow / snapshotSize * Math.tan(snapshotFov / 2 * Math.PI / 180)))
+    const sphereDistance = radius / Math.sin(Math.atan(snapshotWindow / snapshotSize * Math.tan(degreesToRadians(snapshotFov / 2))))
     expect(distance).toBeLessThan(sphereDistance * 0.8)
   })
   test('an object without vertices has no framing', () => {

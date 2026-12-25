@@ -1,6 +1,8 @@
 import type SlopGalleryTelemetry from './SlopGalleryTelemetry.ts'
 import type {SloperatorStore} from './types.ts'
 
+import {deltaAngle} from 'math'
+
 /** Round to millimeters, or milliradians, without negative zero. */
 const round = (value: number) => Math.round(value * 1000) / 1000 || 0
 
@@ -32,7 +34,7 @@ export default function recordSloperatorSpawns(telemetry: SlopGalleryTelemetry, 
         'spawn.x': round(x),
         'spawn.y': round(y),
         'spawn.z': round(z),
-        'spawn.yaw': round(Math.atan2(Math.sin(yaw), Math.cos(yaw))),
+        'spawn.yaw': round(deltaAngle(0, yaw)),
       }, detection === 'none' ? `Spawned the Sloperator at ${sight}: ${pose}` : `Spawned the Sloperator at ${sight}: ${pose}, his seat ${detection}`)
     }
   })

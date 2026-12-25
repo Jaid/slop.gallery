@@ -1,6 +1,7 @@
 import type {Tween, TweenCurve} from '#src/lib/tweens.ts'
 import type {Node} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {float, smoothstep} from 'three/tsl'
 
 import {coastRate, ease} from '#src/lib/tweens.ts'
@@ -120,7 +121,7 @@ export default abstract class PortalRing {
     const speed = this.speedFor(duration)
     const share = age / duration
     const along = this.runsOn && way.curve === 'linear' ? share : ease(way, share)
-    const body = (start + (end - start) * along) * (way.linked ? swell : 1)
+    const body = lerp(start, end, along) * (way.linked ? swell : 1)
     return {
       body,
       speed,

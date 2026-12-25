@@ -1,5 +1,7 @@
 import type {Vec3} from '../gallery/types.ts'
 
+import {vec3} from 'math'
+
 /** the physics’ gravity, Rapier’s default, in m/s² downward */
 export const gravity = 9.81
 
@@ -11,7 +13,7 @@ export function aimThrow(from: Vec3, target: Vec3, speed: number): {
   seconds: number
   velocity: Vec3
 } | undefined {
-  const [x, y, z] = target.map((value, axis) => value - from[axis])
+  const [x, y, z] = vec3.sub(vec3.create(), target, from)
   const reach = Math.hypot(x, z)
   const square = speed ** 2
   if (reach < 1e-6) {

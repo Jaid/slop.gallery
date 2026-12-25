@@ -1,10 +1,11 @@
 import type {Vector3} from 'three/webgpu'
 
+import {DEGREES_TO_RADIANS as degrees, smoothstep} from 'math'
+
 import {v} from '../lib/sections.ts'
-import {smooth} from '../lib/smooth.ts'
 import {interpolate} from '../lib/track.ts'
 
-const {abs, cos, floor, max, min, PI, sin} = Math
+const {abs, cos, floor, max, min, sin} = Math
 
 /** The two sides of a wave: the one toward her and the hollow one. */
 export type Side = 'back' | 'face'
@@ -18,7 +19,6 @@ export type Tide = {
   radius: number
 }
 
-const degrees = PI / 180
 const fraction = (x: number) => x - floor(x)
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 /** a number between 0 and 1 for each whole one */
@@ -76,7 +76,7 @@ export default class Current {
       back: radius - foot.back.breadth,
       face: radius + foot.face.breadth,
     }
-    this.risen = smooth(0.02, 0.3, height)
+    this.risen = smoothstep(0.02, 0.3, height)
     // Toward the shore, every other strand joins its neighbor.
     this.isJoining = line % 2 === 1
     const streaks = isFine ? 0.13 * (1 - round(place * 4, 1.6)) * round(place, 2.4) : 0
@@ -101,8 +101,8 @@ export default class Current {
     const thin = max(0.012, interpolate(sheet, t)[0] * height ** 0.5)
     const {breadth, left} = foot[side]
     // The hollow is combed all the way up. On the back, the strands almost close toward the crest.
-    const deep = side === 'back' ? 0.009 + 0.019 * (1 - smooth(0.15, 0.5, t)) : min(0.034, thin * 0.9)
-    return mix(thin * rounded, breadth, left(t)) - deep * this.cut * smooth(0, 0.14, t) * rounded
+    const deep = side === 'back' ? 0.009 + 0.019 * (1 - smoothstep(0.15, 0.5, t)) : min(0.034, thin * 0.9)
+    return mix(thin * rounded, breadth, left(t)) - deep * this.cut * smoothstep(0, 0.14, t) * rounded
   }
 
   /** the middle of the wave at a share of the way to the edge of its lip */
@@ -120,21 +120,21 @@ export default class Current {
     const {radius} = this.tide
     const flat = mix(this.wave[side], radius, share)
     // Its foot starts where the calm water ends, which has turned less or more by then.
-    const near = 1 - smooth(0, 0.3, share)
+    const near = 1 - smoothstep(0, 0.3, share)
     const wide = mix(1, this.stretch(flat), near)
     stand.applyAxisAngle(v(0, 1, 0), (twist(flat) - twist(radius)) * near)
     stand.x *= wide
     stand.z *= wide
-    stand.y = mix(this.still(this.wave[side]).y, stand.y, smooth(0, 0.24, share))
+    stand.y = mix(this.still(this.wave[side]).y, stand.y, smoothstep(0, 0.24, share))
     return this.still(flat).lerp(stand, this.risen)
   }
 
   /** The surface where nothing rises. */
   still(radius: number) {
     const turn = this.turn + twist(radius)
-    const heave = (0.5 + 0.5 * sin(5 * turn + 4.6 * radius + 0.8)) ** 1.6 * smooth(0.25, 0.6, radius) * (1 - smooth(1.2, 1.35, radius))
+    const heave = (0.5 + 0.5 * sin(5 * turn + 4.6 * radius + 0.8)) ** 1.6 * smoothstep(0.25, 0.6, radius) * (1 - smoothstep(1.2, 1.35, radius))
     // The cuts run out before the shore.
-    const cut = this.cut * smooth(0.1, 0.5, radius) * (1 - smooth(this.isJoining ? 1.05 : 1.12, this.isJoining ? 1.25 : 1.4, radius))
+    const cut = this.cut * smoothstep(0.1, 0.5, radius) * (1 - smoothstep(this.isJoining ? 1.05 : 1.12, this.isJoining ? 1.25 : 1.4, radius))
     return this.spot(turn, radius * this.stretch(radius), interpolate(calm, radius)[0] + 0.05 * (heave - cut))
   }
 
@@ -149,6 +149,6 @@ export default class Current {
 
   /** The shore isn’t a circle. */
   private stretch(radius: number) {
-    return 1 + smooth(1.1, 1.36, radius) * (0.02 * sin(3 * this.turn + 0.6) + 0.012 * sin(8 * this.turn + 2) - 0.009 * (this.isJoining ? 0 : this.cut))
+    return 1 + smoothstep(1.1, 1.36, radius) * (0.02 * sin(3 * this.turn + 0.6) + 0.012 * sin(8 * this.turn + 2) - 0.009 * (this.isJoining ? 0 : this.cut))
   }
 }

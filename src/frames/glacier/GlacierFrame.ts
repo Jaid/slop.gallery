@@ -1,6 +1,7 @@
 import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {Node} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {color, float, max, mix, mx_cell_noise_float, mx_cell_noise_vec3, mx_fractal_noise_float, mx_noise_float, mx_worley_noise_vec2, normalView, positionViewDirection, smoothstep, time, vec3} from 'three/tsl'
@@ -64,7 +65,7 @@ const hash = (index: number, seed: number) => {
 }
 /** The snow heaped along the top member, `length` meters long along x, its foot at `foot` above the frame’s middle: lumpy, drifted toward the viewer and spilling a little over the front of the ice, tapering off toward its ends. */
 function snowHeap(length: number, foot: number) {
-  const count = Math.min(snowCap.limit, Math.max(8, Math.ceil(length / snowCap.spacing)))
+  const count = clamp(Math.ceil(length / snowCap.spacing), 8, snowCap.limit)
   const half = length / 2
   const middleZ = (snowCap.back + snowCap.front) / 2
   const depth = (snowCap.front - snowCap.back) / 2
@@ -133,7 +134,7 @@ export default class GlacierFrame extends PortraitFrame {
     const halfWidth = width / 2
     const halfHeight = height / 2
     const span = width + profile.reach * 2
-    const hanging = Math.min(icicles.limit, Math.max(3, Math.floor((span - 0.06) / icicles.spacing)))
+    const hanging = clamp(Math.floor((span - 0.06) / icicles.spacing), 3, icicles.limit)
     const hung = Array.from({length: hanging}, (_, index) => -span / 2 + 0.03 + (span - 0.06) * (index + 0.5) / hanging + (hash(index, 1) - 0.5) * 0.012)
       // in clusters, with gaps between them where none formed
       .filter(x => Math.sin(x * 11.3 + 0.8) > -0.7)

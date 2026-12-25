@@ -6,7 +6,7 @@ import type {AmbienceLoop} from 'ambience-emitter'
 import type {AudioOutput} from 'procedural-audio'
 import type {Light} from 'three/webgpu'
 
-import {clamp} from 'math'
+import {clamp, smoothstep} from 'math'
 import {Color} from 'three/webgpu'
 
 import {noTint} from '#src/lib/rendering/lightLevels.ts'
@@ -65,7 +65,7 @@ const isLamp = (light: Light) => {
   return Boolean(lamp.isPointLight || lamp.isSpotLight) && !lamp.userData.daylight
 }
 /** how strongly a mood shows at `progress` (0–1) of its fade, eased in and out */
-const ease = (progress: number) => progress * progress * (3 - 2 * progress)
+const ease = (progress: number) => smoothstep(0, 1, progress)
 
 /**
  * Blends the moods the world asks for over it, stacked: those of the listener’s room beneath the one cast over the world. Each fades in while it is asked for and out otherwise, at its own pace, while the others hold on.

@@ -1,4 +1,4 @@
-import {fade} from 'math'
+import {fade, lerp} from 'math'
 
 export const animationFrames = 120
 const animationSeconds = 2
@@ -82,7 +82,7 @@ export const angleAnimationFrame = (index: number): RenderFrame => {
 
 const transition = (from: number, to: number, seconds: number, start: number) => {
   const progress = fade((seconds - start) / animationSeconds)
-  return from + (to - from) * progress
+  return lerp(from, to, progress)
 }
 const movementTilt = (seconds: number, start: number, direction: -1 | 1, strength: number) => {
   const progress = fade((seconds - start) / animationSeconds)

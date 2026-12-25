@@ -2,6 +2,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor, {defaultEgoOptions} from 'ego-player/motor'
+import {lerp} from 'math'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
@@ -58,7 +59,7 @@ describe('Lodge through-window', () => {
     // From the middle of the hall, the whole opening is clear up to the glass.
     for (const height of [0.04, 0.5, 0.96]) {
       for (const across of [-0.48, 0, 0.48]) {
-        const origin = new Vector3(corridorHall.centerX, lodgeWindow.bottom + (lodgeWindow.top - lodgeWindow.bottom) * height, lodgeWindow.z + lodgeWindow.width * across)
+        const origin = new Vector3(corridorHall.centerX, lerp(lodgeWindow.bottom, lodgeWindow.top, height), lodgeWindow.z + lodgeWindow.width * across)
         const ray = new Raycaster(origin, new Vector3(1, 0, 0), 0, lodgeWindow.tunnelX - corridorHall.centerX)
         expect(ray.intersectObjects(opaque, false)).toHaveLength(0)
       }
@@ -171,7 +172,7 @@ describe('Lodge through-window', () => {
   test('cuts through both walls and the hall’s casing', () => {
     for (const height of [0.12, 0.5, 0.88]) {
       for (const across of [-0.42, 0, 0.42]) {
-        const y = lodgeWindow.bottom + (lodgeWindow.top - lodgeWindow.bottom) * height
+        const y = lerp(lodgeWindow.bottom, lodgeWindow.top, height)
         const z = lodgeWindow.z + lodgeWindow.width * across
         const ray = new Raycaster(new Vector3(lodgeWindow.roomX + 0.5, y, z), new Vector3(-1, 0, 0), 0, lodgeWindow.roomX - lodgeWindow.tunnelX + 0.55)
         expect(ray.intersectObjects(opaque, false)).toHaveLength(0)

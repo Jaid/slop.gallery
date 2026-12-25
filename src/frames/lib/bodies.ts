@@ -1,6 +1,7 @@
 import type {OrnamentPoint, SheetOptions} from './ornaments.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {vec3} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import leanNormals from './leanNormals.ts'
@@ -23,7 +24,7 @@ export function body(sides: number, rings: number, at: BodyPoint, options: Omit<
   })
   for (const end of [0, 1]) {
     const [first, across] = [at(0, end), at(Math.PI, end)]
-    if (Math.hypot(first[0] - across[0], first[1] - across[1], first[2] - across[2]) < 1e-6) {
+    if (vec3.distance(across, first) < 1e-6) {
       gather(part, first)
     }
   }

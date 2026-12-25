@@ -1,4 +1,5 @@
 import type {GalleryValues, LooseOptions} from './lib/headlessGallery.ts'
+import type {Vec2, Vec3} from 'math'
 import type {Page} from 'puppeteer-core'
 
 import type {BunPlugin} from 'bun'
@@ -7,6 +8,7 @@ import {parseArgs} from 'node:util'
 import {executeWebmcpTool, waitForLoadingItems} from 'capture-session/script'
 import {join, relative} from 'forward-slash-path'
 import fs from 'fs-extra'
+import {vec2, vec3} from 'math'
 import puppeteer from 'puppeteer-core'
 
 import {frameIntervals, uncappedFrameArgs} from './lib/benchmarkFrames.ts'
@@ -23,8 +25,8 @@ const startupRepeats = 9
 const longTask = 50
 /** where an orb lies to be met in the Cell, and where the camera looks at it from */
 const encounterView = {
-  eye: [0, 1.6, -7.5],
-  look: [0, 0.4, -9],
+  eye: [0, 1.6, -7.5] as Vec3,
+  look: [0, 0.4, -9] as Vec3,
   orb: [0, 0.3, -9],
   fov: 50,
 }
@@ -255,8 +257,8 @@ const settle = async (page: Page) => {
   await waitForLoadingItems(page)
   await new Promise(resolve => setTimeout(resolve, 1500))
 }
-const fly = (page: Page, eye: ReadonlyArray<number>, target: ReadonlyArray<number>, fov: number) => {
-  const [x, y, z] = target.map((value, axis) => value - eye[axis])
+const fly = (page: Page, eye: Vec3, target: Vec3, fov: number) => {
+  const [x, y, z] = vec3.sub(vec3.create(), target, eye)
   return page.evaluate((view: {
     fov: number
     position: Array<number>
@@ -353,10 +355,10 @@ const measureRender = async (values: BenchmarkOrbValues, orb: string): Promise<R
   if (!prop) {
     throw new Error(`${propId} is not on a pedestal of the Cell.`)
   }
-  const at = [prop.position.x, prop.position.y, prop.position.z]
+  const at: Vec3 = [prop.position.x, prop.position.y, prop.position.z]
   // From the side of the Cell’s rotunda, so its far wall stands behind the orb.
-  const out = [-at[0], -13.2 - at[2]]
-  const length = Math.hypot(...out)
+  const out: Vec2 = [-at[0], -13.2 - at[2]]
+  const length = vec2.length(out)
   const cost = {} as RenderCost
   for (const [name, [distance, fov]] of Object.entries(renderViews) as Array<[keyof RenderCost, readonly [number, number]]>) {
     await fly(page, [at[0] + out[0] / length * distance, at[1] + 0.15, at[2] + out[1] / length * distance], at, fov)

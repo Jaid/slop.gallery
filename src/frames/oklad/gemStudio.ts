@@ -1,3 +1,4 @@
+import {repeat} from 'math'
 import {DataTexture, EquirectangularReflectionMapping, FloatType, LinearFilter, RepeatWrapping, RGBAFormat} from 'three/webgpu'
 
 /** how many small lamps hang round the room, spread evenly over the sphere of directions, and how wide each looks, in radians */
@@ -51,7 +52,7 @@ function createGemStudio() {
         continue
       }
       for (let dx = -Math.ceil(spreadX * 3); dx <= Math.ceil(spreadX * 3); dx++) {
-        const px = ((Math.round(centerX) + dx) % width + width) % width
+        const px = repeat(Math.round(centerX) + dx, width)
         const falloff = Math.exp(-(((Math.round(centerX) + dx - centerX) / spreadX) ** 2 + ((py + 0.5 - centerY) / spreadY) ** 2) / 2)
         const index = (py * width + px) * 4
         for (let channel = 0; channel < 3; channel++) {

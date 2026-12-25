@@ -1,6 +1,7 @@
 import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 
+import {lerp} from 'math'
 import {attribute, color, mix, mx_noise_float, mx_worley_noise_float_2d, positionGeometry, vec2, vec3} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
@@ -55,7 +56,7 @@ function breadGeometry(detail: number) {
     }
   }
   const ends = [heel + 0.001, -0.107, -0.098, -0.082, ...scores.flatMap(z => [-0.018, -0.012, -0.008, -0.003, 0.003, 0.009, 0.017].map(offset => z + offset)), 0.034, firstCut]
-  const sections = ends.flatMap((z, i) => Array.from({length: i ? detail : 1}, (_, j) => (i ? ends[i - 1] + (z - ends[i - 1]) * (j + 1) / detail : z)))
+  const sections = ends.flatMap((z, i) => Array.from({length: i ? detail : 1}, (_, j) => (i ? lerp(ends[i - 1], z, (j + 1) / detail) : z)))
   const rows = sections.map(z => ring(around, a => point(z, a)))
   const cutRings = (z: number) => [0.962, 0.95].map((r, i) => ring(around, a => point(z, a, r, i)))
   rows.push(...cutRings(firstCut))

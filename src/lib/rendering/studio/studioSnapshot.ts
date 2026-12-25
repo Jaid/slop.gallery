@@ -1,5 +1,7 @@
 import type {Mesh, Object3D, Quaternion} from 'three/webgpu'
 
+import {clamp, degreesToRadians} from 'math'
+import {colorspace} from 'math/color'
 import {Vector3} from 'three/webgpu'
 
 /** the square size of a studio snapshot in pixels */
@@ -25,7 +27,7 @@ const vertex = new Vector3
  */
 export function frameObject(object: Object3D, rotation: Quaternion, {fov = snapshotFov, size = snapshotSize, window = snapshotWindow} = {}) {
   const inverse = rotation.clone().invert()
-  const k = window / size * Math.tan(fov / 2 * Math.PI / 180)
+  const k = window / size * Math.tan(degreesToRadians(fov / 2))
   let maxX = -Infinity
   let minX = Infinity
   let maxY = -Infinity
@@ -50,10 +52,7 @@ export function frameObject(object: Object3D, rotation: Quaternion, {fov = snaps
   return position.applyQuaternion(rotation)
 }
 
-const linear = Float32Array.from({length: 256}, (_, value) => {
-  const channel = value / 255
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-})
+const linear = Float32Array.from({length: 256}, (_, value) => colorspace.srgbToLinear(value / 255))
 
 /** CIE L* of a linear luminance, as 0–1 */
 export const lightnessOf = (luminance: number) => (luminance <= 216 / 24_389 ? luminance * 24_389 / 27 : 116 * Math.cbrt(luminance) - 16) / 100
@@ -62,8 +61,7 @@ export const lightnessOf = (luminance: number) => (luminance <= 216 / 24_389 ? l
 export function gray(lightness: number) {
   const l = lightness * 100
   const luminance = l <= 8 ? l * 27 / 24_389 : ((l + 16) / 116) ** 3
-  const channel = luminance <= 0.0031308 ? luminance * 12.92 : 1.055 * luminance ** (1 / 2.4) - 0.055
-  const value = Math.round(Math.min(1, Math.max(0, channel)) * 255)
+  const value = Math.round(clamp(colorspace.linearToSrgb(luminance), 0, 1) * 255)
   return `rgb(${value} ${value} ${value})`
 }
 

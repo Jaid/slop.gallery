@@ -2,6 +2,7 @@ import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Vec3} from 'math'
 import type {RollOptions} from 'stable-random'
 
+import {clamp} from 'math'
 import {easing} from 'math/time'
 import hsl from 'okhsl'
 
@@ -149,7 +150,7 @@ export const studioShineEasing = easing.quintIn
 export const studioSecondaryLampChance = 0.3
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
-const byte = (channel: number) => Math.round(Math.min(255, Math.max(0, channel)))
+const byte = (channel: number) => Math.round(clamp(channel, 0, 255))
 
 /** The color of a black body at the temperature in kelvin, as packed sRGB, after Tanner Helland’s fit to the CIE 1964 color matching functions, good from 1000 to 40 000 K. */
 export function kelvinTint(kelvin: number) {

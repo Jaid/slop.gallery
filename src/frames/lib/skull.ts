@@ -1,3 +1,5 @@
+import {lerp, smoothstep} from 'math'
+
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 
 import {ornament} from './frameGeometry.ts'
@@ -37,12 +39,8 @@ const depths: Table = [[0, anatomy.rim], [0.025, 0.1], [0.06, 0.2], [0.12, 0.29]
 const latitudes = [0, 0.014, 0.028, 0.06, 0.12, 0.2, 0.28, 0.33, 0.36, 0.382, 0.408, 0.432, 0.456, 0.483, 0.506, 0.535, 0.56, 0.587, 0.62, 0.642, 0.663, 0.678, 0.695, 0.72, 0.747, 0.775, 0.794, 0.85, 0.92, 0.955, 0.983, 1] as const
 const halfSection = [0, 0.065, 0.14, 0.22, 0.31, 0.41, 0.52, 0.63, 0.75, 0.86, 0.965, 1]
 const meridians = [...halfSection.slice(1).toReversed().map(v => -v), ...halfSection]
-const smooth = (from: number, to: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
 /** 1 at the middle of an ellipse of the radii the offsets are divided by, falling smoothly to 0 at its edge */
-const bump = (dx: number, dy: number) => smooth(1, 0, Math.hypot(dx, dy))
+const bump = (dx: number, dy: number) => smoothstep(1, 0, Math.hypot(dx, dy))
 const superellipse = (a: number, b: number, power: number) => (Math.abs(a) ** power + Math.abs(b) ** power) ** (1 / power)
 const sample = (table: Table, t: number) => {
   const next = table.findIndex(([at]) => at >= t)
@@ -73,10 +71,10 @@ const orbitAt = (x: number, y: number) => {
 const noseAt = (x: number, y: number) => {
   const {nose} = anatomy
   const v = (y - nose.y) / nose.halfHeight
-  return superellipse(x / (nose.bottom + (nose.top - nose.bottom) * smooth(-0.6, 1, v)), v, 2.5)
+  return superellipse(x / lerp(nose.bottom, nose.top, smoothstep(-0.6, 1, v)), v, 2.5)
 }
 /** how deep the sockets and the nasal hole sink at the point */
-const pits = (x: number, y: number) => anatomy.orbit.depth * smooth(1.08, 0.55, orbitAt(x, y)) + anatomy.nose.depth * smooth(1.05, 0.6, noseAt(x, y))
+const pits = (x: number, y: number) => anatomy.orbit.depth * smoothstep(1.08, 0.55, orbitAt(x, y)) + anatomy.nose.depth * smoothstep(1.05, 0.6, noseAt(x, y))
 /** The bone’s surface round the sockets and the nose: the brow ridge, the cheekbones, the hollow temples, the dental arch curving back and, on the jaw, the chin. */
 const relief = (x: number, y: number) => {
   const side = Math.abs(x)
@@ -89,25 +87,25 @@ const relief = (x: number, y: number) => {
     - 0.045 * bump((side - 0.17) / 0.07, (y + 0.14) / 0.05)
     + 0.025 * bump(x / 0.09, (y + 0.45) / 0.05)
     - 0.018 * bump(x / 0.1, (y + 0.335) / 0.035)
-    - arch * smooth(-0.3, -0.24, y) * smooth(-0.1, -0.17, y)
+    - arch * smoothstep(-0.3, -0.24, y) * smoothstep(-0.1, -0.17, y)
     - pits(x, y)
 }
 /** A transverse section, rounded all the way back into the buried rim. The cutback just inside the dental arc leaves a dark throat behind the individual enamel crowns. */
 function section(t: number) {
   const halfWidth = sample(widths, t)
   const depth = sample(depths, t)
-  const power = 2 + smooth(0.15, 0.35, t) * 0.8
+  const power = 2 + smoothstep(0.15, 0.35, t) * 0.8
   // The cut between the two arches runs up either side of the face: the ramus of the jaw rises to meet the cheekbone, rather than a chin floating under a horizontal slit.
-  const hinge = smooth(0.3, 0.72, t) * smooth(0.96, 0.72, t)
-  const rise = (share: number) => hinge * smooth(0.125, 0.24, Math.abs(share) * halfWidth)
+  const hinge = smoothstep(0.3, 0.72, t) * smoothstep(0.96, 0.72, t)
+  const rise = (share: number) => hinge * smoothstep(0.125, 0.24, Math.abs(share) * halfWidth)
   const y = (share: number) => 0.5 - t + 0.149 * rise(share)
   return {
     halfWidth,
     y,
-    z: (share: number) => anatomy.rim + (depth + 0.115 * rise(share) - anatomy.rim) * (1 - Math.abs(share) ** power) ** (1 / power) + relief(share * halfWidth, y(share)) * (1 - share ** 8),
+    z: (share: number) => lerp(anatomy.rim, depth + 0.115 * rise(share), (1 - Math.abs(share) ** power) ** (1 / power)) + relief(share * halfWidth, y(share)) * (1 - share ** 8),
   }
 }
-const subdivide = (values: ReadonlyArray<number>, detail: number) => [values[0], ...values.slice(1).flatMap((b, i) => Array.from({length: detail}, (_, j) => values[i] + (b - values[i]) * (j + 1) / detail))]
+const subdivide = (values: ReadonlyArray<number>, detail: number) => [values[0], ...values.slice(1).flatMap((b, i) => Array.from({length: detail}, (_, j) => lerp(values[i], b, (j + 1) / detail)))]
 
 /** A single relief from crown to chin so there is no seam where the jaw rises to meet the cheeks. UVs are meters from the skull’s middle: the shader turns the whole head about that pivot. */
 export function skull(height: number, detail: number) {
@@ -147,7 +145,7 @@ export function dentition(height: number, detail: number, corner: number) {
         // Leave daylight even between the two widest shoulders, including the slight lean toward the molars.
         const px = x + across * swell * pitch * 0.48 + Math.sign(lane) * 0.001 * u
         // The tooth follows the dental arch back toward the molars. Its root is completely inside the bone.
-        const z = socket.z(px / socket.halfWidth) - 0.024 + 0.025 * smooth(0, 0.55, u) + forward * (0.018 - 0.01 * u ** 2)
+        const z = socket.z(px / socket.halfWidth) - 0.024 + 0.025 * smoothstep(0, 0.55, u) + forward * (0.018 - 0.01 * u ** 2)
         const py = socket.y(px / socket.halfWidth) + u * (edge - gum)
         return [px * height, py * height, z * height]
       }

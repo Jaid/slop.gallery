@@ -2,6 +2,7 @@ import type {Wall} from '../../placement/wallGeometry.ts'
 import type {Vec3} from '../types.ts'
 
 import {defaultEgoOptions} from 'ego-player/motor'
+import {clamp, lerp} from 'math'
 
 import {orbRadius} from '#src/orbs/index.ts'
 
@@ -49,7 +50,7 @@ const rim = (along: number) => bottom(along) + bore + sides
 /** how far along it its head rises out of it, from where its bottom runs evenly up to where it lies flush with the floor at the window, for a player to walk out of it onto the window’s sill */
 const head: readonly [from: number, to: number] = [0.3, 0.5]
 /** How low its bottom lies `along` meters along it, rising up its head to the floor. */
-const bed = (along: number) => Math.max(bottom(along), floorAtWindow - (floorAtWindow - bottom(head[1])) * Math.max(along - head[0], 0) / (head[1] - head[0]))
+const bed = (along: number) => Math.max(bottom(along), lerp(floorAtWindow, bottom(head[1]), Math.max(along - head[0], 0) / (head[1] - head[0])))
 /** Where the channel’s middle lies in plan `along` meters along it, and which way it runs there. */
 function plan(along: number): {
   direction: Point
@@ -124,7 +125,7 @@ export const cisternShotLanding = (() => {
   for (const point of flight(cannonLaunch.position, cannonLaunch.velocity)) {
     if (point[1] <= y) {
       const share = (previous[1] - y) / (previous[1] - point[1])
-      return faceZ - (previous[2] + (point[2] - previous[2]) * share)
+      return faceZ - lerp(previous[2], point[2], share)
     }
     previous = point
   }
@@ -217,7 +218,7 @@ export function cisternFloorHeight(x: number, z: number) {
   const edge = apronEdge(along)
   if (out <= innerEdge) {
     const middle = apronEdge(0)
-    return middle + (edge - middle) * out / innerEdge + apronFall * (innerEdge - out)
+    return lerp(middle, edge, out / innerEdge) + apronFall * (innerEdge - out)
   }
   return edge + apronFall * Math.max(0, out - outerEdge)
 }
@@ -242,7 +243,7 @@ export function insideCistern([x, y, z]: Vec3) {
 function polar(x: number, z: number) {
   const [cx, cz] = turnCenter
   if (z >= cz) {
-    const into = Math.min(Math.max(faceZ - z, 0), leg)
+    const into = clamp(faceZ - z, 0, leg)
     return {
       along: x >= cx ? into : loop - into,
       out: Math.abs(x - cx),

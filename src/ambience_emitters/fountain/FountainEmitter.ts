@@ -2,6 +2,7 @@ import type {EmitterPlacement} from '../lib/EmitterPlacement.ts'
 import type {NoiseBed, Range} from 'ambience-emitter'
 
 import AmbienceEmitter from 'ambience-emitter'
+import {lerp} from 'math'
 
 /** water falling into water: a wandering mid-range plash, a low churn in the basin and a fine hiss of spray */
 const beds: ReadonlyArray<NoiseBed> = [
@@ -81,9 +82,9 @@ export default class FountainEmitter extends AmbienceEmitter {
     for (const time of this.scatter(drops.rate, from, until)) {
       // Small bubbles outnumber big ones: the pitch leans high, and the high ones die faster.
       const size = Math.random() ** 0.6
-      const frequency = drops.frequency[0] + (drops.frequency[1] - drops.frequency[0]) * size
-      const duration = drops.duration[1] - (drops.duration[1] - drops.duration[0]) * size
-      const volume = drops.volume[0] + (drops.volume[1] - drops.volume[0]) * Math.random() ** 2.5
+      const frequency = lerp(drops.frequency[0], drops.frequency[1], size)
+      const duration = lerp(drops.duration[1], drops.duration[0], size)
+      const volume = lerp(drops.volume[0], drops.volume[1], Math.random() ** 2.5)
       this.chirp(time, duration, volume, frequency, frequency * this.vary(drops.rise))
     }
     for (const time of this.scatter(glugs.rate, from, until)) {

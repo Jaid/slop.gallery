@@ -6,6 +6,7 @@ import {afterAll, afterEach, beforeAll, describe, expect, test} from 'bun:test'
 
 import {advance, useThree} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
+import {vec3} from 'math'
 import {act} from 'react'
 import {MeshBasicMaterial, Quaternion, Vector3} from 'three/webgpu'
 
@@ -208,7 +209,7 @@ describe('where he turns up', () => {
       expect(placement.pose).toBe(id.startsWith('lodge_') ? 'sit_armchair' : 'sit')
       expect(placement.fixed).toBe(id.startsWith('lodge_'))
       expect(placement.surface).toBe(seated(id).seat.height)
-      expect(Math.hypot(placement.position[0] - position[0], placement.position[1] - position[1], placement.position[2] - position[2])).toBeLessThan(0.001)
+      expect(vec3.distance(position, placement.position)).toBeLessThan(0.001)
       expect(placement.yaw).toBeCloseTo(yaw, 3)
     }
   })

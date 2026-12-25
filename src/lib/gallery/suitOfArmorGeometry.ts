@@ -3,6 +3,7 @@ import type {LatticePoint} from './curios/lattice.ts'
 import type {Vec3} from './types.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp, lerp} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import {mergeParts} from '../geometry.ts'
@@ -170,7 +171,7 @@ function cuirass(rivets: Array<Rivet>) {
       polish: out === 0.0045 ? 0.12 : 0.4,
     })),
     ...[0.18, 0.4, 0.62, 0.82, 1].map(share => ({
-      y: (theta: number) => top(theta) - 0.0085 - (top(theta) - 0.0085 - bottom) * share,
+      y: (theta: number) => lerp(top(theta) - 0.0085, bottom, share),
       out: 0.0045,
       polish: 0.12,
     })),
@@ -263,7 +264,7 @@ function tasset(outside: number, from: number, to: number, index: number) {
     const inner = 1.2 + 9 * share
     const outer = 66 - 4 * share
     return Array.from({length: columns + 1}, (_, column) => {
-      const theta = (inner + (outer - inner) * column / columns) * outside
+      const theta = lerp(inner, outer, column / columns) * outside
       return steel(tassetPoint(theta, y, index, bulges[row]), bulges[row] ? {polish: 0.4} : undefined)
     })
   })
@@ -406,9 +407,9 @@ function leg(outside: number, rivets: Array<Rivet>) {
   const heights = [0.08, 0.112, 0.122, 0.106, 0.092, 0.078, 0.064, 0.05, 0.038, 0.027, 0.018]
   const lameEdges = [0.035, 0.068, 0.101, 0.134, 0.167]
   const interpolate = (values: ReadonlyArray<number>, at: number) => {
-    const index = Math.min(along.length - 2, Math.max(0, along.findLastIndex(value => value <= at)))
+    const index = clamp(along.findLastIndex(value => value <= at), 0, along.length - 2)
     const share = (at - along[index]) / (along[index + 1] - along[index])
-    return values[index] + (values[index + 1] - values[index]) * share
+    return lerp(values[index], values[index + 1], share)
   }
   const sections = withEdges(along, lameEdges, 0.0015).map((z): Section => {
     const height = interpolate(heights, z) + lames(z, lameEdges, 0.0045)

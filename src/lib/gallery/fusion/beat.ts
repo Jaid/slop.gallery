@@ -1,7 +1,8 @@
 import type {WarpState} from './climax.ts'
 import type {FusionTiming} from './timing.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, smootherstep} from 'math'
+import {easing} from 'math/time'
 
 import feel from './feel.ts'
 import {portalRadius} from './portalFrame.ts'
@@ -40,7 +41,7 @@ export function sinceTurn(elapsed: number, timing: Pick<FusionTiming, 'image' | 
 }
 
 /** how far through its whip a beat is `since` seconds after it, 0–1: fastest right on the beat, at about 27 rad/s for a whole turn */
-const whipping = (since: number) => 1 - (1 - clamp(since / twistLength, 0, 1)) ** 3
+const whipping = (since: number) => easing.cubicOut(clamp(since / twistLength, 0, 1))
 
 /** Radians a new image is turned back from upright `since` seconds after its beat, as it whips `whip` radians around: turned back by all of it until its beat, even while it surfaces ahead of it, and upright once the whip is done, however far it turns. */
 export function twistAt(since: number, whip = feel.whip) {
@@ -70,7 +71,7 @@ export function turnWarp(elapsed: number, timing: Pick<FusionTiming, 'image' | '
   if (since >= rippleLength) {
     return
   }
-  const quaking = (1 - fade(clamp((since - rippleLength * 2 / 3) / (rippleLength / 3), 0, 1))) * feel.beatWarp
+  const quaking = (1 - smootherstep(0, rippleLength / 3, since - rippleLength * 2 / 3)) * feel.beatWarp
   const {body} = momentRings.brewing.travel(since, feel.rings.brewing, swell)
   return {
     chroma: 0.05 * Math.exp(-since * 5) * quaking,

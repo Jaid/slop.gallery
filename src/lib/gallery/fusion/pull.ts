@@ -1,7 +1,6 @@
-import {clamp} from 'math'
+import {remapClamp, smoothstep} from 'math'
 
 import feel from './feel.ts'
-import {ramp} from './ramp.ts'
 
 /**
  * How a fusion’s tethers set the satellites going, from the ignition until the whirl is at full speed. A rope only pulls along itself: it has to bow ahead before it can turn anything, and hangs straight while it doesn’t.
@@ -25,23 +24,23 @@ const summit = building / (building + easing)
 const height = summit ** building * (1 - summit) ** easing
 /** how hard the first bow strains to set the satellites going, 0 to 1 */
 export function strainAt(at: number) {
-  const share = clamp((at - caught) / (feel.straightAfter - caught), 0, 1)
+  const share = remapClamp(at, caught, feel.straightAfter, 0, 1)
   return share ** building * (1 - share) ** easing / height
 }
 /** how far the tethers bow ahead, as a share of their length */
 export function bowAt(at: number) {
-  return feel.firstBow * strainAt(at) + feel.lastBow * ramp(feel.straightAfter, gathering, at)
+  return feel.firstBow * strainAt(at) + feel.lastBow * smoothstep(feel.straightAfter, gathering, at)
 }
 
 /** how far the tethers have drawn the satellites in, 0 to 1 */
 export function tautAt(at: number) {
-  return 0.6 * ramp(caught, feel.straightAfter, at) + 0.4 * ramp(feel.straightAfter, gathering, at)
+  return 0.6 * smoothstep(caught, feel.straightAfter, at) + 0.4 * smoothstep(feel.straightAfter, gathering, at)
 }
 
 /** how fast the whirl turns, as a share of its full speed */
 export function speedAt(at: number) {
   const first = firstPull()
-  return first * ramp(givingWay, feel.straightAfter, at) + (1 - first) * ramp(feel.straightAfter + breath, gathering, at)
+  return first * smoothstep(givingWay, feel.straightAfter, at) + (1 - first) * smoothstep(feel.straightAfter + breath, gathering, at)
 }
 
 /** how far the whirl has turned, in seconds at full speed */
@@ -52,7 +51,7 @@ export function turnedAt(at: number) {
 
 /** how far something has come that sped up along a {@link ramp} from `from` to `to` and keeps its speed since, in seconds at that speed */
 function covered(from: number, to: number, at: number) {
-  const share = clamp((at - from) / (to - from), 0, 1)
+  const share = remapClamp(at, from, to, 0, 1)
   return (to - from) * (share ** 3 - share ** 4 / 2) + Math.max(0, at - to)
 }
 /** the share of the full speed the first pull gets the satellites to, so both together turn them {@link turnedInAll} */

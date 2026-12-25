@@ -1,6 +1,7 @@
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {radiansToDegrees} from 'math'
 import {Object3D, Quaternion, Vector3} from 'three/webgpu'
 
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierStemRadius} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
@@ -156,7 +157,7 @@ describe('the Lobby’s swinging chandeliers', () => {
     expect(orb.drift).toBeLessThan(0.01)
   })
   test('a thrown orb sways one by a few degrees, every four seconds or so, never lower than it hangs, and damping settles it within a minute and a half', () => {
-    const degrees = Math.asin(orb.peak / geometry.pivot) * 180 / Math.PI
+    const degrees = radiansToDegrees(Math.asin(orb.peak / geometry.pivot))
     expect(degrees).toBeGreaterThan(1)
     expect(degrees).toBeLessThan(5)
     expect(orb.period).toBeGreaterThan(3.5)

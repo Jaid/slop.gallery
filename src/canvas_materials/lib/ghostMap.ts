@@ -1,5 +1,6 @@
 import type {Pixels} from './imageMaps.ts'
 
+import {lerp, remapClamp} from 'math'
 import hsl from 'okhsl'
 
 /**
@@ -52,13 +53,13 @@ export function revealGhostPixels({data, height, width}: Pixels, levels: Uint8Ar
   }
   const {glow, glowShare, tint, tintShare} = revealedGhosts
   for (const [pixel, level] of levels.entries()) {
-    const ghost = Math.min(1, Math.max(0, (level / 255 - ghostFloor) / (1 - ghostFloor)))
+    const ghost = remapClamp(level / 255, ghostFloor, 1, 0, 1)
     if (!ghost) {
       continue
     }
     for (let channel = 0; channel < 3; channel++) {
       const index = pixel * 4 + channel
-      const tinted = data[index] + (tint[channel] - data[index]) * ghost * tintShare
+      const tinted = lerp(data[index], tint[channel], ghost * tintShare)
       const light = glow[channel] * ghost * glowShare
       data[index] = Math.round(255 - (255 - tinted) * (255 - light) / 255)
     }

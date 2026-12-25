@@ -1,5 +1,6 @@
 import type {Node, UniformNode} from 'three/webgpu'
 
+import {degreesToRadians, vec3 as vector3} from 'math'
 import hsl from 'okhsl'
 import {float, max, mix, mx_fractal_noise_float, normalWorldGeometry, pow, smoothstep, time, uniform, vec2, vec3} from 'three/tsl'
 import {Color, Vector3} from 'three/webgpu'
@@ -35,7 +36,7 @@ export type ProceduralSkyOptions = Partial<SkyPalette> & {
 type Vector = readonly [number, number, number]
 
 /** Angular radius of the sun’s disc, a little larger than the real 0.27° so it reads at game resolutions. */
-const sunRadius = 0.6 * Math.PI / 180
+const sunRadius = degreesToRadians(0.6)
 /** Height of the cloud deck in the projection, against which directions are traced; larger is flatter. */
 const cloudHeight = 0.35
 /** Sine of the elevation within which the gradient rounds off its minimum at the horizon. */
@@ -116,7 +117,7 @@ export class SkyLook {
     if (!(cloudCover >= 0 && cloudCover <= 1)) {
       throw new RangeError('Cloud cover has to be between 0 and 1.')
     }
-    const length = Math.hypot(...sunDirection)
+    const length = vector3.length(sunDirection)
     if (!(length > 0)) {
       throw new RangeError('The sun needs a direction.')
     }

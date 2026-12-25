@@ -1,4 +1,5 @@
 import {mean} from 'es-toolkit'
+import {radiansToDegrees} from 'math'
 import {AmbientLight, DataTexture, DirectionalLight, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RenderTarget, Scene, SRGBColorSpace, Vector3, WebGPURenderer} from 'three/webgpu'
 
 import {canvasMaterials} from '../../src/canvas_materials/index.ts'
@@ -52,7 +53,7 @@ export default async function verifyCanvasMaterials() {
             camera.position.set(3 * Math.sin(angle), 0, 3 * Math.cos(angle))
             camera.lookAt(0, 0, 0)
             const pixels = await draw()
-            const label = `${id}, ${columns} columns at ${Math.round(angle * 180 / Math.PI)}°`
+            const label = `${id}, ${columns} columns at ${Math.round(radiansToDegrees(angle))}°`
             if (!pixels.every(value => Number.isFinite(value) && value >= 0)) {
               throw new Error(`${label}: invalid radiance.`)
             }

@@ -1,5 +1,7 @@
 import type {Wall} from '#src/lib/placement/wallGeometry.ts'
 
+import {lerp, smoothstep} from 'math'
+
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 
 import {sandboxBaseboardHeight} from '../lib/sandboxFinish.ts'
@@ -33,9 +35,9 @@ const bead = ([front, y]: Point, radius: number): Array<Point> => Array.from({le
 /** Points from `[front, y]` up an ogee into the wall’s face: bulging out below and hollow above, `height` meters high. */
 const ogee = ([front, y]: Point, height: number): Array<Point> => Array.from({length: steps * 2}, (_, index) => {
   const t = (index + 1) / (steps * 2)
-  const s = t * t * (3 - 2 * t)
+  const s = smoothstep(0, 1, t)
   // Its last point lies on the wall’s face exactly, where the section has to end.
-  return [t === 1 ? wallFace : front - (front - wallFace) * s, y + height * t] as const
+  return [t === 1 ? wallFace : lerp(front, wallFace, s), y + height * t] as const
 })
 const toe = wallFace + plinth.front
 const grooveFront = toe - groove.depth

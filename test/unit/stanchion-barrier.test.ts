@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {remap} from 'math'
 import {MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 
 import {moonfallCrater} from '../../src/lib/gallery/moonfall/config.ts'
@@ -99,7 +100,7 @@ describe('the stanchion barrier', () => {
       const profileRadius = (y: number) => {
         const below = stanchionProfile.findIndex(([, height]) => height <= y)
         const [[upperRadius, upperY], [lowerRadius, lowerY]] = [stanchionProfile[below - 1], stanchionProfile[below]]
-        return lowerRadius + (upperRadius - lowerRadius) * (y - lowerY) / (upperY - lowerY)
+        return remap(y, lowerY, upperY, lowerRadius, upperRadius)
       }
       const open = {
         ball: 0,

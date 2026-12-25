@@ -2,6 +2,8 @@ import type {Polygons} from '../lib/polygons.ts'
 import type {Arrayable, StableId} from 'stable-random'
 import type StableRandom from 'stable-random'
 
+import {clamp} from 'math'
+
 /** how far openings may reach from their middle along the ceiling’s x and y, the room’s x and z, in meters */
 export type Spread = {
   x: number
@@ -54,7 +56,7 @@ export default abstract class OpeningStyle {
 
   /** How wide the bars between the panes are, rolled within the range every style shares unless it asks for another, and a little wider for openings reaching farther than 1.6 m, as tracery is in larger windows. */
   protected bar(rolls: Rolls, min = 0.045, max = 0.075, reach = 1.6) {
-    return rolls.between('bar', min, max) * Math.min(1.4, Math.max(1, Math.sqrt(reach / 1.6)))
+    return rolls.between('bar', min, max) * clamp(Math.sqrt(reach / 1.6), 1, 1.4)
   }
 
   /** The holes of a pattern, centered on the origin, reaching out to `spread` from it and no farther. */

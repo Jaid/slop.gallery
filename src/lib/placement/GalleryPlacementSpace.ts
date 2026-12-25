@@ -2,6 +2,8 @@ import type {Vec3} from '../gallery/types.ts'
 import type {PlacementObstruction} from './base/PlacementSpace.ts'
 import type {Wall} from './wallGeometry.ts'
 
+import {vec3} from 'math'
+
 import {lobbyBalconyRayDistance} from '../gallery/lobbyBalcony.ts'
 import {forgeWindow, lobbyWindowGlassDistance, salonWindow} from '../gallery/lobbyWindows.ts'
 import {lodgeWindowGlassDistance} from '../gallery/lodge.ts'
@@ -89,7 +91,7 @@ export class GalleryPlacementSpace extends PlacementSpace {
       distance,
       placement: {
         fits: false,
-        inReach: distance * Math.hypot(...direction) <= this.reach,
+        inReach: distance * vec3.length(direction) <= this.reach,
         position: [origin[0] + direction[0] * distance, origin[1] + direction[1] * distance, origin[2] + direction[2] * distance],
         rotation: direction[0] < 0 ? Math.PI / 2 : -Math.PI / 2,
         wallId: pane.wallId,

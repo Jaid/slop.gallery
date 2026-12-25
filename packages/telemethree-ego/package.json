@@ -17,6 +17,9 @@
   "scripts": {
     "test": "bun test --max-concurrency 1 ./test"
   },
+  "dependencies": {
+    "math": "0.2.0"
+  },
   "peerDependencies": {
     "react": "^19.3.1",
     "three": "^0.188.0",

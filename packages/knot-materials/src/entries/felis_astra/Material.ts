@@ -1,5 +1,6 @@
 import type {Node, Texture} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, positionGeometry, texture, time, uv, vec2, vec3} from 'three/tsl'
 import {DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat} from 'three/webgpu'
@@ -182,13 +183,13 @@ function segmentDistance(x: number, y: number, [a, b]: Segment): number {
   const dx = b[0] - a[0]
   const dy = b[1] - a[1]
   const lengthSquared = dx * dx + dy * dy
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / lengthSquared))
+  const t = lengthSquared === 0 ? 0 : clamp(((x - a[0]) * dx + (y - a[1]) * dy) / lengthSquared, 0, 1)
   return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)
 }
 /** Exact signed distance to a diamond in the positive quadrant, so its halo does not stretch across the atlas gutter. */
 function diffractionDistance(x: number, y: number, extent: number) {
   const halfWidth = 0.0025
-  const t = Math.max(0, Math.min(1, ((extent - x) * extent + y * halfWidth) / (extent * extent + halfWidth * halfWidth)))
+  const t = clamp(((extent - x) * extent + y * halfWidth) / (extent * extent + halfWidth * halfWidth), 0, 1)
   return Math.hypot(x - extent + extent * t, y - halfWidth * t) * Math.sign(x / extent + y / halfWidth - 1)
 }
 /** RGBA = primary-link distance, secondary-link distance, signed stellar distance, eye distance. */

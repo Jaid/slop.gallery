@@ -1,5 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
+import {vec2} from 'math'
+
 import {halfWidth, strokeAt, strokeEnds, strokeMargin, strokePoint, strokeRounds, strokeTaper, vignettePaints, vignetteStrokes} from '../../src/moods/impasto/vignetteStrokes.ts'
 
 /** the screens the vignette has to frame, by their width divided by their height: 4:3 up to 21:9 */
@@ -114,7 +116,7 @@ describe('the Impasto vignette', () => {
           const point = strokePoint(stroke, aspect, share)
           const next = strokePoint(stroke, aspect, Math.min(1, share + 0.001))
           const previous = strokePoint(stroke, aspect, Math.max(0, share - 0.001))
-          const run = Math.hypot(next[0] - previous[0], next[1] - previous[1])
+          const run = vec2.distance(previous, next)
           const left = [(previous[1] - next[1]) / run, (next[0] - previous[0]) / run]
           // the farthest its ragged edges reach to either side
           const reach = stroke.width / 2 * strokeMargin

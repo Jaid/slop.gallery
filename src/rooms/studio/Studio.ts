@@ -7,6 +7,7 @@ import type {Vec3} from 'math'
 import type {Box3} from 'three/webgpu'
 
 import {Geofence} from 'geofency'
+import {degreesToRadians} from 'math'
 
 import {defaultSeed} from '#src/lib/environmentSeed.ts'
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
@@ -25,8 +26,8 @@ import {studioOpenings} from './openings/index.ts'
 const overview = {
   position: [5, 2, 4],
   aim: {
-    yaw: 15 * Math.PI / 180,
-    pitch: -15 * Math.PI / 180,
+    yaw: degreesToRadians(15),
+    pitch: degreesToRadians(-15),
   },
   fov: 65,
   ratio: 16 / 9,
@@ -42,7 +43,7 @@ export const studioLampIds = {
 /** The softened shadow of a lamp whose shadow blurs `blur` degrees wide, or nothing for one that blurs as every lamp’s do. */
 export function lampSoftShadow(blur: number) {
   return blur > 0 ? {
-    blurAngle: blur * Math.PI / 180,
+    blurAngle: degreesToRadians(blur),
     softSamples: lampBlurSamples,
   } : undefined
 }

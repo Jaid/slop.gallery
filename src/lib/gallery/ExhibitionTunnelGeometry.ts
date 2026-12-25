@@ -1,5 +1,6 @@
 import type {FloorPolygon} from './floorPolygons.ts'
 
+import {vec2} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, wallFace} from './architectureDimensions.ts'
@@ -172,7 +173,7 @@ export class ExhibitionBevelCornerGeometry extends BufferGeometry {
     }
     const [ex, ez] = tunnelDiagonalEast
     const addOutside = (corner: Point, floorY: number, nA: Point, nB: Point) => {
-      const denom = 1 + nA[0] * nB[0] + nA[1] * nB[1]
+      const denom = 1 + vec2.dot(nA, nB)
       const ptAt = (n: Point, d: number): Point => [corner[0] + n[0] * d, corner[1] + n[1] * d]
       const bisectorAt = (d: number): Point => [
         corner[0] + (nA[0] + nB[0]) * d / denom,

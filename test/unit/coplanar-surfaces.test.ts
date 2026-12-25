@@ -3,6 +3,7 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {afterAll, describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
 import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {createArchitectureGeometry, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
@@ -210,7 +211,7 @@ describe('passage elbows', () => {
       for (const [i, [inner]] of passage.junctions.entries()) {
         const [x, z] = passage.path[i + 1]
         // The corner of both walls’ faces lies on the line from the elbow’s middle to the corner of their center lines inside the turn, as far before it as the faces stand in front of their walls’ center lines are to half the width.
-        const faceCorner = new Vector3(inner[0] + (x - inner[0]) * wallFace / half, passage.floorY + 1.6, inner[1] + (z - inner[1]) * wallFace / half)
+        const faceCorner = new Vector3(lerp(inner[0], x, wallFace / half), passage.floorY + 1.6, lerp(inner[1], z, wallFace / half))
         const origin = new Vector3(x, passage.floorY + 1.6, z)
         // Aimed just past the corner of the faces, into what was an open wedge between both walls’ ends.
         const toCorner = faceCorner.clone().sub(origin).normalize()

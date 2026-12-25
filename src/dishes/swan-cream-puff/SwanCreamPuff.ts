@@ -1,5 +1,6 @@
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 
+import {easing} from 'math/time'
 import {CatmullRomCurve3, SphereGeometry, Vector3} from 'three/webgpu'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
@@ -29,7 +30,7 @@ function boat(detail: number) {
 function wing(side: number, detail: number) {
   return spindle(11 * detail, 12 * detail, (t, a) => {
     const span = Math.sin(Math.PI * t)
-    const along = (1 - Math.cos(Math.PI * t)) / 2
+    const along = easing.sineInOut(t)
     const outside = -side * Math.sin(a)
     const pleat = 0.5 + 0.5 * Math.cos(4 * a + 8 * t + 0.5 * Math.sin(9 * t))
     const vane = 0.028 * span * Math.cos(a) * (1 + 0.12 * pleat)

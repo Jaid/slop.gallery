@@ -3,9 +3,10 @@ import type {PortalEnvelope} from './envelope.ts'
 import type RealityWarp from './RealityWarp.ts'
 import type {FusionTiming} from './timing.ts'
 
+import {smoothstep} from 'math'
+
 import feel from './feel.ts'
 import {inhalationProgress, warpReach} from './intro.ts'
-import {ramp} from './ramp.ts'
 
 /** where the charge pinches the ember the hardest, from which on it swells, as a share of the way from the burst to the first introduction */
 export const chargePinch = 0.42
@@ -16,7 +17,7 @@ export type Charge = NonNullable<ReturnType<typeof chargeAt>>
 
 /** The ember’s extra energy at the inhalation’s age: the pinch before the snap, its heat after and the flare on it. */
 export function chargeShape(age: number) {
-  const hit = (at: number, rise: number, tail: number) => ramp(at - rise, at, age) * (1 - ramp(at, at + tail, age)) ** 2
+  const hit = (at: number, rise: number, tail: number) => smoothstep(at - rise, at, age) * (1 - smoothstep(at, at + tail, age)) ** 2
   return {
     heat: 1.35 * hit(chargePeak, 0.064, 0.25) + 0.22 * hit(0.69, 0.08, 0.18),
     pinch: hit(chargePinch, 0.25, 0.08),
@@ -71,9 +72,9 @@ export function chargeWarp(warp: RealityWarp, state: Charge) {
     warp.visible = true
   }
   // Narrow the pull before it peaks. A full-room pull folds the offscreen copies of the satellites back into view.
-  const local = ramp(0.17, 0.355, age) * (1 - ramp(0.58, 0.78, age)) * Math.min(1, power * 2)
+  const local = smoothstep(0.17, 0.355, age) * (1 - smoothstep(0.58, 0.78, age)) * Math.min(1, power * 2)
   uniforms.reach.value += (1.72 - uniforms.reach.value) * local
-  const recoil = ramp(0.47, 0.555, age) * (1 - ramp(0.555, 0.78, age)) ** 2 * power
+  const recoil = smoothstep(0.47, 0.555, age) * (1 - smoothstep(0.555, 0.78, age)) ** 2 * power
   uniforms.pull.value += 1.86 * pinch - 0.44 * recoil
   uniforms.twist.value += 0.83 * pinch - 0.14 * recoil
   uniforms.darkness.value += 0.43 * pinch

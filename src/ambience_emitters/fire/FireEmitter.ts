@@ -2,6 +2,7 @@ import type {EmitterPlacement} from '../lib/EmitterPlacement.ts'
 import type {NoiseBed, Range} from 'ambience-emitter'
 
 import AmbienceEmitter from 'ambience-emitter'
+import {lerp} from 'math'
 
 /** a log fire’s body: a low, slowly breathing roar, the wavering draw of the chimney and a faint hiss of gas escaping the wood */
 const beds: ReadonlyArray<NoiseBed> = [
@@ -83,7 +84,7 @@ export default class FireEmitter extends AmbienceEmitter {
       let tick = time
       for (let i = 0; i < count; i++) {
         // Mostly faint ticks with the occasional sharp one, each a little brighter or duller than the last.
-        const volume = crackles.volume[0] + (crackles.volume[1] - crackles.volume[0]) * Math.random() ** 3
+        const volume = lerp(crackles.volume[0], crackles.volume[1], Math.random() ** 3)
         this.burst(tick, this.vary(crackles.duration), volume, this.vary(crackles.frequency), 1.2)
         tick -= Math.log(1 - Math.random()) * crackles.gap
       }

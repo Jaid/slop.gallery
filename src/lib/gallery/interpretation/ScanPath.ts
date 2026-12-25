@@ -1,7 +1,7 @@
 import type {Tween} from '#src/lib/tweens.ts'
 import type {Saliency} from './saliency.ts'
 
-import {clamp} from 'math'
+import {clamp, lerp, smoothstep} from 'math'
 import {mulberry32} from 'math/random'
 
 import {ease} from '#src/lib/tweens.ts'
@@ -41,10 +41,6 @@ const dwellSpread = 0.4
 const settling = 0.25
 /** how long the eye rests on its spot at least once it may skim on again after it was held there, as a share of `feel.dwell`, so it looks at it anew before it darts on */
 const regard = 0.5
-const smoothstep = (from: number, to: number, value: number) => {
-  const t = clamp((value - from) / (to - from), 0, 1)
-  return t * t * (3 - 2 * t)
-}
 
 /**
  * Where an eye looks on a work over time as it takes it in: it rests on a spot for a while, drifting about it a little, then darts on to the next, the busy parts of the work drawing it far more than its plain ones once their {@link saliency} is known, and the spots it rested on lately far less. It likes to look on not too far from where it looks, but leaps across the work now and then. It looks at the work’s middle first and at its {@link interest} second, if it knows it by then. Held, like while the eye looks elsewhere, it lands on its spot and rests there until let go.
@@ -119,8 +115,8 @@ export default class ScanPath {
       const t = Math.min(1, this.progress / this.duration)
       const along = ease(saccade, t)
       // Swinging past a spot near an edge, it stops at the edge.
-      this.point.x = this.inside(this.from.x + (this.to.x - this.from.x) * along, radius / this.width)
-      this.point.y = this.inside(this.from.y + (this.to.y - this.from.y) * along, radius / this.height)
+      this.point.x = this.inside(lerp(this.from.x, this.to.x, along), radius / this.width)
+      this.point.y = this.inside(lerp(this.from.y, this.to.y, along), radius / this.height)
       this.settled = 1 - 4 * t * (1 - t)
       if (t < 1) {
         return

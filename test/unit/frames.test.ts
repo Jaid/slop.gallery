@@ -3,6 +3,8 @@ import type {Portrait, Vec3} from '../../src/lib/gallery/types.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import {degreesToRadians} from 'math'
+
 import {frameBack, frameDetail, frameTriangleBudget} from '../../src/frames/base/PortraitFrame.ts'
 import {classicFrame, frames, portraitFrame} from '../../src/frames/index.ts'
 import {choiceFrames, pickFrame} from '../../src/frames/lib/frameChoice.ts'
@@ -61,11 +63,11 @@ describe('frames', () => {
       for (const [width, height, aspect] of [[1.2, 0.8, 1], [0.8, 1.2, 16 / 9], [2, 2, 1]]) {
         const distance = frame.viewingDistance(width, height, aspect, 50)
         const opening = frame.opening(width, height, distance)
-        const reach = Math.tan(25 * Math.PI / 180) * distance
+        const reach = Math.tan(degreesToRadians(25)) * distance
         const fill = Math.max(opening.height / 2 / reach, opening.width / 2 / (reach * aspect))
         expect(fill).toBeGreaterThanOrEqual(1)
         expect(fill).toBeLessThan(1.01)
-        expect(distance).toBeLessThanOrEqual(Math.max(height, width / aspect) / 2 / Math.tan(25 * Math.PI / 180))
+        expect(distance).toBeLessThanOrEqual(Math.max(height, width / aspect) / 2 / Math.tan(degreesToRadians(25)))
       }
     }
   })

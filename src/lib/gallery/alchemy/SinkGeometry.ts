@@ -1,6 +1,6 @@
 import type {FunnelPoint} from '../FunnelGeometry.ts'
-import type {Vec3} from '../types.ts'
 
+import {vec3} from 'math'
 import {BufferGeometry} from 'three/webgpu'
 
 import {mergeParts} from '../../geometry.ts'
@@ -31,7 +31,7 @@ export default class SinkGeometry {
       const angle = sweep * (index + 1) / curveSteps
       return [radius - curve * (1 - Math.cos(angle)), under - curve * Math.sin(angle)]
     })
-    const corners = alchemyIntake.corners.map(p => p.map((v, i) => v - alchemySink.center[i]) as Vec3)
+    const corners = alchemyIntake.corners.map(corner => vec3.sub(vec3.create(), corner, alchemySink.center))
     const funnel = new FunnelGeometry([[radius, lift], [radius, under], ...bowl, [throat, corners[0][1]]], thickness, flange)
     const {points, joints} = pipeCenterline(corners, alchemyIntake.bend)
     const bore = new PolylineTubeGeometry(points, throat, 64)

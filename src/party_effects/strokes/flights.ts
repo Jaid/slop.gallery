@@ -1,6 +1,8 @@
 import type {OilPaint} from '#src/lib/materials/oilPaints.ts'
 import type {PartyOffset} from '../lib/partySite.ts'
 
+import {lerp} from 'math'
+
 import {portalRadius} from '#src/lib/gallery/fusion/portalFrame.ts'
 import {paintIndex} from '#src/lib/materials/oilPaints.ts'
 
@@ -133,6 +135,6 @@ export const strokesDone = strokeDrying.start + strokeDrying.stagger + strokeDry
 export function strokePoint({angle, bend, out, reach, sweep, turn}: BrushStroke, share: number, seconds: number): PartyOffset {
   const since = Math.max(0, seconds)
   const around = angle + sweep * share + Math.sign(sweep) * turn * since
-  const distance = (reach[0] + (reach[1] - reach[0]) * share + bend * Math.sin(Math.PI * share)) * (1 + strokeDrift.swell * since)
-  return [Math.cos(around) * distance, Math.sin(around) * distance, out[0] + (out[1] - out[0]) * share + strokeDrift.out * since]
+  const distance = (lerp(reach[0], reach[1], share) + bend * Math.sin(Math.PI * share)) * (1 + strokeDrift.swell * since)
+  return [Math.cos(around) * distance, Math.sin(around) * distance, lerp(out[0], out[1], share) + strokeDrift.out * since]
 }

@@ -1,5 +1,7 @@
 import type {Vec3} from '../types.ts'
 
+import {degreesToRadians, lerp, vec3} from 'math'
+
 import {wallFace} from '../architectureDimensions.ts'
 import {cisternWindow} from '../cistern/window.ts'
 import forge, {forgeTableSize} from '../forge.ts'
@@ -72,7 +74,7 @@ export const alchemySink = (() => {
 
 /** The bench turns around the fixed sink, with just enough play to keep its frame clear of the machine. */
 export const workbenchPivot: Vec3 = [alchemySink.center[0] - benchX, workbench.height, alchemySink.center[2] - benchZ]
-export const workbenchYawLimit = 4 * Math.PI / 180
+export const workbenchYawLimit = degreesToRadians(4)
 
 /**
  * The iron chest centered under the workbench. The intake enters its east side and the outlet leaves through the back; its front window glows while it works on an orb.
@@ -122,7 +124,7 @@ export const cannonTarget = {
 /** How the cannon lies when its barrel points north along the room’s axis, raised by `elevation` radians: its axis, breech and muzzle, and where an orb starts down the barrel. */
 function cannonPose(elevation: number) {
   const axis: Vec3 = [0, Math.sin(elevation), -Math.cos(elevation)]
-  const along = (length: number) => cannonAnchor.map((value, index) => value + axis[index] * length) as Vec3
+  const along = (length: number) => vec3.scaleAndAdd(vec3.create(), cannonAnchor, axis, length)
   return {
     axis,
     breech: along(feed),
@@ -136,7 +138,7 @@ function heightAt(start: Vec3, velocity: Vec3, z: number) {
   for (const point of flight(start, velocity)) {
     if (point[2] <= z) {
       const share = (previous[2] - z) / (previous[2] - point[2])
-      return previous[1] + (point[1] - previous[1]) * share
+      return lerp(previous[1], point[1], share)
     }
     previous = point
   }
@@ -148,7 +150,7 @@ function speedThroughArch(elevation: number) {
   let [low, high] = [3, 60]
   for (let iteration = 0; iteration < 60; iteration++) {
     const middle = (low + high) / 2
-    if (heightAt(start, axis.map(value => value * middle) as Vec3, cannonTarget.arch[2]) < cannonTarget.arch[1]) {
+    if (heightAt(start, vec3.scale(vec3.create(), axis, middle), cannonTarget.arch[2]) < cannonTarget.arch[1]) {
       low = middle
     } else {
       high = middle
@@ -163,7 +165,7 @@ const elevation = (() => {
     const middle = (low + high) / 2
     const {axis, start} = cannonPose(middle)
     const speed = speedThroughArch(middle)
-    if (heightAt(start, axis.map(value => value * speed) as Vec3, cannonTarget.window[2]) > cannonTarget.window[1]) {
+    if (heightAt(start, vec3.scale(vec3.create(), axis, speed), cannonTarget.window[2]) > cannonTarget.window[1]) {
       low = middle
     } else {
       high = middle
@@ -234,7 +236,7 @@ export const cannonLaunch = (() => {
   return {
     position: launchPosition,
     speed,
-    velocity: axis.map(value => value * speed) as Vec3,
+    velocity: vec3.scale(vec3.create(), axis, speed),
   }
 })()
 

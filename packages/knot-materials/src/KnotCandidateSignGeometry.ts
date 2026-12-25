@@ -1,5 +1,6 @@
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {BoxGeometry, CylinderGeometry, TorusGeometry} from 'three/webgpu'
 
 import {candidateSignSuspension, knotCandidateSign} from './knotCandidateSign.ts'
@@ -19,7 +20,7 @@ export default class KnotCandidateSignGeometry {
       const canopyMount = new CylinderGeometry(0.14, 0.11, 0.1, 24)
       canopy.push(canopyMount.translate(x, knotCandidateSign.anchor[1] + 0.05, 0))
       for (let i = 0; i < count; i++) {
-        const y = bottom + (candidateSignSuspension.top - bottom) * i / (count - 1)
+        const y = lerp(bottom, candidateSignSuspension.top, i / (count - 1))
         const chainLink = new TorusGeometry(0.027, 0.007, 6, 12)
         chains.push(chainLink.scale(1, 1.5, 1).rotateY(i % 2 * Math.PI / 2).translate(x, y, 0))
       }

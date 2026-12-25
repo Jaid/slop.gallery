@@ -1,5 +1,7 @@
 import type {Vec3} from './types.ts'
 
+import {vec3} from 'math'
+
 import {lobbyFountainSpot} from './lobbyFountain.ts'
 
 export const fountainBench = {
@@ -86,7 +88,7 @@ export function fountainBenchColliders() {
       to: [x, topY, halfDepth - bendRadius],
     })
   }
-  const lengthOf = ({from, to}: Omit<FrameRun, 'mass'>) => Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2])
+  const lengthOf = ({from, to}: Omit<FrameRun, 'mass'>) => vec3.distance(from, to)
   /** how heavy a meter of the tube and the battens are, before they are scaled to the bench’s mass */
   const tubeMass = 2 * Math.PI * radius * tubeWall * steel
   const battens = width * thickness * (depth + slatGap - slats * slatGap) * yew

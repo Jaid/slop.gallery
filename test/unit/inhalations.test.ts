@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {Color} from 'three/webgpu'
 
@@ -122,8 +123,8 @@ describe('the environment’s inhalation', () => {
   test('the ember swells from where the story ends to where the aftermath begins', () => {
     for (const count of [2, 3, 4]) {
       const timing = fusionTimingFor(count)
-      const size = (progress: number) => portalEnvelope(introSeconds(implosion + (timing.rhythm.beats[0] - implosion) * progress, timing), undefined, undefined, timing, count).size
-      const way = Array.from({length: 9}, (_, step) => size(chargePinch + (chargePeak - chargePinch) * step / 8))
+      const size = (progress: number) => portalEnvelope(introSeconds(lerp(implosion, timing.rhythm.beats[0], progress), timing), undefined, undefined, timing, count).size
+      const way = Array.from({length: 9}, (_, step) => size(lerp(chargePinch, chargePeak, step / 8)))
       expect(way).toEqual(way.toSorted((a, b) => a - b))
       expect(way[8]).toBeGreaterThan(way[0] * 4)
       expect(size(chargePinch - 0.05)).toBeGreaterThan(way[0])
@@ -158,7 +159,7 @@ describe('the environment’s inhalation', () => {
   })
   test('what an inhalation leaves behind in a draw of its own goes along with it through every step of its life', () => {
     const timing = fusionTimingFor(2)
-    const at = (progress: number) => introSeconds(implosion + (timing.rhythm.beats[0] - implosion) * progress, timing)
+    const at = (progress: number) => introSeconds(lerp(implosion, timing.rhythm.beats[0], progress), timing)
     const leaving = Object.values(inhalations).map(Effect => new Effect).filter(layer => layer.children.length > 0)
     expect(leaving.length).toBeGreaterThan(0)
     for (const layer of leaving) {
@@ -224,7 +225,7 @@ describe('the environment’s inhalation', () => {
           expect(layer.radius.value).toBe(0.13)
           const {aftermath, story, swell} = layer
           const phases = (progress: number) => {
-            layer.update(burst + (first - burst) * progress, timing, 0.1)
+            layer.update(lerp(burst, first, progress), timing, 0.1)
             expect(layer.visible).toBe(true)
             return [story, swell, aftermath].map(phase => Math.round(phase.value * 1e6) / 1e6)
           }

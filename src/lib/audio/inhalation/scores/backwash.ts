@@ -1,6 +1,7 @@
 import type Cue from '../Cue.ts'
 
-import {ramp} from '../../../gallery/fusion/ramp.ts'
+import {smoothstep} from 'math'
+
 import {sampleRate} from '../choice.ts'
 import {sides, turn} from '../voices.ts'
 
@@ -53,7 +54,7 @@ function spray(cue: Cue) {
     const t = Math.max(0, time / tail)
     const held = Math.min(1, t)
     const ripple = 1 - gate(t)
-    const fizz = ramp(-peak * 0.38, 0, time) * (0.069 + 0.39 * ripple) * (1 - 0.75 * held) * Math.exp(-1.7 * (t - held))
+    const fizz = smoothstep(-peak * 0.38, 0, time) * (0.069 + 0.39 * ripple) * (1 - 0.75 * held) * Math.exp(-1.7 * (t - held))
     const pitch = 235 + held * 1260 + 331 * ripple
     const frequency = pitch * 2 ** (cue.random() * 2.78 - 1.19)
     const gain = fizz * (i % 4 < 2 ? 1 : -1) * (0.28 + cue.random() ** 2)

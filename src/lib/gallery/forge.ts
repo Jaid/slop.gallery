@@ -1,3 +1,5 @@
+import {degreesToRadians} from 'math'
+
 import {ironTable} from './ironTable.ts'
 import salon from './salon.ts'
 
@@ -34,7 +36,7 @@ export const forgeTable = ironTable({
 })
 /** The four outer tables fan out toward the open space halfway down the room. */
 function outerTable(side: -1 | 1, end: -1 | 1) {
-  const angle = 19 * Math.PI / 180
+  const angle = degreesToRadians(19)
   return {
     // Leave a walking gap between the facing ends on each side.
     center: [forge.center[0] + side * 3.25, forge.center[1] + (end < 0 ? -3.81 : 2.2)] as const,

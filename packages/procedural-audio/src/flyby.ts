@@ -1,6 +1,6 @@
 import type {Hearing, Position} from './hearing.ts'
 
-import {clamp, lerp} from 'math'
+import {clamp, lerp, vec3} from 'math'
 
 import {absorptionCutoff, hearingShare} from './hearing.ts'
 
@@ -48,7 +48,7 @@ export function flybyPath(context: BaseAudioContext, start: number, duration: nu
     return [lerp(course.from[0], course.to[0], progress), lerp(course.from[1], course.to[1], progress), lerp(course.from[2], course.to[2], progress)]
   }
   /** how far away it is `seconds` into its flight, where it stays before and after, in meters */
-  const distanceAt = (seconds: number) => Math.hypot(...at(clamp(seconds, 0, duration)))
+  const distanceAt = (seconds: number) => vec3.length(at(clamp(seconds, 0, duration)))
   const points = Math.max(2, Math.ceil(duration * curveRate) + 1)
   const levels = new Float32Array(points)
   const cutoffs = new Float32Array(points)
@@ -56,7 +56,7 @@ export function flybyPath(context: BaseAudioContext, start: number, duration: nu
   let farthest = 0
   for (let index = 0; index < points; index++) {
     const position = at(index / (points - 1) * duration)
-    const distance = Math.hypot(...position)
+    const distance = vec3.length(position)
     const share = hearingShare(position, listener, hearing)
     levels[index] = 1 - share
     cutoffs[index] = absorptionCutoff(share)

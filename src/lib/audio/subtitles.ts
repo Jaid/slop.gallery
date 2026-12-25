@@ -1,5 +1,7 @@
 import type {NarrationCursor, NarrationTiming} from 'use-narrator/core'
 
+import {lerp} from 'math'
+
 /** what the subtitles show at once: words `first` up to `last` (exclusive), spanning characters `from` to `to` of the text */
 export type SubtitleGroup = Range & {
   first: number
@@ -91,7 +93,7 @@ export function letterStarts(timing: NarrationTiming | undefined, length: number
     }
     const count = word.to - word.from
     for (let index = 0; index < count; index++) {
-      starts[word.from + index] = word.start + (word.end - word.start) * index / count
+      starts[word.from + index] = lerp(word.start, word.end, index / count)
     }
   }
   return starts

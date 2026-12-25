@@ -2,6 +2,7 @@ import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {MeshStandardNodeMaterial, SphereGeometry} from 'three/webgpu'
 
@@ -90,7 +91,7 @@ export default class RoastTurkey extends Dish {
       const hip = (t: number) => side * (0.105 + 0.046 * Math.sin(Math.PI * t) - 0.048 * t ** 2)
       const knee = 0.147 + side * 0.008
       const length = 0.199 + side * 0.009
-      skin.push(paint(lobe(12 * detail, 9 * detail, (x, y, t) => [hip(t) + x * (0.087 - 0.063 * t), 0.067 + (knee - 0.067) * t ** 1.3 + y * (0.082 - 0.057 * t), -0.009 + length * t]), hsl.integer(72, 22, 94)))
+      skin.push(paint(lobe(12 * detail, 9 * detail, (x, y, t) => [hip(t) + x * (0.087 - 0.063 * t), lerp(0.067, knee, t ** 1.3) + y * (0.082 - 0.057 * t), -0.009 + length * t]), hsl.integer(72, 22, 94)))
       // A fat elbow and a much slimmer pointed flight tucked under it in the opposite direction.
       skin.push(paint(lobe(10 * detail, 8 * detail, (x, y, t) => [side * (0.082 + 0.055 * t) + x * (0.052 - 0.021 * t), 0.097 - 0.043 * t + y * 0.037, -0.166 + 0.13 * t]), hsl.integer(59, 34, 86)))
       skin.push(paint(lobe(8 * detail, 6 * detail, (x, y, t) => [side * (0.098 + 0.051 * t) + x * 0.016 * t, 0.045 + 0.003 * t + y * 0.019 * t, -0.173 + 0.127 * t]), hsl.integer(54, 46, 79)))

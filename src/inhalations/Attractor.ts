@@ -1,5 +1,7 @@
+import type {Vec3} from 'math'
 import type {Node} from 'three/webgpu'
 
+import {vec3 as vector3} from 'math'
 import {float, fract, mix, sin, smoothstep, step, uv, varying, vec3} from 'three/tsl'
 
 import {roll} from '#src/lib/gallery/fusion/roll.ts'
@@ -15,11 +17,11 @@ const sparks = 34
 let path: ReturnType<typeof trajectory> | undefined
 /** The trajectory of Lorenz’s weather, which never settles and never repeats, in meters about the ember. */
 function trajectory() {
-  const flow = ([x, y, z]: ReadonlyArray<number>) => [10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z]
-  const go = (point: ReadonlyArray<number>, slope: ReadonlyArray<number>, time: number) => point.map((value, axis) => value + slope[axis] * time)
+  const flow = ([x, y, z]: Vec3): Vec3 => [10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z]
+  const go = (point: Vec3, slope: Vec3, time: number) => vector3.scaleAndAdd(vector3.create(), point, slope, time)
   const pace = 0.0085
   const points: Array<ReadonlyArray<number>> = []
-  let point: ReadonlyArray<number> = [0.6, 0.5, 21]
+  let point: Vec3 = [0.6, 0.5, 21]
   for (let index = -900; index <= steps; index++) {
     if (index >= 0) {
       const [x, y, z] = point
@@ -29,7 +31,7 @@ function trajectory() {
     const b = flow(go(point, a, pace / 2))
     const c = flow(go(point, b, pace / 2))
     const d = flow(go(point, c, pace))
-    point = point.map((value, axis) => value + pace / 6 * (a[axis] + 2 * b[axis] + 2 * c[axis] + d[axis]))
+    point = point.map((value, axis) => value + pace / 6 * (a[axis] + 2 * b[axis] + 2 * c[axis] + d[axis])) as Vec3
   }
   return points
 }

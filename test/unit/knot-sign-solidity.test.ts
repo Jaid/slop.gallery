@@ -2,6 +2,7 @@ import {expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import {billboardParts, knotSign, knotSignParts, knotSignPosition, knotSignRoundParts} from 'knot-materials/signs.ts'
+import {radiansToDegrees} from 'math'
 import {BoxGeometry, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import createSupportGeometry from '../../src/components/KnotLabels/supportGeometry.ts'
@@ -96,7 +97,7 @@ test('museum stand has a slender stem, round grounded foot and upward-facing pla
   const collarFrontmost = new Vector3(collar.position[0], collar.position[1] + collar.height / 2, collar.position[2] + collar.radius)
   expect(normal.dot(collarFrontmost)).toBeLessThan(-knotSign.thickness)
   expect(normal.dot(new Vector3(...boss.position)) + boss.height / 2).toBeCloseTo(-knotSign.thickness)
-  expect(Math.atan2(normal.y, normal.z) * 180 / Math.PI).toBeCloseTo(38)
+  expect(radiansToDegrees(Math.atan2(normal.y, normal.z))).toBeCloseTo(38)
   expect(Math.abs(knotSign.sideOffset) - knotSign.width / 2).toBeGreaterThan(0.5)
 })
 test('stand stays on the left with its back turned toward its knot', () => {

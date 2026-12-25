@@ -1,9 +1,10 @@
 import type {Placement} from '../lib/frameGeometry.ts'
 import type {TurnedPoint} from '../lib/ornaments.ts'
 
+import {clamp, lerp, smoothstep} from 'math'
 import hsl from 'okhsl'
 import {array, color, float, mix, mx_noise_float, normalView, positionViewDirection, time, uv, vec3} from 'three/tsl'
-import {BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
+import {BufferGeometry, DoubleSide, Float32BufferAttribute, MeshPhysicalNodeMaterial, Vector3} from 'three/webgpu'
 
 import {stringA} from '#src/lib/materials/christmasBlink.ts'
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
@@ -91,9 +92,9 @@ function sprays(path: Binding, lights: ReturnType<Binding['lights']>, detail: nu
         point.copy(root).addScaledVector(stem, u).addScaledVector(side, v).addScaledVector(normal, arch)
         const a = (i * (rows + 1) + row) * (detail + 1) + column
         // The knot and its loops press down the boughs beneath them.
-        const bound = point.y > y - reach ? MathUtils.smoothstep(Math.abs(point.x), 0.087, 0.133) : 1
+        const bound = point.y > y - reach ? smoothstep(0.087, 0.133, Math.abs(point.x)) : 1
         const z = point.z > 0 ? point.z * (0.2 + 0.8 * bound) : point.z
-        positions.setXYZ(a, MathUtils.clamp(point.x, -x, x), MathUtils.clamp(point.y, -y, y), Math.max(frameBack + 0.001, z))
+        positions.setXYZ(a, clamp(point.x, -x, x), clamp(point.y, -y, y), Math.max(frameBack + 0.001, z))
         coordinates.setXY(a, u, v)
         shapes.setXYZW(a, member, source.x, source.y, source.z)
         if (column === detail || row === rows) {
@@ -117,7 +118,7 @@ function sprays(path: Binding, lights: ReturnType<Binding['lights']>, detail: nu
 /** A meridian of a berry or a glass bulb, from its foot to the pole facing the viewer. */
 function globe(radius: number, height: number, z: number, start: number, steps: number) {
   return Array.from({length: steps + 1}, (_, i): TurnedPoint => {
-    const angle = start + (quarter - start) * i / steps
+    const angle = lerp(start, quarter, i / steps)
     return i === steps ? [0, z + height] : [radius * Math.cos(angle), z + height * Math.sin(angle)]
   })
 }
@@ -256,7 +257,7 @@ class Binding {
     const d = (distance + half * 2) % (half * 2)
     const s = Math.min(d, 2 * half - d)
     const t = Math.min(s, half - s)
-    const angle = Math.min(quarter, Math.max(0, (t - x) / radius))
+    const angle = clamp((t - x) / radius, 0, quarter)
     const sx = d > half ? -1 : 1
     const sy = s > half / 2 ? -1 : 1
     const out = new Vector3(sx * Math.sin(angle), sy * Math.cos(angle), 0)

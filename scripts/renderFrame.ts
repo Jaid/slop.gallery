@@ -7,6 +7,7 @@ import {parseArgs} from 'node:util'
 import {endWarmup, waitForLoadingItems} from 'capture-session/script'
 import {join, resolve} from 'forward-slash-path'
 import fs from 'fs-extra'
+import {degreesToRadians, vec3} from 'math'
 import {filmSettings, FrameSink} from 'media-encoding/film'
 
 import {frameIds} from '#src/frames/lib/frameParameter.ts'
@@ -81,7 +82,7 @@ const renderFrameOptions = {
   },
 } as const
 /** how far the camera looks down on the work, in radians */
-const elevation = 7 * Math.PI / 180
+const elevation = degreesToRadians(7)
 /** the share of the view’s height or width the turning frame takes at most */
 const fill = 0.8
 /** how far the work rises and sinks as it floats, see CellTurntable */
@@ -101,8 +102,8 @@ const positiveNumber = (value: string, name: string) => {
   return number
 }
 const looking = (eye: Vec3, target: Vec3, fov: number): Partial<CameraView> => {
-  const direction = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]
-  const length = Math.hypot(...direction)
+  const direction = vec3.sub(vec3.create(), target, eye)
+  const length = vec3.length(direction)
   return {
     position: eye,
     rotation: [Math.asin(direction[1] / length), Math.atan2(-direction[0], -direction[2]), 0],

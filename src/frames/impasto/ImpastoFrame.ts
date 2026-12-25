@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {remap} from 'math'
 import hsl from 'okhsl'
 import {color, exp, float, max, mix, mx_cell_noise_float, mx_noise_float, select, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial, SphereGeometry} from 'three/webgpu'
@@ -90,7 +91,7 @@ function faceAt(r: number) {
   for (const [index, point] of face.slice(0, -1).entries()) {
     const next = face[index + 1]
     if (r >= point.r && r <= next.r && next.r > point.r) {
-      return point.z + (next.z - point.z) * (r - point.r) / (next.r - point.r)
+      return remap(r, point.r, next.r, point.z, next.z)
     }
   }
   return profile.front

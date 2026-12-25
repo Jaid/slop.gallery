@@ -1,6 +1,7 @@
 import type {MetalGraph} from 'metal-materials'
 
 import {materialProperty} from 'material-graph-kit'
+import {degreesToRadians} from 'math'
 import MetalMaterial from 'metal-materials'
 import {atan, exp, float, max, mix, positionLocal, vec2} from 'three/tsl'
 import {Color, Vector4} from 'three/webgpu'
@@ -22,7 +23,7 @@ function engraving(graph: MetalGraph) {
   const broad = p.xy.length().sub(radius).abs().greaterThan(armillaryBand.thickness / 2 - 0.0005).select(float(1), float(0))
   const degrees = turn.mul(360)
   /** the distance along the ring to the nearest mark every `step` degrees */
-  const arc = (step: number) => degrees.div(step).add(0.5).fract().sub(0.5).mul(radius.mul(step * Math.PI / 180))
+  const arc = (step: number) => degrees.div(step).add(0.5).fract().sub(0.5).mul(radius.mul(degreesToRadians(step)))
   const half = armillaryBand.width / 2
   const tick = (step: number, from: number, width: number) => line(arc(step), width).mul(across.smoothstep(from - 0.0006, from + 0.0006))
   const scale = across.lessThan(half * 0.78).and(across.greaterThan(-half * 0.55)).select(float(1), float(0))

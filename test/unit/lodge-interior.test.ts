@@ -2,6 +2,7 @@ import type {NodeMaterial} from 'three/webgpu'
 
 import {afterAll, describe, expect, test} from 'bun:test'
 
+import {degreesToRadians, vec2} from 'math'
 import {AmbientLight, DirectionalLight, DoubleSide, HemisphereLight, Material, Mesh, MeshBasicMaterial, PointLight, Raycaster, Vector3} from 'three/webgpu'
 import WoodMaterial from 'wood-materials'
 
@@ -142,7 +143,7 @@ describe('the Lodge’s ceiling beams', () => {
   /** how far a point lies inside the walls’ middles, the nearest wall counting */
   const inside = ({x, z}: Vector3) => Math.min(...plan.map((a, i) => {
     const b = plan[(i + 1) % plan.length]
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const length = vec2.distance(a, b)
     // The outline runs from the south-west corner north first, which turns this edge normal into the room.
     return ((x - a[0]) * (a[1] - b[1]) + (z - a[1]) * (b[0] - a[0])) / length
   }))
@@ -163,8 +164,8 @@ describe('the Lodge’s ceiling beams', () => {
   test('seen from below, no two members share a face', () => {
     for (const radius of [0.3, 0.45, 0.7, 1.5, 3]) {
       for (let angle = 0; angle < 360; angle += 3.75) {
-        const x = radius * Math.cos(angle * Math.PI / 180)
-        const z = lodgeInterior.beams.z[0] + radius * Math.sin(angle * Math.PI / 180)
+        const x = radius * Math.cos(degreesToRadians(angle))
+        const z = lodgeInterior.beams.z[0] + radius * Math.sin(degreesToRadians(angle))
         // The ceiling slab is not among the meshes, so a ray can go between the members and hit nothing.
         expect(surfacesAbove(meshes, x, z, lodge.height - 0.01).length).toBeLessThanOrEqual(1)
       }

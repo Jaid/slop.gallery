@@ -2,6 +2,7 @@ import type {PlanePoint} from '../lib/ornaments.ts'
 import type {Cutter, Outline} from './cutters.ts'
 import type IcedCookie from './IcedCookie.ts'
 
+import {degreesToRadians, lerp} from 'math'
 import hsl from 'okhsl'
 
 import {arc, canePath} from './cutters.ts'
@@ -26,10 +27,10 @@ const {blue, brown, green, ink, orange, red, white} = icings
 /** points on a sagging line from one side to the other */
 const swag = (x0: number, y0: number, x1: number, y1: number, sag = 0.03): Outline => Array.from({length: 9}, (_, i): PlanePoint => {
   const t = i / 8
-  return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - 4 * sag * t * (1 - t)]
+  return [lerp(x0, x1, t), lerp(y0, y1, t) - 4 * sag * t * (1 - t)]
 })
 const spoke = (i: number, from: number, to: number, count = 6, turn = 30): Outline => {
-  const angle = (turn + i * 360 / count) * Math.PI / 180
+  const angle = degreesToRadians(turn + i * 360 / count)
   return [[Math.cos(angle) * from, Math.sin(angle) * from], [Math.cos(angle) * to, Math.sin(angle) * to]]
 }
 const box = (left: number, low: number, right: number, high: number): Outline => [[left, low], [right, low], [right, high], [left, high]]
@@ -187,7 +188,7 @@ export const designs = {
     ice: cookie => {
       cookie.pour(blue, {margin: 0.035})
       for (let i = 0; i < 6; i++) {
-        const angle = (30 + i * 60) * Math.PI / 180
+        const angle = degreesToRadians(30 + i * 60)
         const at = (along: number, across: number): PlanePoint => [Math.cos(angle) * along - Math.sin(angle) * across, Math.sin(angle) * along + Math.cos(angle) * across]
         cookie.pipe(white, [at(0, 0), at(0.42, 0)], 0.0125, {
           blobs: 0.4,

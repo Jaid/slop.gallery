@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 /** meters per second squared */
 const gravity = 9.81
 /** how strongly the air slows it, a second: slack, it weighs next to nothing, so it trails well behind what drags it along */
@@ -81,7 +83,7 @@ export default class LimpRope {
           points[at + axis] += turned * flat.normal[axis] * seconds
         }
       }
-      points[at + 1] = Math.min(Math.max(points[at + 1], floor), ceiling)
+      points[at + 1] = clamp(points[at + 1], floor, ceiling)
       const depth = points[at] * wallX + points[at + 1] * wallY + points[at + 2] * wallZ + constant
       if (!(depth < 0)) {
         continue

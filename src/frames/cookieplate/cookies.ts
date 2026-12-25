@@ -3,6 +3,7 @@ import type {PlanePoint} from '../lib/ornaments.ts'
 import type {Outline} from './cutters.ts'
 import type {CookieDesign} from './designs.ts'
 
+import {lerp} from 'math'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
@@ -224,7 +225,7 @@ export function assorted(designs: ReadonlyArray<CookieDesign>, places: ReadonlyA
 
 /** Where `count` small things have fallen, from `inner` to `outer` meters out past the picture, `floor` telling how high it is there. */
 export const strewn = (halfWidth: number, halfHeight: number, count: number, inner: number, outer: number, floor: (out: number) => number): Array<Placement> => Array.from({length: count}, (_, i) => {
-  const [run, out] = [scatter(i, 21) * (halfWidth + halfHeight), inner + (outer - inner) * scatter(i, 23)]
+  const [run, out] = [scatter(i, 21) * (halfWidth + halfHeight), lerp(inner, outer, scatter(i, 23))]
   const [along, sign] = [scatter(i, 22) * 2 - 1, scatter(i, 26) < 0.5 ? 1 : -1]
   const [x, y] = run < halfWidth ? [along * (halfWidth + inner), sign * (halfHeight + out)] : [sign * (halfWidth + out), along * (halfHeight + inner)]
   return {

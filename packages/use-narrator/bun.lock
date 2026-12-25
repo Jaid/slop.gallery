@@ -6,6 +6,7 @@
       "name": "use-narrator",
       "dependencies": {
         "compose-id": "0.2.0",
+        "math": "0.2.0",
         "use-audio-queue": "workspace:*",
       },
       "peerDependencies": {
@@ -30,6 +31,8 @@
     "compose-id": ["compose-id@0.2.0", "", { "dependencies": { "flatten-string": "^0.1.0" } }, "sha512-i1JRNBEi3fKjGyTCF/bspdlHh9Lpy9IEpKqMey0FvAuoDnaT3ulbCKIwWjiGkpNjmrEcjCW3HbTShvVMdRS3Rw=="],
 
     "flatten-string": ["flatten-string@0.1.0", "", {}, "sha512-HE080piHX8dkviOoIOwgL7AbhAuswgZtsMwM5pr096dEwlHI21L72zcuVdzCwIZL0VX3UBI9//QQ9odWVfou/g=="],
+
+    "math": ["math@0.2.0", "", {}, "sha512-RMsD7CsNgZa2v3ZwTMDb+zp36su72rjn8q3AOcbOXoD6CcPjuQgfcwC/3+/fKraP9r2SX6q6PRCq6w4vKDEOIg=="],
 
     "use-audio-queue": ["use-audio-queue@workspace:packages/use-audio-queue"],
   }

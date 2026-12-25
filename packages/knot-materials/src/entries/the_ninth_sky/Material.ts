@@ -1,5 +1,6 @@
 import type {Texture} from 'three/webgpu'
 
+import {clamp, lerp} from 'math'
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, texture, time, uv, vec2, vec3} from 'three/tsl'
 import {ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, NoColorSpace, RGBAFormat} from 'three/webgpu'
@@ -216,7 +217,7 @@ function sampleChart(chart: Constellation, x: number, y: number): [number, numbe
     const b = chart.stars[edge.b]
     const dx = b.x - a.x
     const dy = b.y - a.y
-    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)))
+    const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy), 0, 1)
     const ex = x - a.x - dx * t
     const ey = y - a.y - dy * t
     const d2 = (ex * ex + ey * ey) / (edge.weight * edge.weight)
@@ -224,7 +225,7 @@ function sampleChart(chart: Constellation, x: number, y: number): [number, numbe
       continue
     }
     lineDistanceSquared = d2
-    arrival = a.phase + (b.phase - a.phase) * t
+    arrival = lerp(a.phase, b.phase, t)
   }
   let starDistance = 2
   let identity = 0

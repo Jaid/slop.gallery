@@ -8,6 +8,7 @@ import type {Vec3} from 'math'
 import {expect, test} from 'bun:test'
 
 import {EndType, inflatePathsD, JoinType} from 'clipper2-ts'
+import {degreesToRadians} from 'math'
 import hsl from 'okhsl'
 import StableRandom from 'stable-random'
 import {Vector3} from 'three/webgpu'
@@ -224,7 +225,7 @@ test('the Studio’s lamps hang where the seed rolls them, their shadows blurred
       })
       const softShadow = lamp.kind === 'spot' ? undefined : lamp.softShadow
       if (look.blur > 0) {
-        expect(softShadow?.blurAngle).toBeCloseTo(look.blur * Math.PI / 180, 12)
+        expect(softShadow?.blurAngle).toBeCloseTo(degreesToRadians(look.blur), 12)
       } else {
         expect(softShadow).toBeUndefined()
       }
@@ -604,7 +605,7 @@ test('a Studio of a design of its own is as large, lit and framed as it says, it
   expect(placed.room.volumetricSun).toBe(0.2)
   const [primary, secondary] = sandbox.lamps()
   expect(rounded(primary.position)).toEqual([2, 4, 3])
-  expect(primary.kind === 'spot' ? undefined : primary.softShadow?.blurAngle).toBeCloseTo(3 * Math.PI / 180, 12)
+  expect(primary.kind === 'spot' ? undefined : primary.softShadow?.blurAngle).toBeCloseTo(degreesToRadians(3), 12)
   // Three quarters of the way east, halfway south and halfway up, whatever the room’s size, reaching without end.
   expect(rounded(secondary.position)).toEqual([7.5, 3.5, 4.5])
   expect(secondary.strength).toBe(20)

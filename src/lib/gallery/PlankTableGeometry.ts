@@ -2,6 +2,7 @@ import type {PlankTable} from './plankTable.ts'
 import type {GrainMapping} from './woodGrain.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {mulberry32} from 'math/random'
 
 import {mergeParts} from '../geometry.ts'
@@ -46,7 +47,7 @@ export default class PlankTableGeometry {
       let at = -length / 2 + plankLengths[0] * random()
       while (length / 2 - at > plankLengths[0]) {
         joints.push(at)
-        at += plankLengths[0] + (plankLengths[1] - plankLengths[0]) * random()
+        at += lerp(plankLengths[0], plankLengths[1], random())
       }
       const ends = [-length / 2, ...joints.filter(joint => joint - -length / 2 > plankLengths[0] / 2), length / 2]
       for (let index = 0; index < ends.length - 1; index++) {

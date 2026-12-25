@@ -3,6 +3,7 @@ import type {GalleryRoomId as RoomId} from '#src/worlds/gallery/index.ts'
 import type {Vec3} from './types.ts'
 import type {Frustum, Matrix4, Object3D} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {Box3, Vector3} from 'three/webgpu'
 
 import {openingTop, wallCoordinates, wallOffset, wallPosition} from '#src/lib/placement/wallGeometry.ts'
@@ -284,8 +285,8 @@ export function screenRect(box: Box3, viewProjection: Matrix4): ScreenRect | und
         continue
       }
       const t = (nearW - corners[a + 2]) / (corners[b + 2] - corners[a + 2])
-      const screenX = (corners[a] + (corners[b] - corners[a]) * t) / nearW
-      const screenY = (corners[a + 1] + (corners[b + 1] - corners[a + 1]) * t) / nearW
+      const screenX = lerp(corners[a], corners[b], t) / nearW
+      const screenY = lerp(corners[a + 1], corners[b + 1], t) / nearW
       left = Math.min(left, screenX)
       bottom = Math.min(bottom, screenY)
       right = Math.max(right, screenX)

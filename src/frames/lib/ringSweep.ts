@@ -1,5 +1,6 @@
 import type {LoopPoint} from './loopSweep.ts'
 
+import {clamp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {creased} from './bodies.ts'
@@ -52,7 +53,7 @@ export function ringPlaces(halfWidth: number, halfHeight: number, {corner = 8, m
   })
   const run = (dx: number, dy: number) => {
     const length = Math.abs(dx + dy)
-    const steps = Math.max(1, Math.min(most, Math.ceil(length / piece)))
+    const steps = clamp(Math.ceil(length / piece), 1, most)
     const from = [px, py, straight] as const
     for (let i = 1; i <= steps; i++) {
       px = from[0] + dx * i / steps

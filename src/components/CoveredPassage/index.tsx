@@ -9,6 +9,7 @@ import type {Material} from 'three/webgpu'
 import {ConvexHullCollider, RigidBody, TrimeshCollider} from '@react-three/rapier'
 import Branch from 'branch-component'
 import useDisposable from 'disposable-lifetime/react'
+import {vec2} from 'math'
 import {useMemo} from 'react'
 
 import FloorSlab from '#component/FloorSlab'
@@ -82,8 +83,8 @@ function isStraightOf(passage: Passage, span: number, floor: FloorPolygon) {
     return false
   }
   const [x, z] = floor.reduce(([sx, sz], [px, pz]) => [sx + px / floor.length, sz + pz / floor.length], [0, 0])
-  const middle = (from + to) / 2 / Math.hypot(end[0] - start[0], end[1] - start[1])
-  return Math.hypot(x - (start[0] + (end[0] - start[0]) * middle), z - (start[1] + (end[1] - start[1]) * middle)) < 1e-6
+  const middle = (from + to) / 2 / vec2.distance(start, end)
+  return vec2.distance([x, z], vec2.lerp(vec2.create(), start, end, middle)) < 1e-6
 }
 /** The paving sunk into a hollow in a passage’s floor, welded, so orbs roll on across it instead of catching on its facets’ edges. */
 function SunkenPaving({hollow, material}: {

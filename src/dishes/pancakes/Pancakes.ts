@@ -1,6 +1,7 @@
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
 import {attribute, mix, mx_noise_float, positionGeometry} from 'three/tsl'
 import {MeshPhysicalNodeMaterial, MeshStandardNodeMaterial} from 'three/webgpu'
 
@@ -76,7 +77,7 @@ function syrup(detail: number) {
   const puddle = (angle: number) => {
     const tongue = Math.max(...spills.map(spill => Math.exp((Math.cos(angle - spill.angle) - 1) * 23)))
     const pool = 0.57 + 0.1 * Math.sin(3 * angle) + 0.07 * Math.cos(5 * angle + 1)
-    return edge(last, angle) * (pool + (0.974 - pool) * tongue)
+    return edge(last, angle) * lerp(pool, 0.974, tongue)
   }
   const rows = [[0.81, 0.0033, maple], [0.976, 0.0025, maple], [1, 0.0008, honey]] as const
   const pool = coloredLattice(rows.map(([r, y, pigment]) => ring(50 * detail, a => ({

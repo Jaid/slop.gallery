@@ -1,6 +1,7 @@
 import type {Matrix4} from 'three/webgpu'
 
-import {MathUtils, Vector3} from 'three/webgpu'
+import {lerp} from 'math'
+import {Vector3} from 'three/webgpu'
 
 import {lipPoint, mouth, septa, shellPoint} from './shell.ts'
 
@@ -9,7 +10,6 @@ type Hull = {
   points: Float32Array
   share: number
 }
-const {lerp} = MathUtils
 const u = new Vector3
 const v = new Vector3
 const w = new Vector3

@@ -2,7 +2,7 @@ import type {SloperatorSeat} from './SloperatorGeometry.ts'
 import type SloperatorRig from './SloperatorRig.ts'
 import type {SloperatorGoals} from './SloperatorRig.ts'
 
-import {clamp} from 'math'
+import {clamp, lerp} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import {caneLength, lap, sided} from './SloperatorRig.ts'
@@ -44,7 +44,7 @@ const mix = (from: Vector3, to: Vector3, share: number) => from.clone().lerp(to,
 /** The goals partway from one to the other, every number of them `share` of the way. */
 function mixGoals(from: SloperatorGoals, to: SloperatorGoals, share: number): SloperatorGoals {
   const end = flatten(to)
-  return unflatten(flatten(from).map((value, index) => value + (end[index] - value) * share))
+  return unflatten(flatten(from).map((value, index) => lerp(value, end[index], share)))
 }
 /** The goals moved by `offset`, all of him the same way. */
 function shifted(goals: SloperatorGoals, offset: Vector3): SloperatorGoals {

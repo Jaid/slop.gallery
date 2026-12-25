@@ -1,5 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
+
 import {blade, whorls} from '../../src/orbs/paint/whorls.ts'
 
 describe('Paint Orb', () => {
@@ -32,7 +34,7 @@ describe('Paint Orb', () => {
     expect(blade.wander).toBeWithin(0, 1)
     for (const halfWidth of [blade.heel + blade.variation, blade.heel - blade.variation - blade.taper]) {
       expect(halfWidth).toBeGreaterThan(0)
-      expect(halfWidth + (1 - halfWidth) * blade.wander).toBeLessThan(1)
+      expect(lerp(halfWidth, 1, blade.wander)).toBeLessThan(1)
     }
   })
 })

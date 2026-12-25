@@ -4,6 +4,8 @@ import type {Page} from 'puppeteer-core'
 
 import {expect, test} from 'bun:test'
 
+import {vec3} from 'math'
+
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames, waitForGallery} from '../scripts/lib/headlessGallery.ts'
 import slopGallery from '../src/worlds/gallery/index.ts'
 
@@ -109,7 +111,7 @@ const resume = async (page: Page, stage: 'first' | 'return', orbital: boolean, s
     expect(back.frozen).toBe(false)
     expect(back.locked).toBe(false)
     // It goes on from where it stood, on its ring, instead of jumping or handing the camera to the body.
-    expect(Math.hypot(...back.camera.map((value, axis) => value - still[axis]))).toBeLessThan(1.5)
+    expect(vec3.distance(back.camera, still)).toBeLessThan(1.5)
     await page.waitForFunction(([x, , z]) => {
       const {camera} = globalThis.slopGallery!.snapshot!()
       return Math.hypot(camera[0] - x, camera[2] - z) > 0.2

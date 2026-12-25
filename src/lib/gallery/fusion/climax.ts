@@ -2,7 +2,7 @@ import type {ElasticCurve} from '../../tweens.ts'
 import type {FusionOutcome} from './Fusion.ts'
 import type {FusionTiming} from './timing.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, fade, lerp, smootherstep} from 'math'
 
 import {ease, elasticCurves} from '../../tweens.ts'
 import feel from './feel.ts'
@@ -60,7 +60,7 @@ export function reboundWarp({after, progress}: ClimaxMoment): WarpState | undefi
       darkness: 0.4 * Math.exp(-after * 40),
       front: after * 1.5,
       pull: -0.6 * Math.exp(-after * 4.5) * Math.cos(after * 13),
-      ripple: 0.12 * Math.exp(-after * 2.2) * (1 - fade(clamp((after - 1) / 0.4, 0, 1))),
+      ripple: 0.12 * Math.exp(-after * 2.2) * (1 - smootherstep(0, 0.4, after - 1)),
       twist: -1.6 * Math.exp(-after * 7) * Math.cos(after * 9),
     }
   }
@@ -70,9 +70,9 @@ export function reboundWarp({after, progress}: ClimaxMoment): WarpState | undefi
 export function confluence({after, progress}: ClimaxMoment) {
   if (progress !== undefined) {
     return {
-      clarity: fade(clamp(progress / 0.3, 0, 1)),
-      crystal: 1.2 * fade(clamp((progress - 0.45) / 0.5, 0, 1)) ** 1.4,
-      marble: fade(clamp(progress / 0.18, 0, 1)),
+      clarity: smootherstep(0, 0.3, progress),
+      crystal: 1.2 * smootherstep(0, 0.5, progress - 0.45) ** 1.4,
+      marble: smootherstep(0, 0.18, progress),
     }
   }
   if (after !== undefined) {
@@ -99,7 +99,7 @@ export function impact({after, progress}: ClimaxMoment, distance: number) {
     }
   }
   if (after !== undefined && after < 1.5) {
-    const settle = 1 - fade(clamp((after - 1) / 0.5, 0, 1))
+    const settle = 1 - smootherstep(0, 0.5, after - 1)
     return {
       aberration: 0.014 * Math.exp(-after * 5) * nearness * settle,
       bloom: 1 + 1.1 * Math.exp(-after * 4) * settle,
@@ -116,9 +116,9 @@ export function impact({after, progress}: ClimaxMoment, distance: number) {
 export function resultScale(after: number) {
   const {resultCurve, resultElasticness, resultGrowth, resultStartSize} = feel
   const progress = resultGrowth > 0 ? clamp(after / resultGrowth, 0, 1) : 1
-  return resultStartSize + (1 - resultStartSize) * ease({
+  return lerp(resultStartSize, 1, ease({
     curve: resultCurve,
     elasticness: resultElasticness,
     superellipse: 1,
-  }, progress)
+  }, progress))
 }

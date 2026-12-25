@@ -1,6 +1,7 @@
 import type {ScreenState} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
+import {vec2 as vector2} from 'math'
 import hsl from 'okhsl'
 import {array, Break, exp, float, If, Loop, max, mix, mx_noise_float, screenSize, screenUV, smoothstep, vec2, vec3, vec4} from 'three/tsl'
 import {Color, SRGBColorSpace} from 'three/webgpu'
@@ -29,7 +30,7 @@ const shadow = {
 }
 const castBy = vec2(...shadow.offset)
 /** how far past a stroke its shadow reaches */
-const shadowReach = Math.hypot(...shadow.offset)
+const shadowReach = vector2.length(shadow.offset)
 /** how far a stroke reaches past where the brush set down and lifted off, in its widths, with room for its round ends */
 const caps = 0.75
 /** how far out the strokes’ paint and shadows begin at the nearest, 1 on the ellipse through the middles of the screen’s edges; nothing nearer the middle is worked out (see `impasto-vignette.test.ts`) */

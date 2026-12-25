@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {repeat} from 'math'
 import hsl from 'okhsl'
 import {color, float, max, mix, mx_noise_float, normalWorldGeometry, positionWorld, select, sqrt, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -51,7 +52,7 @@ export function fanAt(x: number, y: number, {radius, rowStep} = vesperFans) {
   } | undefined
   for (let below = -1; below <= 2; below++) {
     const row = top - below
-    const offset = (row % 2 + 2) % 2 * radius
+    const offset = repeat(row, 2) * radius
     const center: [number, number] = [Math.round((x - offset) / (2 * radius)) * 2 * radius + offset, row * step]
     if (Math.hypot(x - center[0], y - center[1]) < radius) {
       fan = {

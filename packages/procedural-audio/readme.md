@@ -23,7 +23,7 @@ const knock = [
 playVoices(output, knock)
 ```
 
-No dependencies. Recipes are data, so they can be built from game state, like a footstep from the walking speed and the ground, compared in tests and rendered into an `OfflineAudioContext` to measure them.
+No dependencies but `math`. Recipes are data, so they can be built from game state, like a footstep from the walking speed and the ground, compared in tests and rendered into an `OfflineAudioContext` to measure them.
 
 ## Voices
 

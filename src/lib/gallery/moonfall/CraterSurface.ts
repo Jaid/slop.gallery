@@ -1,5 +1,7 @@
 import type {Vec3} from '../types.ts'
 
+import {clamp} from 'math'
+
 import {moonfallCrater} from './config.ts'
 import {craterTerrain} from './CraterTerrain.ts'
 import DiscTerrainMesh from './DiscTerrainMesh.ts'
@@ -129,7 +131,7 @@ export default class CraterSurface extends DiscTerrainMesh {
 
   /** The row or column of the grid a coordinate lies in. */
   private cellOf(coordinate: number) {
-    return Math.min(this.gridSize - 1, Math.max(0, Math.floor((coordinate + moonfallCrater.radius) / cellSize)))
+    return clamp(Math.floor((coordinate + moonfallCrater.radius) / cellSize), 0, this.gridSize - 1)
   }
 
   /** The triangles that may hold the place, by their first index. */

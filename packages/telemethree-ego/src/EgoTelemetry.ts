@@ -1,5 +1,7 @@
 import type {AimHit, EgoSample, EgoTelemetryOptions, Point3} from './types.ts'
 
+import {clamp} from 'math'
+
 const zero = {
   x: 0,
   y: 0,
@@ -78,7 +80,7 @@ export default class EgoTelemetry {
     vector('aim.origin', valid && aim ? aim.origin : zero, 'm', this.scale)
     vector('aim.direction', direction, '1', 1)
     metric('aim.yaw', valid ? Math.atan2(-direction.x, -direction.z) : 0, 'rad')
-    metric('aim.pitch', valid ? Math.asin(Math.max(-1, Math.min(1, direction.y))) : 0, 'rad')
+    metric('aim.pitch', valid ? Math.asin(clamp(direction.y, -1, 1)) : 0, 'rad')
   }
 
   recordAimHit(sample: AimHit | null) {

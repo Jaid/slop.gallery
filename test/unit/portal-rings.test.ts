@@ -3,6 +3,7 @@ import type {PortalRing, RingInputs, RingWay} from '../../src/portal_rings/index
 
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
 import {uniform} from 'three/tsl'
 import {Color} from 'three/webgpu'
 
@@ -236,7 +237,7 @@ describe('the ways of the portal rings', () => {
           const at = (age: number) => ring.travel(age, way).body
           expect(at(0)).toBe(start)
           if (curve === 'coast') {
-            expect(at(0.5)).toBeCloseTo(start + (end - start) * 0.95, 12)
+            expect(at(0.5)).toBeCloseTo(lerp(start, end, 0.95), 12)
             expect(at(5)).toBeCloseTo(end, 9)
           } else if (curve === 'linear' && ring.runsOn) {
             expect(at(0.5)).toBeCloseTo(end, 12)

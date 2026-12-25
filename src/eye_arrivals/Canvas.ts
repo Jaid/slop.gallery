@@ -1,11 +1,11 @@
 import type ArrivalStage from './base/ArrivalStage.ts'
 
-import {lerp} from 'math'
+import {degreesToRadians, lerp, smoothstep} from 'math'
 
 import {ease} from '#src/lib/tweens.ts'
 
 import EyeArrival, {outward} from './base/EyeArrival.ts'
-import {bell, degrees, easeIn, easeOut, keyed, lookAround, ringing, smooth, span} from './lib/motion.ts'
+import {bell, easeIn, easeOut, keyed, lookAround, ringing, span} from './lib/motion.ts'
 
 /** when the canvas gives way as the eye pops in, and how far it has stretched by then */
 const [snap, stretched] = [0.48, 1.75]
@@ -52,11 +52,11 @@ export default class Canvas extends EyeArrival {
     }, span(seconds, snap, this.appear))
     stage.place(stretched - 1.1)
     stage.toward(rest.position, flying)
-    eye.quaternion.slerpQuaternions(outward, rest.quaternion, smooth(span(seconds, snap + 0.1, 0.98)))
+    eye.quaternion.slerpQuaternions(outward, rest.quaternion, smoothstep(snap + 0.1, 0.98, seconds))
     const settling = 1 - span(seconds, 0.95, this.appear)
-    lookAround(eye.quaternion, degrees(7) * ringing(since, 3.1, 5) * settling * span(since, 0, 0.08), degrees(-10) * ringing(since, 2.6, 5) * settling * span(since, 0, 0.08))
+    lookAround(eye.quaternion, degreesToRadians(7) * ringing(since, 3.1, 5) * settling * span(since, 0, 0.08), degreesToRadians(-10) * ringing(since, 2.6, 5) * settling * span(since, 0, 0.08))
     stage.shape(1, 1 + 0.34 * ringing(since, 4.6, 6) * settling)
-    const calming = 1 - smooth(span(seconds, 0.92, this.appear))
+    const calming = 1 - smoothstep(0.92, this.appear, seconds)
     stage.paint({
       bump: [1.6 * ringing(since, 5.6, 5.2) * calming, lerp(1.25, 2.9, easeOut(span(since, 0, 0.16)))],
       waves: [[1 + 11 * since, 0.3 * Math.exp(-3.6 * since) * calming, 2.2, 1.6]],
@@ -70,23 +70,23 @@ export default class Canvas extends EyeArrival {
     const {at, ball, eye, rest} = stage
     const {x, y, z} = rest.position
     // A step back, then at the canvas, which takes it until it stands halfway in and holds it there for a beat.
-    const back = smooth(span(seconds, 0, 0.2))
+    const back = smoothstep(0, 0.2, seconds)
     const running = easeIn(span(seconds, 0.17, bump), 1.9)
     const denting = easeOut(span(seconds, bump, through - 0.03))
-    const aligned = smooth(span(seconds, 0.12, bump))
+    const aligned = smoothstep(0.12, bump, seconds)
     eye.position.set(lerp(x, at.x, aligned), lerp(y, at.y, aligned), lerp(z + 1.1 * back * ball, at.z + 1.1 * ball, running))
     if (denting > 0) {
       stage.place(lerp(1.1, 0.3, denting))
     }
     // Round to face the painting over its shoulder.
-    const turned = smooth(span(seconds, 0, 0.26))
+    const turned = smoothstep(0, 0.26, seconds)
     eye.quaternion.slerpQuaternions(rest.quaternion, outward, turned)
     lookAround(eye.quaternion, Math.PI * turned, 0)
     const since = seconds - through
     if (since >= 0) {
       stage.place(-1.3)
       stage.hide()
-      const calming = 1 - smooth(span(seconds, 0.76, this.vanish))
+      const calming = 1 - smoothstep(0.76, this.vanish, seconds)
       stage.paint({
         bump: [-1.5 * ringing(since, 5.6, 5.2) * calming, lerp(1.3, 2.9, easeOut(span(since, 0, 0.14)))],
         waves: [[0.8 + 11 * since, 0.3 * Math.exp(-3.6 * since) * calming, 2.2, 1.6]],

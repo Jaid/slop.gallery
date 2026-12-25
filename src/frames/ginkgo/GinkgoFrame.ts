@@ -1,6 +1,7 @@
 import type {Placement} from '../lib/frameGeometry.ts'
 import type {PlanePoint} from '../lib/ornaments.ts'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {float} from 'three/tsl'
@@ -97,9 +98,9 @@ function wire(half: number, detail: number, fullSpray: boolean) {
   const end = half + large.x
   const at = (x: number): PlanePoint => {
     const t = (x - start) / (end - start)
-    return [x, large.x + (large.y - large.x) * t + Math.sin(t * Math.PI) * (0.008 + 0.014 * Math.cos(t * Math.PI))]
+    return [x, lerp(large.x, large.y, t) + Math.sin(t * Math.PI) * (0.008 + 0.014 * Math.cos(t * Math.PI))]
   }
-  const arc = Array.from({length: 16 * detail + 1}, (_, i) => at(start + (end - start) * i / (16 * detail)))
+  const arc = Array.from({length: 16 * detail + 1}, (_, i) => at(lerp(start, end, i / (16 * detail))))
   const tip = (x: number, y: number, dir: number) => smoothPath([at(x - dir * 0.088), at(x - dir * 0.072), [x - dir * 0.03, y - 0.012], [x, y]], 3 * detail)
   const options = {sides: 4 * detail}
   const twigs = fullSpray ? [tip(-half - down.y, down.x, 1), tip(half + left.x, left.y, -1)] : []

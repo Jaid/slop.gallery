@@ -3,6 +3,7 @@ import type {Toss} from '#src/lib/physics/throwMotion.ts'
 import type {MutableRef} from './types.ts'
 import type {RootState} from '@react-three/fiber'
 
+import {clamp} from 'math'
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {portraitFrame} from '#src/frames/index.ts'
@@ -108,7 +109,7 @@ export default function createGrabController(camera: RootState['camera'], placem
     if (throwing) {
       const direction = camera.getWorldDirection(new Vector3)
       const origin = camera.position.toArray()
-      const distance = Math.min(1.45, Math.max(0.35, world.wallDistance(origin, direction.toArray()) - 0.4))
+      const distance = clamp(world.wallDistance(origin, direction.toArray()) - 0.4, 0.35, 1.45)
       const position = camera.position.clone().addScaledVector(direction, distance)
       const body = portraitObjects.get(id)?.body
       const thrown = toss({

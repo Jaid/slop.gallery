@@ -2,14 +2,14 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 
-import {DEGREES_TO_RADIANS as degree} from 'math'
+import {DEGREES_TO_RADIANS as degree, smoothstep} from 'math'
 import {DoubleSide, Vector3} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 import {mergeParts} from '../../../geometry.ts'
-import {rivetHeads, sheetGeometry, smoothstep, steelMask} from '../../armor/plating.ts'
+import {rivetHeads, sheetGeometry, steelMask} from '../../armor/plating.ts'
 import {lodgeSpurArmor} from '../../bastionNetwork.ts'
 import {suitOfArmor} from '../../suitOfArmor.ts'
 import Curio from '../base/Curio.ts'

@@ -1,5 +1,7 @@
 import type {Wall} from '../placement/wallGeometry.ts'
 
+import {vec2} from 'math'
+
 import {baseboardCapHeight, defaultBaseboardHeight, wallFace} from './architectureDimensions.ts'
 
 type Point = readonly [number, number]
@@ -39,27 +41,27 @@ export default function miterCorners(walls: ReadonlyArray<Wall>): Array<Wall> {
     const ends = wallEnds(wall)
     const slants = ends.map((end, index): readonly [band: number, baseboard: number] => {
       // from this end toward the wall’s middle
-      const along: Point = [ends[1 - index][0] - end[0], ends[1 - index][1] - end[1]]
-      const length = Math.hypot(...along)
+      const along = vec2.sub(vec2.create(), ends[1 - index], end)
+      const length = vec2.length(along)
       const toward: Point = [along[0] / length, along[1] / length]
       for (const [otherIndex, other] of walls.entries()) {
         if (otherIndex === wallIndex || trimKey(other) !== key) {
           continue
         }
         const otherEnds = wallEnds(other)
-        const shared = otherEnds.findIndex(point => Math.hypot(point[0] - end[0], point[1] - end[1]) < tolerance)
+        const shared = otherEnds.findIndex(point => vec2.distance(end, point) < tolerance)
         if (shared === -1) {
           continue
         }
         const far = otherEnds[1 - shared]
-        const otherLength = Math.hypot(far[0] - end[0], far[1] - end[1])
+        const otherLength = vec2.distance(end, far)
         const otherToward: Point = [(far[0] - end[0]) / otherLength, (far[1] - end[1]) / otherLength]
         const [nx, nz] = inward(wall)
         const [ox, oz] = inward(other)
         // An inside corner: each wall runs off into the room the other one faces.
         if (otherToward[0] * nx + otherToward[1] * nz > tolerance && toward[0] * ox + toward[1] * oz > tolerance) {
           // The bisector of the angle between both walls leaves the corner this far along the wall per meter into the room.
-          const cos = toward[0] * otherToward[0] + toward[1] * otherToward[1]
+          const cos = vec2.dot(toward, otherToward)
           const sin = Math.abs(toward[0] * otherToward[1] - toward[1] * otherToward[0])
           // Rounded, so a right angle comes out as exactly 1 and equal walls share one cut.
           const slant = Math.round((1 + cos) / sin * 1e9) / 1e9

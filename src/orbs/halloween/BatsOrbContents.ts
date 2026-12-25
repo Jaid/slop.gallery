@@ -1,6 +1,7 @@
 import type {FillLayer, OrbRay} from '../base/OrbContents.ts'
 import type {Node} from 'three/webgpu'
 
+import {vec2} from 'math'
 import hsl from 'okhsl'
 import {color, cross, float, mix, mx_fractal_noise_float, select, smoothstep, time, vec3} from 'three/tsl'
 
@@ -177,8 +178,8 @@ function wingBones(along: Node<'float'>, ahead: Node<'float'>) {
   const wrist = [0.35, 0.21] as const
   let fingers: Node<'float'> = float(0)
   for (const tip of [[0.4, -0.25], [0.7, -0.18], [1, -0.1]] as const) {
-    const run = [tip[0] - wrist[0], tip[1] - wrist[1]]
-    const length = Math.hypot(...run)
+    const run = vec2.sub(vec2.create(), tip, wrist)
+    const length = vec2.length(run)
     const across = s.sub(wrist[0]).mul(-run[1] / length).add(ahead.sub(wrist[1]).mul(run[0] / length))
     const reach = s.sub(wrist[0]).mul(run[0] / length).add(ahead.sub(wrist[1]).mul(run[1] / length))
     fingers = fingers.max(coverage(float(0.012).sub(across.abs())).mul(coverage(reach)).mul(coverage(float(length).sub(reach))))

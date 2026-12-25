@@ -1,6 +1,10 @@
 import type {PlanePoint} from '../lib/ornaments.ts'
 import type {Outline} from './cutters.ts'
 
+import {clamp, lerp, smoothstep} from 'math'
+import {colorspace} from 'math/color'
+import {easing} from 'math/time'
+
 import scatter from '../lib/scatter.ts'
 import {simplified} from './cutters.ts'
 import {cookieSpan, cookieTexels} from './sheetLayout.ts'
@@ -10,23 +14,15 @@ const texels = cookieTexels ** 2
 /** where the middle of a row or column of texels lies */
 const middle = (i: number) => (i + 0.5) * texel - cookieSpan / 2
 const column = (x: number) => (x + cookieSpan / 2) / texel - 0.5
-const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value))
-const smooth = (from: number, to: number, value: number) => {
-  const t = clamp((value - from) / (to - from))
-  return t * t * (3 - 2 * t)
-}
 /** a soft hump of 1 at 0, nothing beyond ±1 */
 const hump = (t: number) => {
   const rest = 1 - t * t
   return rest > 0 ? rest * rest : 0
 }
 /** how a soft edge rises: straight up at first, then round into the flat */
-const lipped = (t: number) => (t >= 1 ? 1 : Math.sqrt(1 - (1 - t) ** 2))
+const lipped = (t: number) => easing.circOut(Math.min(1, t))
 /** the red, green and blue of a color in linear light, worked out here to spare the worker the whole of three */
-const lightOf = (color: number) => [16, 8, 0].map(shift => {
-  const value = (color >> shift & 255) / 255
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-})
+const lightOf = (color: number) => [16, 8, 0].map(shift => colorspace.srgbToLinear((color >> shift & 255) / 255))
 /** the texels from `from` to `to`, whole and on the cookie */
 const within = (from: number, to: number) => [Math.max(0, Math.ceil(column(from))), Math.min(cookieTexels - 1, Math.floor(column(to)))] as const
 
@@ -61,7 +57,7 @@ function broad(at: (x: number, y: number) => number) {
     for (let i = 0; i < cookieTexels; i++) {
       const u = (i + 0.5) / mesh
       const [corner, fu] = [row + Math.floor(u), u % 1]
-      field[j * cookieTexels + i] = (grid[corner] * (1 - fu) + grid[corner + 1] * fu) * (1 - fv) + (grid[corner + coarse] * (1 - fu) + grid[corner + coarse + 1] * fu) * fv
+      field[j * cookieTexels + i] = lerp(lerp(grid[corner], grid[corner + 1], fu), lerp(grid[corner + coarse], grid[corner + coarse + 1], fu), fv)
     }
   }
   return field
@@ -79,7 +75,7 @@ function depthIn(outline: Outline) {
       const ey = by - ay
       const px = x - corners[last]
       const py = y - ay
-      const t = Math.min(1, Math.max(0, (px * ex + py * ey) / (ex * ex + ey * ey)))
+      const t = clamp((px * ex + py * ey) / (ex * ex + ey * ey), 0, 1)
       const dx = px - ex * t
       const dy = py - ey * t
       nearest = Math.min(nearest, dx * dx + dy * dy)
@@ -156,11 +152,11 @@ export default class IcedCookie {
         const angle = Math.atan2(dy, dx)
         const reach = r * (1 + 0.1 * Math.sin(2 * angle + a * 6.3) + 0.07 * Math.sin(3 * angle + b * 6.3))
         const away = Math.hypot(dx, dy)
-        const mask = clamp((reach - away) / texel + 0.5)
+        const mask = clamp((reach - away) / texel + 0.5, 0, 1)
         if (!mask) {
           return
         }
-        const peak = clamp(1 - Math.hypot(dx - px, dy - py) / (r * 0.55)) ** 2 * 0.42
+        const peak = clamp(1 - Math.hypot(dx - px, dy - py) / (r * 0.55), 0, 1) ** 2 * 0.42
         covered[at] = mask
         top[at] = base + r * proud * (0.22 + 0.5 * Math.sqrt(Math.max(0, 1 - (away / reach) ** 2)) + peak)
       })
@@ -194,8 +190,8 @@ export default class IcedCookie {
         const drift = shaky * (0.0075 * Math.sin(s * 11 + a) + 0.0035 * Math.sin(s * 37 + b))
         const press = 1 + 0.13 * shaky * Math.sin(s * 19 + c) + 0.09 * shaky * Math.sin(s * 53 + d)
         const drip = 1 + blobs * (0.45 * Math.exp(-((s / (radius * 1.6)) ** 2)) + 0.3 * Math.exp(-(((total - s) / (radius * 1.4)) ** 2)))
-        const x = ax + (bx - ax) * t - (by - ay) / (length || 1) * drift
-        const y = ay + (by - ay) * t + (bx - ax) / (length || 1) * drift
+        const x = lerp(ax, bx, t) - (by - ay) / (length || 1) * drift
+        const y = lerp(ay, by, t) + (bx - ax) / (length || 1) * drift
         const r = radius * press * drip
         this.#ball(x, y, r, this.#under(x, y) + r * (0.35 * proud - 0.95 * (1 - proud)))
       }
@@ -216,7 +212,7 @@ export default class IcedCookie {
         continue
       }
       const height = thick * (0.94 + 0.22 * Math.exp(-(((depth[at] - 0.032) / 0.017) ** 2)) + 0.1 * swell[at])
-      mask[at] = clamp(depth[at] / texel + 0.5)
+      mask[at] = clamp(depth[at] / texel + 0.5, 0, 1)
       // What lies below shows a little through what goes on top of it.
       top[at] = height * lipped(Math.max(0, depth[at]) / 0.03) + this.height[at] * 0.35
     }
@@ -257,7 +253,7 @@ export default class IcedCookie {
     const depth = area && depthIn(area)
     for (let at = 0; at < texels; at++) {
       if (!depth || depth[at] > 0) {
-        this.sugared[at] = Math.max(this.sugared[at], amount * smooth(0.5, 1, this.cover[at]))
+        this.sugared[at] = Math.max(this.sugared[at], amount * smoothstep(0.5, 1, this.cover[at]))
       }
     }
     return this
@@ -272,7 +268,7 @@ export default class IcedCookie {
     const {mask, top} = this.#fresh
     this.#each(x, y, radius + texel, (at, dx, dy) => {
       const away = Math.hypot(dx, dy)
-      const covered = clamp((radius - away) / texel + 0.5)
+      const covered = clamp((radius - away) / texel + 0.5, 0, 1)
       if (covered) {
         mask[at] = Math.max(mask[at], covered)
         top[at] = Math.max(top[at], base + radius * 0.95 * Math.sqrt(Math.max(0, 1 - (away / radius) ** 2)))
@@ -339,9 +335,9 @@ export default class IcedCookie {
   /** a smooth random field, about −1 to 1, its features about one unit of its coordinates large */
   #mottle(x: number, y: number) {
     const [i, j] = [Math.floor(x), Math.floor(y)]
-    const [u, v] = [smooth(0, 1, x - i), smooth(0, 1, y - j)]
+    const [u, v] = [smoothstep(0, 1, x - i), smoothstep(0, 1, y - j)]
     const at = (dx: number, dy: number) => scatter(i + dx + (j + dy) * 57, this.seed)
-    return ((at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v) * 2 - 1
+    return lerp(lerp(at(0, 0), at(1, 0), u), lerp(at(0, 1), at(1, 1), u), v) * 2 - 1
   }
 
   #roll() {

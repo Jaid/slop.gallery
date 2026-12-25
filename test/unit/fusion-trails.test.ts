@@ -6,6 +6,7 @@ import type {Writer} from '../../src/lib/gallery/fusion/trails/Trace.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
 import {Box3, Mesh, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
 import {inhalationIds, rolledInhalation} from '../../src/inhalations/choice.ts'
@@ -174,7 +175,7 @@ describe('trails', () => {
         expect(trace.length).toBeGreaterThan(25)
         let error = 0
         for (let i = 0; i <= 1231; i++) {
-          const time = back - (back - first) * i / 1231
+          const time = lerp(back, first, i / 1231)
           const actual = trace.at(trace.written(time))
           error = Math.max(error, actual.point.distanceTo(middleAt(held, timing, time)))
           expect(actual.at).toBeCloseTo(time, 7)

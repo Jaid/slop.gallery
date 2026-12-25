@@ -4,6 +4,7 @@ import type {RockRequest} from './rocks.worker.ts'
 import type {BlobRockOptions} from 'blob-rock'
 
 import {presets} from 'blob-rock/presets'
+import {clamp, degreesToRadians} from 'math'
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {environmentRandom} from '#src/lib/environmentSeed.ts'
@@ -51,7 +52,7 @@ const zones: ReadonlyArray<Zone> = [
   shelf,
 ]
 /** how steep the ground under a rock may be, in radians, and how far it may stray from the plane the rock is laid on, from its highest to its lowest under the rock, as a share of how far the rock’s foot reaches from its middle: the rock tips onto whatever bears it there, a little, instead of sliding off or hanging in the air */
-const steepest = 16 * Math.PI / 180
+const steepest = degreesToRadians(16)
 const unevenness = 0.11
 /** how large a circle a triangle of the ground has to hold for a rock to be laid on its middle, in meters, so a good part of the rock’s foot lies on that one plane */
 const flatRadius = 0.04
@@ -78,7 +79,7 @@ export function rockRecipes(seed: number) {
     const own = random.makeChild([index + 1, 'form'])
     const preset = own.makeChild('family').rollItem(['meld', 'river', 'crag', 'colony'] as const, {weights: [60, 18, 15, 7]})
     const shape = presets[preset]
-    const vary = (key: string, value: number) => Math.max(0, Math.min(100, own.makeChild(key).vary(value, 9)))
+    const vary = (key: string, value: number) => clamp(own.makeChild(key).vary(value, 9), 0, 100)
     return {
       seed,
       id: own.ids,
@@ -98,7 +99,7 @@ export function rockRecipes(seed: number) {
 export async function loadRocks(seed: number, budget = graphicsProfile.rockTriangles) {
   const recipes = rockRecipes(seed)
   // Only Cinematic needs enough samples to justify several workers. Preserve deal order regardless of which batch finishes first.
-  const workers = budget > graphicsProfiles.heavy.rockTriangles ? Math.max(1, Math.min(3, navigator.hardwareConcurrency - 1)) : 1
+  const workers = budget > graphicsProfiles.heavy.rockTriangles ? clamp(navigator.hardwareConcurrency - 1, 1, 3) : 1
   const batches = Array.from({length: workers}, (_, i) => castBatch({
     budget,
     recipes: recipes.slice(Math.floor(i * recipes.length / workers), Math.floor((i + 1) * recipes.length / workers)),

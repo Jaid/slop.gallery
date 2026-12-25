@@ -1,5 +1,7 @@
 import type {Wall} from '../placement/wallGeometry.ts'
 
+import {wrap} from 'math'
+
 import {wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 
 /** a painted panel of a fresco wall, in the wall’s own coordinates: where it runs along the wall from its center, and whether an opening stands in it, which leaves it without a frame */
@@ -106,11 +108,11 @@ export function frescoLayout(wall: Pick<Wall, 'curveRadius' | 'holes' | 'width'>
     run(cursor, first[0] - band + period)
     bay(first)
   }
-  const wrap = (u: number) => u - period * Math.round(u / period)
+  const wrapped = (u: number) => wrap(u, -period / 2, period / 2)
   return {
-    bands: bands.map(wrap),
+    bands: bands.map(wrapped),
     panels: panels.map(({u: [start, end], pierced}) => ({
-      u: [wrap(start), wrap(start) + end - start],
+      u: [wrapped(start), wrapped(start) + end - start],
       pierced,
     })),
     period,

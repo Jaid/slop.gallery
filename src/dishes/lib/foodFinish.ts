@@ -1,6 +1,7 @@
 import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {vec4} from 'math'
 import {Color, Float32BufferAttribute} from 'three/webgpu'
 
 import latticeGeometry, {ring} from '#src/lib/gallery/curios/lattice.ts'
@@ -13,7 +14,7 @@ export function finish(srgb: number, roughness: number): Finish {
   return [r, g, b, roughness]
 }
 export function mixFinish(a: Finish, b: Finish, t: number): Finish {
-  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]), a[3] + t * (b[3] - a[3])]
+  return vec4.lerp(vec4.create(), a, b, t)
 }
 export const point = (x: number, y: number, z: number, values: Finish): LatticePoint => ({
   position: [x, y, z],

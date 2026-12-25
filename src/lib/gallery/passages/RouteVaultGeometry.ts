@@ -2,6 +2,7 @@ import type {Vec3} from '../types.ts'
 import type {RouteStation} from './PassageRoute.ts'
 import type RoutedPassage from './RoutedPassage.ts'
 
+import {vec3} from 'math'
 import {ADDITION, Brush, Evaluator, SUBTRACTION} from 'three-bvh-csg'
 import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicNodeMaterial, Shape, ShapeUtils, Vector2} from 'three/webgpu'
 
@@ -83,8 +84,8 @@ function sweep(runs: ReadonlyArray<ReadonlyArray<RouteStation>>, section: Sectio
     cap.setAttribute('position', new Float32BufferAttribute(corners.flat(), 3))
     cap.setAttribute('normal', new Float32BufferAttribute(ring.flatMap(() => facing), 3))
     cap.setIndex(triangles.flatMap(([a, b, c]) => {
-      const [u, v] = [b, c].map(corner => corners[corner].map((value, axis) => value - corners[a][axis]))
-      const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+      const [u, v] = [b, c].map(corner => vec3.sub(vec3.create(), corners[corner], corners[a]))
+      const normal = vec3.cross(vec3.create(), u, v)
       return normal[0] * facing[0] + normal[2] * facing[2] > 0 ? [a, b, c] : [a, c, b]
     }))
     parts.push(cap)

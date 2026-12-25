@@ -1,11 +1,11 @@
 import type RealityWarp from './RealityWarp.ts'
 import type {FusionTiming} from './timing.ts'
 
-import {clamp, fade} from 'math'
+import {clamp, remapClamp, smootherstep, smoothstep} from 'math'
+import {easing} from 'math/time'
 
 import feel from './feel.ts'
 import {bowAt, gathering, givingWay, speedAt, strainAt, turnedAt, turnedInAll} from './pull.ts'
-import {ramp} from './ramp.ts'
 
 /**
  * How a fusion opens, once and never looped, over its first {@link FusionTiming.intro} seconds. Its moments are choreographed in seconds at a pulse of 1.5 s and stretch with the timing’s.
@@ -115,7 +115,7 @@ export function whirled(t: number, {ignition, release}: EmberRhythm) {
 
 /** how fast the whirl turns `t` seconds into the choreography, as a share of its peak */
 export function whirling(t: number, {ignition, release}: EmberRhythm) {
-  return t <= release ? speedAt(clamp(t - ignition, 0, gathering)) : 1 - fade(clamp((t - release) / fallTime, 0, 1))
+  return t <= release ? speedAt(clamp(t - ignition, 0, gathering)) : 1 - smootherstep(0, fallTime, t - release)
 }
 
 /** radians per second the whirl adds to the orbit `elapsed` seconds into the fusion */
@@ -125,7 +125,7 @@ export function whirlRate(elapsed: number, timing: FusionTiming) {
 
 /** how far the room’s pull toward the landing beat has advanced `t` seconds into the choreography, from 0 until the release to 1 as the intro ends */
 export function ringFall(t: number, {release}: EmberRhythm) {
-  return fade(clamp((t - release) / fallTime, 0, 1))
+  return smootherstep(0, fallTime, t - release)
 }
 
 /** From the burst to the first introduction, with the extra half pulse for three ingredients. */
@@ -154,7 +154,7 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
     reach.value = warpReach
     if (t < implosion) {
       // The pull grows ever faster and shudders; the view twists and darkens toward the middle.
-      const grip = clamp((t - 0.04) / (implosion - 0.04), 0, 1)
+      const grip = remapClamp(t, 0.04, implosion, 0, 1)
       pull.value = 2.7 * grip ** 1.6 + 0.09 * Math.sin(t * 61) * grip
       twist.value = 2.6 * grip ** 2
       darkness.value = 0.92 * grip ** 1.4
@@ -188,7 +188,7 @@ export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTimi
       pull.value = 0.6 * Math.exp(-landed * 30) - 0.4 * Math.exp(-landed * 5) * Math.sin(landed * 14 + 0.2)
       darkness.value = 0.35 * Math.exp(-landed * 30)
       chroma.value = 0.1 * Math.exp(-landed * 3.5)
-      ripple.value = 0.11 * Math.exp(-landed * 2.2) * (1 - fade(clamp((landed - 0.6) / (aftershock - 0.6), 0, 1)))
+      ripple.value = 0.11 * Math.exp(-landed * 2.2) * (1 - smootherstep(0.6, aftershock, landed))
       front.value = landed * 1.8
     }
   }
@@ -210,7 +210,7 @@ export function introTether(index: number, elapsed: number, timing: FusionTiming
   const held = strainAt(since)
   const out = clamp(grabbed / lunge, 0, 1)
   /** how much tighter it is drawn since full speed, until it snaps */
-  const tension = ramp(rhythm.release - 0.12, rhythm.landing, t)
+  const tension = smoothstep(rhythm.release - 0.12, rhythm.landing, t)
   /** seconds since it caught on and since it sprang straight, once it did */
   const caught = grabbed - lunge
   const straight = since - feel.straightAfter
@@ -220,7 +220,7 @@ export function introTether(index: number, elapsed: number, timing: FusionTiming
     flow: 9 * (grabbed + 2 * grabbed ** 2),
     glow: 1 + 1.6 * Math.exp(-grabbed * 16) + 0.9 * speed + 0.6 * held + 0.4 * after(straight, 14) + 0.9 * tension,
     knot: 0.8 + 0.6 * speed + 0.5 * held + 1.2 * after(caught, 18),
-    reach: 1 - (1 - out) ** 3,
+    reach: easing.cubicOut(out),
     slack: out < 1 ? 1 : 0.06 + 0.5 * after(caught, 16) + 0.12 * after(straight, 9),
     // It thrums as it is drawn tight and rests right as it snaps.
     wave: 0.05 * after(caught, 11) * Math.sin(caught * 62) + 0.035 * after(straight, 7) * Math.sin(straight * 47) + 0.02 * tension * Math.sin((rhythm.landing - t) * 128),

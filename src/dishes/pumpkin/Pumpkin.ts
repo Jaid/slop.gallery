@@ -1,6 +1,8 @@
 import type {LatticePoint} from '#src/lib/gallery/curios/lattice.ts'
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 
+import {lerp} from 'math'
+
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
@@ -81,7 +83,7 @@ export default class Pumpkin extends Dish {
     const stemAround = stemRidges * 4 * curveDetail
     const stem = latticeGeometry(Array.from({length: stemRows}, (_ignoredRow, row) => {
       const t = 1 - row / (stemRows - 1)
-      const thickness = stemRadius[0] + (stemRadius[1] - stemRadius[0]) * t + 0.012 * Math.exp(-t / 0.1)
+      const thickness = lerp(stemRadius[0], stemRadius[1], t) + 0.012 * Math.exp(-t / 0.1)
       const twist = 0.5 * t
       const [bendX, bendZ] = [0.022 * t ** 2, 0.006 * t ** 2]
       return Array.from({length: stemAround}, (_ignoredColumn, column): LatticePoint => {

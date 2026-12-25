@@ -1,6 +1,7 @@
 import type {ProfilePoint} from '../RevolvedProfileGeometry.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp} from 'math'
 import {Float32BufferAttribute, BufferGeometry as Geometry, LatheGeometry, SphereGeometry, TubeGeometry, Vector2} from 'three/webgpu'
 
 import {dropTriangles, mergeParts} from '../../geometry.ts'
@@ -37,7 +38,7 @@ export const stanchionProfile: ReadonlyArray<ProfilePoint> = [
   [shaftRadius, collarTop - 0.061],
   ...Array.from({length: 11}, (_, i): ProfilePoint => {
     const t = i / 10
-    return [shaftRadius + (flare.radius - shaftRadius) * t ** 2.4, flare.top + (flare.bottom - flare.top) * t]
+    return [lerp(shaftRadius, flare.radius, t ** 2.4), lerp(flare.top, flare.bottom, t)]
   }),
   [0.168, 0.041],
   [0.175, 0.033],

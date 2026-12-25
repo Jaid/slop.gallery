@@ -2,6 +2,7 @@ import type {ProfilePoint} from '#src/lib/gallery/RevolvedProfileGeometry.ts'
 import type {Bowl} from './config.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp} from 'math'
 import {Float32BufferAttribute} from 'three/webgpu'
 
 import RevolvedProfileGeometry from '#src/lib/gallery/RevolvedProfileGeometry.ts'
@@ -241,7 +242,7 @@ function ringJetStream(sides: number, samples: number) {
       const swell = Math.min(2.4, Math.sqrt(start / streamSpeed(ringJet.outward, ringJet.rise, age)))
       const necking = 1 + 0.06 * Math.sin(age * 54 + 1.3)
       // The last fifth lets go into droplets.
-      const breakup = 1 - 0.95 * Math.min(1, Math.max(0, (age / duration - 0.62) / 0.38)) ** 1.4
+      const breakup = 1 - 0.95 * clamp((age / duration - 0.62) / 0.38, 0, 1) ** 1.4
       return mouth * swell * necking * breakup
     },
   }, {

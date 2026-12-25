@@ -2,6 +2,8 @@ import type {WireframeOptions} from './parameters.ts'
 import type {WireframeAnswer, WireframeJob} from './wireframe.worker.ts'
 import type {Pixels, WireframeMask} from './WireframeModule.ts'
 
+import {clamp} from 'math'
+
 import isImageBitmap from './isImageBitmap.ts'
 
 /** a picture to draw: any image the browser makes an `ImageBitmap` of, scaled to the size asked for, or pixels like `ImageData`, drawn at their own size */
@@ -39,7 +41,7 @@ export default class WireframePool {
   readonly #queue: Array<Task> = []
   readonly #slots: Array<Slot>
 
-  constructor({workers = Math.max(1, Math.min(4, Math.floor(navigator.hardwareConcurrency / 2)))}: {
+  constructor({workers = clamp(Math.floor(navigator.hardwareConcurrency / 2), 1, 4)}: {
     /** how many pictures may draw at once, each in a worker of its own */
     workers?: number
   } = {}) {

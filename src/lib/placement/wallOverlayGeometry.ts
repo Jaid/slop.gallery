@@ -1,6 +1,6 @@
 import type {Wall, WallOpening} from './wallGeometry.ts'
 
-import {clamp} from 'math'
+import {clamp, lerp, vec3} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {wallFace} from '../gallery/architectureDimensions.ts'
@@ -93,7 +93,7 @@ function wallColumns(wall: Wall, cutouts: ReadonlyArray<WallOpening>, range: rea
     const step = Math.min(bendStep, maximumStep, ...arcSteps)
     const count = Number.isFinite(step) ? Math.ceil((to - from) / step) : 1
     for (let column = 0; column < count; column++) {
-      columns.push([from + (to - from) * column / count, from + (to - from) * (column + 1) / count])
+      columns.push([lerp(from, to, column / count), lerp(from, to, (column + 1) / count)])
     }
   }
   return columns
@@ -143,7 +143,7 @@ class WallSheet {
       return
     }
     const rows = Number.isFinite(this.cell) ? Math.max(1, Math.ceil(Math.max(left[1] - left[0], right[1] - right[0]) / this.cell)) : 1
-    const at = ([bottom, top]: readonly [number, number], row: number) => bottom + (top - bottom) * row / rows
+    const at = ([bottom, top]: readonly [number, number], row: number) => lerp(bottom, top, row / rows)
     for (let row = 0; row < rows; row++) {
       // Counterclockwise seen from the room, so the front faces out of the wall.
       const corners = [this.vertex(wall, from, at(left, row)), this.vertex(wall, to, at(right, row)), this.vertex(wall, to, at(right, row + 1)), this.vertex(wall, from, at(left, row + 1))]
@@ -157,7 +157,7 @@ class WallSheet {
     const outside = wallPosition(wall, u, height, wallFace + lift + 1)
     this.positions.push(...position)
     this.points.push(u, y)
-    this.normals.push(...outside.map((value, axis) => value - position[axis]))
+    this.normals.push(...vec3.sub(vec3.create(), outside, position))
     return this.positions.length / 3 - 1
   }
 }

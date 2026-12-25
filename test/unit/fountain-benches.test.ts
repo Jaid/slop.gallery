@@ -3,6 +3,7 @@ import type {BufferAttribute, InterleavedBufferAttribute} from 'three/webgpu'
 import {afterEach, beforeEach, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {clamp} from 'math'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {fountainBench, fountainBenchColliders, fountainBenches, fountainBenchFrame} from '../../src/lib/gallery/fountainBenches.ts'
@@ -56,11 +57,11 @@ describe('round-tube fountain bench frames', () => {
         expect(Math.hypot(point.x - x, Math.abs(point.z) - halfDepth)).toBeLessThanOrEqual(radius + 0.00001)
         continue // flat, closed foot caps
       }
-      const candidates = [new Vector3(x, topY, Math.max(-halfDepth + bendRadius, Math.min(halfDepth - bendRadius, point.z)))]
+      const candidates = [new Vector3(x, topY, clamp(point.z, -halfDepth + bendRadius, halfDepth - bendRadius))]
       for (const side of [-1, 1]) {
-        candidates.push(new Vector3(x, Math.max(0, Math.min(bendY, point.y)), side * halfDepth))
+        candidates.push(new Vector3(x, clamp(point.y, 0, bendY), side * halfDepth))
         const centerZ = side * (halfDepth - bendRadius)
-        const angle = Math.max(0, Math.min(Math.PI / 2, Math.atan2(point.y - bendY, side * (point.z - centerZ))))
+        const angle = clamp(Math.atan2(point.y - bendY, side * (point.z - centerZ)), 0, Math.PI / 2)
         candidates.push(new Vector3(x, bendY + bendRadius * Math.sin(angle), centerZ + side * bendRadius * Math.cos(angle)))
       }
       const closest = candidates.toSorted((a, b) => a.distanceToSquared(point) - b.distanceToSquared(point))[0]

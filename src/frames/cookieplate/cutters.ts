@@ -1,5 +1,7 @@
 import type {PlanePoint} from '../lib/ornaments.ts'
 
+import {DEGREES_TO_RADIANS as degree} from 'math'
+
 /** a closed outline, counterclockwise, about one unit long */
 export type Outline = ReadonlyArray<PlanePoint>
 
@@ -21,7 +23,6 @@ function rounded(corners: Outline, radius: number, steps = 4): Array<PlanePoint>
 }
 /** The left half of an outline, from its top to its foot, and its mirror image. */
 const mirrored = (half: Outline): Array<PlanePoint> => [...half, ...half.toReversed().filter(([x]) => x !== 0).map(([x, y]) => [-x, y] as const)]
-const degree = Math.PI / 180
 /** points on a circle, counterclockwise */
 export const arc = (x: number, y: number, radius: number, from: number, to: number, steps: number): Array<PlanePoint> => Array.from({length: steps + 1}, (_, i) => {
   const angle = (from + (to - from) * i / steps) * degree

@@ -1,5 +1,6 @@
 import type {Portrait, PortraitRatio, Vec3} from './types.ts'
 
+import {clamp} from 'math'
 import {shiftVoices} from 'procedural-audio'
 
 import world from '#src/worlds/current.ts'
@@ -189,7 +190,7 @@ export function atFeet(pose: {
   // Looking straight down, the view has no heading, which the work then takes as north.
   const [dx, dz] = level > 1e-6 ? [pose.direction[0] / level, pose.direction[2] / level] : [0, -1]
   const wall = world.wallDistance(pose.position, [dx, 0, dz]) - 0.45
-  const distance = Math.max(body.radius + 0.1, Math.min(body.radius + feetClearance + index * arrivalSpacing, wall))
+  const distance = clamp(body.radius + feetClearance + index * arrivalSpacing, body.radius + 0.1, wall)
   const x = body.center[0] + dx * distance
   const z = body.center[2] + dz * distance
   return {

@@ -1,3 +1,4 @@
+import {clamp, smoothstep} from 'math'
 import hsl from 'okhsl'
 import {Vector3} from 'three/webgpu'
 
@@ -48,10 +49,6 @@ const foldedPairings: ReadonlyArray<readonly [number, number]> = [
 /** Proper coloring of the 8-vertex square antiprism (top ring on even indices, bottom ring on odd indices) so every outer dollop’s four neighbors hold four distinct hues. */
 const outerPigments = [0, 5, 3, 4, 1, 0, 4, 2] as const
 const innerPigments = [5, 0, 3, 1] as const
-const smoothstep = (edge0: number, edge1: number, value: number) => {
-  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
 
 /**
  * Signed distance in orb radii from `point` to a thick, heavy-bodied, knife-sculpted impasto paint dollop.
@@ -67,7 +64,7 @@ export function strokeDistance(point: Vector3, stroke: Pick<ImpastoStroke, 'acro
   const sRaw = Math.atan2(x, z) * stroke.shell
   const aRaw = Math.atan2(y, Math.max(rxz, 1e-5)) * stroke.shell
   const hRaw = radius - stroke.shell
-  const u = Math.max(-1.4, Math.min(1.4, sRaw / stroke.arc))
+  const u = clamp(sRaw / stroke.arc, -1.4, 1.4)
   const whip = Math.max(0, u - 0.15)
   const hook = stroke.bend * (u * u * 0.7 - 0.18 + 0.85 * whip * whip * stroke.tilt)
   const aBent = aRaw - hook
@@ -79,7 +76,7 @@ export function strokeDistance(point: Vector3, stroke: Pick<ImpastoStroke, 'acro
   const aShifted = aBent - asymShift
   const torn = 0.055 * Math.sin(4.7 * u + stroke.seed) + 0.04 * Math.sin(11.3 * u + 1.9 * stroke.seed) + 0.028 * Math.sin(21.1 * u + 3.4 * stroke.seed)
   const halfWidth = stroke.width * silhouette * (1 + torn)
-  const v = Math.max(-1.5, Math.min(1.5, aShifted / Math.max(halfWidth, 0.012)))
+  const v = clamp(aShifted / Math.max(halfWidth, 0.012), -1.5, 1.5)
   const curl = smoothstep(-0.4, 1, u)
   const v2 = Math.min(1, v * v)
   const hCurl = stroke.lift * (curl * curl * 0.82 + 0.18 * Math.max(0, u)) * (0.65 + 0.35 * (1 - v2))

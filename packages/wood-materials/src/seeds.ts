@@ -1,5 +1,6 @@
 import type {Object3D} from 'three/webgpu'
 
+import {repeat} from 'math'
 import {uniform} from 'three/tsl'
 
 /** how far a seed turns every piece’s value per whole number: the golden ratio, which keeps neighboring seeds far apart */
@@ -7,7 +8,7 @@ const goldenRatio = 0.61803398875
 let environmentSeed = 0
 
 /** How far `seed` turns every piece’s value round its unit, from 0 to 1, exactly 0 for seed 0. */
-export const seedTurn = (seed: number) => (seed * goldenRatio % 1 + 1) % 1
+export const seedTurn = (seed: number) => repeat(seed * goldenRatio, 1)
 
 /**
  * Picks another figure for every wood on the page, like the seed a game’s world is built from: a whole number, 0 by default, added to every finish’s `seed` and every mesh’s own `userData.woodSeed`. It is read as each mesh is drawn, so it takes effect with the next frame and compiles nothing.

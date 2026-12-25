@@ -1,5 +1,6 @@
 import type {HangingPose, HangingStage} from './base/HangingAnimation.ts'
 
+import {smoothstep} from 'math'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import HangingAnimation from './base/HangingAnimation.ts'
@@ -29,7 +30,6 @@ const offset = new Vector3
 const scale = new Vector3
 const hook = new Vector3
 const wall = new Vector3
-const smooth = (u: number) => u * u * (3 - 2 * u)
 
 /**
  * The work is drawn back and cocked, then slapped flat onto the wall straight from the player’s hands, stays squashed against it for a moment, bounces off a little and rocks on its hook, blowing a ring of dust out from under its frame.
@@ -58,7 +58,7 @@ export default class SlapAnimation extends HangingAnimation {
   protected move(time: number, stage: HangingStage, target: HangingPose) {
     if (time < windup) {
       // Drawn back toward the player, up and cocked a little further, easing in and out of it.
-      const w = smooth(time / windup)
+      const w = smoothstep(0, windup, time)
       heldOrientation(stage, stage.side * (heldRoll + cockedRoll * w), rotation)
       offset.copy(stage.from).multiplyScalar(1 + 0.1 * w)
       offset.y += 0.035 * w

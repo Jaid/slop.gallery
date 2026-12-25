@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {clamp} from 'math'
 import {abs, cos, cross, dot, mix, mx_noise_float, sin, smoothstep, step, uv, varying, vec2, vec3, vec4} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
 
@@ -26,7 +27,7 @@ function measured(wake: Wake) {
   return {
     length,
     at: (meters: number) => {
-      const next = Math.min(cuts, Math.max(1, passed.findIndex(sum => sum >= Math.min(meters, length))))
+      const next = clamp(passed.findIndex(sum => sum >= Math.min(meters, length)), 1, cuts)
       return (next - 1 + (meters - passed[next - 1]) / (passed[next] - passed[next - 1])) / cuts
     },
   }

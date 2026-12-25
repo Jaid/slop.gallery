@@ -114,8 +114,8 @@ const gazeLimit = whiteAngle - pupilAngle * maxDilation - saccadeAmplitude - 0.0
 const bow = (() => {
   const normal = normalize(combine([forward, 0.8], [up, -0.6]))
   const [rx, ry, rz] = head.radii
-  const local = [dot(normal, right) / rx, dot(normal, up) / ry, dot(normal, forward) / rz]
-  const exit = 1 / Math.hypot(local[0], local[1], local[2])
+  const local: Triple = [dot(normal, right) / rx, dot(normal, up) / ry, dot(normal, forward) / rz]
+  const exit = 1 / length(local)
   return {
     center: combine([head.center, 1], [normal, exit]),
     normal,

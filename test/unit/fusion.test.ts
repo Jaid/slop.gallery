@@ -4,6 +4,7 @@ import type {MomentRings} from '../../src/lib/gallery/fusion/portalRings.ts'
 
 import {describe, expect, spyOn, test} from 'bun:test'
 
+import {lerp} from 'math'
 import {BufferGeometry, Quaternion, Vector3} from 'three/webgpu'
 
 import {beatReach, turnWarp, twistAt, whippedAt} from '../../src/lib/gallery/fusion/beat.ts'
@@ -598,7 +599,7 @@ describe('timeline', () => {
         duration: 0.5,
       }
       const {end, start} = feel.rings.brewing
-      expect(warp(beat)).toBeCloseTo(portalRadius * (start + (end - start) * Math.sqrt(1 - 0.6 ** 2)) / beatReach, 12)
+      expect(warp(beat)).toBeCloseTo(portalRadius * lerp(start, end, Math.sqrt(1 - 0.6 ** 2)) / beatReach, 12)
       // The ripple follows the same link as the brewing ring even while traveling.
       feel.rings.brewing.linked = true
       expect(warp(beat, 1.12)).toBeCloseTo(warp(beat) * 1.12, 12)

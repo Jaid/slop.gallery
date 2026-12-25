@@ -1,6 +1,8 @@
 import type {Spread} from '../base/OpeningStyle.ts'
 import type {Point} from './polygons.ts'
 
+import {lerp} from 'math'
+
 import {point} from './polygons.ts'
 
 /** where a layout puts one motif: its middle, and how far the motif may reach from it */
@@ -136,7 +138,7 @@ export function flanked(spread: Spread, {gap, least}: LayoutOptions): Array<Slot
     return
   }
   const stretch = (long - last.reach - short) / (last.at - short)
-  return [slot(0, 0, short), ...columns.flatMap(({at, count, reach}) => [-1, 1].flatMap(side => justify(count, short, reach).map(across => slot(side * (short + (at - short) * stretch), across, reach))))]
+  return [slot(0, 0, short), ...columns.flatMap(({at, count, reach}) => [-1, 1].flatMap(side => justify(count, short, reach).map(across => slot(side * lerp(short, at, stretch), across, reach))))]
 }
 
 /** One round motif in the middle, nearly as deep as the spread as `middle` says, and one in each corner, as large as fits between it and the other corners; for spreads up to twice as long as deep. */

@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Ring} from './lib/cells.ts'
 
+import {lerp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {ringCells} from './lib/cells.ts'
 import {circle, panes, point} from './lib/polygons.ts'
@@ -35,8 +37,8 @@ export default class RingStyle extends MotifStyle {
     for (let ring = 0; ring < count; ring++) {
       rings.push({
         count: bridges,
-        inner: core + (radius - core) * ring / count,
-        outer: core + (radius - core) * (ring + 1) / count,
+        inner: lerp(core, radius, ring / count),
+        outer: lerp(core, radius, (ring + 1) / count),
         offset: turn + (ring % 2 ? Math.PI / bridges : 0),
       })
     }

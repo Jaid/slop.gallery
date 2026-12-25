@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {repeat} from 'math'
 import {mulberry32} from 'math/random'
 
 import {wallFace} from '../../src/lib/gallery/architecture.ts'
@@ -17,7 +18,7 @@ const bruteForceFan = (x: number, y: number) => {
   const {radius, rowStep} = vesperFans
   const step = radius * rowStep
   for (let row = Math.floor(y / step) - 10; row <= Math.floor(y / step) + 10; row++) {
-    const offset = (row % 2 + 2) % 2 * radius
+    const offset = repeat(row, 2) * radius
     for (let column = Math.floor((x - offset) / (2 * radius)) - 2; column <= Math.floor((x - offset) / (2 * radius)) + 2; column++) {
       const center: [number, number] = [column * 2 * radius + offset, row * step]
       if (Math.hypot(x - center[0], y - center[1]) < radius) {

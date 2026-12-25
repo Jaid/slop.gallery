@@ -2,6 +2,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {degreesToRadians, vec2} from 'math'
 import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
@@ -86,7 +87,7 @@ describe('cylindrical Oculus platform', () => {
     expect(towerRampGradient(1)).toBe(0)
     for (let i = 1; i <= ramp.segments; i++) {
       expect(towerRampHeight(i / ramp.segments)).toBeGreaterThan(towerRampHeight((i - 1) / ramp.segments))
-      expect(towerRampGradient(i / ramp.segments)).toBeLessThan(Math.tan(35 * Math.PI / 180))
+      expect(towerRampGradient(i / ramp.segments)).toBeLessThan(Math.tan(degreesToRadians(35)))
     }
     const lastRise = towerRampHeight(1) - towerRampHeight(1 - 1 / ramp.segments)
     expect(lastRise).toBeLessThan(0.002)
@@ -109,7 +110,7 @@ describe('cylindrical Oculus platform', () => {
     }
     // Shoulders never cut into the round wall, and no part of the outline crosses another.
     for (const {point} of towerDeck) {
-      expect(Math.hypot(...point)).toBeGreaterThan(tower.radius - 0.005)
+      expect(vec2.length(point)).toBeGreaterThan(tower.radius - 0.005)
     }
   })
   test('both bridges climb from the deck out to their walls, easing in and out, where they widen into the doorways they lead to', () => {
@@ -130,7 +131,7 @@ describe('cylindrical Oculus platform', () => {
       expect(towerBridgeGradient(tower.radius + 0.1, wallDistance)).toBe(0)
       expect(towerBridgeGradient(wallDistance - 0.105 - towerBridge.flareRadius, wallDistance)).toBe(0)
       for (let along = tower.radius; along < wallDistance; along += 0.1) {
-        expect(towerBridgeGradient(along, wallDistance)).toBeLessThan(Math.tan(10 * Math.PI / 180))
+        expect(towerBridgeGradient(along, wallDistance)).toBeLessThan(Math.tan(degreesToRadians(10)))
       }
       // At the wall’s face, the deck is as wide as the doorway, at the bridge’s full rise.
       const face = tower.x + direction * (wallDistance - 0.105)

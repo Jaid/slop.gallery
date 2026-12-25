@@ -134,7 +134,7 @@ export default class GrabbableBody {
     this.carrying = false
     const thrown = toss({
       carrier,
-      direction: direction ?? target.map((value, axis) => value - origin[axis]) as Vec3,
+      direction: direction ?? vec3.sub(vec3.create(), target, origin),
       mass: this.mass,
       rolls: this.options.rolls,
       throwing,

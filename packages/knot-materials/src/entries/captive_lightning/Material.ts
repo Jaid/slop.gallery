@@ -1,5 +1,6 @@
 import type {Node, Texture} from 'three/webgpu'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {atan, color, float, Fn, If, int, Loop, mix, time, vec3} from 'three/tsl'
 
@@ -79,7 +80,7 @@ export default class extends KnotMaterial {
           const base = cell.add(0.5).add(identity.z.sub(0.5).mul(0.6)).mul(cellLength).sub(entryAlong)
 // incommensurate sines: jagged, restless and far cheaper than gradient noise
           const point = (joint: number, branch: number) => {
-            const radius = electrode + (1 - electrode) * joint / (joints - 1)
+            const radius = lerp(electrode, 1, joint / (joints - 1))
             const seed = slot.mul(1.37).add(branch * 2.9)
             const writhe = time.mul(1.9).add(seed).add(radius * 5.1).sin().mul(0.45)
               .add(time.mul(-3.3).add(seed.mul(2.3)).add(radius * 13.7).sin().mul(0.17))

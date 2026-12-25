@@ -2,6 +2,8 @@ import type {AudioTrack, FrameSink} from 'media-encoding/film'
 
 import {join} from 'node:path'
 
+import {clamp, lerp} from 'math'
+
 /** One frame-quantized timeline for picture and sound. Only neighboring takes can overlap. */
 export class StitchTimeline {
   audio?: AudioTrack
@@ -92,7 +94,7 @@ export class StitchTimeline {
   /** Captures every take once, starting with those needed from the seam onward. Only takes straddling the seam (two if it splits a crossfade) need their prefix saved for the wrap. */
   async stitch(capture: (clip: number, accept: FrameSink['write']) => Promise<void>, write: FrameSink['write'], scratch?: string) {
     const {clips, clipFrames, offset} = this
-    const prefix = (clip: number) => Math.min(clipFrames[clip], Math.max(0, offset - this.clipStart(clip)))
+    const prefix = (clip: number) => clamp(offset - this.clipStart(clip), 0, clipFrames[clip])
     const saved = (clip: number, frame: number) => Bun.file(join(scratch!, `prefix-${clip}-${frame}`))
     for (let clip = 0; clip < clips; clip++) {
       const start = prefix(clip)
@@ -141,7 +143,7 @@ export class StitchTimeline {
         const previous = await Bun.file(join(scratch!, String(frame))).bytes()
         const weight = (frame + 0.5) / fadeFrames
         for (let i = 0; i < pixels.length; i++) {
-          pixels[i] = Math.round(previous[i] + (pixels[i] - previous[i]) * weight)
+          pixels[i] = Math.round(lerp(previous[i], pixels[i], weight))
         }
       }
       await write(pixels)

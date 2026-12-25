@@ -2,6 +2,7 @@ import type {Placement} from '../lib/frameGeometry.ts'
 import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Node} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, select, vec2, vec3} from 'three/tsl'
 import {DoubleSide, MeshPhysicalNodeMaterial} from 'three/webgpu'
@@ -116,7 +117,7 @@ export default class BanneretFrame extends PortraitFrame {
     const x = width / 2
     const y = height / 2
     const ends = x + axis
-    const count = Math.min(6, Math.max(1, Math.round(2 * ends / 0.38)))
+    const count = clamp(Math.round(2 * ends / 0.38), 1, 6)
     const pitch = 2 * ends / count
     const swags: Array<Placement> = []
     const pins: Array<Placement> = []

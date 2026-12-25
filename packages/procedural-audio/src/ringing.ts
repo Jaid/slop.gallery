@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 /** something that rings when it is struck, like a bell, a chime or a glass */
 export type RingingBody = {
   /** the knock of every strike, a tick of bright noise: how loud, of how loud the strike sets the body ringing, and how many seconds it lasts */
@@ -69,7 +71,7 @@ export function ringBuffer(context: BaseAudioContext, bodies: ReadonlyArray<Ring
           ring[at + offset] += (white - previous) * strength * click * (1 - offset / clickSamples)
           previous = white
         }
-        end = Math.max(end, Math.min(length, at + clickSamples))
+        end = clamp(at + clickSamples, end, length)
       }
     }
     for (const [frequency, level, decay] of modes) {

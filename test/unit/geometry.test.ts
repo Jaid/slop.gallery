@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
+import {lerp} from 'math'
 import {BufferAttribute, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape} from 'three/webgpu'
 
 import {dropTriangles, samplesWithin, triangleCount} from '../../src/lib/geometry.ts'
@@ -12,7 +13,7 @@ const offBy = (curve: (at: number) => readonly [number, number, number], places:
     const [start, end] = [curve(from), curve(to)]
     for (let step = 1; step < 64; step++) {
       const share = step / 64
-      const point = curve(from + (to - from) * share)
+      const point = curve(lerp(from, to, share))
       most = Math.max(most, Math.hypot(...point.map((value, axis) => value - start[axis] - (end[axis] - start[axis]) * share)))
     }
   }

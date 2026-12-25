@@ -1,4 +1,4 @@
-import {clamp} from 'math'
+import {clamp, degreesToRadians, lerp, remap, smoothstep} from 'math'
 
 import {wallFace} from './architectureDimensions.ts'
 import easedRamp, {easedRampGradient, easedRampKnots} from './easedRamp.ts'
@@ -64,14 +64,14 @@ export const towerBridges = (['west', 'east'] as const).map(side => ({
   wallDistance: lowerGallery.oculus.size[0] / 2 + (side === 'east' ? 1 : -1) * (lowerGallery.oculus.center[0] - oculusTower.x),
 }))
 
-const easedHeight = (t: number) => startY + t * t * (3 - 2 * t) * (endY - startY)
+const easedHeight = (t: number) => lerp(startY, endY, smoothstep(0, 1, t))
 
 // Rendering, railings and navigation use the same gently eased longitudinal profile.
 export function towerRampHeight(fraction: number) {
   const segment = clamp(fraction, 0, 1) * towerRamp.segments
   const index = Math.floor(segment)
   const t = segment - index
-  return easedHeight(index / towerRamp.segments) * (1 - t) + easedHeight(Math.min(index + 1, towerRamp.segments) / towerRamp.segments) * t
+  return lerp(easedHeight(index / towerRamp.segments), easedHeight(Math.min(index + 1, towerRamp.segments) / towerRamp.segments), t)
 }
 export function towerRampGradient(fraction: number) {
   return 6 * fraction * (1 - fraction) * (endY - startY) / (endZ - startZ)
@@ -85,7 +85,7 @@ export function towerRampHalfWidth(z: number) {
 }
 
 // Uniform spacing alone leaves a visibly coarse first chord in the rounded corner.
-const rampSamples = Array.from({length: towerRamp.segments + 1}, (_, i) => startZ + (endZ - startZ) * i / towerRamp.segments)
+const rampSamples = Array.from({length: towerRamp.segments + 1}, (_, i) => lerp(startZ, endZ, i / towerRamp.segments))
 const cornerSamples = Array.from({length: 33}, (_, i) => startZ + towerRamp.baseCornerRadius * (1 - Math.cos(i / 32 * Math.PI / 2)))
 export const towerRampSections = [...new Set(Iterator.concat(rampSamples, cornerSamples))].toSorted((a, b) => a - b)
 
@@ -120,7 +120,7 @@ export type DeckPoint = {
 type NeckPoint = readonly [along: number, across: number, corner?: 'after' | 'before']
 
 /** how far from a neck’s middle its shoulders meet the round wall, short of halfway to the next neck */
-const shoulderAngle = 40 * Math.PI / 180
+const shoulderAngle = degreesToRadians(40)
 const neckHalfWidth = towerRamp.width / 2
 /** where the ramp ends, a little beyond the round wall */
 const neckReach = oculusTower.z - endZ
@@ -191,7 +191,7 @@ const shoulder = Array.from({length: 17}, (_, i): readonly [number, number] => {
 const cornerAlong = Math.sqrt(oculusTower.radius ** 2 - neckHalfWidth ** 2)
 const crossing = shoulder.findIndex(([along]) => along < cornerAlong)
 const [[along0, across0], [along1, across1]] = [shoulder[crossing - 1], shoulder[crossing]]
-const shoulderPoints = shoulder.slice(1).toSpliced(crossing - 1, 0, [cornerAlong, across0 + (across1 - across0) * (cornerAlong - along0) / (along1 - along0)])
+const shoulderPoints = shoulder.slice(1).toSpliced(crossing - 1, 0, [cornerAlong, remap(cornerAlong, along0, along1, across0, across1)])
 const toDeck = (neck: TowerNeck, along: number, across: number): Point => [
   along * Math.cos(neck.angle) - across * Math.sin(neck.angle),
   along * Math.sin(neck.angle) + across * Math.cos(neck.angle),

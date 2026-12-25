@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Point, Polygon} from './lib/polygons.ts'
 
+import {clamp, lerp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {circle, ellipse, point, rotate} from './lib/polygons.ts'
 
@@ -20,7 +22,7 @@ export default class SunflowerStyle extends MotifStyle {
 
   protected motif(rolls: Rolls, reach: Spread) {
     const radius = Math.min(reach.x, reach.y)
-    const scale = Math.min(1.5, Math.max(0.8, Math.sqrt(radius / 1.6)))
+    const scale = clamp(Math.sqrt(radius / 1.6), 0.8, 1.5)
     const [smallest, largest] = [rolls.between('smallest', 0.04, 0.05) * scale, rolls.between('largest', 0.065, 0.1) * scale]
     const petals = rolls.chance('petals', 0.4)
     /** how far apart the seeds lie, as a factor on their size, which keeps a web between them */
@@ -37,7 +39,7 @@ export default class SunflowerStyle extends MotifStyle {
     for (let index = 1; index <= count; index++) {
       const out = Math.sqrt(index) * step
       const angle = turn + index * goldenAngle
-      const size = smallest + (largest - smallest) * Math.sqrt(index / count)
+      const size = lerp(smallest, largest, Math.sqrt(index / count))
       const center = point(Math.cos(angle) * out, Math.sin(angle) * out)
       // Petals reach half as far again along their spokes, so they keep clear of each other by that reach.
       const extent = petals ? size * 1.6 : size

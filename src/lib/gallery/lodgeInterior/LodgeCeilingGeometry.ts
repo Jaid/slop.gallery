@@ -1,6 +1,7 @@
 import type {Vec3} from '../types.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {vec2} from 'math'
 import {ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
 
 import lodge, {lodgeOutline} from '../lodge.ts'
@@ -24,11 +25,9 @@ type HalfPlane = {
 
 /** how far members reach into the walls past their log faces, short of the walls’ middles */
 const wallTuck = 0.055
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1]
-const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]]
 /** The part of a convex polygon on the kept side of a half plane. */
 function clip(polygon: ReadonlyArray<Point>, {normal, point}: HalfPlane) {
-  const side = (p: Point) => dot(minus(p, point), normal)
+  const side = (p: Point) => vec2.dot(vec2.sub(vec2.create(), p, point), normal)
   const result: Array<Point> = []
   for (const [i, a] of polygon.entries()) {
     const b = polygon[(i + 1) % polygon.length]
@@ -40,7 +39,7 @@ function clip(polygon: ReadonlyArray<Point>, {normal, point}: HalfPlane) {
       continue
     }
     const t = sideA / (sideA - sideB)
-    result.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+    result.push(vec2.lerp(vec2.create(), a, b, t))
   }
   return result
 }
@@ -49,9 +48,9 @@ function insideOutline(outline: ReadonlyArray<Point>, inset: number): Array<Half
   const centroid: Point = [outline.reduce((sum, [x]) => sum + x, 0) / outline.length, outline.reduce((sum, [, z]) => sum + z, 0) / outline.length]
   return outline.map((a, i) => {
     const b = outline[(i + 1) % outline.length]
-    const length = Math.hypot(...minus(b, a))
+    const length = vec2.distance(a, b)
     const normal: Point = [(a[1] - b[1]) / length, (b[0] - a[0]) / length]
-    const inward: Point = dot(minus(centroid, a), normal) < 0 ? [-normal[0], -normal[1]] : normal
+    const inward: Point = vec2.dot(vec2.sub(vec2.create(), centroid, a), normal) < 0 ? [-normal[0], -normal[1]] : normal
     return {
       normal: inward,
       point: [a[0] + inward[0] * inset, a[1] + inward[1] * inset],
@@ -64,13 +63,13 @@ function insideOutline(outline: ReadonlyArray<Point>, inset: number): Array<Half
  * Its geometry runs along its own +x from `from`, so the timber’s grain, mapped in each mesh’s frame, follows it.
  */
 function member(name: string, from: Point, to: Point, [width, height]: readonly [number, number], bounds: ReadonlyArray<HalfPlane>): CeilingMember {
-  const length = Math.hypot(...minus(to, from))
+  const length = vec2.distance(from, to)
   const along: Point = [(to[0] - from[0]) / length, (to[1] - from[1]) / length]
   const across: Point = [-along[1], along[0]]
   const rectangle = ([[0, -width / 2], [length, -width / 2], [length, width / 2], [0, width / 2]] as const).map(([x, z]): Point => [from[0] + along[0] * x + across[0] * z, from[1] + along[1] * x + across[1] * z])
-  const footprint = bounds.reduce(clip, rectangle).map(point => minus(point, from))
+  const footprint = bounds.reduce(clip, rectangle).map(point => vec2.sub(vec2.create(), point, from))
   // The shape’s y turns into −z once the extrusion is stood upright.
-  const shape = new Shape(footprint.map(point => new Vector2(dot(point, along), -dot(point, across))))
+  const shape = new Shape(footprint.map(point => new Vector2(vec2.dot(point, along), -vec2.dot(point, across))))
   const geometry = new ExtrudeGeometry(shape, {
     depth: height,
     bevelEnabled: false,

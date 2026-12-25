@@ -2,7 +2,7 @@ import type {PortraitFrameId} from '#src/frames/lib/frameParameter.ts'
 import type {Quat, Vec3} from '#src/lib/gallery/types.ts'
 import type {Shot, Timeline} from './fusionCamera.ts'
 
-import {clamp} from 'math'
+import {clamp, radiansToDegrees, remapClamp} from 'math'
 
 import {add, cross, dot, ease, length, mix, mix3, normalize, radians, scale, sub} from './fusionCamera.ts'
 
@@ -210,7 +210,7 @@ export function followResult(track: ReadonlyArray<ResultSample>, time: number) {
     const index = track.findLastIndex(sample => sample.time <= moment)
     const from = track[Math.max(0, index)]
     const to = track[Math.min(track.length - 1, index + 1)]
-    return to.time > from.time ? mix3(from.position, to.position, clamp((moment - from.time) / (to.time - from.time), 0, 1)) : from.position
+    return to.time > from.time ? mix3(from.position, to.position, remapClamp(moment, from.time, to.time, 0, 1)) : from.position
   }
   // a little behind its flight, averaged over a fifth of a second
   const taps = 9
@@ -233,7 +233,7 @@ export function rollToward(position: Vec3, target: Vec3, up: Vec3) {
   const {look, right, up: level} = levelView(position, target)
   const wanted = sub(up, scale(look, dot(up, look)))
   // as holdPoint rolls the camera’s up: its level up turned toward its left
-  return Math.atan2(-dot(wanted, right), dot(wanted, level)) * 180 / Math.PI
+  return radiansToDegrees(Math.atan2(-dot(wanted, right), dot(wanted, level)))
 }
 
 /** how close to straight in front of the image the crane of --emphasis result ends, in radians, short of where the horizon’s level would be undefined for an image lying perfectly flat */
@@ -250,7 +250,7 @@ export function resultShot(closing: ResultClosing, time: number, {end}: Pick<Tim
   const position = add(center, scale(add(scale(approach, Math.cos(elevation)), scale(normal, Math.sin(elevation))), mix(closing.distance, aligned.distance, crane)))
   // It follows the result’s flight with its look from where it flips out until it lies still, then settles on the middle of its image.
   const flown = followResult(landing.track, time) ?? landing.track.at(0)?.position ?? center
-  const settling = ease((time - settled) / Math.max(Math.min(1, (end - settled) / 2), 1e-3))
+  const settling = ease((time - settled) / clamp((end - settled) / 2, 1e-3, 1))
   const target = mix3(flown, center, settling)
   // The horizon stays level while it follows the result and as it cranes up, the image’s top ahead, measured round the image once it looks at it, where the horizon gives out as it looks ever more straight down; then the image turns upright in the view, should the room have kept the camera from its bottom edge.
   const start = radians(closing.elevation)

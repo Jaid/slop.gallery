@@ -1,6 +1,7 @@
 import type {Stone} from '../lib/materials/FrameStoneMaterial.ts'
 import type {PlanePoint, RestingSurface} from '../lib/ornaments.ts'
 
+import {clamp, vec2} from 'math'
 import hsl from 'okhsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {mx_noise_float, vec3} from 'three/tsl'
@@ -104,7 +105,7 @@ function zigzag(halfWidth: number, halfHeight: number, {inner, outer}: typeof ro
     const count = counts[member]
     for (let index = 0; index < count; index++) {
       const t = index / count
-      const [x, y] = [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t]
+      const [x, y] = vec2.lerp(vec2.create(), start, end, t)
       if (index === 0) {
         points.push([x, y])
         continue
@@ -136,13 +137,13 @@ function mitredRoll(path: ReadonlyArray<PlanePoint>, radius: number, rest: Resti
     const bisector = normalized(left[0] - outgoing[1], left[1] + outgoing[0]) ?? left
     return {
       across: bisector,
-      scale: 1 / Math.max(0.35, bisector[0] * left[0] + bisector[1] * left[1]),
+      scale: 1 / Math.max(0.35, vec2.dot(bisector, left)),
     }
   })
   return sheet(path.length - 1, sides + 2, (column, row) => {
     const [x, y] = path[column]
     const {across: [nx, ny], scale} = bends[column]
-    const side = Math.min(sides, Math.max(0, row - 1))
+    const side = clamp(row - 1, 0, sides)
     const angle = (side / sides - 0.5) * Math.PI
     const offset = Math.sin(angle) * radius * scale
     const [px, py] = [x + nx * offset, y + ny * offset]

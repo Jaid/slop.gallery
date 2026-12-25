@@ -2,6 +2,7 @@ import type {Material} from 'three/webgpu'
 
 import {ConvexHullCollider, CuboidCollider, RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
+import {vec3} from 'math'
 import {useMemo} from 'react'
 import {ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
 
@@ -21,7 +22,7 @@ export default function OculusRoom({material}: {material: Material}) {
     <OculusGround material={material} />
     <OculusRailings />
     <RigidBody colliders={false} type='fixed'>
-      <CuboidCollider args={oculusBalcony.size.map(value => value / 2) as [number, number, number]} position={oculusBalcony.position} />
+      <CuboidCollider args={vec3.scale(vec3.create(), oculusBalcony.size, 0.5)} position={oculusBalcony.position} />
       <Box material={material} name='oculus-balcony' position={oculusBalcony.position} size={oculusBalcony.size} />
       <CuboidCollider args={[oculus.size[0] / 2, 0.12, oculus.size[1] / 2]} position={[oculus.center[0], floorY - 0.12, oculus.center[1]]} />
       <Box material={material} name='oculus-floor' position={[oculus.center[0], floorY - 0.12, oculus.center[1]]} size={[oculus.size[0], 0.24, oculus.size[1]]} />

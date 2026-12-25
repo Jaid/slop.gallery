@@ -1,7 +1,7 @@
 import type {Toss} from '../physics/throwMotion.ts'
 import type {Voice} from 'procedural-audio'
 
-import {clamp} from 'math'
+import {clamp, vec3} from 'math'
 import {noise, osc} from 'procedural-audio'
 
 import {referenceMass, throwSpeed} from '../physics/throwMotion.ts'
@@ -21,7 +21,7 @@ const fullSpeed = 16
  * `variation` (−1–1) detunes it a little, so throw after throw never sounds the same.
  */
 export default function tossVoices({drive, effort, mass, rise, throwing, velocity}: Toss, variation = 0): Array<Voice> {
-  const speed = Math.hypot(...velocity)
+  const speed = vec3.length(velocity)
   const pace = clamp(speed / fullSpeed, 0, 1.5)
   // How many octaves it weighs more than an orb, within reason: a leaf weighs nothing, a Knot is heavy.
   const heft = mass > 0 ? clamp(Math.log2(mass / referenceMass), -4, 2) : 0

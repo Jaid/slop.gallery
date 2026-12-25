@@ -1,5 +1,7 @@
 import type {Node} from 'three/webgpu'
 
+import {clamp} from 'math'
+import {colorspace} from 'math/color'
 import {texture, vec2} from 'three/tsl'
 import {ClampToEdgeWrapping, DataTexture, LinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType} from 'three/webgpu'
 
@@ -23,7 +25,6 @@ const linearSrgb = (x: number, y: number, z: number) => {
   const b = 0.0557 * x - 0.204 * y + 1.057 * z
   return [Math.max(0, r), Math.max(0, g), Math.max(0, b)]
 }
-const sRGB = (value: number) => (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055)
 /**
  * RGB of light after passing crossed polarizers with retardance `R`: the spectrum is weighted by
  * sin²(πR/λ), integrated against the CIE 1931 observer. This is the real Michel-Lévy sequence –
@@ -71,8 +72,8 @@ export function createInterferenceLut() {
     const energy = peakTotal > 0 ? (sample.total / peakTotal) ** 0.42 : 0
     for (let channel = 0;channel < 3;channel++) {
       const hue = peakChannel > 0 ? sample.rgb[channel] / peakChannel : 0
-      const value = Math.min(1, Math.max(0, hue * energy))
-      pixels[offset + channel] = Math.round(255 * sRGB(value))
+      const value = clamp(hue * energy, 0, 1)
+      pixels[offset + channel] = Math.round(255 * colorspace.linearToSrgb(value))
     }
     pixels[offset + 3] = 255
   }

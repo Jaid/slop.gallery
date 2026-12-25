@@ -1,6 +1,7 @@
 import type Cue from '../Cue.ts'
 
-import {ramp} from '../../../gallery/fusion/ramp.ts'
+import {smoothstep} from 'math'
+
 import {sampleRate} from '../choice.ts'
 import {sides, spread, thump} from '../voices.ts'
 
@@ -59,7 +60,7 @@ export default function jetstream(cue: Cue) {
       const channel = side < 0 ? left : right
       for (let j = 0; j < count && from + j < channel.length; j++) {
         const t = j / count
-        channel[from + j] += (1 - 2 * t) * ramp(0, 0.02, t) * ramp(0, 0.03, 1 - t) * (i ? 1.2 : 1.55)
+        channel[from + j] += (1 - 2 * t) * smoothstep(0, 0.02, t) * smoothstep(0, 0.03, 1 - t) * (i ? 1.2 : 1.55)
       }
     }
     cue.air({

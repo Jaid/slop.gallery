@@ -1,4 +1,4 @@
-import {clamp, fade} from 'math'
+import {clamp, fade, smootherstep} from 'math'
 
 /**
  * The ways something can run from where it starts to where it ends over a while, as a tween’s `curve` picks:
@@ -73,7 +73,7 @@ function coast(t: number) {
  * How far a spring has sprung at `t` of its while, from rest at 0 to rest at 1 by the end: a damped spring whose first swing carries it past 1 by `elasticness`, at most {@link springMost}, its swings dying away to a thousandth over the while, so the more elastic, the less damped and the more often it swings, and eased to rest from {@link springCalm} on. Without any elasticness, it is critically damped and never swings past 1.
  */
 function spring(t: number, elasticness: number) {
-  const calm = 1 - fade(clamp((t - springCalm) / (1 - springCalm), 0, 1))
+  const calm = 1 - smootherstep(springCalm, 1, t)
   const overshoot = Math.min(elasticness, springMost)
   if (overshoot <= 0) {
     return 1 - Math.exp(-springDecay * t) * (1 + springDecay * t) * calm

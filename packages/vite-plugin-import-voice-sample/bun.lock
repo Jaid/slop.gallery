@@ -24,6 +24,7 @@
         "compose-id": "0.2.0",
         "fs-extra": "11.4.1",
         "make-argv": "0.1.0",
+        "math": "0.2.0",
         "msgpackr": "2.1.4",
         "tinyhand": "0.2.0",
       },
@@ -138,6 +139,8 @@
     "lightningcss-win32-x64-msvc": ["lightningcss-win32-x64-msvc@1.33.0", "", { "os": "win32", "cpu": "x64" }, "sha512-OlEICDx/Xl0FqSp4bry8zFnCvGpig3Gl4gCquvYwHuqJKEC1+n9NgDniFvqHGmMv1ZkqDJrDqKKSykTDX+ehuA=="],
 
     "make-argv": ["make-argv@0.1.0", "", { "dependencies": { "es-toolkit": "^1.46.1", "more-types": "^0.6.0", "optis": "^0.1.0", "type-fest": "^5.6.0" } }, "sha512-mSYRTXaNACV22LBGAFbLQzL9tPo7Br9JxKj8a7CgctmpWn97Q8Wh6KVBmncTzLsirRZ0AxQptHRM7AZ71Km/UQ=="],
+
+    "math": ["math@0.2.0", "", {}, "sha512-RMsD7CsNgZa2v3ZwTMDb+zp36su72rjn8q3AOcbOXoD6CcPjuQgfcwC/3+/fKraP9r2SX6q6PRCq6w4vKDEOIg=="],
 
     "more-types": ["more-types@0.6.0", "", {}, "sha512-rQe8m4CXJhO0A8Mstzad5U2gYWZoUUi9qM6L9csO+xhl+F7VQzTJ9ft+2D4WfTzrYaUE7C2ombtrIk7we+0kvA=="],
 

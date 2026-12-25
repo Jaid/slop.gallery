@@ -1,3 +1,5 @@
+import {clamp, lerp} from 'math'
+
 import easedRamp, {easedRampKnots, easedRampTurnKnots} from '../easedRamp.ts'
 
 /** a straight run of a route */
@@ -97,8 +99,8 @@ const rightOf = (heading: number): Point => [-Math.sin(heading), Math.cos(headin
 const rampLevels = (ramp: RampSpan, along: number) => {
   const climbed = easedRamp(along, ramp.length)
   return {
-    y: ramp.startY * (1 - climbed) + ramp.endY * climbed,
-    height: ramp.startHeight * (1 - climbed) + ramp.endHeight * climbed,
+    y: lerp(ramp.startY, ramp.endY, climbed),
+    height: lerp(ramp.startHeight, ramp.endHeight, climbed),
   }
 }
 
@@ -127,7 +129,7 @@ export default class PassageRoute {
       }
       return {
         piece,
-        along: piece.from + Math.min(Math.max(offset, 0), piece.length),
+        along: piece.from + clamp(offset, 0, piece.length),
         right: (x - piece.start[0]) * rx + (z - piece.start[1]) * rz,
       }
     }
@@ -287,7 +289,7 @@ export default class PassageRoute {
 
   /** The station `along` meters down the route, clamped to its ends. */
   at(along: number): RouteStation {
-    const distance = Math.min(Math.max(along, 0), this.length)
+    const distance = clamp(along, 0, this.length)
     const piece = this.pieces.find(value => distance <= value.from + value.length + tolerance) ?? this.pieces.at(-1)!
     return PassageRoute.station(piece, distance - piece.from)
   }

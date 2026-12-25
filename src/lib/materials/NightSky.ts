@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {DEGREES_TO_RADIANS, degreesToRadians} from 'math'
 import hsl from 'okhsl'
 import {acos, atan, color, cos, cross, float, Fn, fwidth, hash, If, log, mix, mx_fractal_noise_float, mx_noise_float, normalWorldGeometry, pow, select, sign, sin, smoothstep, sqrt, time, uint, vec2, vec3} from 'three/tsl'
 import {Vector3} from 'three/webgpu'
@@ -19,11 +20,11 @@ type Vec3 = Node<'vec3'>
 type Vector = readonly [number, number, number]
 
 /** the angular radius of the moon’s disc, about four times the real one, so its face reads through a roof light */
-const moonRadius = Math.PI / 180
+const moonRadius = DEGREES_TO_RADIANS
 /** the linear radiance of the moon’s highlands where the sun lights them head-on, under the bloom threshold, so tone mapping leaves its seas apart from them; its glare blooms instead */
 const moonRadiance = 1.8
 /** the angular radius of the ice halo round the moon */
-const haloRadius = 22 * Math.PI / 180
+const haloRadius = degreesToRadians(22)
 /** radians a pixel spans at the gallery’s field of view on 1080 rows, which the stars’ brightness is measured at */
 const referencePixel = 0.0011
 /** Sine of the elevation within which the gradient rounds off its minimum at the horizon. */

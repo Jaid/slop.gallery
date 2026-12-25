@@ -1,3 +1,4 @@
+import {clamp} from 'math'
 import {Vector3} from 'three/webgpu'
 
 export type Frame = {
@@ -20,7 +21,7 @@ const weigh = (t: number) => {
 }
 const blend = (controls: ReadonlyArray<Vector3>, at: number, order: 0 | 1) => {
   const last = controls.length - 1
-  const span = Math.min(last - 1, Math.max(0, Math.floor(at)))
+  const span = clamp(Math.floor(at), 0, last - 1)
   const control = (i: number) => {
     if (i < 0) {
       return controls[0].clone().multiplyScalar(2).sub(controls[1])
@@ -51,7 +52,7 @@ export default class Path {
 
   /** the line at a share of its length */
   at(share: number): Frame {
-    const target = Math.min(1, Math.max(0, share)) * this.length
+    const target = clamp(share, 0, 1) * this.length
     let low = 0
     let high = this.distances.length - 1
     while (high - low > 1) {

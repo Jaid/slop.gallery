@@ -3,6 +3,8 @@ import {tmpdir} from 'node:os'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
+import {vec3} from 'math'
+
 import {angleAnimationFrame, angleStillFrame, animationFps, animationFrames, closeupDistanceScale, closeupFov, closeupSize, closeupStillFrame, distanceScales, distanceStillFrame, frameSizes, inspectionAnimationFrame, inspectionAnimationFrameOffset, inspectionAnimationFrames, inspectionFarTiltRadians, inspectionNearDistanceScale, inspectionNearTiltRadians, previewAngleOffset, previewBaseFov, previewCamera, previewDistance, previewFovForDistanceScale} from '../scripts/lib/renderSettings.ts'
 import renderKnot, {parseRenderCategories, parseRenderKnotArgs, renderKnotCli} from '../scripts/renderKnot.ts'
 import {knotsById} from '../src/main.ts'
@@ -103,7 +105,7 @@ describe('knot inspection renders', () => {
     expect(front.position[2]).toBeCloseTo(Math.cos(previewAngleOffset) * 3)
     const closeup = previewCamera(closeupStillFrame(), 3)
     expect(closeup.fov).toBe(closeupFov)
-    expect(Math.hypot(...closeup.position)).toBeCloseTo(3 * closeupDistanceScale)
+    expect(vec3.length(closeup.position)).toBeCloseTo(3 * closeupDistanceScale)
     const tilted = previewCamera({
       angle: 0,
       distanceScale: 1,
@@ -112,7 +114,7 @@ describe('knot inspection renders', () => {
       size: 'video',
     }, 2)
     expect(tilted.position[1]).toBeCloseTo(1)
-    expect(Math.hypot(...tilted.position)).toBeCloseTo(2)
+    expect(vec3.length(tilted.position)).toBeCloseTo(2)
   })
   test('parses render categories', () => {
     expect(parseRenderCategories()).toEqual(['snapshot', 'animation', 'video'])

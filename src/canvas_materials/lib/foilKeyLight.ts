@@ -1,6 +1,7 @@
 import type {Light, Vector4} from 'three/webgpu'
 
-import {DirectionalLight, MathUtils, PointLight, SpotLight, Vector3} from 'three/webgpu'
+import {smoothstep} from 'math'
+import {DirectionalLight, PointLight, SpotLight, Vector3} from 'three/webgpu'
 
 const position = new Vector3
 const direction = new Vector3
@@ -31,7 +32,7 @@ export default function foilKeyLight(lights: ReadonlyArray<Light>, center: Vecto
       if (light instanceof SpotLight) {
         const axis = target.setFromMatrixPosition(light.target.matrixWorld).sub(position).normalize()
         const cosine = direction.subVectors(center, position).normalize().dot(axis)
-        level *= MathUtils.smoothstep(cosine, Math.cos(light.angle), Math.cos(light.angle * (1 - light.penumbra)))
+        level *= smoothstep(Math.cos(light.angle), Math.cos(light.angle * (1 - light.penumbra)), cosine)
       }
     } else {
       continue

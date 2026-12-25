@@ -3,6 +3,7 @@ import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
 import type {Claws, Girdle, StoneSize} from './stones.ts'
 import type {BufferGeometry, Node} from 'three/webgpu'
 
+import {remap} from 'math'
 import hsl from 'okhsl'
 import {float, max, mx_noise_float, select, smoothstep, vec2, vec3} from 'three/tsl'
 
@@ -174,7 +175,7 @@ type RunDetail = {
   pearl: readonly [number, number]
 }
 /** where the panel lies `r` meters out past the opening */
-const panelAt = (r: number) => panel.inner + (panel.outer - panel.inner) * (r - panel.from) / (panel.to - panel.from)
+const panelAt = (r: number) => remap(r, panel.from, panel.to, panel.inner, panel.outer)
 /** where the panel lies under a point near the top right corner, the members meeting in the miter */
 const atCorner = (x: number, y: number) => panelAt(Math.max(x, y))
 /** where the panel lies under a point near the middle of the top member */

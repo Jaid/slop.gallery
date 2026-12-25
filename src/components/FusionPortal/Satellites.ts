@@ -5,7 +5,7 @@ import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {Camera, Object3D} from 'three/webgpu'
 
-import {clamp} from 'math'
+import {clamp, lerp} from 'math'
 import {Box3, Matrix4, Mesh, Plane, Quaternion, Vector3} from 'three/webgpu'
 
 import {frameBack} from '#src/frames/base/PortraitFrame.ts'
@@ -96,7 +96,7 @@ const orderSolid = (group: Object3D, held: boolean) => {
 }
 /** Grows what the portal handed back to its size, from the scale it had then, overshooting a little. */
 function regrow({group, released = 0, releasedScale}: Held, elapsed: number) {
-  group.scale.setScalar(releasedScale + (1 - releasedScale) * easeOutBack(clamp((elapsed - released) / regrowth, 0, 1)))
+  group.scale.setScalar(lerp(releasedScale, 1, easeOutBack(clamp((elapsed - released) / regrowth, 0, 1))))
 }
 
 /**

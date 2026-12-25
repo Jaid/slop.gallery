@@ -1,14 +1,13 @@
+import {clamp, degreesToRadians, vec3} from 'math'
 import {DataTexture, EquirectangularReflectionMapping, FloatType, LinearFilter, RepeatWrapping, RGBAFormat} from 'three/webgpu'
 
 /** Direction toward the sun in the reflection, a little above the glazed crown. */
 const sun = (() => {
-  const elevation = 54 * Math.PI / 180
-  const direction = [-0.62, Math.sin(elevation), Math.cos(elevation) * 0.45]
-  const length = Math.hypot(...direction)
-  return direction.map(value => value / length)
+  const elevation = degreesToRadians(54)
+  return vec3.normalize(vec3.create(), [-0.62, Math.sin(elevation), Math.cos(elevation) * 0.45])
 })()
 /** Angular radius of the sun’s disc in the reflection. */
-const sunRadius = 1.4 * Math.PI / 180
+const sunRadius = degreesToRadians(1.4)
 
 /**
  * What the limestone fountain’s water reflects: a bright sky under a glazed crown like the Lobby’s vault, with the sun in it, as a linear HDR environment.
@@ -33,9 +32,8 @@ export default class WaterEnvironment extends DataTexture {
         const sky = 0.5 + 0.9 * above ** 0.55
         const haze = Math.exp(-Math.abs(elevation) * 7)
         const floor = Math.max(0, -up) * 0.3
-        const direction = [Math.cos(elevation) * Math.cos(azimuth), up, Math.cos(elevation) * Math.sin(azimuth)]
-        const cosine = direction[0] * sun[0] + direction[1] * sun[1] + direction[2] * sun[2]
-        const angle = Math.acos(Math.min(1, Math.max(-1, cosine)))
+        const cosine = vec3.dot([Math.cos(elevation) * Math.cos(azimuth), up, Math.cos(elevation) * Math.sin(azimuth)], sun)
+        const angle = Math.acos(clamp(cosine, -1, 1))
         // A tight disc for the glitter path and a wide aureole around it.
         const disc = angle < sunRadius ? 40 * (1 - (angle / sunRadius) ** 2) : 0
         const aureole = Math.exp(-angle * 5.5) * 4

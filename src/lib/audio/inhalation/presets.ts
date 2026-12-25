@@ -1,7 +1,8 @@
 import type {CueId} from './choice.ts'
 
+import {smoothstep} from 'math'
+
 import {chargePeak} from '../../gallery/fusion/charge.ts'
-import {ramp} from '../../gallery/fusion/ramp.ts'
 import {fusionPulse} from '../../gallery/fusion/timing.ts'
 import {linger, sampleRate} from './choice.ts'
 import Cue from './Cue.ts'
@@ -50,8 +51,8 @@ export function synthesize(id: CueId, length: number) {
     // Let the boom before the breath and the first latch through, dipping the rest of the portal under the accent.
     const age = i / length
     const time = (i - peak) / sampleRate
-    const breath = ramp(0.055, 0.28, age) * (1 - ramp(0.72, 0.96, age))
-    const dip = ramp(-0.09, -0.027, time) * (1 - ramp(-0.012, 0.055, time))
+    const breath = smoothstep(0.055, 0.28, age) * (1 - smoothstep(0.72, 0.96, age))
+    const dip = smoothstep(-0.09, -0.027, time) * (1 - smoothstep(-0.012, 0.055, time))
     bed[i] = 1 - (0.25 * breath + 0.32 * dip)
   }
   return {

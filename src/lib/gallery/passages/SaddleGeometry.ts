@@ -1,6 +1,7 @@
 import type {FloorRectangle} from '../floors.ts'
 import type {Vec3} from '../types.ts'
 
+import {vec3} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import grainUvs from './grainUvs.ts'
@@ -46,10 +47,8 @@ export default class SaddleGeometry extends BufferGeometry {
     /** A flat, convex face as a fan, wound to look toward `outward`. */
     const face = (corners: ReadonlyArray<Vec3>, outward: Vec3) => {
       const [a, b, c] = corners
-      const u = b.map((value, i) => value - a[i])
-      const v = c.map((value, i) => value - a[i])
-      const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-      const ordered = normal.reduce((sum, value, i) => sum + value * outward[i], 0) < 0 ? corners.toReversed() : corners
+      const normal = vec3.cross(vec3.create(), vec3.sub(vec3.create(), b, a), vec3.sub(vec3.create(), c, a))
+      const ordered = vec3.dot(normal, outward) < 0 ? corners.toReversed() : corners
       for (let i = 1; i < ordered.length - 1; i++) {
         positions.push(...ordered[0], ...ordered[i], ...ordered[i + 1])
       }

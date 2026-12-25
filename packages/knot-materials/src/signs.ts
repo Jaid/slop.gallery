@@ -1,6 +1,8 @@
 import type {KnotExhibit} from './exhibition.ts'
 import type {Vec3} from './types.ts'
 
+import {degreesToRadians} from 'math'
+
 export type SignPart = {
   position: Vec3
   rotation?: Vec3
@@ -23,7 +25,7 @@ export const knotSign = {
   elevation: 0.8,
   thickness: 0.018,
   plateMass: 0.8,
-  tilt: -38 * Math.PI / 180,
+  tilt: degreesToRadians(-38),
   sideOffset: -1.15,
   inwardRotation: -Math.PI / 8,
   frontOffset: 0.7,

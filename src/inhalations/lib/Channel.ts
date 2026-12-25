@@ -1,3 +1,4 @@
+import {clamp} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import {roll} from '#src/lib/gallery/fusion/roll.ts'
@@ -46,7 +47,7 @@ export default class Channel {
   /** The point a share of the way along, from 0 where it struck to 1 at the ember. */
   at(share: number) {
     const {path, reaches} = this
-    const reach = this.length * Math.min(1, Math.max(0, share))
+    const reach = this.length * clamp(share, 0, 1)
     const next = Math.max(1, reaches.findIndex(far => far >= reach - 1e-9))
     return path[next - 1].clone().lerp(path[next], (reach - reaches[next - 1]) / (reaches[next] - reaches[next - 1]))
   }

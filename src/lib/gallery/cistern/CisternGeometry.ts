@@ -1,5 +1,6 @@
 import type {Vec3} from '../types.ts'
 
+import {clamp, lerp} from 'math'
 import {BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
 import {mergeParts} from '../../geometry.ts'
@@ -34,8 +35,8 @@ const lipAlong = length
 const alongs = (count: number, from = 0) => {
   const inside = Math.round(count * (loop - from) / length)
   return [
-    ...Array.from({length: inside}, (_, index) => from + (loop - from) * index / inside),
-    ...Array.from({length: 5}, (_, index) => loop + (length - loop) * index / 4),
+    ...Array.from({length: inside}, (_, index) => lerp(from, loop, index / inside)),
+    ...Array.from({length: 5}, (_, index) => lerp(loop, length, index / 4)),
   ]
 }
 /**
@@ -45,7 +46,7 @@ const visibleAlongs = (from = 0) => [
   ...Array.from({length: legSegments}, (_, index) => leg * index / legSegments),
   ...Array.from({length: turnSegments}, (_, index) => turn.from + turnLength * index / turnSegments),
   ...Array.from({length: legSegments}, (_, index) => turn.to + leg * index / legSegments),
-  ...Array.from({length: 5}, (_, index) => loop + (length - loop) * index / 4),
+  ...Array.from({length: 5}, (_, index) => lerp(loop, length, index / 4)),
   ...head,
   from,
 ].filter((along, index, all) => along >= from - 1e-9 && all.findIndex(other => Math.abs(other - along) < 1e-9) === index).toSorted((a, b) => a - b)
@@ -190,7 +191,7 @@ function floorSkirt(from: number, to: number) {
   const z = turn.center[1] + leg
   const steps = Math.ceil((to - from) / 0.1)
   const positions = Array.from({length: steps + 1}, (_, step) => {
-    const x = from + (to - from) * step / steps
+    const x = lerp(from, to, step / steps)
     return [x, 0, z, x, cisternFloorHeight(x, z), z]
   }).flat()
   const indices = Array.from({length: steps}, (_, step) => {
@@ -257,7 +258,7 @@ export default class CisternGeometry {
     const [cx] = turn.center
     this.floor = mergeParts([
       floorBand(Array.from({length: innerRings + 1}, (_, ring) => () => cistern.innerEdge * ring / innerRings)),
-      floorBand(Array.from({length: outerRings + 1}, (_, ring) => (spoke: number) => cistern.outerEdge + (wallReach[spoke] - cistern.outerEdge) * ring / outerRings)),
+      floorBand(Array.from({length: outerRings + 1}, (_, ring) => (spoke: number) => lerp(cistern.outerEdge, wallReach[spoke], ring / outerRings))),
       floorSkirt(cx - cistern.radius, cx - cistern.outerEdge),
       floorSkirt(cx - cistern.innerEdge, cx + cistern.innerEdge),
       floorSkirt(cx + cistern.outerEdge, cx + cistern.radius),
@@ -328,7 +329,7 @@ export default class CisternGeometry {
     const positions: Array<number> = []
     const uvs: Array<number> = []
     for (const value of along) {
-      const share = Math.min(Math.max((value - from) / backwater, 0), 1)
+      const share = clamp((value - from) / backwater, 0, 1)
       const depth = channelWaterDepth * share * share * (3 - share * 2)
       const across = Math.sqrt(bore ** 2 - (bore - depth) ** 2)
       const y = cisternChannel.bottom(value) + depth

@@ -1,5 +1,6 @@
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {chambers, perTurn, whorl} from './whorl.ts'
@@ -39,7 +40,7 @@ const pattern = Array.from({length: count}, (_, j) => {
   const [ventU, ventV] = bore.at(-1)!
   // Sample the broad, folded flank, too, not just the edge of its opening.
   for (const t of [0.2, 0.4, 0.6, 0.8]) {
-    bore.push([ventU + (along - ventU) * t, ventV + (across - ventV) * t, 1])
+    bore.push([lerp(ventU, along, t), lerp(ventV, across, t), 1])
   }
   return {
     along,

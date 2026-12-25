@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os'
 
 import {join} from 'forward-slash-path'
 import fs from 'fs-extra'
+import {vec3} from 'math'
 
 import {keyedShot, throughKeys} from '../../scripts/lib/fusionCamera.ts'
 import {partyShot} from '../../scripts/lib/fusionEmphasis.ts'
@@ -223,7 +224,7 @@ test('a camera path given by hand replaces the film’s camera, the throw leavin
     // The orb strikes the work once it flew from in front of the camera.
     expect(plan.timeline.strike).toBeGreaterThan(plan.timeline.throwAt)
     expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(10 * fusionTiming.image, 9)
-    expect(Math.hypot(...plan.flight.from.map((value, axis) => value - keyedShot(path.keys, 1).position[axis]))).toBeLessThan(0.6)
+    expect(vec3.distance(plan.flight.from, keyedShot(path.keys, 1).position)).toBeLessThan(0.6)
   } finally {
     await fs.remove(folder)
   }

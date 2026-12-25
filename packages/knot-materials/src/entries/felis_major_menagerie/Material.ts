@@ -1,6 +1,7 @@
 import type {Vec3 as Vector} from 'math'
 import type {Node, Texture} from 'three/webgpu'
 
+import {repeat} from 'math'
 import hsl from 'okhsl'
 import {array, color, float, Fn, If, int, Loop, max, mix, modelWorldMatrixInverse, mx_atan2, mx_fractal_noise_float, mx_noise_float, negateOnBackSide, normalViewGeometry, positionView, positionViewDirection, select, step, struct, time, transformNormalToView, uniformArray, uv, varying, vec2, vec3, vec4} from 'three/tsl'
 import {Vector4} from 'three/webgpu'
@@ -1367,7 +1368,7 @@ function cellTables({columns, rows}: CellLayout) {
   }> = []
   const knots: Array<[number, number, number, number]> = []
   const knotAt = (border: number, row: number) => {
-    const wrapped = (border % columns + columns) % columns
+    const wrapped = repeat(border, columns)
     const height = hash(wrapped, row, 71) * 0.5 + 0.3
     const u = (border + row / rows) / columns
     const v = (row + 0.5 - height * 0.5) / rows

@@ -3,6 +3,8 @@ import type {NoiseVoice, OscillatorVoice} from 'procedural-audio'
 
 import {describe, expect, test} from 'bun:test'
 
+import {degreesToRadians, vec3} from 'math'
+
 import tossVoices from '../../src/lib/audio/tossVoices.ts'
 import {referenceMass, rollSpin, sprintSpeed, sprintThrowDrive, throwSpeed, throwSpeedFor, throwSpin, topSpin, toss} from '../../src/lib/physics/throwMotion.ts'
 import {orbMass} from '../../src/orbs/index.ts'
@@ -108,7 +110,7 @@ describe('throws on the move', () => {
     expect(shot.effort).toBeLessThan(still.effort)
     const elevation = (velocity: Vec3) => Math.atan2(velocity[1], Math.hypot(velocity[0], velocity[2]))
     // Turned up by 40° on top of the jump’s own rise, a lob that drops steeply: far higher, but hardly any farther than a throw from the ground, despite the jump’s height and rise.
-    expect(elevation(shot.velocity) - elevation(still.velocity)).toBeGreaterThan(40 * Math.PI / 180)
+    expect(elevation(shot.velocity) - elevation(still.velocity)).toBeGreaterThan(degreesToRadians(40))
     const apex = (velocity: Vec3) => velocity[1] ** 2 / (2 * gravity)
     expect(apex(shot.velocity)).toBeGreaterThan(apex(still.velocity) * 8)
     expect(Math.hypot(shot.velocity[0], shot.velocity[2])).toBeLessThan(Math.hypot(still.velocity[0], still.velocity[2]) * 0.5)
@@ -162,14 +164,14 @@ describe('drops on the move', () => {
       throwing: false,
     })
     expect(dropped.velocity).toEqual(carrier)
-    expect(Math.hypot(...dropped.spin)).toBeGreaterThan(0)
+    expect(vec3.length(dropped.spin)).toBeGreaterThan(0)
     const thrown = toss({
       carrier,
       direction: forward,
       mass: referenceMass,
       throwing: true,
     })
-    expect(Math.hypot(...dropped.spin)).toBeLessThan(Math.hypot(...thrown.spin))
+    expect(vec3.length(dropped.spin)).toBeLessThan(vec3.length(thrown.spin))
   })
 })
 /** an orb thrown along `direction` by someone moving at `carrier`, rolling unless told otherwise */
@@ -199,12 +201,12 @@ describe('the spin of a ball', () => {
     const bottom: Vec3 = [0, -1, 0]
     const bottomMoves = [ball.spin[1] * bottom[2] - ball.spin[2] * bottom[1], ball.spin[2] * bottom[0] - ball.spin[0] * bottom[2], ball.spin[0] * bottom[1] - ball.spin[1] * bottom[0]]
     expect(bottomMoves[0] * ball.velocity[0] + bottomMoves[2] * ball.velocity[2]).toBeLessThan(0)
-    expect(Math.hypot(...ball.spin)).toBeCloseTo(rollSpin * ball.effort / throwSpeed, 9)
-    expect(Math.hypot(...ball.spin)).toBeCloseTo(rollSpin, 6)
+    expect(vec3.length(ball.spin)).toBeCloseTo(rollSpin * ball.effort / throwSpeed, 9)
+    expect(vec3.length(ball.spin)).toBeCloseTo(rollSpin, 6)
     expect(ball.velocity).toEqual(ballThrow(undefined, false).velocity)
     const walk = ballThrow([1.5, 0, -1.5])
-    expect(Math.hypot(...walk.spin)).toBeGreaterThan(rollSpin)
-    expect(Math.hypot(...walk.spin) / rollSpin).toBeCloseTo(walk.effort / throwSpeed, 9)
+    expect(vec3.length(walk.spin)).toBeGreaterThan(rollSpin)
+    expect(vec3.length(walk.spin) / rollSpin).toBeCloseTo(walk.effort / throwSpeed, 9)
   })
   test('thrown on a sprint, it spins like a top round the world’s up instead, harder still', () => {
     const sprint = run(sprintSpeed)
@@ -225,7 +227,7 @@ describe('the spin of a ball', () => {
     expect(z).toBeCloseTo(0, 9)
     expect(x).toBeLessThan(0)
     expect(-x).toBeLessThan(rollSpin)
-    expect(Math.hypot(...ballDropSpin([0, 0, 0]))).toBe(0)
+    expect(vec3.length(ballDropSpin([0, 0, 0]))).toBe(0)
   })
   test('anything else tumbles as before', () => {
     const {spin} = ballThrow(undefined, false)

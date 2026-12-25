@@ -1,6 +1,7 @@
 import type SnappedTether from './SnappedTether.ts'
 import type {StrandUniforms} from './strand.ts'
 
+import {lerp} from 'math'
 import {attribute, cameraWorldMatrix, fract, mix, positionGeometry, sin, smoothstep, uniform, uv, varying, vec3, vec4} from 'three/tsl'
 import {InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, Vector3} from 'three/webgpu'
 
@@ -104,7 +105,7 @@ export default class TetherDust extends Mesh<InstancedBufferGeometry, ReturnType
         const along = index < crumbs ? chance(index, 1) : 1
         births.push({
           index,
-          share: tether.root + (1 - tether.root) * along,
+          share: lerp(tether.root, 1, along),
           at: index < crumbs ? comesApart(along, chance(index, 2), tether.linger) : 0.012 * chance(index, 2),
         })
       }

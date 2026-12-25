@@ -1,10 +1,12 @@
 import type {PortraitAddition} from '../src/lib/webmcp/addPortrait.ts'
 import type {PortraitDump} from '../src/lib/webmcp/dumpPortraits.ts'
+import type {Vec3} from 'math'
 import type {Page} from 'puppeteer-core'
 
 import {expect, test} from 'bun:test'
 
 import {callWebmcpTool} from 'capture-session/script'
+import {degreesToRadians, vec3} from 'math'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import {canvasMaterials} from '../src/canvas_materials/index.ts'
@@ -21,7 +23,7 @@ const bulbs = [75, 165, 255, 345, 435, 525].map(x => ({
 }))
 const radius = 22
 /** the colors the light map draws the bulbs in, in their order */
-const colors = [[255, 32, 16], [32, 255, 48], [48, 80, 255], [255, 208, 32], [255, 48, 224], [32, 240, 255]]
+const colors: ReadonlyArray<Vec3> = [[255, 32, 16], [32, 255, 48], [48, 80, 255], [255, 208, 32], [255, 48, 224], [32, 240, 255]]
 /** the frame area the works hang at, in cm², and the camera’s distance from them and vertical field of view in degrees */
 const area = 3000
 const distance = 3.2
@@ -136,7 +138,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('a work on the blinking canvas materia
     await waitForFrames(page, 4)
     await callWebmcpTool(page, 'wait_for_loading', {timeout: 60})
     // As the camera sees the work head-on from 3.2 m: the middle of each bulb, of each gap between two a little above the wire, and of the night sky in the picture’s corner, far from every bulb.
-    const halfHeight = distance * Math.tan(fov / 2 * Math.PI / 180)
+    const halfHeight = distance * Math.tan(degreesToRadians(fov / 2))
     const halfWidth = halfHeight * view.width / view.height
     const spots = [...bulbs, ...bulbs.slice(1).map((bulb, index) => ({
       x: (bulb.x + bulbs[index].x) / 2,
@@ -175,9 +177,9 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('a work on the blinking canvas materia
   // Between two bulbs, the glow takes the color of whichever is lit.
   for (const gap of bulbs.keys().take(bulbs.length - 1)) {
     const [lit, out] = gap % 2 ? [gap + 1, gap] : [gap, gap + 1]
-    const direction = colors[lit].map((channel, index) => channel - colors[out][index])
-    const change = first[bulbs.length + gap].map((channel, index) => channel - second[bulbs.length + gap][index])
-    const along = change.reduce((sum, channel, index) => sum + channel * direction[index], 0) / Math.hypot(...direction)
+    const direction = vec3.sub(vec3.create(), colors[lit], colors[out])
+    const change = vec3.sub(vec3.create(), first[bulbs.length + gap], second[bulbs.length + gap])
+    const along = vec3.dot(change, direction) / vec3.length(direction)
     expect(along, `gap ${gap}`).toBeGreaterThan(5)
   }
   // Far from the bulbs, the snow crust shows alike at either moment.

@@ -5,6 +5,8 @@ import type {PlacardSide} from '#src/lib/gallery/portraitLabel.ts'
 import type {Portrait, PortraitRatio, PortraitSlot, Vec3} from '#src/lib/gallery/types.ts'
 import type {PlacementIssue} from '#src/lib/placement/wallGeometry.ts'
 
+import {vec3} from 'math'
+
 import {canvasMaterialIds, isCanvasMaterialId} from '#src/canvas_materials/lib/canvasMaterialIds.ts'
 import {readCanvasParameters} from '#src/canvas_materials/lib/shaderParameters.ts'
 import {pickFrame} from '#src/frames/lib/frameChoice.ts'
@@ -118,7 +120,7 @@ const issues: Record<PlacementIssue, string> = {
   lightSwitch: 'cover a light switch',
 }
 /** Whether the work hangs in the slot: on its wall, centered where the slot is. */
-const hangsIn = (portrait: Portrait, slot: Pick<PortraitSlot, 'position' | 'wallId'>) => portrait.hung && portrait.wallId === slot.wallId && Math.hypot(...portrait.position.map((value, axis) => value - slot.position[axis])) < 1e-3
+const hangsIn = (portrait: Portrait, slot: Pick<PortraitSlot, 'position' | 'wallId'>) => portrait.hung && portrait.wallId === slot.wallId && vec3.distance(portrait.position, slot.position) < 1e-3
 const outOfReach = (what: string, room: string | undefined) => `${what} is in the ${room}, out of this page’s ?world_reach ${world.reach.mode}, which only mounts ${world.reach.rooms.join(', ')}.`
 
 /** Finds where the target is in the world, or throws for a slot or a wall the world doesn’t have or this page doesn’t mount and for a position outside of the world. */

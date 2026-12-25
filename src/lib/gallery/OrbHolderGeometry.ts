@@ -1,5 +1,6 @@
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp, repeat, vec2} from 'math'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {ExtrudeGeometry, Float32BufferAttribute, BufferGeometry as Geometry, LatheGeometry, Shape, SphereGeometry, SplineCurve, Vector2, Vector3} from 'three/webgpu'
 
@@ -69,17 +70,17 @@ const lobeColumns = segments / cup.lobes
 export const orbSeat = lip.y + Math.sqrt((orbRadius + lip.tube) ** 2 - lip.radius ** 2)
 
 const semicircle = ([radius, y]: Point, size: number, from: number, to: number, steps = 8): Array<Vector2> => Array.from({length: steps + 1}, (_, index) => {
-  const angle = from + (to - from) * index / steps
+  const angle = lerp(from, to, index / steps)
   return new Vector2(radius + Math.cos(angle) * size, y + Math.sin(angle) * size)
 })
 const arc = ([radius, y]: Point, size: number, from: number, to: number) => (t: number): Point => {
-  const angle = from + (to - from) * t
+  const angle = lerp(from, to, t)
   return [radius + Math.cos(angle) * size, y + Math.sin(angle) * size]
 }
-const line = (from: Point, to: Point) => (t: number): Point => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]
+const line = (from: Point, to: Point) => (t: number): Point => vec2.lerp(vec2.create(), from, to, t)
 /** the cup’s outline before it is gadrooned, `t` from its foot up to the lip: swelling out below its middle and drawing in again toward the lip */
-const cupRadius = (t: number) => cup.foot[0] + (cup.top[0] - cup.foot[0]) * t + cup.bulge * Math.sin(Math.PI * t ** 0.75)
-const cupY = (t: number) => cup.foot[1] + (cup.top[1] - cup.foot[1]) * t
+const cupRadius = (t: number) => lerp(cup.foot[0], cup.top[0], t) + cup.bulge * Math.sin(Math.PI * t ** 0.75)
+const cupY = (t: number) => lerp(cup.foot[1], cup.top[1], t)
 /** How far a lobe stands out at `x` across it from one crease to the next: 0 in the creases and 1 in its middle, on a circular arc, so its normal turns evenly across it and shades smooth even over few faces. */
 const lobe = (x: number) => (Math.sqrt(1 - ((2 * x - 1) * Math.sin(cup.flank)) ** 2) - Math.cos(cup.flank)) / (1 - Math.cos(cup.flank))
 /** how deeply the creases cut in `t` up the cup: fading in from its foot, then fully on up into the lip’s roll */
@@ -142,7 +143,7 @@ const contour: ReadonlyArray<Span> = [
 function surfacePoint(span: Span, u: number, t: number, target: Vector3) {
   const [radius, y] = span.at(t)
   const angle = u * Math.PI * 2
-  const across = ((u - creasePhase) * cup.lobes % 1 + 1) % 1
+  const across = repeat((u - creasePhase) * cup.lobes, 1)
   const gadrooned = span.relief ? radius * (1 - cup.crease * span.relief(t) * (1 - lobe(across))) : radius
   // Turning the same way as a lathe, so the surface faces out.
   return target.set(Math.sin(angle) * gadrooned, y, Math.cos(angle) * gadrooned)

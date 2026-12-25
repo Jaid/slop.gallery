@@ -1,5 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
+import {vec3} from 'math'
+
 import GarlandLights from '../../src/moods/christmas/GarlandLights.ts'
 import {moods} from '../../src/moods/index.ts'
 import {culledFirDistance, firBranches, firDistance, firExtent, firLeader, firOutline, firWhorls, hangingClearance, leaderBottom, leaderDistance, nestledSink, snowHeight, treeLayout, treeStar, trunk, twigRolls, twigVariety, whorlDistance, whorlMargin, whorlRows} from '../../src/orbs/christmas/tree.ts'
@@ -7,8 +9,7 @@ import {christmasOrb, randomOrbs} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {bulbBehind, bulbCount, bulbSpacing, dissolution, dissolveJitter, emergence, headDistance, jingleBellsTune, leadLength, lightsDone, lightsSparks, lightsTiming, lightTree, pathLength, pathPoint, pathStep, sparkOffset, stringPoint, treeLift, treeSpin, treeTurning} from '../../src/party_effects/lights/flights.ts'
 
-type Point = readonly [number, number, number]
-const length = ([x, y, z]: Point) => Math.hypot(x, y, z)
+const {length} = vec3
 describe('Christmas Orb', () => {
   test('offers each of its frames across seeds and brings its fairy lights, blinking lights and a garland of lights', () => {
     const ingredients = Array.from({length: 32}, (_, seed) => christmasOrb.ingredient(seed))
@@ -131,7 +132,7 @@ describe('Christmas tree in the glass', () => {
       expect(firDistance(bauble.position) - bauble.radius).toBeGreaterThanOrEqual(-sink - 1e-3)
       expect(bauble.position[1] - bauble.radius).toBeGreaterThan(snowHeight(bauble.position[0], bauble.position[2]))
       for (const other of baubles.slice(index + 1)) {
-        const apart = Math.hypot(other.position[0] - bauble.position[0], other.position[1] - bauble.position[1], other.position[2] - bauble.position[2])
+        const apart = vec3.distance(bauble.position, other.position)
         expect(apart).toBeGreaterThan(bauble.radius + other.radius)
       }
     }

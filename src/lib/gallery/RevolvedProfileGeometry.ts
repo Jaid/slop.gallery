@@ -1,3 +1,4 @@
+import {clamp, degreesToRadians, vec2} from 'math'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {BufferGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 
@@ -13,7 +14,7 @@ export type RevolvedProfileOptions = {
   uv?: (point: number, around: number) => readonly [number, number]
 }
 
-const defaultSmoothAngle = 40 * Math.PI / 180
+const defaultSmoothAngle = degreesToRadians(40)
 
 /**
  * Sweeps a 2D profile around the y axis as a regular polygon with mitered corners.
@@ -36,17 +37,17 @@ export default class RevolvedProfileGeometry extends BufferGeometry {
     const smoothCorners = 2 * half < smoothAngle
     const lengths = [0]
     for (let i = 1; i < profile.length; i++) {
-      lengths.push(lengths[i - 1] + Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1]))
+      lengths.push(lengths[i - 1] + vec2.distance(profile[i - 1], profile[i]))
     }
     const textureAt = uv ?? ((point: number, around: number) => [around, lengths[point] / lengths.at(-1)!] as const)
     // Segment normals point to the left of travel, which is outside the solid.
     const segments = profile.slice(1).map((end, i) => {
       const start = profile[i]
-      const length = Math.hypot(end[0] - start[0], end[1] - start[1])
+      const length = vec2.distance(start, end)
       return length > 1e-9 ? [-(end[1] - start[1]) / length, (end[0] - start[0]) / length] as const : null
     })
     const blend = (a: readonly [number, number] | null, b: readonly [number, number] | null, own: readonly [number, number]) => {
-      if (!a || !b || Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1]))) >= smoothAngle) {
+      if (!a || !b || Math.acos(clamp(vec2.dot(a, b), -1, 1)) >= smoothAngle) {
         return own
       }
       const length = Math.hypot(a[0] + b[0], a[1] + b[1])

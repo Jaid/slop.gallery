@@ -1,6 +1,8 @@
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {lerp} from 'math'
+
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
@@ -72,7 +74,7 @@ export default class Honeycomb extends Dish {
       const [x, z] = edge.reduce((best, p) => (p[0] * nx + p[1] * nz > best[0] * nx + best[1] * nz ? p : best))
       const end = [0.001, 0.014, 0.008, 0.021][i]
       const profile = [[0.92, 0.009, -0.003], [0.78, 0.006, -0.001], [0.35, 0.0028, 0.001], [0.15, 0.0053, 0.002], [0.04, 0.0043, 0.002]] as const
-      parts.push(skin(profile.map(([t, radius, out]) => ring(9 * detail, a => point(x + out * nx + radius * Math.sin(a), end + (top(x, z) - end) * t, z + out * nz + radius * Math.cos(a), honey))), point(x - 0.004 * nx, top(x, z), z - 0.004 * nz, honey), point(x + 0.002 * nx, end, z + 0.002 * nz, honey)))
+      parts.push(skin(profile.map(([t, radius, out]) => ring(9 * detail, a => point(x + out * nx + radius * Math.sin(a), lerp(end, top(x, z), t), z + out * nz + radius * Math.cos(a), honey))), point(x - 0.004 * nx, top(x, z), z - 0.004 * nz, honey), point(x + 0.002 * nx, end, z + 0.002 * nz, honey)))
       if (!i) {
         spill = spindle(6 * detail, 20 * detail, (t, a) => {
           const radius = Math.sin(Math.PI * t) * (1 + 0.14 * Math.sin(3 * a + 1) + 0.09 * Math.cos(5 * a))

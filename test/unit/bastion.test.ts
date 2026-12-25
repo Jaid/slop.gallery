@@ -4,6 +4,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {degreesToRadians, lerp, vec2} from 'math'
 import {DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
@@ -101,7 +102,7 @@ describe('the Bastion’s route round the Oculus', () => {
       if (piece.kind !== 'arc') {
         continue
       }
-      const arc = arcs.find(({center}) => Math.hypot(center[0] - piece.center[0], center[1] - piece.center[1]) < 1e-9)!
+      const arc = arcs.find(({center}) => vec2.distance(piece.center, center) < 1e-9)!
       expect(arc).toBeDefined()
       expect(piece.radius - bastionCurve.width / 2 - arc.radius).toBeCloseTo(0.3, 9)
     }
@@ -130,7 +131,7 @@ describe('the Bastion’s route round the Oculus', () => {
     for (const [ramp, from, to] of [[run.ramp!, bastionMouth.floorY, platformY], [climb.ramp!, platformY, lodge.floorY]] as const) {
       expect([ramp.startY, ramp.endY]).toEqual([from, to])
       // longer than a straight ramp of 1 in 4
-      expect(ramp.length).toBeGreaterThan(Math.abs(to - from) / Math.tan(14.3 * Math.PI / 180))
+      expect(ramp.length).toBeGreaterThan(Math.abs(to - from) / Math.tan(degreesToRadians(14.3)))
       // all but level where it starts and where it ends, and halfway no steeper than 1 in 4
       expect(Math.abs(slope(ramp.from + 0.02))).toBeLessThan(0.25 / 10)
       expect(Math.abs(slope(ramp.from + ramp.length - 0.02))).toBeLessThan(0.25 / 10)
@@ -427,8 +428,8 @@ describe('the Bastion’s route round the Oculus', () => {
       }
       expect(knot - vaultKnots[i - 1]).toBeLessThanOrEqual(routeKnotSpacing + 1e-9)
       for (let share = 0.1; share < 1; share += 0.2) {
-        const along = vaultKnots[i - 1] + (knot - vaultKnots[i - 1]) * share
-        const chord = ramped.at(vaultKnots[i - 1]).y + (ramped.at(knot).y - ramped.at(vaultKnots[i - 1]).y) * share
+        const along = lerp(vaultKnots[i - 1], knot, share)
+        const chord = lerp(ramped.at(vaultKnots[i - 1]).y, ramped.at(knot).y, share)
         expect(Math.abs(chord - ramped.at(along).y)).toBeLessThan(routeKnotTurn * routeKnotSpacing / 4)
       }
     }

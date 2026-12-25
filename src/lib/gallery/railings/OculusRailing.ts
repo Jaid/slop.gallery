@@ -1,6 +1,8 @@
 import type {Vec3} from '../types.ts'
 import type {RailingAnchor} from './RailingPath.ts'
 
+import {smoothstep, vec2, vec3} from 'math'
+
 import {oculusRamps} from '../lowerGallery.ts'
 import tower, {towerRamp as ramp, towerBridge, towerBridgeLift, towerBridges, towerDeck, towerNecks, towerRampHeight} from '../oculusTower.ts'
 import RailingPath from './RailingPath.ts'
@@ -33,10 +35,7 @@ const insetOutline = towerDeck.map(({point}, i): readonly [number, number] => {
   return [point[0] + (n1[0] + n2[0]) * scale, point[1] + (n1[1] + n2[1]) * scale]
 })
 /** One height profile across the turn and the bridge keeps the handrail climbing gently through their join. */
-const fenceAt = (localX: number) => {
-  const t = Math.min(1, Math.max(0, (Math.abs(localX) - riseStart) / (riseEnd - riseStart)))
-  return fenceHeight + (towerBridge.railHeight - fenceHeight) * t * t * (3 - 2 * t)
-}
+const fenceAt = (localX: number) => fenceHeight + (towerBridge.railHeight - fenceHeight) * smoothstep(riseStart, riseEnd, Math.abs(localX)) // lerp may fall by a last bit where this only rises
 /** how far apart the rail’s points follow its climb */
 const riseStep = 0.1
 /** how close a point of the climb may come to one of the outline’s */
@@ -71,7 +70,7 @@ const perimeter = (indices: ReadonlyArray<number>): Array<RailingAnchor> => {
         const t = (value - from) / (to - from)
         anchors.push({
           neck,
-          point: [previous.point[0] + (point[0] - previous.point[0]) * t, previous.point[1] + (point[1] - previous.point[1]) * t],
+          point: vec2.lerp(vec2.create(), previous.point, point, t),
         })
       }
     }
@@ -91,7 +90,7 @@ const perimeter = (indices: ReadonlyArray<number>): Array<RailingAnchor> => {
     const t = (railEnd(neck) - along(neck, inner)) / (along(neck, outer) - along(neck, inner))
     return [{
       neck,
-      point: [inner[0] + (outer[0] - inner[0]) * t, inner[1] + (outer[1] - inner[1]) * t] as const,
+      point: vec2.lerp(vec2.create(), inner, outer, t),
     }, ...list.slice(inside)]
   }
   const path: Array<RailingAnchor> = cut(cut(anchors).toReversed()).toReversed().map(({neck, point}) => ({
@@ -128,7 +127,7 @@ const indices = (from: number, to: number, step: -1 | 1) => {
 /** the indices of a neck’s body, which runs from its left end over to its right end: a bridge’s out along its left side to the wall and back along its right side */
 const neckIndices = (neck: number) => towerDeck.keys().filter(index => {
   const {neck: owner, shoulder, local} = towerDeck[index]
-  return owner === neck && !shoulder && Math.hypot(...local) > tower.radius + 1e-6
+  return owner === neck && !shoulder && vec2.length(local) > tower.radius + 1e-6
 }).toArray()
 const [eastNeck, westNeck] = [1, 2].map(neckIndices)
 /** where a bridge’s body crosses its wall: the last point of its left side and the first of its right side */
@@ -139,7 +138,7 @@ function westRamp() {
   const left: Array<RailingAnchor> = []
   const add = (ground: Vec3, height = ramp.railHeight, post = false) => {
     const previous = left.at(-1)
-    if (!previous || Math.hypot(...ground.map((value, i) => value - previous.ground[i])) > 0.00001 || height !== previous.height) {
+    if (!previous || vec3.distance(ground, previous.ground) > 0.00001 || height !== previous.height) {
       left.push({
         ground,
         height,

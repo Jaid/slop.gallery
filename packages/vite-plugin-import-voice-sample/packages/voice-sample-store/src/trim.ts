@@ -1,5 +1,7 @@
 import type {VoiceSampleMetadata, VoiceSampleTrimMetadata} from './types.ts'
 
+import {clamp} from 'math'
+
 import {decodeCanonicalWav, encodeCanonicalWav} from './wav.ts'
 
 export const defaultVoiceSampleTrimThreshold = -50
@@ -35,7 +37,7 @@ export const trimVoiceSample = (wav: Uint8Array, metadata: VoiceSampleMetadata, 
   const removedEndSeconds = (samples - endSample) / metadata.sampleRate
   const duration = (endSample - startSample) / metadata.sampleRate
   const changed = startSample !== 0 || endSample !== samples
-  const shift = (time: number) => Math.min(duration, Math.max(0, time - removedStartSeconds))
+  const shift = (time: number) => clamp(time - removedStartSeconds, 0, duration)
   const trim: VoiceSampleTrimMetadata = {
     changed,
     minimumSilenceSeconds: voiceSampleTrimMinimumSilenceSeconds,

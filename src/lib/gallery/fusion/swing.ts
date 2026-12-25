@@ -1,11 +1,11 @@
 import type {PortalFrame} from './portalFrame.ts'
 import type {FusionTiming} from './timing.ts'
 
+import {smoothstep} from 'math'
 import {Quaternion, Vector3} from 'three/webgpu'
 
 import feel from './feel.ts'
 import {introClock, introSeconds, whirled, whirlRate} from './intro.ts'
-import {ramp} from './ramp.ts'
 
 export const turn = Math.PI * 2
 /** The kick rounds off here. Its brief angular lead and its much longer radial drift then settle independently. */
@@ -38,7 +38,7 @@ export function overrun(elapsed: number, timing: FusionTiming) {
 
 /** Push along the incoming heading only briefly, giving back the extra phase while still turning fast. */
 export function phaseLead(after: number, kick: number) {
-  return kick * 0.4 * (1 - Math.max(0, 1 - after / 0.09) ** 3) * (1 - ramp(rounded, 0.28, after))
+  return kick * 0.4 * (1 - Math.max(0, 1 - after / 0.09) ** 3) * (1 - smoothstep(rounded, 0.28, after))
 }
 /** Stay wide past the extra lap. Ease the distance off the moving orbit through the lull, arriving with no inward speed. */
 export function swingWide(frame: PortalFrame, timing: FusionTiming, point: Vector3, after: number, angle: number, recovery: number, clearance: number) {
@@ -46,12 +46,12 @@ export function swingWide(frame: PortalFrame, timing: FusionTiming, point: Vecto
   normal.fromArray(frame.normal)
   arm.subVectors(point, center)
   const reach = feel.landingKick / arm.length()
-  const outward = after < rounded ? tangentRun(angle - overrun(timing.intro, timing) + after * feel.orbitSpeed, reach) : reach * (1 - ramp(rounded, recovery, after))
+  const outward = after < rounded ? tangentRun(angle - overrun(timing.intro, timing) + after * feel.orbitSpeed, reach) : reach * (1 - smoothstep(rounded, recovery, after))
   point.addScaledVector(arm, freeReach(frame, arm, outward, clearance))
 }
 /** Tip the artwork with the slingshot until the extra turn has slowed. */
 export function bank(facing: Quaternion, loose: number, braking: number) {
-  facing.multiply(roll.setFromAxisAngle(forward, -0.75 * ramp(0, 0.6, loose) * (1 - braking)))
+  facing.multiply(roll.setFromAxisAngle(forward, -0.75 * smoothstep(0, 0.6, loose) * (1 - braking)))
 }
 
 /** Limit the extra reach smoothly where the orbit nearly touches the wall, floor or ceiling. Only the extra motion is trimmed. */

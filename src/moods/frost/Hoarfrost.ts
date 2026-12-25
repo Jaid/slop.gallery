@@ -2,6 +2,7 @@ import type {SnowflakeDesign} from '#src/lib/materials/snowflake.ts'
 import type {ScreenState} from '../base/MoodScreen.ts'
 import type {Node} from 'three/webgpu'
 
+import {vec2 as vector2} from 'math'
 import {atan, float, If, Loop, max, min, mix, mx_cell_noise_vec3, mx_noise_float, screenSize, screenUV, select, smoothstep, vec2, vec3} from 'three/tsl'
 import {Color, SRGBColorSpace} from 'three/webgpu'
 
@@ -252,7 +253,7 @@ export default class Hoarfrost extends MoodScreen {
     const gust = mx_noise_float(vec3(at.mul(1.6).sub(vec2(time.mul(0.45), time.mul(0.26))), time.mul(0.1))).mul(0.5).add(0.5).smoothstep(0.2, 0.8).mul(0.75).add(0.25)
     const snow = float(0).toVar('frostSnow')
     for (const [index, {cells, wind, light, share, size, smear}] of snowLayers.entries()) {
-      const speed = Math.hypot(...wind)
+      const speed = vector2.length(wind)
       const windward = vec2(wind[0] / speed, wind[1] / speed)
       const q = at.add(vec2(time.mul(-wind[0]), time.mul(-wind[1]))).mul(cells)
       const sway = vec2(q.y.mul(0.37).add(time.mul(1.3)).add(index * 2.1).sin(), q.x.mul(0.29).add(time.mul(0.9)).add(index).cos()).mul(0.12)

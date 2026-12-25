@@ -1,5 +1,8 @@
 import type {CookieDesign} from './designs.ts'
 
+import {clamp} from 'math'
+import {colorspace} from 'math/color'
+
 import scatter from '../lib/scatter.ts'
 import {cutters} from './cutters.ts'
 import IcedCookie from './IcedCookie.ts'
@@ -16,12 +19,9 @@ export type BakingSheet = {
 }
 
 /** sRGB bytes of 1024 steps of linear light, their squares evenly spaced, so the dark ones are as fine as the light ones */
-const encoded = Uint8Array.from({length: 1025}, (_, i) => {
-  const light = (i / 1024) ** 2
-  return Math.round(255 * (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055))
-})
+const encoded = Uint8Array.from({length: 1025}, (_, i) => Math.round(255 * colorspace.linearToSrgb((i / 1024) ** 2)))
 const dithers = Float32Array.from({length: 1024}, (_, i) => scatter(i) - 0.5)
-const signed = (slope: number, dither: number) => Math.min(255, Math.max(0, Math.round(127.5 + 127.5 * slope / steepest + dither)))
+const signed = (slope: number, dither: number) => clamp(Math.round(127.5 + 127.5 * slope / steepest + dither), 0, 255)
 /** Ices a sheet of cookies, one of every design side by side, see {@link sheetLayout}, painted once and then only looked up. It takes about half a second, so a worker does it, see `icing.ts`. */
 export default function bakingSheet(designs: ReadonlyArray<CookieDesign>): BakingSheet {
   const {columns, rows} = sheetLayout(designs.length)

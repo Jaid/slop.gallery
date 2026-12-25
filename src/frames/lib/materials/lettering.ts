@@ -1,7 +1,8 @@
 import type {Node} from 'three/webgpu'
 
+import {clamp, degreesToRadians, lerp} from 'math'
 import {float, texture, vec2} from 'three/tsl'
-import {ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, MathUtils, RedFormat} from 'three/webgpu'
+import {ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat} from 'three/webgpu'
 
 /** how letters are drawn over their skeletons, in heights of a capital */
 export type LetterStyle = {
@@ -24,7 +25,7 @@ type Segment = readonly [ax: number, ay: number, bx: number, by: number, half: n
 const bow = (cx: number, cy: number, rx: number, ry: number, from: number, to: number): Array<Point> => {
   const steps = Math.max(4, Math.ceil(Math.abs(to - from) / 14))
   return Array.from({length: steps + 1}, (_, i) => {
-    const a = (from + (to - from) * i / steps) * Math.PI / 180
+    const a = degreesToRadians(lerp(from, to, i / steps))
     return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]
   })
 }
@@ -93,7 +94,7 @@ function strokesOf(character: string, x: number, {contrast, serifs, weight}: Req
       // Round ends stop short of the line, so letters stand level.
       const inset = (y: number) => (straight && (y === 0 || y === 1) ? half * 0.8 / length : 0)
       const [from, to] = [inset(ay), 1 - inset(by)]
-      return [[x + ax + (bx - ax) * from, ay + (by - ay) * from, x + ax + (bx - ax) * to, ay + (by - ay) * to, half]]
+      return [[x + lerp(ax, bx, from), lerp(ay, by, from), x + lerp(ax, bx, to), lerp(ay, by, to), half]]
     })
     if (!serifs || !straight) {
       return segments
@@ -119,8 +120,8 @@ function distances(segments: ReadonlyArray<Segment>, left: number, bottom: numbe
   const pixels = new Uint8Array(columns * rows)
   const field = new Float32Array(columns * rows)
   field.fill(spread)
-  const column = (x: number) => MathUtils.clamp(Math.round((x - left) / width * columns), 0, columns - 1)
-  const row = (y: number) => MathUtils.clamp(Math.round((y - bottom) / height * rows), 0, rows - 1)
+  const column = (x: number) => clamp(Math.round((x - left) / width * columns), 0, columns - 1)
+  const row = (y: number) => clamp(Math.round((y - bottom) / height * rows), 0, rows - 1)
   // Every stroke only reaches the texels round it.
   for (const [ax, ay, bx, by, half] of segments) {
     const reach = half + spread
@@ -130,7 +131,7 @@ function distances(segments: ReadonlyArray<Segment>, left: number, bottom: numbe
       const y = bottom + (j + 0.5) / rows * height
       for (let i = column(Math.min(ax, bx) - reach); i <= column(Math.max(ax, bx) + reach); i++) {
         const x = left + (i + 0.5) / columns * width
-        const t = squared ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / squared)) : 0
+        const t = squared ? clamp(((x - ax) * dx + (y - ay) * dy) / squared, 0, 1) : 0
         const distance = Math.hypot(x - ax - dx * t, y - ay - dy * t) - half
         const at = j * columns + i
         if (distance < field[at]) {

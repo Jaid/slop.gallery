@@ -1,5 +1,7 @@
 import type {FloorRectangle} from './floors.ts'
 
+import {vec2} from 'math'
+
 /** a convex area of a floor plan, its corners in order round it */
 export type FloorPolygon = ReadonlyArray<Point>
 /** a box around a stretch of air, from its floor to its ceiling */
@@ -85,7 +87,7 @@ export function clipPolygon(polygon: FloorPolygon, [nx, nz]: Point, limit: numbe
       continue
     }
     const share = here / (here - there)
-    result.push([point[0] + (next[0] - point[0]) * share, point[1] + (next[1] - point[1]) * share])
+    result.push(vec2.lerp(vec2.create(), point, next, share))
   }
   return result.length >= 3 && polygonArea(result) > tolerance ? result : []
 }

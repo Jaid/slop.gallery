@@ -1,3 +1,4 @@
+import {remap} from 'math'
 import {BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
 /** a band of a baseboard: how high its top stands over the floor and how far its front stands out of the wall’s center line */
@@ -85,7 +86,7 @@ export default function profiledBaseboardGeometry(profile: ReadonlyArray<readonl
     const floorAt = (u: number) => {
       const next = Math.max(1, stretch.findIndex(([pu]) => pu >= u))
       const [[u0, y0], [u1, y1]] = [stretch[next - 1], stretch[next]]
-      return y0 + (y1 - y0) * (u - u0) / (u1 - u0)
+      return remap(u, u0, u1, y0, y1)
     }
     const stations = [...stretch, ...extra.map(u => [u, floorAt(u)] as const)].toSorted((p, q) => p[0] - q[0])
     const rings = stations.map(([u, y]) => section.map(([z, up]): Point => [u, y + up, z]))

@@ -1,3 +1,5 @@
+import {clamp} from 'math'
+
 /** base64-encoded 16-bit PCM for listening to offline renders */
 export default function wav(buffer: AudioBuffer) {
   const {numberOfChannels: channels, length: frames, sampleRate: rate} = buffer
@@ -23,7 +25,7 @@ export default function wav(buffer: AudioBuffer) {
   const data = Array.from({length: channels}, (_, channel) => buffer.getChannelData(channel))
   for (let frame = 0; frame < frames; frame++) {
     for (let channel = 0; channel < channels; channel++) {
-      bytes.setInt16(44 + (frame * channels + channel) * 2, Math.max(-1, Math.min(1, data[channel][frame])) * 32_767, true)
+      bytes.setInt16(44 + (frame * channels + channel) * 2, clamp(data[channel][frame], -1, 1) * 32_767, true)
     }
   }
   return encoded.toBase64()

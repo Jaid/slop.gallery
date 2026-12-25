@@ -1,3 +1,4 @@
+import {lerp} from 'math'
 import {Vector4} from 'three/webgpu'
 
 /**
@@ -89,7 +90,7 @@ function simulate() {
     if (t <= gather + push) {
       const u = (t - gather) / push
       const from = squeezed + spring(gather, 1 - squeezed, 0, 3.1, 0.5)
-      const stretch = from + (stretched - from) * u ** 2
+      const stretch = lerp(from, stretched, u ** 2)
       const angle = spin * push / 2 * u ** 2
       return new Vector4(0, standing(angle, stretch) - high, angle, stretch)
     }

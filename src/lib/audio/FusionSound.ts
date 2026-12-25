@@ -4,6 +4,7 @@ import type {FusionTiming} from '../gallery/fusion/timing.ts'
 import type {Vec3} from '../gallery/types.ts'
 import type {AudioOutput} from 'procedural-audio'
 
+import {lerp} from 'math'
 import {atContextTime, whiteNoise} from 'procedural-audio'
 
 import {rolledInhalation} from '#src/inhalations/choice.ts'
@@ -586,7 +587,7 @@ export default class FusionSound {
     const [gatherFrom, gatherTo] = gathering
     for (let index = 0; index < 40; index++) {
       const share = Math.sqrt(index / 40)
-      this.tone(at(gatherFrom + (gatherTo - gatherFrom) * share), 0.05 + Math.random() * 0.06, {
+      this.tone(at(lerp(gatherFrom, gatherTo, share)), 0.05 + Math.random() * 0.06, {
         frequency: 2200 + Math.random() * 4000 + 1500 * share,
         volume: 0.004 + 0.007 * share,
         attack: 0.002,

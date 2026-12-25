@@ -1,7 +1,7 @@
 import type {RouteStation} from './PassageRoute.ts'
 import type PassageRoute from './PassageRoute.ts'
 
-import {clamp} from 'math'
+import {clamp, lerp, remapClamp} from 'math'
 
 /** A floor joined across the route’s end, spilling back into the passage before returning to its ordinary paving. */
 export type FloorOutlet = {
@@ -91,20 +91,20 @@ export default class PassageFloorOutlet {
     // Retain the ordinary paving’s crosswise facets at the upstream join, including the strips under its walls.
     this.normalHeight = (station: RouteStation, right: number) => {
       const i = interval(ordinary, right)
-      const u = clamp((right - ordinary[i]) / (ordinary[i + 1] - ordinary[i]), 0, 1)
-      return base(station, ordinary[i]) * (1 - u) + base(station, ordinary[i + 1]) * u
+      const u = remapClamp(right, ordinary[i], ordinary[i + 1], 0, 1)
+      return lerp(base(station, ordinary[i]), base(station, ordinary[i + 1]), u)
     }
     // How far the seam stands over or under the ordinary paving at the end, which each lane carries back and eases out, so the route’s own ramp runs on underneath: holding the seam’s height instead would add whatever the ramp falls away over the blend.
     const seam = this.across.map(right => {
       const i = interval(offsets, right)
-      const u = clamp((right - profile[i][0]) / (profile[i + 1][0] - profile[i][0]), 0, 1)
-      const y = profile[i][1] * (1 - u) + profile[i + 1][1] * u
+      const u = remapClamp(right, profile[i][0], profile[i + 1][0], 0, 1)
+      const y = lerp(profile[i][1], profile[i + 1][1], u)
       const excess = y - this.normalHeight(route.end, right)
       return {
         y,
         excess,
         // Monotone Hermite blend: no overshoot, dam or new pocket beside the hatch.
-        grade: clamp(profile[i][2] * (1 - u) + profile[i + 1][2] * u, Math.min(-3 * excess / reach, 0), Math.max(-3 * excess / reach, 0)),
+        grade: clamp(lerp(profile[i][2], profile[i + 1][2], u), Math.min(-3 * excess / reach, 0), Math.max(-3 * excess / reach, 0)),
       }
     })
     this.rows = this.along.map((along, row) => {

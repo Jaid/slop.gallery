@@ -1,8 +1,9 @@
 import {expect, test} from 'bun:test'
 
+import {DEGREES_TO_RADIANS as degrees} from 'math'
+
 import {roundedView} from '../../src/lib/gallery/rounding.ts'
 
-const degrees = Math.PI / 180
 /** The direction of a view turned `yaw` and `pitch` degrees. */
 const direction = (yaw: number, pitch: number) => [-Math.sin(yaw * degrees) * Math.cos(pitch * degrees), Math.sin(pitch * degrees), -Math.cos(yaw * degrees) * Math.cos(pitch * degrees)] as const
 test('a view rounds to whole meters and whole degrees of yaw and pitch', () => {

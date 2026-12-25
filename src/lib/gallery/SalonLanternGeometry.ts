@@ -1,6 +1,7 @@
 import type {LanternSection} from './salonLantern.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp, lerp} from 'math'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {BoxGeometry, ExtrudeGeometry, Matrix4, Path, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3} from 'three/webgpu'
 
@@ -232,7 +233,7 @@ function angleAt(distance: number) {
     }
   }
   const share = (distance - distances[low]) / Math.max(1e-12, distances[high] - distances[low])
-  return angles[low] + (angles[high] - angles[low]) * Math.min(1, Math.max(0, share))
+  return lerp(angles[low], angles[high], clamp(share, 0, 1))
 }
 /** Half the width of a sail `distance` up from its springing, from its middle to the crease on either side. */
 function sailHalfWidth(distance: number) {
@@ -338,7 +339,7 @@ function sails(segments: number = salonLantern.dome.segments) {
       const levels = Math.max(1, Math.ceil((angleAt(to) - angleAt(from)) / step))
       const layout = course ? [course.start, course.height, course.width, course.count] : [0, 1, 1, 0]
       const rows = Array.from({length: levels + 1}, (_, level) => {
-        const distance = from + (to - from) * level / levels
+        const distance = lerp(from, to, level / levels)
         const angle = angleAt(distance)
         const section = domeSection(angle)
         const normal = sailNormal(side, sectionNormal(angle, false))

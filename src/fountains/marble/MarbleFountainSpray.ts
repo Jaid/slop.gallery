@@ -1,5 +1,6 @@
 import type {FocusTransparency} from '#src/lib/rendering/transparentFocus.ts'
 
+import {vec3 as vector3} from 'math'
 import hsl from 'okhsl'
 import {attribute, cameraWorldMatrix, color, float, min, mix, time, uv, vec3, vec4} from 'three/tsl'
 import {InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
@@ -115,7 +116,7 @@ export function fountainDroplets(count = fountain.sprayCount) {
   })
   const arcLanding = jetLanding(basinNozzles[0].jet)
   const arcLandingRadius = Math.hypot(arcLanding[0], arcLanding[2])
-  const arcSpeed = Math.hypot(...jetVelocity(basinNozzles[0].jet, 0))
+  const arcSpeed = vector3.length(jetVelocity(basinNozzles[0].jet, 0))
   limit(shares.arcs, i => {
     const nozzle = basinNozzles[i % basinNozzles.length]
     const a = sequence(i, 0.37)

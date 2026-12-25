@@ -1,11 +1,12 @@
-import {DataTexture, LinearFilter, LinearMipmapLinearFilter, MathUtils, MirroredRepeatWrapping} from 'three/webgpu'
+import {smoothstep} from 'math'
+import {DataTexture, LinearFilter, LinearMipmapLinearFilter, MirroredRepeatWrapping} from 'three/webgpu'
 
 /** half the width of a pressed sheet, in meters */
 export const halfSheet = 0.3
 /** height range encoded in the blue channel, in meters */
 const low = -0.002
 const high = 0.016
-const rib = (d: number, width: number) => 1 - MathUtils.smoothstep(Math.abs(d), 0, width)
+const rib = (d: number, width: number) => 1 - smoothstep(0, width, Math.abs(d))
 /** A single filtered lookup for the stamping: signed slopes in RG (128 = flat), normalized height in B. Mirrored sampling needs only a quarter sheet. */
 export function createTinDie(anisotropy: number) {
   const size = 256
@@ -46,7 +47,7 @@ function stamp(x: number, y: number) {
   const petal = Math.max(0, 1 - ((along - 0.109) / 0.08) ** 2 - (across / 0.033) ** 2) ** 2
   const boss = rib(r, 0.04) * 0.012 + rib(r - 0.199, 0.009) * 0.004
   const molding = Math.max(wide, (x + y) * 0.62)
-  const frame = MathUtils.smoothstep(molding, 0.219, 0.246) * 0.0055 + rib(molding - 0.256, 0.008) * 0.0033
+  const frame = smoothstep(0.219, 0.246, molding) * 0.0055 + rib(molding - 0.256, 0.008) * 0.0033
   // Little lentils in the spandrels and a domed clinch nail at each corner.
   const lentil = Math.max(0, 1 - ((x + y - 0.352) * Math.SQRT1_2 / 0.038) ** 2 - ((x - y) * Math.SQRT1_2 / 0.016) ** 2) ** 2
   const nail = rib(Math.hypot(x - 0.288, y - 0.288), 0.0055)

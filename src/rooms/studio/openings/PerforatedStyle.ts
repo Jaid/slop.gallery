@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Point, Polygon} from './lib/polygons.ts'
 
+import {clamp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {outline} from './lib/outlines.ts'
 import {circle, motifsWithin, point} from './lib/polygons.ts'
@@ -22,7 +24,7 @@ export default class PerforatedStyle extends MotifStyle {
   protected motif(rolls: Rolls, reach: Spread) {
     const kind = rolls.item('outline', ['circle', 'hexagon', 'square', 'diamond', 'rounded', 'stadium'] as const)
     // A little coarser over a large field, which would otherwise take thousands of holes.
-    const pitch = rolls.between('pitch', 0.14, 0.24) * Math.min(2.2, Math.max(1, Math.sqrt(Math.max(reach.x, reach.y) / 1.6)))
+    const pitch = rolls.between('pitch', 0.14, 0.24) * clamp(Math.sqrt(Math.max(reach.x, reach.y) / 1.6), 1, 2.2)
     /** the narrowest web left between two holes */
     const web = 0.035
     const largest = (pitch - web) / 2
@@ -42,7 +44,7 @@ export default class PerforatedStyle extends MotifStyle {
         case 'linear': {
           // Along a rolled direction, from one end of the outline to the other.
           const [along, extent] = [x * Math.cos(angle) + y * Math.sin(angle), Math.abs(reach.x * Math.cos(angle)) + Math.abs(reach.y * Math.sin(angle))]
-          return Math.min(1, Math.max(0, (along / extent + 1) / 2))
+          return clamp((along / extent + 1) / 2, 0, 1)
         }
         case 'ripple': {
           return (1 - Math.cos(Math.min(1, Math.hypot(x / reach.x, y / reach.y)) * ripples * Math.PI * 2)) / 2

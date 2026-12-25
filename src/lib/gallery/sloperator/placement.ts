@@ -3,6 +3,7 @@ import type {SloperatorSeatedSight, SloperatorSight} from './sights.ts'
 import type {SloperatorSeat} from './SloperatorGeometry.ts'
 import type {RapierCollider, RapierContext, RapierRigidBody} from '@react-three/rapier'
 
+import {DEGREES_TO_RADIANS, degreesToRadians, deltaAngle} from 'math'
 import {Box3, Quaternion, Vector3} from 'three/webgpu'
 
 import {inFrame} from './sights.ts'
@@ -55,18 +56,18 @@ export const seatStray = {
   /** how far the spot he sits on may have moved along the floor, in meters */
   reach: 0.3,
   /** how far it may have turned, in radians */
-  turn: 20 * Math.PI / 180,
+  turn: degreesToRadians(20),
   /** how far it may have risen or sunk, in meters */
   lift: 0.03,
   /** how far it may lean from upright, in radians */
-  tilt: 5 * Math.PI / 180,
+  tilt: degreesToRadians(5),
 } as const
 /** How little his seat may have strayed to still count as where it stood when the game began, rather than moved, which keeps the physics settling it from counting. */
 export const seatSettled = {
   /** how far the spot he sits on may have moved along the floor, in meters */
   reach: 0.01,
   /** how far it may have turned, in radians */
-  turn: Math.PI / 180,
+  turn: DEGREES_TO_RADIANS,
 } as const
 /** how far over the floor under him the box he takes up starts, so the floor itself never stands in his way, in meters */
 const floorClearance = 0.01
@@ -127,9 +128,8 @@ export function seatStrayed({furniture, position: [x, y, z]}: SloperatorSeatedSi
   upright.applyQuaternion(turn)
   const forward = new Vector3(0, 0, 1)
   forward.applyQuaternion(turn)
-  const turnedFrom = Math.atan2(forward.x, forward.z) - furniture.yaw
   /** how far it turned from where it stood, the short way round */
-  const turned = Math.atan2(Math.sin(turnedFrom), Math.cos(turnedFrom))
+  const turned = deltaAngle(furniture.yaw, Math.atan2(forward.x, forward.z))
   const lifted = translation.y - furniture.position[1]
   // where he sits in the furniture’s frame, which turned and moved along the floor with it
   const [originX, , originZ] = furniture.position

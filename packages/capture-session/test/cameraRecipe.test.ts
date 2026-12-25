@@ -2,6 +2,8 @@ import type {CameraOrbit, Shot} from '../src/script/cameraRecipe.ts'
 
 import {describe, expect, test} from 'bun:test'
 
+import {radiansToDegrees} from 'math'
+
 import {parseRecipe, recipeToolCalls, sampleRecipe, sampleWireframe, tweens} from '../src/script/cameraRecipe.ts'
 
 const fallback: Shot = {
@@ -132,7 +134,7 @@ describe('orbit keyframes', () => {
     const shot = sampleRecipe(recipe, 1, fallback)
     expect(shot.fov).toBe(40)
     expect(shot.yaw).toBeCloseTo(22.5)
-    expect(shot.pitch).toBeCloseTo(Math.atan2(-1.5, 2.5) * 180 / Math.PI)
+    expect(shot.pitch).toBeCloseTo(radiansToDegrees(Math.atan2(-1.5, 2.5)))
     expect(shot.position[0]).toBeCloseTo(10 + 2.5 * Math.sin(Math.PI / 8))
     expect(shot.position[1]).toBe(1.5)
     expect(shot.position[2]).toBeCloseTo(5 + 2.5 * Math.cos(Math.PI / 8))

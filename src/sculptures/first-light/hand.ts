@@ -1,6 +1,8 @@
 import type Carving from '../lib/Carving.ts'
 import type {Vector3} from 'three/webgpu'
 
+import {clamp} from 'math'
+
 import Cage from '../lib/Cage.ts'
 import {circle, samples, v} from '../lib/sections.ts'
 
@@ -27,7 +29,7 @@ export function hand(stone: Carving) {
     const j = i === 19 ? -1 : (i <= 9 ? i : 18 - i)
     const front = i < 9
     const theta = (j - 4) * Math.PI / 10
-    const spread = Math.max(0, Math.min(1, (row - 3) / 5))
+    const spread = clamp((row - 3) / 5, 0, 1)
     const u = sin(theta) * (1 - spread) + spread * (side ? Math.sign(j) : (j - 4) * 0.227)
     const fullness = sqrt(Math.max(0, 1 - u ** 2))
     const section = side ? 0 : fullness + spread * ((abs(u) > 0.9 ? 0.61 : 0.913) - fullness)

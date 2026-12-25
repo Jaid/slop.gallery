@@ -4,6 +4,7 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
+import {lerp} from 'math'
 import {Box2, ExtrudeGeometry, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector2, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry, wallFace} from '../../src/lib/gallery/architecture.ts'
@@ -90,7 +91,7 @@ const along = (passage: typeof routed[number]) => Array.from({length: Math.floor
 /** points every half meter along the mouth’s center line, with its floor height */
 const mouthPoints = climbMouth.spans.flatMap(({start, end, length}) => Array.from({length: Math.floor(length / 0.5) + 1}, (_, i) => {
   const share = i * 0.5 / length
-  return [start[0] + (end[0] - start[0]) * share, climbMouth.floorY, start[1] + (end[1] - start[1]) * share] as const
+  return [lerp(start[0], end[0], share), climbMouth.floorY, lerp(start[1], end[1], share)] as const
 }))
 describe('the Bastion’s way from the Oculus up to the Forge', () => {
   test('its passages join end to end, from the doorway at the west bridge to the west arch of the Forge’s vestibule', () => {
@@ -343,7 +344,7 @@ describe('the Bastion’s way from the Oculus up to the Forge', () => {
     // sloping down toward the hatch from across the elbow, so whatever rolls in it ends up there
     for (const [x, z] of [[hatchX + 0.8, mouthNorthZ + 0.3], [hatchX + 1.5, mouthNorthZ + 1], [hatchX, mouthNorthZ + 2], [mouthWestX + 0.4, mouthNorthZ + 1.5]] as const) {
       expect(climbMouthHollow.sink(x, z)).toBeGreaterThan(0)
-      expect(climbMouthHollow.sink(x + (hatchX - x) * 0.2, z + (mouthNorthZ - z) * 0.2)).toBeGreaterThan(climbMouthHollow.sink(x, z))
+      expect(climbMouthHollow.sink(lerp(x, hatchX, 0.2), lerp(z, mouthNorthZ, 0.2))).toBeGreaterThan(climbMouthHollow.sink(x, z))
     }
     // level with the floor along the faces of its walls and where the elbow opens onto the straight run east
     for (let share = 0; share <= 1; share += 0.01) {

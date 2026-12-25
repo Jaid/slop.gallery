@@ -1,3 +1,5 @@
+import {fade, lerp} from 'math'
+import {mulberry32} from 'math/random'
 import {Data3DTexture, LinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType} from 'three/webgpu'
 
 /** Edge length in texels. Every lattice period below divides it. */
@@ -5,12 +7,9 @@ const size = 64
 /** Deterministic random numbers in 0–1 for all nodes of a cubic lattice. */
 const randomLattice = (count: number, seed: number) => {
   const values = new Float32Array(count)
-  let state = Math.imul(seed + 1, 0x9E_37_79_B1) >>> 0
+  const state = mulberry32.create(Math.imul(seed + 1, 0x9E_37_79_B1) >>> 0)
   for (let index = 0; index < count; index++) {
-    state = state + 0x6D_2B_79_F5 >>> 0
-    let value = Math.imul(state ^ state >>> 15, state | 1)
-    value ^= value + Math.imul(value ^ value >>> 7, value | 61)
-    values[index] = ((value ^ value >>> 14) >>> 0) / 0x1_00_00_00_00
+    values[index] = mulberry32.sample(state)
   }
   return values
 }
@@ -26,7 +25,7 @@ const softNoise = (period: number, seed: number) => {
     const t = position % 1
     low[texel] = Math.floor(position)
     high[texel] = (low[texel] + 1) % period
-    blend[texel] = t * t * t * (t * (t * 6 - 15) + 10)
+    blend[texel] = fade(t)
   }
   const row = new Float64Array(period)
   let index = 0
@@ -39,7 +38,7 @@ const softNoise = (period: number, seed: number) => {
       }
       for (let x = 0; x < size; x++) {
         const left = row[low[x]]
-        result[index++] = left + (row[high[x]] - left) * blend[x]
+        result[index++] = lerp(left, row[high[x]], blend[x])
       }
     }
   }

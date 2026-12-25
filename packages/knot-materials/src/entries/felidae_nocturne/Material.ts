@@ -1,5 +1,6 @@
 import type {Node, Texture} from 'three/webgpu'
 
+import {lerp} from 'math'
 import hsl from 'okhsl'
 import {atan, bitangentLocal, color, mix, mx_noise_float, normalLocal, positionGeometry, texture, time, uv, vec2, vec3} from 'three/tsl'
 import {DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType} from 'three/webgpu'
@@ -75,7 +76,7 @@ function createConstellationAtlas() {
     const steps = Math.ceil(distance / Math.max(0.85, radius * 0.55))
     for (let i = 0;i <= steps;i++) {
       const t = i / steps
-      stamp(variant, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius, channel, energy)
+      stamp(variant, lerp(a[0], b[0], t), lerp(a[1], b[1], t), radius, channel, energy)
     }
   }
   for (const [variant, chains] of [leaper, wayfarer].entries()) {
@@ -99,8 +100,8 @@ function createConstellationAtlas() {
         const steps = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * tile, (b[1] - a[1]) * tile) / 11))
         for (let j = 1;j < steps;j++) {
           const t = j / steps
-          const x = a[0] + (b[0] - a[0]) * t
-          const y = a[1] + (b[1] - a[1]) * t
+          const x = lerp(a[0], b[0], t)
+          const y = lerp(a[1], b[1], t)
           stamp(variant, x, y, 2.55, 1, 0.55)
           stamp(variant, x, y, 8.2, 2, 0.23)
         }

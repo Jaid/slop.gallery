@@ -1,6 +1,7 @@
 import type {StanchionRingOptions} from '../railings/StanchionRingGeometry.ts'
 
 import {defaultEgoOptions} from 'ego-player/motor'
+import {lerp} from 'math'
 
 import {environmentRandom} from '../../environmentSeed.ts'
 import lowerGallery from '../lowerGallery.ts'
@@ -28,7 +29,7 @@ export function fenceSag(posts: number) {
   const [lowestOfFewest, lowestOfMost] = moonfallCrater.fenceLowest
   // 0 for the widest span, with the fewest posts, and 1 for the narrowest, with the most
   const narrowing = (1 / fewest - 1 / posts) / (1 / fewest - 1 / most)
-  return ropeTop - stanchionHeight * (lowestOfFewest + (lowestOfMost - lowestOfFewest) * narrowing)
+  return ropeTop - stanchionHeight * lerp(lowestOfFewest, lowestOfMost, narrowing)
 }
 
 /** the shape of the fence around the crater with `posts` stanchions */

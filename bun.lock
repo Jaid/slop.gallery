@@ -445,6 +445,9 @@
     "packages/telemethree-ego": {
       "name": "telemethree-ego",
       "version": "0.1.0",
+      "dependencies": {
+        "math": "0.2.0",
+      },
       "devDependencies": {
         "victoria-browser-client": "0.4.0",
       },
@@ -500,6 +503,7 @@
       "version": "0.1.0",
       "dependencies": {
         "compose-id": "0.2.0",
+        "math": "0.2.0",
         "use-audio-queue": "workspace:*",
       },
       "peerDependencies": {
@@ -686,6 +690,7 @@
         "compose-id": "0.2.0",
         "fs-extra": "11.4.1",
         "make-argv": "0.1.0",
+        "math": "0.2.0",
         "msgpackr": "2.1.4",
         "tinyhand": "0.2.0",
       },
@@ -748,6 +753,9 @@
     "packages/wireframe-mask": {
       "name": "wireframe-mask",
       "version": "0.1.0",
+      "dependencies": {
+        "math": "0.2.0",
+      },
       "peerDependencies": {
         "three": "^0.188.0",
       },
@@ -760,6 +768,7 @@
       "version": "0.1.0",
       "dependencies": {
         "material-graph-kit": "workspace:*",
+        "math": "0.2.0",
         "okhsl": "0.2.0",
       },
       "peerDependencies": {

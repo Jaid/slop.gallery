@@ -2,6 +2,8 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 
 import {expect, test} from 'bun:test'
 
+import {vec3} from 'math'
+
 import {aimThrow} from '../../src/lib/physics/aimThrow.ts'
 
 /** where a body leaving `from` with `velocity` is `seconds` later under Rapier’s default gravity, as a parabola */
@@ -9,7 +11,7 @@ const flown = (from: Vec3, velocity: Vec3, seconds: number) => from.map((value, 
 test('a throw at a target leaves at the speed asked for on the flatter arc and gets there', () => {
   for (const [from, target, speed] of [[[0, 1.5, 0], [0, 1.8, -4], 10], [[2, 1.4, 1], [-1, 0.5, 3], 6], [[0, 1, 0], [8, 1, 0], 9.5]] as Array<[Vec3, Vec3, number]>) {
     const aim = aimThrow(from, target, speed)!
-    expect(Math.hypot(...aim.velocity)).toBeCloseTo(speed, 9)
+    expect(vec3.length(aim.velocity)).toBeCloseTo(speed, 9)
     const reached = flown(from, aim.velocity, aim.seconds)
     for (const axis of [0, 1, 2]) {
       expect(reached[axis]).toBeCloseTo(target[axis], 9)

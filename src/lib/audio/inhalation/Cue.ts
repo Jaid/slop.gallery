@@ -1,4 +1,5 @@
-import {ramp} from '../../gallery/fusion/ramp.ts'
+import {lerp, smoothstep} from 'math'
+
 import {sampleRate} from './choice.ts'
 
 /** Time is relative to the snap, in seconds. Frequencies are always Hz, even when moving the snap. */
@@ -75,7 +76,7 @@ export default class Cue {
     for (let i = 0; i < left.length; i++) {
       const time = (i + 1) / sampleRate
       const gone = Math.max(0, time - peak - tail) / linger
-      const edge = ramp(0, 0.018, i / sampleRate) * (1 - gone) ** 2
+      const edge = smoothstep(0, 0.018, i / sampleRate) * (1 - gone) ** 2
       left[i] *= edge
       right[i] *= edge
     }
@@ -133,9 +134,9 @@ export default class Cue {
       const t = Math.min(1, since)
       const pitch = glide ? frequency * Math.exp(glide * t ** bend) : frequency
       const decay = Math.exp(-release * (since - up) / (1 - up))
-      const envelope = t < up ? ramp(0, up, t) ** rise : decay * (rings ? 1 : ramp(1, up + (1 - up) * 0.8, t))
+      const envelope = t < up ? smoothstep(0, up, t) ** rise : decay * (rings ? 1 : smoothstep(1, up + (1 - up) * 0.8, t))
       const value = sample(pitch, t, i / sampleRate) * envelope * gain
-      const balance = from + (to - from) * t
+      const balance = lerp(from, to, t)
       this.left[start + i] += value * Math.sqrt(0.5 * (1 - balance))
       this.right[start + i] += value * Math.sqrt(0.5 * (1 + balance))
     }

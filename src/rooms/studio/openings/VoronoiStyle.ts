@@ -1,6 +1,8 @@
 import type {Rolls, Spread} from './base/OpeningStyle.ts'
 import type {Point} from './lib/polygons.ts'
 
+import {clamp} from 'math'
+
 import MotifStyle from './base/MotifStyle.ts'
 import {relax, voronoiCells} from './lib/cells.ts'
 import {outline} from './lib/outlines.ts'
@@ -20,7 +22,7 @@ export default class VoronoiStyle extends MotifStyle {
   protected motif(rolls: Rolls, reach: Spread) {
     const bar = this.bar(rolls, 0.04, 0.07)
     // A little coarser over a large field, which would otherwise take a thousand cells and more.
-    const cell = rolls.between('cell', 0.24, 0.42) * Math.min(2.2, Math.max(1, Math.sqrt(Math.max(reach.x, reach.y) / 1.6)))
+    const cell = rolls.between('cell', 0.24, 0.42) * clamp(Math.sqrt(Math.max(reach.x, reach.y) / 1.6), 1, 2.2)
     const frame = outline(rolls.item('outline', ['circle', 'rounded', 'stadium', 'octagon'] as const), reach)
     // Sites on a hexagonal lattice, each strayed up to a third of the spacing, kept where they lie inside the opening.
     const sites: Array<Point> = []

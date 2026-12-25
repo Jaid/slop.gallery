@@ -1,5 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
+import {repeat} from 'math'
+
 import {wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
 import {frescoLayout, pompeianFresco} from '../../src/lib/gallery/fresco.ts'
 import {salonWindow} from '../../src/lib/gallery/lobbyWindows.ts'
@@ -83,7 +85,7 @@ describe('a round wall’s fresco', () => {
     }
     // Round the ring, panels and bands take turns, as many of each.
     expect(bands).toHaveLength(panels.length)
-    const wrap = (u: number) => u - period! * Math.floor(u / period!)
+    const wrap = (u: number) => repeat(u, period!)
     const starts = panels.toSorted((a, b) => wrap(a.u[0]) - wrap(b.u[0]))
     for (const [index, panel] of starts.entries()) {
       const next = starts[(index + 1) % starts.length]

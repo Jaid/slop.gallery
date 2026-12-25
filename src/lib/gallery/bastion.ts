@@ -2,6 +2,8 @@ import type {PavingPool, PavingRise} from '../materials/PuddledCastleStoneMateri
 import type {RouteOpening, RouteOutline} from './passages/RoutedPassage.ts'
 import type {Vec3} from './types.ts'
 
+import {lerp} from 'math'
+
 import {corniceBands, openingCasingFronts, vaultShellThickness, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {easedRampGradient} from './easedRamp.ts'
 import lodge from './lodge.ts'
@@ -319,7 +321,7 @@ const linkCornerAngle = shoulderAngle(linkCorner)
 const landingOutline: RouteOutline = {
   side: -1,
   corners: [
-    ...Array.from({length: shoulderChords}, (_, chord) => shoulderPoint(bendAngle + (linkCornerAngle - bendAngle) * chord / shoulderChords)),
+    ...Array.from({length: shoulderChords}, (_, chord) => shoulderPoint(lerp(bendAngle, linkCornerAngle, chord / shoulderChords))),
     linkCorner,
     [linkWestX, runLeftZ],
   ],

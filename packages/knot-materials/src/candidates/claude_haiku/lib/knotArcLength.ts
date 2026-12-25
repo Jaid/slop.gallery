@@ -1,5 +1,6 @@
 import type {Node} from 'three/webgpu'
 
+import {vec3} from 'math'
 import {texture, vec2} from 'three/tsl'
 import {ClampToEdgeWrapping, DataTexture, FloatType, LinearFilter, RGBAFormat} from 'three/webgpu'
 
@@ -24,7 +25,7 @@ const createTable = () => {
   let length = 0
   for (let k = 1;k <= steps;k++) {
     const point = centerline(totalU * k / steps)
-    length += Math.hypot(point[0] - previous[0], point[1] - previous[1], point[2] - previous[2])
+    length += vec3.distance(previous, point)
     previous = point
     if (k % substeps === 0) {
       cumulative[k / substeps] = length

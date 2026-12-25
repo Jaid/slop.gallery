@@ -5,6 +5,7 @@ import type {WireframeMask} from 'wireframe-mask'
 import {afterEach, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {Box3, Quaternion, Vector3} from 'three/webgpu'
 
@@ -277,7 +278,7 @@ describe('gaze', () => {
       run(gaze, 0.2)
       expect(surface.visible).toBe(false)
       expect(visuals.droplets.visible).toBe(false)
-      expect(eye.scale.x).toBeCloseTo(Math.min(feel.eyeMax, Math.max(0.035, feel.eyeSize * Math.sqrt(0.8))), 3)
+      expect(eye.scale.x).toBeCloseTo(clamp(feel.eyeSize * Math.sqrt(0.8), 0.035, feel.eyeMax), 3)
       // It looks at the work now, and the beam runs from in front of its middle to the work’s image.
       const forward = gazeOf(visuals)
       expect(forward.z).toBeLessThan(0)

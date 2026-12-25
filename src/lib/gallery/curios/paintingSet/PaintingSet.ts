@@ -4,7 +4,7 @@ import type {GrainMapping} from '../../woodGrain.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
-import {DEGREES_TO_RADIANS as degree} from 'math'
+import {clamp, DEGREES_TO_RADIANS as degree, lerp, remapClamp, vec3 as vector3} from 'math'
 import hsl from 'okhsl'
 import {attribute, float, mix, positionGeometry, vec3} from 'three/tsl'
 import {Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, MeshStandardNodeMaterial, Path, Shape, TorusGeometry, Vector3} from 'three/webgpu'
@@ -110,7 +110,7 @@ const colors = {
   bristles: linear(hsl.integer(87, 38, 86)),
 }
 /** the color `share` of the way from one color to the other */
-const blend = ([r, g, b]: Rgb, [toR, toG, toB]: Rgb, share: number): Rgb => [r + (toR - r) * share, g + (toG - g) * share, b + (toB - b) * share]
+const blend = (from: Rgb, to: Rgb, share: number): Rgb => vector3.lerp(vector3.create(), from, to, share)
 /** the paints, by their usual names */
 const paints = {
   white: linear(hsl.integer(93, 31, 95)),
@@ -291,13 +291,13 @@ function paintTube(paint: Rgb, [x, z]: readonly [number, number], angle: number,
   const rest = floor + radius
   /** the tube’s body, round behind its shoulder, dented where it was squeezed and flattening toward its crimp, lying on the floor all along */
   const body = (at: number, color: Rgb): Ring => {
-    const flat = Math.min(1, Math.max(0, (at - 0.062) / (length - 0.012 - 0.062))) ** 1.4
+    const flat = remapClamp(at, 0.062, length - 0.012, 0, 1) ** 1.4
     const dent = 1 - squeeze * Math.exp(-(((at - 0.05) / 0.012) ** 2))
-    const halfHeight = radius * dent * (1 - flat) + 0.0013 * flat
+    const halfHeight = lerp(radius * dent, 0.0013, flat)
     return {
       at,
       color,
-      half: [radius + (0.017 - radius) * flat, halfHeight],
+      half: [lerp(radius, 0.017, flat), halfHeight],
       middle: [0, floor + halfHeight],
     }
   }
@@ -359,7 +359,7 @@ function bottle(oil: Rgb, placement: Matrix4, level: number) {
   })
   const shoulder = (at: number, share: number): Ring => glass({
     at,
-    half: [halfWidth + (neck - halfWidth) * share, halfDepth + (neck - halfDepth) * share],
+    half: [lerp(halfWidth, neck, share), lerp(halfDepth, neck, share)],
     squareness: 4 - 2 * share,
   })
   const rings: Array<Ring> = [
@@ -429,7 +429,7 @@ function brush(paint: Rgb | undefined, [x, z]: readonly [number, number], angle:
   const [flatWidth, flatHeight] = [0.0058 * size, 0.0023 * size]
   const ferrule = (at: number, share: number): Ring => ({
     at,
-    half: [0.0039 + (flatWidth - 0.0039) * share, 0.0039 + (flatHeight - 0.0039) * share],
+    half: [lerp(0.0039, flatWidth, share), lerp(0.0039, flatHeight, share)],
     middle: [0, rest],
   })
   const metal = sweep('x', [ferrule(0.148, 0), ferrule(0.158, 0.1), ferrule(0.172, 0.7), ferrule(0.18, 1)], 12)
@@ -548,7 +548,7 @@ function smear([from, to]: readonly [Rgb, Rgb], [x, z]: readonly [number, number
       const ragged = 1 + 0.1 * Math.sin(3 * u + seed) + 0.05 * Math.sin(7 * u + seed * 3)
       const along = Math.sin(u) * length / 2 * Math.sin(t * Math.PI / 2) * ragged
       const across = Math.cos(u) * width / 2 * Math.sin(t * Math.PI / 2) * ragged
-      const share = Math.min(1, Math.max(0, along / length + 0.5))
+      const share = clamp(along / length + 0.5, 0, 1)
       // ridges left by the knife’s edge across the streak, and the lip where it lifted off
       const ridges = 1 + 0.35 * Math.sin(along / length * 38 + seed)
       const lip = 1 + 1.6 * Math.exp(-(((share - 0.88) / 0.08) ** 2))
@@ -580,7 +580,7 @@ function lumpy(geometry: BufferGeometry, [x, z]: readonly [number, number], seed
     const [px, py, pz] = [position.getX(index), position.getY(index), position.getZ(index)]
     const u = Math.atan2(px - x, pz - z)
     const lump = 1 + 0.13 * Math.sin(3 * u + seed) + 0.07 * Math.sin(5 * u + seed * 2.3) + 0.05 * Math.sin(py * 900 + u * 2 + seed)
-    position.setXYZ(index, x + (px - x) * lump, py, z + (pz - z) * lump)
+    position.setXYZ(index, lerp(x, px, lump), py, lerp(z, pz, lump))
   }
   geometry.computeVertexNormals()
   return geometry

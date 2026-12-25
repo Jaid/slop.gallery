@@ -1,4 +1,5 @@
-import {MathUtils, Vector3} from 'three/webgpu'
+import {smoothstep} from 'math'
+import {Vector3} from 'three/webgpu'
 
 const tau = 2 * Math.PI
 const sole = -1.3
@@ -6,13 +7,12 @@ const mouthAngle = 0.69
 const chambersPerTurn = 9
 export const septa = 16
 export const mouth = septa + 1.5 // the final chamber grows on without another partition
-const {smoothstep} = MathUtils
 
 /** t counts chambers; s goes from the outer keel, across the cut flank to the inner seam (½) and back over the ribbed flank. Only the last chamber has a bore. */
 export function shellPoint(t: number, s: number, bore = false) {
   const bud = Math.sqrt(1 - Math.max(0, 1 - t / 0.7) ** 2)
-  const eye = 0.23 * (1 - smoothstep(t, 0, 2)) // leave a pearl of stone in the embryonic curl
-  const flare = smoothstep(t, septa, mouth)
+  const eye = 0.23 * (1 - smoothstep(0, 2, t)) // leave a pearl of stone in the embryonic curl
+  const flare = smoothstep(septa, mouth, t)
   const scale = bore ? 0.87 * Math.sqrt(1 - Math.max(0, 1 - (t - septa) / 0.75) ** 2) : 1
   const front = s <= 0.5
   const u = Math.cos(tau * (front ? s : 1 - s))
@@ -20,7 +20,7 @@ export function shellPoint(t: number, s: number, bore = false) {
   const b = (front ? 1 : -1) * Math.sqrt(1 - u * u) * scale
   // Bow each station into a septum. Slash the aperture back on the visitor’s side so the throat can be seen from below.
   const bow = 0.1 * a - (0.23 + 0.025 * Math.sin(tau * a)) * (1 - a * a)
-  const angle = mouthAngle + (t - mouth) * tau / chambersPerTurn + smoothstep(t, 0, 0.7) * bow - 0.56 * flare * b
+  const angle = mouthAngle + (t - mouth) * tau / chambersPerTurn + smoothstep(0, 0.7, t) * bow - 0.56 * flare * b
   // Each whorl is 3.1× the radius of the one nested inside it, leaving a slit of daylight between turns.
   const radius = 1.43 * 3.1 ** ((angle - mouthAngle) / tau)
   const rib = (0.5 + 0.5 * Math.cos(2 * tau * t)) ** 2 * (0.55 + 0.45 * Math.cos(Math.PI * t) ** 2 + 0.16 * a)
@@ -42,9 +42,9 @@ export function shellPoint(t: number, s: number, bore = false) {
     if (t < septa) {
       const crest = Math.cos(Math.PI * t) ** 16
       // Hollow the chambers, leaving the heel solid. The siphonal groove nicks each septum just inboard of the keel.
-      const excavation = 1.22 * arch * (1 - crest) * (0.3 + 0.7 * smoothstep(y, 0, 0.24))
-      const groove = 0.18 * Math.exp(-(((radial - 0.62) / 0.15) ** 2)) * crest * smoothstep(septa - t, 0, 0.5)
-      profile -= smoothstep(t, 1, 6) * (excavation + groove)
+      const excavation = 1.22 * arch * (1 - crest) * (0.3 + 0.7 * smoothstep(0, 0.24, y))
+      const groove = 0.18 * Math.exp(-(((radial - 0.62) / 0.15) ** 2)) * crest * smoothstep(0, 0.5, septa - t)
+      profile -= smoothstep(1, 6, t) * (excavation + groove)
     }
   }
   return new Vector3(out * Math.cos(angle), y, rim + radius * bud * 0.8 * arch * profile)

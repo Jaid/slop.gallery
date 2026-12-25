@@ -5,6 +5,7 @@ import EgoMotor from 'ego-player/motor'
 import {knotBillboardPhysics} from 'knot-materials/knotBillboardPhysics.ts'
 import {knotPreviewHeight, knotPreviewMountY, knotPreviewPanelOffsetY, knotPreviewWidth} from 'knot-materials/KnotPreviewLayout.ts'
 import {billboardParts} from 'knot-materials/signs.ts'
+import {degreesToRadians} from 'math'
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {orbMass} from '../../src/orbs/index.ts'
@@ -92,7 +93,7 @@ test('billboard sign simply rests on the stand and can be knocked flat from behi
       world.step()
       peakTilt = Math.max(peakTilt, tilt(sign))
     }
-    expect(peakTilt).toBeGreaterThan(80 * Math.PI / 180)
+    expect(peakTilt).toBeGreaterThan(degreesToRadians(80))
   } finally {
     world.free()
   }

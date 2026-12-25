@@ -1,6 +1,7 @@
 import {afterAll, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {clamp, remap} from 'math'
 import {acceleratedRaycast, MeshBVH} from 'three-mesh-bvh'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
@@ -174,11 +175,11 @@ test('baseboards spend knots only where the blend bends them: none for its rows 
       for (const station of bastionLink.floorStations(piece.from, piece.from + piece.length)) {
         const x = station.point[0] - Math.sin(station.heading) * side * half
         const z = station.point[1] + Math.cos(station.heading) * side * half
-        const u = Math.min(Math.max(wallCoordinates(wall, [x, 0, z]), -wall.width / 2), wall.width / 2)
+        const u = clamp(wallCoordinates(wall, [x, 0, z]), -wall.width / 2, wall.width / 2)
         const following = profile.findIndex(([knot]) => knot >= u)
         const next = following === -1 ? profile.length - 1 : Math.max(1, following)
         const [[u0, y0], [u1, y1]] = [profile[next - 1], profile[next]]
-        const rise = u1 - u0 > 1e-12 ? y0 + (y1 - y0) * (u - u0) / (u1 - u0) : y0
+        const rise = u1 - u0 > 1e-12 ? remap(u, u0, u1, y0, y1) : y0
         expect(Math.abs(wall.center[1] + rise - bastionLink.floorY(station, side * half))).toBeLessThan(0.0006)
       }
     }

@@ -1,5 +1,7 @@
 import type {Vec3} from 'math'
 
+import {lerp} from 'math'
+
 export const chambers = 16
 export const perTurn = 9
 const tau = 2 * Math.PI
@@ -12,7 +14,7 @@ export function whorl(along: number, across: number, depth: number): Vec3 {
   const angleFromLip = (along - chambers) * tau / perTurn - 0.56 * belly * (1.18 - 0.48 * across)
   const outer = 2.16 * Math.exp(growth * angleFromLip)
   const inner = outer * previousTurn
-  const r = inner + (outer - inner) * across
+  const r = lerp(inner, outer, across)
   // Roll the edge by swelling and turning the whole section, rather than offsetting a contour into the narrow clefts at either end of the spiral.
   const roll = 4 * depth * (1 - depth)
   const angle = 1.73 + angleFromLip + 0.053 * (r - 0.27) * roll
@@ -24,7 +26,7 @@ export function whorl(along: number, across: number, depth: number): Vec3 {
   const fillet = 0.07
   const floorY = rimY >= fillet ? rimY : Math.max(0, rimY + fillet) ** 2 / (4 * fillet)
   const rim = rimY < fillet ? (floorY - heel) / sin : swell(outer)
-  const radius = swell(inner) + (rim - swell(inner)) * across
+  const radius = lerp(swell(inner), rim, across)
   const x = 1.02 * (radius * Math.cos(angle) - 0.196)
   const y = 1.1 * ((1 - across) * (heel + swell(inner) * sin) + across * floorY)
   // The growing whorl pitches forward out of the plane of the eye. The cut exposes its bowed partitions; the intact flank keeps a fan of oblique growth folds.
@@ -32,5 +34,5 @@ export function whorl(along: number, across: number, depth: number): Vec3 {
   const fold = (0.5 + 0.5 * Math.cos(tau * (along - 0.21 * across))) ** 2
   const cut = 0.12 + 0.12 * r - 0.13 * outer * belly
   const back = -0.11 - 0.16 * r - outer * belly * (0.31 + 0.16 * fold)
-  return [x, y, pitch + cut + (back - cut) * depth]
+  return [x, y, pitch + lerp(cut, back, depth)]
 }

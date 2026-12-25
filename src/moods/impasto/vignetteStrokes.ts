@@ -1,3 +1,4 @@
+import {remap, smoothstep, vec2} from 'math'
 import hsl from 'okhsl'
 
 /**
@@ -99,8 +100,8 @@ const dryness = {
 }
 /** 1 if the left of a stroke run from `from` to `to` lies toward `toward`, else −1, which turns a bow toward it */
 function sideToward(from: Point, to: Point, toward: Point) {
-  const left = [from[1] - to[1], to[0] - from[0]]
-  return Math.sign(left[0] * toward[0] + left[1] * toward[1]) || 1
+  const left: Point = [from[1] - to[1], to[0] - from[0]]
+  return Math.sign(vec2.dot(left, toward)) || 1
 }
 /** A stroke hatched across a corner, square to its diagonal, `depth` screen heights in from the corner along it, bowing toward the corner, so the clear middle rounds off there like a vignette. */
 function cornerStroke([sx, sy]: Point, depth: number, length: number, width: number, paints: readonly [number, number], brush: number, seed: number): Layout {
@@ -156,7 +157,7 @@ function schedule(layouts: ReadonlyArray<Layout>): Array<VignetteStroke> {
   const broad = Math.max(...widths)
   return layouts.map((layout, index) => {
     const start = index * gap
-    const period = between(index * 2.3 + 5, ...strokeRounds.period) * (1 + (strokeRounds.body - 1) * (layout.width - slender) / (broad - slender))
+    const period = between(index * 2.3 + 5, ...strokeRounds.period) * remap(layout.width, slender, broad, 1, strokeRounds.body)
     return {
       ...layout,
       start,
@@ -220,18 +221,13 @@ export function strokeEnds(stroke: VignetteStroke, aspect: number) {
 /** The point on the middle line of a stroke on the screen of the aspect, `share` 0–1 of the way from where it sets down to where it lifts off, as the screen shader lays it out. */
 export function strokePoint(stroke: VignetteStroke, aspect: number, share: number) {
   const {from, to} = strokeEnds(stroke, aspect)
-  const span = [to[0] - from[0], to[1] - from[1]]
-  const length = Math.hypot(span[0], span[1])
+  const span = vec2.sub(vec2.create(), to, from)
+  const length = vec2.length(span)
   const left = [-span[1] / length, span[0] / length]
   const bow = stroke.bow * Math.sin(Math.PI * share)
   return [from[0] + span[0] * share + left[0] * bow, from[1] + span[1] * share + left[1] * bow] as const
 }
 
-/** GLSL’s smoothstep */
-const smooth = (low: number, high: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - low) / (high - low)))
-  return t * t * (3 - 2 * t)
-}
 /**
  * How a stroke stands at `clock`, the mood’s time in arrivals, which is how far the mood has arrived and counts on from 1 once it has, as the screen shader has it: the round it is in, −1 before the brush first set down, how far the brush has laid it in this round, 0–1, over what the round before left of it, and how far it has dried since, 0–1, as dry as it gets when the brush comes back.
  */
@@ -251,12 +247,12 @@ export function strokeAt(stroke: VignetteStroke, clock: number) {
   const passed = (phase - (round ? 0 : stroke.lead)) * stroke.period
   return {
     round,
-    laid: smooth(0, stroke.duration * (round ? strokeRounds.patience : 1), passed),
-    dried: smooth(strokeRounds.drying, 1, phase),
+    laid: smoothstep(0, stroke.duration * (round ? strokeRounds.patience : 1), passed),
+    dried: smoothstep(strokeRounds.drying, 1, phase),
   }
 }
 
 /** How wide a stroke is `share` 0–1 of the way along, in its full width: pressed down as the brush sets out, then easing off and tapering toward where it lifts off. */
 export function strokeTaper(share: number) {
-  return (0.72 + 0.28 * smooth(0, 0.22, share)) * (1 - 0.45 * smooth(0.45, 1, share))
+  return (0.72 + 0.28 * smoothstep(0, 0.22, share)) * (1 - 0.45 * smoothstep(0.45, 1, share))
 }

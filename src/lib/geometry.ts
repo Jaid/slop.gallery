@@ -1,5 +1,6 @@
 import type {BufferGeometry, TypedArray} from 'three/webgpu'
 
+import {lerp, vec2} from 'math'
 import {BufferAttribute, Vector3} from 'three/webgpu'
 
 export {mergeParts} from 'knot-materials/mergeParts.ts'
@@ -108,14 +109,13 @@ export function insetPolygon(points: ReadonlyArray<Point>, distance: number): Ar
     const previous = points[(index + points.length - 1) % points.length]
     const next = points[(index + 1) % points.length]
     const edgeNormal = (from: Point, to: Point) => {
-      const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+      const length = vec2.distance(from, to)
       return [-(to[1] - from[1]) / length * orientation, (to[0] - from[0]) / length * orientation] as Point
     }
     const a = edgeNormal(previous, point)
     const b = edgeNormal(point, next)
-    const bisector: Point = [a[0] + b[0], a[1] + b[1]]
-    const scale = distance / (1 + a[0] * b[0] + a[1] * b[1])
-    return [point[0] + bisector[0] * scale, point[1] + bisector[1] * scale]
+    const bisector = vec2.add(vec2.create(), a, b)
+    return vec2.scaleAndAdd(bisector, point, bisector, distance / (1 + vec2.dot(a, b)))
   })
 }
 /**
@@ -126,7 +126,7 @@ function cutStretch(curves: ReadonlyArray<Curve>, tolerance: number, from: numbe
   const chords = curves.map(curve => {
     const corners = new Float64Array((chordCount + 1) * 3)
     for (let corner = 0; corner <= chordCount; corner++) {
-      corners.set(curve(from + (to - from) * corner / chordCount), corner * 3)
+      corners.set(curve(lerp(from, to, corner / chordCount)), corner * 3)
     }
     return corners
   })
@@ -210,11 +210,11 @@ function cutStretch(curves: ReadonlyArray<Curve>, tolerance: number, from: numbe
       ends = even
     }
   }
-  return ends.map(place => (place === chordCount ? to : from + (to - from) * place / chordCount))
+  return ends.map(place => (place === chordCount ? to : lerp(from, to, place / chordCount)))
 }
 /** A coordinate of a curve at a place along the chords standing in for it, in chords from their start. */
 function chordPoint(corners: Float64Array, place: number, axis: number) {
   const corner = Math.min(Math.floor(place), corners.length / 3 - 2)
   const first = corners[corner * 3 + axis]
-  return first + (corners[corner * 3 + 3 + axis] - first) * (place - corner)
+  return lerp(first, corners[corner * 3 + 3 + axis], place - corner)
 }

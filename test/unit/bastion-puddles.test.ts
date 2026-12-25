@@ -2,6 +2,7 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 
 import {expect, test} from 'bun:test'
 
+import {vec2} from 'math'
 import {Mesh, MeshBasicNodeMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {apseOpeningPoint, apseOpenings, bastionApproach, bastionClearance, bastionCurve, bastionDoorwayRises, bastionLinkStart, bastionLinkWidth, bastionMouth, bastionPool} from '../../src/lib/gallery/bastion.ts'
@@ -51,7 +52,7 @@ test('the pool lies on the landing in front of the link’s doorway, on its axis
 test('the curve’s paving rises along its doorways onto floors at its own level, so the water keeps clear of them: along the gate in the apse’s crown, jamb to jamb, and along the link’s doorway on the landing', () => {
   const [gateRise, linkRise] = bastionDoorwayRises
   const middle = ({from, to}: typeof gateRise) => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const
-  const length = ({from, to}: typeof gateRise) => Math.hypot(to[0] - from[0], to[1] - from[1])
+  const length = ({from, to}: typeof gateRise) => vec2.distance(from, to)
   // on the curve’s left wall, where the gate comes through it, a chord of the wall’s arc as wide as the gate there
   const gate = apseOpenings.find(({name}) => name === 'gate')!
   const [gateX, gateZ] = apseOpeningPoint({

@@ -3,6 +3,7 @@ import type {Wall, WallOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
+import {clamp} from 'math'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {architectureGeometry, colliderGeometry, createArchitectureGeometry, openingSegments, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
@@ -89,7 +90,7 @@ describe('floor-following wall baseboards', () => {
         world.step()
         for (const z of [-34.7, -30.01, -30, -29.99, -28, -24, -22.3, -21.01, -21, -20.99, -18.81, -18.79, -18.2, -15.2]) {
           const u = (z - wall.center[2]) * (side === 'east' ? 1 : -1)
-          const floor = (z <= ramp.startZ + ramp.width ? ramp.floorY - lowerGallery.oculus.floorY : 0) + Math.max(0, Math.min(ramp.rise, (ramp.startZ - z) / ramp.run * ramp.rise))
+          const floor = (z <= ramp.startZ + ramp.width ? ramp.floorY - lowerGallery.oculus.floorY : 0) + clamp((ramp.startZ - z) / ramp.run * ramp.rise, 0, ramp.rise)
           for (const offset of [-0.02, 0.02, 0.19, 0.209, 0.211, 0.24, 0.249, 0.251, 0.46]) {
             const origin = new Vector3(u, floor + offset, 1)
             const direction = new Vector3(0, 0, -1)

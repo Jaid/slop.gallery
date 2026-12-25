@@ -1,12 +1,7 @@
-import {clamp} from 'math'
+import {smoothstep} from 'math'
 import {simplex2d} from 'math/noise'
 
 import {moonfallCrater} from './config.ts'
-
-const smooth = (from: number, to: number, value: number) => {
-  const t = clamp((value - from) / (to - from), 0, 1)
-  return t * t * (3 - 2 * t)
-}
 
 /** The same deterministic height field drives visible relief, floor queries and collision. */
 export default class CraterTerrain {
@@ -31,12 +26,12 @@ export default class CraterTerrain {
       return 0
     }
     const theta = Math.atan2(z, x)
-    const fade = 1 - smooth(0.91, 1, t)
+    const fade = 1 - smoothstep(0.91, 1, t)
     const irregular = simplex2d.sample(this.noise, x * 0.47, z * 0.47)
-    const warped = t + irregular * 0.021 * smooth(0.1, 0.5, t)
-    const bowl = -this.depth * (1 - smooth(0.3, 0.83, warped))
+    const warped = t + irregular * 0.021 * smoothstep(0.1, 0.5, t)
+    const bowl = -this.depth * (1 - smoothstep(0.3, 0.83, warped))
     const rim = 0.3 * Math.exp(-(((warped - 0.835) / 0.066) ** 2))
-    const ridges = (Math.sin(theta * 31 + irregular * 2.8) * 0.13 + Math.sin(theta * 57 - t * 14) * 0.055) * smooth(0.32, 0.65, t)
+    const ridges = (Math.sin(theta * 31 + irregular * 2.8) * 0.13 + Math.sin(theta * 57 - t * 14) * 0.055) * smoothstep(0.32, 0.65, t)
     const rubble = simplex2d.sample(this.noise, x * 1.8, z * 1.8) * 0.14 + simplex2d.sample(this.noise, x * 5, z * 5) * 0.04
     const peak = 0.65 * Math.exp(-((x + 0.8) ** 2 + (z - 0.4) ** 2) / 1.8)
     let secondary = 0

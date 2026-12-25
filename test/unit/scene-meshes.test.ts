@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
 import {knotGeometryArgs} from 'knot-materials/geometry.ts'
+import {degreesToRadians} from 'math'
 import {MeshBVH} from 'three-mesh-bvh'
 import {Box3, Mesh, MeshBasicMaterial, Raycaster, TorusKnotGeometry, Vector3} from 'three/webgpu'
 
@@ -104,7 +105,7 @@ describe('chandelier geometry', () => {
         const positions = geometryPart.getAttribute('position')
         for (const tilt of [-30, -20, -10, 0, 10, 20, 30]) {
           for (let i = 0; i < positions.count; i++) {
-            point.fromBufferAttribute(positions, i).sub(pivot).applyAxisAngle(swingAxis, tilt * Math.PI / 180).add(pivot)
+            point.fromBufferAttribute(positions, i).sub(pivot).applyAxisAngle(swingAxis, degreesToRadians(tilt)).add(pivot)
             check(point.x, point.y)
           }
         }

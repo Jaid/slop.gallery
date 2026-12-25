@@ -5,6 +5,7 @@ import type {ApparitionKnobs} from '../lib/paintApparitions.ts'
 import type {CanvasParameters} from '../lib/shaderParameters.ts'
 import type {Texture} from 'three/webgpu'
 
+import {radiansToDegrees} from 'math'
 import hsl from 'okhsl'
 import {MeshBasicNodeMaterial} from 'three/webgpu'
 
@@ -15,7 +16,7 @@ import {millimeters} from '../lib/influence.ts'
 import paintApparitions from '../lib/paintApparitions.ts'
 
 /** The angle off head-on, in whole degrees, at which the line of sight has the slant, the sine of that angle. */
-const degrees = (slant: number) => Math.round(Math.asin(slant) * 180 / Math.PI)
+const degrees = (slant: number) => Math.round(radiansToDegrees(Math.asin(slant)))
 
 /**
  * The Spook Orb’s: the work’s image as a flat work shows it, unlit, with nothing to it but the ghosts the image model drew along with it, which a ghost map holds (`ghost` of the work’s maps, see `lib/ghostMap.ts`) and which gather out of a swirling cloud once the print is seen at a slant, glowing pale over a color correction of the picture round them, and loosen into smoke again as the viewer steps in front of it (`lib/paintApparitions.ts`).

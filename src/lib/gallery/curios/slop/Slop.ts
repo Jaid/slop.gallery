@@ -6,6 +6,7 @@ import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 import type StableRandom from 'stable-random'
 
+import {lerp} from 'math'
 import {Euler, Quaternion, Vector3} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
@@ -73,7 +74,7 @@ export default class Slop extends Curio {
   createModel() {
     const rows = Array.from({length: down}, (_ignoredRow, row) => {
       // from just off its top down to its rim on the seat
-      const v = 0.04 + (Math.PI / 2 - 0.04) * row / (down - 1)
+      const v = lerp(0.04, Math.PI / 2, row / (down - 1))
       const low = Math.sin(v) ** 2
       // a mound that runs out into its foot instead of meeting the seat upright
       const y = height * Math.cos(v) ** 1.6

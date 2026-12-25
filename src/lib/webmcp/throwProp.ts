@@ -2,6 +2,7 @@ import type {PropHandle} from '#src/components/Scene/GrabbableProp.tsx'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {Camera} from 'three/webgpu'
 
+import {degreesToRadians} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import {propObjects} from '#src/components/Scene/GrabbableProp.tsx'
@@ -10,7 +11,7 @@ import {aimThrow} from '#src/lib/physics/aimThrow.ts'
 import {throwSpeedFor} from '#src/lib/physics/throwMotion.ts'
 
 /** how far below the middle of the view and how far from the eye a carried orb floats, where a throw leaves from by default: 15° and 0.55 m */
-const holdTilt = 15 * Math.PI / 180
+const holdTilt = degreesToRadians(15)
 const holdDistance = 0.55
 export type PropThrowInput = {
   /** where it leaves from, in world meters; by default where a carried orb floats in front of the camera */

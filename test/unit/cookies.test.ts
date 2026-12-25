@@ -2,6 +2,8 @@ import type {CookieSpot} from '../../src/frames/cookieplate/cookies.ts'
 
 import {expect, test} from 'bun:test'
 
+import {vec2} from 'math'
+
 import bakingSheet from '../../src/frames/cookieplate/bakingSheet.ts'
 import CookieMaterial from '../../src/frames/cookieplate/CookieMaterial.ts'
 import {assorted, cookieThickness, piled} from '../../src/frames/cookieplate/cookies.ts'
@@ -122,7 +124,7 @@ test('lookalikes keep their distance', () => {
   for (const [i, design] of order.entries()) {
     for (const [j, other] of order.entries()) {
       if (i < j && design === other) {
-        expect(Math.hypot(places[i][0] - places[j][0], places[i][1] - places[j][1])).toBeGreaterThan(0.4)
+        expect(vec2.distance(places[j], places[i])).toBeGreaterThan(0.4)
       }
     }
   }

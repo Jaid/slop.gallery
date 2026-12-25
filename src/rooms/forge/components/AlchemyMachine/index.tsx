@@ -6,6 +6,7 @@ import type {Group} from 'three/webgpu'
 import {useFrame} from '@react-three/fiber'
 import {CapsuleCollider, CuboidCollider, CylinderCollider, RigidBody, useAfterPhysicsStep, useRapier, useRevoluteJoint} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
+import {vec3 as vector3} from 'math'
 import hsl from 'okhsl'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {color, exp, positionLocal, smoothstep, vec3} from 'three/tsl'
@@ -72,7 +73,7 @@ const pipeCapsules = (() => {
   })
 })()
 /** the part of the barrel behind its trunnions, short of where an orb starts in it, which a collider fills */
-const breechBlock = alchemyCannon.breech.map((value, axis) => value + alchemyCannon.axis[axis] * trunnionReach / 2) as Vec3
+const breechBlock = vector3.scaleAndAdd(vector3.create(), alchemyCannon.breech, alchemyCannon.axis, trunnionReach / 2)
 
 /**
  * The alchemy workbench against the Forge’s south wall: its sink on the left feeds the centered chest through a sloping brass pipe. The rear pipe rises into the cannon; the orb holder stands on the right.

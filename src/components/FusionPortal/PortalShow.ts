@@ -11,7 +11,7 @@ import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
 import type {Camera, Texture} from 'three/webgpu'
 
-import {clamp, fade} from 'math'
+import {clamp, smootherstep} from 'math'
 import hsl from 'okhsl'
 import {Color, Group, PointLight, Vector3} from 'three/webgpu'
 
@@ -514,7 +514,7 @@ export default class PortalShow {
   /** How much a portal leaves of the tethers and the trails `elapsed` seconds into the fusion, 0 to 1: a fizzling one takes them along. */
   private spared(elapsed: number) {
     const {outcome, timing} = this.fusion
-    return outcome?.kind === 'failure' ? 1 - fade(clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)) : 1
+    return outcome?.kind === 'failure' ? 1 - smootherstep(0, timing.fizzle, elapsed - outcome.at) : 1
   }
 
   /** The strike that opened the fusion, `elapsed` seconds after it: its ripple, and its crack once, as soon as it can sound. */

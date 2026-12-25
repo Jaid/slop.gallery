@@ -2,7 +2,7 @@ import type {PortalFrame} from '#src/lib/gallery/fusion/portalFrame.ts'
 import type {FusionTiming} from '#src/lib/gallery/fusion/timing.ts'
 import type {Node} from 'three/webgpu'
 
-import {clamp, fade} from 'math'
+import {clamp, remapClamp, smootherstep} from 'math'
 import hsl from 'okhsl'
 import {attribute, cameraWorldMatrix, cross, float, mix, positionGeometry, smoothstep, uniform, vec3, vec4} from 'three/tsl'
 import {AdditiveBlending, Color, DoubleSide, InstancedBufferAttribute, InstancedMesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3} from 'three/webgpu'
@@ -174,10 +174,10 @@ export default abstract class InhalationLayer extends InstancedMesh<PlaneGeometr
     if (this.visible) {
       this.age.value = age
       this.story.value = clamp(progress / chargePinch, 0, 1)
-      this.swell.value = clamp((progress - chargePinch) / (chargePeak - chargePinch), 0, 1)
-      this.aftermath.value = clamp((progress - chargePeak) / (1 - chargePeak), 0, 1)
+      this.swell.value = remapClamp(progress, chargePinch, chargePeak, 0, 1)
+      this.aftermath.value = remapClamp(progress, chargePeak, 1, 0, 1)
       this.radius.value = radius
-      this.gain.value = strength * fade(clamp(Math.min(age, 1 - age) / 0.06, 0, 1))
+      this.gain.value = strength * smootherstep(0, 0.06, Math.min(age, 1 - age))
     }
   }
 }

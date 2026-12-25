@@ -2,6 +2,7 @@ import type {FacetVertex} from '../lib/FacetedOrnament.ts'
 import type {Placement} from '../lib/frameGeometry.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp} from 'math'
 import hsl from 'okhsl'
 import {cedar} from 'wood-materials/timbers.ts'
 
@@ -127,7 +128,7 @@ export default class StagFrame extends PortraitFrame {
     for (const [member, seat] of middles(x, y, log.out, log.z).entries()) {
       const upright = member % 2 === 1
       const length = (upright ? height : width) + 2 * (log.over - 0.008 * scatter(member, 3))
-      const [skin, ends] = trunk(length, 14 * detail, Math.min(28, Math.max(6, Math.round(length / 0.11))) * detail, member * 1.7 + 0.6)
+      const [skin, ends] = trunk(length, 14 * detail, clamp(Math.round(length / 0.11), 6, 28) * detail, member * 1.7 + 0.6)
       // The uprights are notched to lie over the level logs.
       const spot: Placement = {
         ...seat,

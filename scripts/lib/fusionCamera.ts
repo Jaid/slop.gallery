@@ -1,6 +1,6 @@
 import type {Vec3} from '#src/lib/gallery/types.ts'
 
-import {clamp, fade, degreesToRadians as radians, radiansToDegrees, vec3} from 'math'
+import {degreesToRadians as radians, radiansToDegrees, smootherstep, vec3} from 'math'
 
 /** where the camera is and what it looks at, at a moment of the film */
 export type Shot = {
@@ -46,7 +46,7 @@ export const cross = (a: Vec3, b: Vec3) => vec3.cross(vec3.create(), a, b)
 export const {dot, length} = vec3
 export {lerp as mix, degreesToRadians as radians} from 'math'
 export const mix3 = (a: Vec3, b: Vec3, t: number) => vec3.lerp(vec3.create(), a, b, t)
-export const ease = (t: number) => fade(clamp(t, 0, 1))
+export const ease = (t: number) => smootherstep(0, 1, t)
 
 /** Cubic Hermite through the keys’ values over their times, its slopes from the neighbors (Catmull–Rom), so the camera never stops at a key; it holds still before the first and after the last. */
 export function throughKeys(keys: ReadonlyArray<ReadonlyArray<number>>, time: number) {

@@ -6,6 +6,7 @@ import {describe, expect, test} from 'bun:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
 import {knotLightHousingSize, knotLightHousingY} from 'knot-materials/KnotLightPanels.ts'
+import {vec2} from 'math'
 import {DoubleSide, ExtrudeGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Raycaster, Shape, Vector3} from 'three/webgpu'
 
 import {architectureGeometry, colliderGeometry} from '../../src/lib/gallery/architecture.ts'
@@ -38,7 +39,7 @@ const linedSurface = (wall: Wall) => withOpeningReveals<number>(architectureGeom
   trim: 1,
 }, (_, __, trim) => ({material: trim})).geometry
 const ids = orbs.map(orb => orb.propId)
-const distance = ([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number]) => Math.hypot(ax - bx, az - bz)
+const {distance} = vec2
 describe('?item', () => {
   test('names the Sandbox’s items by their object ids, comma-separated, trimmed and in their order, as often as each is named', () => {
     expect(readItems('http://localhost/')).toEqual([])

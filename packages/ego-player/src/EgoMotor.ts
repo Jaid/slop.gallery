@@ -3,6 +3,7 @@ import type {EgoImpact, EgoInput, EgoPoint, EgoPosition, EgoState} from './types
 import type {RapierCollider, RapierContext, RapierRigidBody} from '@react-three/rapier'
 import type {Quaternion} from 'three/webgpu'
 
+import {degreesToRadians} from 'math'
 import {Vector3} from 'three/webgpu'
 
 import {approachHorizontal, clamp, getCapsuleHalfHeight, getJumpVelocity} from './math.ts'
@@ -105,8 +106,8 @@ export default class EgoMotor {
     // Rapier's own impulses re-hit a blocked body at full requested speed every step, an unbounded force that crushes light bodies through whatever supports them.
     this.controller.setApplyImpulsesToDynamicBodies(false)
     this.controller.setCharacterMass(o.characterMass)
-    this.controller.setMaxSlopeClimbAngle(clamp(o.maxSlopeAngle, 0, 89.9) * Math.PI / 180)
-    this.controller.setMinSlopeSlideAngle(clamp(o.slideAngle, 0, 89.9) * Math.PI / 180)
+    this.controller.setMaxSlopeClimbAngle(degreesToRadians(clamp(o.maxSlopeAngle, 0, 89.9)))
+    this.controller.setMinSlopeSlideAngle(degreesToRadians(clamp(o.slideAngle, 0, 89.9)))
     if (o.stepHeight > 0 && o.stepMinWidth > 0) {
       this.controller.enableAutostep(o.stepHeight, o.stepMinWidth, false)
     } else {

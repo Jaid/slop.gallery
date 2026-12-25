@@ -1,6 +1,8 @@
 import type {FloorPolygon} from './floorPolygons.ts'
 import type {Vec3} from './types.ts'
 
+import {vec2} from 'math'
+
 import {antechamberRiser, upperStoryRiserCount} from './antechamber.ts'
 import {wallFace, wallTop} from './architectureDimensions.ts'
 import {insidePolygon} from './floorPolygons.ts'
@@ -88,7 +90,7 @@ export function balconyEdge(distance: number): Array<Point> {
   return edge.map(([x, z], index) => {
     const a = normals[Math.max(0, index - 1)]
     const b = normals[Math.min(normals.length - 1, index)]
-    const scale = distance / (1 + a[0] * b[0] + a[1] * b[1])
+    const scale = distance / (1 + vec2.dot(a, b))
     return [x + (a[0] + b[0]) * scale, z + (a[1] + b[1]) * scale]
   })
 }

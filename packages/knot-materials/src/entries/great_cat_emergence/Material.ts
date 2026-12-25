@@ -1,6 +1,7 @@
 import type {Vec3 as Vector} from 'math'
 import type {Node, Texture} from 'three/webgpu'
 
+import {lerp, vec2 as vector2} from 'math'
 import hsl from 'okhsl'
 import {atan, bitangentView, cameraPosition, color, cos, exp, float, Fn, If, max, min, mix, modelWorldMatrixInverse, mx_cell_noise_float, mx_fractal_noise_float, mx_noise_float, normalGeometry, normalViewGeometry, pmremTexture, positionGeometry, positionView, positionViewDirection, select, sin, smoothstep, tangentView, texture, time, uv, vec2, vec3, vec4} from 'three/tsl'
 import {Color, DataTexture, FloatType, LinearFilter, RedFormat, RepeatWrapping, RGFormat} from 'three/webgpu'
@@ -9,7 +10,7 @@ import {knotGeometryArgs} from '../../geometry.ts'
 import {cellNoiseVec3} from '../../lib/cellNoiseVec3.ts'
 import KnotMaterial from '../../lib/KnotMaterial.ts'
 import {TAU} from '../../lib/TAU.ts'
-import {add, cross, dot, normalize, scale, sub} from '../../lib/tripleMath.ts'
+import {add, cross, dot, normalize, scale, sub, distance as vectorDistance} from '../../lib/tripleMath.ts'
 import knotData from './data.ts'
 
 const [radius, tube,,, windingP, windingQ] = knotGeometryArgs
@@ -98,7 +99,7 @@ function createTubeChart({rows, width = 2048, metricRows = 16}: TubeChartOptions
     const position = u * steps
     const index = Math.min(Math.floor(position), steps - 1)
     const fraction = position - index
-    return cumulative[index] * (1 - fraction) + cumulative[index + 1] * fraction - totalTwist * u
+    return lerp(cumulative[index], cumulative[index + 1], fraction) - totalTwist * u
   }
 // A path of constant φ; the unsnapped remainder of the twist is a uniform shear below 1°.
   const pathPoint = (u: number, phi: number) => knotSurface(u, phi - periodicTwist(u) - rowShift / rows * u)
@@ -118,7 +119,7 @@ function createTubeChart({rows, width = 2048, metricRows = 16}: TubeChartOptions
     let last = pathPoint(0, phi)
     for (let i = 1;i <= arcSteps;i++) {
       const point = pathPoint(i / arcSteps, phi)
-      sigma[i] = sigma[i - 1] + Math.hypot(...sub(point, last))
+      sigma[i] = sigma[i - 1] + vectorDistance(last, point)
       last = point
     }
     const total = sigma[arcSteps]
@@ -129,12 +130,12 @@ function createTubeChart({rows, width = 2048, metricRows = 16}: TubeChartOptions
       const position = u * arcSteps
       const index = Math.floor(position)
       const fraction = position - index
-      arc[row * width + i] = (sigma[index] * (1 - fraction) + sigma[index + 1] * fraction) / total - u
+      arc[row * width + i] = lerp(sigma[index], sigma[index + 1], fraction) / total - u
     }
   }
 // Cells are exact squares only on each row’s center path. Away from it the tube bends the cell
 // into a trapezoid; record the true local width so cats can be drawn in physical units.
-  const pathSpeed = (u: number, phi: number) => Math.hypot(...sub(pathPoint(u + epsilon, phi), pathPoint(u - epsilon, phi))) / (2 * epsilon)
+  const pathSpeed = (u: number, phi: number) => vectorDistance(pathPoint(u - epsilon, phi), pathPoint(u + epsilon, phi)) / (2 * epsilon)
   const metricWidth = width / 2
   const metric = new Float32Array(metricWidth * rows * metricRows * 2)
   for (let row = 0;row < rows;row++) {
@@ -681,7 +682,7 @@ function catConstellation({local, footprint, halfExtent, seed, turn, nearness, f
   const eyeInnerL = stars[catModel.id(eye.inner)].point
   const eyeOuterL = stars[catModel.id(eye.outer)].point
   const eyeCenterL: Point = [(eyeInnerL[0] + eyeOuterL[0]) * 0.5, (eyeInnerL[1] + eyeOuterL[1]) * 0.5]
-  const eyeAxisLength = Math.hypot(eyeOuterL[0] - eyeInnerL[0], eyeOuterL[1] - eyeInnerL[1])
+  const eyeAxisLength = vector2.distance(eyeInnerL, eyeOuterL)
   const eyeAxisL: Point = [(eyeOuterL[0] - eyeInnerL[0]) / eyeAxisLength, (eyeOuterL[1] - eyeInnerL[1]) / eyeAxisLength]
   const positions: Array<Vec2> = stars.map(star => {
     if (star.ear) {

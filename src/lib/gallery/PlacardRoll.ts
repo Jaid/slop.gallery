@@ -1,4 +1,4 @@
-import {clamp, fade, lerp} from 'math'
+import {fade, lerp, smootherstep} from 'math'
 
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
@@ -157,7 +157,7 @@ export default class PlacardRoll {
     const {duration, fling, hop, rock, settle, spin, windup, wobble} = placardRoll
     const t = this.elapsed
     const flicked = t - windup.duration
-    const easing = 1 - fade(clamp((t - duration + settle) / settle, 0, 1))
+    const easing = 1 - smootherstep(0, settle, t - duration + settle)
     if (flicked < 0) {
       this.angle = -windup.angle * fade(t / windup.duration)
     } else if (flicked < spin.duration) {
@@ -172,7 +172,7 @@ export default class PlacardRoll {
     }
     // It changes size along with the spin’s sweep, so the last turns, the new text showing, are nearly all at its new size.
     const swung = flicked <= 0 ? 0 : (1 - Math.exp(-spin.drag * Math.min(flicked, spin.duration))) / slowed
-    const stretch = fade(clamp(swung, 0, 1))
+    const stretch = smootherstep(0, 1, swung)
     this.width = lerp(this.from.width, this.to.width, stretch)
     this.height = lerp(this.from.height, this.to.height, stretch)
     const off = flung(flicked, fling)

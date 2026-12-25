@@ -2,6 +2,7 @@ import type {Vec3} from '../types.ts'
 import type {SloperatorSeat} from './SloperatorGeometry.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
+import {clamp} from 'math'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {Bone, CapsuleGeometry, LatheGeometry, Quaternion, SphereGeometry, Vector2, Vector3} from 'three/webgpu'
 
@@ -110,7 +111,7 @@ function ball([width, height, depth]: Vec3, x: number, y: number, z: number, seg
 /** The middle joint of a limb of two bones, `first` and `second` long, reaching from `start` toward `end`: bent toward `pole`, or straight where `end` lies out of its reach. */
 function bend(start: Vector3, end: Vector3, first: number, second: number, pole: Vector3) {
   const axis = end.clone().sub(start)
-  const reach = Math.min(Math.max(axis.length(), Math.abs(first - second) + 1e-6), first + second - 1e-6)
+  const reach = clamp(axis.length(), Math.abs(first - second) + 1e-6, first + second - 1e-6)
   axis.normalize()
   const along = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach)
   const toward = pole.clone().addScaledVector(axis, -pole.dot(axis)).normalize()

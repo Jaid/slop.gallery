@@ -1,9 +1,9 @@
 import type {PortalFrame} from '#src/lib/gallery/fusion/portalFrame.ts'
 import type {Node} from 'three/webgpu'
 
+import {lerp, smoothstep as ramp} from 'math'
 import {atan, cos, cross, float, mix, positionGeometry, sin, smoothstep, step, uniform, uv, varying, vec2, vec3} from 'three/tsl'
 
-import {ramp} from '#src/lib/gallery/fusion/ramp.ts'
 import {roll} from '#src/lib/gallery/fusion/roll.ts'
 import {bell, circle, turn} from '#src/portal_rings/lib/ringNodes.ts'
 
@@ -24,7 +24,7 @@ export function springAge(progress: number, power: number) {
   const [lift, pull, recoil] = [0.255, 0.37, 0.075]
   const cruise = 1 - lift - pull - recoil
   const drawn = 0.04 + cruise * (progress - 0.04) + 0.96 * (lift * ramp(0.04, 0.355, progress) + pull * ramp(0.355, 0.525, progress) + recoil * ramp(0.55, 0.755, progress))
-  return progress + (drawn - progress) * Math.min(power, 1)
+  return lerp(progress, drawn, Math.min(power, 1))
 }
 
 /** Two jets rise from each of eight eddies. They twist together, leave the floor one after the other and draw in the last drops of spray. */
