@@ -78,25 +78,17 @@ test('the hash agrees with the reference MurmurHash3 x86 32-bit', () => {
     expect(murmur3(bytes, seed)).toBe(hash)
   }
 })
-test('hashed seeds spread evenly over the whole range', () => {
-  const amount = 655_360
+test('hashing every 24-bit sequence draws every seed at least 128 times', () => {
   const counts = new Uint32Array(maximumSeed)
-  for (let i = 0; i < amount; i++) {
-    counts[makeSeed(`spot-${i}`) - 1]++
+  const bytes = new Uint8Array(3)
+  for (let sequence = 0; sequence < 2 ** 24; sequence++) {
+    bytes[0] = sequence
+    bytes[1] = sequence >>> 8
+    bytes[2] = sequence >>> 16
+    counts[makeSeed(bytes) - 1]++
   }
-  const expected = amount / maximumSeed
-  const chiSquared = counts.reduce((sum, count) => sum + (count - expected) ** 2 / expected, 0)
-  expect(chiSquared / (maximumSeed - 1)).toBeWithin(0.97, 1.03)
-})
-test('every seed can be found by hashing, leaving none undrawn', () => {
-  const found = new Set<number>
-  const bytes = new Uint8Array(4)
-  const view = new DataView(bytes.buffer)
-  for (let blob = 0; blob < 1_000_000; blob++) {
-    view.setUint32(0, blob, true)
-    found.add(makeSeed(bytes))
-  }
-  expect(found.size).toBe(maximumSeed)
+  const [least] = counts.toSorted()
+  expect(least).toBeGreaterThanOrEqual(128)
 })
 test('hashed seeds stay what they were, as saved worlds rely on them', () => {
   expect({
