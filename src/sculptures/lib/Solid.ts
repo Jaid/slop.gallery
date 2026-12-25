@@ -19,7 +19,7 @@ export default class Solid {
   private readonly geometry = new BufferGeometry
   private readonly points: Float32Array
 
-  constructor({indices, points}: CarvedPart) {
+  constructor({indices, points}: Pick<CarvedPart, 'indices' | 'points'>) {
     this.corners = indices
     this.hidden = new Uint8Array(indices.length / 3)
     this.points = new Float32Array(points.length * 3)
@@ -33,6 +33,11 @@ export default class Solid {
       indirect: true,
       targetLeafSize: 2,
     })
+  }
+
+  /** where its surface is in a direction, as seen from within */
+  reach(origin: Vector3, direction: Vector3) {
+    return this.bvh.raycastFirst(new Ray(origin, direction), DoubleSide)?.point
   }
 
   /** hides what of these two forms lies in the other */

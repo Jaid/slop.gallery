@@ -186,12 +186,21 @@ export default class Carving {
     this.collider([...one.flat(), ...other.flat()], volume)
   }
 
-  /** Stitches sections that are already as fine as they should be, without a collider. `lid` closes the first loop, which it needs unless its stations meet in pairs. */
-  weave(rows: Array<Section>, {crease, lid = false, ...weave}: Weave & {
+  /** Makes a single collider of everything that is added meanwhile, for small forms with hardly any air between them. */
+  unite(add: () => void) {
+    const index = this.hulls.length
+    add()
+    const added = this.hulls.splice(index)
+    this.collider(added.flatMap(({points}) => points), added.reduce((sum, {volume}) => sum + volume, 0))
+  }
+
+  /** Stitches sections that are already as fine as they should be, without a collider. `lid` closes the first loop, which it needs unless its stations meet in pairs or the form is `periodic`, a ring whose last section leads back to the first. */
+  weave(rows: Array<Section>, {crease, lid = false, periodic = false, ...weave}: Weave & {
     crease?: number
     lid?: boolean
+    periodic?: boolean
   } = {}) {
-    const {indices, points} = stitch(rows, false, weave)
+    const {indices, points} = stitch(rows, periodic, weave)
     if (lid) {
       for (let k = 1; k < rows[0].length - 1; k++) {
         indices.push(0, k + 1, k)

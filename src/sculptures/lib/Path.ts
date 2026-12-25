@@ -37,6 +37,21 @@ const blend = (controls: ReadonlyArray<Vector3>, at: number, order: 0 | 1) => {
 
 /** A line that bends without a kink in its curvature. It starts and ends at its outer controls and is drawn toward the others. Guides, one to a control, tell which way its normal faces. */
 export default class Path {
+  /** the line that passes through all of these points, instead of only being drawn toward them */
+  static through(points: ReadonlyArray<Vector3>, guides: ReadonlyArray<Vector3>) {
+    // Every point is the weighted sum of three neighboring controls, which makes a system that is solved in one sweep forth and one back.
+    const controls = points.map(point => point.clone())
+    const last = points.length - 1
+    const shares = [0]
+    for (let i = 1; i < last; i++) {
+      shares.push(1 / (4 - shares[i - 1]))
+      controls[i].multiplyScalar(6).sub(controls[i - 1]).multiplyScalar(shares[i])
+    }
+    for (let i = last - 1; i > 0; i--) {
+      controls[i].addScaledVector(controls[i + 1], -shares[i])
+    }
+    return new Path(controls, guides)
+  }
   readonly length: number
   private readonly distances: Array<number> = [0]
 

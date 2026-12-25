@@ -105,7 +105,7 @@ const getProductionConfig = () => {
           include: [
             'src/lib/gallery/OculusGroundGeometry.ts',
             'src/lib/gallery/moonfall/CraterGeometry.ts',
-            'src/sculptures/{first-light/components/FirstLight,noctuary/components/Noctuary,upwelling/components/Upwelling}SculptureModel/index.tsx',
+            'src/sculptures/{first-light/components/FirstLight,last-watch/components/LastWatch,noctuary/components/Noctuary,upwelling/components/Upwelling}SculptureModel/index.tsx',
             // The lattice is quicker to build than to download.
             {
               glob: 'src/lib/gallery/antechamberDome.ts',
