@@ -20,19 +20,20 @@ export const calf = (stone: Carving) => {
   whale.blowhole(8)
   whale.knobs(Whale.jaws(5, 0.0078), 6)
   whale.knobs([[0.035, 0, 0.009], [0.08, 0, 0.0085], [0.125, 0, 0.0075]], 6)
-  // One flipper rests on her, the other one is tucked in behind her arm.
+  // One flipper rests on her, the other one holds on to her across the pleats. Its shoulder is where the flank comes clear of her throat.
   whale.flipper({
     flank: 1,
     course: [[0.24, 2.58, 0.96], [0.42, 2.4, 0.78], [0.5, 2.16, 0.62]],
     leading: [[0.3, 1, 0.2], [0.6, 0.8, 0.2], [0.8, 0.4, 0.2], [1, 0.2, 0]],
     breadth: 1.1,
-  }, 12, 2)
+  }, 10, 2)
   whale.flipper({
     flank: -1,
-    course: [[-0.46, 2.66, 0.5], [-0.62, 2.46, 0.52], [-0.64, 2.27, 0.58]],
-    leading: [[-0.3, 1, 0], [-0.6, 0.8, 0], [-0.9, 0.4, 0], [-1, 0.2, 0]],
+    course: [[-0.35, 2.85, 0.6], [-0.49, 2.58, 0.48], [-0.58, 2.35, 0.41]],
+    leading: [[0.3, 1, 0], [-0.3, 1, -0.1], [-0.8, 0.6, -0.4], [-0.9, 0.2, -0.7]],
     breadth: 1.1,
-  }, 12, 2)
+    shoulder: 74,
+  }, 10, 2)
   whale.flukes({
     curl: [0.04, 0.04],
     tear: 0.35,

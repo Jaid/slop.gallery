@@ -43,6 +43,8 @@ export type FlipperPose = {
   flank: Flank
   /** where its leading edge points, one direction to each point of the course including its root */
   leading: ReadonlyArray<Point>
+  /** the angle at which it grows out of the flank, smaller where something presses against the belly */
+  shoulder?: number
 }
 
 /** the share of the body where the grooves of the throat have ended */
@@ -209,10 +211,10 @@ export default class Whale {
   }
 
   /** A flipper that grows out of the shoulder without a seam. Its leading edge is knobbed over the joints of the hand within. */
-  flipper({breadth = 1, course, flank, leading}: FlipperPose, stations: number, cuts = 4) {
+  flipper({breadth = 1, course, flank, leading, shoulder: angle = 112}: FlipperPose, stations: number, cuts = 4) {
     const {length: size, stone} = this
     const root = {
-      angle: 112,
+      angle,
       at: 0.342,
     }
     const shoulder = this.skin(root.at, root.angle, flank, false)
