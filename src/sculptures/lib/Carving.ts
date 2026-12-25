@@ -25,7 +25,8 @@ const tetrahedron = (a: Vector3, b: Vector3, c: Vector3, {x, y, z}: Vector3) => 
   const bz = b.z - z
   return ((ay * bz - az * by) * (c.x - x) + (az * bx - ax * bz) * (c.y - y) + (ax * by - ay * bx) * (c.z - z)) / 6
 }
-const enclosedVolume = (points: Array<Vector3>, indices: Array<number>) => {
+/** how much stone a closed form holds, negative if its faces turn inward */
+export const enclosedVolume = (points: ReadonlyArray<Vector3>, indices: ReadonlyArray<number>) => {
   let volume = 0
   for (let i = 0; i < indices.length; i += 3) {
     volume += tetrahedron(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], points[0])

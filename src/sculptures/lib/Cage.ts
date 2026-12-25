@@ -1,6 +1,8 @@
 import type Carving from './Carving.ts'
+import type {CarvedHull} from './Carving.ts'
 import type {Vector3} from 'three/webgpu'
 
+import {enclosedVolume} from './Carving.ts'
 import {middle} from './sections.ts'
 
 type Face = {
@@ -13,17 +15,22 @@ export default class Cage {
   private readonly faces: Array<Face> = []
   private readonly points: Array<Vector3> = []
 
-  /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. A single subdivision does in realtime, and every further one doubles the detail. The colliders always come from the first. */
+  /** where a corner of the cage is */
+  at(vertex: number) {
+    return this.points[vertex]
+  }
+
+  /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. A single subdivision does in realtime, and every further one doubles the detail. The colliders always come from the first. Returns them by zone along with the skin they come from, for whatever is set onto it. */
   carve(stone: Carving) {
     const coarse = this.refine()
     let cage = coarse
     for (let detail = 1; detail < stone.detail; detail *= 2) {
       cage = cage.refine()
     }
-    stone.part(cage.settled(), cage.faces.flatMap(({loop: [a, b, c, d]}) => [a, b, c, a, c, d]))
+    stone.part(cage.settled(), cage.triangles())
     const points = coarse.settled()
-    const zones = Map.groupBy(coarse.faces, face => face.zone)
-    for (const patch of zones.values()) {
+    const hulls = new Map<string, CarvedHull>
+    for (const [zone, patch] of Map.groupBy(coarse.faces, face => face.zone)) {
       const cloud = [...new Set(patch.flatMap(face => face.loop))].map(i => points[i])
       // Fans to its center close the patch where it borders on others.
       const center = middle(cloud)
@@ -33,6 +40,20 @@ export default class Cage {
         volume += a.dot(b.cross(c)) + a.dot(c.cross(d))
       }
       stone.collider(cloud, Math.abs(volume) / 6)
+      hulls.set(zone, stone.hulls.at(-1)!)
+    }
+    // The fans leave out a third of every stretch of a limb, the cones toward its open ends.
+    const indices = coarse.triangles()
+    const missing = Math.abs(enclosedVolume(points, indices)) / hulls.values().reduce((sum, hull) => sum + hull.volume, 0)
+    for (const hull of hulls.values()) {
+      hull.volume *= missing
+    }
+    return {
+      hulls,
+      skin: {
+        indices,
+        points,
+      },
     }
   }
 
@@ -108,5 +129,9 @@ export default class Cage {
       }
     }
     return sums.map(({count, sum}, i) => (count ? sum.addScaledVector(this.points[i], count ** 2).divideScalar(count * (count + 5)) : this.points[i]))
+  }
+
+  private triangles() {
+    return this.faces.flatMap(({loop: [a, b, c, d]}) => [a, b, c, a, c, d])
   }
 }
