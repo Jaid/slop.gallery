@@ -1,9 +1,9 @@
-import type Carving from '../lib/Carving.ts'
 import type {Section} from '../lib/sections.ts'
 import type {Vector3} from 'three/webgpu'
 
 import {DEGREES_TO_RADIANS as degrees} from 'math'
 
+import CarvedSegment from '../lib/CarvedSegment.ts'
 import {between, circle, samples, v} from '../lib/sections.ts'
 
 const {cos, exp, floor, max, min, sin, sqrt} = Math
@@ -40,40 +40,39 @@ const steps = 4
 /** how much is missing from the face of a block at a distance from its edge, whose arris is round */
 const worn = (distance: number) => joint.depth * (1 - sqrt(1 - (1 - min(1, distance / joint.width)) ** 2))
 /** The wall, all courses of ashlar in a single skin. Every other course is laid half a block farther. */
-const wall = (stone: Carving) => {
-  const cuts = samples(courses - 1, i => i + 1).filter(i => i % 2 === 1)
-  stone.loft(detail => {
-    const heights = samples(courses * 3 * detail, i => {
-      const step = i / detail
-      const course = floor(step / 3)
-      return {
-        course,
-        up: between([0, joint.width, rise - joint.width, rise], step - course * 3),
-      }
-    })
-    const rows = heights.map(({course, up}): Section => {
-      const height = foot + course * rise + up
-      const radius = girth(height)
-      const edge = min(up, rise - up)
-      const block = 360 / blocks
-      const half = joint.width / radius / degrees
-      return circle(blocks * steps * detail, (_, i) => {
-        // In the joints between two courses, the stations come together halfway.
-        const shift = course % 2 * steps / 2
-        const place = i / detail - shift
-        const number = floor(place / steps)
-        const across = between([0, half, block / 2, block - half, block], place - number * steps)
-        const turn = number * block + across + shift * block / steps
-        const even = i / detail * block / steps
-        const lies = min(1, edge / joint.width)
-        const beside = min(across, block - across) * degrees * radius
-        return at(height, radius - max(worn(edge), worn(beside)), even + (turn - even) * lies)
+export default class Tower extends CarvedSegment {
+  override apply() {
+    const {carving} = this.mesh
+    const cuts = samples(courses - 1, i => i + 1).filter(i => i % 2 === 1)
+    carving.loft(detail => {
+      const heights = samples(courses * 3 * detail, i => {
+        const step = i / detail
+        const course = floor(step / 3)
+        return {
+          course,
+          up: between([0, joint.width, rise - joint.width, rise], step - course * 3),
+        }
       })
-    })
-    return [[at(foot, 0, 0)], ...rows, circle(blocks * steps * detail, (_, i) => at(top, girth(top), i * 360 / blocks / steps / detail)), [at(top, 0, 0)]]
-  }, cuts.map(i => i * 3 + 1), false, 38)
-}
-
-export const tower = (stone: Carving) => {
-  wall(stone)
+      const rows = heights.map(({course, up}): Section => {
+        const height = foot + course * rise + up
+        const radius = girth(height)
+        const edge = min(up, rise - up)
+        const block = 360 / blocks
+        const half = joint.width / radius / degrees
+        return circle(blocks * steps * detail, (_, i) => {
+          // In the joints between two courses, the stations come together halfway.
+          const shift = course % 2 * steps / 2
+          const place = i / detail - shift
+          const number = floor(place / steps)
+          const across = between([0, half, block / 2, block - half, block], place - number * steps)
+          const turn = number * block + across + shift * block / steps
+          const even = i / detail * block / steps
+          const lies = min(1, edge / joint.width)
+          const beside = min(across, block - across) * degrees * radius
+          return at(height, radius - max(worn(edge), worn(beside)), even + (turn - even) * lies)
+        })
+      })
+      return [[at(foot, 0, 0)], ...rows, circle(blocks * steps * detail, (_, i) => at(top, girth(top), i * 360 / blocks / steps / detail)), [at(top, 0, 0)]]
+    }, cuts.map(i => i * 3 + 1), false, 38)
+  }
 }

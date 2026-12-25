@@ -6,13 +6,13 @@ import {useMemo} from 'react'
 
 import {graphicsQuality} from '#src/lib/rendering/graphicsMode.ts'
 
-import UpwellingGeometry from '../../UpwellingGeometry.ts'
+import Mesh from '../../Mesh.ts'
 
-const isCinematic = graphicsQuality === 'cinematic'
+// Only loaded on demand, or the build would try to bake this one as well.
+const {default: CinematicMesh} = graphicsQuality === 'cinematic' ? await import('../../cinematic/Mesh.ts') : {default: undefined}
 
 export default function UpwellingSculptureModel({mass, material}: SculptureModelProps) {
-  // The build only bakes the realtime mesh, whose arguments it knows.
-  const geometry = useDisposable(useMemo(() => (isCinematic ? new UpwellingGeometry(isCinematic) : new UpwellingGeometry), []))
+  const geometry = useDisposable(useMemo(() => (CinematicMesh ? CinematicMesh.build() : Mesh.build()), []))
   return <>
     {geometry.hulls.map(({points, share}, i) => <ConvexHullCollider key={i} args={[points]} mass={mass * share} />)}
     <mesh castShadow geometry={geometry} material={material} name='sculpture-upwelling' receiveShadow />

@@ -1,7 +1,6 @@
-import type Carving from './Carving.ts'
-
 import {Box3, BufferAttribute, BufferGeometry, Matrix4, Vector3} from 'three/webgpu'
 
+import Carving from './Carving.ts'
 import roundEdges from './roundEdges.ts'
 import {samples, v} from './sections.ts'
 import shareStone from './shareStone.ts'
@@ -55,16 +54,40 @@ const flatten = (vectors: ReadonlyArray<Vector3>, change: (vector: Vector3) => V
   return result
 }
 
-/**
- * Joins the forms of a carving without cutting them into each other, which would only add slivers along their seams. Every form stays closed.
- *
- * The faces that lie within another form are at the end of the index, past the draw range.
- */
-export default class CarvedGeometry extends BufferGeometry {
-  readonly hulls: Array<Hull>
+/** Carves a work form by form. Nothing is carved before it is constructed, so a class that extends another one can change every step. */
+export default abstract class CarvedMesh {
+  /** Returns only the finished geometry, so nothing that was needed on the way there stays in memory. */
+  static build(this: new () => CarvedMesh) {
+    // eslint-disable-next-line unicorn/no-unreadable-new-expression -- `this` is the class to build.
+    const mesh = new this
+    mesh.apply()
+    return mesh.join()
+  }
 
-  constructor({hulls, parts}: Carving, placement = new Matrix4) {
-    super()
+  /** takes every form of the work */
+  readonly carving = new Carving(this.getDetail())
+
+  /** Carves all forms. */
+  abstract apply(): void
+
+  /** how many times as finely as in realtime the work is carved, in either direction */
+  getDetail() {
+    return 1
+  }
+
+  /** how the finished work is turned, scaled and moved on the socket */
+  getPlacement() {
+    return new Matrix4
+  }
+
+  /**
+   * Joins the forms without cutting them into each other, which would only add slivers along their seams. Every form stays closed.
+   *
+   * The faces that lie within another form are at the end of the index, past the draw range.
+   */
+  join() {
+    const {hulls, parts} = this.carving
+    const placement = this.getPlacement()
     const solids = parts.map(part => new Solid(part))
     for (const [i, solid] of solids.entries()) {
       for (const other of solids.slice(i + 1)) {
@@ -87,19 +110,22 @@ export default class CarvedGeometry extends BufferGeometry {
         normals.push(rounded.normals[vertex])
       }
     }
-    this.setIndex([...shown, ...covered])
-    this.setDrawRange(0, shown.length)
-    this.setAttribute('position', new BufferAttribute(flatten(positions, point => point.applyMatrix4(placement)), 3))
-    this.setAttribute('normal', new BufferAttribute(flatten(normals, normal => normal.transformDirection(placement)), 3))
+    const geometry = new BufferGeometry
+    geometry.setIndex([...shown, ...covered])
+    geometry.setDrawRange(0, shown.length)
+    geometry.setAttribute('position', new BufferAttribute(flatten(positions, point => point.applyMatrix4(placement)), 3))
+    geometry.setAttribute('normal', new BufferAttribute(flatten(normals, normal => normal.transformDirection(placement)), 3))
     const pieces = hulls.map(({points, volume}) => ({
       points: outermost(points),
       volume,
     }))
     const borne = shareStone(pieces)
     const total = borne.reduce((sum, volume) => sum + volume, 0)
-    this.hulls = pieces.map(({points}, i) => ({
-      points: flatten(points, point => point.applyMatrix4(placement)),
-      share: borne[i] / total,
-    }))
+    return Object.assign(geometry, {
+      hulls: pieces.map(({points}, i): Hull => ({
+        points: flatten(points, point => point.applyMatrix4(placement)),
+        share: borne[i] / total,
+      })),
+    })
   }
 }

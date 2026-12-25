@@ -1,15 +1,15 @@
-import type Carving from '../lib/Carving.ts'
 import type {Bead} from './Arm.ts'
 
 import {DEGREES_TO_RADIANS as degrees} from 'math'
 
 import Cage from '../lib/Cage.ts'
+import CarvedSegment from '../lib/CarvedSegment.ts'
 import {middle, v} from '../lib/sections.ts'
 import Solid from '../lib/Solid.ts'
 import Arm from './Arm.ts'
 import {arms as shapes} from './arms.ts'
-import {head, headBeads} from './head.ts'
-import {wallAt} from './tower.ts'
+import Head, {headBeads} from './Head.ts'
+import {wallAt} from './Tower.ts'
 
 const {abs, cos, sin} = Math
 const mouth = [0.03, 1.12, 0.62] as const
@@ -52,33 +52,42 @@ const crown = (cage: Cage, collar: ReadonlyArray<number>) => {
     return arm
   })
 }
-/** Lets a sucker grow wherever nothing is in its way: neither the tower, the head or another arm, nor another sucker, as on the inside of a bend. */
-const plantSuckers = (stone: Carving, arms: ReadonlyArray<Arm>, {hulls, skin}: ReturnType<Cage['carve']>) => {
-  const surface = new Solid(skin)
-  const suckers: Array<Bead> = []
-  const strings = arms.map(arm => arm.beads())
-  const skull = headBeads()
-  for (const [k, arm] of arms.entries()) {
-    arm.suckers(stone, surface, hulls, (sucker, way) => {
-      const clears = ({radius, spot}: Bead) => sucker.spot.distanceTo(spot) > sucker.radius + radius
-      const isFree = wallAt(sucker.spot) > sucker.radius
-        && suckers.every(clears)
-        && skull.every(clears)
-        // On its own arm, only what comes back to it can be in the way.
-        && strings.every((beads, j) => beads.every(bead => j === k && abs(bead.way - way) < 2.4 * (bead.radius + sucker.radius) || clears(bead)))
-      if (isFree) {
-        suckers.push(sucker)
-      }
-      return isFree
-    })
-  }
-  return suckers
-}
 
-/** Its head runs out into eight arms in a single skin. Returns the balls that stand for all that may lie on the reef. */
-export const kraken = (stone: Carving): Array<Bead> => {
-  const cage = new Cage
-  const arms = crown(cage, head(stone, cage))
-  const suckers = plantSuckers(stone, arms, cage.carve(stone))
-  return [...arms.flatMap(arm => arm.beads()), ...suckers]
+/** Its head runs out into eight arms in a single skin. */
+export default class Kraken extends CarvedSegment {
+  /** the balls that stand for all of it that may lie on the reef, once it is carved */
+  readonly beads: Array<Bead> = []
+
+  override apply() {
+    const cage = new Cage
+    const head = new Head(this.mesh, cage)
+    head.apply()
+    const arms = crown(cage, head.rings[0])
+    const suckers = this.plantSuckers(arms, cage.carve(this.mesh.carving))
+    this.beads.push(...arms.flatMap(arm => arm.beads()), ...suckers)
+  }
+
+  /** Lets a sucker grow wherever nothing is in its way: neither the tower, the head or another arm, nor another sucker, as on the inside of a bend. */
+  plantSuckers(arms: ReadonlyArray<Arm>, {hulls, skin}: ReturnType<Cage['carve']>) {
+    const {carving} = this.mesh
+    const surface = new Solid(skin)
+    const suckers: Array<Bead> = []
+    const strings = arms.map(arm => arm.beads())
+    const skull = headBeads()
+    for (const [k, arm] of arms.entries()) {
+      arm.suckers(carving, surface, hulls, (sucker, way) => {
+        const clears = ({radius, spot}: Bead) => sucker.spot.distanceTo(spot) > sucker.radius + radius
+        const isFree = wallAt(sucker.spot) > sucker.radius
+          && suckers.every(clears)
+          && skull.every(clears)
+          // On its own arm, only what comes back to it can be in the way.
+          && strings.every((beads, j) => beads.every(bead => j === k && abs(bead.way - way) < 2.4 * (bead.radius + sucker.radius) || clears(bead)))
+        if (isFree) {
+          suckers.push(sucker)
+        }
+        return isFree
+      })
+    }
+    return suckers
+  }
 }

@@ -7,18 +7,22 @@ import {MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Ray, Vector3} from 'three/webgpu'
 
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
-import FirstLightGeometry from '../../src/sculptures/first-light/FirstLightGeometry.ts'
+import CinematicFirstLight from '../../src/sculptures/first-light/cinematic/Mesh.ts'
+import FirstLight from '../../src/sculptures/first-light/Mesh.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
-import LastWatchGeometry from '../../src/sculptures/last-watch/LastWatchGeometry.ts'
-import NoctuaryGeometry from '../../src/sculptures/noctuary/NoctuaryGeometry.ts'
-import UpwellingGeometry from '../../src/sculptures/upwelling/UpwellingGeometry.ts'
+import CinematicLastWatch from '../../src/sculptures/last-watch/cinematic/Mesh.ts'
+import LastWatch from '../../src/sculptures/last-watch/Mesh.ts'
+import CinematicNoctuary from '../../src/sculptures/noctuary/cinematic/Mesh.ts'
+import Noctuary from '../../src/sculptures/noctuary/Mesh.ts'
+import CinematicUpwelling from '../../src/sculptures/upwelling/cinematic/Mesh.ts'
+import Upwelling from '../../src/sculptures/upwelling/Mesh.ts'
 import {collapsedTriangles, joinedStone} from './fixtures/geometry.ts'
 
 const works = [
-  ['noctuary', NoctuaryGeometry],
-  ['first-light', FirstLightGeometry],
-  ['upwelling', UpwellingGeometry],
-  ['last-watch', LastWatchGeometry],
+  ['noctuary', Noctuary, CinematicNoctuary],
+  ['first-light', FirstLight, CinematicFirstLight],
+  ['upwelling', Upwelling, CinematicUpwelling],
+  ['last-watch', LastWatch, CinematicLastWatch],
 ] as const
 /** whether every edge is passed as often in one direction as in the other */
 const isClosed = (stone: BufferGeometry) => {
@@ -44,9 +48,9 @@ const expectOnSocket = ({min, max}: Box3) => {
 }
 const budget = 32_768
 beforeAll(() => RAPIER.init())
-describe.each(works)('%s', (id, Geometry) => {
+describe.each(works)('%s', (id, Mesh, CinematicMesh) => {
   const entry = createSculpture(id)
-  const stone = new Geometry
+  const stone = Mesh.build()
   const drawn = stone.drawRange.count
   stone.computeBoundingBox()
   const bounds = stone.boundingBox!
@@ -130,7 +134,7 @@ describe.each(works)('%s', (id, Geometry) => {
     }
   })
   test('is smoother in Cinematic, but the same body', () => {
-    const cinematic = new Geometry(true)
+    const cinematic = CinematicMesh.build()
     try {
       expect(cinematic.drawRange.count).toBeGreaterThan(10 * drawn)
       expect(cinematic.drawRange.count / 3).toBeLessThanOrEqual(64 * budget)

@@ -170,14 +170,12 @@ for (const [part, held] of Iterator.concat(roomChunks, fillModules.map(module =>
   }
 }
 // Carving a sculpture takes longer than downloading its mesh. The plugin leaves code it can’t evaluate to the browser without a word.
-const geometryGlob = new Bun.Glob('src/sculptures/*/*Geometry.ts')
-for await (const file of geometryGlob.scan(root)) {
+const meshGlob = new Bun.Glob('src/sculptures/*/Mesh.ts')
+for await (const file of meshGlob.scan(root)) {
   const module = file.replaceAll('\\', '/')
-  const source = await Bun.file(join(root, module)).text()
-  if (!source.includes('/CarvedGeometry.ts\'')) {
-    continue
-  }
-  const {fileName} = chunkHolding(module)
+  // The model has the baked mesh, not the chunk with the code that carves it.
+  const components = `${module.slice(0, module.lastIndexOf('/'))}/components/`
+  const {fileName} = chunks.find(chunk => chunk.modules.some(name => name.startsWith(components))) ?? fail(`No chunk holds the model of ${module}.`)
   const code = await read(fileName)
   if (!assets.some(asset => asset.fileName.endsWith('.bin') && code.includes(asset.fileName))) {
     fail(`The mesh of ${module} is not baked, so every player has to carve it.`)

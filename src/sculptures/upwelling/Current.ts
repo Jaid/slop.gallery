@@ -24,7 +24,7 @@ export type Tide = {
 const fraction = (x: number) => x - floor(x)
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
 /** the round back of a strand, 0 in the cuts beside it */
-const round = (place: number, fullness: number) => (1 - abs(2 * fraction(place) - 1) ** fullness) ** 0.62
+export const round = (place: number, fullness: number) => (1 - abs(2 * fraction(place) - 1) ** fullness) ** 0.62
 
 /** how far the water reaches */
 export const shore = 1.42
@@ -67,8 +67,8 @@ export default class Current {
   /** whether there is a wave, gradually */
   private readonly risen: number
 
-  /** `place` counts the strands around her. Only a fine mesh can show the streaks within one. */
-  constructor(place: number, strands: number, turn: number, private readonly tide: Tide, isFine: boolean) {
+  /** `place` counts the strands around her, `depth` is how deep it lies there, from 0 on their backs to 1 in the cuts beside them. */
+  constructor(place: number, strands: number, turn: number, private readonly tide: Tide, depth: number) {
     const {curl, height, radius} = tide
     const line = Math.round(place) % strands
     this.turn = turn
@@ -79,8 +79,7 @@ export default class Current {
     this.risen = smoothstep(0.02, 0.3, height)
     // Toward the shore, every other strand joins its neighbor.
     this.isJoining = line % 2 === 1
-    const streaks = isFine ? 0.13 * (1 - round(place * 4, 1.6)) * round(place, 2.4) : 0
-    this.cut = (1 - round(place, 1.9) + streaks) * (this.isJoining ? 0.45 + 0.4 * randomOf(line, 5) : 0.75 + 0.25 * randomOf(line, 5))
+    this.cut = depth * (this.isJoining ? 0.45 + 0.4 * randomOf(line, 5) : 0.75 + 0.25 * randomOf(line, 5))
     // The edge of the lip is torn like her flukes.
     const torn = (0.5 + 0.34 * sin(17 * turn + 2 + 1.3 * sin(5 * turn)) + 0.16 * sin(23 * turn + sin(7 * turn))) ** 1.4
     this.reach = 1 - curl * (0.105 * torn + 0.04 * (0.5 + 0.5 * sin(9 * turn + 1)) + 0.022 * this.cut)

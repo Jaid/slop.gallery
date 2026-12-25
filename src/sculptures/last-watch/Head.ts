@@ -1,9 +1,10 @@
 import type Cage from '../lib/Cage.ts'
-import type Carving from '../lib/Carving.ts'
+import type CarvedMesh from '../lib/CarvedMesh.ts'
 import type {Bead} from './Arm.ts'
 
 import {DEGREES_TO_RADIANS as degrees} from 'math'
 
+import CarvedSegment from '../lib/CarvedSegment.ts'
 import Path from '../lib/Path.ts'
 import {circle, curve, middle, samples, v} from '../lib/sections.ts'
 import {interpolate} from '../lib/track.ts'
@@ -74,43 +75,53 @@ const lids = [
 const horns = [0.06, 0.17, 0.05, 0, 0, 0]
 /** An eyeball: how far out, half its width and height. A raised iris surrounds the pupil, which is a level slot. */
 const ball = [[-0.02, 0.2, 0.13], [0.064, 0.182, 0.12], [0.107, 0.142, 0.1], [0.12, 0.112, 0.087], [0.113, 0.106, 0.08], [0.134, 0.09, 0.062], [0.139, 0.076, 0.03], [0.1, 0.07, 0.024], [0.098, 0, 0]]
-/** An eye in the gap the skull has left for it. Its lids belong to the skin. */
-const eye = (stone: Carving, cage: Cage, rings: ReadonlyArray<ReadonlyArray<number>>, side: -1 | 1) => {
-  const [low, mid, high] = rings.slice(1, 4)
-  const s = side === 1 ? 1 : 13
-  const patch = [low[s], low[s + 1], low[s + 2], mid[s + 2], high[s + 2], high[s + 1], high[s], mid[s]]
-  const center = middle([cage.at(mid[s]), cage.at(mid[s + 2])])
-  const out = v(0.5 * side, 0.02, 0.86).normalize()
-  const level = v(0, 1, 0).cross(out).normalize()
-  // Their outer corners lie higher, which makes for the scowl.
-  const right = level.clone().multiplyScalar(cos(20 * degrees)).addScaledVector(out.clone().cross(level), sin(20 * degrees) * side)
-  const upward = out.clone().cross(right)
-  const spot = (x: number, y: number, z: number) => center.clone().addScaledVector(right, x).addScaledVector(upward, y).addScaledVector(out, z)
-  let last = patch
-  for (const [row, [half, above, below, beyond, over, under, pointed]] of lids.entries()) {
-    const ring = samples(8, i => {
-      const turn = (i - 3) * PI / 4
-      const y = sign(sin(turn)) * abs(sin(turn)) ** pointed
-      // Toward the nose, the brow hangs lower and farther out.
-      const inward = y > 0 ? -side * cos(turn) : 0
-      const horn = inward < -0.5 ? horns[row] : 0
-      return cage.vertex(spot(half * cos(turn), y * (y > 0 ? above * (1 - 0.55 * inward) : below) + horn, beyond + ((y > 0 ? over * (1 + 0.16 * inward) : under) - beyond) * abs(y)))
-    })
-    cage.join(last, ring, `eye:${side}`)
-    last = ring
-  }
-  cage.face(last, `eye:${side}`)
-  stone.weave(curve(ball, stone.detail).map(([z, width, height]) => circle(width ? 16 * stone.detail : 1, turn => spot(width * cos(turn), height * sin(turn), z))), {
-    crease: 40,
-    lid: true,
-  })
-}
 
-/** Puts a scowling head onto the cage. Returns the ring of corners it grows from. */
-export const head = (stone: Carving, cage: Cage) => {
-  const rings = skull(cage)
-  for (const side of [-1, 1] as const) {
-    eye(stone, cage, rings, side)
+/** A scowling head on the cage of the kraken. */
+export default class Head extends CarvedSegment {
+  /** its corners from the crown up to the tip of the bag, of which the arms grow from the first ones */
+  readonly rings: ReturnType<typeof skull>
+
+  constructor(mesh: CarvedMesh, private readonly cage: Cage) {
+    super(mesh)
+    this.rings = skull(cage)
   }
-  return rings[0]
+
+  override apply() {
+    for (const side of [-1, 1] as const) {
+      this.eye(side)
+    }
+  }
+
+  /** An eye in the gap the skull has left for it. Its lids belong to the skin. */
+  eye(side: -1 | 1) {
+    const {cage, mesh: {carving}, rings} = this
+    const [low, mid, high] = rings.slice(1, 4)
+    const s = side === 1 ? 1 : 13
+    const patch = [low[s], low[s + 1], low[s + 2], mid[s + 2], high[s + 2], high[s + 1], high[s], mid[s]]
+    const center = middle([cage.at(mid[s]), cage.at(mid[s + 2])])
+    const out = v(0.5 * side, 0.02, 0.86).normalize()
+    const level = v(0, 1, 0).cross(out).normalize()
+    // Their outer corners lie higher, which makes for the scowl.
+    const right = level.clone().multiplyScalar(cos(20 * degrees)).addScaledVector(out.clone().cross(level), sin(20 * degrees) * side)
+    const upward = out.clone().cross(right)
+    const spot = (x: number, y: number, z: number) => center.clone().addScaledVector(right, x).addScaledVector(upward, y).addScaledVector(out, z)
+    let last = patch
+    for (const [row, [half, above, below, beyond, over, under, pointed]] of lids.entries()) {
+      const ring = samples(8, i => {
+        const turn = (i - 3) * PI / 4
+        const y = sign(sin(turn)) * abs(sin(turn)) ** pointed
+        // Toward the nose, the brow hangs lower and farther out.
+        const inward = y > 0 ? -side * cos(turn) : 0
+        const horn = inward < -0.5 ? horns[row] : 0
+        return cage.vertex(spot(half * cos(turn), y * (y > 0 ? above * (1 - 0.55 * inward) : below) + horn, beyond + ((y > 0 ? over * (1 + 0.16 * inward) : under) - beyond) * abs(y)))
+      })
+      cage.join(last, ring, `eye:${side}`)
+      last = ring
+    }
+    cage.face(last, `eye:${side}`)
+    carving.weave(curve(ball, carving.detail).map(([z, width, height]) => circle(width ? 16 * carving.detail : 1, turn => spot(width * cos(turn), height * sin(turn), z))), {
+      crease: 40,
+      lid: true,
+    })
+  }
 }

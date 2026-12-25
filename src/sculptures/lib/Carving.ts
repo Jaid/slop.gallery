@@ -86,7 +86,7 @@ const stitch = (rows: Array<Section>, periodic: boolean, {sheared = false, twofo
 export type SectionBuilder = (detail: number) => Array<Section>
 
 /**
- * Collects the closed forms a sculpture is carved from, which may run into each other, together with the convex pieces that thrown things bounce off. `CarvedGeometry` joins them.
+ * Collects the closed forms a sculpture is carved from, which may run into each other, together with the convex pieces that thrown things bounce off. `CarvedMesh` joins them.
  *
  * More `detail`, a whole number and a power of 2 if there is a `Cage`, only refines what is drawn. The colliders always come from the sections at a detail of 1.
  */

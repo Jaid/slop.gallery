@@ -4,9 +4,10 @@ import type {Side, Tide} from './Current.ts'
 
 import {smoothstep} from 'math'
 
+import CarvedSegment from '../lib/CarvedSegment.ts'
 import {between, samples, v} from '../lib/sections.ts'
 import {track} from '../lib/track.ts'
-import Current, {shore, twist} from './Current.ts'
+import Current, {round, shore, twist} from './Current.ts'
 
 const {abs, floor, max, min, PI, sin} = Math
 
@@ -72,8 +73,10 @@ const tideAt = (turn: number): Tide => {
     radius: (sum.radius + still) / (sum.height + still),
   }
 }
+/** how deep the water lies at a place across its strands, from 0 on their backs to 1 in the cuts beside them */
+const strandDepth = (place: number) => 1 - round(place, 1.9)
 /** The lines of water around her. They crowd where a wave rises, which so gets the triangles its lip needs, and no two strands are equally broad. */
-const makeCurrents = (detail: number) => {
+const makeCurrents = (detail: number, depthAt: typeof strandDepth) => {
   const directions = samples(361, i => i / 180 * PI)
   let crowd = 0
   const crowds = directions.map(turn => {
@@ -87,7 +90,7 @@ const makeCurrents = (detail: number) => {
     const strand = floor(step / strandSteps)
     const place = strand + between(stations, step - strand * strandSteps)
     const [turn] = turnAt(place)
-    return new Current(place, strands, turn, tideAt(turn), detail > 1)
+    return new Current(place, strands, turn, tideAt(turn), depthAt(place))
   })
 }
 /** both sides of the waves, from their feet to the edges of their lips */
@@ -109,8 +112,8 @@ const raise = (currents: ReadonlyArray<Current>, detail: number): Record<Side, A
   }
 }
 /** all of its surface, from under her body over the waves to the shore */
-const flood = (detail: number) => {
-  const currents = makeCurrents(detail)
+const flood = (detail: number, depthAt: typeof strandDepth) => {
+  const currents = makeCurrents(detail, depthAt)
   const lie = (shares: ReadonlyArray<number>, from: (current: Current) => number, to: (current: Current) => number) => shares.map(share => currents.map(current => current.still(from(current) + (to(current) - from(current)) * share)))
   return {
     ...raise(currents, detail),
@@ -143,17 +146,25 @@ const fill = (stone: Carving, {back, face, inner, outer}: ReturnType<typeof floo
 }
 
 /** The whole sea in one skin without a seam. It wells up around her, runs outward, rises into waves that break away from her and comes to rest on the socket. */
-export const sea = (stone: Carving) => {
-  const coarse = flood(1)
-  const {back, face, inner, outer} = stone.detail === 1 ? coarse : flood(stone.detail)
-  stone.weave([
-    [v(0, spring, 0)],
-    ...inner.slice(1),
-    ...back.slice(1),
-    ...face.toReversed().slice(1),
-    ...outer.slice(1),
-    outer.at(-1)!.map(({x, z}) => v(x, 0, z)),
-    [v(0, 0, 0)],
-  ], {sheared: true})
-  fill(stone, coarse)
+export default class Sea extends CarvedSegment {
+  override apply() {
+    const {carving} = this.mesh
+    const {back, face, inner, outer} = flood(carving.detail, place => this.getDepth(place))
+    carving.weave([
+      [v(0, spring, 0)],
+      ...inner.slice(1),
+      ...back.slice(1),
+      ...face.toReversed().slice(1),
+      ...outer.slice(1),
+      outer.at(-1)!.map(({x, z}) => v(x, 0, z)),
+      [v(0, 0, 0)],
+    ], {sheared: true})
+    // Thrown things bounce off the same water in every mesh, whatever `getDepth` adds to what shows.
+    fill(carving, flood(1, strandDepth))
+  }
+
+  /** how deep the water that shows lies at a place across its strands */
+  getDepth(place: number) {
+    return strandDepth(place)
+  }
 }

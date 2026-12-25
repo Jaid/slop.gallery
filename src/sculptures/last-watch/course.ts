@@ -3,7 +3,7 @@ import type {Vector3} from 'three/webgpu'
 import {DEGREES_TO_RADIANS as degrees} from 'math'
 
 import {samples, v} from '../lib/sections.ts'
-import {at, girth} from './tower.ts'
+import {at, girth} from './Tower.ts'
 
 const {abs, acos, atan2, cos, hypot, max, min, PI, sign, sin, sqrt} = Math
 

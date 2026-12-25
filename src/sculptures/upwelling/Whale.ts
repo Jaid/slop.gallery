@@ -1,10 +1,11 @@
-import type Carving from '../lib/Carving.ts'
+import type CarvedMesh from '../lib/CarvedMesh.ts'
 import type {Frame} from '../lib/Path.ts'
 import type {Section} from '../lib/sections.ts'
 import type {Vector3} from 'three/webgpu'
 
 import {smoothstep, wrap} from 'math'
 
+import CarvedSegment from '../lib/CarvedSegment.ts'
 import Path from '../lib/Path.ts'
 import {between, circle, samples, v} from '../lib/sections.ts'
 import {interpolate, track} from '../lib/track.ts'
@@ -100,7 +101,7 @@ const eye = {
   at: 0.254,
 }
 
-export default class Whale {
+export default abstract class Whale extends CarvedSegment {
   /** the knob spots along the jaws of both whales */
   static jaws(perJaw: number, size: number) {
     const spots: Array<readonly [number, number, number]> = []
@@ -128,7 +129,8 @@ export default class Whale {
   private readonly spans = new Map<string, readonly [number, number]>
 
   /** `knuckles` tells how much her backbone shows along the tail stock, which age brings about. */
-  constructor(private readonly stone: Carving, {back, spine}: Pose, private readonly finish: Finish, private readonly knuckles = 0) {
+  constructor(mesh: CarvedMesh, {back, spine}: Pose, private readonly finish: Finish, private readonly knuckles = 0) {
+    super(mesh)
     this.path = new Path(spine.map(vector), back.map(vector))
     this.length = this.path.length
     this.eyeSize = 0.0125 * this.length
@@ -172,7 +174,7 @@ export default class Whale {
       return samples(count * 2, i => (i <= count ? this.skin(at, angle(i), 1) : this.skin(at, angle(2 * count - i), -1)))
     }
     const lastPleated = rows.findIndex(at => at >= navel)
-    this.stone.loft(detail => samples((rows.length - 1) * detail + 1, i => {
+    this.mesh.carving.loft(detail => samples((rows.length - 1) * detail + 1, i => {
       const at = between(rows, i / detail)
       if (at === 0 || at === 1) {
         return [this.path.at(at).point]
@@ -197,7 +199,7 @@ export default class Whale {
     const rise = track([[0, -0.012, -0.004, 0.056, 0.014], [0.16, 0.002, 0.001, 0.043, 0.0095], [0.36, 0.0085, 0.008, 0.031, 0.0068], [0.6, 0.0165, 0.0165, 0.02, 0.005], [0.82, 0.0232, 0.0245, 0.0112, 0.0034], [0.95, 0.0262, 0.0295, 0.0052, 0.0018], [1, 0.0268, 0.0315, 0, 0]])
     const {normal, point, side, tangent} = this.path.at(0.628)
     const hump = this.skin(0.628, 0, 1, false).sub(point).dot(normal)
-    this.stone.loft(detail => samples(7 * detail + 2, i => {
+    this.mesh.carving.loft(detail => samples(7 * detail + 2, i => {
       const t = max(0, i - 1) / (7 * detail)
       const [height, aft, chord, thickness] = rise(t)
       return circle(i === 0 || t === 1 ? 1 : stations * detail, turn => {
@@ -213,7 +215,7 @@ export default class Whale {
 
   /** A flipper that grows out of the shoulder without a seam. Its leading edge is knobbed over the joints of the hand within. */
   flipper({breadth = 1, course, flank, leading, shoulder: angle = 112}: FlipperPose, stations: number, cuts = 4) {
-    const {length: size, stone} = this
+    const {length: size, mesh: {carving}} = this
     const root = {
       angle,
       at: 0.342,
@@ -268,7 +270,7 @@ export default class Whale {
       return next ? [joint, joint + (next - joint) * 0.3, joint + (next - joint) * 0.7] : joint
     }), 0.986, 1]
     const total = inner.length + outer.length
-    stone.loft(detail => {
+    carving.loft(detail => {
       const count = stations * detail
       const skin = base(count, 1, -0.017)
       const muscle = base(count, 0.84, 0.003)
@@ -310,7 +312,7 @@ export default class Whale {
       [0.96, 0.0435, 0.05, 0.0014],
       [1, 0.0555, 0.0555, 0],
     ])
-    this.stone.loft(detail => samples(2 * steps * detail + 1, i => {
+    this.mesh.carving.loft(detail => samples(2 * steps * detail + 1, i => {
       const raw = i / (steps * detail) - 1
       const u = abs(raw) ** 1.08 * sign(raw)
       const out = abs(u)
@@ -336,7 +338,7 @@ export default class Whale {
   /** Rings around a spot on the skin, which sink into it at the edge. Their shape is in shares of the length. */
   inlay(at: number, angle: number, flank: Flank, stations: number, rings: ReadonlyArray<ReadonlyArray<number>>, shape: (ring: ReadonlyArray<number>, turn: number) => Point, crease = 67) {
     const height = track(rings.map((ring, i) => [i, ...ring]))
-    const {detail} = this.stone
+    const {detail} = this.mesh.carving
     const count = (rings.length - 1) * detail
     const rows = samples(count + 1, i => {
       const ring = height(i / detail)
@@ -345,7 +347,7 @@ export default class Whale {
         return this.near(at, angle, flank, aft * this.length, up * this.length, raised * this.length)
       })
     })
-    this.stone.weave(rows, {
+    this.mesh.carving.weave(rows, {
       crease,
       lid: true,
     })
@@ -367,8 +369,8 @@ export default class Whale {
     const up = axis.clone().cross(right)
     const radius = 1.5
     const rings = track([[0, 80, 1], [1, 45, 1], [2, 31, 1], [3, 29, 0.965], [4, 26.5, 0.992], [5, 13.5, 0.985], [6, 11.5, 0.8], [7, 0, 0.74]])
-    const {detail} = this.stone
-    this.stone.weave(samples(7 * detail + 1, i => {
+    const {detail} = this.mesh.carving
+    this.mesh.carving.weave(samples(7 * detail + 1, i => {
       const [polar, scale] = rings(i / detail)
       return circle(i === 7 * detail ? 1 : stations * detail, turn => {
         const pupil = polar < 15 ? 1 : 0
@@ -405,7 +407,7 @@ export default class Whale {
     turn: number
   }, steps = 8) {
     const flank = around < 0 ? -1 : 1
-    const {detail} = this.stone
+    const {detail} = this.mesh.carving
     for (let i = 0; i < count; i++) {
       const place = i - (count - 1) / 2
       const reach = length * (1 - 0.13 * abs(place) - 0.08 * (i % 2))
@@ -415,7 +417,7 @@ export default class Whale {
         const aside = place * pitch * (1 + 0.25 * t) + 0.12 * reach * (t - 0.5) ** 2 * 4
         return [forth * cos(turn) - aside * sin(turn), forth * sin(turn) + aside * cos(turn)] as const
       }
-      this.stone.weave(samples(steps * detail + 1, k => {
+      this.mesh.carving.weave(samples(steps * detail + 1, k => {
         const t = k / (steps * detail)
         const [aft, up] = line(t)
         const full = sin(t * PI) ** 0.7 * (1 + 0.18 * sin(t * 17 + i * 2))
@@ -502,8 +504,8 @@ export default class Whale {
     const folds = [[1, -0.1], [0.9, -0.012], [0.74, 0.05], [0.62, -0.04], [0.52, 0.09], [0.42, 0.06], [0.34, -0.09], [0.26, 0.03], [0.13, 0.07], [0.03, 0.06], [0, 0.01], [0, -0.35], [0, -0.45]]
     const relief = track(folds.map((fold, i) => [i, ...fold]))
     const last = folds.length - 1
-    const {detail} = this.stone
-    this.stone.weave(samples(last * detail + 1, i => {
+    const {detail} = this.mesh.carving
+    this.mesh.carving.weave(samples(last * detail + 1, i => {
       const [share, fold] = relief(i / detail)
       const inside = max(0, i / detail - last + 2) / 2
       return circle(i === last * detail ? 1 : stations * detail, turn => {
