@@ -6,6 +6,18 @@ import makeSeed, {maximumSeed} from '../src/main.ts'
 
 const textEncoder = new TextEncoder
 const encode = (text: string) => textEncoder.encode(text)
+/** How often each seed is drawn by hashing every sequence of `length` bytes. */
+const countDraws = (length: number) => {
+  const counts = new Uint32Array(maximumSeed)
+  const bytes = new Uint8Array(length)
+  for (let sequence = 0; sequence < 256 ** length; sequence++) {
+    for (let index = 0; index < length; index++) {
+      bytes[index] = sequence >>> index * 8
+    }
+    counts[makeSeed(bytes) - 1]++
+  }
+  return counts
+}
 test('the lowest and highest random draws give the first and last seeds, including 65 536 but never zero', () => {
   let byte = 0
   using random = spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView>(array: T) => {
@@ -78,16 +90,12 @@ test('the hash agrees with the reference MurmurHash3 x86 32-bit', () => {
     expect(murmur3(bytes, seed)).toBe(hash)
   }
 })
+test('hashing every 16-bit sequence draws at least 32 768 different seeds', () => {
+  const drawn = countDraws(2).filter(count => count > 0)
+  expect(drawn.length).toBeGreaterThanOrEqual(32_768)
+})
 test('hashing every 24-bit sequence draws every seed at least 128 times', () => {
-  const counts = new Uint32Array(maximumSeed)
-  const bytes = new Uint8Array(3)
-  for (let sequence = 0; sequence < 2 ** 24; sequence++) {
-    bytes[0] = sequence
-    bytes[1] = sequence >>> 8
-    bytes[2] = sequence >>> 16
-    counts[makeSeed(bytes) - 1]++
-  }
-  const [least] = counts.toSorted()
+  const [least] = countDraws(3).toSorted()
   expect(least).toBeGreaterThanOrEqual(128)
 })
 test('hashed seeds stay what they were, as saved worlds rely on them', () => {
