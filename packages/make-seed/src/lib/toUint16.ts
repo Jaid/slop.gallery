@@ -1,3 +1,5 @@
+import {repeat} from 'math'
+
 const size = 2 ** 16
 
 /** signed decimal text of an integer, of any length */
@@ -10,7 +12,7 @@ export default function toUint16(integer: number | string) {
       throw new RangeError(`Not an integer: ${integer}.`)
     }
     // The remainder of two floats is exact, so even integers beyond Number.MAX_SAFE_INTEGER keep their low bits.
-    return (integer % size + size) % size
+    return repeat(integer, size)
   }
   const groups = decimalIntegerPattern.exec(integer)?.groups
   if (!groups) {
@@ -20,5 +22,5 @@ export default function toUint16(integer: number | string) {
   for (const digit of groups.digits) {
     remainder = (remainder * 10 + Number(digit)) % size
   }
-  return groups.sign === '-' ? (size - remainder) % size : remainder
+  return groups.sign === '-' ? repeat(-remainder, size) : remainder
 }

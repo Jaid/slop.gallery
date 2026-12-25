@@ -1,3 +1,6 @@
+import {clamp, repeat} from 'math'
+import {colorspace} from 'math/color'
+
 /** the hues a picture shows, in degrees round Oklab’s hue circle, which OkHSL, OkHSV and OkLCh share */
 export type Hues = {
   /** the hue farthest from every hue the picture shows much of */
@@ -33,10 +36,7 @@ export const hueDefaults: Readonly<Required<HueOptions>> = {
 /** how many hues round the circle the count tells apart */
 const bins = 72
 /** each value of an sRGB byte in linear light */
-const linear = Float32Array.from({length: 256}, (_, byte) => {
-  const value = byte / 255
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-})
+const linear = Float32Array.from({length: 256}, (_, byte) => colorspace.srgbToLinear(byte / 255))
 
 /**
  * The hues the pixels show, each pixel’s weighed by how colorful it is, as its chroma in Oklab past that of grays, and how opaque: the one the colorful parts of the picture show most, and the one farthest from every hue it shows much of. Undefined for a picture without color to speak of, like a gray one.
@@ -65,7 +65,7 @@ export default function huesOf({data, height, width}: Pixels, {absentSpread = hu
       continue
     }
     // Shared between the two nearest bins, so a hue counts the same wherever it falls between them.
-    const position = (Math.atan2(b, a) / (2 * Math.PI) + 1) % 1 * bins - 0.5
+    const position = repeat(Math.atan2(b, a) / (2 * Math.PI), 1) * bins - 0.5
     const lower = Math.floor(position)
     const share = position - lower
     counts[(lower + bins) % bins] += weight * (1 - share)
@@ -106,6 +106,6 @@ function peak(counts: Float64Array, sign: number) {
   const before = counts[(best + bins - 1) % bins]
   const after = counts[(best + 1) % bins]
   const bend = before - 2 * counts[best] + after
-  const offset = bend === 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (before - after) / bend))
-  return ((best + offset + 0.5) * 360 / bins % 360 + 360) % 360
+  const offset = bend === 0 ? 0 : clamp(0.5 * (before - after) / bend, -0.5, 0.5)
+  return repeat((best + offset + 0.5) * 360 / bins, 360)
 }

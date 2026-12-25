@@ -17,6 +17,9 @@
   "scripts": {
     "test": "bun test ./test"
   },
+  "dependencies": {
+    "math": "0.2.0"
+  },
   "files": [
     "src",
     "readme.md",

@@ -16,8 +16,6 @@ The hues are degrees round Oklab’s hue circle, which OkHSL, OkHSV and OkLCh sh
 
 `count()` takes anything `createImageBitmap()` does, like a canvas, an `<img>`, an `ImageBitmap`, `ImageData` or a `Blob`, and counts a copy `size` pixels along its longer side (64), which is plenty for the hues and counts in well under a millisecond. The browser scales the copy where the picture tells its size, like a canvas or an image, otherwise the worker scales it once decoded, like a `Blob`. The worker reads the pixels back and counts them: reading back a picture the GPU holds, like a canvas a texture was uploaded from, waits for the GPU to finish everything it was given, for up to a frame, which the page would stall for. The worker starts with the first picture and counts one after another. `count()` takes an AbortSignal as `signal`, and `dispose()` stops the worker.
 
-There are no dependencies.
-
 ## Options
 
 ```typescript
