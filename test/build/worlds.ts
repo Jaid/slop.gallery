@@ -169,6 +169,20 @@ for (const [part, held] of Iterator.concat(roomChunks, fillModules.map(module =>
     fail(`${part} loads the ${room} room with it.`)
   }
 }
+// Carving a sculpture takes longer than downloading its mesh. The plugin leaves code it can’t evaluate to the browser without a word.
+const geometryGlob = new Bun.Glob('src/sculptures/*/*Geometry.ts')
+for await (const file of geometryGlob.scan(root)) {
+  const module = file.replaceAll('\\', '/')
+  const source = await Bun.file(join(root, module)).text()
+  if (!source.includes('/CarvedGeometry.ts\'')) {
+    continue
+  }
+  const {fileName} = chunkHolding(module)
+  const code = await read(fileName)
+  if (!assets.some(asset => asset.fileName.endsWith('.bin') && code.includes(asset.fileName))) {
+    fail(`The mesh of ${module} is not baked, so every player has to carve it.`)
+  }
+}
 // Neither Sandbox room loads the other’s scene or room logic. The page reads the Studio’s ?openings parameter for query diagnostics in every world.
 const sharedOpeningParameter = 'src/rooms/studio/openings/openingParameter.ts'
 const sandboxRooms = ['cell', 'studio'].map(id => {
