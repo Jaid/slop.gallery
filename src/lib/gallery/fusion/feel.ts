@@ -99,7 +99,7 @@ const feel = {
       life: 1,
     },
     introduction: {
-      design: 'caustics',
+      design: 'none',
       linked: true,
       start: 0.8,
       end: 2,
@@ -147,7 +147,7 @@ const feel = {
       life: 2,
     },
     consumption: {
-      design: 'hyperspace',
+      design: 'julia',
       linked: true,
       start: 0.8,
       end: 2,
@@ -159,7 +159,7 @@ const feel = {
       life: 1,
     },
     climax: {
-      design: 'speckle',
+      design: 'remnant',
       linked: false,
       start: 0.8,
       end: 1.2,
@@ -167,8 +167,8 @@ const feel = {
       curve: 'coast',
       superellipse: 0.5,
       elasticness: 0.1,
-      strength: 0.5,
-      life: 1.5,
+      strength: 0.3,
+      life: 1,
     },
     vanish: {
       design: 'none',

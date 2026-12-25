@@ -325,12 +325,12 @@ describe('the portal rings of a game', () => {
       expect(portalRingIds(seed, {})).toEqual({
         emergence: 'hyperspace',
         inhalation: 'crown',
-        introduction: 'caustics',
+        introduction: 'none',
         catch: 'none',
         landing: 'iris',
         brewing: 'shockwave',
-        consumption: 'hyperspace',
-        climax: 'speckle',
+        consumption: 'julia',
+        climax: 'remnant',
         vanish: 'none',
       })
     }
