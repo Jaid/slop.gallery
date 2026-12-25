@@ -1,6 +1,6 @@
-import type {SeedInput} from 'make-seed'
+import type {SeedInput} from 'get-seed'
 
-import makeSeed from 'make-seed/uint16'
+import getSeed from 'get-seed/uint16'
 import optis from 'optis'
 import readPermalink from 'read-permalink'
 import StableRandom from 'stable-random'
@@ -8,8 +8,8 @@ import StableRandom from 'stable-random'
 /** the largest seed of a game */
 export const maximumSeed = 65_536
 
-/** A game seed from 1 to {@link maximumSeed}, rolled, or always the same for the same input. What `make-seed` makes 0 becomes the largest one, as 0 asks for the default environment. */
-export const makeGameSeed = (input?: SeedInput) => makeSeed(input) || maximumSeed
+/** A game seed from 1 to {@link maximumSeed}, rolled, or always the same for the same input. What `get-seed` makes 0 becomes the largest one, as 0 asks for the default environment. */
+export const makeGameSeed = (input?: SeedInput) => getSeed(input) || maximumSeed
 
 /** A canonical game seed: made by {@link makeGameSeed}, or 0 for the default environment. */
 export const isSeed = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximumSeed
@@ -20,10 +20,13 @@ export function parseSeed(value: unknown): number | undefined {
   return isSeed(seed) ? seed : undefined
 }
 
-/** A supplied seed may also name a world with text or a number outside the roll range. A missing or bare flag keeps the stored seed. */
+/** an integer in plain decimal digits, signed or not */
+const integerPattern = /^[+-]?\d+$/u
+
+/** A supplied seed may also name a world with text, or with a number outside the roll range, which wraps into it, spelled out in digits too. A missing or bare flag keeps the stored seed. */
 export function coerceEnvironmentSeed(value: unknown): number | undefined {
   if (typeof value === 'number' || typeof value === 'string' && value !== '') {
-    return parseSeed(value) ?? makeGameSeed(value)
+    return parseSeed(value) ?? makeGameSeed(typeof value === 'string' && integerPattern.test(value) ? BigInt(value) : value)
   }
 }
 

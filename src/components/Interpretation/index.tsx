@@ -7,7 +7,7 @@ import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
-import makeSeed from 'make-seed'
+import getSeed from 'get-seed'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {Vector3} from 'three/webgpu'
 
@@ -133,7 +133,7 @@ export default function Interpretation({active, body, crop, frame, height, id, o
         rapier,
         world: physics,
       }, position, rotation, own),
-    }, makeSeed(id), (performance.now() - settledSince.current) / 1000)
+    }, getSeed(id), (performance.now() - settledSince.current) / 1000)
     const seen: Sight = {
       controller: new AbortController,
       drawing: false,

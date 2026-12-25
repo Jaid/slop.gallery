@@ -7,8 +7,15 @@ test('?seed resolves supplied seeds into the game range and ignores a bare or ab
   expect(readSeedOverride('?seed=1')).toBe(1)
   expect(readSeedOverride('https://slop.gallery/?graphics=fast&seed=0')).toBe(0)
   expect(readSeedOverride(`?seed=${maximumSeed}`)).toBe(maximumSeed)
-  for (const value of ['Hanover', '-1', '1564501177', '9007199254740993', String(maximumSeed + 1)]) {
-    expect(readSeedOverride(`?seed=${value}`)).toBe(makeGameSeed(value))
+  for (const [value, seed] of [
+    ['Hanover', 54_911],
+    ['2.5', 53_546],
+    ['-1', 65_535],
+    ['1564501177', 25_785],
+    ['9007199254740993', 1],
+    ['65537', 1],
+  ] as const) {
+    expect(readSeedOverride(`?seed=${value}`)).toBe(seed)
   }
   expect(readSeedOverride('?seed')).toBeUndefined()
   expect(readSeedOverride('?seed=')).toBeUndefined()

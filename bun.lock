@@ -26,8 +26,8 @@
         "eventsource-parser": "4.1.3",
         "flatten-string": "0.2.0",
         "geofency": "workspace:*",
+        "get-seed": "0.1.0",
         "knot-materials": "workspace:*",
-        "make-seed": "workspace:*",
         "material-graph-kit": "workspace:*",
         "math": "0.2.0",
         "media-encoding": "workspace:*",
@@ -255,10 +255,6 @@
       "peerDependencies": {
         "three": "^0.188.0",
       },
-    },
-    "packages/make-seed": {
-      "name": "make-seed",
-      "version": "0.1.0",
     },
     "packages/material-graph-kit": {
       "name": "material-graph-kit",
@@ -1572,6 +1568,8 @@
 
     "get-free": ["get-free@0.2.0", "", {}, "sha512-5KBlAqkX/GMg2SpeWCN/GwqwZZQVdrYtKoiI10OE6bwcFQYMQEPEDVJJ3+5bi4bCzTAujLD7lO+RKHg8U8RsiA=="],
 
+    "get-seed": ["get-seed@0.1.0", "", {}, "sha512-02jokG5PYU8mLBr+LVYte91QN3Ps2G+KYb7avjbNlGcnLD/aWFCL5rGuPJ0lq2dski+hBOwmRas+j96KDKxEAw=="],
+
     "get-tsconfig": ["get-tsconfig@4.14.8", "", { "dependencies": { "resolve-pkg-maps": "^1.0.0" } }, "sha512-aqQA2jGYL4N1yJe7hVWK/XqClvOfnRf5xfUU/cvML3TSVv57LBHrpJmFjnH/6WjNYY8K94nwD51VdtpSmIAfLg=="],
 
     "git-hooks-list": ["git-hooks-list@4.3.1", "", {}, "sha512-9+CgrTEyS+PgFKgK11sdyvrL8af34WhAsA9xLQcrFoQAUlzMuNuIUjHlADxC9vxFgzmDeCRfUuUEYOaF/zKVeQ=="],
@@ -1707,8 +1705,6 @@
     "make-argv": ["make-argv@0.1.0", "", { "dependencies": { "es-toolkit": "^1.46.1", "more-types": "^0.6.0", "optis": "^0.1.0", "type-fest": "^5.6.0" } }, "sha512-mSYRTXaNACV22LBGAFbLQzL9tPo7Br9JxKj8a7CgctmpWn97Q8Wh6KVBmncTzLsirRZ0AxQptHRM7AZ71Km/UQ=="],
 
     "make-base64": ["make-base64@0.2.0", "", {}, "sha512-0drdftzh/TnMl1McivPJSPPUzUYvjIj91BgdlU4mVH7JZEhInuRjJB8ZWqSIMnA7MpTH1cS1okD82SsgVNCkAA=="],
-
-    "make-seed": ["make-seed@workspace:packages/make-seed"],
 
     "markdown-map": ["markdown-map@0.3.0", "", { "dependencies": { "flatten-string": "^0.2.0" } }, "sha512-xaD95xOxmTR/GkEqWT/y/zJ7lZ6NtpmTForpZejZsGOJTJyvv4u2Tj4i6PBifFWLpgjlK7gFkbm4RXjKnB9wHQ=="],
 
