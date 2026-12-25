@@ -2,6 +2,8 @@ import type {Vector3} from 'three/webgpu'
 
 import {DEGREES_TO_RADIANS as degrees, smoothstep} from 'math'
 
+import randomOf from '#src/lib/randomOf.ts'
+
 import {v} from '../lib/sections.ts'
 import {interpolate} from '../lib/track.ts'
 
@@ -21,8 +23,6 @@ export type Tide = {
 
 const fraction = (x: number) => x - floor(x)
 const mix = (from: number, to: number, share: number) => from + (to - from) * share
-/** a number between 0 and 1 for each whole one */
-const chance = (index: number, seed: number) => fraction(sin(index * 127.1 + seed * 311.7) * 43_758.5453)
 /** the round back of a strand, 0 in the cuts beside it */
 const round = (place: number, fullness: number) => (1 - abs(2 * fraction(place) - 1) ** fullness) ** 0.62
 
@@ -80,7 +80,7 @@ export default class Current {
     // Toward the shore, every other strand joins its neighbor.
     this.isJoining = line % 2 === 1
     const streaks = isFine ? 0.13 * (1 - round(place * 4, 1.6)) * round(place, 2.4) : 0
-    this.cut = (1 - round(place, 1.9) + streaks) * (this.isJoining ? 0.45 + 0.4 * chance(line, 5) : 0.75 + 0.25 * chance(line, 5))
+    this.cut = (1 - round(place, 1.9) + streaks) * (this.isJoining ? 0.45 + 0.4 * randomOf(line, 5) : 0.75 + 0.25 * randomOf(line, 5))
     // The edge of the lip is torn like her flukes.
     const torn = (0.5 + 0.34 * sin(17 * turn + 2 + 1.3 * sin(5 * turn)) + 0.16 * sin(23 * turn + sin(7 * turn))) ** 1.4
     this.reach = 1 - curl * (0.105 * torn + 0.04 * (0.5 + 0.5 * sin(9 * turn + 1)) + 0.022 * this.cut)

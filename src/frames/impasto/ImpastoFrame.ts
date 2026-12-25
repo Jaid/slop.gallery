@@ -8,6 +8,7 @@ import {MeshPhysicalNodeMaterial, SphereGeometry} from 'three/webgpu'
 import {heightNormal, insideBy, visibleDetail} from '#src/lib/materials/filters.ts'
 import {impastoColor, impastoOrder, impastoPaints} from '#src/lib/materials/impastoPaints.ts'
 import {swatch} from '#src/lib/materials/oilPaints.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import PortraitFrame, {frameBack, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {withOpening} from '../lib/frameBack.ts'
@@ -80,11 +81,6 @@ const families = {
   accent: 0.16,
 }
 const familyLength = 0.3
-/** A pseudo-random number from 0 to 1 for the number, the same on every run. */
-const scatter = (seed: number) => {
-  const value = Math.sin(seed * 127.1 + 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /** How far in front of the frame’s middle the profile’s face lies `r` out past the opening, between its sight edge and its outer edge. */
 function faceAt(r: number) {
   const face = profile.points.filter(point => point.z > frameBack)
@@ -215,14 +211,14 @@ export default class ImpastoFrame extends PortraitFrame {
     const byPaint = Map.groupBy(spots.map((spot, index) => {
       const member = spot.angle ?? 0
       const [run, out] = [[Math.cos(member), Math.sin(member)], [-Math.sin(member), Math.cos(member)]]
-      const forward = (scatter(index + 0.21) - 0.5) * 2 * dab.stray[0] * spacing
-      const aside = (scatter(index + 0.83) - 0.5) * 2 * dab.stray[1]
+      const forward = (randomOf(index + 0.21) - 0.5) * 2 * dab.stray[0] * spacing
+      const aside = (randomOf(index + 0.83) - 0.5) * 2 * dab.stray[1]
       const [x, y] = spot.position
       return {
         ...spot,
         position: [x + run[0] * forward + out[0] * aside, y + run[1] * forward + out[1] * aside, faceAt(dab.reach + aside) - dab.sink] as const,
-        angle: member + dab.slant + (scatter(index) - 0.5) * 0.3,
-        scale: dab.scale - scatter(index + 0.5) * 0.3,
+        angle: member + dab.slant + (randomOf(index) - 0.5) * 0.3,
+        scale: dab.scale - randomOf(index + 0.5) * 0.3,
       }
     }), (_, index) => index % impastoOrder.length)
     return assembleFrame([...moulding, ...[...byPaint].map(([paint, placements]) => [crust, place(knifeDab(paint), placements)] as const)])

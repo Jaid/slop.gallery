@@ -1,6 +1,7 @@
 import {clamp, lerp, remapClamp, vec3, wrap} from 'math'
 
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 /**
  * The little Christmas tree set in the Christmas Orb’s glass, in the orb’s own frame, in radii of the orb: the unit ball, y up.
@@ -198,11 +199,6 @@ const baubleColors = [
 ] as const
 /** the golden angle, by which each whorl turns on from the one below, like the branches of a real fir */
 const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-/** deterministic pseudo-random fractions */
-const hash = (index: number, seed: number) => {
-  const value = Math.sin(index * 127.1 + seed * 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /** How far out the fir’s outline reaches at the height `y`, through the tips of its branches. */
 export function outlineRadius(y: number) {
   const {bottom, fullness, radius, top} = firOutline
@@ -218,7 +214,7 @@ export const firWhorls: ReadonlyArray<FirWhorl> = (() => {
   const {count, lowest, spacing, stray} = whorlRows
   let first = 0
   return Array.from({length: count}, (_, index) => {
-    const height = lowest + index * spacing + (hash(index, 11) - 0.5) * 2 * stray
+    const height = lowest + index * spacing + (randomOf(index, 11) - 0.5) * 2 * stray
     const [most, fewest] = whorlGrowth.branches
     const branches = Math.round(lerp(fewest, most, outlineRadius(height - grown('droop', index)) / firOutline.radius))
     const whorl = {
@@ -240,15 +236,15 @@ export type FirBlade = typeof firBlades.lower | typeof firBlades.upper
 export function firBranches() {
   branches ??= firWhorls.flatMap((whorl, index) => Array.from({length: whorl.branches}, (_, place) => {
     const seed = whorl.first + place
-    const angle = whorl.phase + (place + (hash(seed, 3) - 0.5) * roomMargin) * Math.PI * 2 / whorl.branches
-    const droop = grown('droop', index) * (0.75 + 0.5 * hash(seed, 5))
-    const length = outlineRadius(whorl.height - droop) * (0.9 + 0.14 * hash(seed, 7))
+    const angle = whorl.phase + (place + (randomOf(seed, 3) - 0.5) * roomMargin) * Math.PI * 2 / whorl.branches
+    const droop = grown('droop', index) * (0.75 + 0.5 * randomOf(seed, 5))
+    const length = outlineRadius(whorl.height - droop) * (0.9 + 0.14 * randomOf(seed, 7))
     return {
       direction: [Math.cos(angle), Math.sin(angle)] as const,
       length,
       sag: (whorl.rise * length + droop) / (length * length),
       spread: firTwigs.spread * length,
-      stagger: hash(seed, 9) * firTwigs.spacing,
+      stagger: randomOf(seed, 9) * firTwigs.spacing,
     }
   }))
   return branches
@@ -532,7 +528,7 @@ const layFairyLights = (): ReadonlyArray<FairyLight> => {
     const wanted = total * (index + 0.5) / count
     const [y, angle] = path[lengths.findIndex(length => length >= wanted)]
     // On the branch the string passes, two thirds to four fifths of the way out, lowered onto its needles: by as far as they still lie below, which never lowers it past them.
-    const position = onBranch(whorlNear(y), angle, 0.68 + 0.12 * hash(index, 4))
+    const position = onBranch(whorlNear(y), angle, 0.68 + 0.12 * randomOf(index, 4))
     let lift = 0.03
     for (let gap = firDistance([position[0], position[1] + lift, position[2]]) - perch; gap > 1e-4 && lift > -0.02; gap = firDistance([position[0], position[1] + lift, position[2]]) - perch) {
       lift -= gap
@@ -540,8 +536,8 @@ const layFairyLights = (): ReadonlyArray<FairyLight> => {
     return {
       position: [position[0], position[1] + lift, position[2]],
       color: bulbColors[index % bulbColors.length],
-      phase: hash(index, 1),
-      rate: 0.7 + hash(index, 2) * 1.6,
+      phase: randomOf(index),
+      rate: 0.7 + randomOf(index, 2) * 1.6,
     }
   })
 }
@@ -556,7 +552,7 @@ const layHanging = (): ReadonlyArray<Omit<Bauble, 'color' | 'metallic'>> => firW
   const baseRadius = 0.034 - index * 0.0018
   return Array.from({length: whorl.branches}, (_, place) => place).filter(place => (place + index) % 4 === 0 && place <= whorl.branches - 4 + index % 4).map(place => {
     // a little larger or smaller than the others of its whorl
-    const radius = baseRadius * (0.85 + hash(place, index + 7) * 0.3)
+    const radius = baseRadius * (0.85 + randomOf(place, index + 7) * 0.3)
     const branch = firBranches()[whorl.first + place]
     const along = branch.length * 0.95
     const stem = whorl.height + whorl.rise * along - branch.sag * along * along

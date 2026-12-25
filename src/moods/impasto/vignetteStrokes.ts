@@ -1,6 +1,8 @@
 import {remap, smoothstep, vec2} from 'math'
 import hsl from 'okhsl'
 
+import randomOf from '#src/lib/randomOf.ts'
+
 /**
  * The brush strokes of the Impasto vignette, laid around the edges of the screen in the order the brush sets them down: the dark ground hatched across the corners and brushed along the edges first, then the earth tones over it and last a few bright accents on the inner rim, leaving the middle of the view clear.
  * None of them stays as it is: each dries into bristle streaks after a while and the brush comes back to lay it again over what is left of it, round after round, every stroke at a pace of its own, so the brushes never rest while the mood holds.
@@ -78,12 +80,7 @@ export const strokeRounds = {
   /** the shortest and the longest a round of the most slender stroke takes, in arrivals */
   period: [2.4, 4],
 } as const
-/** A pseudo-random number from 0 to 1 for the number, the same on every run. */
-const scatter = (seed: number) => {
-  const value = Math.sin(seed * 127.1 + 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
-const between = (seed: number, low: number, high: number) => low + scatter(seed) * (high - low)
+const between = (seed: number, low: number, high: number) => low + randomOf(seed) * (high - low)
 /** the screen’s half width in screen heights at the aspect, its width divided by its height */
 export const halfWidth = (aspect: number) => aspect / 2
 
@@ -163,8 +160,8 @@ function schedule(layouts: ReadonlyArray<Layout>): Array<VignetteStroke> {
       start,
       duration: durations[index],
       period,
-      lead: scatter(index * 7.9 + 3) * Math.max(0, strokeRounds.drying - 0.04 - (1 - start) / period),
-      phase: scatter(index * 5.3 + 2),
+      lead: randomOf(index * 7.9 + 3) * Math.max(0, strokeRounds.drying - 0.04 - (1 - start) / period),
+      phase: randomOf(index * 5.3 + 2),
     }
   })
 }
@@ -202,7 +199,7 @@ export const vignetteStrokes: ReadonlyArray<VignetteStroke> = schedule([
   // The earth tones over the ground, a little farther in, along one of the edges too.
   ...corners.flatMap((corner, index) => [
     cornerStroke(corner, between(index + 51, 0.125, 0.16), between(index + 52, 0.48, 0.6), between(index + 53, 0.1, 0.13), cornerPaints[index].earth, dryness.paint, index + 50),
-    edgeStroke(corner, scatter(index + 61) < 0.5, between(index + 62, 0.075, 0.095), between(index + 60, 0.28, 0.4), between(index + 63, 0.055, 0.07), [cornerPaints[index].earth[0], paint.umber], dryness.paint, index + 60),
+    edgeStroke(corner, randomOf(index + 61) < 0.5, between(index + 62, 0.075, 0.095), between(index + 60, 0.28, 0.4), between(index + 63, 0.055, 0.07), [cornerPaints[index].earth[0], paint.umber], dryness.paint, index + 60),
   ]),
   // Bright accents on the inner rim, last: a slender stroke in every corner and a short one beside it in some.
   ...corners.flatMap((corner, index) => cornerPaints[index].accents.map((paints, accent) => cornerStroke(corner, accent ? between(index + 71, 0.195, 0.215) : between(index + 72, 0.225, 0.245), accent ? between(index + 73, 0.16, 0.22) : between(index + 74, 0.36, 0.46), accent ? 0.045 : between(index + 75, 0.055, 0.07), paints, dryness.paint, index + 70 + accent * 5))),

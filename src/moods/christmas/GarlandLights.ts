@@ -5,6 +5,7 @@ import hsl from 'okhsl'
 import {array, float, If, Loop, min, mix, mx_noise_float, screenSize, screenUV, smoothstep, vec2, vec3, vec4} from 'three/tsl'
 
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import MoodScreen from '../base/MoodScreen.ts'
 
@@ -18,11 +19,6 @@ const blur = 0.014
 const bulbsPerBough = 2
 /** the bulbs’ colors in turn, mostly warm white */
 const bulbColors = [christmasColors.warm, christmasColors.red, christmasColors.warm, christmasColors.green, christmasColors.amber, christmasColors.warm, christmasColors.blue, christmasColors.warm, christmasColors.red, christmasColors.warm]
-/** deterministic pseudo-random fractions */
-const hash = (index: number, seed: number) => {
-  const value = Math.sin(index * 127.1 + seed * 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /**
  * Every bough of every corner, in short sides of the screen from the corner: where it enters the view, on one of the corner’s two edges, which way it reaches in, how long it is and how thick at its base, tapering toward its tip. Every corner grows its own.
  */
@@ -30,29 +26,29 @@ export const boughs = Array.from({length: 4 * boughCount}, (_, index) => {
   const place = index % boughCount
   // entering along the side edge or the top or bottom edge in turn, spread from the corner outward
   const onSide = place % 2 === 0
-  const along = 0.02 + place / boughCount * 0.24 + hash(index, 1) * 0.05
+  const along = 0.02 + place / boughCount * 0.24 + randomOf(index) * 0.05
   const start = onSide ? [0, along] as const : [along, 0] as const
   // reaching in toward the middle of the corner, fanned out a little
-  const toward = Math.PI / 4 + (onSide ? -1 : 1) * (0.25 + hash(index, 2) * 0.35)
-  const length = 0.16 + hash(index, 3) * 0.1 - place * 0.02
+  const toward = Math.PI / 4 + (onSide ? -1 : 1) * (0.25 + randomOf(index, 2) * 0.35)
+  const length = 0.16 + randomOf(index, 3) * 0.1 - place * 0.02
   return {
     start,
     direction: [Math.cos(toward), Math.sin(toward)] as const,
     length,
-    width: 0.04 + hash(index, 4) * 0.02,
+    width: 0.04 + randomOf(index, 4) * 0.02,
   }
 })
 /** Every bulb of every corner: hung along its boughs, larger the nearer the eye, and when each twinkles. */
 export const bulbs = boughs.flatMap((bough, index) => Array.from({length: bulbsPerBough}, (_, which) => {
   const seed = index * bulbsPerBough + which
-  const t = 0.2 + (which + hash(seed, 6)) / bulbsPerBough * 0.55
-  const aside = (hash(seed, 7) - 0.5) * bough.width * 0.7
-  const near = hash(seed, 8)
+  const t = 0.2 + (which + randomOf(seed, 6)) / bulbsPerBough * 0.55
+  const aside = (randomOf(seed, 7) - 0.5) * bough.width * 0.7
+  const near = randomOf(seed, 8)
   return {
     position: [bough.start[0] + bough.direction[0] * bough.length * t - bough.direction[1] * aside, bough.start[1] + bough.direction[1] * bough.length * t + bough.direction[0] * aside] as const,
     radius: 0.012 + near * near * 0.034,
-    rate: 0.8 + hash(seed, 9) * 1.4,
-    phase: hash(seed, 10) * Math.PI * 2,
+    rate: 0.8 + randomOf(seed, 9) * 1.4,
+    phase: randomOf(seed, 10) * Math.PI * 2,
     color: bulbColors[seed % bulbColors.length],
   }
 }))

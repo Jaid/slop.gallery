@@ -8,6 +8,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import {walnut} from 'wood-materials/timbers.ts'
 
 import {heightNormal, inside, line, visibleDetail} from '#src/lib/materials/filters.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, place, sweepProfile} from '../lib/frameGeometry.ts'
@@ -120,11 +121,6 @@ function wireOutline(points: ReadonlyArray<readonly [number, number]>) {
   }, 0)
   return area < 0 ? outline.toReversed() : outline
 }
-/** A rough random number from 0 to 1 for the index and the stream, so frames of every size spread their hooks alike. */
-const scatter = (index: number, stream: number) => {
-  const value = Math.sin(index * 127.1 + stream * 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /** The hooks swaying on the rail: each turns about the point it hangs by and to and fro toward the viewer, at a beat of its own, now and then swinging wider as if it had just been let go. */
 function swaying() {
   const at = uv()
@@ -171,10 +167,10 @@ export default class ButcherFrame extends PortraitFrame {
     const count = clamp(Math.floor(width / hook.spacing), 2, hook.most)
     const spots = Array.from({length: count}, (_, index) => ({
       index,
-      position: [((index + 0.5 + (scatter(index, 1) - 0.5) * 0.5) / count - 0.5) * (width - 0.04), railY, railZ - hook.thickness / 2] as const,
+      position: [((index + 0.5 + (randomOf(index) - 0.5) * 0.5) / count - 0.5) * (width - 0.04), railY, railZ - hook.thickness / 2] as const,
     }))
     const hooksOf = (long: boolean) => {
-      const own = spots.filter(({index}) => scatter(index, 2) < 0.5 === long)
+      const own = spots.filter(({index}) => randomOf(index, 2) < 0.5 === long)
       return own.length > 0 ? place(relief(wireOutline(hookLine(long ? 0.075 : 0.06, detail)), hook.thickness, {kind: long ? 2 : 1}), own.map(({position}) => ({position}))) : undefined
     }
     const bladeOutline = [[-0.046, -0.012], [0.04, -0.012], [0.04, 0.036], [0.034, 0.046], [-0.037, 0.046], [-0.046, 0.038]] as const
@@ -288,9 +284,9 @@ class BlockMaterial extends MeshPhysicalNodeMaterial {
     const count = width.div(hook.spacing).floor().clamp(2, hook.most)
     let drips: Float = float(0)
     for (let index = 0; index < hook.most; index++) {
-      const x = float(index + 0.5 + (scatter(index, 1) - 0.5) * 0.5).div(count).sub(0.5).mul(width.sub(0.04)).add(0.0035)
+      const x = float(index + 0.5 + (randomOf(index) - 0.5) * 0.5).div(count).sub(0.5).mul(width.sub(0.04)).add(0.0035)
       const lane = surface.along.sub(x).sub(mx_noise_float(vec3(surface.reach.mul(120), index, 3.3)).mul(0.0015))
-      const reachDown = float(face.from + scatter(index, 5) * 0.03)
+      const reachDown = float(face.from + randomOf(index, 5) * 0.03)
       const blobs = mx_noise_float(vec3(surface.reach.mul(260), index, 7.7)).mul(0.0012)
       const streak = inside(lane.abs().sub(float(rail.r).sub(surface.reach).mul(0.04).add(0.0024).add(blobs))).mul(inside(surface.reach.sub(rail.r - 0.004).max(reachDown.sub(surface.reach))))
       drips = drips.max(select(float(index).lessThan(count), streak, float(0)))

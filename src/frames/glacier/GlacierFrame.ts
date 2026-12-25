@@ -10,6 +10,7 @@ import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {frostColors} from '#src/lib/materials/frostColors.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
 import {assembleFrame, ornament, sweepProfile} from '../lib/frameGeometry.ts'
@@ -57,11 +58,6 @@ const icicles = {
   /** how many sides they have and how many rings of them run down each */
   sides: 6,
   rings: 5,
-}
-/** deterministic pseudo-random fractions */
-const hash = (index: number, seed: number) => {
-  const value = Math.sin(index * 127.1 + seed * 311.7) * 43_758.5453
-  return value - Math.floor(value)
 }
 /** The snow heaped along the top member, `length` meters long along x, its foot at `foot` above the frame’s middle: lumpy, drifted toward the viewer and spilling a little over the front of the ice, tapering off toward its ends. */
 function snowHeap(length: number, foot: number) {
@@ -135,7 +131,7 @@ export default class GlacierFrame extends PortraitFrame {
     const halfHeight = height / 2
     const span = width + profile.reach * 2
     const hanging = clamp(Math.floor((span - 0.06) / icicles.spacing), 3, icicles.limit)
-    const hung = Array.from({length: hanging}, (_, index) => -span / 2 + 0.03 + (span - 0.06) * (index + 0.5) / hanging + (hash(index, 1) - 0.5) * 0.012)
+    const hung = Array.from({length: hanging}, (_, index) => -span / 2 + 0.03 + (span - 0.06) * (index + 0.5) / hanging + (randomOf(index) - 0.5) * 0.012)
       // in clusters, with gaps between them where none formed
       .filter(x => Math.sin(x * 11.3 + 0.8) > -0.7)
       .map((x, index) => {
@@ -143,11 +139,11 @@ export default class GlacierFrame extends PortraitFrame {
         const middle = 1 - Math.abs(x) / (span / 2)
         const runoff = 0.55 + 0.45 * Math.max(middle, Math.abs(x) / (span / 2)) ** 2
         const cluster = 0.5 + 0.5 * Math.sin(x * 11.3 + 0.8)
-        const length = icicles.longest * (0.55 + 0.45 * hash(index, 2) ** 1.3 * runoff * (0.6 + 0.4 * cluster))
-        const radius = 0.0045 + length * 0.15 + hash(index, 3) * 0.002
+        const length = icicles.longest * (0.55 + 0.45 * randomOf(index, 2) ** 1.3 * runoff * (0.6 + 0.4 * cluster))
+        const radius = 0.0045 + length * 0.15 + randomOf(index, 3) * 0.002
         // its front, rippled out a little, no nearer the viewer than the frame’s front
-        const z = Math.min(icicles.front + hash(index, 4) * 0.004, -0.0185 - radius * 1.15)
-        const geometry = icicleGeometry(length, radius, hash(index, 5) * 6)
+        const z = Math.min(icicles.front + randomOf(index, 4) * 0.004, -0.0185 - radius * 1.15)
+        const geometry = icicleGeometry(length, radius, randomOf(index, 5) * 6)
         geometry.translate(x, -halfHeight - icicles.root, z)
         return geometry
       })

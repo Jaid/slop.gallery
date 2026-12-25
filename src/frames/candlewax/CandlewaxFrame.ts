@@ -9,6 +9,7 @@ import {LatheGeometry, MeshPhysicalNodeMaterial, Vector2} from 'three/webgpu'
 import {oak} from 'wood-materials/timbers.ts'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {frameShapeAttribute, joinFrame, ornament, ornamentMember, sweepProfile, unburied} from '../lib/frameGeometry.ts'
@@ -73,11 +74,6 @@ const sootyBrass: Metal = {
     amount: 0.55,
     color: hsl.integer(60, 20, 10),
   },
-}
-/** deterministic fractions from 0 to 1 */
-const scatter = (index: number, stream: number) => {
-  const value = Math.sin(index * 127.1 + stream * 311.7) * 43_758.5453
-  return value - Math.floor(value)
 }
 /** A shape turned round y, standing up from its foot at the origin: the outline as radius and height. */
 function upright(outline: ReadonlyArray<readonly [number, number]>, segments: number, kind: number) {
@@ -185,7 +181,7 @@ export default class CandlewaxFrame extends PortraitFrame {
       metal.push(seat(shelf, plateX, shelfY - shelfThickness / 2, Math.min(plateZ, profile.front - 0.004)))
       shelf.dispose()
       for (const [which, {height: heights, radius, reach}] of candles.entries()) {
-        const candleHeight = heights[top ? 0 : 1] * (0.92 + scatter(index * 2 + which, 1) * 0.16)
+        const candleHeight = heights[top ? 0 : 1] * (0.92 + randomOf(index * 2 + which) * 0.16)
         const x = sx * (halfWidth + reach)
         // The wick stands up out of the crater, the flame burning from its tip.
         const wickFoot = shelfY + candleHeight - 0.005
@@ -201,7 +197,7 @@ export default class CandlewaxFrame extends PortraitFrame {
         fires.push(seat(wickShape, x, wickFoot, sconce.axis, wick), seat(flameShape, ...wick, sconce.axis, wick))
         // Drips hanging under the shelf’s front edge, where the pool ran over it, turned from their tips up.
         for (let drop = 0; drop < 2; drop++) {
-          const length = dripLength[top ? 0 : 1] * (0.3 + scatter(index * 4 + which * 2 + drop, 3) * 0.7)
+          const length = dripLength[top ? 0 : 1] * (0.3 + randomOf(index * 4 + which * 2 + drop, 3) * 0.7)
           const hanging = upright([[0, -length], [0.0016, -length * 0.95], [0.0014, -length * 0.85], [0.0022, -length * 0.4], [0.0028, 0]], 6 * detail, kinds.wax)
           tallow.push(seat(hanging, x + (drop - 0.5) * radius * 1.3, shelfY - shelfThickness + 0.0004, sconce.axis + sconce.shelf[2] / 2 - 0.004 - drop * 0.008))
           hanging.dispose()
@@ -209,8 +205,8 @@ export default class CandlewaxFrame extends PortraitFrame {
       }
       // Wax run down the oak from the top sconces’ back plates, each run ending in a bead; under the bottom ones the frame ends.
       for (let run = 0; run < (top ? 5 : 0); run++) {
-        const x = plateX + (run - 2) * 0.014 + (scatter(index * 5 + run, 5) - 0.5) * 0.006
-        const length = 0.025 + scatter(index * 5 + run, 6) * 0.06
+        const x = plateX + (run - 2) * 0.014 + (randomOf(index * 5 + run, 5) - 0.5) * 0.006
+        const length = 0.025 + randomOf(index * 5 + run, 6) * 0.06
         const path = Array.from({length: 8}, (_, step): PlanePoint => [x + Math.sin(step * 1.3 + run) * 0.0012, shelfY - step / 7 * length])
         runs.push(tube(path, t => 0.0022 * (0.75 + 0.25 * Math.sin(t * 9 + run)) * (t > 0.85 ? 1 + (t - 0.85) * 4 : 1) * Math.min(1, Math.sqrt((1 - t) / 0.03)), surfaceAt, {
           sides: 4 * detail,

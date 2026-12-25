@@ -9,6 +9,7 @@ import {BufferGeometry, DoubleSide, Float32BufferAttribute, MeshPhysicalNodeMate
 import {stringA} from '#src/lib/materials/christmasBlink.ts'
 import {christmasColors} from '#src/lib/materials/christmasColors.ts'
 import {heightNormal} from '#src/lib/materials/filters.ts'
+import randomOf from '#src/lib/randomOf.ts'
 
 import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
 import {assembleFrame, frameShapeAttribute, ornamentMember, place, sweepProfile} from '../lib/frameGeometry.ts'
@@ -34,10 +35,6 @@ const back = FrameProfile.from([-0.004, imageDepth], binding)
   .line(0.021, imageDepth + 0.004)
   .line(0.021, frameBack)
   .line(-0.004, frameBack)
-const hash = (i: number, salt: number) => {
-  const value = Math.sin(i * 127.1 + salt * 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /** A whole wreath’s worth of curved sprays in one mesh. Some lie nearly flat, some stand up out of the bundle and some curl round its sides toward the wall. */
 function sprays(path: Binding, lights: ReturnType<Binding['lights']>, detail: number) {
   // In the standard mesh, reserve 1740 triangles for the bundle, holly and bow and 8 × 7 for each lamp. Larger meshes keep every spray in place.
@@ -55,20 +52,20 @@ function sprays(path: Binding, lights: ReturnType<Binding['lights']>, detail: nu
   const x = path.x + path.radius - center + reach
   const y = path.y + path.radius - center + reach
   for (let i = 0; i < count; i++) {
-    const distance = (i + hash(i, 1)) / count * path.half * 2
-    const length = (0.034 + hash(i, 2) * 0.068) * growth * (hash(i, 3) < 0.19 ? -1 : 1)
-    const lean = ((i % 9 + hash(i, 4)) / 9 - 0.5) * 4.5
+    const distance = (i + randomOf(i)) / count * path.half * 2
+    const length = (0.034 + randomOf(i, 2) * 0.068) * growth * (randomOf(i, 3) < 0.19 ? -1 : 1)
+    const lean = ((i % 9 + randomOf(i, 4)) / 9 - 0.5) * 4.5
     const start = path.at(distance - length)
     const end = path.at(distance)
-    const root = start.point.addScaledVector(start.out, Math.sin(lean) * (0.013 + 0.025 * hash(i, 5)))
+    const root = start.point.addScaledVector(start.out, Math.sin(lean) * (0.013 + 0.025 * randomOf(i, 5)))
     root.z += 0.024 * Math.cos(lean)
-    const tip = end.point.addScaledVector(end.out, Math.sin(lean) * (0.061 + 0.028 * hash(i, 6)))
-    tip.z += (0.055 + 0.014 * hash(i, 7)) * Math.cos(lean)
+    const tip = end.point.addScaledVector(end.out, Math.sin(lean) * (0.061 + 0.028 * randomOf(i, 6)))
+    tip.z += (0.055 + 0.014 * randomOf(i, 7)) * Math.cos(lean)
     const stem = tip.sub(root)
-    const twist = lean * 0.75 + (hash(i, 8) - 0.5) * 1.4
+    const twist = lean * 0.75 + (randomOf(i, 8) - 0.5) * 1.4
     const side = end.out.multiplyScalar(Math.sin(twist)).setZ(Math.cos(twist)).cross(stem).normalize()
     const normal = stem.clone().cross(side).normalize()
-    side.multiplyScalar((0.018 + hash(i, 9) * 0.015) * Math.sqrt(growth))
+    side.multiplyScalar((0.018 + randomOf(i, 9) * 0.015) * Math.sqrt(growth))
     // Let the nearest bulb wash this spray in its own color, falling away down the stem. No point lights or per-frame updates.
     point.copy(root).addScaledVector(stem, 0.6)
     let nearest = lights[0]
@@ -83,7 +80,7 @@ function sprays(path: Binding, lights: ReturnType<Binding['lights']>, detail: nu
     }
     const {source, kind} = nearest
     // The integer part selects the lamp, the fraction gives this spray its own shade of green.
-    const member = ornamentMember + kind + 0.01 + 0.98 * hash(i, 10)
+    const member = ornamentMember + kind + 0.01 + 0.98 * randomOf(i, 10)
     for (let row = 0; row <= rows; row++) {
       const v = 2 * row / rows - 1
       for (let column = 0; column <= detail; column++) {
@@ -298,9 +295,9 @@ class Binding {
     return [...run, ...run.toReversed().map(d => -d)].map((s, i) => {
       const {point, out} = this.at(s)
       const side = i % 4 < 2 ? 1 : -1
-      const tilt = 0.42 + hash(i, 2) * 0.47
-      const angle = Math.atan2(out.x, -out.y) + (side < 0 ? Math.PI : 0) + hash(i, 4) * 1.8 - 0.9
-      const foot = point.addScaledVector(out, side * (0.004 + hash(i, 8) * 0.016)).setZ(0.001)
+      const tilt = 0.42 + randomOf(i, 2) * 0.47
+      const angle = Math.atan2(out.x, -out.y) + (side < 0 ? Math.PI : 0) + randomOf(i, 4) * 1.8 - 0.9
+      const foot = point.addScaledVector(out, side * (0.004 + randomOf(i, 8) * 0.016)).setZ(0.001)
       const direction = new Vector3(Math.sin(angle) * Math.sin(tilt), -Math.cos(angle) * Math.sin(tilt), Math.cos(tilt))
       return {
         position: foot.toArray(),

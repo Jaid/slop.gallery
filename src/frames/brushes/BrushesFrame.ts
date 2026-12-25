@@ -6,6 +6,7 @@ import {LatheGeometry, MeshPhysicalNodeMaterial, Vector2} from 'three/webgpu'
 
 import {heightNormal, inside, insideBy, line, visibleDetail} from '#src/lib/materials/filters.ts'
 import {paintColor, paintOrder} from '#src/lib/materials/oilPaints.ts'
+import randomOf from '#src/lib/randomOf.ts'
 import {rgb} from '#src/orbs/lib/fill.ts'
 
 import PortraitFrame, {frameBack, frameTriangleBudget, ornamentBudget} from '../base/PortraitFrame.ts'
@@ -67,11 +68,6 @@ const girth = {
 const shortest = 0.24
 /** How much thicker than its outline a brush `length` long is. */
 const brushGirth = (length: number) => Math.min(girth.most, girth.base * Math.sqrt(length / brushLength))
-/** A pseudo-random number from 0 to 1 for the number, the same on every run. */
-const scatter = (seed: number) => {
-  const value = Math.sin(seed * 127.1 + 311.7) * 43_758.5453
-  return value - Math.floor(value)
-}
 /**
  * A brush `length` long lying along +x, its middle at the origin, its tip toward +x, flat, a filbert or round by `shape`: its uv keeps going round it and along its outline. Its kind is its number round the frame, so every brush can tell itself apart.
  */
@@ -141,16 +137,16 @@ export default class BrushesFrame extends PortraitFrame {
       return Array.from({length: count}, (_, index) => {
         const seed = ++number
         // Every brush shorter than its share of the lane, so they lie apart a little, those of the outer row shorter and shifted further, so the rows don’t line up, each brush turned a little, every other one lying the other way.
-        const own = share * (row === 0 ? 0.8 + scatter(seed) * 0.12 : 0.6 + scatter(seed) * 0.25)
-        const along = -length / 2 + share * (index + 0.5) + (scatter(seed + 0.3) - 0.5) * (share - own) * 0.95
-        const aside = (scatter(seed + 0.6) - 0.5) * 0.006
+        const own = share * (row === 0 ? 0.8 + randomOf(seed) * 0.12 : 0.6 + randomOf(seed) * 0.25)
+        const along = -length / 2 + share * (index + 0.5) + (randomOf(seed + 0.3) - 0.5) * (share - own) * 0.95
+        const aside = (randomOf(seed + 0.6) - 0.5) * 0.006
         const flipped = (index + member + row) % 2 === 1
         return {
           own,
           seed,
-          shape: Math.floor(scatter(seed + 0.9) * 3),
+          shape: Math.floor(randomOf(seed + 0.9) * 3),
           position: [out[0] * (distance + aside) + run[0] * along, out[1] * (distance + aside) + run[1] * along, floor.z + 0.0056 * brushGirth(own)] as const,
-          angle: angle + (flipped ? Math.PI : 0) + (scatter(seed + 1.2) - 0.5) * 0.04,
+          angle: angle + (flipped ? Math.PI : 0) + (randomOf(seed + 1.2) - 0.5) * 0.04,
         }
       })
     })
