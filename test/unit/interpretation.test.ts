@@ -528,6 +528,39 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
+  test('turns away gently from whoever watches as it loses them amid a glance, and glances at them again once they are back', () => {
+    feel.glanceEvery = 1
+    const visuals = new GazeVisuals
+    try {
+      const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
+      gaze.see(xray)
+      const toward = () => gazeOf(visuals).dot(viewer.clone().sub(visuals.eye.position).normalize())
+      const glance = () => {
+        for (let frame = 0; frame < 60 * 10 && toward() < 0.9999; frame++) {
+          gaze.update(step, viewer, true)
+        }
+        expect(toward()).toBeGreaterThan(0.9999)
+      }
+      run(gaze, arrival.appear)
+      expect(toward()).toBeLessThan(0)
+      glance()
+      const far = new Vector3(0, 0, feel.perception + 2)
+      const from = gazeOf(visuals)
+      let last = from
+      let sharpest = 0
+      for (let frame = 0; frame < 60; frame++) {
+        gaze.update(step, far, true)
+        const now = gazeOf(visuals)
+        sharpest = Math.max(sharpest, now.angleTo(last))
+        last = now
+      }
+      expect(last.angleTo(from)).toBeGreaterThan(Math.PI / 2)
+      expect(sharpest).toBeLessThan(Math.PI / 4)
+      glance()
+    } finally {
+      visuals.dispose()
+    }
+  })
   test('once done, looks at whoever watches a last time, its beam going out, and vanishes, also where the caption is written anew meanwhile', () => {
     feel.glanceEvery = 0
     for (const again of [false, true]) {

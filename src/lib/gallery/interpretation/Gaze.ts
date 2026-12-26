@@ -388,7 +388,7 @@ export default class Gaze {
     toViewer.setFromRotationMatrix(facing.lookAt(target.copy(viewer), eye.position, up))
     if (this.regard < 1) {
       toMiddle.setFromRotationMatrix(facing.lookAt(target.copy(this.middle), eye.position, up))
-      toViewer.slerpQuaternions(toMiddle, toViewer, this.regard)
+      toViewer.slerp(toMiddle, 1 - this.regard)
     }
     eye.quaternion.slerp(toViewer, glance)
     // It comes out of the work’s image as it pops in and goes back into it as it vanishes, wherever it floats and looks by then.
