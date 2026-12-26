@@ -167,8 +167,8 @@ const feel = {
       curve: 'coast',
       superellipse: 0.5,
       elasticness: 0.1,
-      strength: 0.6,
-      life: 0.8,
+      strength: 1,
+      life: 1,
     },
     vanish: {
       design: 'none',

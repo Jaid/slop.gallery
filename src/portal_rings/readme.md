@@ -58,7 +58,7 @@ The feel (`rings` of `src/lib/gallery/fusion/feel.ts`) names each moment’s `de
 | landing | Blue Flag | 0.1 → 1.8 (linked) | 0.3 s | smooth (elasticness 0.2) | 3 | 1× |
 | brewing | Shockwave | 0.7 → 3 | 1 s | superellipse (1.5) | 0.1 | 1.8× |
 | consumption | Contact | 1.1 → 2 (linked) | 1.3 s | superellipse (0.3) | 1 | 1× |
-| climax | Anvil | 0.5 → 1 | 0.8 s | coast | 0.6 | 0.8× |
+| climax | Anvil | 0.5 → 1 | 0.8 s | coast | 1 | 1× |
 | vanish | none | 1.3 → 0.2 | 1.33 s | superellipse (−0.25) | 0.2 | 2 s |
 
 The `curve` picks a tween (`src/lib/tweens.ts`): `coast`, the rings’ own, 95% of the way there by the duration and creeping on, `linear`, the Shockwave’s, `superellipse`, bent by its `superellipse` as CSS’s `superellipse()` bends a corner, from a notch over a scoop, a bevel and round to square, or `pop`, `smooth`, `spring` and `bounce`, as elastic as its `elasticness`, the result growth’s curves. The ring scales about the portal’s middle to keep its proportions to the circle its body lies on (`travel` of the ring, `waveZoom` of `PortalCore`, which scales parts measured in meters along with it). It runs its own way in the same time (`speedFor`, the `shockwaveSpeed` of `PortalCore`), so coasting from `s` to `s` times one plus its reach draws it `s` times as big all along, relative to the chosen radius. The beats’ ripple of bent space rides the brewing’s shockwave wherever its body is along its way.
