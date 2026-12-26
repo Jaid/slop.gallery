@@ -178,7 +178,7 @@ export default class Garden extends Portrait {
           const breadth = side.clone().applyAxisAngle(out, roll * (2 * t - 0.682))
           const face = out.clone().cross(breadth)
           return blade.map(([across, over]) => {
-            const [x, y] = this.leaf(detail, t, across, over)
+            const [x, y] = this.leaf(detail === 1, t, across, over)
             return spine.clone().addScaledVector(breadth, radius * w * x).addScaledVector(face, radius * w * y)
           })
         })
@@ -186,7 +186,7 @@ export default class Garden extends Portrait {
     }
   }
 
-  protected leaf(_detail: number, _t: number, x: number, y: number): [number, number] {
+  protected leaf(_simple: boolean, _t: number, x: number, y: number): [number, number] {
     return [x, y]
   }
 

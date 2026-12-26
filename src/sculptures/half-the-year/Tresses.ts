@@ -257,7 +257,7 @@ export default class Tresses extends Portrait {
           const wave = cos(a * 2 + 5.3 * t + twist)
           const strand = 0.342 + 0.065 * wave + 0.024 * sin(a * 5 + t * 9)
           const spin = a - 0.548 / flutes * sin(a * flutes) + 0.066 * wave + 0.13 * sin(5.3 * t + a) + 0.21 * t
-          const comb = this.strands(detail, hair, a, t) * cleft
+          const comb = this.strands(detail === 1, hair, a, t) * cleft
           const radius = r * (full - strand * (1 - cleft) - comb)
           return point.clone().addScaledVector(out, radius * flat * cos(spin)).addScaledVector(side, radius * sin(spin))
         })
@@ -266,7 +266,7 @@ export default class Tresses extends Portrait {
   }
 
   /** how deep the finer strands of a lock are cut */
-  protected strands(_detail: number, _hair: number, _angle: number, _t: number) {
+  protected strands(_simple: boolean, _hair: number, _angle: number, _t: number) {
     return 0
   }
 }

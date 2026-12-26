@@ -8,9 +8,9 @@ const {hypot} = Math
 export default class extends Winter {
   private readonly teeth = lowerTeeth()
 
-  protected override roots(detail: number, x: number, d: number) {
-    if (detail === 1) {
-      return super.roots(detail, x, d)
+  protected override roots(simple: boolean, x: number, d: number) {
+    if (simple) {
+      return super.roots(true, x, d)
     }
     return this.teeth.reduce((sum, tooth) => sum + 0.011 * bell(hypot(x - tooth.x, d - tooth.d), 0.62 * tooth.half), 0)
   }

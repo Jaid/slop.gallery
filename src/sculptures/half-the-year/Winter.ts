@@ -102,7 +102,7 @@ export default class Winter extends Portrait {
             - 0.024 * bell(x, 0.27) * bell(drop - 0.36, 0.19)
           // The muscles leave the outside of the ramus slightly hollow.
           const hollow = 0.014 * smoothstep(0.7, 0.8, abs(t)) * bell(drop - 0.5, 0.25)
-          const out = breadth * reach + outside * (chin - hollow + this.roots(detail, x, d) * bell(drop - 0.14, 0.17))
+          const out = breadth * reach + outside * (chin - hollow + this.roots(detail === 1, x, d) * bell(drop - 0.14, 0.17))
           return this.winter(sign(t) * x + out * sin(angle), top + drop * (base - top), -d - out * cos(angle))
         })
       })
@@ -110,7 +110,7 @@ export default class Winter extends Portrait {
   }
 
   /** how far the root of a tooth bulges the jaw there */
-  protected roots(_detail: number, _x: number, _d: number) {
+  protected roots(_simple: boolean, _x: number, _d: number) {
     return 0
   }
 

@@ -4,9 +4,9 @@ import Garden from '../Garden.ts'
 
 /** Toothed margins and tiny branching veins. Apply the same warp to the underside so the thin folded edges stay intact. */
 export default class extends Garden {
-  protected override leaf(detail: number, t: number, x: number, y: number): [number, number] {
-    if (detail === 1) {
-      return [x, y]
+  protected override leaf(simple: boolean, t: number, x: number, y: number): [number, number] {
+    if (simple) {
+      return super.leaf(true, t, x, y)
     }
     const side = Math.abs(x)
     const end = smoothstep(0.18, 0.38, t) * (1 - smoothstep(0.75, 0.97, t))
