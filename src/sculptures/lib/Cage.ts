@@ -10,7 +10,7 @@ type Face = {
   zone: string
 }
 
-/** A coarse closed cage that rounds itself off by Catmull–Clark subdivision, for limbs that branch. Its faces keep their zone, each of which becomes one collider, so there is air between adjoining fingers. */
+/** A coarse closed cage that rounds itself off by Catmull–Clark subdivision, for limbs that branch. Its faces keep their zone, each of which becomes one collider, so there is air between adjoining fingers. A collider is convex, so a hollow only stays open if each of its panels is a zone of its own. */
 export default class Cage {
   private readonly faces: Array<Face> = []
   private readonly points: Array<Vector3> = []
@@ -21,13 +21,13 @@ export default class Cage {
   }
 
   /** Subdivides the cage and adds it to the stone. Its vertices already lie on the surface that endless subdivision would lead to. A single subdivision does in realtime, and every further one doubles the detail. The colliders always come from the first. Returns them by zone along with the skin they come from, for whatever is set onto it. */
-  carve(stone: Carving) {
+  carve(stone: Carving, crease?: number) {
     const coarse = this.refine()
     let cage = coarse
     for (let detail = 1; detail < stone.detail; detail *= 2) {
       cage = cage.refine()
     }
-    stone.part(cage.settled(), cage.triangles())
+    stone.part(cage.settled(), cage.triangles(), crease)
     const points = coarse.settled()
     const hulls = new Map<string, CarvedHull>
     for (const [zone, patch] of Map.groupBy(coarse.faces, face => face.zone)) {

@@ -33,8 +33,8 @@ const survey = ({points, volume}: CarvedHull) => {
     box,
     faces: hull.faces,
     probes,
-    /** how much of its hull a piece fills with stone */
-    solidity: volume / probes.reduce((sum, probe) => sum + probe.volume, 0),
+    /** how much of its hull a piece fills with stone, which is never more than fits in */
+    solidity: Math.min(1, volume / probes.reduce((sum, probe) => sum + probe.volume, 0)),
   }
 }
 

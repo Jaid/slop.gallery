@@ -96,7 +96,8 @@ export default class Carving {
 
   constructor(readonly detail = 1) {}
 
-  collider(points: Array<Vector3>, volume: number) {
+  /** Adds a convex piece for thrown things to bounce off. Without a volume, there is nothing but stone within it, whichever forms that belongs to. */
+  collider(points: Array<Vector3>, volume = Infinity) {
     this.hulls.push({
       points,
       volume,
@@ -121,11 +122,11 @@ export default class Carving {
   }
 
   /** Stitches the sections in sequence. `cuts` are the sections that part its colliders, so they follow a bent form instead of spanning its bow. */
-  loft(build: SectionBuilder, cuts: Array<number> = [], periodic = false, crease?: number) {
+  loft(build: SectionBuilder, cuts: Array<number> = [], periodic = false, crease?: number, weave?: Weave) {
     const rows = build(1)
-    const coarse = stitch(rows, periodic)
+    const coarse = stitch(rows, periodic, weave)
     const volume = Math.abs(enclosedVolume(coarse.points, coarse.indices))
-    const {indices, points} = this.detail === 1 ? coarse : stitch(build(this.detail), periodic)
+    const {indices, points} = this.detail === 1 ? coarse : stitch(build(this.detail), periodic, weave)
     this.part(points, indices, crease)
     const spans: Array<CarvedHull> = []
     let start = 0
