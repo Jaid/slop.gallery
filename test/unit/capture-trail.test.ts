@@ -88,7 +88,7 @@ test('isolating either wake preserves its timing, marks, seeds and camera even w
   }
 })
 /** from the ignition until the trails have dissolved that the ingredients drew on their way back into their orbit */
-const frames = 150
+const frames = 168
 test('the full lifetime covers the strain, the whirl, the way back into the orbit and the drying, even after a seek', () => {
   for (const ingredients of [2, 3, 4]) {
     const options = {

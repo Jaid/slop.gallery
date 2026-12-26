@@ -142,9 +142,10 @@ describe('trails', () => {
           })
         }
       }
-      for (const time of [5.1, 5.55, 4.79, 5.95, 6.4, 6.6]) {
+      const gone = penUp(timing) + feel.trailDrying
+      for (const time of [5.1, 5.55, 4.79, 5.95, gone - 0.1, gone + 0.1]) {
         draw(time)
-        expect(ink.visible).toBe(time < 6.5)
+        expect(ink.visible).toBe(time < gone)
         if (ink.visible) {
           // on the playhead, backward too, for marks that move by themselves
           expect(ink.clock.value).toBe(time)

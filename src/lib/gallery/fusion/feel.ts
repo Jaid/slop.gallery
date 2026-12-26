@@ -218,9 +218,9 @@ const feel = {
   /** how long those glow that the satellites lay down once the landing beat has knocked them off their circle, like `trailLife` */
   flightLife: 2,
   /** seconds after the landing beat, or before it if negative, that the satellites lay down no more of their trails, no later than when they are back in their orbit */
-  trailUntil: 0.67,
+  trailUntil: 0.97,
   /** meters ahead of there over which the satellites lay down ever fainter marks, so a trail runs out as softly where they leave it as at its old end, 0 for a clean cut */
-  trailTaper: 5,
+  trailTaper: 6,
   /** seconds a trail takes to dissolve in place once the satellites lay down no more of it */
   trailDrying: 0.5,
   /** extra meters a satellite can swing out on the landing beat before easing back by the first turn */
