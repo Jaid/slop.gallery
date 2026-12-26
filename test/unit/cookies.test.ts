@@ -1,20 +1,22 @@
-import type {CookieSpot} from '../../src/frames/cookieplate/cookies.ts'
+import type {CookieSpot} from '../../src/frames/lib/cookies/cookies.ts'
+import type {CookieId} from '../../src/frames/lib/cookies/designs.ts'
 
 import {expect, test} from 'bun:test'
 
 import {vec2} from 'math'
 
-import bakingSheet from '../../src/frames/cookieplate/bakingSheet.ts'
-import CookieMaterial from '../../src/frames/cookieplate/CookieMaterial.ts'
-import {assorted, cookieThickness, piled} from '../../src/frames/cookieplate/cookies.ts'
-import {cutters, simplified} from '../../src/frames/cookieplate/cutters.ts'
-import {designs} from '../../src/frames/cookieplate/designs.ts'
-import IcedCookie from '../../src/frames/cookieplate/IcedCookie.ts'
-import icing from '../../src/frames/cookieplate/icing.ts'
-import {cookieSpan} from '../../src/frames/cookieplate/sheetLayout.ts'
+import bakingSheet from '../../src/frames/lib/cookies/bakingSheet.ts'
+import CookieMaterial from '../../src/frames/lib/cookies/CookieMaterial.ts'
+import {assorted, cookieThickness, piled} from '../../src/frames/lib/cookies/cookies.ts'
+import {cutters, simplified} from '../../src/frames/lib/cookies/cutters.ts'
+import {designs} from '../../src/frames/lib/cookies/designs.ts'
+import IcedCookie from '../../src/frames/lib/cookies/IcedCookie.ts'
+import icing from '../../src/frames/lib/cookies/icing.ts'
+import {cookieSpan, cookieTexels} from '../../src/frames/lib/cookies/sheetLayout.ts'
 import scatter from '../../src/frames/lib/scatter.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
+const ids = Object.keys(designs) as Array<CookieId>
 const kinds = Object.values(designs)
 /** Twice the area an outline runs round, positive counterclockwise. */
 const area = (outline: ReadonlyArray<readonly [number, number]>) => outline.reduce((sum, [x, y], i) => {
@@ -46,14 +48,25 @@ test('a cookie is iced the same way every time, with dough left bare and no two 
   expect(first.cover.includes(0)).toBe(true)
   expect(first.height.every(height => height >= 0 && height < 0.12)).toBe(true)
 })
+test('a cookie comes out the same wherever on whichever sheet it lies', () => {
+  const [alone, among] = [[designs.stocking], [designs.redBell, designs.yellowBauble, designs.stocking]].map(own => bakingSheet(own))
+  // The third lies on the left of the second row.
+  for (let row = 0; row < cookieTexels; row += 7) {
+    const [from, other] = [row * alone.width * 4, (row + cookieTexels) * among.width * 4]
+    for (const key of ['reliefs', 'tones'] as const) {
+      expect(among[key].subarray(other, other + cookieTexels * 4)).toEqual(alone[key].subarray(from, from + cookieTexels * 4))
+    }
+  }
+})
 test('the cookies start as bare dough and take the icing the worker paints on them', async () => {
-  const {ready, relief, tone} = icing()
+  const few = ids.slice(0, 5)
+  const {ready, relief, tone} = icing(few)
   const bare = [relief.value, tone.value]
   expect(bare.map(({image}) => (image as ImageData).width)).toEqual([1, 1])
   expect((bare[1].image as ImageData).data[3]).toBe(0)
   expect(loadingItems()).toContain('cookie-icing')
   await ready
-  const {height, reliefs, tones, width} = bakingSheet(kinds)
+  const {height, reliefs, tones, width} = bakingSheet(few.map(id => designs[id]))
   for (const [node, stand, data] of [[relief, bare[0], reliefs], [tone, bare[1], tones]] as const) {
     expect(node.value.image).toEqual({
       data,
@@ -76,11 +89,13 @@ test('cookies whose icing fails stay bare', async () => {
       queueMicrotask(() => this.dispatchEvent(new ErrorEvent('error', {message: 'The oven is cold.'})))
     }
 
+    postMessage() {}
+
     terminate() {}
   } as unknown as typeof Worker
   console.warn = (...parts: Array<unknown>) => warnings.push(...parts)
   try {
-    const material = new CookieMaterial(kinds.length)
+    const material = new CookieMaterial(ids)
     await material.ready
     expect(String(warnings[1])).toContain('The oven is cold.')
     expect(loadingItems()).not.toContain('cookie-icing')

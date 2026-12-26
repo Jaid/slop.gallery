@@ -1,11 +1,11 @@
-import type {PlanePoint} from '../lib/ornaments.ts'
+import type {PlanePoint} from '../ornaments.ts'
 import type {Outline} from './cutters.ts'
 
 import {clamp, lerp, smoothstep} from 'math'
 import {colorspace} from 'math/color'
 import {easing} from 'math/time'
 
-import scatter from '../lib/scatter.ts'
+import scatter from '../scatter.ts'
 import {simplified} from './cutters.ts'
 import {cookieSpan, cookieTexels} from './sheetLayout.ts'
 
@@ -34,6 +34,12 @@ export type PourOptions = {
   /** how unsteady that margin is */
   ragged?: number
   thick?: number
+}
+export type SpreadOptions = PourOptions & {
+  /** which way the knife went, in radians */
+  heading?: number
+  /** how many swipes of the knife it took */
+  swipes?: number
 }
 export type PipeOptions = {
   /** how much the bag drips where it starts and stops */
@@ -113,7 +119,7 @@ function blurred(field: Float32Array, reach: number) {
 }
 
 /**
- * A cookie somebody ices by hand, one thing after another as in a kitchen: icing poured, lines and dots out of a bag, sprinkles and sugar thrown on. Nothing comes out even: the icing misses the rim or runs over it, the hand trembles, and the bag drips where it stops. The same cookie always comes out the same.
+ * A cookie somebody ices by hand, one thing after another as in a kitchen: icing spread with a knife or poured, lines and dots out of a bag, sprinkles and sugar thrown on. Nothing comes out even: the icing misses the rim or runs over it, the knife leaves ridges and thin spots, the hand trembles, and the bag drips where it stops. The same cookie always comes out the same.
  *
  * All sizes are shares of the cookie’s length, heights too.
  */
@@ -206,19 +212,7 @@ export default class IcedCookie {
     const depth = this.#bed(margin, ragged, area)
     const [a, b] = [this.#roll() * 50, this.#roll() * 50]
     const swell = broad((x, y) => this.#mottle(x * 4 + a, y * 4 + b))
-    const {mask, top} = this.#fresh
-    for (let at = 0; at < texels; at++) {
-      if (depth[at] <= -texel) {
-        continue
-      }
-      const height = thick * (0.94 + 0.22 * Math.exp(-(((depth[at] - 0.032) / 0.017) ** 2)) + 0.1 * swell[at])
-      mask[at] = clamp(depth[at] / texel + 0.5, 0, 1)
-      // What lies below shows a little through what goes on top of it.
-      top[at] = height * lipped(Math.max(0, depth[at]) / 0.03) + this.height[at] * 0.35
-    }
-    this.#fresh.box = [0, cookieTexels - 1, 0, cookieTexels - 1]
-    this.#lay(color, false)
-    return this
+    return this.#cast(color, depth, 0.03, at => thick * (0.94 + 0.22 * Math.exp(-(((depth[at] - 0.032) / 0.017) ** 2)) + 0.1 * swell[at]), 0)
   }
 
   /** How closed in every point is by what stands higher round it, 0 to 1. */
@@ -230,6 +224,47 @@ export default class IcedCookie {
       shelter[at] = Math.min(1, Math.max(near[at] - height, 0) * 95 + Math.max(far[at] - height, 0) * 42)
     }
     return shelter
+  }
+
+  /** Stiff icing spread with a knife, swipe over swipe, thin in one place and heaped up in the next. */
+  spread(color: number, {area, heading = this.#roll() * 3, margin = 0.04, ragged = 0.022, swipes = 13, thick = 0.021}: SpreadOptions = {}) {
+    const depth = this.#bed(margin, ragged, area)
+    const load = new Float32Array(texels)
+    load.fill(0.8)
+    for (let swipe = 0; swipe < swipes; swipe++) {
+      const [cx, cy] = [(this.#roll() - 0.5) * 0.95, (this.#roll() - 0.5) * 0.95]
+      const angle = heading + (this.#roll() - 0.5) * 1.1
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+      const [long, wide, bend] = [0.17 + 0.24 * this.#roll(), 0.075 + 0.08 * this.#roll(), (this.#roll() - 0.5) * 1.1]
+      const [body, tilt, phase] = [0.55 + 0.4 * this.#roll(), (this.#roll() - 0.5) * 0.6, this.#roll() * Math.PI * 2]
+      const aside = wide * (1 + Math.abs(bend))
+      const [across, up] = [Math.abs(cos) * long + Math.abs(sin) * aside, Math.abs(sin) * long + Math.abs(cos) * aside]
+      const [left, right] = within(cx - across, cx + across)
+      const [low, high] = within(cy - up, cy + up)
+      for (let j = low; j <= high; j++) {
+        const dy = middle(j) - cy
+        for (let i = left; i <= right; i++) {
+          const at = j * cookieTexels + i
+          if (depth[at] <= -texel) {
+            continue
+          }
+          const dx = middle(i) - cx
+          const u = (dx * cos + dy * sin) / long
+          const uu = u * u
+          const v = (dy * cos - dx * sin) / wide - bend * (1 - uu)
+          const inside = 1 - uu * uu - v * v
+          if (inside <= 0) {
+            continue
+          }
+          // The blade pushes a ridge up along either side and drags fine lines behind it, and drops what is left where it lifts.
+          const ridge = 0.42 * hump((v - 0.8) / 0.3) + 0.2 * hump((v + 0.82) / 0.25)
+          const lines = 0.05 * Math.sin(v * 9 + phase + u * 1.5) + 0.02 * Math.sin(v * 23 - phase + u * 3)
+          const heap = 0.5 * hump((u - 0.84) / 0.25)
+          load[at] += (body + tilt * v + ridge + lines + heap - load[at]) * smoothstep(0, 0.42, inside)
+        }
+      }
+    }
+    return this.#cast(color, depth, 0.026, at => thick * load[at], 0.55)
   }
 
   /** Sprinkles, `count` little rods fallen every which way wherever there is icing. */
@@ -291,6 +326,24 @@ export default class IcedCookie {
     const slipped = (x: number, y: number) => slips.reduce((sum, [sx, sy, reach, slip]) => sum + slip * hump(Math.hypot(x - sx, y - sy) / reach), 0)
     const stray = broad((x, y) => slipped(x, y) + x * aside + y * up + ragged * (this.#mottle(x * 5 + a, y * 5 + b) + 0.55 * this.#mottle(x * 13 + b, y * 13 + a)))
     return this.#depth.map((depth, at) => Math.min(depth - margin, part ? part[at] : 1) + stray[at])
+  }
+
+  /** Lets icing settle on its bed, its rim round over `lip`, `at` a height of its own everywhere; `thin` tells below which share of its usual height the dough begins to show through. */
+  #cast(color: number, depth: Float32Array, lip: number, thickness: (at: number) => number, thin: number) {
+    const usual = 0.02
+    const {mask, top} = this.#fresh
+    for (let at = 0; at < texels; at++) {
+      if (depth[at] <= -texel) {
+        continue
+      }
+      const height = thickness(at)
+      mask[at] = clamp(depth[at] / texel + 0.5, 0, 1) * (thin ? smoothstep(0.1, 1, height / (usual * thin)) : 1)
+      // What lies below shows a little through what goes on top of it.
+      top[at] = height * lipped(Math.max(0, depth[at]) / lip) + this.height[at] * 0.35
+    }
+    this.#fresh.box = [0, cookieTexels - 1, 0, cookieTexels - 1]
+    this.#lay(color, false)
+    return this
   }
 
   /** Every texel within `reach` of a point, with where it lies from it. */

@@ -1,5 +1,5 @@
-import type {Placement} from '../lib/frameGeometry.ts'
-import type {PlanePoint} from '../lib/ornaments.ts'
+import type {Placement} from '../frameGeometry.ts'
+import type {PlanePoint} from '../ornaments.ts'
 import type {Outline} from './cutters.ts'
 import type {CookieDesign} from './designs.ts'
 
@@ -7,9 +7,9 @@ import {lerp} from 'math'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
-import {body, numbered} from '../lib/bodies.ts'
-import {frameShapeAttribute, ornamentMember, place} from '../lib/frameGeometry.ts'
-import scatter from '../lib/scatter.ts'
+import {body, numbered} from '../bodies.ts'
+import {frameShapeAttribute, ornamentMember, place} from '../frameGeometry.ts'
+import scatter from '../scatter.ts'
 import {cutters, simplified} from './cutters.ts'
 
 /** where a cookie lies and how */

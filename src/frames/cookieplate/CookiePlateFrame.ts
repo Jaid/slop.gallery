@@ -1,14 +1,19 @@
+import type {CookieId} from '../lib/cookies/designs.ts'
 import type {PlanePoint} from '../lib/ornaments.ts'
 import type {RingPoint} from '../lib/ringSweep.ts'
 
 import {clamp, remap} from 'math'
 import hsl from 'okhsl'
-import {array, color, float, mix, mx_noise_float, mx_worley_noise_float, normalLocal, vec2} from 'three/tsl'
+import {color, float, mix, mx_noise_float, mx_worley_noise_float, normalLocal, vec2} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, insideBy, visibleDetail} from '#src/lib/materials/filters.ts'
 
 import PortraitFrame, {frameBack, frameDetail, frameTriangleBudget} from '../base/PortraitFrame.ts'
+import CookieMaterial from '../lib/cookies/CookieMaterial.ts'
+import {assorted, bits, fitted, laidOut, piled, strewn, wayRound} from '../lib/cookies/cookies.ts'
+import {designs} from '../lib/cookies/designs.ts'
+import SprinkleMaterial from '../lib/cookies/SprinkleMaterial.ts'
 import {assembleFrame, sweepProfile} from '../lib/frameGeometry.ts'
 import FrameProfile from '../lib/FrameProfile.ts'
 import {footprintOf} from '../lib/materials/carving.ts'
@@ -18,14 +23,12 @@ import {ringPhase} from '../lib/materials/knitting.ts'
 import {smoothPath} from '../lib/ornaments.ts'
 import {ringSweep} from '../lib/ringSweep.ts'
 import scatter from '../lib/scatter.ts'
-import CookieMaterial from './CookieMaterial.ts'
-import {assorted, bits, fitted, laidOut, piled, strewn, wayRound} from './cookies.ts'
-import {designs, icings} from './designs.ts'
 
 const imageDepth = -0.06
 const reach = 0.1495
 const round = 0.036
-const cookies = Object.values(designs)
+const ids: ReadonlyArray<CookieId> = ['stocking', 'sugaredTree', 'stringedTree', 'sprinkledBulb', 'redBulb', 'greenScarfSnowman', 'redScarfSnowman', 'whiteStar', 'blueStar', 'partyStar', 'wreath', 'blueFlake', 'mitten', 'stripedCane', 'dottedHeart', 'greenScarfGoose']
+const cookies = ids.map(id => designs[id])
 const back = FrameProfile.from([-0.004, imageDepth])
   .line(-0.004, imageDepth + 0.004)
   .line(0.05, imageDepth + 0.004)
@@ -101,7 +104,7 @@ export default class CookiePlateFrame extends PortraitFrame {
   }
 
   protected override createMaterials() {
-    return [new Stoneware, new CookieMaterial(cookies.length), new Spilled] satisfies Array<MeshPhysicalNodeMaterial>
+    return [new Stoneware, new CookieMaterial(ids), new SprinkleMaterial] satisfies Array<MeshPhysicalNodeMaterial>
   }
 }
 /** Cream glaze over brown clay, stamped with cobalt by hand like the pots from Bunzlau, thin on every edge. */
@@ -140,18 +143,5 @@ class Stoneware extends MeshPhysicalNodeMaterial {
     // Rings from the potter’s fingers.
     const thrown = r.mul(Math.PI * 2 / 0.0085).sin().mul(0.00005).mul(visibleDetail(pixel, 0.004))
     this.normalNode = heightNormal(wobble.mul(0.0013).add(run.mul(0.00012)).add(thrown).sub(thin.mul(0.0002)))
-  }
-}
-/** Sprinkles that rolled off. */
-class Spilled extends MeshPhysicalNodeMaterial {
-  constructor() {
-    super({
-      envMap: frameStudio,
-      envMapIntensity: 0.6,
-      roughness: 0.5,
-    })
-    const {reach: seed} = frameSurface()
-    const colors = array([icings.red, icings.green, icings.white, icings.red, icings.green].map(tone => color(tone).rgb))
-    this.colorNode = colors.element(seed.round().mod(5).toInt())
   }
 }

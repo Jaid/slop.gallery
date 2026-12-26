@@ -1,23 +1,23 @@
-import type {FrameSurface} from '../lib/materials/frameAttributes.ts'
+import type {FrameSurface} from '../materials/frameAttributes.ts'
+import type {CookieId} from './designs.ts'
 import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {color, float, mix, mx_noise_float, mx_worley_noise_float, normalLocal, vec2, vec3} from 'three/tsl'
+import {array, color, float, mix, mx_noise_float, mx_worley_noise_float, normalLocal, vec2, vec3} from 'three/tsl'
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import {riseNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import {ornamentMember} from '../lib/frameGeometry.ts'
-import {footprintOf} from '../lib/materials/carving.ts'
-import {frameSurface} from '../lib/materials/frameAttributes.ts'
-import frameStudio from '../lib/materials/frameStudio.ts'
+import {ornamentMember} from '../frameGeometry.ts'
+import {footprintOf} from '../materials/carving.ts'
+import {frameSurface} from '../materials/frameAttributes.ts'
+import frameStudio from '../materials/frameStudio.ts'
+import {designs} from './designs.ts'
 import icing from './icing.ts'
 import {cookieSpan, sheetLayout, steepest} from './sheetLayout.ts'
 
 type Float = Node<'float'>
 
-/** how glossy the icing dries, 0 to 1 */
-const gloss = 0.34
 /** Butter dough rolled out by hand: pale and sandy, golden where it is thin and at its rim, darker underneath where it lay on the tray. */
 function butterCookie({position: p}: FrameSurface, pixel: Float, rim: Float, seed: Float) {
   const swell = mx_noise_float(p.mul(46)).toVar('cookieSwell')
@@ -32,27 +32,28 @@ function butterCookie({position: p}: FrameSurface, pixel: Float, rim: Float, see
   }
 }
 
-/** Cookies laid out by `laidOut`, in `designs` designs: dough with the icing of `icing.ts`. Two lookups tell all about the icing, whose slopes blur away with the distance instead of glittering. */
+/** Cookies laid out by `laidOut`, their designs numbered by their places in `cookies`: dough with the icing of `icing.ts`. Two lookups tell all about the icing, whose slopes blur away with the distance instead of glittering. */
 export default class CookieMaterial extends MeshPhysicalNodeMaterial {
   /** resolves once the cookies are iced, see {@link icing} */
   readonly ready: Promise<void>
 
-  constructor(designs: number) {
+  constructor(cookies: ReadonlyArray<CookieId>) {
     super({
       envMap: frameStudio,
       envMapIntensity: 0.7,
-      clearcoatRoughness: 0.46 - 0.3 * gloss,
       specularIntensity: 0.6,
     })
-    const {ready, relief, tone} = icing()
+    const {ready, relief, tone} = icing(cookies)
     this.ready = ready
-    const {columns, rows} = sheetLayout(designs)
+    const {columns, rows} = sheetLayout(cookies.length)
     const surface = frameSurface()
     const {cavity: rim, member, openingHalf: size, plane, position: p} = surface
     const pixel = footprintOf(surface)
     // Nvidia can interpolate a whole number a hair too low.
     const seed = surface.reach.round()
     const design = member.sub(ornamentMember).round()
+    const glosses = cookies.map(id => designs[id].gloss)
+    const gloss: Float = glosses.some(own => own !== glosses[0]) ? array(glosses.map(own => float(own))).element(design.toInt()).toVar('cookieGloss') : float(glosses[0])
     const place = plane.div(cookieSpan).add(0.5)
     const at = vec2(design.mod(columns), design.div(columns).floor()).add(place).div(vec2(columns, rows)).toVar('cookieAt')
     const colored = tone.sample(at).toVar('cookieIcing')
@@ -75,8 +76,9 @@ export default class CookieMaterial extends MeshPhysicalNodeMaterial {
     const grain = iced.mul(facet.mul(depth).add(1)).add(cover.mul(facet.smoothstep(0.28, 0.6)).mul(0.4)).mul(mix(depth.mul(-0.3).add(1), float(1.05), grains))
     const sweet = mix(iced, mix(iced.mul(0.97).add(cover.mul(0.05)), grain, near), formed.a)
     this.colorNode = sweet.add(dough.color.mul(shelter.mul(-0.55).add(1)).mul(cover.oneMinus()))
-    this.roughnessNode = mix(float(0.8), mix(float(0.66 - 0.28 * gloss), facet.smoothstep(0.1, 0.5).mul(-0.3).add(0.5), formed.a), cover)
-    this.clearcoatNode = cover.mul(0.06 + 0.62 * gloss).mul(formed.a.oneMinus())
+    this.roughnessNode = mix(float(0.8), mix(gloss.mul(-0.28).add(0.66), facet.smoothstep(0.1, 0.5).mul(-0.3).add(0.5), formed.a), cover)
+    this.clearcoatNode = cover.mul(gloss.mul(0.62).add(0.06)).mul(formed.a.oneMinus())
+    this.clearcoatRoughnessNode = gloss.mul(-0.3).add(0.46)
     // How far the icing rises to the next pixel over and down, from its slopes, and the dough and the sugar from their own.
     const slope = formed.rg.mul(2).sub(1).mul(steepest).mul(size)
     const fine = dough.height.mul(cover.oneMinus()).add(sugar.mul(0.00045))

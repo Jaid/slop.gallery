@@ -3,7 +3,7 @@ import type {CookieDesign} from './designs.ts'
 import {clamp} from 'math'
 import {colorspace} from 'math/color'
 
-import scatter from '../lib/scatter.ts'
+import scatter from '../scatter.ts'
 import {cutters} from './cutters.ts'
 import IcedCookie from './IcedCookie.ts'
 import {cookieSpan, cookieTexels, sheetLayout, steepest} from './sheetLayout.ts'
@@ -29,8 +29,8 @@ export default function bakingSheet(designs: ReadonlyArray<CookieDesign>): Bakin
   const tones = new Uint8Array(width * height * 4)
   const reliefs = new Uint8Array(width * height * 4)
   const perUnit = cookieTexels / cookieSpan / 2
-  for (const [index, {cutter, ice}] of designs.entries()) {
-    const cookie = new IcedCookie(cutters[cutter], index)
+  for (const [index, {cutter, ice, seed}] of designs.entries()) {
+    const cookie = new IcedCookie(cutters[cutter], seed)
     ice(cookie)
     const shelter = cookie.shelter()
     const corner = (Math.floor(index / columns) * width + index % columns) * cookieTexels
@@ -47,7 +47,7 @@ export default function bakingSheet(designs: ReadonlyArray<CookieDesign>): Bakin
         }
         tones[to + 3] = Math.round(255 * cover[at])
         // Half a step of noise keeps the steps between slopes from showing on smooth icing.
-        const dither = dithers[at * 7 + index * 31 & 1023]
+        const dither = dithers[at * 7 + seed * 31 & 1023]
         reliefs[to] = signed(across, dither)
         reliefs[to + 1] = signed(up, dither)
         reliefs[to + 2] = Math.round(255 * shelter[at])

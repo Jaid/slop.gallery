@@ -1,4 +1,4 @@
-import type {PlanePoint} from '../lib/ornaments.ts'
+import type {PlanePoint} from '../ornaments.ts'
 
 import {DEGREES_TO_RADIANS as degree} from 'math'
 
@@ -50,6 +50,8 @@ const spokes = Array.from({length: 6}, (_, i) => (i * 60 + 30) * degree)
 
 /** What is in the drawer: the cutters every kitchen has, and one that was a present. */
 export const cutters = {
+  bauble: rounded(mirrored([[0, 0.51], [-0.085, 0.505], [-0.09, 0.365], ...arc(0, -0.065, 0.42, 104, 270, 11)]), 0.05),
+  bell: rounded(mirrored([[0, 0.49], [-0.12, 0.47], [-0.22, 0.34], [-0.255, 0.08], [-0.3, -0.13], [-0.43, -0.29], [-0.4, -0.4], [-0.13, -0.41], [-0.09, -0.51], [0, -0.525]]), 0.1),
   bulb: rounded(mirrored([[0, 0.5], [-0.12, 0.5], [-0.125, 0.3], [-0.24, 0.2], [-0.29, 0.02], [-0.21, -0.25], [0, -0.53]]), 0.1),
   cane: strip(canePath, 0.108),
   goose: rounded([[0.48, 0.3], [0.33, 0.38], [0.27, 0.47], [0.14, 0.5], [0.02, 0.42], [0.02, 0.24], [0.03, 0.09], [-0.12, 0.05], [-0.31, 0.12], [-0.5, 0.22], [-0.48, 0.01], [-0.37, -0.2], [-0.16, -0.34], [-0.15, -0.47], [0.14, -0.47], [0.13, -0.34], [0.26, -0.24], [0.33, -0.05], [0.29, 0.1], [0.27, 0.23]], 0.07),
