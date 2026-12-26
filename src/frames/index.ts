@@ -52,6 +52,7 @@ import RegolithFrame from './regolith/RegolithFrame.ts'
 import RippleFrame from './ripple/RippleFrame.ts'
 import RowanFrame from './rowan/RowanFrame.ts'
 import SgraffitoFrame from './sgraffito/SgraffitoFrame.ts'
+import SheetPanFrame from './sheetpan/SheetPanFrame.ts'
 import SlabsFrame from './slabs/SlabsFrame.ts'
 import SmaltiFrame from './smalti/SmaltiFrame.ts'
 import StagFrame from './stag/StagFrame.ts'
@@ -117,6 +118,7 @@ export const frames = {
   ripple: new RippleFrame,
   rowan: new RowanFrame,
   sgraffito: new SgraffitoFrame,
+  sheetpan: new SheetPanFrame,
   slabs: new SlabsFrame,
   smalti: new SmaltiFrame,
   stag: new StagFrame,

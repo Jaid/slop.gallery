@@ -1,5 +1,6 @@
 import type {CookieSpot} from '../../src/frames/lib/cookies/cookies.ts'
 import type {CookieId} from '../../src/frames/lib/cookies/designs.ts'
+import type {PlanePoint} from '../../src/frames/lib/ornaments.ts'
 
 import {expect, test} from 'bun:test'
 
@@ -14,6 +15,7 @@ import IcedCookie from '../../src/frames/lib/cookies/IcedCookie.ts'
 import icing from '../../src/frames/lib/cookies/icing.ts'
 import {cookieSpan, cookieTexels} from '../../src/frames/lib/cookies/sheetLayout.ts'
 import scatter from '../../src/frames/lib/scatter.ts'
+import drying from '../../src/frames/sheetpan/drying.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
 const ids = Object.keys(designs) as Array<CookieId>
@@ -140,6 +142,48 @@ test('lookalikes keep their distance', () => {
     for (const [j, other] of order.entries()) {
       if (i < j && design === other) {
         expect(vec2.distance(places[j], places[i])).toBeGreaterThan(0.4)
+      }
+    }
+  }
+})
+const side = ([ax, ay]: PlanePoint, [bx, by]: PlanePoint, [x, y]: PlanePoint) => (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+const cost = (design: number) => 5 * simplified(cutters[kinds[design].cutter], 0.32).length - 2
+test('cookies dry side by side on a pan of any size, clear of the picture, the wall and each other', () => {
+  const allowance = 6000
+  const [inner, outer, round] = [0.008, 0.1257, 0.0255]
+  for (const [width, height] of [[0.18, 0.11], [0.35, 0.35], [1, 1], [1.52, 0.6], [2, 2], [7, 6], [0.32, 7]]) {
+    const [x, y] = [width / 2, height / 2]
+    const spots = drying(kinds, {
+      half: [x, y],
+      height: 0,
+      inner,
+      outer,
+      round,
+    }, {
+      allowance,
+      cost,
+      gap: 0.0055,
+      size: 0.114,
+    })
+    expect(spots.length).toBeGreaterThan(3)
+    expect(spots.reduce((sum, {design}) => sum + cost(design), 0)).toBeLessThanOrEqual(allowance)
+    const outlines = spots.map(({angle, design, position: [px, py], size}) => simplified(cutters[kinds[design].cutter], 0.02).map(([u, v]): PlanePoint => [px + size * (u * Math.cos(angle) - v * Math.sin(angle)), py + size * (u * Math.sin(angle) + v * Math.cos(angle))]))
+    for (const [i, outline] of outlines.entries()) {
+      for (const [px, py] of outline) {
+        const [ux, uy] = [Math.abs(px) - x, Math.abs(py) - y]
+        // What the layout rounds off a cutter’s outline is less than a millimeter and a half.
+        expect(Math.hypot(Math.max(ux - outer + round, 0), Math.max(uy - outer + round, 0))).toBeLessThan(round + 0.0015)
+        expect(Math.max(ux, uy)).toBeGreaterThan(inner - 0.0015)
+      }
+      for (const other of outlines.slice(i + 1)) {
+        const crossing = outline.some((a, k) => {
+          const b = outline.at(k - 1)!
+          return other.some((c, l) => {
+            const d = other.at(l - 1)!
+            return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+          })
+        })
+        expect(crossing).toBe(false)
       }
     }
   }

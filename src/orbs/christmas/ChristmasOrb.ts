@@ -10,7 +10,7 @@ export default class ChristmasOrb extends PromptOrb {
   readonly color = christmasColors.red
   readonly contents = new FirTreeOrbContents
   override readonly effect = 'lights'
-  readonly frame = ['evergreen', 'pullover', 'peppermint', 'lebkuchen', 'cookieplate'] as const
+  readonly frame = ['evergreen', 'pullover', 'peppermint', 'lebkuchen', 'sheetpan'] as const
   readonly id = 'christmas'
   /** The service paints the picture decorated with Christmas bulbs, every one switched off, and then draws a light map of them, which the `blinking` canvas material switches on. */
   override readonly map = 'light'
