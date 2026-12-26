@@ -363,11 +363,11 @@ describe('the portal rings of a game', () => {
         emergence: 'einstein-cross',
         inhalation: 'crown',
         introduction: 'none',
-        catch: 'none',
+        catch: 'pinwheel',
         landing: 'blue-flag',
         brewing: 'shockwave',
         consumption: 'contact',
-        climax: 'remnant',
+        climax: 'anvil',
         vanish: 'none',
       })
     }
