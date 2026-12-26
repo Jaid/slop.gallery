@@ -73,17 +73,15 @@ export default class Solid {
       }
       return
     }
+    const whole = this.near(other).filter(face => !cut[face])
     const patches = new Groups(this.points.length / 3)
-    for (const [face, element] of cut.entries()) {
-      if (element) {
-        continue
-      }
+    for (const face of whole) {
       patches.join(this.corners[face * 3], this.corners[face * 3 + 1])
       patches.join(this.corners[face * 3], this.corners[face * 3 + 2])
     }
     const covered = new Map<number, boolean>
-    for (const [face, element] of cut.entries()) {
-      if (!(!element && !this.hidden[face])) {
+    for (const face of whole) {
+      if (this.hidden[face]) {
         continue
       }
       const patch = patches.of(this.corners[face * 3])
@@ -111,5 +109,21 @@ export default class Solid {
       last = distance
     }
     return exits > 0
+  }
+
+  /** The faces around another form. None of the others can lie in it. */
+  private near(other: Solid) {
+    const box = other.geometry.boundingBox!
+    const faces: Array<number> = []
+    this.bvh.shapecast({
+      intersectsBounds: bounds => bounds.intersectsBox(box),
+      intersectsRange: (start, count) => {
+        for (let i = start; i < start + count; i++) {
+          faces.push(this.bvh.resolveTriangleIndex(i))
+        }
+        return false
+      },
+    })
+    return faces
   }
 }
