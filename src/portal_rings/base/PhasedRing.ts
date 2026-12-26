@@ -2,14 +2,16 @@ import type {F, V2, V3} from '../lib/patterns.ts'
 import type {Grain, GrainInputs, Grains} from './Grains.ts'
 import type {RingInputs, RingMatter} from './PortalRing.ts'
 
-import {select, smoothstep, vec3, vec4} from 'three/tsl'
+import {float, mix, select, smoothstep, vec3, vec4} from 'three/tsl'
 
-import {around, noise} from '../lib/patterns.ts'
+import {around, noise, ridge, stirred, unit} from '../lib/patterns.ts'
 import {bell, circle, coasted} from '../lib/ringNodes.ts'
 import PortalRing from './PortalRing.ts'
 
 /** how much bigger the grains are than their designs have them, so the finest reach about a pixel from across the room */
 const coarse = 1.7
+/** how far a ring that turns into mist has waned by the time it lets go, until which it stands as it is */
+const holding = 0.15
 /** The fusion’s colors, as plain vectors. */
 export type Tints = {
   rim: V3
@@ -27,6 +29,11 @@ export type Field = Omit<RingInputs, keyof Tints> & Phases & Tints & {
   r: F
 }
 export type Mote = Omit<GrainInputs, keyof Tints> & Phases & Tints
+/** how a ring billows out: `wide` times further to both sides of its body, stirred by eddies as much as `stir` */
+type Billowing = {
+  stir?: number
+  wide?: number
+}
 type Phases = {
   /** where its body is, in radii: 1 on the rim */
   front: F
@@ -52,10 +59,7 @@ export default abstract class PhasedRing extends PortalRing {
    * Where the light at a point was before it billowed out into the air as the ring wanes, wide and soft, the way Remnant dissolves: drawn there, anything spreads `wide` times further to both sides of its body, stirred by eddies.
    * `air` is how much of it is left, thinning out in drifting patches with soft edges, and `mist` how far it has dissolved, from 0 to 1, by which lines should soften.
    */
-  protected billowed({angle, clock, front, rho, wane}: Pick<Field, 'angle' | 'clock' | 'front' | 'rho' | 'wane'>, {stir = 0.22, wide = 0.7}: {
-    stir?: number
-    wide?: number
-  } = {}) {
+  protected billowed({angle, clock, front, rho, wane}: Pick<Field, 'angle' | 'clock' | 'front' | 'rho' | 'wane'>, {stir = 0.22, wide = 0.7}: Billowing = {}) {
     const mist = wane.pow(1.25)
     const eddies = noise(around(angle, 2.1, rho.mul(1.9).sub(mist.mul(1.1)).add(clock.mul(0.15))))
     const curls = noise(around(angle, 6.2, rho.mul(4.3).add(mist.mul(1.6)).add(7.7)))
@@ -115,6 +119,28 @@ export default abstract class PhasedRing extends PortalRing {
       cover: dimmed.mul(shown).mul(strength.min(1)),
       light: drawn.mul(shown).mul(strength.div(2)),
     }, inputs, front)
+  }
+
+  /**
+   * As `billowed`, for a ring whose own light turns into mist on the way, so the mist keeps the ring’s shape and colors.
+   * `thick` is what its light is to be multiplied by: 1 until it lets go, a little after it starts to wane, then drifting banks with fine wisps in them, which are only worked out from then on.
+   */
+  protected misted(field: Pick<Field, 'age' | 'angle' | 'clock' | 'front' | 'rho' | 'wane'>, billowing?: Billowing) {
+    const {age, clock, wane} = field
+    const loose = this.billowed({
+      ...field,
+      wane: wane.sub(holding).div(1 - holding).max(0),
+    }, billowing)
+    const {angle, mist, rho} = loose
+    const wide = stirred(around(angle, 4.6, rho.mul(3.2).sub(clock.mul(0.3)).add(age.mul(0.2))), 0.6, 0.9).toVar()
+    const fine = stirred(wide.mul(2.3).add(3.7), 0.6, 0.8)
+    const wisps = ridge(noise(wide), 4.5).mul(0.66).add(ridge(noise(fine), 4.5).mul(0.6))
+    const banks = unit(noise(wide.mul(0.75).add(9.1)).mul(1.5))
+    const thick = mix(float(1), wisps.add(banks.mul(0.34)).mul(1.5), smoothstep(0.02, 0.34, mist))
+    return {
+      ...loose,
+      thick: select(mist.greaterThan(0.02), thick, float(1)).toVar(),
+    }
   }
 
   /** Grains of its own, which come and go along with it, behind what it covers or `over` it. */

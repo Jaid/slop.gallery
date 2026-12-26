@@ -4,7 +4,7 @@ import type {F, V2} from './lib/patterns.ts'
 import {cos, exp, float, fract, log, mix, sin, smoothstep, step, vec2, vec3} from 'three/tsl'
 
 import PhasedRing from './base/PhasedRing.ts'
-import {noise, shifted, spun, unit} from './lib/patterns.ts'
+import {shifted, spun} from './lib/patterns.ts'
 import {bell, circle} from './lib/ringNodes.ts'
 
 const times = (a: V2, b: V2) => vec2(a.x.mul(b.x).sub(a.y.mul(b.y)), a.x.mul(b.y).add(a.y.mul(b.x)))
@@ -16,14 +16,22 @@ const moved = (t: F) => {
 const turned = (t: F) => t.mul(-0.8)
 
 export default class FiligreeRing extends PhasedRing {
-  readonly description = 'A fractal, drawn by a goldsmith. Its edge is a wire that never gets thicker than a hair, however deep it curls. Fine contour lines ripple away from it, spiraling leaves of enamel fill the inside, each shaded like a little dome, and it breaks up along its own spirals.'
+  readonly description = 'A fractal, drawn by a goldsmith. Its edge is a wire no thicker than a hair, however deep it curls. Fine contour lines ripple away from it, and spiraling leaves of enamel fill the inside, each shaded like a little dome. In the end the wire loses its edge, the enamel runs out of its leaves, and both billow out as a golden haze that still remembers the spirals it came from.'
   override readonly hush = 0
   readonly id = 'filigree'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
   readonly title = 'Filigree'
+  protected override readonly waning = 0.36
 
-  protected override draw({q, r, rho, rim, swirl, t, wane}: Field) {
+  protected override draw(field: Field) {
+    const {front, rho, rim, swirl, t} = field
+    const loose = this.misted(field, {
+      stir: 0.6,
+      wide: 0.9,
+    })
+    const {air, mist, thick} = loose
+    const [q, r] = [loose.p.div(front), loose.rho.div(front)]
     const c = moved(t)
     let z: V2 = spun(q, turned(t)).mul(1.02)
     let slope: F = float(1)
@@ -49,7 +57,7 @@ export default class FiligreeRing extends PhasedRing {
     const away = size.mul(log(size).max(0)).div(slope.max(1e-6))
     const depth = steps.sub(log(log(size).max(0.1)).div(Math.log(5)))
     // The wire, and lines that follow it like those of a map.
-    const wire = bell(away, 0.0042).mul(outside)
+    const wire = bell(away, mist.mul(0.07).add(0.0042)).mul(outside).mul(mix(1, 0.34, smoothstep(0, 0.3, mist)))
     const lines = cos(log(away.max(1e-5)).mul(7.4).add(t.mul(9))).mul(0.5).add(0.5).pow(9).mul(exp(away.mul(-8.5))).mul(outside)
     const halo = exp(away.mul(-15)).mul(outside)
     const petals = smoothstep(0.17, 0, ring)
@@ -58,13 +66,12 @@ export default class FiligreeRing extends PhasedRing {
     const enamel = mix(mix(swirl.mul(0.42), shifted(swirl, 0.7).mul(0.5), fract(where.mul(0.37))), vec3(1.05, 0.55, 0.16).mul(0.55), fract(where.mul(0.61)).mul(petals.pow(2)))
     const gold = mix(vec3(1.35, 0.78, 0.28), vec3(rim), 0.45)
     const leaf = enamel.mul(petals.mul(crowded.mul(-0.45).add(0.95)).add(0.05)).add(gold.mul(vein.mul(crowded.mul(-0.72).add(0.9))))
-    const holds = fract(depth.mul(0.31)).mul(0.5).add(unit(noise(vec3(q.mul(3.4), 4)).mul(1.4)).mul(0.5))
-    const left = smoothstep(wane.mul(1.2).sub(0.14), wane.mul(1.2).add(0.03), holds).mul(smoothstep(0, 0.05, t))
+    const left = air.mul(smoothstep(0, 0.05, t))
     const body = smoothstep(0.985, 1.02, rho).mul(smoothstep(1.85, 1.5, r))
     const inner = outside.oneMinus()
     return {
-      cover: inner.mul(0.93).max(exp(away.mul(-3.6)).mul(outside).mul(0.74)).mul(body).mul(left),
-      light: leaf.mul(inner).add(gold.mul(1.25).add(rim.mul(0.4)).mul(wire.mul(1.5))).add(mix(swirl.mul(1.05), gold, fract(depth.mul(0.23)).mul(0.6)).mul(lines.mul(0.72))).add(swirl.mul(halo.mul(0.4))).mul(body).mul(left),
+      cover: inner.mul(0.93).max(exp(away.mul(-3.6)).mul(outside).mul(0.74)).mul(mix(1, 0.5, mist)).mul(body).mul(left),
+      light: leaf.mul(inner).add(gold.mul(1.25).add(rim.mul(0.4)).mul(wire.mul(1.5))).add(mix(swirl.mul(1.05), gold, fract(depth.mul(0.23)).mul(0.6)).mul(lines.mul(0.72))).add(swirl.mul(halo.mul(0.4))).mul(thick).mul(body).mul(left),
     }
   }
 }
