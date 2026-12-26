@@ -206,7 +206,7 @@ export default class Winter extends Portrait {
         face([...end, inside], `sinus${side}/${i}`)
       }
     }
-    cage.carve(this.mesh.carving, 130)
+    cage.carve(this.mesh.carving, {crease: 130})
     // The thin bony septum behind the aperture.
     this.mesh.carving.loft(detail => curve([
       [-0.605, 0, 0],
