@@ -55,7 +55,7 @@ const lengthOf = (voices: ReadonlyArray<Voice>) => Math.max(...voices.map(voice 
 const sounding = (context: BaseAudioContext) => context.state === 'running' || typeof OfflineAudioContext !== 'undefined' && context instanceof OfflineAudioContext
 
 /**
- * The sound of the curator’s gaze on a work, heard from its eye through an HRTF panner that follows it as it drifts, see {@link gazeHearing}: a recipe of {@link gazeVoices} for every moment of the gaze, like the eye popping in, darting on or vanishing, see {@link gazeCue}, and its layers held meanwhile, each as loud as the gaze has it.
+ * The sound of the curator’s gaze on a work, heard from its eye through an HRTF panner that follows it as it drifts, see {@link gazeHearing}: a recipe of {@link gazeVoices} for every moment of the gaze, like the eye popping in, darting on or vanishing, see {@link gazeCue}, and its layers held meanwhile, each as loud as the gaze has it. While its beam is out, like until the work’s X-ray is there, the eye only looks about, which makes no sound.
  * It reads its voicing, `gazeVoices` unless it is given another, as it plays, so recipes and layers swapped there are heard at once. It owns every node it makes and lets go of them once it was stopped and the last of its sounds has rung out.
  */
 export default class GazeSound {
@@ -79,7 +79,7 @@ export default class GazeSound {
   }
 
   /**
-   * Follows the gaze every frame, its eye at `position` now: it is heard from there, the air taking the more of its highs the farther the listener is, the layers swell and fade with its beam and with how much the eye rests on its spot, its motion as loud as its dart is fast, and every moment it told during its last update sounds.
+   * Follows the gaze every frame, its eye at `position` now: it is heard from there, the air taking the more of its highs the farther the listener is, the layers swell and fade with its beam and with how much the eye rests on its spot, its motion as loud as its dart is fast, and every moment it told during its last update sounds, but for darts and landings with its beam out.
    * A live context that doesn’t run yet, like before the player’s first click, hears none of it, as it would play everything it got meanwhile at once as it starts.
    */
   follow(position: Vec3, {moments, power, settled}: HeardGaze) {
@@ -100,6 +100,9 @@ export default class GazeSound {
     this.hold('rest', power * settled, now)
     this.hold('motion', power * (1 - settled) * this.moving, now)
     for (const moment of moments) {
+      if (power === 0 && (moment.kind === 'dart' || moment.kind === 'land')) {
+        continue
+      }
       this.play(moment)
     }
   }

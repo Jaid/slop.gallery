@@ -831,6 +831,10 @@ describe('gaze', () => {
           })))
           brightest = Math.max(brightest, gaze.power)
           done ||= gaze.done ? clock : 0
+          // Its beam is lit at every dart and landing, which make no sound without it.
+          if (gaze.moments.some(({kind}) => kind === 'dart' || kind === 'land')) {
+            expect(gaze.power).toBeGreaterThan(0)
+          }
           // The beam shines as brightly as the gaze tells, a little brighter while the eye rests on its spot.
           expect(visuals.beam.uniforms.energy.value).toBeCloseTo(gaze.power * feel.beam * (0.75 + 0.25 * gaze.settled))
         }

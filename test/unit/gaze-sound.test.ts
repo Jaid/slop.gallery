@@ -296,6 +296,28 @@ describe('gaze sound', () => {
     }]))
     expect(sources).toHaveLength(5)
   })
+  test('has the eye look about in silence while its beam is out, and skim aloud from when it lights', () => {
+    const {sources, sound} = setup()
+    gazeVoices.dart = () => [osc(660, 0.1, 0.002)]
+    const skim: Array<GazeMoment> = [{
+      kind: 'dart',
+      ...dartOf(0.2),
+    }, {
+      kind: 'land',
+      ...dartOf(0.2),
+    }]
+    sound.follow([0, 1.5, -2], gazeOf(0, 1, [{
+      kind: 'appear',
+      arrival,
+    }, ...skim]))
+    // the three layers and the pop-in, which sounds with the beam out all the same
+    expect(sources).toHaveLength(4)
+    expect(sources[3].frequency.setValueAtTime).toHaveBeenCalledWith(440, 0)
+    sound.follow([0, 1.5, -2], gazeOf(0.01, 1, skim))
+    expect(sources).toHaveLength(6)
+    expect(sources[4].frequency.setValueAtTime).toHaveBeenCalledWith(660, 0)
+    expect(sources[5].frequency.setValueAtTime).toHaveBeenCalledWith(880, 0)
+  })
   test('holds its motion as loud as the eye’s dart is fast', () => {
     const {gains, sound} = setup()
     const fast = dartOf(1.2)

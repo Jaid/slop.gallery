@@ -72,7 +72,7 @@ const hum = (frequency: number, volume: number) => osc(frequency, held, volume, 
   },
 })
 /**
- * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the sound made for the arrival it does either by, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart whirs a lens’ servo, the higher and the louder the faster the eye moves, and every landing ticks into focus. Its glances stay silent, and the name plate’s roll has the end to itself once the eye has vanished.
+ * How the curator’s gaze sounds, each part as loud against the name plate’s roll that follows the gaze as Jaid set it: the eye pops in and vanishes with the sound made for the arrival it does either by, see `eyeArrivalVoices`; its beam hums like a hologram’s, low and phasing slowly under a faint tone flickering twelve times a second like the scanlines; every dart of the skimming eye whirs a lens’ servo, the higher and the louder the faster it moves, and every landing ticks into focus. Looking about with its beam out and glancing stay silent, and the name plate’s roll has the end to itself once the eye has vanished.
  * `GazeSound` reads it as it plays, so a review swapping its recipes and layers is heard at once.
  */
 const gazeVoices: GazeVoicing = {
