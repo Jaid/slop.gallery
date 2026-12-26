@@ -35,6 +35,6 @@ Eight ways to work gold, all of them to be seen in the Studio and three of them 
 | `?room=studio&portraits=1&frame=ravenna` | – | Look along the gold-glass rail: individual chips catch the light and turn in rings to form stars at the miters. |
 | `?room=studio&portraits=1&frame=smalti` | – | Peacock-blue hearts pick out the fans of gold smalti beneath raised star coins. |
 | `?room=studio&portraits=1&frame=harvest` | – | Wheat sheaves rise from beaded gilt rails. |
-| `?room=studio&portraits=1&frame=marly` | Lobby and Cell | One small scallop on each miter, its ribs still crisp from across the room. |
+| `?room=studio&portraits=1&frame=marly` | Lobby | One small scallop on each miter, its ribs still crisp from across the room. |
 | `?room=studio&portraits=1&frame=prism` | – | Folded gold facets form diamonds where the rails meet. |
-| `?room=studio&portraits=1&frame=versailles` | Vesper | Two mirrored Ls interlace under a crown at the top, and scrolls run over a hatched ground between the shells. |
+| `?room=studio&portraits=1&frame=versailles` | Vesper and Cell | Two mirrored Ls interlace under a crown at the top, and scrolls run over a hatched ground between the shells. |
