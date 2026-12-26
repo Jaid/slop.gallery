@@ -9,6 +9,8 @@ import {DoubleSide, Ray, Vector3} from 'three/webgpu'
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
 import CinematicFirstLight from '../../src/sculptures/first-light/cinematic/Mesh.ts'
 import FirstLight from '../../src/sculptures/first-light/Mesh.ts'
+import CinematicHalfTheYear from '../../src/sculptures/half-the-year/cinematic/Mesh.ts'
+import HalfTheYear from '../../src/sculptures/half-the-year/Mesh.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import CinematicLastWatch from '../../src/sculptures/last-watch/cinematic/Mesh.ts'
 import LastWatch from '../../src/sculptures/last-watch/Mesh.ts'
@@ -23,6 +25,7 @@ const works = [
   ['first-light', FirstLight, CinematicFirstLight],
   ['upwelling', Upwelling, CinematicUpwelling],
   ['last-watch', LastWatch, CinematicLastWatch],
+  ['half-the-year', HalfTheYear, CinematicHalfTheYear],
 ] as const
 /** whether every edge is passed as often in one direction as in the other */
 const isClosed = (stone: BufferGeometry) => {

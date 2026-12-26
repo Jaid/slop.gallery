@@ -3,6 +3,7 @@ import type Sculpture from './base/Sculpture.ts'
 import AntiphonSculpture from './antiphon/AntiphonSculpture.ts'
 import BlockSculpture from './block/BlockSculpture.ts'
 import FirstLightSculpture from './first-light/FirstLightSculpture.ts'
+import HalfTheYearSculpture from './half-the-year/HalfTheYearSculpture.ts'
 import LastWatchSculpture from './last-watch/LastWatchSculpture.ts'
 import NoctuarySculpture from './noctuary/NoctuarySculpture.ts'
 import SoundingsSculpture from './soundings/SoundingsSculpture.ts'
@@ -19,6 +20,7 @@ export const sculptures = {
   'first-light': FirstLightSculpture,
   upwelling: UpwellingSculpture,
   'last-watch': LastWatchSculpture,
+  'half-the-year': HalfTheYearSculpture,
 } as const
 
 export type SculptureId = keyof typeof sculptures
