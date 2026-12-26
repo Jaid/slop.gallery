@@ -1,4 +1,3 @@
-import type {CookieSpot} from '../../src/frames/lib/cookies/cookies.ts'
 import type {CookieId} from '../../src/frames/lib/cookies/designs.ts'
 import type {PlanePoint} from '../../src/frames/lib/ornaments.ts'
 
@@ -8,13 +7,12 @@ import {vec2} from 'math'
 
 import bakingSheet from '../../src/frames/lib/cookies/bakingSheet.ts'
 import CookieMaterial from '../../src/frames/lib/cookies/CookieMaterial.ts'
-import {assorted, cookieThickness, piled} from '../../src/frames/lib/cookies/cookies.ts'
+import {assorted} from '../../src/frames/lib/cookies/cookies.ts'
 import {cutters, simplified} from '../../src/frames/lib/cookies/cutters.ts'
 import {designs} from '../../src/frames/lib/cookies/designs.ts'
 import IcedCookie from '../../src/frames/lib/cookies/IcedCookie.ts'
 import icing from '../../src/frames/lib/cookies/icing.ts'
 import {cookieSpan, cookieTexels} from '../../src/frames/lib/cookies/sheetLayout.ts'
-import scatter from '../../src/frames/lib/scatter.ts'
 import drying from '../../src/frames/sheetpan/drying.ts'
 import {loadingItems} from '../../src/lib/loadingItems.ts'
 
@@ -30,8 +28,6 @@ const iced = (seed: number) => {
   designs.partyStar.ice(cookie)
   return cookie
 }
-/** How high the underside of a cookie lies at a point. */
-const under = ({lean = [0, 0], position: [x, y, z]}: CookieSpot, px: number, py: number) => z + lean[0] * (px - x) + lean[1] * (py - y)
 test('every cutter fits its part of the sheet and keeps its shape in fewer points', () => {
   for (const outline of Object.values(cutters)) {
     expect(Math.max(...outline.flat().map(Math.abs))).toBeLessThan(cookieSpan / 2 - 0.01)
@@ -105,32 +101,6 @@ test('cookies whose icing fails stay bare', async () => {
   } finally {
     globalThis.Worker = original
     console.warn = warn
-  }
-})
-test('cookies dropped in a heap rest on the floor and on each other', () => {
-  const spots = Array.from({length: 24}, (_, seed): CookieSpot => ({
-    angle: scatter(seed, 1) * 6,
-    design: kinds.findIndex(({cutter}) => cutter === 'round'),
-    position: [scatter(seed, 2) * 0.3, scatter(seed, 3) * 0.3, 0],
-    seed,
-    size: 0.14,
-  }))
-  const heap = piled(kinds, spots, () => 0)
-  expect(heap[0].position[2]).toBe(0)
-  expect(Math.max(...heap.map(({position}) => position[2]))).toBeGreaterThan(2 * cookieThickness)
-  for (const [i, upper] of heap.entries()) {
-    const [x, y] = upper.position
-    let gap = Infinity
-    for (let k = 0; k < 400; k++) {
-      const [angle, away] = [scatter(k, 4) * Math.PI * 2, 0.062 * Math.sqrt(scatter(k, 5))]
-      const [px, py] = [x + Math.cos(angle) * away, y + Math.sin(angle) * away]
-      const below = heap.slice(0, i).filter(({position}) => Math.hypot(px - position[0], py - position[1]) < 0.06)
-      const support = Math.max(0, ...below.map(lower => under(lower, px, py) + cookieThickness))
-      gap = Math.min(gap, under(upper, px, py) - support)
-    }
-    // It may dip into the rim of another by less than its shoulder is round, and never hovers.
-    expect(gap).toBeGreaterThan(-0.004)
-    expect(gap).toBeLessThan(0.004)
   }
 })
 test('lookalikes keep their distance', () => {

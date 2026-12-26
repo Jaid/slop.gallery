@@ -74,15 +74,6 @@ const stripes = (count: number, half: number): Array<Outline> => {
     return [[x - dy * half + dx * 0.035, y + dx * half + dy * 0.035], [x + dy * half - dx * 0.035, y - dx * half - dy * 0.035]] as const
   })
 }
-const scarf = (tone: number) => (cookie: IcedCookie) => cookie.pipe(tone, swag(-0.155, 0.06, 0.155, 0.055, 0.025), 0.022, {blobs: 0.3})
-  .pipe(tone, [[0.1, 0.045], [0.125, -0.02], [0.115, -0.085]], 0.02, {blobs: 0.4})
-  .pipe(tone, [[0.1, 0.045], [0.165, -0.005], [0.185, -0.055]], 0.019, {blobs: 0.4})
-/** a snowman’s face and buttons, drawn with the finest tip there was */
-const face = (cookie: IcedCookie) => cookie.dots(ink, [[-0.055, 0.255], [0.06, 0.26]], 0.017)
-  .pipe(orange, [[-0.01, 0.21], [0.045, 0.2], [0.1, 0.205]], 0.0135, {blobs: 0.7})
-  .dots(ink, arc(0.01, 0.23, 0.1, 205, 335, 6), 0.0095)
-  .dots(brown, [[0, -0.09], [0.012, -0.19], [-0.004, -0.29]], 0.025)
-const hat = box(-0.3, 0.335, 0.3, 0.6)
 /** how icing runs and lines are drawn under a steady hand */
 const even = {
   margin: 0.055,
@@ -251,32 +242,6 @@ export const designs = {
         .dots(white, [[0, -0.43]], 0.046)
     },
     seed: 3,
-  },
-  sprinkledBulb: {
-    cutter: 'bulb',
-    gloss: poured,
-    ice: cookie => {
-      cookie.pour(white).sprinkle([red, green, red, green, white], 74)
-    },
-    seed: 3,
-  },
-  redBulb: {
-    cutter: 'bulb',
-    gloss: poured,
-    ice: cookie => {
-      cookie.pour(red)
-        .pour(white, {
-          area: box(-0.3, 0.3, 0.3, 0.6),
-          margin: 0.045,
-          ragged: 0.014,
-          thick: 0.024,
-        })
-        .pipe(red, swag(-0.06, 0.4, 0.07, 0.42, -0.01), 0.008, {
-          blobs: 0.2,
-          proud: 0.2,
-        })
-    },
-    seed: 4,
   },
   yellowStar: {
     cutter: 'star',
@@ -464,30 +429,23 @@ export const designs = {
     },
     seed: 16,
   },
-  greenScarfSnowman: {
-    cutter: 'snowman',
-    gloss: poured,
-    ice: cookie => {
-      cookie.pour(white, {margin: 0.045}).pour(brown, {
-        area: hat,
-        margin: 0.03,
-        ragged: 0.008,
-      })
-      face(scarf(green)(cookie))
-    },
-    seed: 5,
-  },
   redScarfSnowman: {
     cutter: 'snowman',
     gloss: poured,
     ice: cookie => {
       cookie.pour(white, {margin: 0.045}).pour(ink, {
-        area: hat,
+        area: box(-0.3, 0.335, 0.3, 0.6),
         margin: 0.03,
         ragged: 0.008,
       })
         .pipe(red, [[-0.13, 0.36], [0, 0.35], [0.13, 0.36]], 0.017, {blobs: 0})
-      face(scarf(red)(cookie))
+        .pipe(red, swag(-0.155, 0.06, 0.155, 0.055, 0.025), 0.022, {blobs: 0.3})
+        .pipe(red, [[0.1, 0.045], [0.125, -0.02], [0.115, -0.085]], 0.02, {blobs: 0.4})
+        .pipe(red, [[0.1, 0.045], [0.165, -0.005], [0.185, -0.055]], 0.019, {blobs: 0.4})
+        .dots(ink, [[-0.055, 0.255], [0.06, 0.26]], 0.017)
+        .pipe(orange, [[-0.01, 0.21], [0.045, 0.2], [0.1, 0.205]], 0.0135, {blobs: 0.7})
+        .dots(ink, arc(0.01, 0.23, 0.1, 205, 335, 6), 0.0095)
+        .dots(brown, [[0, -0.09], [0.012, -0.19], [-0.004, -0.29]], 0.025)
     },
     seed: 6,
   },

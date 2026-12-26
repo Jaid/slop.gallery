@@ -15,7 +15,6 @@ import ChevronFrame from './chevron/ChevronFrame.ts'
 import ClassicFrame from './classic/ClassicFrame.ts'
 import CofferFrame from './coffer/CofferFrame.ts'
 import ConjurationFrame from './conjuration/ConjurationFrame.ts'
-import CookiePlateFrame from './cookieplate/CookiePlateFrame.ts'
 import EvergreenFrame from './evergreen/EvergreenFrame.ts'
 import FettersFrame from './fetters/FettersFrame.ts'
 import FleshFrame from './flesh/FleshFrame.ts'
@@ -82,7 +81,6 @@ export const frames = {
   chevron: new ChevronFrame,
   coffer: new CofferFrame,
   conjuration: new ConjurationFrame,
-  cookieplate: new CookiePlateFrame,
   evergreen: new EvergreenFrame,
   fetters: new FettersFrame,
   flesh: new FleshFrame,

@@ -18,8 +18,6 @@ export type CookieSpot = {
   angle: number
   /** which design of the sheet it is */
   design: number
-  /** how steeply it rises toward the right and toward the top, lying on the rim of another */
-  lean?: PlanePoint
   /** the middle of its underside */
   position: readonly [x: number, y: number, z: number]
   /** tells it apart from others of the same design */
@@ -28,7 +26,7 @@ export type CookieSpot = {
   size: number
 }
 /** how thick the dough is rolled out, in meters */
-export const cookieThickness = 0.0085
+const cookieThickness = 0.0085
 const zAxis = new Vector3(0, 0, 1)
 /** The way out of an outline at each of its points, halfway between the sides that meet there. */
 const outwards = (outline: Outline) => outline.map(([x, y], i): PlanePoint => {
@@ -51,16 +49,10 @@ export function bits(long: number, thick: number, placements: ReadonlyArray<Plac
 export function laidOut(designs: ReadonlyArray<CookieDesign>, spots: ReadonlyArray<CookieSpot>, detail: number) {
   const parts = spots.map(spot => {
     const part = baked(cutters[designs[spot.design].cutter], spot, detail)
-    const [x, y] = spot.lean ?? [0, 0]
-    const steep = Math.hypot(x, y)
-    const lean = new Quaternion
-    if (steep) {
-      lean.setFromAxisAngle(new Vector3(y / steep, -x / steep, 0), Math.atan(steep))
-    }
     const turn = new Quaternion
     turn.setFromAxisAngle(zAxis, spot.angle)
     const matrix = new Matrix4
-    matrix.compose(new Vector3(...spot.position), lean.multiply(turn), new Vector3(1, 1, 1))
+    matrix.compose(new Vector3(...spot.position), turn, new Vector3(1, 1, 1))
     return part.applyMatrix4(matrix)
   })
   const merged = mergeGeometries(parts)
@@ -72,134 +64,6 @@ export function laidOut(designs: ReadonlyArray<CookieDesign>, spots: ReadonlyArr
 
 /** Twice the area of a triangle, below nought if its corners run clockwise. */
 const turns = ([ax, ay]: PlanePoint, [bx, by]: PlanePoint, [cx, cy]: PlanePoint) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
-/** The outline drawn in by `by`, or less at a tip too narrow for it, so it never folds over: no point goes near the middle of the largest circle that touches the outline there from within, and every side keeps some of its length. */
-function drawnIn(outline: Outline, out: Outline, by: number) {
-  const reach = outline.map(([x, y], i) => {
-    const [nx, ny] = out[i]
-    return outline.reduce((least, [px, py]) => {
-      const into = (x - px) * nx + (y - py) * ny
-      return into > 1e-9 ? Math.min(least, 0.4 * ((x - px) ** 2 + (y - py) ** 2) / into) : least
-    }, by)
-  })
-  for (let round = 0; round < 6; round++) {
-    for (const [i, [x, y]] of outline.entries()) {
-      const next = (i + 1) % outline.length
-      const [dx, dy] = [outline[next][0] - x, outline[next][1] - y]
-      const length = Math.hypot(dx, dy)
-      const lost = (reach[next] * (out[next][0] * dx + out[next][1] * dy) - reach[i] * (out[i][0] * dx + out[i][1] * dy)) / length
-      const kept = lost > 0.7 * length ? 0.7 * length / lost : 1
-      reach[i] = Math.min(reach[i] * kept, reach[next] + 0.5 * length)
-      reach[next] = Math.min(reach[next] * kept, reach[i] + 0.5 * length)
-    }
-  }
-  return outline.map(([x, y], i): PlanePoint => [x - out[i][0] * reach[i], y - out[i][1] * reach[i]])
-}
-/** The outline of a cookie where it lies, seen from the front. */
-const outlineOf = (designs: ReadonlyArray<CookieDesign>, {angle, design, position: [px, py], size}: CookieSpot) => {
-  const [cos, sin] = [Math.cos(angle) * size, Math.sin(angle) * size]
-  return simplified(cutters[designs[design].cutter], 0.04).map(([x, y]): PlanePoint => [px + x * cos - y * sin, py + x * sin + y * cos])
-}
-const holds = (outline: Outline, x: number, y: number) => {
-  let inside = false
-  for (let i = 0, last = outline.length - 1; i < outline.length; last = i++) {
-    const [ax, ay] = outline[last]
-    const [bx, by] = outline[i]
-    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) {
-      inside = !inside
-    }
-  }
-  return inside
-}
-/** how steep a cookie can lie, and in how many steps its slopes are tried */
-const slopes = {
-  most: 0.17,
-  steps: 8,
-}
-
-/**
- * Drops cookies one after another onto a `floor` and onto each other: each comes to rest in the slope that brings its middle lowest, touching whatever lies under it. The first lie at the bottom.
- */
-export function piled(designs: ReadonlyArray<CookieDesign>, spots: ReadonlyArray<CookieSpot>, floor: (x: number, y: number) => number): Array<CookieSpot> {
-  const lying: Array<{
-    outline: Outline
-    /** how far its outline reaches from its middle at most */
-    reach: number
-    size: number
-    top: (x: number, y: number) => number
-    x: number
-    y: number
-  }> = []
-  return spots.map(spot => {
-    const {position: [cx, cy], size} = spot
-    const outline = outlineOf(designs, spot)
-    const probes = [...outline]
-    for (let i = -4; i <= 4; i++) {
-      for (let j = -4; j <= 4; j++) {
-        const [x, y] = [cx + i * 0.12 * size, cy + j * 0.12 * size]
-        if (holds(outline, x, y)) {
-          probes.push([x, y])
-        }
-      }
-    }
-    const near = lying.filter(({x, y, size: other}) => Math.hypot(x - cx, y - cy) < (size + other) * 0.56)
-    const bumps = probes.map(([x, y]) => [x - cx, y - cy, Math.max(floor(x, y), ...near.map(other => (Math.hypot(x - other.x, y - other.y) < other.reach && holds(other.outline, x, y) ? other.top(x, y) : -Infinity)))] as const)
-    // How high its middle comes to lie at a slope, or anything past `enough` once it is known to lie higher than that.
-    const rest = (sx: number, sy: number, enough = Infinity) => {
-      let most = -Infinity
-      for (const [x, y, z] of bumps) {
-        most = Math.max(most, z - sx * x - sy * y)
-        if (most > enough) {
-          break
-        }
-      }
-      return most
-    }
-    let best = [rest(0, 0), 0, 0]
-    for (let i = -slopes.steps; i <= slopes.steps; i++) {
-      for (let j = -slopes.steps; j <= slopes.steps; j++) {
-        const [sx, sy] = [i / slopes.steps * slopes.most, j / slopes.steps * slopes.most]
-        const height = Math.hypot(sx, sy) > slopes.most ? Infinity : rest(sx, sy, best[0])
-        if (height < best[0] - 1e-5) {
-          best = [height, sx, sy]
-        }
-      }
-    }
-    const [z, sx, sy] = best
-    lying.push({
-      outline,
-      reach: Math.max(...outline.map(([x, y]) => Math.hypot(x - cx, y - cy))),
-      size,
-      top: (x, y) => z + sx * (x - cx) + sy * (y - cy) + cookieThickness,
-      x: cx,
-      y: cy,
-    })
-    return {
-      ...spot,
-      lean: [sx, sy] as const,
-      position: [cx, cy, z] as const,
-    }
-  })
-}
-
-/** The nearest place to a spot where its cookie neither covers the picture, `inner` meters out from it, nor reaches further out than `outer`. */
-export function fitted(designs: ReadonlyArray<CookieDesign>, spot: CookieSpot, halfWidth: number, halfHeight: number, inner: number, outer: number): CookieSpot {
-  const {position: [px, py, pz]} = spot
-  const outline = outlineOf(designs, spot)
-  const along = (axis: 0 | 1, at: number, half: number, corner: boolean) => {
-    const sign = Math.sign(at)
-    const reach = outline.map(point => (point[axis] - at) * sign)
-    const [inward, outward] = [-Math.min(...reach), Math.max(...reach)]
-    // A cookie on a corner only has to clear the picture one way.
-    const least = Math.abs(at) > half && !corner ? half + inner + inward : -Infinity
-    return sign * Math.min(half + outer - outward, Math.max(least, Math.abs(at)))
-  }
-  const corner = Math.abs(px) > halfWidth && Math.abs(py) > halfHeight
-  return {
-    ...spot,
-    position: [along(0, px, halfWidth, corner), along(1, py, halfHeight, corner), pz],
-  }
-}
-
 /** Which design goes to each place: every one about as often as any other, the same one, and any out of the same cutter, as far from itself as can be. */
 export function assorted(designs: ReadonlyArray<CookieDesign>, places: ReadonlyArray<PlanePoint>, salt = 0) {
   const laid: Array<{
@@ -221,6 +85,28 @@ export function assorted(designs: ReadonlyArray<CookieDesign>, places: ReadonlyA
     })
     return design
   })
+}
+/** The outline drawn in by `by`, or less at a tip too narrow for it, so it never folds over: no point goes near the middle of the largest circle that touches the outline there from within, and every side keeps some of its length. */
+function drawnIn(outline: Outline, out: Outline, by: number) {
+  const reach = outline.map(([x, y], i) => {
+    const [nx, ny] = out[i]
+    return outline.reduce((least, [px, py]) => {
+      const into = (x - px) * nx + (y - py) * ny
+      return into > 1e-9 ? Math.min(least, 0.4 * ((x - px) ** 2 + (y - py) ** 2) / into) : least
+    }, by)
+  })
+  for (let round = 0; round < 6; round++) {
+    for (const [i, [x, y]] of outline.entries()) {
+      const next = (i + 1) % outline.length
+      const [dx, dy] = [outline[next][0] - x, outline[next][1] - y]
+      const length = Math.hypot(dx, dy)
+      const lost = (reach[next] * (out[next][0] * dx + out[next][1] * dy) - reach[i] * (out[i][0] * dx + out[i][1] * dy)) / length
+      const kept = lost > 0.7 * length ? 0.7 * length / lost : 1
+      reach[i] = Math.min(reach[i] * kept, reach[next] + 0.5 * length)
+      reach[next] = Math.min(reach[next] * kept, reach[i] + 0.5 * length)
+    }
+  }
+  return outline.map(([x, y], i): PlanePoint => [x - out[i][0] * reach[i], y - out[i][1] * reach[i]])
 }
 
 /** Where `count` small things have fallen, from `inner` to `outer` meters out past the picture, `floor` telling how high it is there. */
