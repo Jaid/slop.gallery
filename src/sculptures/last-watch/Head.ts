@@ -28,7 +28,7 @@ const girths = [
 ]
 /** the corners of a ring around it, the first in front */
 const around = 16
-const makePath = () => Path.through(spine.map(([x, y, z]) => v(x, y, z)), spine.map(() => v(0, 0, 1)))
+export const makePath = () => Path.through(spine.map(([x, y, z]) => v(x, y, z)), spine.map(() => v(0, 0, 1)))
 /** the head and the bag as balls */
 export const headBeads = (): Array<Bead> => {
   const path = makePath()

@@ -13,7 +13,7 @@ type Course = readonly [height: number, radius: number]
 /** the floor of the gallery */
 export const floor = 3.6
 /** posts of the railing and pillars of the lantern room, each right above a bracket */
-const bays = 10
+export const bays = 10
 const rail = 0.655
 /** a post turned on an axis of its own */
 const post = (turn: number, radius: number, sides: number, profile: ReadonlyArray<Course>) => (detail: number): Array<Section> => {

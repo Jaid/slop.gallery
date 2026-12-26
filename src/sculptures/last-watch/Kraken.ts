@@ -63,8 +63,13 @@ export default class Kraken extends CarvedSegment {
     const head = new Head(this.mesh, cage)
     head.apply()
     const arms = crown(cage, head.rings[0])
-    const suckers = this.plantSuckers(arms, cage.carve(this.mesh.carving))
+    const suckers = this.plantSuckers(arms, this.carve(cage))
     this.beads.push(...arms.flatMap(arm => arm.beads()), ...suckers)
+  }
+
+  /** Rounds off its skin. */
+  carve(cage: Cage) {
+    return cage.carve(this.mesh.carving)
   }
 
   /** Lets a sucker grow wherever nothing is in its way: neither the tower, the head or another arm, nor another sucker, as on the inside of a bend. */
