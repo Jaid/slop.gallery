@@ -1,3 +1,4 @@
+import {ConvexHull} from 'three/addons/math/ConvexHull.js'
 import {Box3, BufferAttribute, BufferGeometry, Matrix4, Vector3} from 'three/webgpu'
 
 import Carving from './Carving.ts'
@@ -12,13 +13,15 @@ export type Hull = {
   share: number
 }
 
+/** how much a collider may lack of its shape, in meters */
+const slack = 0.002
 // evenly spread by the golden angle
-const directions = samples(96, i => {
-  const y = 1 - (2 * i + 1) / 96
+const directions = samples(16, i => {
+  const y = 1 - (2 * i + 1) / 16
   const radius = Math.sqrt(1 - y ** 2)
   return v(radius * Math.cos(i * 2.399963), y, radius * Math.sin(i * 2.399963))
 })
-/** The points that reach farthest out in any direction. A convex hull takes its shape from them alone. */
+/** The points a convex piece takes its shape from: the ones that reach farthest out in a few directions, then those that still stand out most from the faces between them. */
 const outermost = (points: ReadonlyArray<Vector3>) => {
   const box = new Box3
   for (const point of points) {
@@ -42,6 +45,29 @@ const outermost = (points: ReadonlyArray<Vector3>) => {
       reach = distance
     }
     kept.add(farthest)
+  }
+  for (let count = 0; count < kept.size;) {
+    count = kept.size
+    const hull = new ConvexHull
+    hull.setFromPoints([...kept])
+    if (hull.faces.length === 0) {
+      return [...points] // Those few don’t span anything yet.
+    }
+    for (const {constant, normal} of hull.faces) {
+      let farthest: Vector3 | undefined
+      let reach = constant + slack
+      for (const point of points) {
+        const distance = normal.dot(point)
+        if (!(distance > reach)) {
+          continue
+        }
+        farthest = point
+        reach = distance
+      }
+      if (farthest) {
+        kept.add(farthest)
+      }
+    }
   }
   return [...kept]
 }
