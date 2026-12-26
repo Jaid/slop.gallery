@@ -40,17 +40,16 @@ const across = (opening: Opening, x: number, [low, high]: readonly [number, numb
   return [place(x, low, -0.05), place(x, low, depth - bevel), place(x, low + bevel, depth), place(x, high - bevel, depth), place(x, high, depth - bevel), place(x, high, -0.05)]
 }
 
-/** The door and six windows. Their frames stand before the wall, so its joints end at them. Whatever is thrown at one only meets its frame. */
+/** The door and six windows. Their frames stand before the wall, so its joints end at them. */
 export default class Openings extends CarvedSegment {
   override apply() {
-    const {carving} = this.mesh
-    carving.unite(() => this.entrance())
+    this.entrance()
     for (const [turn, height] of [[-30, 1.78], [-104, 1.66], [98, 1.9], [207, 2.24], [-98, 2.52], [104, 2.4]]) {
-      carving.unite(() => this.window(turn, height))
+      this.window(turn, height)
     }
   }
 
-  /** Runs up one jamb, around the head and down the other. */
+  /** Runs up one jamb, around the head and down the other. Every straight piece has a collider of its own, or they would close the opening. */
   architrave(opening: Opening) {
     const {carving} = this.mesh
     const {breadth, foot, half, rise} = opening
@@ -67,7 +66,7 @@ export default class Openings extends CarvedSegment {
         })
       })
       return [[middle(rows[0])], ...rows, [middle(rows.at(-1)!)]]
-    }, [], false, 38)
+    }, samples(turns.length - 2, i => i + 2), false, 38)
   }
 
   /** A block with a worn edge that lies across the opening. */
@@ -110,7 +109,7 @@ export default class Openings extends CarvedSegment {
   }
 
   /** Fills the opening, built from left to right. `face` tells for places across, in shares of half its width, how far they stand out. Its edge runs on inside the architrave: both are round only at their own corners, so ending right at each other, they would leave gaps between them. */
-  leaf(opening: Opening, face: ReadonlyArray<readonly [across: number, depth: number]>) {
+  leaf(opening: Opening, face: ReadonlyArray<readonly [across: number, depth: number]>, cuts?: Array<number>) {
     const {carving} = this.mesh
     const {breadth, foot, half, rise} = opening
     const place = facing(opening)
@@ -125,7 +124,7 @@ export default class Openings extends CarvedSegment {
         return [place(x, -foot, -0.06), place(x, -foot, depth), place(x, top, depth), place(x, top, -0.06)]
       })
       return [[middle(rows[0])], ...rows, [middle(rows.at(-1)!)]]
-    }, [], false, 25)
+    }, cuts, false, 25)
   }
 
   /** The strap of a hinge. It comes out of the jamb and holds all the planks together, the last one with the head of a spear: places in shares of half the width of the door and half as high as it is there. */
@@ -150,7 +149,7 @@ export default class Openings extends CarvedSegment {
     const pane = 0.008
     const mullion = 0.024
     this.architrave(opening)
-    this.leaf(opening, [[-0.14, pane], [-0.12, mullion], [0.12, mullion], [0.14, pane]])
+    this.leaf(opening, [[-0.14, pane], [-0.12, mullion], [0.12, mullion], [0.14, pane]], [2, 5])
     this.bar(opening, [-0.09, 0.09], [0.085, 0.103], mullion)
     this.bar(opening, [-0.13, 0.13], [-0.045, 0], 0.062)
   }

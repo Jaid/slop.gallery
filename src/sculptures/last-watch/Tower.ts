@@ -43,7 +43,6 @@ const worn = (distance: number) => joint.depth * (1 - sqrt(1 - (1 - min(1, dista
 export default class Tower extends CarvedSegment {
   override apply() {
     const {carving} = this.mesh
-    const cuts = samples(courses - 1, i => i + 1).filter(i => i % 2 === 1)
     carving.loft(detail => {
       const heights = samples(courses * 3 * detail, i => {
         const step = i / detail
@@ -73,6 +72,6 @@ export default class Tower extends CarvedSegment {
         })
       })
       return [[at(foot, 0, 0)], ...rows, circle(blocks * steps * detail, (_, i) => at(top, girth(top), i * 360 / blocks / steps / detail)), [at(top, 0, 0)]]
-    }, cuts.map(i => i * 3 + 1), false, 38)
+    }, samples(courses - 1, i => (i + 1) * 3 + 1), false, 38)
   }
 }

@@ -50,6 +50,7 @@ const expectOnSocket = ({min, max}: Box3) => {
   expect(Math.max(-min.z, max.z)).toBeLessThan(depth / 2)
 }
 const budget = 32_768
+const maximumHulls = 512
 beforeAll(() => RAPIER.init())
 describe.each(works)('%s', (id, Mesh, CinematicMesh) => {
   const entry = createSculpture(id)
@@ -108,6 +109,7 @@ describe.each(works)('%s', (id, Mesh, CinematicMesh) => {
       const [width, height, depth] = salonSculptureSocket.size
       world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(0, -height / 2, 0))
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic())
+      expect(stone.hulls.length).toBeLessThanOrEqual(maximumHulls)
       for (const {points, share} of stone.hulls) {
         // A panel of a hollow may hang in the air in front of it, where it bears nothing.
         expect(share).toBeGreaterThanOrEqual(0)

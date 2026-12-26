@@ -41,7 +41,7 @@ export default class Lantern extends CarvedSegment {
     const {carving} = this.mesh
     this.turned(40, [[3.16, 0.372], [3.215, 0.4], [3.25, 0.4], [3.44, 0.43], [3.487, 0.5], [3.5, 0.67], [3.532, 0.704], [3.572, 0.704], [floor, 0.68]], {
       crease: 40,
-      cuts: [4],
+      cuts: [4, 5],
     })
     for (let j = 0; j < bays; j++) {
       const turn = j * 360 / bays
@@ -50,7 +50,7 @@ export default class Lantern extends CarvedSegment {
       carving.loft(detail => {
         const rows = curve(under, detail).map(([radius, low]) => [[-1, low], [1, low], [1, 3.52], [-1, 3.52]].map(([aside, height]) => at(height, radius, turn, aside * 0.036)))
         return [[middle(rows[0])], ...rows, [middle(rows.at(-1)!)]]
-      })
+      }, [4])
     }
   }
 
@@ -66,40 +66,37 @@ export default class Lantern extends CarvedSegment {
     ]
     this.turned(20, [[floor - 0.02, 0.46], [3.65, 0.455], [3.665, 0.44], [3.68, 0.2], [3.77, 0.16], ...glass, [4.24, 0.14], [4.37, 0.12]], {
       crease: 46,
-      cuts: [4],
+      cuts: [4, 5, 21],
     })
   }
 
-  /** An orb doesn’t fit between the two rails, so every bay is one piece to it. */
+  /** Two rails that run around through all posts. */
   railing() {
     const {carving} = this.mesh
-    const steps = 3
-    const ring = (height: number, thick: number, sides: number) => (detail: number) => circle(bays * steps * detail, turn => {
-      return circle(sides * detail, around => at(height + thick * sin(around), rail - thick * cos(around), turn / degrees))
-    })
-    const rails = [ring(3.862, 0.018, 6), ring(3.735, 0.011, 5)]
-    for (const build of rails) {
-      carving.weave(build(carving.detail), {periodic: true})
+    const steps = bays * 3
+    for (const [height, thick, sides] of [[3.862, 0.018, 6], [3.735, 0.011, 5]]) {
+      carving.loft(detail => circle(steps * detail, turn => circle(sides * detail, around => {
+        return at(height + thick * sin(around), rail - thick * cos(around), turn / degrees)
+      })), samples(steps - 1, i => i + 1), true)
     }
-    const coarse = rails.map(build => build(1))
     for (let j = 0; j < bays; j++) {
-      const build = post(j * 360 / bays, rail, 6, [[floor - 0.02, 0.026], [3.64, 0.018], [3.88, 0.018], [3.9, 0.034], [3.925, 0.034], [3.955, 0]])
-      carving.loft(build)
-      carving.collider(samples(steps + 1, i => (j * steps + i) % (bays * steps)).flatMap(i => coarse.flatMap(rows => rows[i])), 6e-4)
+      carving.loft(post(j * 360 / bays, rail, 6, [[floor - 0.02, 0.026], [3.64, 0.018], [3.88, 0.018], [3.9, 0.034], [3.925, 0.034], [3.955, 0]]), [3])
     }
   }
 
   roof() {
     const {carving} = this.mesh
     for (let j = 0; j < bays; j++) {
-      carving.loft(post(j * 360 / bays, 0.405, 6, [[floor, 0.046], [3.705, 0.044], [3.725, 0.028], [4.245, 0.025], [4.275, 0.044], [4.36, 0.05]]))
+      carving.loft(post(j * 360 / bays, 0.405, 6, [[floor, 0.046], [3.705, 0.044], [3.725, 0.028], [4.245, 0.025], [4.275, 0.044], [4.36, 0.05]]), [3, 4])
     }
     this.turned(30, [[4.325, 0.44], [4.36, 0.475], [4.405, 0.545], [4.437, 0.552], [4.455, 0.49], [4.49, 0.425, 0.02], [4.6, 0.372, 0.028], [4.7, 0.278, 0.028], [4.785, 0.142, 0.022], [4.82, 0.085, 0.01]], {
       crease: 42,
-      cuts: [5],
+      cuts: [5, 6],
       ribs: bays,
     })
-    this.turned(12, [[4.8, 0.07], [4.835, 0.105], [4.86, 0.105], [4.875, 0.06], [4.915, 0.088], [4.96, 0.088], [5, 0.045], [5.02, 0.024], [5.17, 0.004]])
+    this.turned(12, [[4.8, 0.07], [4.835, 0.105], [4.86, 0.105], [4.875, 0.06], [4.915, 0.088], [4.96, 0.088], [5, 0.045], [5.02, 0.024], [5.17, 0.004]], {
+      cuts: [4, 8],
+    })
   }
 
   /** Turns a profile on the axis of the tower. `ridge` lifts it on every rib. */

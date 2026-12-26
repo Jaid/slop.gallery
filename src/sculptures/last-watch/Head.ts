@@ -53,12 +53,12 @@ const skull = (cage: Cage) => {
   })
   for (let i = 1; i < rings.length; i++) {
     // Two rows of faces make room for the eyes.
-    cage.join(rings[i - 1], rings[i], i < 5 ? `head:${floor(i / 2)}` : `bag:${floor((i - 5) / 2)}`, i === 2 || i === 3 ? [1, 2, 13, 14] : [])
+    cage.join(rings[i - 1], rings[i], i < 5 ? `head:${floor(i / 2)}` : `bag:${i}`, i === 2 || i === 3 ? [1, 2, 13, 14] : [])
   }
   const last = rings.at(-1)!
   const top = cage.vertex(path.at(1).point)
   for (let i = 0; i < around; i += 2) {
-    cage.face([last[i], last[i + 1], last[(i + 2) % around], top], 'bag:2')
+    cage.face([last[i], last[i + 1], last[(i + 2) % around], top], `bag:${rings.length - 1}`)
   }
   return rings
 }
@@ -115,13 +115,19 @@ export default class Head extends CarvedSegment {
         const horn = inward < -0.5 ? horns[row] : 0
         return cage.vertex(spot(half * cos(turn), y * (y > 0 ? above * (1 - 0.55 * inward) : below) + horn, beyond + ((y > 0 ? over * (1 + 0.16 * inward) : under) - beyond) * abs(y)))
       })
-      cage.join(last, ring, `eye:${side}`)
+      // A single collider would close the eye.
+      for (const i of ring.keys()) {
+        const j = (i + 1) % ring.length
+        cage.face([last[i], last[j], ring[j], ring[i]], `eye${side}/${i}`)
+      }
       last = ring
     }
-    cage.face(last, `eye:${side}`)
-    carving.weave(curve(ball, carving.detail).map(([z, width, height]) => circle(width ? 16 * carving.detail : 1, turn => spot(width * cos(turn), height * sin(turn), z))), {
+    cage.face(last, 'head:1') // behind the eyeball
+    const eyeball = (detail: number) => curve(ball, detail).map(([z, width, height]) => circle(width ? 16 * detail : 1, turn => spot(width * cos(turn), height * sin(turn), z)))
+    carving.weave(eyeball(carving.detail), {
       crease: 40,
       lid: true,
     })
+    carving.collider(eyeball(1).flat())
   }
 }

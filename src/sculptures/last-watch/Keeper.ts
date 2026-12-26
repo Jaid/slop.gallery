@@ -62,11 +62,6 @@ const boot = [
   [0.115, 0.027, 0.027, 0.027],
   [0.115, 0, 0, 0],
 ]
-/** He stands beneath the middle of his hem, his toes pointing a bit outward. */
-const pair = (detail: number) => [-1, 1].map(side => curve(boot, detail).map(([height, half, front, back]) => circle(half ? 8 * detail : 1, turn => {
-  const ahead = (cos(turn) > 0 ? front : back) * cos(turn)
-  return spot(side * (0.037 + 0.16 * ahead) + half * sin(turn) - drift, height, ahead - 0.01)
-})))
 
 /** The keeper. He holds out his own small light to what comes up at him. */
 export default class Keeper extends CarvedSegment {
@@ -79,12 +74,15 @@ export default class Keeper extends CarvedSegment {
     this.lump([-0.108, 0.287, 0.112], [0.02, 0.016, 0.028])
   }
 
+  /** He stands beneath the middle of his hem, his toes pointing a bit outward. */
   boots() {
     const {carving} = this.mesh
-    for (const rows of pair(carving.detail)) {
-      carving.weave(rows)
+    for (const side of [-1, 1]) {
+      carving.loft(detail => curve(boot, detail).map(([height, half, front, back]) => circle(half ? 8 * detail : 1, turn => {
+        const ahead = (cos(turn) > 0 ? front : back) * cos(turn)
+        return spot(side * (0.037 + 0.16 * ahead) + half * sin(turn) - drift, height, ahead - 0.01)
+      })))
     }
-    carving.collider(pair(1).flat(2), 0.0006)
   }
 
   /** His coat with both sleeves in a single skin. */
@@ -111,10 +109,10 @@ export default class Keeper extends CarvedSegment {
           const {x, y, z} = point.clone().addScaledVector(normal, 1.45 * thick * cos(turn * degrees)).addScaledVector(side, 1.45 * thick * sin(turn * degrees))
           return cage.vertex(spot(x, y, z))
         })
-        cage.join(last, corners, name)
+        cage.join(last, corners, share > 0.5 ? `${name}:forearm` : name)
         last = corners
       }
-      cage.face(last, name)
+      cage.face(last, `${name}:forearm`)
     }
     cage.carve(carving)
   }
@@ -122,26 +120,23 @@ export default class Keeper extends CarvedSegment {
   /** A bearded face under a sou’wester, whose brim runs long down his neck. */
   head() {
     const {carving} = this.mesh
-    const {detail} = carving
     const skull = [[0.45, 0, 0, 0], [0.458, 0.034, 0.03, 0.032], [0.488, 0.048, 0.042, 0.046], [0.52, 0.05, 0.043, 0.05], [0.556, 0.044, 0.038, 0.045], [0.57, 0, 0, 0]]
-    carving.weave(curve(skull, detail).map(([height, half, front, back]) => ring(10 * detail, height, half, front, back)))
+    carving.loft(detail => curve(skull, detail).map(([height, half, front, back]) => ring(10 * detail, height, half, front, back)))
     this.lump([0, 0.508, 0.046], [0.0085, 0.013, 0.013])
     for (const side of [-1, 1]) {
       this.lump([0.019 * side, 0.518, 0.036], [0.0065, 0.0055, 0.008], 5, 3)
     }
     const beard = [[0.502, 0, 0, 0.034], [0.498, 0.037, 0.017, 0.03], [0.472, 0.043, 0.024, 0.032], [0.438, 0.033, 0.02, 0.043], [0.404, 0.014, 0.011, 0.052], [0.392, 0, 0, 0.054]]
-    carving.weave(curve(beard, detail).map(([height, half, deep, forth]) => circle(half ? 9 * detail : 1, turn => {
+    carving.loft(detail => curve(beard, detail).map(([height, half, deep, forth]) => circle(half ? 9 * detail : 1, turn => {
       const strand = 1 + 0.07 * sin(4 * turn + height * 90)
       return spot(half * strand * sin(turn), height, forth + deep * strand * cos(turn))
     })))
     const oilskin = [[0.534, 0], [0.532, 0.046], [0.527, 0.084], [0.535, 0.087], [0.551, 0.06], [0.582, 0.053], [0.606, 0.034], [0.613, 0]]
-    const hat = (fine: number) => curve(oilskin, fine).map(([height, radius]) => circle(radius ? 12 * fine : 1, turn => {
+    carving.loft(detail => curve(oilskin, detail).map(([height, radius]) => circle(radius ? 12 * detail : 1, turn => {
       const brim = smoothstep(0.056, 0.085, radius)
       const behind = (1 - cos(turn)) / 2
       return spot(0.95 * radius * sin(turn), height + brim * (0.014 - 0.05 * behind ** 1.5), radius * cos(turn) * (1 + brim * (0.42 * behind - 0.1)) - 0.004)
-    }))
-    carving.weave(hat(detail))
-    carving.collider([...hat(1).flat(), ...skull.flatMap(([height, half, front, back]) => ring(8, height, half, front, back)), spot(0, 0.395, 0.055)], 0.0011)
+    })), [4])
   }
 
   /** the small light, hung from his fist */
@@ -149,9 +144,7 @@ export default class Keeper extends CarvedSegment {
     const {carving} = this.mesh
     const [x, y, z] = [0.152, 0.378, 0.178]
     const housing = [[0, 0.03], [0.004, 0.04], [0.014, 0.04], [0.02, 0.031], [0.08, 0.031], [0.084, 0.046], [0.106, 0.02], [0.12, 0.016], [0.126, 0]]
-    const body = (detail: number) => [[spot(x, y, z)], ...curve(housing, detail).map(([height, radius]) => circle(radius ? 6 * detail : 1, turn => spot(x + radius * sin(turn), y + height, z + radius * cos(turn))))]
-    carving.weave(body(carving.detail), {crease: 38})
-    carving.collider(body(1).flat(), 0.0004)
+    carving.loft(detail => [[spot(x, y, z)], ...curve(housing, detail).map(([height, radius]) => circle(radius ? 6 * detail : 1, turn => spot(x + radius * sin(turn), y + height, z + radius * cos(turn))))], [], false, 38)
     // The bail stands up into his fist.
     carving.weave(circle(10 * carving.detail, turn => circle(5 * carving.detail, around => {
       const reach = 0.024 + 0.0045 * cos(around)

@@ -28,6 +28,8 @@ export type Bead = {
 }
 /** the corners of the cage around an arm, the first to its left as seen from the head */
 const stations = 8
+/** how thin an arm is from where two stretches of it share a collider */
+const slender = 0.09
 /** A cage draws in as it is rounded off. This makes up for it, for a ring of 8 corners and one of 4. */
 const swell = {
   4: 1.47,
@@ -88,6 +90,7 @@ export default class Arm {
   grow(cage: Cage, opening: Array<number>) {
     let last = opening
     const steps = this.steps()
+    const zones = this.zones(steps)
     for (const [i, share] of steps.entries()) {
       const {normal, point, side} = this.path.at(share)
       const thickness = i === steps.length - 1 ? 0.006 : this.at(share)
@@ -97,7 +100,7 @@ export default class Arm {
         const size = thickness * swell[count]
         return cage.vertex(point.clone().addScaledVector(normal, cos(angle) * size).addScaledVector(side, sin(angle) * size))
       })
-      const zone = this.zone(i)
+      const zone = zones[i]
       if (last.length === count) {
         cage.join(ring, last, zone)
       } else {
@@ -111,7 +114,7 @@ export default class Arm {
       }
       last = ring
     }
-    cage.face(last.toReversed(), this.zone(steps.length - 1))
+    cage.face(last.toReversed(), zones.at(-1)!)
   }
 
   /** the shares of its length at which it gets a section: closer together where it is thin and where it bends */
@@ -134,6 +137,7 @@ export default class Arm {
   suckers(stone: Carving, skin: Solid, hulls: ReadonlyMap<string, CarvedHull>, isFree: (sucker: Bead, way: number) => boolean) {
     const {length} = this.path
     const steps = this.steps()
+    const zones = this.zones(steps)
     let row = 1
     for (let share = (1.1 * this.thickness + 0.2) / length; this.at(share) > 0.034; share += (1.12 * this.at(share) + 0.012) / length) {
       row = -row
@@ -158,7 +162,7 @@ export default class Arm {
         return root.clone().addScaledVector(out, height * size).addScaledVector(along, radius * size * cos(turn)).addScaledVector(across, radius * size * sin(turn))
       }))
       stone.weave(rows(stone.detail), {crease: 45})
-      hulls.get(this.zone(steps.findIndex(step => step >= share)))!.points.push(...rows(1)[2])
+      hulls.get(zones[steps.findIndex(step => step >= share)])!.points.push(...rows(1)[2])
     }
   }
 
@@ -185,8 +189,9 @@ export default class Arm {
     return backs
   }
 
-  /** the collider of the stretch that ends at a section */
-  private zone(section: number) {
-    return `${this.name}:${Math.floor(section / 2)}`
+  /** The colliders of the stretches that end at these sections. Where it is slender, two of them share one. */
+  private zones(steps: ReadonlyArray<number>) {
+    const thick = steps.filter(share => this.at(share) >= slender).length
+    return steps.map((_, i) => `${this.name}:${i < thick ? i : thick + Math.floor((i - thick) / 2)}`)
   }
 }
