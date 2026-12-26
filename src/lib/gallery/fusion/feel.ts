@@ -75,7 +75,7 @@ const feel = {
   /** how each of the fusion’s moments sends out its shockwave, which portal ring draws it, which way it runs and how, as bright as its own and as long as it lives, the beats’ ripple of bent space riding the brewing’s; the recoil of a fusion broken off and a fizzle’s pop are none of them */
   rings: {
     emergence: {
-      design: 'hyperspace',
+      design: 'einstein-cross',
       linked: false,
       start: 0.99,
       end: 2,
@@ -123,7 +123,7 @@ const feel = {
       life: 1,
     },
     landing: {
-      design: 'iris',
+      design: 'blue-flag',
       linked: false,
       start: 1,
       end: 2.2,
@@ -147,7 +147,7 @@ const feel = {
       life: 2,
     },
     consumption: {
-      design: 'julia',
+      design: 'contact',
       linked: true,
       start: 0.8,
       end: 2,

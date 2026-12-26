@@ -1418,9 +1418,9 @@ describe('fusion', () => {
   })
   test('the vanish’s shockwave lives as many seconds as its life has it, whichever ring draws it, and keeps the portal open until it has faded out, unless it sends out none', () => {
     const kept = structuredClone(feel.rings.vanish)
-    const comets = portalRings.find(ring => ring.id === 'comets')!
+    const slingshot = portalRings.find(ring => ring.id === 'slingshot')!
     try {
-      for (const ring of [shockwave, comets]) {
+      for (const ring of [shockwave, slingshot]) {
         drawing({vanish: ring}, () => {
           feel.rings.vanish = {
             ...kept,

@@ -173,8 +173,8 @@ For AVIF and WebM, use even dimensions of at least 32 pixels. `--crf` controls q
 [`snapRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapRing.ts) photographs a single [ring](https://github.com/Jaid/slop.gallery/blob/HEAD/src/portal_rings/readme.md) around the blue and gold portal, without ingredients or a room. It writes a transparent 2160×2160 lossless JPEG XL to `out/ring/`. It uses headless Chrome with WebGPU (`BROWSER` to choose the executable) and `cjxl`, without a gallery build.
 
 ```sh
-bun scripts/snapRing.ts saturn --lifetime 0.5 --radius 2
-bun scripts/snapRing.ts supernova --portal-opacity 0 --strength 2 --scale 4
+bun scripts/snapRing.ts sombrero --lifetime 0.5 --radius 2
+bun scripts/snapRing.ts cullinan --portal-opacity 0 --strength 2 --scale 4
 bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/eclipse.jxl
 ```
 
@@ -187,15 +187,15 @@ bun scripts/snapRing.ts eclipse --lifetime 0.4s --radius 2.25 --output-file out/
 ```TypeScript
 import snapRing from './scripts/snapRing.ts'
 
-await snapRing({ring: 'saturn', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25, strength: 1.5})
+await snapRing({ring: 'sombrero', lifetime: 0.5, radius: 2, 'portal-opacity': 0.25, strength: 1.5})
 ```
 
 [`filmRing.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmRing.ts) films one whole ring with the same `--portal-opacity` and `--strength` controls. The camera stays put, far enough back to fit even a spring’s widest swing. By default it writes a transparent 2160×2160 animated JPEG XL at 60 fps to `out/ring/<ring-id>-<timestamp>.animated.jxl`. Use `--size` to change the side length, `--fps` for the frame rate and `--output-file` to choose another format. AVIF keeps the transparent background. WebM shows the glow over black.
 
 ```sh
-bun scripts/filmRing.ts saturn --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
-bun scripts/filmRing.ts supernova --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/supernova.avif
-bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --size 1080 --scale 1.5 --output-file out/prism.webm
+bun scripts/filmRing.ts sombrero --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
+bun scripts/filmRing.ts contact --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/contact.avif
+bun scripts/filmRing.ts dispersion --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --size 1080 --scale 1.5 --output-file out/dispersion.webm
 ```
 
 `--lifetime` sets the film’s length, as a multiple of the design’s life (default 1) or in seconds with an `s` suffix. `--duration` is how many seconds the ring takes to travel, by default its whole life. `--start-radius` and `--end-radius` are in portal radii, 0 at the center and 1 on the rim. By default the ring leaves the rim and travels its own distance. Give it equal radii to animate in place.
@@ -205,7 +205,7 @@ bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superelli
 ```TypeScript
 import filmRing from './scripts/filmRing.ts'
 
-await filmRing({ring: 'saturn', 'start-radius': 1, 'end-radius': 2.5, easing: 'smooth', duration: 0.6, 'portal-opacity': 0, strength: 2})
+await filmRing({ring: 'sombrero', 'start-radius': 1, 'end-radius': 2.5, easing: 'smooth', duration: 0.6, 'portal-opacity': 0, strength: 2})
 ```
 
 ## inhalations

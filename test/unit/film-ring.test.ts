@@ -35,7 +35,7 @@ test('each film defaults to one life of its design, traveling from the rim along
 })
 test('film scale follows the output size without changing the encoder, timing or framing', () => {
   const options = {
-    ring: 'saturn',
+    ring: 'pinwheel',
     size: 720,
     'portal-opacity': 0.25,
     'output-file': 'saturn.avif',
@@ -72,7 +72,7 @@ test('film scale follows the output size without changing the encoder, timing or
   })).toThrow('--scale')
 })
 test('the camera fits the widest sampled glow, even between endpoints, and does not follow the moving ring', () => {
-  const design = portalRings.find(ring => ring.id === 'saturn')!
+  const design = portalRings.find(ring => ring.id === 'pinwheel')!
   for (const easing of tweenCurves) {
     const {frame, encoding} = ringFilm({
       ring: design.id,
@@ -118,7 +118,9 @@ test('the camera fits the widest sampled glow, even between endpoints, and does 
       }
       expect(distance).toBeCloseTo(portalRadius * glowReach * widest, 10)
       if (easing === 'spring') {
-        expect(widest).toBeGreaterThan(3)
+        // It overshoots, so it is at its widest in between.
+        const ends = [0, (encoding.frameCount - 1) / encoding.fps].map(age => design.travel(age, frame.way).zoom)
+        expect(widest).toBeGreaterThan(Math.max(...ends))
       }
     } finally {
       portal.dispose()
@@ -148,7 +150,7 @@ test('the travel time, lifetime multiplier and playback rate are independent, in
 })
 test('a contracting ring vanishes when it overshoots the center, without leaving a mask', () => {
   const {frame} = ringFilm({
-    ring: 'iris',
+    ring: 'blue-flag',
     'start-radius': 2,
     'end-radius': 0,
     easing: 'pop',
@@ -184,26 +186,26 @@ test('an invalid film fails before starting Chrome or the encoder', () => {
     'output-file': 'saturn.mp4',
   })) {
     expect(() => ringFilm({
-      ring: 'saturn',
+      ring: 'pinwheel',
       [option]: value,
     })).toThrow(`--${option}`)
   }
 })
 test('only AV1 needs even film dimensions and unsupported formats are rejected before capture', () => {
   expect(ringFilm({
-    ring: 'prism',
+    ring: 'dispersion',
     size: 511,
   }).encoding.width).toBe(511)
   for (const extension of ['avif', 'webm']) {
     expect(() => ringFilm({
-      ring: 'prism',
+      ring: 'dispersion',
       size: 511,
       'output-file': `ring.${extension}`,
     })).toThrow('--size')
   }
   for (const extension of ['mkv', 'png']) {
     expect(() => ringFilm({
-      ring: 'prism',
+      ring: 'dispersion',
       'output-file': `ring.${extension}`,
     })).toThrow('--output-file')
   }
@@ -212,7 +214,7 @@ const alphas = [0, 128, 255, 0, 192]
 const frames = alphas.map(alpha => Buffer.alloc(64 * 64 * 4, Buffer.from([60, 80, 240, alpha])))
 async function encode(output: string) {
   const {encoding} = ringFilm({
-    ring: 'prism',
+    ring: 'dispersion',
     size: 64,
     fps: 5,
     lifetime: '1s',

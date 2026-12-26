@@ -11,15 +11,16 @@ import feel from '../../src/lib/gallery/fusion/feel.ts'
 import {lastSignal} from '../../src/lib/gallery/fusion/lastSignal.ts'
 import PortalCore from '../../src/lib/gallery/fusion/PortalCore.ts'
 import {momentRings, portalRingIds, rolledRingId} from '../../src/lib/gallery/fusion/portalRings.ts'
+import RingGrains from '../../src/lib/gallery/fusion/RingGrains.ts'
 import {fusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
 import {tweenCurves} from '../../src/lib/tweens.ts'
+import BlueFlagRing from '../../src/portal_rings/BlueFlagRing.ts'
+import EmbersRing from '../../src/portal_rings/EmbersRing.ts'
 import {noneRing, portalRings, ringChoices, shockwaveRing} from '../../src/portal_rings/index.ts'
-import IrisRing from '../../src/portal_rings/IrisRing.ts'
 import {readForcedPortalRings} from '../../src/portal_rings/lib/forcedPortalRings.ts'
 import {ringMoments} from '../../src/portal_rings/moments.ts'
-import SpeckleRing from '../../src/portal_rings/SpeckleRing.ts'
 
 const ids = portalRings.map(ring => ring.id)
 const choices = ringChoices.map(ring => ring.id)
@@ -53,8 +54,8 @@ describe('portal rings', () => {
       expect(ring.description).toBeTruthy()
     }
   })
-  test('the rings come in the order the seed rolls them in, Speckle first, with none a choice but never a roll', () => {
-    expect(ids).toEqual(['speckle', 'shockwave', 'braid', 'shooting-stars', 'prism', 'energy', 'ripples', 'comets', 'vapor', 'eclipse', 'glitch', 'aurora', 'fireflies', 'neon', 'accretion', 'bokeh', 'iris', 'galaxy', 'caustics', 'crown', 'remnant', 'molten', 'armillary', 'supernova', 'parallax', 'saturn', 'reactor', 'einstein', 'julia', 'infinity', 'hyperspace', 'ferrofluid', 'dyson'])
+  test('the rings come in the order the seed rolls them in, Embers first, with none a choice but never a roll', () => {
+    expect(ids).toEqual(['embers', 'shockwave', 'detonation', 'chiffon', 'meteor-shower', 'anvil', 'dispersion', 'cullinan', 'tesla', 'plasma', 'still-water', 'slingshot', 'necklace-nebula', 'procession', 'vortex-ring', 'eclipse', 'signal-loss', 'borealis', 'star-trails', 'murmuration', 'cosmic-web', 'blue-flag', 'pinwheel', 'sombrero', 'crystal-glass', 'crown', 'remnant', 'villarceau', 'contact', 'einstein-cross', 'filigree', 'jump', 'matrioshka'])
     expect(choices).toEqual([...ids, 'none'])
   })
   test('every portal ring has faded out within a turn of the images and within the lull, before the next shockwave of the images takes over', () => {
@@ -70,7 +71,12 @@ describe('portal rings', () => {
       if (ring.id === 'shockwave') {
         expect(glow).toBeUndefined()
       } else {
-        expect(glow?.isNode).toBe(true)
+        const {cover, light} = glow && 'cover' in glow ? glow : {
+          cover: undefined,
+          light: glow,
+        }
+        expect(light?.isNode).toBe(true)
+        expect(cover?.isNode ?? true).toBe(true)
       }
     }
   })
@@ -135,7 +141,7 @@ describe('portal rings', () => {
     }
   })
   test('a portal builds the light of each of its rings once, however many moments draw it', () => {
-    class CountedRing extends SpeckleRing {
+    class CountedRing extends EmbersRing {
       built = 0
 
       override glow(ringInputs: RingInputs) {
@@ -152,8 +158,32 @@ describe('portal rings', () => {
     expect(counted.built).toBe(1)
     core.dispose()
   })
-  test('Iris masks both quads in their own coordinates, only once even when it blinks at several moments', () => {
-    class CountedIris extends IrisRing {
+  test('a ring’s grains fly only while it draws the latest shockwave', () => {
+    const embers = new EmbersRing
+    const core = new PortalCore({
+      ...everywhere(noneRing),
+      landing: embers,
+    })
+    const {pulse, pulseLife, pulseMoment} = core.uniforms
+    const flying = (moment: typeof ringMoments[number], age: number) => {
+      pulseLife.value = embers.lifetime
+      pulseMoment.value = ringMoments.indexOf(moment) + 1
+      pulse.value = age
+      core.setDisc(0.5)
+      return core.children.filter(child => child instanceof RingGrains).map(grains => grains.count)
+    }
+    try {
+      const counts = embers.grains.map(({count}) => count)
+      expect(counts.length).toBeGreaterThan(0)
+      expect(flying('landing', 0.3)).toEqual(counts)
+      expect(flying('landing', embers.lifetime)).toEqual(counts.map(() => 2))
+      expect(flying('brewing', 0.3)).toEqual(counts.map(() => 2))
+    } finally {
+      core.dispose()
+    }
+  })
+  test('an eye masks both quads in their own coordinates, only once even when it blinks at several moments', () => {
+    class CountedEye extends BlueFlagRing {
       readonly masks: Array<RingInputs> = []
 
       override mask(ringInputs: RingInputs) {
@@ -161,15 +191,15 @@ describe('portal rings', () => {
         return super.mask(ringInputs)
       }
     }
-    const iris = new CountedIris
+    const eye = new CountedEye
     const core = new PortalCore({
       ...everywhere(shockwaveRing),
-      landing: iris,
-      brewing: iris,
+      landing: eye,
+      brewing: eye,
     })
     try {
-      expect(iris.masks).toHaveLength(2)
-      const [disc, glow] = iris.masks
+      expect(eye.masks).toHaveLength(2)
+      const [disc, glow] = eye.masks
       expect(disc.rho).not.toBe(glow.rho)
       expect(disc.age).toBe(core.uniforms.pulse)
       expect(glow.age).toBe(disc.age)
@@ -326,17 +356,17 @@ describe('the portal rings of a game', () => {
       expect(rolls.length).toBeLessThan(expectedPerRing * 1.5)
     }
   })
-  test('seed 0 rolls Speckle, but the default designs draw the same rings in every environment', () => {
-    expect(rolledRingId(0, 'landing')).toBe('speckle')
+  test('seed 0 rolls Embers, but the default designs draw the same rings in every environment', () => {
+    expect(rolledRingId(0, 'landing')).toBe('embers')
     for (const seed of [0, 1, 2, 3, 4]) {
       expect(portalRingIds(seed, {})).toEqual({
-        emergence: 'hyperspace',
+        emergence: 'einstein-cross',
         inhalation: 'crown',
         introduction: 'none',
         catch: 'none',
-        landing: 'iris',
+        landing: 'blue-flag',
         brewing: 'shockwave',
-        consumption: 'julia',
+        consumption: 'contact',
         climax: 'remnant',
         vanish: 'none',
       })
@@ -358,21 +388,21 @@ describe('the portal rings of a game', () => {
       }
       expect(readForcedPortalRings(`http://localhost/?${moment}_ring=fireworks`)).toEqual({})
     }
-    expect(readForcedPortalRings('http://localhost/?catch_ring=braid&climax_ring=prism')).toEqual({
-      catch: 'braid',
-      climax: 'prism',
+    expect(readForcedPortalRings('http://localhost/?catch_ring=plasma&climax_ring=dispersion')).toEqual({
+      catch: 'plasma',
+      climax: 'dispersion',
     })
     expect(readForcedPortalRings('http://localhost/')).toEqual({})
-    expect(readForcedPortalRings('http://localhost/?emergence_ring=glitch&inhalation_ring=comets&landing_ring=none&vanish_ring=ripples')).toEqual({
-      emergence: 'glitch',
-      inhalation: 'comets',
+    expect(readForcedPortalRings('http://localhost/?emergence_ring=signal-loss&inhalation_ring=slingshot&landing_ring=none&vanish_ring=still-water')).toEqual({
+      emergence: 'signal-loss',
+      inhalation: 'slingshot',
       landing: 'none',
-      vanish: 'ripples',
+      vanish: 'still-water',
     })
-    expect(readQueryOverrides('http://localhost/?landing_ring=prism&brewing_ring=energy&consumption_ring=vapor')).toEqual({
-      brewing_ring: 'energy',
-      consumption_ring: 'vapor',
-      landing_ring: 'prism',
+    expect(readQueryOverrides('http://localhost/?landing_ring=dispersion&brewing_ring=tesla&consumption_ring=vortex-ring')).toEqual({
+      brewing_ring: 'tesla',
+      consumption_ring: 'vortex-ring',
+      landing_ring: 'dispersion',
     })
     expect(readQueryOverrides('http://localhost/?landing_ring=fireworks')).toBeUndefined()
   })
@@ -390,9 +420,9 @@ describe('the portal rings of a game', () => {
           climax: 'eclipse',
           vanish: rolledRingId(seed, 'vanish'),
         })
-        expect(portalRingIds(seed, {climax: 'prism'}).climax).toBe('prism')
+        expect(portalRingIds(seed, {climax: 'dispersion'}).climax).toBe('dispersion')
       }
-      expect(rolledRingId(0, 'brewing')).toBe('speckle')
+      expect(rolledRingId(0, 'brewing')).toBe('embers')
       const seeds = Array.from({length: 60}, (_, index) => index * 7919 + 1)
       expect(seeds.some(seed => rolledRingId(seed, 'brewing') !== rolledRingId(seed, 'landing'))).toBe(true)
     } finally {

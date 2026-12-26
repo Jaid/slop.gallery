@@ -1,37 +1,37 @@
-import AccretionRing from './AccretionRing.ts'
-import ArmillaryRing from './ArmillaryRing.ts'
-import AuroraRing from './AuroraRing.ts'
-import BokehRing from './BokehRing.ts'
-import BraidRing from './BraidRing.ts'
-import CausticsRing from './CausticsRing.ts'
-import CometsRing from './CometsRing.ts'
+import AnvilRing from './AnvilRing.ts'
+import BlueFlagRing from './BlueFlagRing.ts'
+import BorealisRing from './BorealisRing.ts'
+import ChiffonRing from './ChiffonRing.ts'
+import ContactRing from './ContactRing.ts'
+import CosmicWebRing from './CosmicWebRing.ts'
 import CrownRing from './CrownRing.ts'
-import DysonRing from './DysonRing.ts'
+import CrystalGlassRing from './CrystalGlassRing.ts'
+import CullinanRing from './CullinanRing.ts'
+import DetonationRing from './DetonationRing.ts'
+import DispersionRing from './DispersionRing.ts'
 import EclipseRing from './EclipseRing.ts'
-import EinsteinRing from './EinsteinRing.ts'
-import EnergyRing from './EnergyRing.ts'
-import FerrofluidRing from './FerrofluidRing.ts'
-import FirefliesRing from './FirefliesRing.ts'
-import GalaxyRing from './GalaxyRing.ts'
-import GlitchRing from './GlitchRing.ts'
-import HyperspaceRing from './HyperspaceRing.ts'
-import InfinityRing from './InfinityRing.ts'
-import IrisRing from './IrisRing.ts'
-import JuliaRing from './JuliaRing.ts'
-import MoltenRing from './MoltenRing.ts'
-import NeonRing from './NeonRing.ts'
+import EinsteinCrossRing from './EinsteinCrossRing.ts'
+import EmbersRing from './EmbersRing.ts'
+import FiligreeRing from './FiligreeRing.ts'
+import JumpRing from './JumpRing.ts'
+import MatrioshkaRing from './MatrioshkaRing.ts'
+import MeteorShowerRing from './MeteorShowerRing.ts'
+import MurmurationRing from './MurmurationRing.ts'
+import NecklaceNebulaRing from './NecklaceNebulaRing.ts'
 import NoneRing from './NoneRing.ts'
-import ParallaxRing from './ParallaxRing.ts'
-import PrismRing from './PrismRing.ts'
-import ReactorRing from './ReactorRing.ts'
+import PinwheelRing from './PinwheelRing.ts'
+import PlasmaRing from './PlasmaRing.ts'
+import ProcessionRing from './ProcessionRing.ts'
 import RemnantRing from './RemnantRing.ts'
-import RipplesRing from './RipplesRing.ts'
-import SaturnRing from './SaturnRing.ts'
 import ShockwaveRing from './ShockwaveRing.ts'
-import ShootingStarsRing from './ShootingStarsRing.ts'
-import SpeckleRing from './SpeckleRing.ts'
-import SupernovaRing from './SupernovaRing.ts'
-import VaporRing from './VaporRing.ts'
+import SignalLossRing from './SignalLossRing.ts'
+import SlingshotRing from './SlingshotRing.ts'
+import SombreroRing from './SombreroRing.ts'
+import StarTrailsRing from './StarTrailsRing.ts'
+import StillWaterRing from './StillWaterRing.ts'
+import TeslaRing from './TeslaRing.ts'
+import VillarceauRing from './VillarceauRing.ts'
+import VortexRingRing from './VortexRingRing.ts'
 
 /** the portal’s own shockwave, which also draws the shockwaves that are none of the moments’, the recoil’s and a fizzle’s pop */
 export const shockwaveRing = new ShockwaveRing
@@ -40,39 +40,39 @@ export const shockwaveRing = new ShockwaveRing
  * The order counts: seeds roll a moment’s ring by its place in this list, and the default seed takes the first.
  */
 export const portalRings = [
-  new SpeckleRing,
+  new EmbersRing,
   shockwaveRing,
-  new BraidRing,
-  new ShootingStarsRing,
-  new PrismRing,
-  new EnergyRing,
-  new RipplesRing,
-  new CometsRing,
-  new VaporRing,
+  new DetonationRing,
+  new ChiffonRing,
+  new MeteorShowerRing,
+  new AnvilRing,
+  new DispersionRing,
+  new CullinanRing,
+  new TeslaRing,
+  new PlasmaRing,
+  new StillWaterRing,
+  new SlingshotRing,
+  new NecklaceNebulaRing,
+  new ProcessionRing,
+  new VortexRingRing,
   new EclipseRing,
-  new GlitchRing,
-  new AuroraRing,
-  new FirefliesRing,
-  new NeonRing,
-  new AccretionRing,
-  new BokehRing,
-  new IrisRing,
-  new GalaxyRing,
-  new CausticsRing,
+  new SignalLossRing,
+  new BorealisRing,
+  new StarTrailsRing,
+  new MurmurationRing,
+  new CosmicWebRing,
+  new BlueFlagRing,
+  new PinwheelRing,
+  new SombreroRing,
+  new CrystalGlassRing,
   new CrownRing,
   new RemnantRing,
-  new MoltenRing,
-  new ArmillaryRing,
-  new SupernovaRing,
-  new ParallaxRing,
-  new SaturnRing,
-  new ReactorRing,
-  new EinsteinRing,
-  new JuliaRing,
-  new InfinityRing,
-  new HyperspaceRing,
-  new FerrofluidRing,
-  new DysonRing,
+  new VillarceauRing,
+  new ContactRing,
+  new EinsteinCrossRing,
+  new FiligreeRing,
+  new JumpRing,
+  new MatrioshkaRing,
 ] as const
 /** no ring at all, for a moment that sends out no shockwave, which no seed rolls */
 export const noneRing = new NoneRing

@@ -19,7 +19,7 @@ test('ring snapshots accept a fraction of the design’s life or an age in secon
   expect(age(1)).toBe(shockwaveRing.lifetime)
 })
 test('snapshot size and scale change independently without moving the playhead', () => {
-  const base = ringFrame({ring: 'saturn'})
+  const base = ringFrame({ring: 'pinwheel'})
   expect(base.size).toBe(2160)
   expect(base.scale).toBe(2)
   expect(ringFrame({
@@ -40,7 +40,7 @@ test('snapshot size and scale change independently without moving the playhead',
   }
 })
 test('portal visibility and ring strength are independent, with unchanged framing', () => {
-  const base = ringFrame({ring: 'saturn'})
+  const base = ringFrame({ring: 'pinwheel'})
   expect(base.portalOpacity).toBe(1)
   expect(base.strength).toBe(1)
   const full = ringScene(base)
@@ -64,7 +64,7 @@ test('portal visibility and ring strength are independent, with unchanged framin
 })
 test('a ring at zero strength casts no light and does not mask the fading portal', () => {
   const frame = ringFrame({
-    ring: 'iris',
+    ring: 'blue-flag',
     lifetime: 0.96,
     'portal-opacity': '0.25',
     strength: 0,
@@ -123,7 +123,7 @@ test('each design runs at its own age but sits at the requested radius around th
     const {camera, portal, scene} = ringScene(frame)
     try {
       expect(scene.children).toHaveLength(1)
-      expect(portal.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
+      expect(portal.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow', ...ring.grains.map(() => `fusion-portal-${ring.id}`)])
       const {uniforms} = portal
       expect(uniforms.core.value.getHex()).toBe(portalPalette.core)
       expect(uniforms.swirl.value.getHex()).toBe(portalPalette.swirl)
