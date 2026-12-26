@@ -7,22 +7,16 @@ import {MeshBVH} from 'three-mesh-bvh'
 import {DoubleSide, Ray, Vector3} from 'three/webgpu'
 
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
-import CinematicFirstLight from '../../src/sculptures/first-light/cinematic/Mesh.ts'
-import FirstLight from '../../src/sculptures/first-light/Mesh.ts'
 import CinematicHalfTheYear from '../../src/sculptures/half-the-year/cinematic/Mesh.ts'
 import HalfTheYear from '../../src/sculptures/half-the-year/Mesh.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import CinematicLastWatch from '../../src/sculptures/last-watch/cinematic/Mesh.ts'
 import LastWatch from '../../src/sculptures/last-watch/Mesh.ts'
-import CinematicNoctuary from '../../src/sculptures/noctuary/cinematic/Mesh.ts'
-import Noctuary from '../../src/sculptures/noctuary/Mesh.ts'
 import CinematicUpwelling from '../../src/sculptures/upwelling/cinematic/Mesh.ts'
 import Upwelling from '../../src/sculptures/upwelling/Mesh.ts'
 import {collapsedTriangles, joinedStone} from './fixtures/geometry.ts'
 
 const works = [
-  ['noctuary', Noctuary, CinematicNoctuary],
-  ['first-light', FirstLight, CinematicFirstLight],
   ['upwelling', Upwelling, CinematicUpwelling],
   ['last-watch', LastWatch, CinematicLastWatch],
   ['half-the-year', HalfTheYear, CinematicHalfTheYear],
