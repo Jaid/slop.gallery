@@ -38,6 +38,11 @@ const inputs = (): RingInputs => ({
 })
 /** the ring at every moment */
 const everywhere = (ring: PortalRing) => Object.fromEntries(ringMoments.map(moment => [moment, ring])) as MomentRings
+/** what a portal with the rings draws: its two quads and the grains of each ring once */
+const partsWith = (rings: MomentRings) => {
+  const distinct = new Set(Object.values(rings))
+  return ['fusion-portal-disc', 'fusion-portal-glow', ...distinct.values().flatMap(ring => ring.grains.map(() => `fusion-portal-${ring.id}`))]
+}
 describe('portal rings', () => {
   test('every portal ring, and none, goes by an id of its own, which its class is named after, and tells its title and what it looks like', () => {
     const distinct = new Set(choices)
@@ -73,7 +78,7 @@ describe('portal rings', () => {
     const casts = [...portalRings.map(everywhere), Object.fromEntries(ringMoments.map((moment, index) => [moment, portalRings[index]])) as MomentRings]
     for (const rings of casts) {
       const core = new PortalCore(rings)
-      expect(core.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
+      expect(core.children.map(child => child.name)).toEqual(partsWith(rings))
       core.dispose()
     }
   })
@@ -89,15 +94,16 @@ describe('portal rings', () => {
         z: 0,
       },
     })
-    const core = new PortalCore({
+    const rings = {
       ...everywhere(noneRing),
       landing: portalRings[0],
-    })
-    expect(core.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
+    }
+    const core = new PortalCore(rings)
+    expect(core.children.map(child => child.name)).toEqual(partsWith(rings))
     core.dispose()
   })
   test('Last Signal needs only the two portal quads, leaves room for a living ring and resets on a rewind', () => {
-    const core = new PortalCore
+    const core = new PortalCore(everywhere(shockwaveRing))
     const [disc, glow] = core.children
     const {crop, pulse, pulseLife, radius, signal} = core.uniforms
     const show = (age: number) => core.setDisc(0.4, lastSignal(fusionTiming.delivery + age * fusionTiming.vanish, 0, fusionTiming, 0.8))

@@ -1,4 +1,5 @@
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
+import type {RingMatter} from '#src/portal_rings/index.ts'
 import type {ColorSide} from '../../rendering/screenWarp.ts'
 import type {ArtworkCrop} from '../artworkCrop.ts'
 import type {AvatarBlend} from './feel.ts'
@@ -8,7 +9,7 @@ import type {BufferGeometry, Node, Texture, TextureNode} from 'three/webgpu'
 
 import {lerp} from 'math'
 import {asin, atan, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, cos, cross, dot, exp, float, Fn, fwidth, log, max, min, mix, modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, perspectiveDepthToViewZ, positionGeometry, positionView, rotate, screenSize, screenUV, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, viewportSharedTexture} from 'three/tsl'
-import {AdditiveBlending, CircleGeometry, Color, ConstNode, DataTexture, DepthTexture, Group, Matrix4, Mesh, MeshBasicNodeMaterial, NodeUpdateType, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode} from 'three/webgpu'
+import {CircleGeometry, Color, ConstNode, CustomBlending, DataTexture, DepthTexture, Group, Matrix4, Mesh, MeshBasicNodeMaterial, NodeUpdateType, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, SRGBColorSpace, Vector2, Vector3, Vector4, ViewportDepthTextureNode, ZeroFactor} from 'three/webgpu'
 
 import {bell, glowReach, handover, plainShockwaveSpeed, shockwaveLifetime} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
@@ -23,6 +24,7 @@ import {drawOrder} from './drawOrder.ts'
 import {avatarBlends} from './feel.ts'
 import {signalLight, signalScreen} from './lastSignalNodes.ts'
 import {momentRings} from './portalRings.ts'
+import RingGrains from './RingGrains.ts'
 
 /** how far the quad reaches from the portal’s middle, in radii of its disc, for the halo, the lens and the shockwaves */
 const reach = glowReach
@@ -232,6 +234,8 @@ export default class PortalCore extends Group {
   /** whether the filling has drawn, which it does at a scale of 0 from the portal’s first frame on, once its pipeline compiled */
   private fillingDrawn = false
   private readonly glow: Mesh<PlaneGeometry, MeshBasicNodeMaterial>
+  /** the swarms of the portal rings that have any, each with the moments its ring draws, by their places in `ringMoments` counting from 1 */
+  private readonly swarms: Array<readonly [RingGrains, ReadonlyArray<number>]> = []
 
   /** A portal drawing the portal rings of `rings` at their moments, which shows the `contents` of an orb in the stead of that ingredient’s image, if given any. */
   constructor(rings: Readonly<MomentRings> = momentRings, contents?: OrbContents) {
@@ -428,7 +432,8 @@ export default class PortalCore extends Group {
     // Everything fades out well before the quad’s edge, or its square would show through the bloom.
     const bounds = smoothstep(reach, reach * 0.7, distance)
     // A shockwave like any other fades out at the edge of the glow of the circle it is drawn in, however small its way has that, as it passes its end radius. Each moment’s shockwave is drawn by its portal ring, unless that is a shockwave like any other: only while the latest shockwave is that moment’s, until the next one takes over or its life is over, so no other frame pays for it.
-    let shockwave: Node<'vec3'> = wave.mul(3).mul(smoothstep(reach, reach * 0.7, waveRho))
+    // Its light, and how much it covers, together, so whatever both take is worked out once.
+    let shockwave: Node<'vec4'> = vec4(wave.mul(3).mul(smoothstep(reach, reach * 0.7, waveRho)), 0)
     const inputs = {
       age: pulse,
       angle,
@@ -443,11 +448,22 @@ export default class PortalCore extends Group {
       until: pulseUntil,
     }
     for (const portalRing of new Set(Object.values(rings))) {
-      const ownMoment = ringMoments.flatMap((moment, index) => (rings[moment] === portalRing ? [pulseMoment.equal(index + 1)] : [])).reduce((either, other) => either.or(other))
-      const active = ownMoment.and(living)
-      const light = portalRing.glow(inputs)
-      if (light) {
-        shockwave = select(active, light.mul(bounds), shockwave)
+      const moments = ringMoments.keys().filter(index => rings[ringMoments[index]] === portalRing).map(index => index + 1).toArray()
+      const active = moments.map((moment): Node<'bool'> => pulseMoment.equal(moment)).reduce((either, other) => either.or(other)).and(living)
+      for (const grains of portalRing.grains) {
+        this.swarms.push([new RingGrains(`fusion-portal-${portalRing.id}`, grains, inputs, {
+          circle,
+          disc: radius,
+          shown: active,
+        }), moments])
+      }
+      const drawn = portalRing.glow(inputs)
+      if (drawn) {
+        const {cover, light}: RingMatter = 'cover' in drawn ? drawn : {
+          cover: float(0),
+          light: drawn,
+        }
+        shockwave = select(active, vec4(light, cover.clamp(0, 1)).mul(bounds), shockwave)
       }
       if (!portalRing.mask) {
         continue
@@ -487,13 +503,16 @@ export default class PortalCore extends Group {
       // It covers no pixel until the contents show, see `filled`, but draws from the first frame on, so its pipeline compiles while the portal opens, see `canFill`.
       this.filling.scale.setScalar(0)
     }
+    const sent = shockwave.toVar('portalShockwave')
+    const covered = sent.w
     const blaze = exp(discRho.mul(-2.4)).mul(flash).mul(3)
     const glowDepth = new SharedViewportDepthNode(warpedScreenUV().uv)
     const aura = rim.mul(ring.mul(energy).mul(2.4)).add(swirl.mul(halo).mul(energy).mul(0.9)).add(vec3(blaze)).mul(bounds)
     const light = select(closing, signalLight(p.mul(discScale), signal, aura, rim, swirl), aura)
     this.glow = new Mesh(geometry, this.material({
-      color: light.add(shockwave).mul(this.unhidden(glowDepth)),
-      opacity: glowOpacity,
+      // What a ring covers hides the disc’s own light too.
+      color: light.mul(covered.oneMinus()).add(sent.xyz).mul(this.unhidden(glowDepth)).mul(glowOpacity),
+      opacity: covered.mul(this.unhidden(glowDepth)).mul(glowOpacity),
       position: corner.mul(span.mul(reach)),
       additive: true,
     }))
@@ -507,6 +526,9 @@ export default class PortalCore extends Group {
       // The vertex shader places the quad, so its bounds say nothing.
       mesh.frustumCulled = false
       this.add(mesh)
+    }
+    for (const [grains] of this.swarms) {
+      this.add(grains)
     }
   }
 
@@ -532,6 +554,9 @@ export default class PortalCore extends Group {
     this.filling?.geometry.dispose()
     this.filling?.material.dispose()
     this.glow.material.dispose()
+    for (const [grains] of this.swarms) {
+      grains.dispose()
+    }
   }
 
   /** Set the quads after the latest shockwave. Once the lens has let go, crop the empty space above and below the beam unless a ring still needs it. Only the glow draws the last line and dot. */
@@ -540,6 +565,7 @@ export default class PortalCore extends Group {
     this.uniforms.radius.value = closing?.progress === 1 ? 0 : radius
     this.disc.visible = !closing || closing.height > 0
     const ringing = pulse.value < pulseLife.value
+    this.showGrains()
     this.glow.visible = !closing || closing.progress < 1 || ringing
     crop.value.set(1, 1)
     if (!closing || closing.progress === 1) {
@@ -551,6 +577,14 @@ export default class PortalCore extends Group {
     if (!ringing && closing.lens === 0) {
       // Allow for the spread of the phosphors and the long horizontal and shorter vertical diffraction spikes.
       crop.value.set(Math.min(1, Math.max(width, charge, 0.12)), Math.min(1, Math.max(height, charge * 0.6, 0.18)))
+    }
+  }
+
+  /** Have the grains of the ring that draws the latest shockwave fly, and those of every other rest. */
+  showGrains() {
+    const {pulse, pulseLife, pulseMoment} = this.uniforms
+    for (const [grains, moments] of this.swarms) {
+      grains.show(pulse.value < pulseLife.value && moments.includes(pulseMoment.value))
     }
   }
 
@@ -576,7 +610,11 @@ export default class PortalCore extends Group {
     })
     material.name = name
     if (additive) {
-      material.blending = AdditiveBlending
+      material.blending = CustomBlending
+      material.blendSrc = OneFactor
+      material.blendDst = OneMinusSrcAlphaFactor
+      material.blendSrcAlpha = ZeroFactor
+      material.blendDstAlpha = OneFactor
     }
     material.positionNode = position
     material.colorNode = color

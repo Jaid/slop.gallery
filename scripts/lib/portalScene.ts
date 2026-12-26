@@ -5,7 +5,7 @@ import type {PortalRing} from '#src/portal_rings/index.ts'
 import type {Material, Object3D, Scene} from 'three/webgpu'
 
 import {lerp} from 'math'
-import {AdditiveBlending, CustomBlending, Mesh, MeshBasicNodeMaterial, OneFactor, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
+import {AdditiveBlending, CustomBlending, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor} from 'three/webgpu'
 
 import {portalEnvelope} from '#src/lib/gallery/fusion/envelope.ts'
 import feel from '#src/lib/gallery/fusion/feel.ts'
@@ -44,6 +44,12 @@ export function addLight(material: Material) {
   material.blendDstAlpha = OneFactor
 }
 
+/** Cover the background as far as the light says it covers what is behind it, like a ring of matter. One that only adds light covers nothing. */
+export function addMatter(material: Material) {
+  material.blendSrcAlpha = OneFactor
+  material.blendDstAlpha = OneMinusSrcAlphaFactor
+}
+
 /** Only compile the requested ring. With no room behind the portal, the lens would just paint a black circle. */
 export function barePortal(palette: PortalShot['palette'], design: PortalRing = noneRing, withDisc = true) {
   const rings = Object.fromEntries(ringMoments.map(moment => [moment, design])) as MomentRings
@@ -59,7 +65,7 @@ export function barePortal(palette: PortalShot['palette'], design: PortalRing = 
   return portal
 }
 
-/** A trail can have both a strip and thousands of instanced marks. Neither should obscure the background. */
+/** A trail can have both a strip and thousands of instanced marks. Neither should obscure the background. The portal’s glow and the grains of its rings tell how much they cover themselves. */
 export function prepareLights(group: Object3D, withDisc = true) {
   for (const mesh of group.children) {
     if (!(mesh instanceof Mesh && mesh.material instanceof MeshBasicNodeMaterial)) {
@@ -67,6 +73,8 @@ export function prepareLights(group: Object3D, withDisc = true) {
     }
     if (mesh.material.blending === AdditiveBlending) {
       addLight(mesh.material)
+    } else if (mesh.material.blending === CustomBlending) {
+      addMatter(mesh.material)
     } else {
       mesh.visible = withDisc
     }

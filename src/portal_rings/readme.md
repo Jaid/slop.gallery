@@ -38,6 +38,11 @@ A portal ring (`base/PortalRing.ts`) is how the shockwave of one of a fusion’s
 
 These last ten share a moving frame (`base/Halo.ts`): the radius the moment’s way puts the ring at is always 1 in it, leaving room out to 1.6 for the ornaments. Their animation runs from 0 to 1 over the moment’s life.
 
+Two things let a ring be more than light:
+
+- **Matter:** a `glow` may tell besides its `light` how much it covers (`RingMatter`), so it hides what is behind it, the portal’s own rim included. Light keeps its color only that way: over a lit wall it adds up to white. `hush` dims the room round a ring for the same reason. Below a strength of 1 it covers less as well, so a ring of matter soon shows only a trace of itself.
+- **Grains:** a ring may be made of thousands of grains besides its glow, or fall apart into them (`grains`, `base/Grains.ts`). They fly in the room rather than on a disc, in front of the portal and behind it. `RingGrains` of `src/lib/gallery/fusion` draws each swarm at once, right before the glow, and rests while its ring doesn’t show.
+
 `NoneRing.ts` is no ring at all: a moment told to draw none sends out no shockwave. It is a choice for every moment (`ringChoices`), but no seed rolls it.
 
 The moments (`moments.ts`) come in this order: the emergence, the singularity tearing open in front of the work, whose ring leaves while it is still opening (`emergence` in `src/lib/gallery/fusion/intro.ts`), so the two open up together; the inhalation, the burst the ember emerges from to inhale the light it flung out; the introduction, each ingredient’s half pulse beside the ember; the catch, the ignition catching them in the whirl; the landing beat as the intro ends; the brewing, every turn of the images; the consumption, the turn the outcome falls on, or the first after it, which surfaces no image as the climax consumes the satellites; the climax, the result flipping out; and the vanish, Last Signal starting a pulse later, once the portal has delivered the result.

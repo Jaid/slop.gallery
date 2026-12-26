@@ -16,7 +16,7 @@ export type RingFrame = PortalShot & {
   widest?: number
 }
 
-/** The same two quads as in a fusion. No satellites, images, tethers or scene behind the lens. */
+/** The same two quads as in a fusion, and the ring’s grains. No satellites, images, tethers or scene behind the lens. */
 export function ringScene({age, life, palette, portalOpacity, ring, strength, way, widest = 1}: RingFrame) {
   const design = ringChoices.find(choice => choice.id === ring)!
   const portal = barePortal(palette, design, portalOpacity > 0)
@@ -33,6 +33,7 @@ export function ringScene({age, life, palette, portalOpacity, ring, strength, wa
     uniforms.pulseMoment.value = power === 0 ? 0 : 1
     uniforms.pulseStrength.value = power
     uniforms.waveZoom.value = ring === 'none' || seconds >= life ? 1 : Math.max(0, zoom)
+    portal.showGrains()
   }
   advance(age)
   const scene = new Scene

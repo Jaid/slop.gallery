@@ -21,6 +21,8 @@ export const drawOrder = {
   glass: 0.75,
   /** a glass orb while the disc covers it, as anywhere else */
   covered: 0,
+  /** the grains of a portal ring that lie over what its glow covers */
+  over: 1.1,
 }
 const eye = new Vector3
 const ahead = new Vector3

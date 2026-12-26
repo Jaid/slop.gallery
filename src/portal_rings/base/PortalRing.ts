@@ -1,4 +1,5 @@
 import type {Tween, TweenCurve} from '#src/lib/tweens.ts'
+import type {Grains} from './Grains.ts'
 import type {Node} from 'three/webgpu'
 
 import {lerp} from 'math'
@@ -32,6 +33,12 @@ export type RingInputs = {
   until: Node<'float'>
 }
 
+/** what a ring made of matter draws at a point: how it shines, and how much it hides of what is behind it, the portal included, from 0 to 1 */
+export type RingMatter = {
+  cover: Node<'float'>
+  light: Node<'vec3'>
+}
+
 /** the fewest seconds a way takes, so a ring that runs it at once still has a pace of its own */
 const quickest = 0.01
 
@@ -56,6 +63,8 @@ export default abstract class PortalRing {
   readonly curve: TweenCurve = 'coast'
   /** a sentence or two on what it looks like */
   abstract readonly description: string
+  /** swarms of grains it is made of besides its glow, or falls apart into */
+  readonly grains: ReadonlyArray<Grains> = []
   abstract readonly id: string
   /** seconds after its shockwave left the rim by which it has faded out by itself, from when the glow no longer draws it, which its moment’s life stretches or shrinks */
   abstract readonly lifetime: number
@@ -68,15 +77,15 @@ export default abstract class PortalRing {
   abstract readonly title: string
 
   /** How far it has died away as the next shockwave takes over from it, its own way, from 0 until the last {@link handover} seconds before to 1 as the next one leaves the rim, by when nothing of it may show. */
-  protected ending({age, until}: RingInputs) {
+  protected ending({age, until}: Pick<RingInputs, 'age' | 'until'>) {
     return smoothstep(until.sub(handover), until, age)
   }
 
-  /** Its light in the portal’s glow, which takes the place of its moment’s shockwave for as long as that is the latest; nothing for a shockwave like any other, which the glow draws anyway. */
-  abstract glow(inputs: RingInputs): Node<'vec3'> | undefined
+  /** Its light in the portal’s glow, which takes the place of its moment’s shockwave for as long as that is the latest; nothing for a shockwave like any other, which the glow draws anyway. A ring of matter also tells how much it covers. */
+  abstract glow(inputs: RingInputs): Node<'vec3'> | RingMatter | undefined
 
   /** How much of it is left `age` seconds after its shockwave left the rim, fading out from `from` seconds on until it is gone as its life ends, both as much later or sooner as its life is longer or shorter than its lifetime. */
-  protected left({age, life}: RingInputs, from: number) {
+  protected left({age, life}: Pick<RingInputs, 'age' | 'life'>, from: number) {
     return float(1).sub(smoothstep(life.mul(from / this.lifetime), life, age))
   }
 
@@ -130,7 +139,7 @@ export default abstract class PortalRing {
   }
 
   /** How far beyond the rim its body has come by itself, in radii of its own circle, slowing to a halt {@link reach} radii out, as {@link progress} tells. */
-  protected travelled({age, speed}: RingInputs) {
+  protected travelled({age, speed}: Pick<RingInputs, 'age' | 'speed'>) {
     return coasted(age, this.pace === 1 ? speed : speed.mul(this.pace), this.reach)
   }
 }

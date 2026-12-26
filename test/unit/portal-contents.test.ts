@@ -157,7 +157,8 @@ describe('a portal showing the contents of an orb', () => {
     for (const orb of promptOrbs) {
       const core = kept(new PortalCore(momentRings, orb.contents))
       expect(core.contents).toBe(orb.contents)
-      expect(core.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-filling', 'fusion-portal-glow'])
+      // Any grains of the moments’ rings follow.
+      expect(core.children.slice(0, 3).map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-filling', 'fusion-portal-glow'])
       const [disc, filling, glow] = core.children as unknown as Array<{
         frustumCulled: boolean
         material: {name: string}
@@ -192,7 +193,7 @@ describe('a portal showing the contents of an orb', () => {
   test('a portal without contents has no filling and never leaves its picture to one', () => {
     const core = kept(new PortalCore)
     expect(core.contents).toBeUndefined()
-    expect(core.children.map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
+    expect(core.children.slice(0, 2).map(child => child.name)).toEqual(['fusion-portal-disc', 'fusion-portal-glow'])
     core.filled = true
     expect(core.canFill).toBe(false)
     expect(core.filled).toBe(false)
