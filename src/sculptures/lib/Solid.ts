@@ -35,6 +35,24 @@ export default class Solid {
     })
   }
 
+  /** Whether its stone surrounds a place: the way out leaves it more often than it enters it. That also holds for a form that folds over into itself. */
+  holds(place: Vector3) {
+    if (!this.geometry.boundingBox!.containsPoint(place)) {
+      return false
+    }
+    let exits = 0
+    let last = -1
+    for (const {distance, face} of this.bvh.raycast(new Ray(place, wayOut), DoubleSide).toSorted((a, b) => a.distance - b.distance)) {
+      // Where the way out meets an edge, both of its faces report it.
+      if (!face || distance === last) {
+        continue
+      }
+      exits += Math.sign(face.normal.dot(wayOut))
+      last = distance
+    }
+    return exits > 0
+  }
+
   /** where its surface is in a direction, as seen from within */
   reach(origin: Vector3, direction: Vector3) {
     return this.bvh.raycastFirst(new Ray(origin, direction), DoubleSide)?.point
@@ -65,10 +83,15 @@ export default class Solid {
     other.hideIn(this, otherCut)
   }
 
+  private at(point: number) {
+    const place = new Vector3
+    return place.fromArray(this.points, point * 3)
+  }
+
   /** Between the faces that are `cut` by the other form’s surface, whole patches of this one lie either in it or out of it, so one point tells for each. */
   private hideIn(other: Solid, cut: Uint8Array) {
     if (!cut.includes(1)) {
-      if (other.holds(0, this)) {
+      if (other.holds(this.at(0))) {
         this.hidden.fill(1)
       }
       return
@@ -85,30 +108,10 @@ export default class Solid {
         continue
       }
       const patch = patches.of(this.corners[face * 3])
-      if (covered.getOrInsertComputed(patch, () => other.holds(patch, this))) {
+      if (covered.getOrInsertComputed(patch, () => other.holds(this.at(patch)))) {
         this.hidden[face] = 1
       }
     }
-  }
-
-  /** Whether the stone of this form surrounds that point of another one: the way out leaves it more often than it enters it. That also holds for a form that folds over into itself. */
-  private holds(point: number, of: Solid) {
-    const origin = new Vector3
-    origin.fromArray(of.points, point * 3)
-    if (!this.geometry.boundingBox!.containsPoint(origin)) {
-      return false
-    }
-    let exits = 0
-    let last = -1
-    for (const {distance, face} of this.bvh.raycast(new Ray(origin, wayOut), DoubleSide).toSorted((a, b) => a.distance - b.distance)) {
-      // Where the way out meets an edge, both of its faces report it.
-      if (!face || distance === last) {
-        continue
-      }
-      exits += Math.sign(face.normal.dot(wayOut))
-      last = distance
-    }
-    return exits > 0
   }
 
   /** The faces around another form. None of the others can lie in it. */

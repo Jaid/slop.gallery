@@ -109,7 +109,8 @@ describe.each(works)('%s', (id, Mesh, CinematicMesh) => {
       world.createCollider(RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(0, -height / 2, 0))
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic())
       for (const {points, share} of stone.hulls) {
-        expect(share).toBeGreaterThan(0)
+        // A panel of a hollow may hang in the air in front of it, where it bears nothing.
+        expect(share).toBeGreaterThanOrEqual(0)
         world.createCollider(RAPIER.ColliderDesc.convexHull(points)!.setMass(entry.mass * share), body)
       }
       for (let i = 0; i < 240; i++) {

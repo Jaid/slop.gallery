@@ -5,7 +5,6 @@ import {DEGREES_TO_RADIANS as degrees} from 'math'
 import Cage from '../lib/Cage.ts'
 import CarvedSegment from '../lib/CarvedSegment.ts'
 import {middle, v} from '../lib/sections.ts'
-import Solid from '../lib/Solid.ts'
 import Arm from './Arm.ts'
 import {arms as shapes} from './arms.ts'
 import Head, {headBeads} from './Head.ts'
@@ -75,12 +74,11 @@ export default class Kraken extends CarvedSegment {
   /** Lets a sucker grow wherever nothing is in its way: neither the tower, the head or another arm, nor another sucker, as on the inside of a bend. */
   plantSuckers(arms: ReadonlyArray<Arm>, {hulls, skin}: ReturnType<Cage['carve']>) {
     const {carving} = this.mesh
-    const surface = new Solid(skin)
     const suckers: Array<Bead> = []
     const strings = arms.map(arm => arm.beads())
     const skull = headBeads()
     for (const [k, arm] of arms.entries()) {
-      arm.suckers(carving, surface, hulls, (sucker, way) => {
+      arm.suckers(carving, skin, hulls, (sucker, way) => {
         const clears = ({radius, spot}: Bead) => sucker.spot.distanceTo(spot) > sucker.radius + radius
         const isFree = wallAt(sucker.spot) > sucker.radius
           && suckers.every(clears)

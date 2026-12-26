@@ -1,4 +1,5 @@
 import type {Section} from './sections.ts'
+import type Solid from './Solid.ts'
 import type {Vector3} from 'three/webgpu'
 
 import {middle, samples} from './sections.ts'
@@ -11,6 +12,8 @@ export type CarvedPart = {
 }
 export type CarvedHull = {
   points: Array<Vector3>
+  /** the form it belongs to, if only what lies in that is stone */
+  skin?: Solid
   /** the stone this piece stands for, in m³ */
   volume: number
 }

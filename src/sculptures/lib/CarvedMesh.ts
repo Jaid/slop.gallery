@@ -141,9 +141,9 @@ export default abstract class CarvedMesh {
     geometry.setDrawRange(0, shown.length)
     geometry.setAttribute('position', new BufferAttribute(flatten(positions, point => point.applyMatrix4(placement)), 3))
     geometry.setAttribute('normal', new BufferAttribute(flatten(normals, normal => normal.transformDirection(placement)), 3))
-    const pieces = hulls.map(({points, volume}) => ({
-      points: outermost(points),
-      volume,
+    const pieces = hulls.map(hull => ({
+      ...hull,
+      points: outermost(hull.points),
     }))
     const borne = shareStone(pieces)
     const total = borne.reduce((sum, volume) => sum + volume, 0)

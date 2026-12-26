@@ -4,6 +4,7 @@ import type {Vector3} from 'three/webgpu'
 
 import {enclosedVolume} from './Carving.ts'
 import {middle, v} from './sections.ts'
+import Solid from './Solid.ts'
 
 /** What is cut into a skin or stands out of it. */
 export type Relief = {
@@ -64,31 +65,23 @@ export default class Cage {
       stone.part(cage.settled(), cage.triangles(), crease)
     }
     const points = coarse.settled()
+    const skin = new Solid({
+      indices: coarse.triangles(),
+      points,
+    })
     const hulls = new Map<string, CarvedHull>
     for (const [zone, patch] of Map.groupBy(coarse.faces, face => face.zone)) {
-      const cloud = [...new Set(patch.flatMap(face => face.loop))].map(i => points[i])
-      // Fans to its center close the patch where it borders on others.
-      const center = middle(cloud)
-      let volume = 0
-      for (const {loop} of patch) {
-        const [a, b, c, d] = loop.map(i => points[i].clone().sub(center))
-        volume += a.dot(b.cross(c)) + a.dot(c.cross(d))
+      const hull: CarvedHull = {
+        points: [...new Set(patch.flatMap(face => face.loop))].map(i => points[i]),
+        skin,
+        volume: Infinity,
       }
-      stone.collider(cloud, Math.abs(volume) / 6)
-      hulls.set(zone, stone.hulls.at(-1)!)
-    }
-    // The fans leave out a third of every stretch of a limb, the cones toward its open ends.
-    const indices = coarse.triangles()
-    const missing = Math.abs(enclosedVolume(points, indices)) / hulls.values().reduce((sum, hull) => sum + hull.volume, 0)
-    for (const hull of hulls.values()) {
-      hull.volume *= missing
+      stone.hulls.push(hull)
+      hulls.set(zone, hull)
     }
     return {
       hulls,
-      skin: {
-        indices,
-        points,
-      },
+      skin,
     }
   }
 
