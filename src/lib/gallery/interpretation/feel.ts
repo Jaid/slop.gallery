@@ -27,7 +27,7 @@ const feel = {
   glanceEvery: 6,
   /** how many seconds a glance at whoever watches lasts */
   glanceFor: 1,
-  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work and with nothing between them and the eye, it glances at them and looks at them before it vanishes; otherwise it keeps to the work, looking at its middle instead */
+  /** how far from the work’s middle the eye perceives whoever watches, in meters of a rough walk, as `perceptualDistance` has it, which counts climbing threefold: within that, in front of the work, with nothing between them and the eye and its middle in their view, it glances at them and looks at them before it vanishes; otherwise it keeps to the work, looking at its middle instead */
   perception: 12,
   /** how brightly the iris glows from within */
   irisGlow: 1.4,

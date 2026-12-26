@@ -19,6 +19,7 @@ import eyeRoom, {eyeSight} from '#src/lib/gallery/interpretation/eyeRoom.ts'
 import feel from '#src/lib/gallery/interpretation/feel.ts'
 import Gaze from '#src/lib/gallery/interpretation/Gaze.ts'
 import GazeVisuals from '#src/lib/gallery/interpretation/GazeVisuals.ts'
+import inView from '#src/lib/rendering/inView.ts'
 import {holdArtworkTexture} from '#src/lib/useArtworkTexture.ts'
 import {xrayEngine} from '#src/lib/xray/index.ts'
 
@@ -184,7 +185,8 @@ export default function Interpretation({active, body, crop, frame, height, id, o
     current.heed(crop)
     group.updateWorldMatrix(true, false)
     group.worldToLocal(camera.getWorldPosition(viewer))
-    current.update(delta, viewer, active)
+    // The player looks the eye’s way while its middle is in their view, where it was drawn last.
+    current.update(delta, viewer, active, inView(camera, current.visuals.eye.getWorldPosition(eyeAt)))
     current.visuals.eye.getWorldPosition(eyeAt)
     const at: Vec3 = [eyeAt.x, eyeAt.y, eyeAt.z]
     if (!sound.current) {

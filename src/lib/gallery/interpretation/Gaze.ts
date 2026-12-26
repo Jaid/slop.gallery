@@ -78,7 +78,7 @@ const igniting = 0.25
 const glanceTurn = 0.18
 /** how many seconds the eye takes to turn from the work to whoever watches it before it vanishes */
 const farewellTurn = 0.25
-/** how many seconds the eye’s regard takes to turn most of the way, two thirds, to whoever watches as it comes to perceive them, or away from them as it loses them, see `feel.perception` */
+/** how many seconds the eye’s regard takes to turn most of the way, two thirds, to whoever watches as it comes to perceive them, or away from them as it loses them, like where they look away, see `feel.perception` */
 const regardTime = 0.15
 /** how fast the eye leans after what it looks at, per second, so a glance across the work doesn’t jerk it along */
 const leaning = 3
@@ -141,7 +141,7 @@ const target = new Vector3
 const forward = new Vector3
 
 /**
- * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, coming out of the work’s image and out to its place the way its arrival has it, see `EyeArrival`, looking at the work’s middle, and looks about the work from there, on to its region of interest if it knows it by then, see {@link heed}, resting on the busy parts of the work longer and more often once it knows them, see {@link ScanPath}. As soon as the work’s X-ray is there, see {@link see}, it skims the work with the beam from its pupil, which lights a spot that shows the X-ray in the hue absent from the work, see {@link tint}; until then, or where none comes, it looks about all the same, its beam out. Now and then it lands on its spot and glances at whoever watches, if it perceives them, see `feel.perception`, its beam going out meanwhile, and skims on, however close they stand.
+ * The curator’s gaze on a work while the curator writes the work’s caption: once the work has hung for `feel.delay` seconds, its eye pops in somewhere in front of the work with room for it, see {@link placeEye}, coming out of the work’s image and out to its place the way its arrival has it, see `EyeArrival`, looking at the work’s middle, and looks about the work from there, on to its region of interest if it knows it by then, see {@link heed}, resting on the busy parts of the work longer and more often once it knows them, see {@link ScanPath}. As soon as the work’s X-ray is there, see {@link see}, it skims the work with the beam from its pupil, which lights a spot that shows the X-ray in the hue absent from the work, see {@link tint}; until then, or where none comes, it looks about all the same, its beam out. Now and then it lands on its spot and glances at whoever watches, if it perceives them, which takes them looking its way, see {@link perceives}, its beam going out meanwhile, and skims on, however close they stand.
  * Once the caption is written, but no sooner than it skimmed the work for `feel.minimum` seconds, it is {@link done}: it looks at whoever watches a last time, or else at the work’s middle, and vanishes back into the work the way another arrival has it, rolled on its own, and shortly after, it is {@link gone}, from when the work’s name plate rolls to the caption. Once done, it goes, also where the caption is written anew meanwhile, which takes another gaze.
  * It moves the visuals it is given every frame, in the space of the work they stand in, and tells its {@link moments} along the way.
  */
@@ -283,8 +283,8 @@ export default class Gaze {
     this.hues = hues
   }
 
-  /** Moves the gaze on by `delta` seconds, with whoever watches at `viewer`, in the work’s space: until the work has hung for `feel.delay` seconds, nothing shows of it; then its eye pops in and skims the work, or looks about while the X-ray isn’t there yet, while `active`, and in any case until its minimum is up, see {@link staying}; then it is {@link done}, looks at whoever watches a last time and vanishes, until it is {@link gone}. */
-  update(delta: number, viewer: Vector3Like, active: boolean) {
+  /** Moves the gaze on by `delta` seconds, with whoever watches at `viewer`, in the work’s space, `looking` its way or not, the eye’s middle in their view: until the work has hung for `feel.delay` seconds, nothing shows of it; then its eye pops in and skims the work, or looks about while the X-ray isn’t there yet, while `active`, and in any case until its minimum is up, see {@link staying}; then it is {@link done}, looks at whoever watches a last time and vanishes, until it is {@link gone}. */
+  update(delta: number, viewer: Vector3Like, active: boolean, looking = true) {
     const step = clamp(delta, 0, 0.1)
     const {moments} = this
     moments.length = 0
@@ -303,8 +303,8 @@ export default class Gaze {
     // Only an eye that pops in takes a roll, so one whose work left its wall before that costs none.
     this.arrival ??= nextEyeArrival()
     const {arrival} = this
-    // It regards whoever watches only while it perceives them, turning its regard to them and away gently as they come and go.
-    this.perceived = this.perceives(viewer)
+    // It regards whoever watches only while it perceives them, turning its regard to them and away gently as they come and go or look its way and elsewhere.
+    this.perceived = this.perceives(viewer, looking)
     const perceiving = this.perceived ? 1 : 0
     this.regard = this.regard === undefined ? perceiving : lerp(perceiving, this.regard, Math.exp(-step / regardTime))
     // It pops in as its time first runs.
@@ -513,11 +513,11 @@ export default class Gaze {
   }
 
   /**
-   * Whether the eye perceives whoever watches at `viewer`, in the work’s space: in front of the work, no farther from its middle than `feel.perception` to walk, as `perceptualDistance` has it, wherever on the work the eye floats, and in sight from where it does.
+   * Whether the eye perceives whoever watches at `viewer`, in the work’s space: `looking` its way, so it only ever looks back at them, in front of the work, no farther from its middle than `feel.perception` to walk, as `perceptualDistance` has it, wherever on the work the eye floats, and in sight from where it does.
    * The work’s space is the world’s turned about the upright, so climbing counts as it does there, while the legs on the floor run along the wall and out of it.
    */
-  private perceives(viewer: Vector3Like) {
-    if (viewer.z <= this.work.front || perceptualDistance(this.middle, viewer) > feel.perception) {
+  private perceives(viewer: Vector3Like, looking: boolean) {
+    if (!looking || viewer.z <= this.work.front || perceptualDistance(this.middle, viewer) > feel.perception) {
       return false
     }
     return this.work.sees?.(this.anchor, viewer) ?? true

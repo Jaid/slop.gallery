@@ -445,11 +445,14 @@ describe('gaze', () => {
       visuals.dispose()
     }
   })
-  test('glances only at whoever it perceives: within its perception, in front of the work and in sight', () => {
+  test('glances only at whoever it perceives: within its perception, in front of the work, in sight and looking its way', () => {
     feel.glanceEvery = 1
     feel.glanceFor = 0.6
-    /** How often the eye glances at whoever watches at `watcher` in 10 s of skimming, seeing them as `sees` has it. */
-    const glancesAt = (watcher: Vector3, sees?: () => boolean) => {
+    /** How often the eye glances at whoever watches at `watcher` in 10 s of skimming, seeing them as `sees` has it, while they are `looking` its way or not. */
+    const glancesAt = (watcher: Vector3, {looking, sees}: {
+      looking?: boolean
+      sees?: () => boolean
+    } = {}) => {
       const visuals = new GazeVisuals
       try {
         const gaze = new Gaze(visuals, {
@@ -458,7 +461,7 @@ describe('gaze', () => {
         }, 4, Infinity, arrival)
         let glances = 0
         for (let frame = 0; frame < 60 * 10; frame++) {
-          gaze.update(step, watcher, true)
+          gaze.update(step, watcher, true, looking)
           glances += gaze.moments.filter(({kind}) => kind === 'glance').length
         }
         return glances
@@ -475,7 +478,9 @@ describe('gaze', () => {
     // behind the wall the work hangs on
     expect(glancesAt(new Vector3(0.5, 0, -3))).toBe(0)
     // with something in the way
-    expect(glancesAt(new Vector3(0, 0, 3), () => false)).toBe(0)
+    expect(glancesAt(new Vector3(0, 0, 3), {sees: () => false})).toBe(0)
+    // looking elsewhere, the eye out of their view
+    expect(glancesAt(new Vector3(0, 0, 3), {looking: false})).toBe(0)
   })
   test('perceives whoever watches as far from the work’s middle, wherever on the work the eye floats', () => {
     feel.glanceEvery = 1
@@ -504,28 +509,29 @@ describe('gaze', () => {
   test('turns back to the work from a glance as it loses whoever watches, and looks at the work’s middle as it pops in, perceiving them or not', () => {
     feel.glanceEvery = 1
     feel.drift = 0
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
-      gaze.see(xray)
-      const far = new Vector3(3, 0, feel.perception + 4)
-      const middle = new Vector3(0, 0, work.imageDepth)
-      run(gaze, arrival.appear)
-      // Popped in, it looks at the work’s middle rather than at whoever stands far off.
-      expect(gazeOf(visuals).dot(middle.clone().sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
-      for (let frame = 0; frame < 60 * 10 && !gaze.moments.some(({kind}) => kind === 'glance'); frame++) {
-        gaze.update(step, viewer, true)
+    // Whoever watches walks away while it glances at them, or looks away.
+    for (const [watcher, looking] of [[new Vector3(3, 0, feel.perception + 4), true], [viewer, false]] as const) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, 4, Infinity, arrival)
+        gaze.see(xray)
+        const middle = new Vector3(0, 0, work.imageDepth)
+        run(gaze, arrival.appear)
+        // Popped in, it looks at the work’s middle rather than at whoever watches.
+        expect(gazeOf(visuals).dot(middle.clone().sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
+        for (let frame = 0; frame < 60 * 10 && !gaze.moments.some(({kind}) => kind === 'glance'); frame++) {
+          gaze.update(step, viewer, true)
+        }
+        expect(gaze.moments.some(({kind}) => kind === 'glance')).toBe(true)
+        run(gaze, 0.1)
+        for (let frame = 0; frame < 30; frame++) {
+          gaze.update(step, watcher, true, looking)
+        }
+        expect(gaze.power).toBeGreaterThan(0.5)
+        expect(gazeOf(visuals).dot(watcher.clone().sub(visuals.eye.position).normalize())).toBeLessThan(0.9)
+      } finally {
+        visuals.dispose()
       }
-      expect(gaze.moments.some(({kind}) => kind === 'glance')).toBe(true)
-      run(gaze, 0.1)
-      // whoever watches walks away while it glances at them
-      for (let frame = 0; frame < 30; frame++) {
-        gaze.update(step, far, true)
-      }
-      expect(gaze.power).toBeGreaterThan(0.5)
-      expect(gazeOf(visuals).dot(far.clone().sub(visuals.eye.position).normalize())).toBeLessThan(0.9)
-    } finally {
-      visuals.dispose()
     }
   })
   test('turns away gently from whoever watches as it loses them amid a glance, and glances at them again once they are back', () => {
@@ -642,21 +648,23 @@ describe('gaze', () => {
   })
   test('looks at the work’s middle a last time instead of at whoever watches where it perceives nobody', () => {
     feel.glanceEvery = 0
-    const visuals = new GazeVisuals
-    try {
-      const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
-      gaze.see(xray)
-      const far = new Vector3(2, 0, feel.perception + 2)
-      while (!gaze.done) {
-        gaze.update(step, far, false)
+    // too far off, or looking elsewhere
+    for (const [watcher, looking] of [[new Vector3(2, 0, feel.perception + 2), true], [viewer, false]] as const) {
+      const visuals = new GazeVisuals
+      try {
+        const gaze = new Gaze(visuals, work, 5, Infinity, arrival)
+        gaze.see(xray)
+        while (!gaze.done) {
+          gaze.update(step, watcher, false, looking)
+        }
+        for (let frame = 0; frame < Math.round(feel.farewell / step) - 2; frame++) {
+          gaze.update(step, watcher, false, looking)
+        }
+        const middle = new Vector3(0, 0, work.imageDepth)
+        expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
+      } finally {
+        visuals.dispose()
       }
-      for (let frame = 0; frame < Math.round(feel.farewell / step) - 2; frame++) {
-        gaze.update(step, far, false)
-      }
-      const middle = new Vector3(0, 0, work.imageDepth)
-      expect(gazeOf(visuals).dot(middle.sub(visuals.eye.position).normalize())).toBeGreaterThan(0.999)
-    } finally {
-      visuals.dispose()
     }
   })
   test('skims on however close whoever it perceives stands, only glancing at them now and then', () => {
