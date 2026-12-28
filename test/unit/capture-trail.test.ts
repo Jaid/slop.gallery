@@ -34,7 +34,7 @@ test('every trail draws the two real strokes and only the bare portal, with addi
       for (const {ink, held} of strokes) {
         expect(ink.visible).toBe(true)
         expect(ink.energy.value).toBeGreaterThan(0)
-        expect(ink.children).toHaveLength(trail === 'gossamer' || trail === 'aurora' || trail === 'milky-way' ? 1 : 2)
+        expect(ink.children).toHaveLength(['filandre', 'ikat', 'vela', 'vortex'].includes(trail) ? 1 : 2)
         for (const mesh of ink.children) {
           if (!(mesh instanceof Mesh && mesh.material instanceof MeshBasicNodeMaterial)) {
             throw new TypeError('Expected a trail layer.')
@@ -92,11 +92,11 @@ const frames = 168
 test('the full lifetime covers the strain, the whirl, the way back into the orbit and the drying, even after a seek', () => {
   for (const ingredients of [2, 3, 4]) {
     const options = {
-      trail: 'aurora',
+      trail: 'filandre',
       ingredients,
     }
     const {frame, encoding, volume} = trailFilm(options)
-    expect(encoding.output).toContain('/out/trail/aurora-')
+    expect(encoding.output).toContain('/out/trail/filandre-')
     expect(encoding.output.endsWith('.animated.jxl')).toBe(true)
     expect(encoding.transparent).toBe(true)
     expect(encoding.fps).toBe(60)
@@ -144,7 +144,7 @@ test('the full lifetime covers the strain, the whirl, the way back into the orbi
 })
 test('custom films retime both clocks to whole frames without changing the trace', () => {
   const options = {
-    trail: 'milky-way',
+    trail: 'great-rift',
     ingredients: '3',
     'portal-opacity': '0.25',
     scale: '1.5',
@@ -189,7 +189,7 @@ test('custom films retime both clocks to whole frames without changing the trace
   }
 })
 test('invalid trail captures fail before opening Chrome', async () => {
-  const trail = 'gossamer'
+  const trail = 'filandre'
   for (const capture of [trailFilm, trailFrame]) {
     expect(() => capture({trail: 'rolled'})).toThrow('Unknown trail')
     for (const [key, value] of Object.entries({

@@ -121,7 +121,7 @@ describe('trails', () => {
       const ink = new Ink(id, 0)
       designs[id](ink)
       const meshes = ink.children.filter((child): child is Mesh => child instanceof Mesh)
-      expect(meshes.length).toBe(id === 'gossamer' || id === 'aurora' || id === 'milky-way' ? 1 : 2)
+      expect(meshes.length).toBe(['filandre', 'ikat', 'vela', 'vortex'].includes(id) ? 1 : 2)
       const materials = meshes.map(mesh => mesh.material)
       const timing = fusionTimingFor(2)
       const held = writer(0)
@@ -256,8 +256,8 @@ describe('trails', () => {
   test('a ribbon narrows and widens gradually along the flight, even where that turns tighter or straighter at once', () => {
     const timing = fusionTimingFor(2)
     for (const index of [0, 1]) {
-      const ink = new Ink('aurora', index)
-      designs.aurora(ink)
+      const ink = new Ink('filandre', index)
+      designs.filandre(ink)
       ink.update(writer(index), frame, timing, timing.intro)
       const {geometry} = ink.children[0] as Mesh
       const [bend, heading, stroke] = ['bend', 'heading', 'stroke'].map(name => geometry.getAttribute(name))

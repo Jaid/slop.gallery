@@ -1,6 +1,6 @@
 import {environmentRandom, isDefaultSeed} from '#src/lib/environmentSeed.ts'
 
-export const trailIds = ['gossamer', 'cinders', 'aurora', 'milky-way', 'daybreak', 'perihelion', 'kamuro', 'abyssal'] as const
+export const trailIds = ['filandre', 'flint', 'great-rift', 'daybreak', 'ring-of-fire', 'nishiki', 'cestum', 'ikat', 'vela', 'ikeya', 'morehouse', 'vortex', 'pons', 'geminid'] as const
 export type TrailDesign = typeof trailIds[number]
 
 /** Sapphire, coral and gold, shared with the Chiffon ring. */
