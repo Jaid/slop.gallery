@@ -1,5 +1,6 @@
 import type Carving from './Carving.ts'
 import type {CarvedHull} from './Carving.ts'
+import type {Section} from './sections.ts'
 import type {Vector3} from 'three/webgpu'
 
 import {enclosedVolume} from './Carving.ts'
@@ -92,6 +93,16 @@ export default class Cage {
     })
   }
 
+  /** Grows a limb out of a loop, through these sections, and closes its end. */
+  grow(from: Array<number>, sections: ReadonlyArray<Section>, zone: string) {
+    let loop = from
+    for (const section of sections) {
+      loop = this.join(loop, section.map(point => this.vertex(point)), zone)
+    }
+    this.face(loop, zone)
+  }
+
+  /** Joins two loops by a band of faces, except for the ones to `skip`, and returns the second one. */
   join(a: Array<number>, b: Array<number>, zone: string, skip: Array<number> = []) {
     for (let i = 0; i < a.length; i++) {
       if (skip.includes(i)) {
@@ -100,6 +111,7 @@ export default class Cage {
       const j = (i + 1) % a.length
       this.face([a[i], a[j], b[j], b[i]], zone)
     }
+    return b
   }
 
   vertex(point: Vector3) {

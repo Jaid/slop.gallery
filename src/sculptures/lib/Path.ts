@@ -1,4 +1,4 @@
-import {clamp} from 'math'
+import {clamp, lerp} from 'math'
 import {Vector3} from 'three/webgpu'
 
 export type Frame = {
@@ -89,5 +89,12 @@ export default class Path {
       side: normal.clone().cross(tangent),
       tangent,
     }
+  }
+
+  /** the share of its length at which it comes by one of its controls */
+  passing(control: number) {
+    const at = control / (this.controls.length - 1) * resolution
+    const step = Math.floor(at)
+    return lerp(this.distances[step], this.distances[Math.min(step + 1, resolution)], at - step) / this.length
   }
 }
