@@ -8,6 +8,7 @@ import Legs from './Legs.ts'
 import PaperWing from './PaperWing.ts'
 import Plumage from './Plumage.ts'
 import Pose from './Pose.ts'
+import Rug from './Rug.ts'
 import Senbazuru from './Senbazuru.ts'
 import Sheet from './Sheet.ts'
 import Slippers from './Slippers.ts'
@@ -23,6 +24,7 @@ export default class extends CarvedMesh {
     const senbazuru = new Senbazuru(this)
     const slippers = new Slippers(this)
     this.getBed().apply()
+    this.getRug().apply()
     slippers.apply()
     senbazuru.apply()
     this.sheet.apply()
@@ -66,6 +68,10 @@ export default class extends CarvedMesh {
 
   protected getPlumage() {
     return new Plumage(this)
+  }
+
+  protected getRug() {
+    return new Rug(this)
   }
 
   protected getSheet() {

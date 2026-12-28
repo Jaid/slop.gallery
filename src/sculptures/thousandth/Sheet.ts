@@ -10,7 +10,7 @@ import Cloth from '../lib/Cloth.ts'
 import Path from '../lib/Path.ts'
 import {between, middle, samples, v} from '../lib/sections.ts'
 import {interpolate} from '../lib/track.ts'
-import {byBed, climb, inBed, mattress, vector} from './places.ts'
+import {byBed, climb, inBed, mattress, rug, vector} from './places.ts'
 
 const {abs, atan2, cos, floor, max, min, PI, sign, sin, sqrt} = Math
 /** how many folds the column has, each of which splits into two pleats further up */
@@ -167,10 +167,14 @@ const drop = (distance: number) => {
 const numberOf = (row: number, k: number) => row * columns + k % columns
 /** turns a place in the bed’s own frame into one of the sculpture */
 const inWorld = ({x, y, z}: Vector3) => byBed(x, y, z)
-/** Keeps the cloth on the mattress, before the foot of the bed and above the floor. */
+/** How high the middle of the cloth is where it lies on the floor or on the rug, over whose border it doesn’t bend sharply. */
+const groundAt = (x: number, z: number) => {
+  const [outX, outZ] = [max(0, abs(x - rug.x) - rug.length), max(0, abs(z - rug.z) - rug.breadth)]
+  return lerp(rug.top + 0.003, 0.0055, smoothstep(0.015, 0.07, sqrt(outX * outX + outZ * outZ)))
+}
+/** Keeps the cloth on the mattress, before the foot of the bed and above the floor and the rug. */
 const lie = (places: Float64Array, offset: number) => {
   const gap = 0.012
-  const ground = 0.0055
   let touches = false
   const x = places[offset]
   const y = places[offset + 1]
@@ -198,6 +202,7 @@ const lie = (places: Float64Array, offset: number) => {
       touches = true
     }
   }
+  const ground = groundAt(places[offset], places[offset + 2])
   if (places[offset + 1] < ground) {
     places[offset + 1] = ground
     touches = true

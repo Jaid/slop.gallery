@@ -6,7 +6,7 @@ import {Euler} from 'three/webgpu'
 
 import CarvedSegment from '../lib/CarvedSegment.ts'
 import {circle, v} from '../lib/sections.ts'
-import {byBed} from './places.ts'
+import {byBed, rug} from './places.ts'
 
 const {cos, sin} = Math
 
@@ -42,13 +42,13 @@ const flock: ReadonlyArray<Folded> = [
     turned: [238, 0, 0],
   },
   {
-    at: [-0.93, 0, 1.03],
+    at: [-0.93, rug.groove + 0.002, 1.03],
     raised: 0.28,
     size: 0.125,
     turned: [35, 0, 0],
   },
   {
-    at: [-0.36, 0, 1.12],
+    at: [-0.36, rug.groove + 0.002, 1.12],
     raised: 0.18,
     size: 0.115,
     turned: [-65, 0, 0],

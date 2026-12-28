@@ -2,7 +2,7 @@ import CarvedSegment from '../lib/CarvedSegment.ts'
 import {circle, curve, samples, v} from '../lib/sections.ts'
 import shell from '../lib/shell.ts'
 import {interpolate} from '../lib/track.ts'
-import {byBed} from './places.ts'
+import {byBed, rug} from './places.ts'
 
 const {cos, PI, sin} = Math
 /** From heel to toe: half the breadth of the sole and how far its middle bends to the inside. */
@@ -20,7 +20,8 @@ export default class Slippers extends CarvedSegment {
     const {carving} = this.mesh
     const place = (across: number, y: number, along: number) => {
       const spot = v(across, y, along - long / 2).applyAxisAngle(v(0, 1, 0), turn)
-      return byBed(x + spot.x, y, z + spot.z)
+      // Their soles sink into the braids.
+      return byBed(x + spot.x, rug.groove - 0.0005 + y, z + spot.z)
     }
     const edge = (angle: number, inset: number) => {
       const t = (1 - cos(angle)) / 2

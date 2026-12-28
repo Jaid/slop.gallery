@@ -28,5 +28,16 @@ export const mattress = {
   top: 0.56,
 } as const
 
+/** The rug beside the bed, in its frame: where its middle is, half its length and breadth, how round its corners are and how high its braids and the grooves between them are. */
+export const rug = {
+  breadth: 0.36,
+  groove: 0.0075,
+  length: 0.41,
+  round: 0.13,
+  top: 0.017,
+  x: -0.55,
+  z: 0.81,
+} as const
+
 /** the line that the sheet climbs from the bed and that the crane’s body goes on along */
 export const climb: ReadonlyArray<Point> = [[0.33, 0.4, 0.15], [0.41, 0.84, 0.07], [0.45, 1.24, -0.14], [0.37, 1.62, -0.35], [0.24, 1.94, -0.38], [0.12, 2.24, -0.2], [0.04, 2.52, 0.04]]

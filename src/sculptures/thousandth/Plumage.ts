@@ -70,7 +70,7 @@ export default class Plumage extends CarvedSegment<CarvedMesh & {
     const at = 0.915 * share
     const facing = crane.off(at, angle)
     const long = length * (1 + 0.2 * (randomOf(seed, 2) - 0.5))
-    const line = (t: number) => crane.on(at - t * long / standard, angle, lerp(-0.006, flare, t ** 1.3) + 0.012 * Math.sin(PI * t))
+    const line = (t: number) => crane.on(at - t * long / standard, angle, lerp(-0.01, flare, t ** 1.3) + 0.012 * Math.sin(PI * t))
     const steps = length < 0.25 ? cuts.small : cuts.covert
     const shape = {
       breadth,
@@ -121,7 +121,7 @@ export default class Plumage extends CarvedSegment<CarvedMesh & {
         seed,
       }
     })
-    return plumes.filter(({angle}) => share < 0.38 || share > 0.46 || angle < -1.35 || angle > -0.8)
+    return plumes.filter(({angle}) => share < 0.38 || share > 0.46 || angle < -2.2 || angle > -0.8)
   }
 
   /** The down of the rump runs out over the root of the tail. */

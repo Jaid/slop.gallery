@@ -91,10 +91,11 @@ export default class Wing extends CarvedSegment<CarvedMesh & {readonly crane: Cr
   /** Rows of coverts on both faces. The first ones lie on the flight feathers, every further row on the one before. */
   private coverts() {
     const {carving} = this.mesh
-    // the share of the flight feathers they cover, how many there are, how broad they are, how high above the arm’s middle they grow and up to which share of the arm the feathers of the shoulder hide them, on its back and in its hollow
-    const rows = [[0.55, 14, 0.09, 0.03, cuts.covert, 0, 0], [0.35, 15, 0.078, 0.046, cuts.small, 0.34, 0], [0.21, 16, 0.065, 0.058, cuts.scale, 0.4, 0.5], [0.11, 12, 0.072, 0.05, cuts.scale, 0.4, 0.5]] as const
+    // the share of the flight feathers they cover, how many there are, how broad they are, how high above the arm’s middle they grow and between which shares of the arm they show, on its back and in its hollow
+    const rows = [[0.55, 14, 0.09, 0.03, cuts.covert, [0, 1], [0.3, 1]], [0.35, 15, 0.078, 0.046, cuts.small, [0.34, 1], [0.35, 1]], [0.21, 16, 0.065, 0.058, cuts.scale, [0.4, 1], [0.5, 0.9]], [0.11, 12, 0.072, 0.05, cuts.scale, [0.4, 0.9], [0.6, 0.94]]] as const
     for (const face of [1, -1] as const) {
       for (const [row, [reach, count, breadth, off, steps, onBack, inHollow]] of rows.entries()) {
+        const [first, last] = face > 0 ? onBack : inHollow
         const coverts = samples(count, i => {
           const seed = 200 + row * 40 + i + (face > 0 ? 0 : 500)
           const place = (i + 0.5 + 0.3 * (row % 2) + 0.2 * (randomOf(seed, 2) - 0.5)) / (count + 0.3)
@@ -103,7 +104,7 @@ export default class Wing extends CarvedSegment<CarvedMesh & {readonly crane: Cr
             seed,
             ...this.ray(0.97 * place),
           }
-        }).filter(({share}) => share >= (face > 0 ? onBack : inHollow))
+        }).filter(({share}) => share >= first && share <= last)
         for (let from = 0; from < coverts.length; from += 4) {
           carving.unite(() => {
             for (const {back, place, root, seed, share, tip} of coverts.slice(from, from + 4)) {
