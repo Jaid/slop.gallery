@@ -94,7 +94,7 @@ const hem = [
 /** how high the underside of the sheet may be where it lies on the bed, sunk into that so nothing is drawn between them */
 const sunk = mattress.top - 0.03
 /** how far to the side a place has to be at most to lie well within the bed */
-const inside = mattress.breadth - 0.04
+const inside = mattress.breadth - 0.07
 const tuck = ({x, y, z}: Vector3) => v(x, abs(z) < edge.from + 0.02 ? min(y, sunk) : y, z)
 /** Half as thick as the cloth is, by its row. As long as it has no underside, it is hardly thicker than the line it fell in, or tight folds would cut into themselves. */
 const thickness = (row: number) => lerp(0.0015, 0.0048, smoothstep(held + loose.lying + loose.turning, held + lining, row))
