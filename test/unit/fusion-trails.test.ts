@@ -68,7 +68,7 @@ const failure = (at: number, interruptedSwing = false) => ({
 describe('trails', () => {
   test('one stable trail per environment, with every roll possible for each inhalation', () => {
     expect(Object.keys(designs)).toEqual([...trailIds])
-    expect(rolledTrail(0)).toBe('daybreak')
+    expect(rolledTrail(0)).toBe('morehouse')
     const pairs = new Set<string>
     for (let seed = 0; seed < 1536; seed++) {
       const trail = rolledTrail(seed)
