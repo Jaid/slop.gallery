@@ -333,14 +333,14 @@ await filmInhalation({inhalation: 'rupture', scale: 1.5, audio: false, 'output-f
 
 #### fusion trails
 
-[`snapTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapTrail.ts) and [`filmTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmTrail.ts) capture `filandre`, `flint`, `great-rift`, `daybreak`, `ring-of-fire`, `nishiki`, `cestum`, `ikat`, `vela`, `ikeya`, `morehouse`, `vortex`, `pons` or `geminid` as the portal whirls a work and a glass orb around it and the landing beat knocks them off their circle. Only the trails and the blue and gold portal show. The camera stays put from the ignition until the last marks fade.
+[`snapTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapTrail.ts) and [`filmTrail.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmTrail.ts) capture `gossamer`, `flint`, `galaxy`, `solstice`, `solaris`, `kamuro`, `cestum`, `ikat`, `aurora`, `helix`, `organza`, `hyperloop`, `swift` or `geminid` as the portal whirls a work and a glass orb around it and the landing beat knocks them off their circle. Only the trails and the blue and gold portal show. The camera stays put from the ignition until the last marks fade.
 
 ```sh
-bun scripts/snapTrail.ts daybreak --lifetime 0.56
+bun scripts/snapTrail.ts solstice --lifetime 0.56
 bun scripts/snapTrail.ts flint --source work --portal-opacity 0 --strength 2 --scale 3
-bun scripts/filmTrail.ts filandre --output-file out/filandre.webm
+bun scripts/filmTrail.ts gossamer --output-file out/gossamer.webm
 bun scripts/filmTrail.ts cestum --source orb --portal-opacity 0 --audio false --output-file out/cestum.avif
-bun scripts/filmTrail.ts great-rift --lifetime 3s --size 1080 --fps 30
+bun scripts/filmTrail.ts galaxy --lifetime 3s --size 1080 --fps 30
 ```
 
 `--source both` (default) draws both wakes. Use `work` for the one bent by the room as it was laid down or `orb` for the one drawn over that distortion. Isolating a wake keeps its original path, start time and pattern. `--ingredients 2|3|4` selects the fusion’s timing, not the number of trails. `--portal-opacity 0` removes the portal and its halo. `--strength` scales the trails’ brightness independently (default 1).
@@ -354,7 +354,7 @@ import filmTrail from './scripts/filmTrail.ts'
 import snapTrail from './scripts/snapTrail.ts'
 
 await snapTrail({trail: 'cestum', lifetime: '1s', 'portal-opacity': 0.25})
-await filmTrail({trail: 'daybreak', source: 'orb', 'portal-opacity': 0, audio: false})
+await filmTrail({trail: 'solstice', source: 'orb', 'portal-opacity': 0, audio: false})
 ```
 
 #### portrait slots

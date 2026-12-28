@@ -16,8 +16,8 @@ import {aside, counter, drawn, facing, gone, misted, only, pen, scattered, slowl
 
 /** how many threads the wind takes along */
 const threads = 15
-/** Filandre, as the French call the gossamer of fall days, on which young spiders sail off on the wind. The threads leave the ingredient as one braid, then drift apart in long waves, and like real spider silk each only lights up where it lies right to the sun, so glints slide along them. */
-function filandre(ink: Ink) {
+/** Gossamer, the silk of fall days on which young spiders sail off on the wind. The threads leave the ingredient as one braid, then drift apart in long waves, and like real spider silk each only lights up where it lies right to the sun, so glints slide along them. */
+function gossamer(ink: Ink) {
   ink.strip(0.48, ({meters, age, y}) => {
     const heat = age.mul(0.36).add(ink.dry).toVar()
     const x = meters.add(ink.offset)
@@ -107,8 +107,8 @@ function flint(ink: Ink) {
     }
   })
 }
-/** The Milky Way through a big telescope: golden star clouds torn open by the dark lanes the band’s Great Rift is named after, rose nebulae along them, and ever finer stars. The gas billows away, and the stars stay behind and wink out one by one. */
-function greatRift(ink: Ink) {
+/** Galaxy, our own as a big telescope shows it: golden star clouds torn open by dark lanes, rose nebulae along them, and ever finer stars. The gas billows away, and the stars stay behind and wink out one by one. */
+function galaxy(ink: Ink) {
   ink.strip(0.48, ({meters, age, y}) => {
     const heat = age.mul(0.3).add(ink.dry)
     const {across, thick} = misted(ink, meters, y, heat, {
@@ -167,7 +167,7 @@ function greatRift(ink: Ink) {
   })
 }
 /** A string of miniature suns. Each throws a four-point flare and a streak of blue light across clouds of glittering dust. */
-function daybreak(ink: Ink) {
+function solstice(ink: Ink) {
   ink.strip(0.13, ({age, y, meters}) => {
     const light = line(y, 0.006).add(bell(y, 0.032).mul(0.32))
     const waves = sin(meters.mul(14).sub(ink.clock.mul(16))).mul(0.34).add(0.66)
@@ -193,8 +193,8 @@ function daybreak(ink: Ink) {
     }
   })
 }
-/** An annular eclipse, when the moon is too far away to cover the sun and leaves a ring of fire. The ring runs along like a stroke of the brush in molten gold, swelling here and thin as a hair there, where the mountains of the moon break it up into beads, with fine red flames all along it and golden stars. */
-function ringOfFire(ink: Ink) {
+/** Solaris, the edge of a star drawn out into a stroke of the brush. Its molten gold swells here and is thin as a hair there, where it breaks up into beads, with fine red flames all along it and golden stars. */
+function solaris(ink: Ink) {
   ink.strip(0.42, ({meters, age, y}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.4).add(ink.dry).toVar()
@@ -202,13 +202,13 @@ function ringOfFire(ink: Ink) {
     const swelling = unit(swell.mul(2.1)).pow(1.6)
     const thick = swelling.mul(0.017).add(0.0022).mul(smoothstep(0.95, 0.3, heat).mul(0.85).add(0.15)).toVar()
     const rough = orbNoise(vec3(x.mul(15), 6.5, x.mul(0.4)))
-    const valley = unit(rough.x.mul(1.9)).toVar()
-    // Only where it is thin do the mountains reach all the way across, and as it goes, everywhere.
-    const whole = smoothstep(0, 0.12, swelling.mul(2.2).add(valley.mul(1.25)).sub(0.62).sub(heat.mul(0.55).sub(0.1).max(0).mul(2.6)))
+    const notch = unit(rough.x.mul(1.9)).toVar()
+    // Only where it is thin do the notches reach all the way across, and as it goes, everywhere.
+    const whole = smoothstep(0, 0.12, swelling.mul(2.2).add(notch.mul(1.25)).sub(0.62).sub(heat.mul(0.55).sub(0.1).max(0).mul(2.6)))
     const out = abs(y).toVar()
     const soft = y.fwidth().mul(0.7).max(9e-4)
     const inside = smoothstep(soft, soft.negate(), out.sub(thick))
-    // The sun is darker and redder toward its edge.
+    // A star is darker and redder toward its edge.
     const core = out.div(thick).pow2().oneMinus().max(0).sqrt()
     const gold = mix(vec3(3.4, 1.15, 0.12), vec3(5, 3.7, 1.7), core).mul(inside)
     const glare = vec3(2.7, 0.95, 0.14).mul(bell(out, thick.add(0.014)).mul(0.62).add(bell(out, 0.055).mul(0.13)))
@@ -219,10 +219,10 @@ function ringOfFire(ink: Ink) {
     const reach = unit(tongues.x.mul(2)).pow(2.4).mul(0.15).add(0.014)
     const flames = exp(out.sub(thick).max(0).div(reach).negate()).mul(ridge(hairs.x, 4).mul(0.95).add(0.12)).mul(smoothstep(thick.mul(0.4), thick.add(0.008), out)).mul(gone(heat, tongues.y.mul(0.16).add(0.5), 0.26))
     const fire = mix(vec3(3, 1.2, 0.16), vec3(1.7, 0.1, 0.2), smoothstep(0.01, 0.13, out))
-    return gold.add(glare).mul(whole).add(fire.mul(flames).mul(1.3)).mul(gone(heat, valley.mul(0.24).add(0.84), 0.12))
+    return gold.add(glare).mul(whole).add(fire.mul(flames).mul(1.3)).mul(gone(heat, notch.mul(0.24).add(0.84), 0.12))
   })
   const rim: Light = ink.uniforms.rim.rgb
-  // The diamonds of the ring.
+  // The stars along it.
   ink.stamps(1, () => {}, ({p, dice, age}) => {
     const heat = age.mul(0.38).add(ink.dry)
     const flash = smoothstep(0, 0.06, age).mul(sin(ink.clock.mul(6).add(dice.x.mul(30))).mul(0.26).add(0.78))
@@ -238,8 +238,8 @@ function ringOfFire(ink: Ink) {
 const links = 16
 /** how many strands hang off each meter */
 const strands = 54
-/** Nishiki kamuro, the brocade crown, the grandest of the golden willows. Every strand is a string of glitter that is flung out wide, hangs in the air and sinks swaying, and the silver tips strobe long after the gold has gone out. */
-function nishiki(ink: Ink) {
+/** Kamuro, in full nishiki kamuro, the brocade crown, the grandest of the golden willows. Every strand is a string of glitter that is flung out wide, hangs in the air and sinks swaying, and the silver tips strobe long after the gold has gone out. */
+function kamuro(ink: Ink) {
   ink.strip(0.14, ({meters, age, y}) => {
     const heat = age.mul(0.6).add(ink.dry)
     const smoke = unit(noise(vec3(meters.mul(5), y.mul(16), ink.clock.mul(1.1))).mul(1.7))
@@ -360,8 +360,8 @@ function ikat(ink: Ink) {
     return light
   })
 }
-/** Vela, Latin for sails and for curtains: northern lights that really hang in the room. Hundreds of fine rays to the meter stand side by side along a hem that winds to and fro like a river, so its folds lie over each other and light up wherever one looks along the cloth, and slow waves travel through them. The rays reach up unevenly, so the curtain ends in a ragged edge. In the end its folds go slack, every ray grows wide and soft, and all of them run into a mist in the curtain’s own colors that thins away in patches. */
-function vela(ink: Ink) {
+/** Northern lights that really hang in the room. Hundreds of fine rays to the meter stand side by side along a hem that winds to and fro like a river, so its folds lie over each other and light up wherever one looks along the cloth, and slow waves travel through them. The rays reach up unevenly, so the curtain ends in a ragged edge. In the end its folds go slack, every ray grows wide and soft, and all of them run into a mist in the curtain’s own colors that thins away in patches. */
+function aurora(ink: Ink) {
   ink.stamps(400, () => {}, ({p, dice, age, center, axis, meters}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.22).add(ink.dry)
@@ -406,8 +406,8 @@ function vela(ink: Ink) {
 }
 /** how many streamers each of the two ribbons has */
 const wires = 7
-/** Ikeya–Seki, the great comet of 1965, whose tail was twisted like a corkscrew. Two ribbons of streamers, one of ice and one of violet, wind around a white-hot thread, bright where they pass in front and dim behind it. Further back the screw opens up and its ribbons come apart into their wires. */
-function ikeya(ink: Ink) {
+/** Helix, a comet’s tail twisted like a corkscrew, as Ikeya–Seki had one in 1965. Two ribbons of streamers, one of ice and one of violet, wind around a white-hot thread, bright where they pass in front and dim behind it. Further back the screw opens up and its ribbons come apart into their wires. */
+function helix(ink: Ink) {
   ink.strip(0.34, ({meters, age, y}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.4).add(ink.dry).toVar()
@@ -441,8 +441,8 @@ function ikeya(ink: Ink) {
 }
 /** how many streamers the sheet is woven from */
 const streamers = 24
-/** Morehouse, the comet of 1908 that astronomers saw change its tail from one night to the next. All its streamers belong to one thin sheet that billows like a flag, so they crowd into bright folds where it turns its edge to the eye and spread out in between. Ice-blue on one side, magenta on the other. */
-function morehouse(ink: Ink) {
+/** Organza, silk so sheer that it hardly shows, as the tail of a comet. All its streamers belong to one thin sheet that billows like a flag, so they crowd into bright folds where it turns its edge to the eye and spread out in between. Ice-blue on one side, magenta on the other. */
+function organza(ink: Ink) {
   ink.strip(0.4, ({meters, age, y}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.4).add(ink.dry).toVar()
@@ -473,8 +473,8 @@ function morehouse(ink: Ink) {
     reach: 0.2,
   })
 }
-/** A laser tunnel turning like a drill. A sheet of light closes into a tube around the way, whose walls cut smoke open in front and behind. The smoke is drawn out into long streaks that spiral around the tube, so those in front cross those behind, and the rainbow winds along with them. Where the walls turn away from the eye, they are brightest. In the end the tube widens and thins, and its streaks drift apart. */
-function vortex(ink: Ink) {
+/** Hyperloop, a laser tunnel turning like a drill. A sheet of light closes into a tube around the way, whose walls cut smoke open in front and behind. The smoke is drawn out into long streaks that spiral around the tube, so those in front cross those behind, and the rainbow winds along with them. Where the walls turn away from the eye, they are brightest. In the end the tube widens and thins, and its streaks drift apart. */
+function hyperloop(ink: Ink) {
   ink.strip(0.32, ({meters, age, y}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.4).add(ink.dry).toVar()
@@ -512,8 +512,8 @@ function vortex(ink: Ink) {
 const chords = 4
 /** how bright each string of a chord is, the one that set out first the brightest */
 const chord = [0.8, 0.95, 1.6]
-/** Pons, after the man who found more comets than anyone else. Its tail is strung like a harp: dead straight strings leave the glowing middle in chords of three with dark air between them, all at the same slight angle, and end at the edge, so it is made of arrowheads within arrowheads that all point ahead. White-gold as they set out, they cool down to a deep blue on their way. In the end one after another lets go and drifts away. */
-function pons(ink: Ink) {
+/** Swift, after Swift–Tuttle, the comet the Perseids come from. Its tail is strung like a harp: dead straight strings leave the glowing middle in chords of three with dark air between them, all at the same slight angle, and end at the edge, so it is made of arrowheads within arrowheads that all point ahead. White-gold as they set out, they cool down to a deep blue on their way. In the end one after another lets go and drifts away. */
+function swift(ink: Ink) {
   ink.strip(0.3, ({meters, age, y}) => {
     const x = meters.add(ink.offset)
     const heat = age.mul(0.4).add(ink.dry).toVar()
@@ -610,18 +610,18 @@ function geminid(ink: Ink) {
 }
 
 export const designs: Record<TrailDesign, (ink: Ink) => void> = {
-  filandre,
+  gossamer,
   flint,
-  'great-rift': greatRift,
-  daybreak,
-  'ring-of-fire': ringOfFire,
-  nishiki,
+  galaxy,
+  solstice,
+  solaris,
+  kamuro,
   cestum,
   ikat,
-  vela,
-  ikeya,
-  morehouse,
-  vortex,
-  pons,
+  aurora,
+  helix,
+  organza,
+  hyperloop,
+  swift,
   geminid,
 }
