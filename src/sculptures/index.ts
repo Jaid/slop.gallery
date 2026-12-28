@@ -3,6 +3,7 @@ import type Sculpture from './base/Sculpture.ts'
 import BlockSculpture from './block/BlockSculpture.ts'
 import HalfTheYearSculpture from './half-the-year/HalfTheYearSculpture.ts'
 import LastWatchSculpture from './last-watch/LastWatchSculpture.ts'
+import ThousandthSculpture from './thousandth/ThousandthSculpture.ts'
 import UpwellingSculpture from './upwelling/UpwellingSculpture.ts'
 
 /** The first entry is the default seed’s sculpture. Append new entries rather than reordering existing ones. */
@@ -11,6 +12,7 @@ export const sculptures = {
   upwelling: UpwellingSculpture,
   'last-watch': LastWatchSculpture,
   'half-the-year': HalfTheYearSculpture,
+  thousandth: ThousandthSculpture,
 } as const
 
 export type SculptureId = keyof typeof sculptures
