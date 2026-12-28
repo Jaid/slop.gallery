@@ -7,7 +7,7 @@ import type {Node} from 'three/webgpu'
 import {smoothstep as ramp} from 'math'
 import {mulberry32} from 'math/random'
 import {attribute, cameraPosition, cross, exp, float, mix, positionGeometry, smoothstep, step, uniform, varying} from 'three/tsl'
-import {AdditiveBlending, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector2, Vector3} from 'three/webgpu'
+import {AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector2, Vector3} from 'three/webgpu'
 
 import TransparentSpriteOutputsNode from '../../../rendering/TransparentSpriteOutputsNode.ts'
 import {drawOrder} from '../drawOrder.ts'
@@ -111,6 +111,11 @@ export default class Ink extends Group {
   readonly room = {
     bend: uniform(new Vector3),
     ripple: uniform(new Vector2),
+  }
+  /** the fusion’s colors, for designs drawn in them */
+  readonly uniforms = {
+    rim: uniform(new Color),
+    swirl: uniform(new Color),
   }
 
   private readonly center = uniform(new Vector3)

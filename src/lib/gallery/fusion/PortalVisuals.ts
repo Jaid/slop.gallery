@@ -126,7 +126,7 @@ export default class PortalVisuals {
       rim,
       swirl,
     })
-    for (const {uniforms} of [this.core, this.sparks, ...this.tethers, ...this.tails]) {
+    for (const {uniforms} of [this.core, this.sparks, ...this.tethers, ...this.tails, ...this.trails]) {
       uniforms.rim.value.copy(rim)
       uniforms.swirl.value.copy(swirl)
     }

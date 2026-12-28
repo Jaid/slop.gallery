@@ -37,6 +37,8 @@ export function trailScene(input: TrailFrame) {
   const strokes = indices.map(index => {
     const ink = new Ink(trail, index)
     designs[trail](ink)
+    ink.uniforms.rim.value.set(input.palette.rim)
+    ink.uniforms.swirl.value.set(input.palette.swirl)
     prepareLights(ink)
     scene.add(ink)
     return {
