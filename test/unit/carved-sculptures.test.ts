@@ -12,6 +12,8 @@ import HalfTheYear from '../../src/sculptures/half-the-year/Mesh.ts'
 import {createSculpture} from '../../src/sculptures/index.ts'
 import CinematicLastWatch from '../../src/sculptures/last-watch/cinematic/Mesh.ts'
 import LastWatch from '../../src/sculptures/last-watch/Mesh.ts'
+import CinematicTheTwelfthHour from '../../src/sculptures/the-twelfth-hour/cinematic/Mesh.ts'
+import TheTwelfthHour from '../../src/sculptures/the-twelfth-hour/Mesh.ts'
 import CinematicThousandth from '../../src/sculptures/thousandth/cinematic/Mesh.ts'
 import Thousandth from '../../src/sculptures/thousandth/Mesh.ts'
 import CinematicUpwelling from '../../src/sculptures/upwelling/cinematic/Mesh.ts'
@@ -23,6 +25,7 @@ const works = [
   ['last-watch', LastWatch, CinematicLastWatch],
   ['half-the-year', HalfTheYear, CinematicHalfTheYear],
   ['thousandth', Thousandth, CinematicThousandth],
+  ['the-twelfth-hour', TheTwelfthHour, CinematicTheTwelfthHour],
 ] as const
 /** whether every edge is passed as often in one direction as in the other */
 const isClosed = (stone: BufferGeometry) => {
