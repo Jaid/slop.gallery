@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.03,
+  displacement: 0.002,
   flavorText: 'A skin of black glass, cooled until it could hold. Underneath, the mountain never once agreed to stop.',
   placeholder: {
     color: hsl.integer(316, 25, 6),

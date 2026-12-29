@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.06,
+  displacement: 0.042,
   flavorText: 'A spilled mirror could not decide whether to be a river or a thousand small moons. Watch them drift, touch and forget each other.',
   placeholder: {
     color: hsl.integer(266, 15, 77),

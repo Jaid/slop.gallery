@@ -11,6 +11,8 @@ import KnotMaterial from '../../lib/KnotMaterial.ts'
 import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
+/** how deep the relief of the crust goes, in meters, nearly all of it inward */
+const relief = 0.03
 /** Crust plates: the boundaries of the cooling surface, at two ages. The plates themselves drift, because the crust is being stretched by the convection still running underneath it. */
 function crust(q: Node<'vec3'>, clock: Node<'float'>) {
   const plates = cellularBoundary(q.mul(3.4).add(vec3(clock.mul(0.05), clock.mul(0.02), 0)))
@@ -57,7 +59,7 @@ export default class extends KnotMaterial {
     }
     const {p, grazing, near, intimate} = viewerFrame()
     const {seam, fracture, plates} = crust(p, time)
-    this.positionNode = positionGeometry.add(normalLocal.mul(seam.mul(-0.6).add(fracture.mul(-0.26)).add(plates.mul(0.05)).mul(knotData.displacement)))
+    this.positionNode = positionGeometry.add(normalLocal.mul(seam.mul(-0.6).add(fracture.mul(-0.26)).add(plates.mul(0.05)).mul(relief)))
     const {convection, pulse, breath} = heatField(p, time)
 // Heat only survives where the crust actually broke. Convection modulates it; it does not create it.
     const openSeam = seam.pow(1.7)

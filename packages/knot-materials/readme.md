@@ -88,7 +88,7 @@ Displayed knots begin in showcase mode: their rigid bodies are fixed in mid-air 
 
 Each `Material.ts` default-exports an anonymous class extending `KnotMaterial` from `../../lib/KnotMaterial.ts`. Its synchronous constructor accepts the caller-owned environment `Texture`, calls `super(environment[, intensity])`, and sets `this.name = knotData.id`. Never dispose the supplied environment in an individual material.
 
-For vertex displacement, metadata must declare a conservative maximum distance in meters as `displacement`. Culling and collision geometry expand accordingly, and entries with equal bounds share geometry. The global `knotCurve` and `knotFrame` helpers match the exhibition's torus-knot centerline and tube frame.
+For vertex displacement, metadata must declare as `displacement` how far out the surface moves at most, a conservative distance in meters, or 0 if it only moves inward. Culling and collision geometry expand accordingly, so orbs bounce off thin air where it says too much, and entries with equal bounds share geometry. The global `knotCurve` and `knotFrame` helpers match the exhibition's torus-knot centerline and tube frame.
 
 `placeholder` sums up how the knot looks. Its `color` tints the nameplates. Author it and the material’s palette with `hsl.integer(hue, saturation, lightness)`: hue in degrees, saturation and lightness in percent. The result is packed sRGB (`0xRRGGBB`), ready for Three.js materials and TSL’s `color()`. Prompt generation spreads its examples across the seven `shading` options: `smooth`, `ghost`, `metal`, `glass`, `stone`, `liquid` and `fabric`.
 

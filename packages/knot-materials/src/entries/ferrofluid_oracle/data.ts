@@ -18,5 +18,5 @@ export default {
     color: hsl.integer(258, 26, 83),
     shading: 'liquid',
   },
-  displacement: 0.095,
+  displacement: 0.084,
 } as const satisfies KnotData

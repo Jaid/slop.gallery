@@ -25,7 +25,7 @@ export type KnotData = {
   candidateId: KnotCandidateId
   /** Unix timestamp in seconds when the knot was created. */
   createdAt: number
-  /** Conservative maximum vertex displacement in meters, used for culling and collision bounds. */
+  /** How far out the material moves its surface at most, in meters, which culling and collision bounds expand by. Conservative, 0 if it only moves inward and absent if it doesn’t move at all. */
   displacement?: number
   flavorText: string
   harness?: string

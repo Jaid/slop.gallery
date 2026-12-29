@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.07,
+  displacement: 0.056,
   flavorText: 'A magnet follows your gaze. Black liquid rises to meet it, spike by spike, and bows toward wherever you walk.',
   placeholder: {
     color: hsl.integer(285, 14, 10),

@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'The metal refused to grow smoothly, and stacked its own rainbow instead.',
-  displacement: 0.15,
+  displacement: 0.089,
   placeholder: {
     color: hsl.integer(301, 53, 59),
     shading: 'metal',

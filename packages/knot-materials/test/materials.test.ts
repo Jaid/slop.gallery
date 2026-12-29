@@ -86,7 +86,7 @@ test('all material modules construct with caller-owned lighting and valid shadin
           expect(material.depthWrite, exhibit.id).toBe(true)
           expect(material.alphaHash, exhibit.id).toBe(false)
         }
-        if (exhibit.displacement) {
+        if (exhibit.displacement !== undefined) {
           expect(material.positionNode, exhibit.id).not.toBeNull()
           expect(material.normalNode, exhibit.id).not.toBeNull()
           // Reading these output varyings before displacement caches an undeformed clip position.
