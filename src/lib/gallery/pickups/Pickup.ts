@@ -139,6 +139,8 @@ export class PickupModel {
 export default abstract class Pickup {
   /** how fast its spin dies down by itself, as Rapier’s angular damping: Rapier knows no rolling resistance, so without it, a round body rolls on, or wobbles round on its rim like a spun coin, long after anything real comes to rest */
   readonly angularDamping: number = 0.5
+  /** Whether it is checked against everything loose on its way while it moves fast, as Rapier’s `ccd`. Two bullets are never checked against each other, so what others are meant to land on must not be one. Walls, floors and whatever else is fixed stop it either way. */
+  readonly bullet: boolean = true
   abstract readonly id: string
   /** how heavy it is, in kilograms */
   abstract readonly mass: number

@@ -19,7 +19,7 @@ export default function Pickup({item, id = item.propId, model, position, rotatio
   const collider = useMemo(() => item.collidersAt(scale).map((shape, index) => <Shape key={index} collider={shape} />), [item, scale])
   // A larger one is inspected from farther away, but a smaller one from no nearer, where the lens would cut into it and only see it from above.
   const reach = item.reach * Math.max(1, scale)
-  return <GrabbableProp id={id} angularDamping={item.angularDamping} collider={collider} orbit={{radius: reach}} position={position} rotation={rotation} title={item.title} type={item.type}>
+  return <GrabbableProp id={id} angularDamping={item.angularDamping} ccd={item.bullet} collider={collider} orbit={{radius: reach}} position={position} rotation={rotation} title={item.title} type={item.type}>
     {model.parts.map(({geometry, material, name}) => <mesh key={name} castShadow geometry={geometry} material={material} name={name} receiveShadow scale={scale} />)}
   </GrabbableProp>
 }
