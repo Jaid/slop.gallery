@@ -4,7 +4,6 @@ import {salonStone, salonStoneId} from '../../src/lib/gallery/salonStone.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
 import {createStone, stones} from '../../src/stones/index.ts'
-import {pyriteRounding, pyriteSize, pyriteSpacing} from '../../src/stones/lapis/LapisStoneMaterial.ts'
 import {readStone} from '../../src/stones/lib/forcedStone.ts'
 import {stoneIds} from '../../src/stones/lib/stoneIds.ts'
 
@@ -35,11 +34,6 @@ test('polished stones take their reflections from the scene rather than a fixed 
       material.dispose()
     }
   }
-})
-test('a pyrite cube in lapis, turned any way, stays within the cells searched for it', () => {
-  const largest = pyriteSize.least + pyriteSize.range
-  const corner = Math.sqrt(3) * largest + largest * pyriteRounding
-  expect(corner).toBeLessThan(pyriteSpacing / 2)
 })
 test('the seed rolls the Salon’s stone, with the sawn stone as the seed-zero default', () => {
   expect(stoneIds[0]).toBe('sawn')

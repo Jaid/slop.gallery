@@ -1,15 +1,21 @@
 import type {Node} from 'three/webgpu'
 
-import {color, mix, mx_noise_float, mx_noise_vec3, normalView, positionGeometry, positionViewDirection, transformNormalToView, vec3} from 'three/tsl'
+import {color, float, mix, mx_noise_float, mx_noise_vec3, normalView, positionGeometry, positionViewDirection, transformNormalToView, vec3} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
 import {cellRandom, voronoiCell} from '../lib/cells.ts'
-import {randomDirection} from '../lib/crystals.ts'
 import {stoneFootprint, stoneGrain, unitNoise} from '../lib/sampling.ts'
 import LusterLightingModel from './LusterLightingModel.ts'
 
+/** A unit vector pointing in a direction drawn uniformly from every direction there is by the first two random numbers in 0–1 of `random`. */
+function randomDirection(random: Node<'vec3'>) {
+  const z = random.x.mul(2).sub(1)
+  const around = random.y.mul(Math.PI * 2)
+  const radius = float(1).sub(z.mul(z)).max(0).sqrt()
+  return vec3(radius.mul(around.cos()), radius.mul(around.sin()), z)
+}
 /** The play of color of close-packed spheres of silica. At a glancing angle the same spacing between planes selects a shorter wavelength. */
 function diffraction(spacing: Node<'float'>) {
   const cosine = normalView.dot(positionViewDirection).clamp()
