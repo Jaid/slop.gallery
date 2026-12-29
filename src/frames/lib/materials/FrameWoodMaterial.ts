@@ -8,7 +8,7 @@ import WoodMaterial, {createWoodGraph} from 'wood-materials'
 import {frameSurface} from './frameAttributes.ts'
 import frameStudio from './frameStudio.ts'
 
-/** a finish of the shared wood, its grime 0.4, its reflections 0.7 and its roughness 0.5 by default, with what the frame’s graph adds to it */
+/** a finish of the shared wood, its grime 0.4 and its roughness 0.5 by default, with what the frame’s graph adds to it */
 export type FrameWoodOptions = Omit<WoodFinish, 'roughness'> & {
   /** carving or turning cut into the wood, in meters of height over the surface */
   carving?: (surface: FrameSurface) => Float
@@ -43,7 +43,7 @@ let shared: WoodGraph | undefined
  * It reads the frame’s attributes, so it only suits frame geometry. Wood without carving or shade of its own shares its pipeline with every other, whatever its timber and finish.
  */
 export default class FrameWoodMaterial extends WoodMaterial {
-  constructor({carving, grime = 0.4, reflections = 0.7, roughness = 0.5, shade, ...finish}: FrameWoodOptions) {
+  constructor({carving, grime = 0.4, roughness = 0.5, shade, ...finish}: FrameWoodOptions) {
     const graph = carving || shade ? createFrameWoodGraph(frameSurface(), {
       carving,
       shade,
@@ -51,10 +51,10 @@ export default class FrameWoodMaterial extends WoodMaterial {
     super({
       ...finish,
       grime,
-      reflections,
       roughness,
     }, {
       environment: frameStudio,
+      environmentIntensity: 0.7,
       graph,
     })
   }

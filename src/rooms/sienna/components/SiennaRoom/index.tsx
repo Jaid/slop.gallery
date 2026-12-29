@@ -27,7 +27,6 @@ export default function SiennaRoom() {
   const floor = useDisposable(useMemo(() => new PlankFloorMaterial(undefined, false), []))
   const ceiling = useDisposable(useMemo(() => createBoards(siennaCeilingBoards, {
     roughness: 0.7,
-    reflections: 0.2,
   }), []))
   const rug = useDisposable(useMemo(() => new PersianRugMaterial(siennaRugSize), []))
   const fringe = useDisposable(useMemo(() => rugFringeGeometry(...siennaRugSize), []))

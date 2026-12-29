@@ -60,7 +60,6 @@ for (const [index, {brushed, label, note, options, roughness = 0.42, timber}] of
   const y = rowY(row)
   const sample = new Mesh(block, new WoodMaterial({
     brushed,
-    reflections: 0.3,
     roughness,
     timber,
   }, options))

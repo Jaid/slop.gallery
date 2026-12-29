@@ -30,7 +30,6 @@ const ceilingBoards: Boards = {
 export default class LodgeMaterials {
   readonly ceiling = createBoards(ceilingBoards, {
     roughness: 0.8,
-    reflections: 0.1,
     // Smoke has filled the grain, leaving the boards flat but for their joints.
     relief: 0,
   })

@@ -131,7 +131,6 @@ export const woodFinishes = {
     title: 'Hall oak',
     timber: turned(timbers.oak, [hsl.integer(53, 48, 27), hsl.integer(59, 52, 43)], hsl.integer(49, 44, 15)),
     roughness: 0.6,
-    reflections: 0.3,
     relief: 3,
   },
   /** the main entrance’s satin-oiled black walnut, a few knots in it */
@@ -147,21 +146,18 @@ export const woodFinishes = {
   joinery: {
     timber: joineryWalnut,
     roughness: 0.45,
-    reflections: 0.7,
   },
   /** the joinery’s timber left oiled, unvarnished, like the Sienna’s joists */
   oiledJoinery: {
     title: 'Oiled joinery walnut',
     timber: joineryWalnut,
     roughness: 0.65,
-    reflections: 0.7,
   },
   /** The Sienna’s walnut cut fine for the stiles, rails and moldings. */
   wainscotFrame: {
     title: 'Wainscot walnut',
     timber: joineryWalnut,
     roughness: 0.45,
-    reflections: 0.7,
     scale: 0.4,
   },
   /** the darker bookmatched fields of the Sienna’s wainscot */
@@ -172,7 +168,6 @@ export const woodFinishes = {
       meander: 10,
     },
     roughness: 0.45,
-    reflections: 0.7,
     scale: 0.4,
   },
   /** the Lodge’s dark, oil-stained, hand-hewn timber of its beams, mantel and furniture */
@@ -188,7 +183,6 @@ export const woodFinishes = {
       rays: 0,
     },
     roughness: 0.6,
-    reflections: 0.3,
   },
   /** the Lobby benches’ oiled yew, full of knots, its grain drawn a little smaller */
   lobbyBenches: {
@@ -200,7 +194,6 @@ export const woodFinishes = {
     roughness: 0.35,
     gloss: 0.2,
     glossRoughness: 0.35,
-    reflections: 0.4,
     scale: 0.7,
   },
   /** the Corridor’s and the Lodge’s vertical cedar boards */
@@ -212,7 +205,6 @@ export const woodFinishes = {
       knots: 0.4,
     },
     roughness: 0.8,
-    reflections: 0.3,
   },
 } as const satisfies Record<string, WoodFinish>
 

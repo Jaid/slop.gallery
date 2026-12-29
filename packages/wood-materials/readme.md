@@ -90,7 +90,6 @@ A finish is a `timber` with a `roughness` and any of these:
 | `gloss` | `0` | a clear coat, from an oiled surface at 0 to a high French polish at 1 |
 | `glossRoughness` | `0.1` | how blurry the clear coat’s own reflections are |
 | `stain` | white | a color over the timber, which multiplies it |
-| `reflections` | `0.6` | how strongly it reflects its environment |
 | `relief` | `1` | how deep its pores and rings are cut |
 | `brushed` | `0` | how far a wire brush wore the soft wood away between the rings, up to 1 |
 | `grime` | `0` | how dark old wax and dust turned the hollows a mask tells of |
@@ -241,7 +240,7 @@ None of them compiles anything or splits a material. The `seed` of a layout is a
 
 ### surroundings
 
-- `environment` is what the wood reflects instead of the scene’s environment. The material borrows it and never disposes it.
+- `environment` is what the wood reflects instead of the scene’s environment. The material borrows it and never disposes it. `environmentIntensity` is how strongly, 1 by default. The strength of the scene’s environment is the scene’s own `environmentIntensity`.
 - `glow` is light it gets from its surroundings beyond the scene’s lights, as linear RGB factors, which it scatters back in its own color.
 
 ### graphs of your own

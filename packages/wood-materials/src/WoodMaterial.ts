@@ -21,6 +21,8 @@ export type WoodMaterialOptions = {
   boards?: BoardLayout
   /** what it reflects instead of the scene’s environment; the material borrows it and never disposes it */
   environment?: Texture | null
+  /** how strongly it reflects its own `environment`, 1 by default; the scene’s has a strength of its own, `Scene.environmentIntensity` */
+  environmentIntensity?: number
   /** the light it gets from its surroundings beyond the scene’s lights, which it scatters back in its own color, as linear RGB factors, like the glow of lit plaster on the faces of beams that turn away from every lamp */
   glow?: readonly [red: number, green: number, blue: number]
   /** where the grain comes from, the `woodGrain` attribute by default */
@@ -66,7 +68,7 @@ export default class WoodMaterial extends MeshPhysicalNodeMaterial {
   /** its uniforms, as objects: three tells materials apart by whether their numbers are 0, which would split finishes into builds of their own */
   readonly wood = new WoodUniforms
   #finish: WoodFinish
-  constructor(finish: WoodFinish, {boards, environment = null, glow, grain = 'attribute', graph, marks, parquet}: WoodMaterialOptions = {}) {
+  constructor(finish: WoodFinish, {boards, environment = null, environmentIntensity = 1, glow, grain = 'attribute', graph, marks, parquet}: WoodMaterialOptions = {}) {
     super()
     this.graph = graph ?? woodGraph(boards ? 'boards' : (parquet ? 'parquet' : grain), marks)
     if (boards) {
@@ -80,6 +82,7 @@ export default class WoodMaterial extends MeshPhysicalNodeMaterial {
       this.wood.glow.setRGB(...glow)
     }
     this.envMap = environment
+    this.envMapIntensity = environmentIntensity
     this.colorNode = this.graph.color
     this.roughnessNode = this.graph.roughness
     this.normalNode = this.graph.normal
@@ -100,7 +103,6 @@ export default class WoodMaterial extends MeshPhysicalNodeMaterial {
     this.wood.setFinish(finish)
     this.#finish = finish
     this.name = finish.title ?? finish.timber.title
-    this.envMapIntensity = finish.reflections ?? 0.6
   }
 
   static override get type() {

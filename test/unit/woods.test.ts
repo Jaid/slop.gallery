@@ -83,7 +83,6 @@ test('frame woods without carving or shade of their own share one graph, whateve
     stain: 0xDD_CC_BB,
     relief: 8,
     scale: 0.6,
-    reflections: 1,
   })]
   const carved = new FrameWoodMaterial({
     timber: walnut,
@@ -95,9 +94,11 @@ test('frame woods without carving or shade of their own share one graph, whateve
     expect(carved.normalNode).not.toBe(plain[0].normalNode)
     expect(plain[1].wood.surface.y).toBe(0.4)
     expect(plain[1].wood.surface.w).toBe(0.6)
-    expect(plain[1].envMapIntensity).toBe(1)
+    for (const {envMap, envMapIntensity} of plain) {
+      expect(envMap).not.toBeNull()
+      expect(envMapIntensity).toBe(0.7)
+    }
     // Frames take their defaults where the finish leaves them out.
-    expect(plain[0].envMapIntensity).toBe(0.7)
     expect(plain[0].wood.features.w).toBe(0.4)
   })
 })

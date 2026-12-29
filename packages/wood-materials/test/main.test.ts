@@ -36,7 +36,6 @@ test('a new finish only writes uniforms', () => {
     roughness: 0.3,
     gloss: 0.9,
     stain: 0xFF_EE_DD,
-    reflections: 0.8,
   } satisfies WoodFinish
   material.finish = finish
   expect(material.customProgramCacheKey()).toBe(key)
@@ -44,7 +43,6 @@ test('a new finish only writes uniforms', () => {
   expect(material.normalNode).toBe(normalNode)
   expect(material.finish).toBe(finish)
   expect(material.name).toBe(finish.timber.title)
-  expect(material.envMapIntensity).toBe(finish.reflections)
   expect(material.wood.surface).toEqual(new Vector4(0.3, 0.9, 0.1, 1))
   expect(material.wood.features).toEqual(new Vector4(0, 0, finish.timber.burl, 0))
   expect(material.wood.dark.getHex()).toBe(timbers.burlWalnut.dark)
@@ -100,7 +98,6 @@ test('features a timber lacks are switched off, and defaults fill in what it lea
   expect(material.wood.features).toEqual(new Vector4(0, 0, 0, 0))
   expect(material.wood.stain.getHex()).toBe(0xFF_FF_FF)
   expect(material.wood.figure).toEqual(new Vector4(0.7, 0.1, timbers.walnut.pores, 1))
-  expect(material.envMapIntensity).toBe(0.6)
   const [frequency, exponent, average, meander] = material.wood.rings.toArray()
   expect(frequency).toBe(timbers.walnut.rings)
   expect(meander).toBe(timbers.walnut.meander ?? 6)
@@ -320,9 +317,11 @@ test('the glow and the environment are borrowed and set as given', () => {
   environment.addEventListener('dispose', () => disposals++)
   const material = new WoodMaterial(finishes[0], {
     environment,
+    environmentIntensity: 0.4,
     glow: [0.1, 0.08, 0.05],
   })
   expect(material.envMap).toBe(environment)
+  expect(material.envMapIntensity).toBe(0.4)
   expect(material.wood.glow.toArray()).toEqual([0.1, 0.08, 0.05])
   material.dispose()
   expect(disposals).toBe(0)

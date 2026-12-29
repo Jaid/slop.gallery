@@ -44,8 +44,6 @@ export type WoodFinish = {
   glossRoughness?: number
   /** how much the hollows a mask tells of have darkened with old wax and dust, 0 to 1 */
   grime?: number
-  /** how strongly it reflects its environment, 0.6 by default */
-  reflections?: number
   /** how deep its pores and rings are cut, 1 by default */
   relief?: number
   /** how blurry its reflections are, from a mirror at 0 to matte at 1 */

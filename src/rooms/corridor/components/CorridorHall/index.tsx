@@ -53,7 +53,6 @@ export default function CorridorHall() {
   })), []))
   const boarding = useDisposable(useMemo(() => lightIndoors(createBoards(roofBoards, {
     roughness: 0.8,
-    reflections: 0.2,
   }, {glow: bounce})), []))
   const rug = useDisposable(useMemo(() => lightIndoors(new HallRugMaterial(corridorHall.rug.size)), []))
   return <group name='corridor-hall'>
