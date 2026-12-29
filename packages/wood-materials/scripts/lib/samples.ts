@@ -156,7 +156,7 @@ const layoutsCutsAndMarks: Sheet = {
       }),
       options: parquet({
         pattern: 'blocks',
-        endGrain: true,
+        sawn: 'end',
         width: 0.11,
         length: 0.17,
         seam: 0.0015,

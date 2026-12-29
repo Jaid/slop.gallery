@@ -90,15 +90,13 @@ export type ParquetLayout = {
   angle?: number
   /** the eased edge of every block */
   bevel: number
-  /** stands the blocks on end, so the floor shows their rings as arcs round the pith, like a workshop’s */
-  endGrain?: boolean
   /** how long a block is, along its middle; herringbone and basketweave round it to whole widths */
   length: number
   /** where the pattern starts, in world x and z, the world’s origin by default */
   origin?: readonly [x: number, z: number]
   pattern: ParquetPattern
-  /** how the blocks were sawn from their logs, `flat` by default, or `false` for the timber’s plain, straight figure, as for boards; blocks on end aren’t */
-  sawn?: Sawing | false
+  /** how the blocks were sawn from their logs, as for boards, `flat` by default, or `end` for blocks stood on end, whose rings show as arcs round the pith, like a workshop’s floor */
+  sawn?: Sawing | 'end' | false
   /** half the width of the dark joint between blocks */
   seam: number
   /** the color in the joints, an sRGB hex number */

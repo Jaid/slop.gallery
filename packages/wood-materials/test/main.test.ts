@@ -245,7 +245,7 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
     parquet: {
       ...layout,
       pattern: 'blocks',
-      endGrain: true,
+      sawn: 'end',
       angle: Math.PI / 2,
       origin: [4, -7],
     },
@@ -253,8 +253,7 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
   expect(onEnd.graph).toBe(floors[0].graph)
   expect(onEnd.wood.pattern).toEqual(new Vector4(0, 1, 4, -7))
   // A quarter turn from x runs the pattern along z.
-  const [alongX, alongZ, acrossX, acrossZ] = onEnd.wood.boardFrame.toArray()
-  expect([alongX, alongZ, acrossX, acrossZ].map(value => Math.round(value) + 0)).toEqual([0, 1, -1, 0])
+  expect(directions(onEnd)).toEqual([0, 1, -1, 0])
   expect(onEnd.wood.sawing.toArray()).toEqual([0, 0, 0, 0])
   expect(() => new WoodMaterial(finishes[0], {
     parquet: {

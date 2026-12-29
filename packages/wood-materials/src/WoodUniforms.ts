@@ -114,10 +114,11 @@ export default class WoodUniforms {
   }
 
   setParquet(layout: ParquetLayout) {
-    const {angle = 0, bevel, endGrain = false, length, origin = [0, 0], pattern, sawn = 'flat', seam, seamColor, seed, width} = layout
+    const {angle = 0, bevel, length, origin = [0, 0], pattern, sawn = 'flat', seam, seamColor, seed, width} = layout
     if (!(width > 0) || !(length >= width)) {
       throw new RangeError('Parquet needs blocks of a positive width and at least as long.')
     }
+    const onEnd = sawn === 'end'
     // Herringbone and basketweave only close when a block is as long as a whole number of them is wide.
     const whole = pattern === 'herringbone' || pattern === 'basketweave' ? Math.round(length / width) * width : length
     const offset = layoutOffset(seed)
@@ -126,10 +127,10 @@ export default class WoodUniforms {
     this.boardFrame.set(cos, sin, -sin, cos)
     this.boards.set(width, whole, whole, bevel)
     this.joints.set(seam, offset, 0, 0)
-    this.pattern.set(parquetPatterns[pattern], endGrain ? 1 : 0, ...origin)
+    this.pattern.set(parquetPatterns[pattern], onEnd ? 1 : 0, ...origin)
     this.seamColor.setHex(seamColor)
     // Blocks on end show their rings as the log grew them.
-    this.setSawing(!endGrain && sawn)
+    this.setSawing(onEnd ? false : sawn)
   }
 
   private setSawing(sawn: Sawing | false) {

@@ -80,7 +80,7 @@ export const parquets = {
   workshopBlocks: {
     layout: {
       pattern: 'blocks',
-      endGrain: true,
+      sawn: 'end',
       length: 0.23,
       width: 0.14,
       bevel: 0.004,

@@ -22,5 +22,4 @@ const hall = new WoodMaterial({
 ```
 
 - `origin` is where the pattern starts, in world x and z, like the middle of the room.
-- `endGrain: true` stands the blocks on end, so the floor shows their rings as arcs, like an old workshop’s.
 - Herringbone and basketweave only close if a block is as long as a whole number of them is wide, so they round `length` to that.
