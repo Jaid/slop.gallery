@@ -85,6 +85,7 @@ export default class SwanCreamPuff extends Dish {
   readonly id = 'swan-cream-puff'
   readonly mass = 0.18
   readonly reach = 0.25
+  readonly scales = [0.6, 1, 1.5] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     // Two rounded shoulders give the oval bun a short, stable contact on either side of a floor seam.
     ...[-0.037, 0.041].map((x): PickupShape => ({

@@ -119,6 +119,14 @@ describe('the curios', () => {
       }
     })
   }
+  test('a pickup placed at another scale grows around its origin, its mass with its volume', () => {
+    expect(pumpkin.collidersAt(1)).toEqual(pumpkin.colliders)
+    const large = pumpkin.collidersAt(2)
+    const stem = large.at(-1)!
+    expect(stem.args).toEqual([0.075, 0.028])
+    expect(stem.position).toEqual([0, 0.46, 0])
+    expect(large.reduce((sum, {mass}) => sum + mass, 0)).toBeCloseTo(8 * pumpkin.mass, 9)
+  })
   test('the pumpkin is a squat one a third of a meter across, its stem rising out of the hollow at its top, and the hatchet’s haft wood and its head steel', () => {
     const model = pumpkin.createModel()
     const [rind, stem] = model.parts.map(({geometry}) => geometry)

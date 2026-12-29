@@ -37,6 +37,7 @@ export default class Brie extends Dish {
   readonly id = 'brie'
   readonly mass = 0.29
   readonly reach = 0.24
+  readonly scales = [0.9, 1.3, 2] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     {
       kind: 'box',

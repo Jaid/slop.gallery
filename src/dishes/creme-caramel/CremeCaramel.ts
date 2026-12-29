@@ -76,6 +76,7 @@ export default class CremeCaramel extends Dish {
   readonly id = 'creme-caramel'
   readonly mass = 0.23
   readonly reach = 0.17
+  readonly scales = [0.5, 1, 1.7] as const
   readonly shapes: ReadonlyArray<PickupShape> = roundBase(0.078, 0.088, 0.008)
   readonly title = 'Crème caramel'
 

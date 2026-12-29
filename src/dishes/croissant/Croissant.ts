@@ -45,6 +45,7 @@ export default class Croissant extends Dish {
   readonly id = 'croissant'
   readonly mass = 0.085
   readonly reach = 0.18
+  readonly scales = [0.9, 1.1, 1.6] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     {
       kind: 'box',

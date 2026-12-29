@@ -107,6 +107,7 @@ export default class Sourdough extends Dish {
   readonly id = 'sourdough'
   readonly mass = 0.68
   readonly reach = 0.25
+  readonly scales = [0.8, 1, 1.5] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     {
       kind: 'box',

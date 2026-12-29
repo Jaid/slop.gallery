@@ -9,7 +9,7 @@ const edgePadding = 0.045
 
 export type BanquetService = Awaited<ReturnType<typeof banquetSettings>>
 
-/** Deal a service of 5–10 dishes without replacement, in random order along the table. No mesh or physics world is needed to place it. */
+/** Deal a service of 5–10 dishes without replacement, in random order along the table, each smaller or larger than its normal size with equal odds and mostly close to it. No mesh or physics world is needed to place it. */
 export async function banquetSettings(seed: number) {
   const random = environmentRandom(seed).makeChild(['banquet', 'table'])
   const count = random.makeChild('count').rollInteger(5, 10)
@@ -36,6 +36,7 @@ export async function banquetSettings(seed: number) {
         position: [x, banquetTable.height, z] as Vec3,
         dishPosition: [x, banquetTable.height + plate.wellHeight, z] as Vec3,
         rotation: [0, spot.makeChild('yaw').roll() * 2 * Math.PI, 0] as Vec3,
+        scale: random.makeChild(['scale', dish.id]).rollTriangular(...dish.scales),
       }
     }),
   }

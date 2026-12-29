@@ -89,6 +89,7 @@ export default class Grapes extends Dish {
   readonly id = 'grapes'
   readonly mass = 0.41
   readonly reach = 0.29
+  readonly scales = [0.7, 0.8, 1.2] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     {
       kind: 'box',

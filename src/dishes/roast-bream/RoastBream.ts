@@ -107,6 +107,7 @@ export default class RoastBream extends Dish {
   readonly id = 'roast-bream'
   readonly mass = 0.53
   readonly reach = 0.28
+  readonly scales = [0.6, 1, 1.3] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     ...[-0.097, -0.006].map((x): PickupShape => ({
       kind: 'cylinder',

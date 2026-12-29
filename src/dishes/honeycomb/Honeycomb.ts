@@ -27,6 +27,7 @@ export default class Honeycomb extends Dish {
   readonly id = 'honeycomb'
   readonly mass = 0.28
   readonly reach = 0.2
+  readonly scales = [0.9, 1.4, 1.9] as const
   readonly shapes: ReadonlyArray<PickupShape> = roundBase(0.07, 0.055, 0.004)
   readonly title = 'Cut honeycomb'
 

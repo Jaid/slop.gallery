@@ -47,6 +47,7 @@ export default class CherryCake extends Dish {
   readonly id = 'cherry-cake'
   readonly mass = 1.8
   readonly reach = 0.29
+  readonly scales = [0.5, 1.4, 1.7] as const
   readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.126, lower, 0.004), {
     kind: 'cylinder',
     radius: 0.081,

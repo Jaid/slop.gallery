@@ -94,6 +94,7 @@ export default class Lobster extends Dish {
   readonly id = 'boiled-lobster'
   readonly mass = 0.56
   readonly reach = 0.32
+  readonly scales = [0.7, 1, 1.1] as const
   readonly shapes: ReadonlyArray<PickupShape> = [
     {
       kind: 'box',

@@ -56,6 +56,7 @@ export default class LatticePie extends Dish {
   readonly id = 'lattice-pie'
   readonly mass = 1.15
   readonly reach = 0.29
+  readonly scales = [0.8, 1, 1.5] as const
   readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.135, 0.054, 0.008), {
     kind: 'cylinder',
     radius: 0.152,

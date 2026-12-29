@@ -21,12 +21,12 @@ function Setting({china, plate, setting}: {
   plate: Plate
   setting: BanquetService['settings'][number]
 }) {
-  const {dish, dishPosition, plateId, position, rotation} = setting
+  const {dish, dishPosition, plateId, position, rotation, scale} = setting
   const serving = useDisposable(useMemo(() => dish.createModel(graphicsProfile.curveDetail), [dish]))
   return <>
     <Pickup id={plateId} item={plate} model={china} position={position} rotation={rotation}>
-      <Branch if={serving.onPlate}><group position-y={plate.wellHeight}><PickupMeshes model={serving.onPlate!} /></group></Branch>
+      <Branch if={serving.onPlate}><group position-y={plate.wellHeight}><PickupMeshes model={serving.onPlate!} scale={scale} /></group></Branch>
     </Pickup>
-    <Pickup item={dish} model={serving} position={dishPosition} rotation={rotation} />
+    <Pickup item={dish} model={serving} position={dishPosition} rotation={rotation} scale={scale} />
   </>
 }

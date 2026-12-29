@@ -8,24 +8,30 @@ import {useMemo} from 'react'
 
 import GrabbableProp from '#src/components/Scene/GrabbableProp.tsx'
 
-/** The model is owned by the caller: several pickups can wear the same china without sharing their bodies. */
-export default function Pickup({item, id = item.propId, model, position, rotation, children}: {
+/** The model is owned by the caller: several pickups can wear the same china without sharing their bodies. At another `scale` than 1, its meshes and its body grow or shrink around its origin; its children don’t. */
+export default function Pickup({item, id = item.propId, model, position, rotation, scale = 1, children}: {
   children?: ReactNode
   id?: string
   item: PickupKind
   model: PickupModel
   position: Vec3
   rotation: Vec3
+  scale?: number
 }) {
-  const collider = useMemo(() => item.colliders.map((shape, index) => <Shape key={index} collider={shape} />), [item])
-  return <GrabbableProp id={id} angularDamping={item.angularDamping} collider={collider} orbit={{radius: item.reach}} position={position} rotation={rotation} title={item.title} type={item.type}>
-    <PickupMeshes model={model} />
+  const collider = useMemo(() => item.collidersAt(scale).map((shape, index) => <Shape key={index} collider={shape} />), [item, scale])
+  // A larger one is inspected from farther away, but a smaller one from no nearer, where the lens would cut into it and only see it from above.
+  const reach = item.reach * Math.max(1, scale)
+  return <GrabbableProp id={id} angularDamping={item.angularDamping} collider={collider} orbit={{radius: reach}} position={position} rotation={rotation} title={item.title} type={item.type}>
+    <PickupMeshes model={model} scale={scale} />
     {children}
   </GrabbableProp>
 }
 
-export function PickupMeshes({model}: {model: PickupModel}) {
-  return model.parts.map(({geometry, material, name}) => <mesh key={name} castShadow geometry={geometry} material={material} name={name} receiveShadow />)
+export function PickupMeshes({model, scale = 1}: {
+  model: PickupModel
+  scale?: number
+}) {
+  return model.parts.map(({geometry, material, name}) => <mesh key={name} castShadow geometry={geometry} material={material} name={name} receiveShadow scale={scale} />)
 }
 
 /** One collider of a pickup’s body, as its shape says. */

@@ -48,6 +48,7 @@ export default class Pumpkin extends Dish {
   readonly id = 'pumpkin'
   readonly mass = 4.5
   readonly reach = 0.32
+  readonly scales = [0.5, 1, 1.3] as const
   // a squat drum rounded off all round, as high as the tops of its ribs round the hollow, on a foot as wide as its flat underside, and the stem standing up out of it
   readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.07, 0.012), {
     border: 0.08,

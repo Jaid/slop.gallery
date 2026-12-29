@@ -134,7 +134,7 @@ export class PickupModel {
 }
 
 /**
- * A kind of prop that can be inspected, carried and thrown. Models and colliders use the same local coordinates; where and how many to place belongs to the scene.
+ * A kind of prop that can be inspected, carried and thrown. Models and colliders use the same local coordinates; where, how large and how many to place belongs to the scene.
  */
 export default abstract class Pickup {
   /** how fast its spin dies down by itself, as Rapier’s angular damping: Rapier knows no rolling resistance, so without it, a round body rolls on, or wobbles round on its rim like a spun coin, long after anything real comes to rest */
@@ -163,6 +163,16 @@ export default abstract class Pickup {
 
   get propId() {
     return `prop-${this.id}`
+  }
+
+  /** Its colliders where it is placed `scale` times as large as it is modeled, around its origin: every length grows by the scale, and its mass with its volume. */
+  collidersAt(scale: number) {
+    return this.colliders.map(collider => ({
+      ...collider,
+      args: collider.args.map(length => length * scale),
+      mass: collider.mass * scale ** 3,
+      position: collider.position.map(coordinate => coordinate * scale),
+    }) as PickupCollider)
   }
 
   /** Builds its meshes, in its own frame. */

@@ -135,6 +135,7 @@ export default class Pancakes extends Dish {
   readonly id = 'pancakes'
   readonly mass = 0.36
   readonly reach = 0.23
+  readonly scales = [0.7, 1, 1.4] as const
   readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.111, top, 0.008), butter]
   readonly title = 'Buttermilk pancakes with maple syrup'
 

@@ -30,6 +30,8 @@ describe('the Banquet table', () => {
     const spanShares: Array<number> = []
     const spanCenters: Array<number> = []
     const turns = new Set<number>
+    const servedSmaller = new Set<string>
+    const servedLarger = new Set<string>
     for (let seed = 0; seed < 128; seed++) {
       const service = await banquetSettings(seed)
       const {plate, settings, zSpan: [startZ, endZ]} = service
@@ -56,12 +58,17 @@ describe('the Banquet table', () => {
       }
       const propIds = new Set(settings.flatMap(({dish, plateId}) => [dish.propId, plateId]))
       expect(propIds.size).toBe(2 * settings.length)
-      for (const [i, {dish, dishPosition, plateId, position: [x, y, z], rotation}] of settings.entries()) {
+      for (const [i, {dish, dishPosition, plateId, position: [x, y, z], rotation, scale}] of settings.entries()) {
         served.add(dish.id)
         xSpots.add(x)
         const along = z - (startZ + i * cellLength)
         spotsAlongCell.add(Math.round(1000 * along / cellLength))
         turns.add(rotation[1])
+        const [smallest, normal, largest] = dish.scales
+        expect(scale, dish.id).toBeGreaterThanOrEqual(smallest)
+        expect(scale, dish.id).toBeLessThanOrEqual(largest)
+        const side = scale < normal ? servedSmaller : servedLarger
+        side.add(dish.id)
         expect(steeredOrb(plateId)).toBeUndefined()
         expect(steeredOrb(dish.propId)).toBe(dish.id === 'pumpkin' ? halloweenOrb : undefined)
         expect(y).toBe(banquetTable.height)
@@ -80,13 +87,16 @@ describe('the Banquet table', () => {
     expect(Math.max(...spanCenters)).toBeGreaterThan(0.1)
     expect(china).toEqual(new Set(plateIds))
     expect(served).toEqual(new Set(dishIds))
+    // However lopsided its scales, each dish comes out on either side of its normal size.
+    expect(servedSmaller).toEqual(served)
+    expect(servedLarger).toEqual(served)
     // Not fixed place cards with only the menu shuffled.
     for (const choices of [menus, xSpots, spotsAlongCell, turns]) {
       expect(choices.size).toBeGreaterThan(64)
     }
   })
   for (const [quality, {curveDetail}] of Object.entries(graphicsProfiles)) {
-    test(`${quality}: every complete serving fits either plate`, async () => {
+    test(`${quality}: every complete serving fits either plate at each of its scales`, async () => {
       const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
       const plates = await Promise.all(plateIds.map(async id => {
         const plate = await loadPlate(id)
@@ -100,16 +110,19 @@ describe('the Banquet table', () => {
         }
         expect(surface(0, 0)).toBeCloseTo(plate.wellHeight, 6)
         expect(surface((plate.radius + plate.wellRadius) / 2, 0)).toBeGreaterThan(plate.wellHeight)
+        let top = 0
         for (const mesh of meshes) {
           const p = mesh.geometry.getAttribute('position')
           for (let i = 0; i < p.count; i++) {
             expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThanOrEqual(plate.radius + 1e-6)
+            top = Math.max(top, p.getY(i))
           }
         }
         return {
           plate,
           model,
           surface,
+          top,
         }
       }))
       try {
@@ -128,15 +141,26 @@ describe('the Banquet table', () => {
                 expect(attr.array.every(Number.isFinite), id).toBe(true)
               }
               // Probe the actual shoulder outside the flat well; no garnish should hang off the lip or sink into it.
-              for (const {plate, surface} of plates) {
-                let clearance = Infinity
-                for (let i = 0; i < p.count; i++) {
-                  const x = p.getX(i)
-                  const z = p.getZ(i)
-                  const chinaY = Math.hypot(x, z) < plate.wellRadius - 0.001 ? plate.wellHeight : surface(x, z)
-                  clearance = Math.min(clearance, plate.wellHeight + p.getY(i) - chinaY)
+              // Only at its largest may a serving outgrow the well a little, the edge of its foot nestling into the shoulder.
+              const [smallest, normal, largest] = dish.scales
+              for (const {plate, surface, top} of plates) {
+                for (const [scale, nestling] of [[smallest, 0.00001], [normal, 0.00001], [largest, 0.004]] as const) {
+                  let clearance = Infinity
+                  let reach = 0
+                  for (let i = 0; i < p.count; i++) {
+                    const x = p.getX(i) * scale
+                    const y = plate.wellHeight + p.getY(i) * scale
+                    const z = p.getZ(i) * scale
+                    const out = Math.hypot(x, z)
+                    reach = Math.max(reach, out)
+                    // Nothing higher than the lip can touch the china.
+                    if (y <= top) {
+                      clearance = Math.min(clearance, y - (out < plate.wellRadius - 0.001 ? plate.wellHeight : surface(x, z)))
+                    }
+                  }
+                  expect(clearance, `${id} ×${scale} on ${plate.id}`).toBeGreaterThan(-nestling)
+                  expect(reach, `${id} ×${scale} on ${plate.id}`).toBeLessThanOrEqual(plate.radius)
                 }
-                expect(clearance, `${id} on ${plate.id}`).toBeGreaterThan(-0.00001)
               }
             }
           } finally {
@@ -170,21 +194,25 @@ describe('the Banquet table', () => {
         }
       }
       step(240)
-      for (const {dish, dishPosition: [x, y, z], plateId} of service.settings) {
+      for (const {dish, dishPosition: [x, y, z], plateId, scale} of service.settings) {
         const china = propObjects.get(plateId)!
         const food = propObjects.get(dish.propId)!
-        for (const [prop, mass] of [[china, service.plate.mass], [food, dish.mass]] as const) {
+        for (const [prop, mass] of [[china, service.plate.mass], [food, dish.mass * scale ** 3]] as const) {
           expect(prop.canGrab()).toBe(true)
           expect(prop.body.isDynamic()).toBe(true)
           expect(prop.mass()).toBeCloseTo(mass, 4)
           expect(prop.body.isSleeping()).toBe(true)
         }
+        expect(food.group.children.every(mesh => mesh.scale.x === scale)).toBe(true)
         const position = food.body.translation()
         expect(Math.hypot(position.x - x, position.y - y, position.z - z), dish.id).toBeLessThan(0.004)
+        // upright to within half a degree, whatever its scale
+        const {x: leanX, z: leanZ} = food.body.rotation()
+        expect(Math.hypot(leanX, leanZ), dish.id).toBeLessThan(0.0044)
         expect(china.body.translation().y).toBeCloseTo(banquetTable.height, 2)
         const spill = dish.id === 'creme-caramel' ? 'caramel-pool' : (dish.id === 'honeycomb' ? 'honey-spill' : undefined)
         if (spill) {
-          expect(china.group.getObjectByName(spill)).toBeDefined()
+          expect(china.group.getObjectByName(spill)!.scale.x).toBe(scale)
           expect(food.group.getObjectByName(spill)).toBeUndefined()
         }
         expect(china.grab()).toBe(true)
