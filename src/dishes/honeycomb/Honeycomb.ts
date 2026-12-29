@@ -3,13 +3,13 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import {lerp} from 'math'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
 import Dish from '../base/Dish.ts'
 import {finish, mixFinish, point, skin, spindle} from '../lib/foodFinish.ts'
 import FoodMaterial from '../lib/FoodMaterial.ts'
-import roundBase from '../lib/roundBase.ts'
 
 const wax = finish(0xFF_DB_79, 0.41)
 const honey = finish(0xFF_A5_1E, 0.14)
@@ -28,13 +28,7 @@ export default class Honeycomb extends Dish {
   readonly reach = 0.2
   readonly scales = [0.9, 1.4, 1.9] as const
   // the comb, and the little spill beside it
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.07, 0.055, 0.004), {
-    kind: 'cylinder',
-    radius: 0.019,
-    height: 0.005,
-    border: 0.00125,
-    position: [0.027, 0.0025, 0.074],
-  }]
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.07, 0.055, 0.004), ...disc(0.019, 0.005, 0.00125, 0.027, 0.074)]
   readonly title = 'Cut honeycomb'
 
   createModel(detail = 1) {

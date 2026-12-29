@@ -6,6 +6,7 @@ import {color, mix, mx_noise_float, mx_worley_noise_float, positionGeometry} fro
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal} from '#src/lib/materials/filters.ts'
@@ -14,7 +15,6 @@ import {studioEnvironment} from '#src/lib/materials/studio.ts'
 import Dish from '../base/Dish.ts'
 import ovenGlaze from '../lib/ovenGlaze.ts'
 import {paint} from '../lib/pigment.ts'
-import roundBase from '../lib/roundBase.ts'
 
 /** Where the glazed fruit domes up through the windows in the pastry. */
 const fillingHeight = (r: number) => 0.047 + 0.01 * Math.max(0, 1 - (r / 0.134) ** 2)
@@ -58,7 +58,7 @@ export default class LatticePie extends Dish {
   readonly mass = 1.15
   readonly reach = 0.29
   readonly scales = [0.8, 1, 1.5] as const
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.135, 0.054, 0.008), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.135, 0.054, 0.008), {
     kind: 'cylinder',
     radius: 0.152,
     height: 0.023,

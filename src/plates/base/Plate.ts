@@ -2,6 +2,7 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 
 import {Euler} from 'three/webgpu'
 
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import Pickup from '#src/lib/gallery/pickups/Pickup.ts'
 
 /** An unplaced serving plate. The flat well bears the food, the foot stands at y = 0 and radius bounds the outermost point of the lip in either detail level. */
@@ -19,9 +20,9 @@ export default abstract class Plate extends Pickup {
     super()
   }
 
-  /** A ring of beads for its foot and a solid well, then a shoulder of slightly overlapping sloped tiles. Unlike a single hull this leaves the well hollow, and unlike a concave trimesh it can be thrown at the gallery’s welded floors. */
+  /** A foot, a flat well, then a shoulder of slightly overlapping sloped tiles. Unlike a single hull this leaves the well hollow, and unlike a concave trimesh it can be thrown at the gallery’s welded floors. */
   get shapes(): ReadonlyArray<PickupShape> {
-    const footHeight = 0.005
+    const underside = 0.005
     const sectors = 16
     const half = Math.PI / sectors
     const inner = this.wellRadius - 0.003
@@ -30,20 +31,12 @@ export default abstract class Plate extends Pickup {
     const slope = Math.atan2(rise, outer - inner)
     const thickness = 0.006
     const distance = (inner + outer) / 2 + Math.sin(slope) * thickness / 2
-    const bead = footHeight / 2
-    // Never a flat foot under the well: where two discs overlap only partly, Rapier 0.21 may push them apart the wrong way, which held food landing on the well down by its edge.
-    return [...Array.from({length: 8}, (_, i): PickupShape => {
-      const yaw = i * Math.PI / 4
-      return {
-        kind: 'ball',
-        radius: bead,
-        position: [(this.footRadius - bead) * Math.sin(yaw), bead, (this.footRadius - bead) * Math.cos(yaw)],
-      }
-    }), {
+    // The foot reaches up into the well, but stays under its face, so food only ever rests on one of them.
+    return [...disc(this.footRadius, this.wellHeight - 0.002, 0.001), {
       kind: 'cylinder',
-      position: [0, (this.wellHeight + footHeight) / 2, 0],
+      position: [0, (this.wellHeight + underside) / 2, 0],
       radius: this.wellRadius,
-      height: this.wellHeight - footHeight,
+      height: this.wellHeight - underside,
       border: 0.001,
     }, ...Array.from({length: sectors}, (_, i): PickupShape => {
       const yaw = i * 2 * half

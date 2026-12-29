@@ -4,8 +4,8 @@ import hsl from 'okhsl'
 import {atan, attribute, color, float, mix, mx_noise_float, positionGeometry} from 'three/tsl'
 import {Color, Float32BufferAttribute} from 'three/webgpu'
 
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {glazedSurface} from '#src/lib/materials/glazedSurface.ts'
 
@@ -78,7 +78,7 @@ export default class CremeCaramel extends Dish {
   readonly reach = 0.17
   readonly scales = [0.5, 1, 1.7] as const
   // It stands on its pool, which spreads a little off its middle.
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.112, 0.006, 0.004, 0.003), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.112, 0.006, 0.0015, 0.004, 0.003), {
     kind: 'cylinder',
     radius: 0.078,
     height: 0.085,

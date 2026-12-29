@@ -7,8 +7,8 @@ import hsl from 'okhsl'
 import {MeshStandardNodeMaterial, SphereGeometry} from 'three/webgpu'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
 import Dish from '../base/Dish.ts'
@@ -72,7 +72,7 @@ export default class RoastTurkey extends Dish {
   readonly mass = 4.1
   readonly reach = 0.45
   readonly scales = [0.6, 0.8, 1] as const
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.057, 0.018, 0, -0.01), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.057, 0.036, 0.0015, 0, -0.01), {
     kind: 'box',
     size: [0.256, 0.186, 0.365],
     border: 0.09,

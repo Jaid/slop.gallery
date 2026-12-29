@@ -4,8 +4,8 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import {lerp} from 'math'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
 
@@ -51,7 +51,7 @@ export default class Pumpkin extends Dish {
   readonly reach = 0.32
   readonly scales = [0.5, 1, 1.3] as const
   // a squat drum rounded off all round, as high as the tops of its ribs round the hollow, on a foot wide enough to keep a large one from rocking, and the stem standing up out of it
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.1, 0.012), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.1, 0.024, 0.0015), {
     border: 0.08,
     height: 0.22,
     kind: 'cylinder',

@@ -105,7 +105,7 @@ describe('the curios', () => {
         // Its body is a few primitives reaching out about as far as its meshes do, standing on what they stand on, and as heavy as it all told.
         const {colliders, shapes} = curio
         expect(shapes.length).toBeGreaterThan(0)
-        expect(shapes.length).toBeLessThanOrEqual(5)
+        expect(shapes.length).toBeLessThanOrEqual(6)
         const body = shapeBoundsOf(curio)
         for (const axis of ['x', 'y', 'z'] as const) {
           expect(Math.abs(body.min[axis] - bounds.min[axis])).toBeLessThan(0.03)

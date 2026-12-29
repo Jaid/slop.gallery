@@ -4,13 +4,13 @@ import hsl from 'okhsl'
 import {atan, attribute, color, mix, mx_noise_float, positionLocal} from 'three/tsl'
 import {Color, MeshStandardNodeMaterial, QuadraticBezierCurve3, TubeGeometry, Vector3} from 'three/webgpu'
 
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, line} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish from '../base/Dish.ts'
-import roundBase from '../lib/roundBase.ts'
 import {turned} from './turned.ts'
 
 const cream = new Color(hsl.integer(85, 67, 93))
@@ -49,7 +49,7 @@ export default class CherryCake extends Dish {
   readonly mass = 1.8
   readonly reach = 0.29
   readonly scales = [0.5, 1.4, 1.7] as const
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.126, lower, 0.004), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.126, lower, 0.004), {
     kind: 'cylinder',
     radius: 0.081,
     height: upper - lower,

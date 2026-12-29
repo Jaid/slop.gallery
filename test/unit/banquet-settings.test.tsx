@@ -1,17 +1,23 @@
+import type {Dish} from '../../src/dishes/index.ts'
+import type {Plate} from '../../src/plates/index.ts'
 import type {BanquetService} from '../../src/rooms/banquet/settings.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {describe, expect, test} from 'bun:test'
 
+import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {radiansToDegrees} from 'math'
+import {Fragment} from 'react'
 import {Mesh, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
+import Pickup from '../../src/components/Pickup/index.tsx'
 import PlankTable from '../../src/components/PlankTable/index.tsx'
 import {propObjects} from '../../src/components/Scene/GrabbableProp.tsx'
 import {dishIds, loadDish} from '../../src/dishes/index.ts'
 import {steeredOrb} from '../../src/lib/gallery/alchemy/steering.ts'
 import {banquet, banquetTable} from '../../src/lib/gallery/banquet.ts'
+import {PickupModel} from '../../src/lib/gallery/pickups/Pickup.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import {woodFinishes} from '../../src/lib/materials/woods.ts'
 import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
@@ -38,6 +44,45 @@ const Table = ({service}: {service: BanquetService}) => <>
   <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} /></group>
   <BanquetSettings service={service} />
 </>
+type Serving = {
+  dish: Dish
+  plate: Plate
+  scale: number
+}
+// Only bodies land.
+const unseen = new PickupModel([])
+/** Lets go of every serving over a plate of its own, side by side on a wide floor, as high above its well as `height`, and tells how each lies three seconds later. */
+async function land(servings: ReadonlyArray<Serving>, height?: number) {
+  const columns = Math.ceil(Math.sqrt(servings.length))
+  const spacing = 0.6
+  const reach = columns * spacing
+  await using mounted = await mountPhysics(<>
+    <RigidBody colliders={false} type='fixed'><CuboidCollider args={[reach, 0.05, reach]} position={[0, -0.05, 0]} /></RigidBody>
+    {servings.map(({dish, plate, scale}, i) => {
+      const x = (i % columns + 0.5) * spacing - reach / 2
+      const z = (Math.floor(i / columns) + 0.5) * spacing - reach / 2
+      return <Fragment key={i}>
+        <Pickup id={`china-${i}`} item={plate} model={unseen} position={[x, 0, z]} rotation={[0, 0.9 * i, 0]} />
+        <Pickup id={`food-${i}`} item={dish} model={unseen} position={[x, plate.wellHeight + (height ?? plate.dropHeight), z]} rotation={[0, 0.9 * i, 0]} scale={scale} />
+      </Fragment>
+    })}
+  </>)
+  for (let i = 0; i < 180; i++) {
+    mounted.physics.step(1 / 60)
+  }
+  return servings.map(({dish, plate, scale}, i) => {
+    const china = propObjects.get(`china-${i}`)!.body.translation()
+    const {body} = propObjects.get(`food-${i}`)!
+    const {x, y, z} = body.translation()
+    return {
+      name: `${dish.id} ×${scale.toFixed(2)} on ${plate.id}`,
+      asleep: body.isSleeping(),
+      lean: leanOf(body),
+      off: Math.hypot(x - china.x, z - china.z),
+      sunk: china.y + plate.wellHeight - y,
+    }
+  })
+}
 describe('the Banquet table', () => {
   test('the seed deals one matching service, with a dish and a plate inside each equal rectangle of a shared stretch', async () => {
     const counts = new Set<number>
@@ -210,6 +255,38 @@ describe('the Banquet table', () => {
       china.dispose()
     }
   }, 30_000)
+  test('every dish lands as well at any size between its scales', async () => {
+    const dishes = await Promise.all(dishIds.map(loadDish))
+    // Wherever something is wrong with a body, it may only show within a few hundredths.
+    const servings = dishes.flatMap(dish => {
+      const [smallest, , largest] = dish.scales
+      return Array.from({length: Math.round((largest - smallest) / 0.02) + 1}, (_, i) => ({
+        dish,
+        scale: smallest + 0.02 * i,
+      }))
+    })
+    for (const id of plateIds) {
+      const plate = await loadPlate(id)
+      const landed = await land(servings.map(serving => ({
+        ...serving,
+        plate,
+      })))
+      expect(landed.filter(({asleep, lean, off, sunk}) => !asleep || lean > 0.5 || off > 0.004 || sunk > 0.002)).toEqual([])
+    }
+  }, 60_000)
+  test('no dish falls through its plate when let go of a hand above it', async () => {
+    const [dishes, plates] = await Promise.all([Promise.all(dishIds.map(loadDish)), Promise.all(plateIds.map(loadPlate))])
+    const servings = plates.flatMap(plate => dishes.flatMap(dish => dish.scales.map(scale => ({
+      dish,
+      plate,
+      scale,
+    }))))
+    for (const height of [0.05, 0.1, 0.15]) {
+      const landed = await land(servings, height)
+      // One that got through lies on the table, a whole well deeper than it should. The widest may wedge itself a little into the shoulder.
+      expect(landed.filter(({sunk}, i) => sunk > servings[i].plate.wellHeight / 2), `from ${height} m`).toEqual([])
+    }
+  }, 60_000)
   test('food and china register separately, settle on one another and leave no invisible support after a pickup', async () => {
     // These two deals cover both services and all the dishes in the real Fiber/Rapier mount.
     for (const seed of [13, 100]) {

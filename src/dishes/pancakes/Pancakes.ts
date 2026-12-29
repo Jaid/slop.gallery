@@ -7,6 +7,7 @@ import {MeshPhysicalNodeMaterial, MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {roundedBox} from '#src/lib/gallery/lodgeInterior/place.ts'
+import disc from '#src/lib/gallery/pickups/disc.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
@@ -14,7 +15,6 @@ import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
 import Dish from '../base/Dish.ts'
 import {coloredLattice, linearColor} from '../lib/pigment.ts'
-import roundBase from '../lib/roundBase.ts'
 
 const thickness = 0.019
 const layers = 4
@@ -137,7 +137,7 @@ export default class Pancakes extends Dish {
   readonly mass = 0.36
   readonly reach = 0.23
   readonly scales = [0.7, 1, 1.4] as const
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.111, top, 0.008), butter]
+  readonly shapes: ReadonlyArray<PickupShape> = [...disc(0.111, top, 0.008), butter]
   readonly title = 'Buttermilk pancakes with maple syrup'
 
   createModel(detail = 1) {
