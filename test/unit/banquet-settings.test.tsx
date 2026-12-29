@@ -131,10 +131,9 @@ describe('the Banquet table', () => {
           expect(dish.id).toBe(id)
           const model = dish.createModel(curveDetail)
           try {
-            const parts = [...model.parts, ...model.onPlate?.parts ?? []]
-            const triangles = parts.reduce((sum, {geometry}) => sum + triangleCount(geometry), 0)
+            const triangles = model.parts.reduce((sum, {geometry}) => sum + triangleCount(geometry), 0)
             expect(triangles, id).toBeGreaterThan(0)
-            for (const {geometry} of parts) {
+            for (const {geometry} of model.parts) {
               const p = geometry.getAttribute('position')
               for (const attr of Object.values(geometry.attributes)) {
                 expect(attr.count, id).toBe(p.count)
@@ -210,11 +209,8 @@ describe('the Banquet table', () => {
         const {x: leanX, z: leanZ} = food.body.rotation()
         expect(Math.hypot(leanX, leanZ), dish.id).toBeLessThan(0.0044)
         expect(china.body.translation().y).toBeCloseTo(banquetTable.height, 2)
-        const spill = dish.id === 'creme-caramel' ? 'caramel-pool' : (dish.id === 'honeycomb' ? 'honey-spill' : undefined)
-        if (spill) {
-          expect(china.group.getObjectByName(spill)!.scale.x).toBe(scale)
-          expect(food.group.getObjectByName(spill)).toBeUndefined()
-        }
+        // The china carries nothing of the food, like the pool a crème caramel stands in.
+        expect(china.group.children).toHaveLength(1)
         expect(china.grab()).toBe(true)
         expect(china.body.isEnabled()).toBe(false)
         expect(food.body.isEnabled()).toBe(true)

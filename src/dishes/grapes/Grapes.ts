@@ -8,11 +8,12 @@ import {attribute, color, float, mix, mx_noise_float, positionGeometry, uv} from
 import {CatmullRomCurve3, IcosahedronGeometry, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Vector3} from 'three/webgpu'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {line} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {paint} from '../lib/pigment.ts'
 
 /** Broad shoulders at the cut stem, dwindling to one berry at the toe. Each higher tier nests in the hollows below it. */
@@ -136,7 +137,7 @@ export default class Grapes extends Dish {
     const veins = line(v, 0.009).max(line(v.sub(u.mul(0.83)), 0.008)).max(line(v.sub(u.mul(3.1)), 0.018))
     const green = mix(color(hsl.integer(137, 62, 31)), color(hsl.integer(124, 58, 50)), mx_noise_float(positionGeometry.mul(110)).mul(0.5).add(0.5))
     leaf.colorNode = mix(green, color(hsl.integer(109, 57, 65)), veins.mul(0.82))
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'muscat-grapes',
         geometry: fruit(detail),

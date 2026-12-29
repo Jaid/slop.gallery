@@ -7,10 +7,11 @@ import hsl from 'okhsl'
 import {MeshStandardNodeMaterial, SphereGeometry} from 'three/webgpu'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import ovenGlaze from '../lib/ovenGlaze.ts'
 import {paint} from '../lib/pigment.ts'
 
@@ -103,7 +104,7 @@ export default class RoastTurkey extends Dish {
         bones.push(joint.scale(0.008, 0.01, 0.011).translate(hip(1) - side * 0.012 + knob * 0.0055, knee + 0.025 + knob * 0.0015, end + 0.026).deleteAttribute('uv'))
       }
     }
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'basted-skin',
         geometry: mergeParts(skin),

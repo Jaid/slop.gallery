@@ -6,9 +6,10 @@ import {attribute, float, mix, mx_noise_float, positionLocal, vec3} from 'three/
 import {Color, Float32BufferAttribute, MeshStandardNodeMaterial} from 'three/webgpu'
 
 import latticeGeometry, {ring} from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {tintedPoint, vertexColor} from '../lib/pigment.ts'
 
 const crumb = new Color(hsl.integer(85, 79, 84))
@@ -96,7 +97,7 @@ export default class Croissant extends Dish {
     })
     const folds = rows.flatMap((row, i) => row.map(() => i / along * 7))
     geometry.setAttribute('fold', new Float32BufferAttribute([...folds, 0, 7], 1))
-    return new DishModel([{
+    return new PickupModel([{
       name: 'laminated-crescent',
       geometry,
       material: crust(),

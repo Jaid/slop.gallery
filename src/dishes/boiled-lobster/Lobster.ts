@@ -5,10 +5,11 @@ import {attribute, mix, mx_noise_float, positionGeometry} from 'three/tsl'
 import {Color, MeshStandardNodeMaterial, SphereGeometry, Vector3} from 'three/webgpu'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {coloredLattice, linearColor, paint} from '../lib/pigment.ts'
 
 const scarlet = 0xD8_31_18
@@ -125,7 +126,7 @@ export default class Lobster extends Dish {
     material.colorNode = pigment.mul(mix(1, 0.47, mottle)).mul(mix(1, 0.48, freckles)).mul(mix(1, 0.52, neck))
     material.roughnessNode = mottle.mul(0.18).add(0.22)
     material.normalNode = heightNormal(freckles.mul(0.00024).sub(neck.mul(0.0009)))
-    return new DishModel([{
+    return new PickupModel([{
       name: 'lobster-shell',
       geometry,
       material,

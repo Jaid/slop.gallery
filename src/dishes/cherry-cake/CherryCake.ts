@@ -4,11 +4,12 @@ import hsl from 'okhsl'
 import {atan, attribute, color, mix, mx_noise_float, positionLocal} from 'three/tsl'
 import {Color, MeshStandardNodeMaterial, QuadraticBezierCurve3, TubeGeometry, Vector3} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, line} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import roundBase from '../lib/roundBase.ts'
 import {turned} from './turned.ts'
 
@@ -94,7 +95,7 @@ export default class CherryCake extends Dish {
     buttercream.colorNode = mix(base, color(cream), thread).mul(spatula.mul(0.08).add(1)).mul(sponge.mul(crumb).mul(-0.5).add(1))
     buttercream.roughnessNode = sponge.mul(0.25).add(0.42)
     buttercream.normalNode = heightNormal(spatula.mul(0.00006).add(thread.mul(0.00065)).sub(crumb.mul(sponge).mul(0.00023)))
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'iced-tiers',
         geometry: mergeParts(icing),

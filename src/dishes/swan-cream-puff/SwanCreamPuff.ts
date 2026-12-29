@@ -4,9 +4,10 @@ import {easing} from 'math/time'
 import {CatmullRomCurve3, SphereGeometry, Vector3} from 'three/webgpu'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {coat, finish, mixFinish, point, skin, spindle} from '../lib/foodFinish.ts'
 import FoodMaterial from '../lib/FoodMaterial.ts'
 
@@ -118,7 +119,7 @@ export default class SwanCreamPuff extends Dish {
       return coat(bead.translate(-0.109, 0.18, side * 0.0116), chocolate)
     })
     const geometry = mergeParts([boat(detail), ...[-1, 1].map(side => wing(side, detail)), neck(detail), ...eyes, cream(-0.047, 0, 0.043, 0.053, 0.3, detail), cream(0.005, 0.003, 0.049, 0.062, 0.7, detail), cream(0.059, -0.001, 0.043, 0.051, 0, detail)])
-    return new DishModel([{
+    return new PickupModel([{
       name: 'swan-cream-puff',
       geometry,
       material: new FoodMaterial,

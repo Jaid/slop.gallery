@@ -5,20 +5,20 @@ import {atan, attribute, color, float, mix, mx_noise_float, positionGeometry} fr
 import {Color, Float32BufferAttribute} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
+import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {glazedSurface} from '#src/lib/materials/glazedSurface.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {loft} from '../lib/loft.ts'
 import {paint} from '../lib/pigment.ts'
-import roundBase from '../lib/roundBase.ts'
 
 const burntSugar = hsl.integer(43, 87, 30)
 const amber = hsl.integer(52, 94, 45)
 const honey = hsl.integer(68, 87, 68)
 const custard = hsl.integer(85, 76, 80)
 const cream = hsl.integer(89, 73, 87)
-// The two skins meet under the meniscus. Lift the custard and the center of the pool is still glazed.
+// The two skins meet under the meniscus.
 // Radius, height, flute depth, color, wetness and how far the pool has spread.
 const mold = [
   [0.029, 0.088, 0, cream, 0, 0],
@@ -77,18 +77,25 @@ export default class CremeCaramel extends Dish {
   readonly mass = 0.23
   readonly reach = 0.17
   readonly scales = [0.5, 1, 1.7] as const
-  readonly shapes: ReadonlyArray<PickupShape> = roundBase(0.078, 0.088, 0.008)
+  // It stands on its pool, which spreads a little off its middle.
+  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.112, 0.006, 0.004, 0.003), {
+    kind: 'cylinder',
+    radius: 0.078,
+    height: 0.085,
+    border: 0.008,
+    position: [0, 0.0455, 0],
+  }]
   readonly title = 'Crème caramel'
 
   createModel(detail = 1) {
-    return new DishModel([{
+    return new PickupModel([{
       name: 'creme-caramel',
       geometry: caramelGeometry(mold, 60 * detail),
       material: custardMaterial(),
-    }], new PickupModel([{
+    }, {
       name: 'caramel-pool',
       geometry: caramelGeometry(spill, 30 * detail),
       material: glazedSurface(0.115, true),
-    }]))
+    }])
   }
 }

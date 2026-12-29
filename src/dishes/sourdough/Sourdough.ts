@@ -6,9 +6,10 @@ import {attribute, color, mix, mx_noise_float, mx_worley_noise_float_2d, positio
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import latticeGeometry, {ring} from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 
 const heel = -0.114
 const firstCut = 0.048
@@ -119,7 +120,7 @@ export default class Sourdough extends Dish {
   readonly title = 'Sourdough boule'
 
   createModel(detail = 1) {
-    return new DishModel([{
+    return new PickupModel([{
       name: 'sourdough-boule',
       geometry: breadGeometry(detail),
       material: breadMaterial(),

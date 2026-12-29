@@ -6,11 +6,12 @@ import {color, mix, mx_noise_float, mx_worley_noise_float, positionGeometry} fro
 import {MeshPhysicalNodeMaterial} from 'three/webgpu'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import ovenGlaze from '../lib/ovenGlaze.ts'
 import {paint} from '../lib/pigment.ts'
 import roundBase from '../lib/roundBase.ts'
@@ -89,7 +90,7 @@ export default class LatticePie extends Dish {
     jam.colorNode = mix(color(hsl.integer(351, 84, 25)), color(hsl.integer(18, 83, 49)), cherries.mul(0.83).add(syrup.mul(0.14)))
     jam.normalNode = heightNormal(cherries.mul(0.0035).add(syrup.mul(0.0007)))
     jam.clearcoatNormalNode = jam.normalNode
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'pinched-crust-and-lattice',
         geometry: mergeParts(pastry),

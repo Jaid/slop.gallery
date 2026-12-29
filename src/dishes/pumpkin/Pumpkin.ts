@@ -4,11 +4,12 @@ import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
 import {lerp} from 'math'
 
 import latticeGeometry from '#src/lib/gallery/curios/lattice.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import roundFoot from '#src/lib/gallery/pickups/roundFoot.ts'
 import PumpkinRindMaterial from '#src/lib/materials/PumpkinRindMaterial.ts'
 import PumpkinStemMaterial from '#src/lib/materials/PumpkinStemMaterial.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 
 /** how many ribs run round it, from stem to blossom end */
 const ribs = 10
@@ -94,7 +95,7 @@ export default class Pumpkin extends Dish {
         return {position: [bendX + ridged * Math.sin(u), foot + stemHeight * t, bendZ + ridged * Math.cos(u)]}
       })
     }), {start: {position: [0.022, foot + stemHeight + 0.001, 0.006]}})
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'pumpkin-rind',
         geometry: body,

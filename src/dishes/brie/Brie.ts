@@ -4,11 +4,12 @@ import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, positionGeometry, vec2, vec3} from 'three/tsl'
 import {ExtrudeGeometry, MeshStandardNodeMaterial, Shape} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, inside, visibleDetail} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 
 const radius = 0.151
 const height = 0.055
@@ -69,7 +70,7 @@ export default class Brie extends Dish {
       curveSegments: 8 * detail,
     })
     wedge.rotateX(-Math.PI / 2).translate(0, ease, tipZ)
-    return new DishModel([{
+    return new PickupModel([{
       name: 'bloomy-rind-and-paste',
       geometry: mergeParts([wedge.deleteAttribute('uv')]),
       material: brieMaterial(),

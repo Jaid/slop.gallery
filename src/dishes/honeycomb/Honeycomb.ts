@@ -1,5 +1,4 @@
 import type {PickupShape} from '#src/lib/gallery/pickups/Pickup.ts'
-import type {BufferGeometry} from 'three/webgpu'
 
 import {lerp} from 'math'
 
@@ -7,7 +6,7 @@ import {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {finish, mixFinish, point, skin, spindle} from '../lib/foodFinish.ts'
 import FoodMaterial from '../lib/FoodMaterial.ts'
 import roundBase from '../lib/roundBase.ts'
@@ -28,11 +27,17 @@ export default class Honeycomb extends Dish {
   readonly mass = 0.28
   readonly reach = 0.2
   readonly scales = [0.9, 1.4, 1.9] as const
-  readonly shapes: ReadonlyArray<PickupShape> = roundBase(0.07, 0.055, 0.004)
+  // the comb, and the little spill beside it
+  readonly shapes: ReadonlyArray<PickupShape> = [...roundBase(0.07, 0.055, 0.004), {
+    kind: 'cylinder',
+    radius: 0.019,
+    height: 0.005,
+    border: 0.00125,
+    position: [0.027, 0.0025, 0.074],
+  }]
   readonly title = 'Cut honeycomb'
 
   createModel(detail = 1) {
-    let spill: BufferGeometry | undefined
     const parts = []
     const rim = new Map<string, [number, number]>
     for (let r = -2; r <= 2; r++) {
@@ -77,20 +82,16 @@ export default class Honeycomb extends Dish {
       const profile = [[0.92, 0.009, -0.003], [0.78, 0.006, -0.001], [0.35, 0.0028, 0.001], [0.15, 0.0053, 0.002], [0.04, 0.0043, 0.002]] as const
       parts.push(skin(profile.map(([t, radius, out]) => ring(9 * detail, a => point(x + out * nx + radius * Math.sin(a), lerp(end, top(x, z), t), z + out * nz + radius * Math.cos(a), honey))), point(x - 0.004 * nx, top(x, z), z - 0.004 * nz, honey), point(x + 0.002 * nx, end, z + 0.002 * nz, honey)))
       if (!i) {
-        spill = spindle(6 * detail, 20 * detail, (t, a) => {
+        parts.push(spindle(6 * detail, 20 * detail, (t, a) => {
           const radius = Math.sin(Math.PI * t) * (1 + 0.14 * Math.sin(3 * a + 1) + 0.09 * Math.cos(5 * a))
           return point(x + 0.031 * radius * Math.sin(a), 0.0026 * (1 + Math.cos(Math.PI * t)), z + 0.004 + 0.018 * radius * Math.cos(a), mixFinish(amber, honey, 1 - t))
-        })
+        }))
       }
     }
-    return new DishModel([{
+    return new PickupModel([{
       name: 'cut-honeycomb',
       geometry: mergeParts(parts),
       material: new FoodMaterial,
-    }], spill && new PickupModel([{
-      name: 'honey-spill',
-      geometry: spill,
-      material: new FoodMaterial,
-    }]))
+    }])
   }
 }

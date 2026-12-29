@@ -6,11 +6,12 @@ import hsl from 'okhsl'
 import {color, float, mix, mx_noise_float, positionGeometry, vec2} from 'three/tsl'
 import {Color} from 'three/webgpu'
 
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, inside, visibleDetail} from '#src/lib/materials/filters.ts'
 import {glazedSurface} from '#src/lib/materials/glazedSurface.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {loft} from '../lib/loft.ts'
 import {paint} from '../lib/pigment.ts'
 
@@ -147,7 +148,7 @@ export default class RoastBream extends Dish {
         return y + thick * Math.sqrt(Math.max(0, 1 - ((z - bend) / breadth) ** 2))
       }),
     ]
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'roast-bream',
         geometry: body,

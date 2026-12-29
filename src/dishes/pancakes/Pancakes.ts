@@ -7,11 +7,12 @@ import {MeshPhysicalNodeMaterial, MeshStandardNodeMaterial} from 'three/webgpu'
 
 import {ring} from '#src/lib/gallery/curios/lattice.ts'
 import {roundedBox} from '#src/lib/gallery/lodgeInterior/place.ts'
+import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-import Dish, {DishModel} from '../base/Dish.ts'
+import Dish from '../base/Dish.ts'
 import {coloredLattice, linearColor} from '../lib/pigment.ts'
 import roundBase from '../lib/roundBase.ts'
 
@@ -157,7 +158,7 @@ export default class Pancakes extends Dish {
     // The browning beneath still shows through the shallower amber film. Opaque shaded geometry avoids a transmission pass.
     glaze.colorNode = attribute<'vec3'>('color', 'vec3').mul(lace.mul(0.28).add(0.75))
     glaze.normalNode = heightNormal(mx_noise_float(p.mul(66)).mul(0.00027))
-    return new DishModel([
+    return new PickupModel([
       {
         name: 'pancake-stack',
         geometry: stack(detail),
