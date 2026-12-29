@@ -43,7 +43,7 @@
         "react-dom": "19.3.1",
         "react-dropzone": "20.2.3",
         "read-permalink": "0.4.0",
-        "stable-random": "0.4.0",
+        "stable-random": "0.6.0",
         "stringify-clank": "0.1.1",
         "telemethree": "workspace:*",
         "telemethree-ego": "workspace:*",
@@ -142,7 +142,7 @@
       "dependencies": {
         "math": "0.2.0",
         "meshoptimizer": "1.3.0",
-        "stable-random": "0.4.0",
+        "stable-random": "0.6.0",
       },
     },
     "packages/canvas-textures": {
@@ -2092,7 +2092,7 @@
 
     "stable-hash-x": ["stable-hash-x@0.2.0", "", {}, "sha512-o3yWv49B/o4QZk5ZcsALc6t0+eCelPc44zZsLtCQnZPDwFpDYSWcDnrv2TtMmMbQ7uKo3J0HTURCqckw23czNQ=="],
 
-    "stable-random": ["stable-random@0.4.0", "", {}, "sha512-ggg54LpPFKoBPo6ib0wAzRXocJFW2VjoCcF1P21nLNI+gACHGe0P/DtbD625bLW+IQWZdAdhO506YcnG71pBIw=="],
+    "stable-random": ["stable-random@0.6.0", "", {}, "sha512-Tgoge0ZRm75N+RRfo16b6qAaN0MJ1EO1O80QdzX0ZhegFLlbucJxvMbkwS+tqAyDY+8A3g/Ea4inlAjQzFJ9Pg=="],
 
     "stats-gl": ["stats-gl@4.2.3", "", { "peerDependencies": { "three": "*" }, "optionalPeers": ["three"] }, "sha512-XxDFKl4kpB9siOTQ5szzT095uvJjj6Q3KLd7AbaceH8lJzRTnFARhBt4AnqKOpdY37iJGK+2H8W9bntMIUghYw=="],
 
