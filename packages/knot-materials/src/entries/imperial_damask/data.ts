@@ -16,7 +16,7 @@ export default {
       effortLevel: 'medium',
     },
   },
-  displacement: 0.008,
+  displacement: 0.009,
   flavorText: 'Crimson warp, golden weft, one cloth. Pomegranates bloom in the satin only when the light agrees; take a step and the garden trades places with its ground.',
   placeholder: {
     color: hsl.integer(20, 94, 32.6),

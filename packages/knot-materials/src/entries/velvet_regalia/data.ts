@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'Wine-dark pile drinks the light whole, then breathes it back as gold thread and a regal hush.',
-  displacement: 0.005,
+  displacement: 0.007,
   placeholder: {
     color: hsl.integer(13, 82, 18),
     shading: 'fabric',

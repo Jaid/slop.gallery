@@ -16,7 +16,7 @@ export default {
       effortLevel: 'medium',
     },
   },
-  displacement: 0.012,
+  displacement: 0.015,
   flavorText: 'Pierced gilt bronze opens over a sanctuary of velvet and rubies. Circle the knot and Gothic rose windows reveal a heart of living embers.',
   placeholder: {
     color: hsl.integer(60, 43, 62),

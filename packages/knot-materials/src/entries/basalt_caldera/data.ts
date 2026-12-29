@@ -16,7 +16,7 @@ export default {
       effortLevel: 'medium',
     },
   },
-  displacement: 0.014,
+  displacement: 0.018,
   flavorText: 'Hexagonal basalt columns and quenched obsidian glass fracture over a river of white-hot pahoehoe magma. Draw near and the bellows of the earth roar.',
   placeholder: {
     color: hsl.integer(39, 67, 40),

@@ -15,7 +15,7 @@ export default {
     },
   },
   flavorText: 'Molten bismuth forgets itself in stepped terraces of oxide colour, each landing a different temperature of rainbow.',
-  displacement: 0.009,
+  displacement: 0.01,
   placeholder: {
     color: hsl.integer(325, 55, 58),
     shading: 'metal',

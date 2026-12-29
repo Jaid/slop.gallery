@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'A metal that forgot how to be solid and now only remembers how to reflect.',
-  displacement: 0.002,
+  displacement: 0.004,
   placeholder: {
     color: hsl.integer(251, 12, 74),
     shading: 'metal',

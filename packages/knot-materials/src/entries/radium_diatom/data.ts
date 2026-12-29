@@ -16,7 +16,7 @@ export default {
       effortLevel: 'low',
     },
   },
-  displacement: 0.014,
+  displacement: 0.015,
   flavorText: 'Microscopic glass cathedrals of the abyssal sea: radially symmetric silica frustules glow with Cherenkov blue and emerald bioluminescence.',
   placeholder: {
     color: hsl.integer(205, 6, 44),

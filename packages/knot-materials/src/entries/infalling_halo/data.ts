@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'The last thing light does before it gives up is bend into a perfect circle.',
-  displacement: 0.0012,
+  displacement: 0.0023,
   placeholder: {
     color: hsl.integer(312, 40, 9),
     shading: 'smooth',

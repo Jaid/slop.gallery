@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.03,
+  displacement: 0.035,
   flavorText: 'Quicksilver holds still for no one. Approach and it shivers, rings racing away from you across a mirror that was never solid; every lamp in the room is somewhere on its skin.',
   placeholder: {
     color: hsl.integer(253, 9, 82),

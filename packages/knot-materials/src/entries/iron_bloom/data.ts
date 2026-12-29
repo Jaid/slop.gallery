@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.06,
+  displacement: 0.072,
   flavorText: 'A magnetic tide has learned to flower. Black mercury lifts into thorns wherever your gaze comes close, then forgets you and turns back to glass.',
   placeholder: {
     color: hsl.integer(285, 14, 37),

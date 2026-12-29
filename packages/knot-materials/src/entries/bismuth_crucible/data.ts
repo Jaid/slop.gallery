@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'Oxidized terraces descend into geometric stairwells where molten rainbow metal freezes into eternal hopper crystals.',
-  displacement: 0.053,
+  displacement: 0.058,
   placeholder: {
     color: hsl.integer(308, 52, 58),
     shading: 'metal',

@@ -15,7 +15,7 @@ export default {
       effortLevel: 'xhigh',
     },
   },
-  displacement: 0.022,
+  displacement: 0.026,
   flavorText: 'A rose that never wilts, wearing the last of the garden’s dew in the dark folds of its velvet.',
   placeholder: {
     color: hsl.integer(20, 92, 45),
