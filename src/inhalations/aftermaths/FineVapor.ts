@@ -7,38 +7,38 @@ import {bell} from '#src/portal_rings/lib/ringNodes.ts'
 
 import Aftermath from '../base/Aftermath.ts'
 import {carried} from '../lib/carried.ts'
+import {lungs} from '../lib/lungs.ts'
 import {packed} from '../lib/packed.ts'
-import {react} from '../lib/react.ts'
 import {yawed} from '../lib/turns.ts'
 
-/** how many droplets condense along each track */
+/** how many droplets condense along each airway */
 const droplets = 60
 const each = droplets + 1
 /** A roll with most of its values close to 0, to either side. */
 const near = (index: number, salt: number) => roll(index, salt) + roll(index, salt + 1) + roll(index, salt + 2) - 1.5
-/** the ways the neutrons of the chain reaction flew, from one nucleus to the next */
-function flights() {
-  const pile = react()
-  return pile.slice(1).map(({at, parent}) => ({
-    from: pile[parent].at,
+/** the airways from one fork to the next */
+function airways() {
+  const alveoli = lungs()
+  return alveoli.slice(1).map(({at, parent}) => ({
+    from: alveoli[parent].at,
     to: at,
     /** how far out it ends, from 0 to 1 */
     out: Math.min(1, at.length() * 0.62),
   }))
 }
 
-/** The tracks the neutrons of the chain reaction leave, as a real cloud chamber shows them. Each is a hairline of mist, in which thousands of droplets condense. They sink and spread, a draft draws them out into veils, and it clears up patch by patch as they dry. */
+/** What stays of the airways, as breath shows on cold air. Each is a hairline of mist, in which thousands of droplets condense. They sink and spread, a draft draws them out into veils, and it clears up patch by patch as they dry. */
 export default class FineVapor extends Aftermath {
   constructor() {
-    super('fine-vapor', flights().length * each)
+    super('fine-vapor', airways().length * each)
     const {aftermath, coast, material, rim, shown, tint} = this
-    // First the mist of each track, then its droplets.
-    const [from, to, dice, off] = this.woven('track', () => {
-      const ways = flights()
+    // First the mist of each airway, then its droplets.
+    const [from, to, dice, off] = this.woven('airway', () => {
+      const ways = airways()
       return i => {
-        const track = Math.floor(i / each)
-        const way = ways[track]
-        return [packed(way.from, Number(i % each > 0)), packed(way.to, (i % each - 1 + roll(i, 1)) / droplets), [roll(i, 2), roll(i, 3), roll(i, 4), way.out], [near(i, 5), near(i, 8), near(i, 11), roll(track, 14)]]
+        const airway = Math.floor(i / each)
+        const way = ways[airway]
+        return [packed(way.from, Number(i % each > 0)), packed(way.to, (i % each - 1 + roll(i, 1)) / droplets), [roll(i, 2), roll(i, 3), roll(i, 4), way.out], [near(i, 5), near(i, 8), near(i, 11), roll(airway, 14)]]
       }
     })
     const isDrop = from.w
@@ -73,7 +73,7 @@ export default class FineVapor extends Aftermath {
     material.colorNode = mix(hairline, grain, isDrop).mul(varying(smoothstep(1, 0.92, aftermath))).mul(shown)
   }
 
-  /** The point where Fission left it, turning on and spreading as slowly as its own tracks do. */
+  /** The point where Alveoli left it, turning on and spreading as slowly as its own airways do. */
   private still(point: Node<'vec3'>) {
     const {x, y, z} = yawed(point, this.swell.mul(0.2).add(this.coast.mul(0.16)).add(0.58))
     return this.at(x, y, z).mul(this.coast.mul(0.06).add(1))

@@ -6,13 +6,13 @@ import {bell} from '#src/portal_rings/lib/ringNodes.ts'
 
 import Inhalation from './base/Inhalation.ts'
 
-/** A glass sphere splits into hundreds of triangular facets. The pieces tumble apart, catch the light and fall into the swelling ember. The splinters flung out the farthest stay behind, dark but for the edges, and glint one last time as they turn. */
-export default class Rupture extends Inhalation {
+/** A glass sphere shatters into hundreds of triangular facets. The pieces tumble apart, catch the light and fall into the swelling ember. The splinters flung out the farthest stay behind, dark but for the edges, and glint one last time as they turn. */
+export default class Shatter extends Inhalation {
   constructor() {
     // Each face supplies the three corners of one shard. The fourth vertex of its quad folds onto the third.
     const shell = new IcosahedronGeometry(1, 3)
     const vertices = shell.getAttribute('position')
-    super('rupture', vertices.count / 3)
+    super('shatter', vertices.count / 3)
     const corner = (name: string, n: number) => this.seeds(name, i => {
       const k = i * 3 + n
       return [vertices.getX(k), vertices.getY(k), vertices.getZ(k), roll(i, n)]

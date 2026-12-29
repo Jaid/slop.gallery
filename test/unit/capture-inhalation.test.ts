@@ -88,13 +88,13 @@ test('0 opacity removes the entire portal without changing the intake, its live 
 test('the snapshot playhead and the complete film share the short and long fusion clocks', () => {
   for (const ingredients of [2, 3, 4]) {
     const options = {
-      inhalation: 'slipstream',
+      inhalation: 'twister',
       ingredients,
     }
     const {frame, encoding, format, volume} = inhalationFilm(options)
     expect(format).toBe('jxl')
     expect(encoding.transparent).toBe(true)
-    expect(encoding.output).toContain('/out/inhalation/slipstream-')
+    expect(encoding.output).toContain('/out/inhalation/twister-')
     expect(encoding.output.endsWith('.animated.jxl')).toBe(true)
     expect(encoding.width).toBe(2160)
     expect(encoding.height).toBe(2160)
@@ -140,10 +140,10 @@ test('the snapshot playhead and the complete film share the short and long fusio
 })
 test('retiming the whole motion keeps its stereo score aligned to the exact frame boundary', () => {
   const options = {
-    inhalation: 'rupture',
+    inhalation: 'shatter',
     lifetime: '1.52s',
     fps: '24',
-    'output-file': 'rupture.webm',
+    'output-file': 'shatter.webm',
     size: '720',
     scale: '1.5',
     'portal-opacity': '0.25',
@@ -157,7 +157,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   expect(film.frame.portalOpacity).toBe(0.25)
   expect(film.frame.life).toBe(1.5)
   const snapshot = inhalationScene(inhalationFrame({
-    inhalation: 'rupture',
+    inhalation: 'shatter',
     lifetime: 0.35,
   }))
   const take = inhalationScene(film.frame)
@@ -174,7 +174,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   expect(track.sampleRate).toBe(sampleRate)
   const length = sampleRate * film.frame.life
   expect(track.samples.length).toBe(length * 2)
-  const {left, right} = synthesize(soundFor.rupture, length)
+  const {left, right} = synthesize(soundFor.shatter, length)
   // It fades out with the film rather than ringing on.
   expect(left.length).toBeGreaterThan(length)
   expect(track.samples.subarray(-2).every(sample => sample === 0)).toBe(true)
@@ -191,7 +191,7 @@ test('retiming the whole motion keeps its stereo score aligned to the exact fram
   const long = inhalationFilm({
     ...options,
     lifetime: 1.5,
-    'output-file': 'rupture.avif',
+    'output-file': 'shatter.avif',
   })
   expect(long.format).toBe('avif')
   expect(long.frame.life).toBe(2)

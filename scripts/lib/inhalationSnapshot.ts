@@ -22,12 +22,12 @@ const spans: Record<InhalationId, number> = {
   astrolabe: 1.94,
   starfall: 2.9,
   stormcall: 2.75,
-  slipstream: 4.1,
-  rupture: 1.8,
+  twister: 4.1,
+  shatter: 1.8,
   attractor: 1.3,
   andromeda: 1.55,
-  roche: 1.55,
-  fission: 1.6,
+  cassini: 1.55,
+  alveoli: 1.6,
 }
 /** The actual fusion interval from the burst through Vacuum’s snap to the first introduction, without the separate shockwave, sparks or ingredients. */
 export function inhalationScene(input: InhalationFrame) {

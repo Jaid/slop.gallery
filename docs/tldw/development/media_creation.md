@@ -213,11 +213,11 @@ await filmRing({ring: 'sombrero', 'start-radius': 1, 'end-radius': 2.5, easing: 
 [`snapInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/snapInhalation.ts) and [`filmInhalation.ts`](https://github.com/Jaid/slop.gallery/blob/HEAD/scripts/filmInhalation.ts) capture a single [inhalation](https://github.com/Jaid/slop.gallery/blob/HEAD/src/inhalations/readme.md) as it feeds the blue and gold ember. The camera stays put from the burst until the first ingredient’s introduction. No room, ingredients, sparks or shockwave appear. Like the ring scripts, they use headless Chrome with WebGPU and need no gallery build.
 
 ```sh
-bun scripts/snapInhalation.ts rupture --lifetime 0.35
+bun scripts/snapInhalation.ts shatter --lifetime 0.35
 bun scripts/snapInhalation.ts wellspring --lifetime 0.56s --portal-opacity 0 --strength 2 --scale 3
-bun scripts/filmInhalation.ts slipstream --output-file out/slipstream.webm
+bun scripts/filmInhalation.ts twister --output-file out/twister.webm
 bun scripts/filmInhalation.ts astrolabe --ingredients 3 --portal-opacity 0 --audio false --output-file out/astrolabe.avif
-bun scripts/filmInhalation.ts rupture --lifetime 2s --size 1080 --fps 30
+bun scripts/filmInhalation.ts shatter --lifetime 2s --size 1080 --fps 30
 ```
 
 Both write transparent lossless JPEG XLs to `out/inhalation/` by default, at 2160×2160 with 2× supersampling. `--size` sets the output side length and `--scale` the internal resolution multiplier. `--portal-opacity` fades the ember and its halo from 1 to 0 without changing the flow. `--strength` scales the stream’s light independently (default 1). Use `--help` to list the designs.
@@ -233,7 +233,7 @@ import filmInhalation from './scripts/filmInhalation.ts'
 import snapInhalation from './scripts/snapInhalation.ts'
 
 await snapInhalation({inhalation: 'starfall', lifetime: 0.42, 'portal-opacity': 0.25})
-await filmInhalation({inhalation: 'rupture', scale: 1.5, audio: false, 'output-file': 'out/rupture.avif'})
+await filmInhalation({inhalation: 'shatter', scale: 1.5, audio: false, 'output-file': 'out/shatter.avif'})
 ```
 
 ## fusion trails

@@ -12,10 +12,10 @@ const count = 280
 const goldenRatio = (Math.sqrt(5) - 1) / 2
 const sequence = (i: number, seed: number) => (i * goldenRatio + seed) % 1
 
-/** Motes spiral in ever faster and land while the ember swells. Each leaves a curved, forked wake behind its white-hot head. Every point on the wake follows the same flight, just a little later. The ways they came stay behind as contrails, which freeze and crumble, see {@link IceContrails}. */
-export default class Slipstream extends Inhalation {
+/** A twister of motes, which spiral in ever faster and land while the ember swells. Each leaves a curved, forked wake behind its white-hot head. Every point on the wake follows the same flight, just a little later. The ways they came stay behind as contrails, which freeze and crumble, see {@link IceContrails}. */
+export default class Twister extends Inhalation {
   constructor() {
-    super('slipstream', count, 24)
+    super('twister', count, 24)
     this.leave(new IceContrails)
     const {age, material, normal, rim, tint} = this
     const seed = this.seeds('moteSeed', i => [sequence(i, 0.17), sequence(i * 7, 0.43), sequence(i * 13, 0.61), sequence(i * 3, 0.89)])

@@ -10,10 +10,10 @@ const crust = 1250
 const mantle = 1100
 const moon = 0.33
 
-/** A little moon strays too close. The tide cracks its crust, pulls it apart into an arc of molten rubble and wraps that into a ring, which rains into the swelling ember. Its dust stays in orbit, a thin cold ring that glints as it turns and wears away. */
-export default class Roche extends Inhalation {
+/** Cassini, after the man who found the gap in Saturn’s rings. A little moon strays too close. The tide cracks its crust, pulls it apart into an arc of molten rubble and wraps that into a ring, which rains into the swelling ember. Its dust stays in orbit, a thin cold ring like Saturn’s that glints as it turns and wears away. */
+export default class Cassini extends Inhalation {
   constructor() {
-    super('roche', crust + mantle)
+    super('cassini', crust + mantle)
     const {age, coast, material, rim, story, swell, tint} = this
     const chunk = this.seeds('chunk', index => {
       const shell = index < crust
