@@ -22,7 +22,8 @@ export default class extends BaseKnotMaterial {
     const n = normalLocal.normalize()
     const align = n.dot(view).max(0).pow(2.15)
     const cells = mx_worley_noise_float(p.mul(15.5))
-    const peak = cells.oneMinus().pow(7.5)
+    // Farther than one from any feature, a power of what is negative would leave a hole.
+    const peak = cells.oneMinus().max(0).pow(7.5)
     const breath = time.mul(2.05).sin().mul(0.08).add(0.94)
     const height = peak
       .mul(align)
