@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.09,
+  displacement: 0.082,
   flavorText: 'A black liquid remembers the pull of a distant magnet. Step closer and it rises in ranks of obedient thorns, all leaning toward you.',
   placeholder: {
     color: hsl.integer(278, 11, 15),

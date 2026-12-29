@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'An old forest dreams in miniature; dew catches the stars while blue-green roots trade quiet signals below.',
-  displacement: 0.024,
+  displacement: 0.011,
   placeholder: {
     color: hsl.integer(142, 64, 35),
     shading: 'stone',

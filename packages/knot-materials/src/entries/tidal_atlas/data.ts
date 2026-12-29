@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'A whole weathered world has no edge here: tides circle its mountains and tiny cities answer the dusk.',
-  displacement: 0.03,
+  displacement: 0.017,
   placeholder: {
     color: hsl.integer(197, 48, 41),
     shading: 'stone',

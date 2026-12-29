@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.02,
+  displacement: 0.003,
   flavorText: 'Somewhere in the dark, a body made of water is thinking in light – one slow heartbeat at a time.',
   placeholder: {
     color: hsl.integer(284, 93, 40.5),

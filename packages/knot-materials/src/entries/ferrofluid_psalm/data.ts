@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.1,
+  displacement: 0.085,
   flavorText: 'A black tide of liquid iron lifts its spines toward you, answering a magnet only your presence can hold.',
   placeholder: {
     color: hsl.integer(286, 5, 10),

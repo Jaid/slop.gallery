@@ -16,7 +16,7 @@ export default {
       effortLevel: 'xhigh',
     },
   },
-  displacement: 0.03,
+  displacement: 0.018,
   flavorText: 'Stone forgot the temple it was, and the forest, patient as weather, grew a softer monument over it.',
   placeholder: {
     color: hsl.integer(126, 35, 45),

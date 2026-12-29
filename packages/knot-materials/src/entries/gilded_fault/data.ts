@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.012,
+  displacement: 0,
   flavorText: 'The stone broke once. Someone poured the sun into the wound, let it cool, and called the scar a crown.',
   placeholder: {
     color: hsl.integer(74, 16, 23),

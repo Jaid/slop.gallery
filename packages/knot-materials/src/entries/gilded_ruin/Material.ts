@@ -29,11 +29,13 @@ function pour(q: Node<'vec3'>, seam: Node<'float'>, clock: Node<'float'>) {
   const drift = fbm(q.mul(0.9).add(vec3(clock.mul(0.02), 0, clock.mul(-0.013))))
   return drift.mul(1.7).add(seam.mul(0.6)).smoothstep(0.08, 0.32).mul(seam)
 }
+/** what the depth of the cracks is a share of, in meters */
+const depth = 0.02
 const relief = Fn(([tube]: [Node<'vec2'>]) => {
   const {position, normal} = knotFrame(tube)
   const {seam, hairline} = fissures(position)
   const height = seam.mul(-0.55).add(hairline.mul(-0.14)).add(pour(position, seam, time).mul(0.38))
-  return position.add(normal.mul(height.mul(knotData.displacement)))
+  return position.add(normal.mul(height.mul(depth)))
 })
 /** Urushi lacquer mended in gold. The lacquer is a black mirror that swallows the room; the repairs are poured metal that flares as the studio sweeps past, and the pour has never quite finished creeping outward. */
 export default class extends KnotMaterial {

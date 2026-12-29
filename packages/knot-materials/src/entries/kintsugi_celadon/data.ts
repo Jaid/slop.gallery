@@ -16,7 +16,7 @@ export default {
       effortLevel: 'medium',
     },
   },
-  displacement: 0.014,
+  displacement: 0.003,
   flavorText: 'Song-dynasty celadon porcelain crazed with ice-crackle veins and mended in molten 24-karat gold. Step closer and the kiln’s amber spirit stirs along the seams.',
   placeholder: {
     color: hsl.integer(164, 12, 47),

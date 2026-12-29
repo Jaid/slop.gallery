@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.02,
+  displacement: 0,
   flavorText: 'A bowl broke, and a stranger poured gold into every wound until the ruin learned to shine. The seams are the whole story now.',
   placeholder: {
     color: hsl.integer(51, 32, 4),

@@ -16,7 +16,7 @@ export default {
     },
   },
   flavorText: 'Seven pierced pages hold a sanctuary between them. Ivory petals descend toward a rose-colored light that never becomes a flame.',
-  displacement: 0.013,
+  displacement: 0,
   placeholder: {
     color: hsl.integer(82, 32, 81),
     shading: 'smooth',

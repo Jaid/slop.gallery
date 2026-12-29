@@ -16,7 +16,7 @@ export default {
       effortLevel: 'max',
     },
   },
-  displacement: 0.02,
+  displacement: 0.01,
   flavorText: 'The skin set first and the rock is still arguing underneath it; every plate here is a lid, and the light is underneath.',
   placeholder: {
     color: hsl.integer(34, 10, 23),

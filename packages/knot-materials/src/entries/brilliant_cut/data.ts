@@ -16,7 +16,7 @@ export default {
       effortLevel: 'high',
     },
   },
-  displacement: 0.011,
+  displacement: 0,
   flavorText: 'Light enters as one white thought and leaves as a hundred colors, argued by eight polished faces.',
   placeholder: {
     color: hsl.integer(263, 100, 96),
