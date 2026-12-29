@@ -186,7 +186,7 @@ const feel = {
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
   /** the farthest the portal floats out in front of its work, in meters: 45% of the way across the room where that is less, so the orbit passes clear of the walls, but never nearer than 95 cm, unless this is */
-  portalDistance: 1.45,
+  portalDistance: 1.6,
   /** how fast the vortex and the rays around the rim turn from the landing beat on, as a share */
   spin: 1,
   /** how bright the portal’s light shines on the room, as a share */
