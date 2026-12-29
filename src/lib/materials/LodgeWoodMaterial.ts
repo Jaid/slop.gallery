@@ -10,7 +10,6 @@ const roughSawn = sawMarks()
 
 /** The cedar lining’s boards, standing unbroken from floor to ceiling on every wall, whichever way it faces, and running diagonally over ceilings and reveals, with narrow dark seams between them. */
 export const cedarLining: BoardLayout = {
-  axis: 'x',
   angle: -Math.PI / 4,
   walls: 'upright',
   width: 0.25,

@@ -115,7 +115,6 @@ export function lodgeWindowFloor(x: number, z: number) {
  */
 export const lodgeFloorboards: Boards = {
   layout: {
-    axis: 'x',
     width: 0.17,
     length: [1.6, 3.4],
     bevel: 0.004,

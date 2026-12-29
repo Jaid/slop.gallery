@@ -77,17 +77,16 @@ export default class WoodUniforms {
   }
 
   setBoards(layout: BoardLayout) {
-    const {angle = 0, axis, bevel, length: [shortest, longest], sawn = 'flat', seam, seamColor, seed, walls = 'level', width} = layout
+    const {angle = 0, bevel, length: [shortest, longest], sawn = 'flat', seam, seamColor, seed, walls = 'level', width} = layout
     const unbroken = shortest === Infinity
     if (!(width > 0) || !(shortest > 0) || !(longest >= shortest) || longest === Infinity && !unbroken) {
       throw new RangeError('Boards need a positive width and a shortest length no longer than the longest, both Infinity for unbroken boards.')
     }
     const offset = layoutOffset(seed)
     this.layout = layout
-    // The angle turns both directions round y, from x toward z.
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-    const turn = (x: number, z: number) => [x * cos - z * sin, x * sin + z * cos]
-    this.boardFrame.set(...(axis === 'z' ? [...turn(0, 1), ...turn(1, 0)] : [...turn(1, 0), ...turn(0, 1)]) as [number, number, number, number])
+    // The courses count toward positive x, or z where the boards run along x.
+    this.boardFrame.set(cos, sin, Math.abs(sin), sin > 0 ? -cos : cos)
     this.boards.set(width, unbroken ? 1 : shortest, unbroken ? 1 : longest, bevel)
     this.joints.set(seam, offset, unbroken ? 1 : 0, walls === 'upright' ? 1 : 0)
     this.seamColor.setHex(seamColor)

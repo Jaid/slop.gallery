@@ -19,7 +19,7 @@ import {boardTimber, createBoards, woodFinishes} from '#src/lib/materials/woods.
 /** Narrow pale boards under the roof, along the hall, which throw the lanterns’ light back down between the frames. */
 const roofBoards: Boards = {
   layout: {
-    axis: 'z',
+    angle: Math.PI / 2,
     width: 0.13,
     length: [2.4, 4.6],
     bevel: 0.003,

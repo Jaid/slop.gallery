@@ -30,7 +30,6 @@ const joint = {
 }
 const boards = {
   ...joint,
-  axis: 'x',
   width: 0.13,
   length: [0.7, 1.3],
 } as const

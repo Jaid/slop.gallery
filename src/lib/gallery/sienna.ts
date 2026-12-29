@@ -79,7 +79,7 @@ export function siennaCeilingBeamOffsets(roomWidth: number, count = siennaCeilin
 /** Narrow, dark-stained boards between the joists. */
 export const siennaCeilingBoards: Boards = {
   layout: {
-    axis: 'z',
+    angle: Math.PI / 2,
     width: 0.12,
     length: [2.2, 3.8],
     bevel: 0.004,

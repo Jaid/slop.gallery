@@ -14,6 +14,8 @@ const finishes = Object.values(timbers).map((timber): WoodFinish => ({
   timber,
   roughness: 0.5,
 }))
+/** x and z of the directions the pieces run along and lie side by side across, rounded */
+const directions = ({wood: {boardFrame: {x, y, z, w}}}: WoodMaterial) => [x, y, z, w].map(value => Number(value.toFixed(3)) + 0)
 test('every timber shares one graph and one program key', () => {
   const materials = finishes.map(finish => new WoodMaterial(finish))
   const keys = new Set(materials.map(material => material.customProgramCacheKey()))
@@ -123,7 +125,6 @@ test('every axis shares one graph, which the baked grain doesn’t', () => {
 })
 test('boards share one graph whatever their layout, tell the layout they were laid by, and reject boards without a size', () => {
   const layout = {
-    axis: 'x',
     width: 0.2,
     length: [1, 3],
     bevel: 0.003,
@@ -135,7 +136,7 @@ test('boards share one graph whatever their layout, tell the layout they were la
   const ceiling = new WoodMaterial(finishes[1], {
     boards: {
       ...layout,
-      axis: 'z',
+      angle: Math.PI / 2,
       seed: 9,
     },
   })
@@ -143,7 +144,8 @@ test('boards share one graph whatever their layout, tell the layout they were la
   expect(floor.graph).toBe(woodGraph('boards'))
   expect(floor.wood.boards).toEqual(new Vector4(0.2, 1, 3, 0.003))
   expect(floor.wood.boardFrame).toEqual(new Vector4(1, 0, 0, 1))
-  expect(ceiling.wood.boardFrame).toEqual(new Vector4(0, 1, 1, 0))
+  // A quarter turn runs the boards along z.
+  expect(directions(ceiling)).toEqual([0, 1, 1, 0])
   expect(ceiling.wood.joints.y).toBe(1_000_003 + 9 * 7919)
   expect(ceiling.wood.joints.z).toBe(0)
   expect(floor.wood.layout).toBe(layout)
@@ -171,8 +173,7 @@ test('boards share one graph whatever their layout, tell the layout they were la
 test('boards line walls on the same graph, upright, unbroken and turned on level faces', () => {
   const lining = new WoodMaterial(finishes[0], {
     boards: {
-      axis: 'x',
-      angle: Math.PI / 2,
+      angle: -Math.PI / 4,
       walls: 'upright',
       width: 0.25,
       length: [Infinity, Infinity],
@@ -185,15 +186,13 @@ test('boards line walls on the same graph, upright, unbroken and turned on level
   expect(lining.graph).toBe(woodGraph('boards'))
   expect(lining.wood.joints.z).toBe(1)
   expect(lining.wood.joints.w).toBe(1)
-  // A quarter turn from x runs the boards along z, lying side by side across −x.
-  const [alongX, alongZ, acrossX, acrossZ] = lining.wood.boardFrame.toArray()
-  expect([alongX, alongZ, acrossX, acrossZ].map(value => Math.round(value))).toEqual([0, 1, -1, 0])
+  // An eighth of a turn from x toward −z, lying side by side toward positive x and z.
+  expect(directions(lining)).toEqual([0.707, -0.707, 0.707, 0.707])
   // Unbroken boards keep finite lengths in the uniforms, which the shader never divides by Infinity.
   expect(lining.wood.boards).toEqual(new Vector4(0.25, 1, 1, 0.006))
 })
 test('boards are sawn flat unless their layout says otherwise, on the same graph', () => {
   const layout = {
-    axis: 'x',
     width: 0.2,
     length: [1, 3],
     bevel: 0.003,

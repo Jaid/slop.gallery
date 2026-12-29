@@ -211,7 +211,6 @@ export const woodFinishes = {
 /** Long, warm oak boards under a satin varnish, for the Sienna. */
 export const siennaFloorboards: Boards = {
   layout: {
-    axis: 'x',
     width: 0.19,
     length: [1.5, 2.8],
     bevel: 0.003,

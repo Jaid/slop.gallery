@@ -39,7 +39,7 @@ export default function HallwayRoom({stone}: {stone: Texture}) {
     ...siennaFloorboards,
     layout: {
       ...siennaFloorboards.layout,
-      axis: 'z',
+      angle: Math.PI / 2,
     },
   }, false), []))
   return <StaticBatch name='hallway-room'>

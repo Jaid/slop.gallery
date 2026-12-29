@@ -16,7 +16,7 @@ import {boardTimber, createBoards} from './woods.ts'
 /** Narrow tongue-and-groove boards between the beams, darkened by decades of wood smoke. */
 const ceilingBoards: Boards = {
   layout: {
-    axis: 'z',
+    angle: Math.PI / 2,
     width: 0.14,
     length: [2.4, 4.2],
     bevel: 0.006,

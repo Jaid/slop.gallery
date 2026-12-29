@@ -127,7 +127,7 @@ export const corridorWalls = [...corridorPassage.walls, ...corridorLanding.walls
 /** The Corridor’s floor from the Lodge’s threshold to the foot of the flight: wide oak boards down the long hall, a shade darker than the Lodge’s and oiled like them, so they mirror its lanterns faintly, though the Lodge’s mirror nothing. */
 export const corridorFloorboards: Boards = {
   layout: {
-    axis: 'z',
+    angle: Math.PI / 2,
     width: 0.2,
     length: [2.2, 4.2],
     bevel: 0.004,

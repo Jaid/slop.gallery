@@ -11,7 +11,6 @@ const floor = new WoodMaterial({
   roughness: 0.6,
 }, {
   boards: {
-    axis: 'x',
     width: 0.19,
     length: [1.5, 2.8], // the shortest and the longest board
     bevel: 0.003,
@@ -22,6 +21,6 @@ const floor = new WoodMaterial({
 })
 ```
 
-- `axis` is the world axis the boards run along on floors, ceilings and slopes, and `angle` turns them from there, like π/4 for boards laid diagonally.
+- `angle` is which way the boards run on floors, ceilings and slopes, in radians: along x at 0, by default, along z at π/2 and diagonally at π/4.
 - `walls` tells how they lie on upright faces, whichever way those face: `'level'`, by default, or `'upright'`.
 - `length: [Infinity, Infinity]` runs them unbroken, like a wall’s lining from floor to ceiling.
