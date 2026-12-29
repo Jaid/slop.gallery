@@ -6,4 +6,6 @@ The seed chooses a stretch covering 50–100% of the table’s length and slides
 
 A `Plate` measures from the middle of its foot at y = 0. Its `radius` must include the furthest point of the lip in every graphics profile: the layout uses it to keep plates apart and on the tabletop. Its `wellRadius` and `wellHeight` describe the flat area that supports a [dish](../dishes/readme.md). The foot, well and inclined rim colliders move with the china. It stands on a ring of beads, as Rapier 0.21 may push two flat discs that only partly overlap apart the wrong way, which pulled the food’s feet down onto a flat foot under the well.
 
+Food starts out `dropHeight` above the well, 1 cm unless a plate sets its own, and drops onto the china when the physics starts. So a plate of any shape can serve any dish: a deep bowl would bring its own colliders and a `dropHeight` that starts the food out clear of its walls.
+
 The [scalloped gilt porcelain](https://github.com/Jaid/slop.gallery/pull/361) has a petrol-blue border crossed by gold swags. The [cobalt chain porcelain](https://github.com/Jaid/slop.gallery/pull/362) has a round lip and linked cobalt lines. Both are sized to serve the whole roast turkey.

@@ -6,6 +6,8 @@ import Pickup from '#src/lib/gallery/pickups/Pickup.ts'
 
 /** An unplaced serving plate. The flat well bears the food, the foot stands at y = 0 and radius bounds the outermost point of the lip in either detail level. */
 export default abstract class Plate extends Pickup {
+  /** how high above the well food starts out, in meters, to drop onto the china and come to rest wherever its shape bears it */
+  readonly dropHeight: number = 0.01
   readonly mass = 1.15
   abstract readonly radius: number
   readonly reach = 0.39

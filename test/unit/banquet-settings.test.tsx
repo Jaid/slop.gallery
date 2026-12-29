@@ -1,6 +1,11 @@
+import type {BanquetService} from '../../src/rooms/banquet/settings.ts'
+import type {RapierRigidBody} from '@react-three/rapier'
+import type {BufferGeometry} from 'three/webgpu'
+
 import {describe, expect, test} from 'bun:test'
 
-import {Mesh, Raycaster, Vector3} from 'three/webgpu'
+import {radiansToDegrees} from 'math'
+import {Mesh, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
 import PlankTable from '../../src/components/PlankTable/index.tsx'
 import {propObjects} from '../../src/components/Scene/GrabbableProp.tsx'
@@ -17,6 +22,22 @@ import {banquetSettings} from '../../src/rooms/banquet/settings.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const rimPadding = 0.045
+const pointsOf = (geometry: BufferGeometry) => {
+  const position = geometry.getAttribute('position')
+  return Array.from({length: position.count}, (_, i) => new Vector3(position.getX(i), position.getY(i), position.getZ(i)))
+}
+/** how far the geometry reaches from its upright axis */
+const reachOf = (geometry: BufferGeometry) => Math.max(...pointsOf(geometry).map(({x, z}) => Math.hypot(x, z)))
+/** how far the body leans from upright, in degrees, whichever way it is turned */
+const leanOf = (body: RapierRigidBody) => {
+  const {x, z} = body.rotation()
+  return 2 * radiansToDegrees(Math.asin(Math.hypot(x, z)))
+}
+/** the laid table, as the Banquet mounts it */
+const Table = ({service}: {service: BanquetService}) => <>
+  <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} /></group>
+  <BanquetSettings service={service} />
+</>
 describe('the Banquet table', () => {
   test('the seed deals one matching service, with a dish and a plate inside each equal rectangle of a shared stretch', async () => {
     const counts = new Set<number>
@@ -72,7 +93,7 @@ describe('the Banquet table', () => {
         expect(steeredOrb(plateId)).toBeUndefined()
         expect(steeredOrb(dish.propId)).toBe(dish.id === 'pumpkin' ? halloweenOrb : undefined)
         expect(y).toBe(banquetTable.height)
-        expect(dishPosition).toEqual([x, y + plate.wellHeight, z])
+        expect(dishPosition).toEqual([x, y + plate.wellHeight + plate.dropHeight, z])
         const across = banquetTable.width / 2 - Math.abs(x - banquet.center[0])
         expect(Math.min(across, along, cellLength - along) - plate.radius).toBeGreaterThanOrEqual(rimPadding - 1e-9)
       }
@@ -96,91 +117,104 @@ describe('the Banquet table', () => {
     }
   })
   for (const [quality, {curveDetail}] of Object.entries(graphicsProfiles)) {
-    test(`${quality}: every complete serving fits either plate at each of its scales`, async () => {
-      const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
-      const plates = await Promise.all(plateIds.map(async id => {
-        const plate = await loadPlate(id)
+    test(`${quality}: every serving is complete and stays within the rim of either plate at its largest`, async () => {
+      const plates = await Promise.all(plateIds.map(loadPlate))
+      for (const plate of plates) {
         // Even ten settings on half the tabletop must leave room to roll a position in both directions.
         expect(2 * (plate.radius + rimPadding)).toBeLessThan(Math.min(banquetTable.width, banquetTable.length / 2 / 10))
         const model = plate.createModel(curveDetail)
-        const meshes = model.parts.map(({geometry, material}) => new Mesh(geometry, material))
-        const surface = (x: number, z: number) => {
-          ray.ray.origin.set(x, 1, z)
-          return ray.intersectObjects(meshes)[0]?.point.y ?? Infinity
+        for (const {geometry} of model.parts) {
+          expect(reachOf(geometry)).toBeLessThanOrEqual(plate.radius + 1e-6)
         }
-        expect(surface(0, 0)).toBeCloseTo(plate.wellHeight, 6)
-        expect(surface((plate.radius + plate.wellRadius) / 2, 0)).toBeGreaterThan(plate.wellHeight)
-        let top = 0
-        for (const mesh of meshes) {
-          const p = mesh.geometry.getAttribute('position')
-          for (let i = 0; i < p.count; i++) {
-            expect(Math.hypot(p.getX(i), p.getZ(i))).toBeLessThanOrEqual(plate.radius + 1e-6)
-            top = Math.max(top, p.getY(i))
+        model.dispose()
+      }
+      const narrowest = Math.min(...plates.map(({radius}) => radius))
+      for (const id of dishIds) {
+        const dish = await loadDish(id)
+        expect(dish.id).toBe(id)
+        const model = dish.createModel(curveDetail)
+        for (const {geometry} of model.parts) {
+          expect(triangleCount(geometry), id).toBeGreaterThan(0)
+          const {count} = geometry.getAttribute('position')
+          for (const attr of Object.values(geometry.attributes)) {
+            expect(attr.count, id).toBe(count)
+            expect(attr.array.every(Number.isFinite), id).toBe(true)
           }
+          expect(reachOf(geometry) * dish.scales[2], id).toBeLessThanOrEqual(narrowest)
         }
-        return {
-          plate,
-          model,
-          surface,
-          top,
-        }
-      }))
-      try {
-        for (const id of dishIds) {
-          const dish = await loadDish(id)
-          expect(dish.id).toBe(id)
-          const model = dish.createModel(curveDetail)
-          try {
-            const triangles = model.parts.reduce((sum, {geometry}) => sum + triangleCount(geometry), 0)
-            expect(triangles, id).toBeGreaterThan(0)
-            for (const {geometry} of model.parts) {
-              const p = geometry.getAttribute('position')
-              for (const attr of Object.values(geometry.attributes)) {
-                expect(attr.count, id).toBe(p.count)
-                expect(attr.array.every(Number.isFinite), id).toBe(true)
-              }
-              // Probe the actual shoulder outside the flat well; no garnish should hang off the lip or sink into it.
-              // Only at its largest may a serving outgrow the well a little, the edge of its foot nestling into the shoulder.
-              const [smallest, normal, largest] = dish.scales
-              for (const {plate, surface, top} of plates) {
-                for (const [scale, nestling] of [[smallest, 0.00001], [normal, 0.00001], [largest, 0.004]] as const) {
-                  let clearance = Infinity
-                  let reach = 0
-                  for (let i = 0; i < p.count; i++) {
-                    const x = p.getX(i) * scale
-                    const y = plate.wellHeight + p.getY(i) * scale
-                    const z = p.getZ(i) * scale
-                    const out = Math.hypot(x, z)
-                    reach = Math.max(reach, out)
-                    // Nothing higher than the lip can touch the china.
-                    if (y <= top) {
-                      clearance = Math.min(clearance, y - (out < plate.wellRadius - 0.001 ? plate.wellHeight : surface(x, z)))
-                    }
-                  }
-                  expect(clearance, `${id} ×${scale} on ${plate.id}`).toBeGreaterThan(-nestling)
-                  expect(reach, `${id} ×${scale} on ${plate.id}`).toBeLessThanOrEqual(plate.radius)
-                }
-              }
-            }
-          } finally {
-            model.dispose()
-          }
-        }
-      } finally {
-        for (const {model} of plates) {
-          model.dispose()
-        }
+        model.dispose()
       }
     })
   }
+  test('every dish drops onto either plate at each of its scales, coming to rest upright in its middle without sinking into the china', async () => {
+    const dishes = await Promise.all(dishIds.map(loadDish))
+    const ray = new Raycaster(new Vector3, new Vector3(0, -1, 0))
+    const half = dishes.length / 2
+    for (const id of plateIds) {
+      const plate = await loadPlate(id)
+      const china = plate.createModel(1)
+      const meshes = china.parts.map(({geometry, material}) => new Mesh(geometry, material))
+      const surface = (x: number, z: number) => {
+        ray.ray.origin.set(x, 1, z)
+        return ray.intersectObjects(meshes)[0]?.point.y ?? -Infinity
+      }
+      expect(surface(0, 0)).toBeCloseTo(plate.wellHeight, 6)
+      expect(surface((plate.radius + plate.wellRadius) / 2, 0)).toBeGreaterThan(plate.wellHeight)
+      const top = Math.max(...china.parts.flatMap(({geometry}) => pointsOf(geometry).map(({y}) => y)))
+      for (const size of [0, 1, 2] as const) {
+        for (const part of [dishes.slice(0, half), dishes.slice(half)]) {
+          const service: BanquetService = {
+            plate,
+            zSpan: [0, 0],
+            settings: part.map((dish, i) => {
+              const z = banquet.center[1] + ((i + 0.5) / half - 0.5) * banquetTable.length
+              return {
+                plateId: `prop-plate-${id}-${i + 1}`,
+                dish,
+                position: [banquet.center[0], banquetTable.height, z],
+                dishPosition: [banquet.center[0], banquetTable.height + plate.wellHeight + plate.dropHeight, z],
+                rotation: [0, 0.9 * i + size, 0],
+                scale: dish.scales[size],
+              }
+            }),
+          }
+          await using mounted = await mountPhysics(<Table service={service} />)
+          for (let i = 0; i < 180; i++) {
+            mounted.physics.step(1 / 60)
+          }
+          for (const {dish, plateId, scale} of service.settings) {
+            const name = `${dish.id} ×${scale} on ${id}`
+            const food = propObjects.get(dish.propId)!
+            const support = propObjects.get(plateId)!.body.translation()
+            const {x, y, z} = food.body.translation()
+            expect(food.body.isSleeping(), name).toBe(true)
+            expect(leanOf(food.body), name).toBeLessThan(0.5)
+            expect(Math.hypot(x - support.x, z - support.z), name).toBeLessThan(0.004)
+            const {x: qx, y: qy, z: qz, w} = food.body.rotation()
+            const turn = new Quaternion(qx, qy, qz, w)
+            let sunk = 0
+            for (const point of food.group.children.flatMap(mesh => pointsOf((mesh as Mesh).geometry))) {
+              point.multiplyScalar(scale).applyQuaternion(turn)
+              point.x += x - support.x
+              point.y += y - support.y
+              point.z += z - support.z
+              // Nothing higher than the lip can touch the china.
+              if (point.y <= top) {
+                sunk = Math.max(sunk, (Math.hypot(point.x, point.z) < plate.wellRadius - 0.001 ? plate.wellHeight : surface(point.x, point.z)) - point.y)
+              }
+            }
+            expect(sunk, name).toBeLessThan(0.002)
+          }
+        }
+      }
+      china.dispose()
+    }
+  }, 30_000)
   test('food and china register separately, settle on one another and leave no invisible support after a pickup', async () => {
     // These two deals cover both services and all the dishes in the real Fiber/Rapier mount.
     for (const seed of [13, 100]) {
       const service = await banquetSettings(seed)
-      await using mounted = await mountPhysics(<>
-        <group position={[banquet.center[0], 0, banquet.center[1]]}><PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} /></group>
-        <BanquetSettings service={service} />
-      </>)
+      await using mounted = await mountPhysics(<Table service={service} />)
       const step = (frames: number) => {
         for (let i = 0; i < frames; i++) {
           mounted.physics.step(1 / 60)
@@ -193,7 +227,7 @@ describe('the Banquet table', () => {
         }
       }
       step(240)
-      for (const {dish, dishPosition: [x, y, z], plateId, scale} of service.settings) {
+      for (const {dish, plateId, position: [x, , z], scale} of service.settings) {
         const china = propObjects.get(plateId)!
         const food = propObjects.get(dish.propId)!
         for (const [prop, mass] of [[china, service.plate.mass], [food, dish.mass * scale ** 3]] as const) {
@@ -204,10 +238,8 @@ describe('the Banquet table', () => {
         }
         expect(food.group.children.every(mesh => mesh.scale.x === scale)).toBe(true)
         const position = food.body.translation()
-        expect(Math.hypot(position.x - x, position.y - y, position.z - z), dish.id).toBeLessThan(0.004)
-        // upright to within half a degree, whatever its scale
-        const {x: leanX, z: leanZ} = food.body.rotation()
-        expect(Math.hypot(leanX, leanZ), dish.id).toBeLessThan(0.0044)
+        expect(Math.hypot(position.x - x, position.z - z), dish.id).toBeLessThan(0.004)
+        expect(leanOf(food.body), dish.id).toBeLessThan(0.5)
         expect(china.body.translation().y).toBeCloseTo(banquetTable.height, 2)
         // The china carries nothing of the food, like the pool a crème caramel stands in.
         expect(china.group.children).toHaveLength(1)

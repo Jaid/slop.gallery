@@ -4,7 +4,9 @@ A dish is one pickup, not a plate setting. Its folder and registry key are its I
 
 Parts that belong together travel together: the grapes are one bunch, the pancakes one stack, and a crème caramel takes the pool it stands in along. Whatever spreads out over the china needs a contact patch of its own, or it sinks in where the china rises. The dish and the plate own independent Rapier bodies, and nothing of the food belongs to the plate.
 
-`scales` are a dish’s smallest, normal and largest scale. The deal serves it smaller or larger than normal with equal odds, however far either end lies, and mostly close to normal (`rollTriangular` of stable-random). Its meshes and its colliders grow around its foot, and its mass with its volume. Even at its largest it has to stay within the rim of every plate, and beyond its normal size its foot may reach at most 4 mm into the shoulder.
+`scales` are a dish’s smallest, normal and largest scale. The deal serves it smaller or larger than normal with equal odds, however far either end lies, and mostly close to normal (`rollTriangular` of stable-random). Its meshes and its colliders grow around its foot, and its mass with its volume. Even at its largest it has to stay within the rim of every plate.
+
+Nobody works out where a dish rests. It starts out above the well, by the plate’s `dropHeight`, and Rapier drops it onto the china, so one too wide for the well comes to rest on the shoulder. A test drops every dish onto every plate at each of its scales, where it has to end up upright, in the middle and on the china instead of in it.
 
 The [Banquet deal](../rooms/banquet/settings.ts) serves 5–10 different dishes in random order, so any dish may be missing from a game. That includes `prop-pumpkin`, which steers the Forge to the Halloween Orb, but the deal treats it like all other food; no dish or plate needs to know about the Forge.
 

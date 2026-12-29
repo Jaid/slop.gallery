@@ -72,7 +72,7 @@ export default class RoastTurkey extends Dish {
   readonly mass = 4.1
   readonly reach = 0.45
   readonly scales = [0.6, 0.8, 1] as const
-  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.057, 0.018, 0, -0.031), {
+  readonly shapes: ReadonlyArray<PickupShape> = [...roundFoot(0.057, 0.018, 0, -0.01), {
     kind: 'box',
     size: [0.256, 0.186, 0.365],
     border: 0.09,
