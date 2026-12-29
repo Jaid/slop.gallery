@@ -10,15 +10,15 @@ import {bell} from './lib/ringNodes.ts'
 /** What a hoop looks like past the portal: dimmer and hidden by its disc on the far side. */
 const seenPast = (rho: F) => smoothstep(0.98, 1.04, rho).mul(0.5)
 
-export default class ContactRing extends PhasedRing {
+export default class GyroscopeRing extends PhasedRing {
   protected override readonly beyond = 1.4
-  readonly description = 'The machine from Contact, built out of light. Three wide hoops start to turn, slow enough to follow, one inside the other. They pick up speed until your eye loses them, first veils, then a globe of pure glow with no hoop in it anymore, which lets go in one soft wave that rolls out into the room.'
+  readonly description = 'A gyroscope built out of light. Three wide hoops start to turn, slow enough to follow, one inside the other. They pick up speed until your eye loses them, first veils, then a globe of pure glow with no hoop in it anymore, which lets go in one soft wave that rolls out into the room.'
   protected override readonly hush = 0.5
-  readonly id = 'contact'
+  readonly id = 'gyroscope'
   override readonly lifetime = 1.3
   override readonly pace = 0.95
   override readonly reach = 0.8
-  readonly title = 'Contact'
+  readonly title = 'Gyroscope'
   protected override readonly waning = 0.6
 
   protected override draw(field: Field) {

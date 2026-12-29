@@ -12,8 +12,8 @@ const flights = 11
 const fireballs = 6
 const train = 90
 
-export default class ProcessionRing extends PhasedRing {
-  readonly description = 'The Great Meteor Procession, which crossed the sky of 1860 in single file. Eleven files of fireballs glide round the portal, slow and level, each laying a train of glowing air behind it that doesn’t follow. The wind gets hold of the trains, bends them into waves and loops and spreads them until they are gone.'
+export default class CometsRing extends PhasedRing {
+  readonly description = 'Comets in single file. Eleven files of them glide round the portal, slow and level, each laying a tail of glowing air behind it that doesn’t follow. The wind gets hold of the tails, bends them into waves and loops and spreads them until they are gone.'
   override readonly grains = [this.swarm(flights * fireballs * train, mote => {
     const {age, clock, index, rim, roll, speed, swirl, t, wane} = mote
     const ball = floor(float(index).div(train))
@@ -49,9 +49,9 @@ export default class ProcessionRing extends PhasedRing {
       streak: blown(laidAt(laid.sub(lived.mul(2.4 / train)).max(0))).sub(at).mul(isHead.oneMinus()),
     }
   })]
-  readonly id = 'procession'
+  readonly id = 'comets'
   override readonly lifetime = 1.3
   override readonly reach = 0.9
-  readonly title = 'Procession'
+  readonly title = 'Comets'
   protected override readonly waning = 0.4
 }

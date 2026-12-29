@@ -6,7 +6,7 @@ import PhasedRing from './base/PhasedRing.ts'
 import {around, noise, ridge, twinkle} from './lib/patterns.ts'
 import {bell, turn} from './lib/ringNodes.ts'
 
-export default class JumpRing extends PhasedRing {
+export default class HyperspaceRing extends PhasedRing {
   readonly description = 'The jump to hyperspace, with real depth. Nine thousand stars hang still for a heartbeat, then each is drawn out into a hair-thin needle that truly flies past you, blue where it is fast and white at its tip, through a tunnel gone dark. A white ring tears it open, and they drop back to points, elsewhere.'
   override readonly grains = [this.swarm(9000, mote => {
     const {age, clock, front, rim, roll, share, swirl, t} = mote
@@ -30,10 +30,10 @@ export default class JumpRing extends PhasedRing {
     }
   })]
   override readonly hush = 0
-  readonly id = 'jump'
+  readonly id = 'hyperspace'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
-  readonly title = 'Jump'
+  readonly title = 'Hyperspace'
 
   protected override draw({angle, clock, front, rho, rim, swirl, t}: Field) {
     const stretch = smoothstep(0.08, 0.5, t).pow(1.8).mul(smoothstep(0.96, 0.78, t))

@@ -56,7 +56,7 @@ export default abstract class PhasedRing extends PortalRing {
   protected readonly waning: number = 0.42
 
   /**
-   * Where the light at a point was before it billowed out into the air as the ring wanes, wide and soft, the way Remnant dissolves: drawn there, anything spreads `wide` times further to both sides of its body, stirred by eddies.
+   * Where the light at a point was before it billowed out into the air as the ring wanes, wide and soft, the way Kilonova dissolves: drawn there, anything spreads `wide` times further to both sides of its body, stirred by eddies.
    * `air` is how much of it is left, thinning out in drifting patches with soft edges, and `mist` how far it has dissolved, from 0 to 1, by which lines should soften.
    */
   protected billowed({angle, clock, front, rho, wane}: Pick<Field, 'angle' | 'clock' | 'front' | 'rho' | 'wane'>, {stir = 0.22, wide = 0.7}: Billowing = {}) {

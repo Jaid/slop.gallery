@@ -6,14 +6,14 @@ import PhasedRing from './base/PhasedRing.ts'
 import {around, between, noise, ridge, spectral} from './lib/patterns.ts'
 import {bell} from './lib/ringNodes.ts'
 
-export default class DispersionRing extends PhasedRing {
+export default class PrismRing extends PhasedRing {
   protected override readonly beyond = 1.1
   readonly description = 'What a prism does to white light, played out once. The ring leaves the rim as a single white-hot line, then its colors run at their own speeds and it fans open into a wide, unbroken spectrum, streaked like light through cut glass. In the end each color lets go by itself, one after another.'
-  readonly id = 'dispersion'
+  readonly id = 'prism'
   override readonly lifetime = 1.3
   override readonly pace = 0.95
   override readonly reach = 0.9
-  readonly title = 'Dispersion'
+  readonly title = 'Prism'
   protected override readonly waning = 0.4
 
   protected override draw(field: Field) {

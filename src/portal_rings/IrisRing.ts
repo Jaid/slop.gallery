@@ -10,11 +10,11 @@ import {bell, repeat} from './lib/ringNodes.ts'
 /** how many petals each of the two whorls has */
 const petals = 7
 
-export default class BlueFlagRing extends Eye {
+export default class IrisRing extends Eye {
   protected override readonly beyond = 0.6
   readonly description = 'A flower of light, the one called iris. Two whorls of veined petals unwind from the rim, each with a flame of gold at its foot, and open until they lie side by side without a seam. Then the flower looks back and shuts its eye.'
-  readonly id = 'blue-flag'
-  readonly title = 'Blue Flag'
+  readonly id = 'iris'
+  readonly title = 'Iris'
 
   protected paint({across, age, angle, clock, rho, rim, swirl, t}: Gaze) {
     const settled = smoothstep(settling[0], settling[1], t)

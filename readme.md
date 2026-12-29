@@ -290,7 +290,7 @@ await snapRing({ring: 'sombrero', lifetime: 0.5, radius: 2, 'portal-opacity': 0.
 ```sh
 bun scripts/filmRing.ts sombrero --start-radius 1 --end-radius 2.5 --easing smooth --duration 0.6 --portal-opacity 0 --strength 2
 bun scripts/filmRing.ts contact --start-radius 0 --end-radius 3 --easing spring --elasticness 0.25 --output-file out/contact.avif
-bun scripts/filmRing.ts dispersion --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --size 1080 --scale 1.5 --output-file out/dispersion.webm
+bun scripts/filmRing.ts prism --start-radius 2 --end-radius 0 --easing superellipse --superellipse=-1 --lifetime 2s --size 1080 --scale 1.5 --output-file out/prism.webm
 ```
 
 `--lifetime` sets the film’s length, as a multiple of the design’s life (default 1) or in seconds with an `s` suffix. `--duration` is how many seconds the ring takes to travel, by default its whole life. `--start-radius` and `--end-radius` are in portal radii, 0 at the center and 1 on the rim. By default the ring leaves the rim and travels its own distance. Give it equal radii to animate in place.

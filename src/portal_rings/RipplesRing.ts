@@ -19,7 +19,7 @@ const water = (slope: V2, rim: Field['rim'], swirl: Field['swirl']) => {
   }
 }
 
-export default class StillWaterRing extends PhasedRing {
+export default class RipplesRing extends PhasedRing {
   readonly description = 'A stone falls into still water. A train of waves runs out, long swells behind and ever finer ripples ahead, as water sorts them. Each crest is lit from the upper left and throws a shadow on the other side, and the sun breaks into glints on them.'
   override readonly grains = [this.swarm(320, mote => {
     const {clock, front, roll, share, wane} = mote
@@ -33,8 +33,8 @@ export default class StillWaterRing extends PhasedRing {
       size: roll(6).pow(3).mul(0.05).add(0.02),
     }
   }, q => ({light: bell(q.x.mul(q.y), 0.02).mul(bell(q.length(), 0.34)).add(bell(q.length(), 0.1))}))]
-  readonly id = 'still-water'
-  readonly title = 'Still Water'
+  readonly id = 'ripples'
+  readonly title = 'Ripples'
 
   protected override draw({across, angle, clock, p, rho, rim, swirl, wane}: Field) {
     const wobble = noise(around(angle, 2.4, clock.mul(0.8))).mul(0.03).add(noise(around(angle, 7, clock.mul(1.3))).mul(0.008))

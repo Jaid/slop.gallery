@@ -22,13 +22,13 @@ const torn = (p: V2, tick: F, {often, tall, wide}: {
 /** Three hair-thin lines beside one another, in a faint glow. */
 const trace = (offset: F) => [-0.024, 0, 0.024].map((lane, index) => bell(offset.sub(lane), 0.0052).mul(index === 1 ? 2.6 : 1.1)).reduce((sum, next) => sum.add(next)).add(bell(offset, 0.05).mul(0.3))
 
-export default class SignalLossRing extends PhasedRing {
+export default class GlitchRing extends PhasedRing {
   protected override readonly beyond = 0.75
   readonly description = 'A ring of corrupted signal. Its three hair-thin lines are broken into arcs of every length, split into red, green and blue and torn sideways in bands, with older copies of itself echoing further out. The blocks that drop out get bigger and bigger until the last few snap shut.'
   protected override readonly hush = 0.6
-  readonly id = 'signal-loss'
+  readonly id = 'glitch'
   override readonly lifetime = 1.25
-  readonly title = 'Signal Loss'
+  readonly title = 'Glitch'
   protected override readonly waning = 0.44
 
   protected override draw({clock, front, p, rho, rim, speed, age, swirl, wane}: Field) {

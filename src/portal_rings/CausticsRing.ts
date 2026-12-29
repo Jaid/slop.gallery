@@ -6,15 +6,15 @@ import {exp, float, mix, sin, smoothstep, vec3} from 'three/tsl'
 import PhasedRing from './base/PhasedRing.ts'
 import {bell} from './lib/ringNodes.ts'
 
-export default class CrystalGlassRing extends PhasedRing {
+export default class CausticsRing extends PhasedRing {
   protected override readonly beyond = 1.2
-  readonly description = 'What a cut crystal glass does to a sunbeam on a tablecloth. Nine-fold curves of light with cusps like the point of a heart unfold round the portal, cross into a lace and part again as the glass turns, every line drawn out into a tiny rainbow. In the end the lace draws apart into its colors, softens and billows out as a wide rainbow mist that thins away in the air.'
+  readonly description = 'Caustics, what a cut crystal glass does to a sunbeam on a tablecloth. Nine-fold curves of light with cusps like the point of a heart unfold round the portal, cross into a lace and part again as the glass turns, every line drawn out into a tiny rainbow. In the end the lace draws apart into its colors, softens and billows out as a wide rainbow mist that thins away in the air.'
   override readonly hush = 0
-  readonly id = 'crystal-glass'
+  readonly id = 'caustics'
   override readonly lifetime = 1.3
   override readonly pace = 0.85
   override readonly reach = 1.1
-  readonly title = 'Crystal Glass'
+  readonly title = 'Caustics'
   protected override readonly waning = 0.34
 
   protected override draw(field: Field) {

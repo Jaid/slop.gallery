@@ -30,11 +30,11 @@ const net = (angle: F, height: F, count: number, salt: number) => {
   }
 }
 
-export default class CosmicWebRing extends Eye {
+export default class ArgusRing extends Eye {
   protected override readonly beyond = 1.1
-  readonly description = 'The largest structure there is: galaxies strung on a web of light round dark voids. The web pulls tight along the way outward until its voids are the crypts of an iris, and what looked like the universe blinks.'
-  readonly id = 'cosmic-web'
-  readonly title = 'Cosmic Web'
+  readonly description = 'Galaxies strung on a web of light round dark voids, the largest structure there is. The web pulls tight along the way outward until its voids are the crypts of an iris. What looked like the universe is one of the hundred eyes of the giant Argus, and it blinks.'
+  readonly id = 'argus'
+  readonly title = 'Argus'
 
   protected paint({across, age, angle, clock, rho, rim, swirl, t}: Gaze) {
     const settled = smoothstep(settling[0], settling[1], t)

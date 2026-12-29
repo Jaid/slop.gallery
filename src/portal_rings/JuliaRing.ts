@@ -15,13 +15,13 @@ const moved = (t: F) => {
 }
 const turned = (t: F) => t.mul(-0.8)
 
-export default class FiligreeRing extends PhasedRing {
-  readonly description = 'A fractal, drawn by a goldsmith. Its edge is a wire no thicker than a hair, however deep it curls. Fine contour lines ripple away from it, and spiraling leaves of enamel fill the inside, each shaded like a little dome. In the end the wire loses its edge, the enamel runs out of its leaves, and both billow out as a golden haze that still remembers the spirals it came from.'
+export default class JuliaRing extends PhasedRing {
+  readonly description = 'A Julia set, drawn by a goldsmith. Its edge is a wire no thicker than a hair, however deep it curls. Fine contour lines ripple away from it, and spiraling leaves of enamel fill the inside, each shaded like a little dome. In the end the wire loses its edge, the enamel runs out of its leaves, and both billow out as a golden haze that still remembers the spirals it came from.'
   override readonly hush = 0
-  readonly id = 'filigree'
+  readonly id = 'julia'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
-  readonly title = 'Filigree'
+  readonly title = 'Julia'
   protected override readonly waning = 0.36
 
   protected override draw(field: Field) {

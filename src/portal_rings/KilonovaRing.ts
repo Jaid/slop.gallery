@@ -10,15 +10,15 @@ const dissolving = 0.4
 /** how much further out than its shock front came its mist billows by the time it is gone, as a share */
 const billowing = 0.55
 
-/** The portal goes supernova: a shell of tangled glowing filaments blows out of the rim, teal at its shock front and red behind it, like the Veil Nebula, then softens into a mist that billows on out and dissolves into the air. */
-export default class RemnantRing extends PortalRing {
-  readonly description = 'The portal goes supernova: a flash, then a shell of tangled, glowing filaments blows out of the rim like the Veil Nebula’s, teal in the swirl’s color along its broken shock front and red in the rim’s behind it, its strands writhing as it expands, until they soften into a pale mist that billows on out and thins away into the air in drifting patches.'
-  readonly id = 'remnant'
+/** A kilonova, two neutron stars colliding: a shell of tangled glowing filaments blows out of the rim, teal at its shock front and red behind it, like the Veil Nebula, then softens into a mist that billows on out and dissolves into the air. */
+export default class KilonovaRing extends PortalRing {
+  readonly description = 'Two neutron stars collide: a flash, then a shell of tangled, glowing filaments blows out of the rim like the Veil Nebula’s, teal in the swirl’s color along its broken shock front and red in the rim’s behind it, its strands writhing as it expands, until they soften into a pale mist that billows on out and thins away into the air in drifting patches.'
+  readonly id = 'kilonova'
   readonly lifetime = 1.3
   /** for its shock front */
   override readonly pace = 0.85
   override readonly reach = 1.15
-  readonly title = 'Remnant'
+  readonly title = 'Kilonova'
 
   glow(inputs: RingInputs) {
     const {age, angle, rho, rim, strength, swirl} = inputs

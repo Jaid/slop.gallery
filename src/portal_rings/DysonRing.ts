@@ -35,13 +35,13 @@ const banded = (p: V2, lean: F, open: F) => {
   }
 }
 
-export default class MatrioshkaRing extends PhasedRing {
-  readonly description = 'A star’s whole light spent on thinking. The three orbits are belts of seven tracks each, and thousands of packets of light race along them in both directions, bunch up, change lanes and flare where two belts cross. The traffic thins, the last thoughts run out along dark tracks, and it goes quiet.'
+export default class DysonRing extends PhasedRing {
+  readonly description = 'A swarm that catches all the light of a star, as Freeman Dyson imagined one. Its three orbits are belts of seven tracks each, and thousands of packets of light race along them in both directions, bunch up, change lanes and flare where two belts cross. The traffic thins, the last of them run out along dark tracks, and it goes quiet.'
   protected override readonly hush = 0.4
-  readonly id = 'matrioshka'
+  readonly id = 'dyson'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
-  readonly title = 'Matrioshka Brain'
+  readonly title = 'Dyson'
   protected override readonly waning = 0.45
 
   protected override draw(field: Field) {

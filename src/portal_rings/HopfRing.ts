@@ -11,7 +11,7 @@ const links = 84
 /** how wide each of the three nested tori is, as an angle in the fourth dimension, and how fast its circles slide */
 const tori = [[0.1, 1.5], [0.2, -1.05], [0.3, 0.75]] as const
 
-export default class VillarceauRing extends PhasedRing {
+export default class HopfRing extends PhasedRing {
   readonly description = 'The Hopf fibration, a sphere in four dimensions seen from three. Seventy-two circles of light lie round the portal in three nested rings, and every single one is linked through every other without ever touching it. They slide through one another as it turns in the fourth dimension, then come loose and drift apart.'
   override readonly grains = [this.swarm(fibers * links, mote => {
     const {age, clock, front, index, rim, roll, swirl, t, wane} = mote
@@ -45,9 +45,9 @@ export default class VillarceauRing extends PhasedRing {
     }
   })]
   protected override readonly hush = 0.74
-  readonly id = 'villarceau'
+  readonly id = 'hopf'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
-  readonly title = 'Villarceau'
+  readonly title = 'Hopf'
   protected override readonly waning = 0.4
 }

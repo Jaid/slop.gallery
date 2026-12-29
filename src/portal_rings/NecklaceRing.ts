@@ -9,14 +9,14 @@ import {bell, turn} from './lib/ringNodes.ts'
 
 const pearls = 22
 
-export default class NecklaceNebulaRing extends PhasedRing {
+export default class NecklaceRing extends PhasedRing {
   protected override readonly beyond = 1.15
   readonly description = 'The Necklace Nebula, a real one in the constellation of the Arrow: a ring of gas with pearls of light strung on it, each with a white heart, a soft glow of its own and a wisp streaming off it. They sway along the string, swell one after another and melt into a wide, glowing mist.'
-  readonly id = 'necklace-nebula'
+  readonly id = 'necklace'
   override readonly lifetime = 1.3
   override readonly pace = 0.9
   override readonly reach = 0.9
-  readonly title = 'Necklace Nebula'
+  readonly title = 'Necklace'
   protected override readonly waning = 0.4
 
   protected override draw(field: Field) {

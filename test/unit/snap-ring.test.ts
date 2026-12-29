@@ -64,7 +64,7 @@ test('portal visibility and ring strength are independent, with unchanged framin
 })
 test('a ring at zero strength casts no light and does not mask the fading portal', () => {
   const frame = ringFrame({
-    ring: 'blue-flag',
+    ring: 'iris',
     lifetime: 0.96,
     'portal-opacity': '0.25',
     strength: 0,

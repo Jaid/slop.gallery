@@ -7,12 +7,12 @@ import PhasedRing from './base/PhasedRing.ts'
 import {around, noise, shifted} from './lib/patterns.ts'
 import {bell} from './lib/ringNodes.ts'
 
-export default class PlasmaRing extends PhasedRing {
+export default class TokamakRing extends PhasedRing {
   protected override readonly beyond = 0.7
-  readonly description = 'A ring of confined plasma. Five ropes of it wind round each other like in a fusion reactor, braided and pinched by their own field, violet where they are thin and white where they touch, until the confinement fails and they whip outward in loops.'
-  readonly id = 'plasma'
+  readonly description = 'Plasma held in a ring by nothing but magnets, as in the tokamak of a fusion reactor. Five ropes of it wind round each other, braided and pinched by their own field, violet where they are thin and white where they touch, until the confinement fails and they whip outward in loops.'
+  readonly id = 'tokamak'
   override readonly lifetime = 1.05
-  readonly title = 'Plasma'
+  readonly title = 'Tokamak'
 
   protected override draw({across, age, angle, clock, out, rim, swirl, wane}: Field) {
     const tube = out.mul(0.045).add(0.09).add(wane.mul(0.16))

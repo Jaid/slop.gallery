@@ -9,9 +9,9 @@ import PhasedRing from './base/PhasedRing.ts'
 import {around, fbm, noise, ridge, stirred, unit} from './lib/patterns.ts'
 import {turn} from './lib/ringNodes.ts'
 
-export default class VortexRingRing extends PhasedRing {
+export default class VaporRing extends PhasedRing {
   protected override readonly beyond = 0.4
-  readonly description = 'A smoke ring as heavy as smoke: a thick, dense torus that rolls over itself, its layers wound up like a jelly roll, lit by the portal from inside and dark on the far side. It loses its hold as it slows, pulls out into threads and thins away.'
+  readonly description = 'A smoke ring of glowing vapor: a thick, dense torus that rolls over itself, its layers wound up like a jelly roll, lit by the portal from inside and dark on the far side. It loses its hold as it slows, pulls out into threads and thins away.'
   override readonly grains = [this.swarm(5000, mote => {
     const {clock, front, out, rim, roll, share, swirl, wane} = mote
     const angle = share.mul(turn)
@@ -27,11 +27,11 @@ export default class VortexRingRing extends PhasedRing {
       solid: 0.25,
     }
   })]
-  readonly id = 'vortex-ring'
+  readonly id = 'vapor'
   override readonly lifetime = 1.3
   override readonly pace = 0.7
   override readonly reach = 1
-  readonly title = 'Vortex Ring'
+  readonly title = 'Vapor'
 
   protected override draw({across, age, angle, clock, out, rho, rim, swirl, wane}: Field) {
     const wide = this.width(out)

@@ -17,7 +17,7 @@ const coiled = (angle: F, clock: F) => angle.mul(5).sub(clock.mul(3.4)).add(nois
 /** How far its ribbons swing out to both sides. */
 const spread = (age: F, wane: F) => smoothstep(0, 0.7, age).mul(0.05).add(0.075).add(wane.mul(0.16))
 
-export default class ChiffonRing extends PhasedRing {
+export default class BraidRing extends PhasedRing {
   protected override readonly beyond = 1
   readonly description = 'A braid woven from veils. Three sheer ribbons of light twist round one another, barely there where they face you and burning bright where they turn on edge, with a fine weave that shimmers as they cross. They billow wider and wider until only a breath of color hangs in the air.'
   /** what they leave: the finest down, which drifts off in their colors */
@@ -35,11 +35,11 @@ export default class ChiffonRing extends PhasedRing {
     }
   })]
   protected override readonly hush = 0.66
-  readonly id = 'chiffon'
+  readonly id = 'braid'
   override readonly lifetime = 1.3
   override readonly pace = 0.95
   override readonly reach = 1.05
-  readonly title = 'Chiffon'
+  readonly title = 'Braid'
   protected override readonly waning = 0.44
 
   protected override draw(field: Field) {

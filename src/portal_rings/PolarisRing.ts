@@ -11,8 +11,8 @@ import {bell, circle, turn} from './lib/ringNodes.ts'
 const rowed = 0.034
 const wheeling = 1.35
 
-export default class StarTrailsRing extends PhasedRing {
-  readonly description = 'A night sky exposed for hours, with the portal as its pole star. Hundreds of stars wheel round it and each draws its own fine arc, blue, white, amber and the fusion’s color. A few meteors cut across. At the end every arc runs in after its star, and the stars go out.'
+export default class PolarisRing extends PhasedRing {
+  readonly description = 'A night sky exposed for hours, with the portal as Polaris, its pole star. Hundreds of stars wheel round it and each draws its own fine arc, blue, white, amber and the fusion’s color. A few meteors cut across. At the end every arc runs in after its star, and the stars go out.'
   override readonly grains = [this.swarm(7, mote => {
     const {age, rim, roll, share} = mote
     const angle = share.mul(turn)
@@ -28,11 +28,11 @@ export default class StarTrailsRing extends PhasedRing {
     }
   })]
   override readonly hush = 0
-  readonly id = 'star-trails'
+  readonly id = 'polaris'
   override readonly lifetime = 1.3
   override readonly pace = 0.7
   override readonly reach = 0.95
-  readonly title = 'Star Trails'
+  readonly title = 'Polaris'
 
   protected override draw({age, angle, front, r, rho, rim, swirl, t, wane}: Field) {
     const swept = age.mul(wheeling)

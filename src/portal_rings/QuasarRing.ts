@@ -7,13 +7,13 @@ import PhasedRing from './base/PhasedRing.ts'
 import {noise} from './lib/patterns.ts'
 import {bell, circle} from './lib/ringNodes.ts'
 
-export default class EinsteinCrossRing extends PhasedRing {
+export default class QuasarRing extends PhasedRing {
   readonly description = 'A quasar behind the lens, ten billion years old. Its one blinding point comes apart into four that slide round the circle, each flaring at a time of its own as stars of the lens cross in front, joined by hair-thin arcs of its galaxy, until two of them merge and are gone.'
   override readonly hush = 0
-  readonly id = 'einstein-cross'
+  readonly id = 'quasar'
   override readonly lifetime = 1.3
   override readonly reach = 0.8
-  readonly title = 'Einstein Cross'
+  readonly title = 'Quasar'
 
   protected override draw({clock, front, p, q, r, rho, rim, swirl, t, wane}: Field) {
     const pass = t.sub(0.5).mul(0.5)

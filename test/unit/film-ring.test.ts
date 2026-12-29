@@ -150,7 +150,7 @@ test('the travel time, lifetime multiplier and playback rate are independent, in
 })
 test('a contracting ring vanishes when it overshoots the center, without leaving a mask', () => {
   const {frame} = ringFilm({
-    ring: 'blue-flag',
+    ring: 'iris',
     'start-radius': 2,
     'end-radius': 0,
     easing: 'pop',
@@ -193,19 +193,19 @@ test('an invalid film fails before starting Chrome or the encoder', () => {
 })
 test('only AV1 needs even film dimensions and unsupported formats are rejected before capture', () => {
   expect(ringFilm({
-    ring: 'dispersion',
+    ring: 'prism',
     size: 511,
   }).encoding.width).toBe(511)
   for (const extension of ['avif', 'webm']) {
     expect(() => ringFilm({
-      ring: 'dispersion',
+      ring: 'prism',
       size: 511,
       'output-file': `ring.${extension}`,
     })).toThrow('--size')
   }
   for (const extension of ['mkv', 'png']) {
     expect(() => ringFilm({
-      ring: 'dispersion',
+      ring: 'prism',
       'output-file': `ring.${extension}`,
     })).toThrow('--output-file')
   }
@@ -214,7 +214,7 @@ const alphas = [0, 128, 255, 0, 192]
 const frames = alphas.map(alpha => Buffer.alloc(64 * 64 * 4, Buffer.from([60, 80, 240, alpha])))
 async function encode(output: string) {
   const {encoding} = ringFilm({
-    ring: 'dispersion',
+    ring: 'prism',
     size: 64,
     fps: 5,
     lifetime: '1s',

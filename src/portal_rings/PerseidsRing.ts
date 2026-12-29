@@ -9,8 +9,8 @@ import {coasted, turn} from './lib/ringNodes.ts'
 const meteors = 70
 const train = 150
 
-export default class MeteorShowerRing extends PhasedRing {
-  readonly description = 'A real shower: seventy meteors, each burning a train of glowing dust into the air, white at its head and cooling behind it. The trains hang there after the meteors are gone, and the wind bends and frays them.'
+export default class PerseidsRing extends PhasedRing {
+  readonly description = 'The Perseids, the shower of every August: seventy meteors, each burning a train of glowing dust into the air, white at its head and cooling behind it. The trains hang there after the meteors are gone, and the wind bends and frays them.'
   override readonly grains = [this.swarm(meteors * train, mote => {
     const {age, clock, rim, roll, speed, swirl} = mote
     const {group, own, place} = clustered(mote.index, train)
@@ -36,9 +36,9 @@ export default class MeteorShowerRing extends PhasedRing {
       streak: around(angle, reach.sub(tip).mul(isHead).mul(-0.14), 0),
     }
   })]
-  readonly id = 'meteor-shower'
+  readonly id = 'perseids'
   override readonly lifetime = 1.25
   override readonly pace = 0.925
   override readonly reach = 1.125
-  readonly title = 'Meteor Shower'
+  readonly title = 'Perseids'
 }
