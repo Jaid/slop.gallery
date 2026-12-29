@@ -48,8 +48,8 @@ export type UprightCapsule = {
 
 /** the largest side an orbiting work shrinks to, in meters */
 export const satelliteSize = 0.8
-/** the radius of the portal’s glowing disc, in meters: a meter across */
-export const portalRadius = 0.5
+/** the radius of the portal’s glowing disc, in meters: 80 cm across */
+export const portalRadius = 0.4
 /** how high over the floor the portal floats, in meters: as high as its work’s middle, but at about eye height, from `lowest` to `highest` */
 export const portalHeights = {
   lowest: 1.55,
