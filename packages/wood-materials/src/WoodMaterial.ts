@@ -56,7 +56,7 @@ export function woodGraph(source: WoodGrainSource | 'boards' | 'parquet' = 'attr
 }
 
 /**
- * Physically based wood whose whole look is a {@link WoodFinish}: a timber, its rings, pores, figure, rays, knots and burl, oiled, waxed, lacquered or stained.
+ * Physically based wood whose whole look is a {@link WoodFinish}: a timber, its rings, pores, figure, rays, knots and burl, oiled, waxed, lacquered or brushed.
  *
  * Every instance of a grain and its marks runs one shader graph, built once per page, and reads its finish from uniforms, so any number of timbers and finishes compile one pipeline, and a new finish never compiles anything. Assigning {@link finish} changes the look live.
  *

@@ -230,8 +230,10 @@ export default class CandlewaxFrame extends PortraitFrame {
   protected override createMaterials() {
     return [
       new FrameWoodMaterial({
-        timber: oak,
-        stain: hsl.integer(50, 40, 34),
+        timber: {
+          ...oak,
+          color: oak.color.stained(hsl.integer(50, 40, 34)),
+        },
         gloss: 0.3,
         glossRoughness: 0.25,
         roughness: 0.45,

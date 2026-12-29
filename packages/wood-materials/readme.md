@@ -62,24 +62,59 @@ import {timbers} from 'wood-materials'
 const smokedOak = {
   ...timbers.oak,
   title: 'Smoked oak',
-  light: hsl.integer(61, 47, 35),
-  dark: hsl.integer(58, 48, 24),
+  color: timbers.oak.color.with({
+    light: hsl.integer(61, 47, 35),
+    dark: hsl.integer(58, 48, 24),
+  }),
+  meander: 3,
 } satisfies Timber
 ```
 
-Colors are packed sRGB numbers, which the presets write as whole OkHSL channels with [okhsl](https://npmjs.com/package/okhsl).
-
 | Key | What it draws |
 | --- | --- |
-| `light`, `dark`, `ring` | the figure’s lighter and darker wood and the thin, dark line between growth rings |
+| `color` | everything the wood is painted with, see [colors](#colors) |
 | `rings`, `ringFineness`, `meander` | how densely the growth rings lie, in radians per meter across the grain, how thin their dark lines are and how far they wander |
-| `figure`, `variation` | how strongly the figure swings between light and dark, and how much the pieces cut from it differ in tone |
 | `pores` | how strongly open pores stipple the surface |
 | `rays` | the glossy flecks of quartersawn oak |
 | `knots` | dark eyes the rings swirl round |
 | `burl` | clusters of eyes warping the rings |
 
 Rays, knots and burl cost a timber without them nothing, as the shader skips them.
+
+### colors
+
+A `WoodColor` holds everything a wood is painted with. You mix it from three colors, in any form three takes, like a hex number:
+
+```typescript
+import {WoodColor} from 'wood-materials'
+
+const color = new WoodColor({
+  light: 0x9B_71_3F,
+  dark: 0x6E_4A_26,
+  ring: 0x44_2A_14,
+  variation: 0.2,
+})
+```
+
+| Key | What it paints |
+| --- | --- |
+| `light`, `dark` | the soft bands that run along the fibers |
+| `ring` | the thin, dark lines between the growth rings, and in deeper shades the knots and the joints between boards or blocks |
+| `variation` | how much the pieces cut from the wood differ in tone, 0.1 by default |
+
+It never changes, but mixes other colors from itself:
+
+- `color.with({light})` replaces some of its colors.
+- `color.stained(stain)` puts a stain over the wood, which multiplies its colors, so it tints and darkens but never bleaches them.
+
+```typescript
+const stainedOak = {
+  ...timbers.oak,
+  color: timbers.oak.color.stained(0x8A_5A_3C),
+}
+```
+
+The presets write their colors as whole OkHSL channels with [okhsl](https://npmjs.com/package/okhsl).
 
 ### finishes
 
@@ -89,7 +124,6 @@ A finish is a `timber` with a `roughness` and any of these:
 | --- | --- | --- |
 | `gloss` | `0` | a clear coat, from an oiled surface at 0 to a high French polish at 1 |
 | `glossRoughness` | `0.1` | how blurry the clear coat’s own reflections are |
-| `stain` | white | a color over the timber, which multiplies it |
 | `relief` | `1` | how deep its pores and rings are cut |
 | `brushed` | `0` | how far a wire brush wore the soft wood away between the rings, up to 1 |
 | `grime` | `0` | how dark old wax and dust turned the hollows a mask tells of |
@@ -125,7 +159,6 @@ leg.setAttribute('woodGrain', new Float32BufferAttribute(grain.flat(), 3))
 `boards` lays staggered courses by world position, so separate meshes continue each other’s joints and one material can line a whole room.
 
 ```typescript
-import hsl from 'okhsl'
 import WoodMaterial, {timbers} from 'wood-materials'
 
 const floor = new WoodMaterial({
@@ -137,7 +170,6 @@ const floor = new WoodMaterial({
     length: [1.5, 2.8], // the shortest and the longest board
     bevel: 0.003,
     seam: 0.0016, // half as wide as the joint
-    seamColor: hsl.integer(54, 40, 7),
     seed: 23,
   },
 })
@@ -164,7 +196,6 @@ const hall = new WoodMaterial({
     origin: [4, -2],
     bevel: 0.002,
     seam: 0.0008,
-    seamColor: hsl.integer(49, 35, 5),
     seed: 11,
   },
 })

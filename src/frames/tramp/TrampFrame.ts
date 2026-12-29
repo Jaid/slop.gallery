@@ -115,10 +115,10 @@ export default class TrampFrame extends PortraitFrame {
       new FrameWoodMaterial({
         timber: {
           ...pine,
+          color: pine.color.stained(hsl.integer(70, 55, 76)),
           knots: 0,
         },
         roughness: 0.7,
-        stain: hsl.integer(70, 55, 76),
       }),
     ]
   }

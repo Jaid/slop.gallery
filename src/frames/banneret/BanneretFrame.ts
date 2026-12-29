@@ -167,8 +167,10 @@ export default class BanneretFrame extends PortraitFrame {
 
   protected override createMaterials() {
     return [new FrameWoodMaterial({
-      timber: walnut,
-      stain: hsl.integer(45, 37, 55),
+      timber: {
+        ...walnut,
+        color: walnut.color.stained(hsl.integer(45, 37, 55)),
+      },
       gloss: 0.5,
     }), new SatinMetalMaterial({
       ...brass,

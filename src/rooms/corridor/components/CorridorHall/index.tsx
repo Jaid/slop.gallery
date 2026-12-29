@@ -25,10 +25,13 @@ const roofBoards: Boards = {
     bevel: 0.003,
     seam: 0.0022,
     seed: 59,
-    seamColor: hsl.integer(54, 36, 16),
   },
   timber: {
-    ...boardTimber('Corridor roof boards', [hsl.integer(62, 42, 40), hsl.integer(68, 46, 56)], hsl.integer(58, 44, 28), 0.2),
+    ...boardTimber('Corridor roof boards', {
+      dark: hsl.integer(62, 42, 40),
+      light: hsl.integer(68, 46, 56),
+      ring: hsl.integer(58, 44, 28),
+    }, 0.2),
     rings: 110,
     meander: 4,
   },

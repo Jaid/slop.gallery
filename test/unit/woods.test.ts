@@ -46,7 +46,7 @@ test('joinery, benches and the Lodge’s timber run along the mesh’s axes on g
     expect(hewn[0].normalNode).not.toBe(along[0].normalNode)
     expect(hewn[0].wood.axis.w).toBe(1)
     expect(boards[1].colorNode).toBe(boards[0].colorNode)
-    expect(boards[0].wood.seamColor.getHex()).toBeGreaterThan(0)
+    expect(boards[0].wood.color.seam.getHex()).toBeGreaterThan(0)
   })
 })
 test('mirroring floors, matte floors and ceilings of boards all run the boards’ graph', () => {
@@ -77,10 +77,12 @@ test('every parquet runs one graph, which the Forge’s floor only inlays its br
 })
 test('frame woods without carving or shade of their own share one graph, whatever their timber and finish', () => {
   const plain = [new FrameWoodMaterial({timber: walnut}), new FrameWoodMaterial({
-    timber: oak,
+    timber: {
+      ...oak,
+      color: oak.color.stained(0xDD_CC_BB),
+    },
     gloss: 0.4,
     grime: 0.7,
-    stain: 0xDD_CC_BB,
     relief: 8,
     scale: 0.6,
   })]

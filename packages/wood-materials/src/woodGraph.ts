@@ -69,8 +69,9 @@ type Vec3 = Node<'vec3'>
 const unit = (node: Float) => node.mul(0.5).add(0.5)
 /** A uniform of the wood the material being drawn holds, see `WoodUniforms`. */
 export function woodProperty(name: string, type: 'color'): Vec3
+export function woodProperty(name: string, type: 'float'): Float
 export function woodProperty(name: string, type: 'vec4'): Node<'vec4'>
-export function woodProperty(name: string, type: 'color' | 'vec4') {
+export function woodProperty(name: string, type: 'color' | 'float' | 'vec4') {
   return materialProperty(`wood.${name}`, type)
 }
 
@@ -80,15 +81,14 @@ export function woodProperty(name: string, type: 'color' | 'vec4') {
  * A `mask` tells it where the geometry has hollows, shade and relief of its own.
  */
 export function createWoodGraph(grain: WoodGrain, mask: WoodMask = {}, {marks, normal}: WoodSurface = {}): WoodGraph {
-  const dark = woodProperty('dark', 'color')
-  const light = woodProperty('light', 'color')
-  const ringColor = woodProperty('ring', 'color')
-  const stain = woodProperty('stain', 'color')
+  const dark = woodProperty('color.dark', 'color')
+  const light = woodProperty('color.light', 'color')
+  const ringColor = woodProperty('color.ring', 'color')
   const glow = woodProperty('glow', 'color')
   const rings = woodProperty('rings', 'vec4')
-  const figure = woodProperty('figure', 'vec4')
   const features = woodProperty('features', 'vec4')
   const surface = woodProperty('surface', 'vec4')
+  const {x: poreAmount, y: depth, z: brushed} = woodProperty('relief', 'vec4')
   // The finish’s scale draws the whole grain smaller or larger, its rings, pores, figure, knots and burl alike.
   const scale = surface.w.max(0.01)
   const along = grain.along.div(scale).toVar('woodAlong')
@@ -126,18 +126,16 @@ export function createWoodGraph(grain: WoodGrain, mask: WoodMask = {}, {marks, n
   const swing = unit(mx_noise_float(vec3(along.mul(1.4), (grain.growth ? mix(across, growth, 0.3) : across).mul(9), seed.add(5))))
   // Rays cut across the rings as short, glossy ribbons stretched along the grain.
   const flecks = feature(features.x, () => mx_worley_noise_float(vec3(along.mul(9), across.mul(160), seed.add(21))).smoothstep(0, 0.22).oneMinus().mul(visibleDetail(footprint, 0.006)).mul(features.x).mul(grain.rays ?? float(1))).toVar('woodFlecks')
-  const tone = hash(piece.mul(7919).floor().add(13)).sub(0.5).mul(figure.y.mul(2)).add(1)
-  const shade = clamp(swing.sub(0.5).mul(figure.x).add(0.5).add(piece.sub(0.5).mul(0.3)).add(burl.y.mul(0.25)), 0, 1)
+  const tone = hash(piece.mul(7919).floor().add(13)).sub(0.5).mul(woodProperty('color.variation', 'float').mul(2)).add(1)
+  const shade = clamp(swing.sub(0.5).mul(0.7).add(0.5).add(piece.sub(0.5).mul(0.3)).add(burl.y.mul(0.25)), 0, 1)
   const ringed = mix(mix(dark, light, shade), ringColor, ringLines.mul(0.5).add(burl.y.mul(0.3)))
   const flecked = mix(ringed, light.mul(1.15), flecks.mul(0.45))
   const knotted = mix(flecked, ringColor.mul(0.7), knots.y)
-  const poreAmount = figure.z
-  let albedo: Vec3 = knotted.mul(pores.sub(0.5).mul(poreAmount).mul(-0.3).add(1)).mul(tone).mul(stain)
+  let albedo: Vec3 = knotted.mul(pores.sub(0.5).mul(poreAmount).mul(-0.3).add(1)).mul(tone)
   let roughness: Float = surface.x.add(pores.mul(poreAmount).mul(0.12)).sub(ringLines.mul(0.05)).sub(flecks.mul(0.15)).add(knots.y.mul(0.1))
   // Grain drawn smaller is cut shallower, so its slopes stay as steep.
-  let height: Float = pores.mul(poreAmount).mul(0.00012).add(ringLines.mul(0.00005)).mul(figure.w).mul(visibleDetail(footprint, 0.003)).add(knots.y.mul(0.00008)).mul(scale).negate()
+  let height: Float = pores.mul(poreAmount).mul(0.00012).add(ringLines.mul(0.00005)).mul(depth).mul(visibleDetail(footprint, 0.003)).add(knots.y.mul(0.00008)).mul(scale).negate()
   // A wire brush wears the soft early wood away between the late wood, along the fibers.
-  const {x: brushed} = woodProperty('wear', 'vec4')
   height = height.add(feature(brushed, () => ringLines.mul(0.0009).sub(pores.mul(0.0004)).mul(brushed).mul(visibleDetail(footprint, 0.004)).mul(scale)))
   albedo = albedo.mul(float(1).sub(ringLines.oneMinus().mul(brushed).mul(0.16)))
   const {hollow} = mask

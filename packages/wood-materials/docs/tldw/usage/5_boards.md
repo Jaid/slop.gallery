@@ -3,7 +3,6 @@
 `boards` lays staggered courses by world position, so separate meshes continue each other’s joints and one material can line a whole room.
 
 ```typescript
-import hsl from 'okhsl'
 import WoodMaterial, {timbers} from 'wood-materials'
 
 const floor = new WoodMaterial({
@@ -15,7 +14,6 @@ const floor = new WoodMaterial({
     length: [1.5, 2.8], // the shortest and the longest board
     bevel: 0.003,
     seam: 0.0016, // half as wide as the joint
-    seamColor: hsl.integer(54, 40, 7),
     seed: 23,
   },
 })

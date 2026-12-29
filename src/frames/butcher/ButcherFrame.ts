@@ -216,10 +216,12 @@ export default class ButcherFrame extends PortraitFrame {
         },
       }),
       new FrameWoodMaterial({
-        timber: walnut,
+        timber: {
+          ...walnut,
+          color: walnut.color.stained(hsl.integer(48, 34, 35)),
+        },
         grime: 0.9,
         roughness: 0.6,
-        stain: hsl.integer(48, 34, 35),
       }),
     ]
   }

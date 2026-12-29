@@ -2,7 +2,7 @@ import type {ParquetLayout, Timber, WoodMaterialOptions} from '../../src/main.ts
 
 import hsl from 'okhsl'
 
-import {adzeMarks, dryingChecks, layerMarks, sawMarks, timbers} from '../../src/main.ts'
+import {adzeMarks, dryingChecks, layerMarks, sawMarks, timbers, WoodColor} from '../../src/main.ts'
 
 /** a block of wood on a sheet */
 export type Sample = {
@@ -26,7 +26,6 @@ export type Sheet = {
 const joint = {
   bevel: 0.003,
   seam: 0.0012,
-  seamColor: hsl.integer(62, 40, 9),
 }
 const boards = {
   ...joint,
@@ -34,7 +33,7 @@ const boards = {
   length: [0.7, 1.3],
 } as const
 const unbroken = [Infinity, Infinity] as const
-const parquet = (layout: Omit<ParquetLayout, 'bevel' | 'seam' | 'seamColor'> & {seam?: number}): WoodMaterialOptions => ({
+const parquet = (layout: Omit<ParquetLayout, 'bevel' | 'seam'> & {seam?: number}): WoodMaterialOptions => ({
   parquet: {
     ...joint,
     bevel: 0.002,
@@ -113,7 +112,7 @@ const layoutsCutsAndMarks: Sheet = {
     {
       label: 'Herringbone',
       note: 'walnut',
-      timber: calm(timbers.walnut, {variation: 0.2}),
+      timber: calm(timbers.walnut, {color: timbers.walnut.color.with({variation: 0.2})}),
       options: parquet({
         pattern: 'herringbone',
         angle: Math.PI / 4,
@@ -125,7 +124,7 @@ const layoutsCutsAndMarks: Sheet = {
     {
       label: 'Chevron',
       note: 'chestnut',
-      timber: calm(timbers.chestnut, {variation: 0.16}),
+      timber: calm(timbers.chestnut, {color: timbers.chestnut.color.with({variation: 0.16})}),
       options: parquet({
         pattern: 'chevron',
         width: 0.07,
@@ -136,7 +135,7 @@ const layoutsCutsAndMarks: Sheet = {
     {
       label: 'Basketweave',
       note: 'teak',
-      timber: calm(timbers.teak, {variation: 0.16}),
+      timber: calm(timbers.teak, {color: timbers.teak.color.with({variation: 0.16})}),
       options: parquet({
         pattern: 'basketweave',
         width: 0.06,
@@ -149,10 +148,10 @@ const layoutsCutsAndMarks: Sheet = {
       label: 'End-grain blocks',
       note: 'larch',
       timber: calm(timbers.larch, {
+        color: timbers.larch.color.with({variation: 0.22}),
         knots: 0,
         rays: 0.3,
         rings: 130,
-        variation: 0.22,
       }),
       options: parquet({
         pattern: 'blocks',
@@ -198,9 +197,11 @@ const layoutsCutsAndMarks: Sheet = {
       brushed: 1,
       roughness: 0.6,
       timber: calm(timbers.oak, {
-        dark: hsl.integer(55, 34, 25),
-        light: hsl.integer(62, 30, 43),
-        ring: hsl.integer(53, 34, 18),
+        color: new WoodColor({
+          dark: hsl.integer(55, 34, 25),
+          light: hsl.integer(62, 30, 43),
+          ring: hsl.integer(53, 34, 18),
+        }),
         rays: 0,
       }),
       options: {

@@ -16,18 +16,18 @@ import {timbers} from 'wood-materials'
 const smokedOak = {
   ...timbers.oak,
   title: 'Smoked oak',
-  light: hsl.integer(61, 47, 35),
-  dark: hsl.integer(58, 48, 24),
+  color: timbers.oak.color.with({
+    light: hsl.integer(61, 47, 35),
+    dark: hsl.integer(58, 48, 24),
+  }),
+  meander: 3,
 } satisfies Timber
 ```
 
-Colors are packed sRGB numbers, which the presets write as whole OkHSL channels with [okhsl](https://npmjs.com/package/okhsl).
-
 | Key | What it draws |
 | --- | --- |
-| `light`, `dark`, `ring` | the figure’s lighter and darker wood and the thin, dark line between growth rings |
+| `color` | everything the wood is painted with, see [colors](#colors) |
 | `rings`, `ringFineness`, `meander` | how densely the growth rings lie, in radians per meter across the grain, how thin their dark lines are and how far they wander |
-| `figure`, `variation` | how strongly the figure swings between light and dark, and how much the pieces cut from it differ in tone |
 | `pores` | how strongly open pores stipple the surface |
 | `rays` | the glossy flecks of quartersawn oak |
 | `knots` | dark eyes the rings swirl round |

@@ -5,6 +5,7 @@ import {Color, Vector4} from 'three/webgpu'
 
 import {sawings} from './sawing.ts'
 import {layoutOffset, seedTurn} from './seeds.ts'
+import WoodColor from './WoodColor.ts'
 
 /** the axes the fibers can run along, see `WoodMaterialOptions.grain` */
 export type WoodAxis = 'level' | 'x' | 'y' | 'z'
@@ -44,40 +45,39 @@ export default class WoodUniforms {
   readonly boardFrame = new Vector4(1, 0, 0, 1)
   /** board width, shortest and longest board and bevel, in meters */
   readonly boards = new Vector4(0.15, 1, 2, 0.003)
-  readonly dark = new Color
+  /** the timber’s color, which holds the uniforms the graph paints with */
+  color = new WoodColor({
+    dark: 0xFF_FF_FF,
+    light: 0xFF_FF_FF,
+    ring: 0xFF_FF_FF,
+  })
   /** rays, knots, burl and grime */
   readonly features = new Vector4
-  /** figure, variation, pores and relief */
-  readonly figure = new Vector4
   /** the light it gets from its surroundings beyond the scene’s lights, scattered back in its own color, as a linear factor */
   readonly glow = new Color(0, 0, 0)
   /** the seam’s half width, the seed’s offset, whether the boards run unbroken and whether they stand upright on walls, 0 or 1 each */
   readonly joints = new Vector4(0.002, 1_000_003, 0, 0)
   /** the boards or the parquet as they were last laid by {@link setBoards} or {@link setParquet}, if ever */
   layout?: BoardLayout | ParquetLayout
-  readonly light = new Color
   /** the parquet’s pattern, see {@link parquetPatterns}, whether its blocks stand on end, 0 or 1, and where it starts in world x and z */
   readonly pattern = new Vector4
-  readonly ring = new Color
+  /** how open the pores are, how deep they and the rings are cut and how far a wire brush wore the early wood away */
+  readonly relief = new Vector4
   /** the rings’ frequency, the exponent thinning their late wood, their average and how far they meander */
   readonly rings = new Vector4
   /** the lean of the sawn faces, its spread, the pith’s distance and the rings’ density, 0 for the timber’s plain figure, see `sawings` */
   readonly sawing = new Vector4
-  readonly seamColor = new Color
   /** x: how far the finish’s seed turns every piece’s own value, from 0 to 1, which picks another figure from the same timber */
   readonly seed = new Vector4(0, 0, 0, 0)
-  readonly stain = new Color
   /** roughness, gloss, the gloss’ roughness and the grain’s scale */
   readonly surface = new Vector4(0.5, 0, 0.1, 1)
-  /** x: how far a wire brush wore the early wood away */
-  readonly wear = new Vector4
 
   setAxis(axis: WoodAxis) {
     this.axis.set(...axes[axis])
   }
 
   setBoards(layout: BoardLayout) {
-    const {angle = 0, bevel, length: [shortest, longest], sawn = 'flat', seam, seamColor, seed, walls = 'level', width} = layout
+    const {angle = 0, bevel, length: [shortest, longest], sawn = 'flat', seam, seed, walls = 'level', width} = layout
     const unbroken = shortest === Infinity
     if (!(width > 0) || !(shortest > 0) || !(longest >= shortest) || longest === Infinity && !unbroken) {
       throw new RangeError('Boards need a positive width and a shortest length no longer than the longest, both Infinity for unbroken boards.')
@@ -89,11 +89,10 @@ export default class WoodUniforms {
     this.boardFrame.set(cos, sin, Math.abs(sin), sin > 0 ? -cos : cos)
     this.boards.set(width, unbroken ? 1 : shortest, unbroken ? 1 : longest, bevel)
     this.joints.set(seam, offset, unbroken ? 1 : 0, walls === 'upright' ? 1 : 0)
-    this.seamColor.setHex(seamColor)
     this.setSawing(sawn)
   }
 
-  setFinish({brushed = 0, gloss = 0, glossRoughness = 0.1, grime = 0, relief = 1, roughness, scale = 1, seed = 0, stain = 0xFF_FF_FF, timber}: WoodFinish) {
+  setFinish({brushed = 0, gloss = 0, glossRoughness = 0.1, grime = 0, relief = 1, roughness, scale = 1, seed = 0, timber}: WoodFinish) {
     if (!(scale > 0)) {
       throw new RangeError('The grain needs a positive scale.')
     }
@@ -101,20 +100,16 @@ export default class WoodUniforms {
       throw new RangeError('The figure’s seed needs to be a whole number.')
     }
     const exponent = 1 + (timber.ringFineness ?? 0.5) * 6
-    this.dark.setHex(timber.dark)
-    this.light.setHex(timber.light)
-    this.ring.setHex(timber.ring)
-    this.stain.setHex(stain)
+    this.color = timber.color
     this.rings.set(timber.rings, exponent, ringAverage(exponent), timber.meander ?? 6)
-    this.figure.set(timber.figure ?? 0.7, timber.variation ?? 0.1, timber.pores, relief)
+    this.relief.set(timber.pores, relief, brushed, 0)
     this.features.set(timber.rays ?? 0, timber.knots ?? 0, timber.burl ?? 0, grime)
     this.surface.set(roughness, gloss, glossRoughness, scale)
     this.seed.setX(seedTurn(seed))
-    this.wear.setX(brushed)
   }
 
   setParquet(layout: ParquetLayout) {
-    const {angle = 0, bevel, length, origin = [0, 0], pattern, sawn = 'flat', seam, seamColor, seed, width} = layout
+    const {angle = 0, bevel, length, origin = [0, 0], pattern, sawn = 'flat', seam, seed, width} = layout
     if (!(width > 0) || !(length >= width)) {
       throw new RangeError('Parquet needs blocks of a positive width and at least as long.')
     }
@@ -128,7 +123,6 @@ export default class WoodUniforms {
     this.boards.set(width, whole, whole, bevel)
     this.joints.set(seam, offset, 0, 0)
     this.pattern.set(parquetPatterns[pattern], onEnd ? 1 : 0, ...origin)
-    this.seamColor.setHex(seamColor)
     // Blocks on end show their rings as the log grew them.
     this.setSawing(onEnd ? false : sawn)
   }

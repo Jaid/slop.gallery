@@ -114,8 +114,10 @@ export default class CanvasFrame extends PortraitFrame {
     return [
       new CanvasMaterial,
       new FrameWoodMaterial({
-        timber: oak,
-        stain: hsl.integer(79, 33, 93),
+        timber: {
+          ...oak,
+          color: oak.color.stained(hsl.integer(79, 33, 93)),
+        },
         roughness: 0.6,
         grime: 0.2,
         shade: surface => surface.reach.smoothstep(floater.gap[0], floater.gap[1] + 0.0005).mul(0.4).add(0.6).mul(select(surface.reach.lessThan(floater.gap[1] - 0.0002), float(0.25), float(1))),

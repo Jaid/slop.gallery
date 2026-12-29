@@ -1,4 +1,5 @@
 import hsl from 'okhsl'
+import {WoodColor} from 'wood-materials'
 import {oak} from 'wood-materials/timbers.ts'
 
 import PortraitFrame, {frameBack} from '../base/PortraitFrame.ts'
@@ -64,9 +65,11 @@ export default class MissionFrame extends PortraitFrame {
     return [new FrameWoodMaterial({
       timber: {
         ...oak,
-        light: hsl.integer(72, 52, 52),
-        dark: hsl.integer(69, 55, 36),
-        ring: hsl.integer(65, 57, 21),
+        color: new WoodColor({
+          light: hsl.integer(72, 52, 52),
+          dark: hsl.integer(69, 55, 36),
+          ring: hsl.integer(65, 57, 21),
+        }),
         rays: 1,
       },
       roughness: 0.55,

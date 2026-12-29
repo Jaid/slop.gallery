@@ -1,6 +1,5 @@
 import type {BoardLayout} from 'wood-materials'
 
-import hsl from 'okhsl'
 import WoodMaterial, {sawMarks} from 'wood-materials'
 
 import {woodFinishes} from './woods.ts'
@@ -17,7 +16,6 @@ export const cedarLining: BoardLayout = {
   bevel: 0.008,
   seam: 0.005,
   seed: 7,
-  seamColor: hsl.integer(56, 28, 11),
 }
 
 /** Vertical, rough-sawn cedar boards with narrow dark seams, a finish of the shared wood on the shared boards. */

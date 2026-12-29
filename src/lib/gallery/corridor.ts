@@ -133,9 +133,12 @@ export const corridorFloorboards: Boards = {
     bevel: 0.004,
     seam: 0.0022,
     seed: 41,
-    seamColor: hsl.integer(50, 40, 7),
   },
-  timber: boardTimber('Corridor floorboards', [hsl.integer(52, 52, 25), hsl.integer(59, 54, 41)], hsl.integer(52, 48, 15), 0.4),
+  timber: boardTimber('Corridor floorboards', {
+    dark: hsl.integer(52, 52, 25),
+    light: hsl.integer(59, 54, 41),
+    ring: hsl.integer(52, 48, 15),
+  }, 0.4),
 }
 
 export function corridorStairFloor(x: number, z: number) {

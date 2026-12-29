@@ -161,8 +161,10 @@ export default class StagFrame extends PortraitFrame {
 
   protected override createMaterials() {
     return [new FrameWoodMaterial({
-      timber: cedar,
-      stain: hsl.integer(66, 34, 74),
+      timber: {
+        ...cedar,
+        color: cedar.color.stained(hsl.integer(66, 34, 74)),
+      },
       roughness: 0.55,
       grime: 0.5,
     }), new BarkMaterial({

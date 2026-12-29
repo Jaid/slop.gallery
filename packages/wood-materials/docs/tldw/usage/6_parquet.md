@@ -15,7 +15,6 @@ const hall = new WoodMaterial({
     origin: [4, -2],
     bevel: 0.002,
     seam: 0.0008,
-    seamColor: hsl.integer(49, 35, 5),
     seed: 11,
   },
 })

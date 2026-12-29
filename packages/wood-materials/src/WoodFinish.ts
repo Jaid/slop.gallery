@@ -1,4 +1,5 @@
 import type {Sawing} from './sawing.ts'
+import type WoodColor from './WoodColor.ts'
 
 /**
  * What a kind of wood looks like as it grew, every value of which a {@link WoodMaterial} takes as a uniform, so all timbers share one shader.
@@ -8,33 +9,24 @@ import type {Sawing} from './sawing.ts'
 export type Timber = {
   /** the swirling eyes and curls of burl, from none at 0 to all over at 1 */
   burl?: number
-  /** the figure’s darker wood, an sRGB hex number */
-  dark: number
-  /** how strongly the figure swings between the dark and the light wood, from not at all at 0 to fully at 1, 0.7 by default */
-  figure?: number
+  color: WoodColor
   /** dark knots, the rings swirling round each, from none at 0 to one in every 0.8 m² of the grain at 1 */
   knots?: number
-  /** the figure’s lighter wood, the early wood of a growth ring */
-  light: number
   /** how far the growth rings wander from straight, in radians of their wave, 6 by default */
   meander?: number
   /** how strongly the open pores stipple the surface, from closed at 0 to coarse at 1 */
   pores: number
   /** the glossy flecks of the medullary rays, as quartersawn oak shows them, from none at 0 */
   rays?: number
-  /** the thin, dark late wood between the growth rings */
-  ring: number
   /** how thin the late wood lines are, from broad bands at 0 to hairlines at 1, 0.5 by default */
   ringFineness?: number
   /** how densely the growth rings lie, as the radians their wave turns through across a meter of the grain: 2π is one ring per meter */
   rings: number
   /** a name for debugging and telemetry */
   title: string
-  /** how much the pieces cut from it differ in tone, 0.1 by default */
-  variation?: number
 }
 
-/** A {@link Timber} as it was finished: oiled, waxed, lacquered or stained. */
+/** A {@link Timber} as it was finished: oiled, waxed, lacquered or brushed. */
 export type WoodFinish = {
   /** how far a wire brush wore the soft early wood away between the growth rings, from not at all at 0, by default, to deeply at 1 */
   brushed?: number
@@ -52,8 +44,6 @@ export type WoodFinish = {
   scale?: number
   /** picks another figure from the same timber, its knots, burl, meander and the tone of every piece elsewhere, a whole number, 0 by default, which the environment’s seed (`setEnvironmentSeed`) and a mesh’s own (`userData.woodSeed`) add to */
   seed?: number
-  /** a stain over the timber, multiplying its color, an sRGB hex number, white for none */
-  stain?: number
   timber: Timber
   /** a name for debugging and telemetry, the timber’s by default */
   title?: string
@@ -71,8 +61,6 @@ export type BoardLayout = {
   sawn?: Sawing | false
   /** half the width of the dark joint between boards */
   seam: number
-  /** the color in the joints, an sRGB hex number */
-  seamColor: number
   /** decorrelates two surfaces that share a layout */
   seed: number
   /** how the boards lie on faces within 15° of upright, whichever way they face: `level` along the face, by default, or `upright`, so one layout lines every wall of a room */
@@ -99,8 +87,6 @@ export type ParquetLayout = {
   sawn?: Sawing | 'end' | false
   /** half the width of the dark joint between blocks */
   seam: number
-  /** the color in the joints, an sRGB hex number */
-  seamColor: number
   /** decorrelates two surfaces that share a layout */
   seed: number
   /** how wide a block is */

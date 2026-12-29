@@ -20,7 +20,7 @@ export function pieceRandom(id: Node<'int'>) {
 
 /** The pieces’ `wood` joined into one surface: the seams’ color where a `joint` covers it, and every piece a little glossier or duller than the next by `sheen`, a value of its own from 0 to 1. */
 export function joinPieces(wood: WoodGraph, joint: Float, sheen: Float): LaidWoodGraph {
-  const color = mix(wood.color, woodProperty('seamColor', 'color'), joint).toVar('laidColor')
+  const color = mix(wood.color, woodProperty('color.seam', 'color'), joint).toVar('laidColor')
   return {
     ...wood,
     color,

@@ -1,7 +1,7 @@
-import type {BoardLayout, ParquetLayout, Timber, WoodFinish, WoodMaterialOptions} from 'wood-materials'
+import type {BoardLayout, ParquetLayout, Timber, WoodFinish, WoodMaterialOptions, WoodPalette} from 'wood-materials'
 
 import hsl from 'okhsl'
-import WoodMaterial, {timbers} from 'wood-materials'
+import WoodMaterial, {timbers, WoodColor} from 'wood-materials'
 
 /** boards as they are laid, and the timber they are cut from */
 export type Boards = {
@@ -14,47 +14,41 @@ export type Parquet = {
   timber: Timber
 }
 
-/** pieces of joinery whose grain the geometry bakes in, as `withWoodGrain` does: a full swing of figure from piece to piece and a deeper tooth to their pores */
-const turned = (timber: Timber, [dark, light]: readonly [number, number], ring: number): Timber => ({
-  ...timber,
-  dark,
-  light,
-  ring,
-  figure: 1,
-})
 /** the Sienna’s and the Cell’s satin-varnished walnut paneling, moldings and beams */
 const joineryWalnut: Timber = {
   ...timbers.walnut,
   title: 'Joinery walnut',
-  dark: hsl.integer(46, 49, 13),
-  light: hsl.integer(52, 54, 28),
-  ring: hsl.integer(51, 46, 8),
+  color: new WoodColor({
+    dark: hsl.integer(46, 49, 13),
+    light: hsl.integer(52, 54, 28),
+    ring: hsl.integer(51, 46, 8),
+    variation: 0,
+  }),
   rings: 95,
   ringFineness: 0.5,
   meander: 6,
-  figure: 0.9,
-  variation: 0,
 }
 /** the darker walnut of the Sienna’s raised wainscot fields */
 const fieldWalnut: Timber = {
   ...joineryWalnut,
-  dark: hsl.integer(48, 50, 9),
-  light: hsl.integer(53, 57, 20),
-  ring: hsl.integer(56, 50, 6),
+  color: joineryWalnut.color.with({
+    dark: hsl.integer(48, 50, 9),
+    light: hsl.integer(53, 57, 20),
+    ring: hsl.integer(56, 50, 6),
+  }),
 }
 /** Flat-sawn boards of knotty timber, whose rings wander widely, every board a tone of its own; `knots` from none at 0 to many at 1. */
-export const boardTimber = (title: string, [dark, light]: readonly [number, number], ring: number, knots: number): Timber => ({
+export const boardTimber = (title: string, palette: WoodPalette, knots: number): Timber => ({
   title,
-  dark,
-  light,
-  ring,
+  color: new WoodColor({
+    variation: 0.2,
+    ...palette,
+  }),
   rings: 80,
   ringFineness: 0.7,
   meander: 9,
-  figure: 0.6,
   pores: 0.5,
   knots,
-  variation: 0.2,
 })
 
 /** Every wood of the gallery, a finish of one of the shared timbers. */
@@ -63,7 +57,8 @@ export const woodFinishes = {
   banquetTable: {
     title: 'Lacquered pitch pine',
     timber: {
-      ...turned(timbers.pitchPine, [fieldWalnut.dark, fieldWalnut.light], fieldWalnut.ring),
+      ...timbers.pitchPine,
+      color: fieldWalnut.color.with({variation: 0.1}),
       knots: 0.3,
     },
     roughness: 0.4,
@@ -74,7 +69,8 @@ export const woodFinishes = {
   hatchetHaft: {
     title: 'Ash haft',
     timber: {
-      ...turned(timbers.ash, [timbers.ash.dark, hsl.integer(58, 34, 34)], timbers.ash.ring),
+      ...timbers.ash,
+      color: timbers.ash.color.with({light: hsl.integer(58, 34, 34)}),
       rings: 200,
       ringFineness: 1,
       meander: 15,
@@ -89,13 +85,14 @@ export const woodFinishes = {
     title: 'Painting box walnut',
     timber: {
       ...timbers.walnut,
-      dark: hsl.integer(48, 54, 18),
-      light: hsl.integer(55, 50, 47),
-      ring: hsl.integer(58, 54, 33),
+      color: new WoodColor({
+        dark: hsl.integer(48, 54, 18),
+        light: hsl.integer(55, 50, 47),
+        ring: hsl.integer(58, 54, 33),
+      }),
       rings: 170,
       meander: 16,
       pores: 0.8,
-      figure: 0.5,
     },
     roughness: 0.45,
     relief: 3,
@@ -105,7 +102,12 @@ export const woodFinishes = {
   palette: {
     title: 'Palette beech',
     timber: {
-      ...turned(timbers.beech, [hsl.integer(71, 59, 55), hsl.integer(73, 53, 64)], hsl.integer(67, 46, 57)),
+      ...timbers.beech,
+      color: new WoodColor({
+        dark: hsl.integer(71, 59, 55),
+        light: hsl.integer(73, 53, 64),
+        ring: hsl.integer(67, 46, 57),
+      }),
       rings: 100,
       rays: 0.25,
     },
@@ -116,7 +118,12 @@ export const woodFinishes = {
   knifeHandle: {
     title: 'Knife handle cherry',
     timber: {
-      ...turned(timbers.cherry, [hsl.integer(49, 67, 40), hsl.integer(50, 78, 65)], hsl.integer(40, 46, 18)),
+      ...timbers.cherry,
+      color: new WoodColor({
+        dark: hsl.integer(49, 67, 40),
+        light: hsl.integer(50, 78, 65),
+        ring: hsl.integer(40, 46, 18),
+      }),
       rings: 275,
       pores: 0.5,
       rays: 0.5,
@@ -129,7 +136,14 @@ export const woodFinishes = {
   /** the Corridor hall’s oak frames, rafters, purlins and rails */
   hallOak: {
     title: 'Hall oak',
-    timber: turned(timbers.oak, [hsl.integer(53, 48, 27), hsl.integer(59, 52, 43)], hsl.integer(49, 44, 15)),
+    timber: {
+      ...timbers.oak,
+      color: new WoodColor({
+        dark: hsl.integer(53, 48, 27),
+        light: hsl.integer(59, 52, 43),
+        ring: hsl.integer(49, 44, 15),
+      }),
+    },
     roughness: 0.6,
     relief: 3,
   },
@@ -137,7 +151,12 @@ export const woodFinishes = {
   entranceWalnut: {
     title: 'Entrance walnut',
     timber: {
-      ...turned(timbers.walnut, [hsl.integer(49, 40, 13), hsl.integer(52, 46, 25)], hsl.integer(47, 38, 8)),
+      ...timbers.walnut,
+      color: new WoodColor({
+        dark: hsl.integer(49, 40, 13),
+        light: hsl.integer(52, 46, 25),
+        ring: hsl.integer(47, 38, 8),
+      }),
       knots: 0.2,
     },
     roughness: 0.4,
@@ -175,9 +194,11 @@ export const woodFinishes = {
     title: 'Hewn lodge oak',
     timber: {
       ...timbers.oak,
-      dark: hsl.integer(52, 47, 14),
-      light: hsl.integer(57, 53, 28),
-      ring: hsl.integer(52, 44, 9),
+      color: new WoodColor({
+        dark: hsl.integer(52, 47, 14),
+        light: hsl.integer(57, 53, 28),
+        ring: hsl.integer(52, 44, 9),
+      }),
       ringFineness: 0.5,
       meander: 7,
       rays: 0,
@@ -201,7 +222,7 @@ export const woodFinishes = {
     title: 'Cedar boards',
     timber: {
       ...timbers.cedar,
-      variation: 0.2,
+      color: timbers.cedar.color.with({variation: 0.2}),
       knots: 0.4,
     },
     roughness: 0.8,
@@ -216,10 +237,13 @@ export const siennaFloorboards: Boards = {
     bevel: 0.003,
     seam: 0.0016,
     seed: 23,
-    seamColor: hsl.integer(54, 40, 7),
   },
   timber: {
-    ...boardTimber('Sienna oak boards', [hsl.integer(49, 60, 15), hsl.integer(56, 58, 29)], hsl.integer(47, 54, 11), 0.6),
+    ...boardTimber('Sienna oak boards', {
+      dark: hsl.integer(49, 60, 15),
+      light: hsl.integer(56, 58, 29),
+      ring: hsl.integer(47, 54, 11),
+    }, 0.6),
     rings: 150,
     meander: 3,
   },

@@ -133,9 +133,11 @@ export default class KumikoFrame extends PortraitFrame {
         grime: 0.2,
       }),
       new FrameWoodMaterial({
-        timber: hinoki,
+        timber: {
+          ...hinoki,
+          color: hinoki.color.stained(hsl.integer(78, 20, 33)),
+        },
         roughness: 0.88,
-        stain: hsl.integer(78, 20, 33),
       }),
     ]
   }

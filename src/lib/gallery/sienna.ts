@@ -85,10 +85,13 @@ export const siennaCeilingBoards: Boards = {
     bevel: 0.004,
     seam: 0.003,
     seed: 29,
-    seamColor: hsl.integer(57, 37, 5),
   },
   timber: {
-    ...boardTimber('Sienna ceiling boards', [hsl.integer(47, 49, 12), hsl.integer(51, 51, 23)], hsl.integer(52, 49, 8), 0.1),
+    ...boardTimber('Sienna ceiling boards', {
+      dark: hsl.integer(47, 49, 12),
+      light: hsl.integer(51, 51, 23),
+      ring: hsl.integer(52, 49, 8),
+    }, 0.1),
     rings: 120,
     meander: 3,
   },

@@ -3,9 +3,9 @@ import type {WoodFinish} from '../src/main.ts'
 import {expect, test} from 'bun:test'
 
 import {float} from 'three/tsl'
-import {DataTexture, Mesh, Vector4} from 'three/webgpu'
+import {Color, DataTexture, Mesh, Vector4} from 'three/webgpu'
 
-import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, woodGraph} from '../src/main.ts'
+import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, WoodColor, woodGraph} from '../src/main.ts'
 import {sawings} from '../src/sawing.ts'
 import {drawnSeedTurn, layoutOffset, seedTurn} from '../src/seeds.ts'
 import {ringAverage} from '../src/WoodUniforms.ts'
@@ -37,7 +37,6 @@ test('a new finish only writes uniforms', () => {
     timber: timbers.burlWalnut,
     roughness: 0.3,
     gloss: 0.9,
-    stain: 0xFF_EE_DD,
   } satisfies WoodFinish
   material.finish = finish
   expect(material.customProgramCacheKey()).toBe(key)
@@ -47,8 +46,7 @@ test('a new finish only writes uniforms', () => {
   expect(material.name).toBe(finish.timber.title)
   expect(material.wood.surface).toEqual(new Vector4(0.3, 0.9, 0.1, 1))
   expect(material.wood.features).toEqual(new Vector4(0, 0, finish.timber.burl, 0))
-  expect(material.wood.dark.getHex()).toBe(timbers.burlWalnut.dark)
-  expect(material.wood.stain.getHex()).toBe(finish.stain)
+  expect(material.wood.color).toBe(timbers.burlWalnut.color)
   // The grain’s scale is a uniform too, and must be positive.
   material.finish = {
     ...finish,
@@ -65,13 +63,13 @@ test('a new finish only writes uniforms', () => {
   expect(material.finish.scale).toBe(0.4)
   expect(material.wood.surface.w).toBe(0.4)
   // Neither does a wire brush.
-  expect(material.wood.wear.x).toBe(0)
+  expect(material.wood.relief.z).toBe(0)
   material.finish = {
     ...finish,
     brushed: 0.7,
   }
   expect(material.customProgramCacheKey()).toBe(key)
-  expect(material.wood.wear.x).toBe(0.7)
+  expect(material.wood.relief.z).toBe(0.7)
   // So is the figure’s seed, a whole number that turns every piece’s value, and none for seed 0.
   expect(material.wood.seed.x).toBe(0)
   material.finish = {
@@ -98,13 +96,39 @@ test('features a timber lacks are switched off, and defaults fill in what it lea
     roughness: 0.5,
   })
   expect(material.wood.features).toEqual(new Vector4(0, 0, 0, 0))
-  expect(material.wood.stain.getHex()).toBe(0xFF_FF_FF)
-  expect(material.wood.figure).toEqual(new Vector4(0.7, 0.1, timbers.walnut.pores, 1))
+  expect(material.wood.relief).toEqual(new Vector4(timbers.walnut.pores, 1, 0, 0))
   const [frequency, exponent, average, meander] = material.wood.rings.toArray()
   expect(frequency).toBe(timbers.walnut.rings)
   expect(meander).toBe(timbers.walnut.meander ?? 6)
   expect(exponent).toBeCloseTo(1 + (timbers.walnut.ringFineness ?? 0.5) * 6, 9)
   expect(average).toBeCloseTo(ringAverage(exponent))
+})
+test('a wood’s color resolves its joints from its rings, and mixes others without changing itself', () => {
+  const palette = {
+    dark: 0x40_20_10,
+    light: 0x90_60_30,
+    ring: 0x30_18_0C,
+  }
+  const color = new WoodColor(palette)
+  expect([color.dark, color.light, color.ring].map(part => part.getHex())).toEqual(Object.values(palette))
+  expect(color.variation).toBe(0.1)
+  expect(color.seam.r).toBeCloseTo(color.ring.r / 4, 9)
+  const redder = color.with({
+    ring: 0x60_10_08,
+    variation: 0.2,
+  })
+  expect(redder.dark).toEqual(color.dark)
+  expect(redder.variation).toBe(0.2)
+  expect(redder.seam.r).toBeCloseTo(redder.ring.r / 4, 9)
+  // A stain multiplies every color in linear light, and white leaves them alone.
+  const stain = new Color(0xC0_80_40)
+  const stained = redder.stained(stain)
+  for (const part of ['dark', 'light', 'ring', 'seam'] as const) {
+    expect(stained[part]).toEqual(redder[part].clone().multiply(stain))
+  }
+  expect(stained.variation).toBe(0.2)
+  expect(color.stained('white')).toEqual(color)
+  expect(color.light.getHex()).toBe(palette.light)
 })
 test('the late wood fades to the average of its wave', () => {
   expect(ringAverage(1)).toBeCloseTo(0.5)
@@ -130,7 +154,6 @@ test('boards share one graph whatever their layout, tell the layout they were la
     bevel: 0.003,
     seam: 0.002,
     seed: 5,
-    seamColor: 0x22_11_08,
   } as const
   const floor = new WoodMaterial(finishes[0], {boards: layout})
   const ceiling = new WoodMaterial(finishes[1], {
@@ -180,7 +203,6 @@ test('boards line walls on the same graph, upright, unbroken and turned on level
       bevel: 0.006,
       seam: 0.004,
       seed: 7,
-      seamColor: 0x22_11_08,
     },
   })
   expect(lining.graph).toBe(woodGraph('boards'))
@@ -198,7 +220,6 @@ test('boards are sawn flat unless their layout says otherwise, on the same graph
     bevel: 0.003,
     seam: 0.002,
     seed: 5,
-    seamColor: 0x22_11_08,
   } as const
   const flat = new WoodMaterial(finishes[0], {boards: layout})
   expect(flat.wood.sawing.toArray()).toEqual([...sawings.flat])
@@ -223,7 +244,6 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
     bevel: 0.002,
     seam: 0.001,
     seed: 3,
-    seamColor: 0x22_11_08,
   } as const
   const patterns = ['blocks', 'herringbone', 'chevron', 'basketweave'] as const
   const floors = patterns.map(pattern => new WoodMaterial(finishes[0], {

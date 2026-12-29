@@ -22,9 +22,12 @@ const ceilingBoards: Boards = {
     bevel: 0.006,
     seam: 0.004,
     seed: 11,
-    seamColor: hsl.integer(58, 37, 6),
   },
-  timber: boardTimber('Smoked lodge boards', [hsl.integer(54, 41, 20), hsl.integer(60, 45, 35)], hsl.integer(53, 44, 13), 0.5),
+  timber: boardTimber('Smoked lodge boards', {
+    dark: hsl.integer(54, 41, 20),
+    light: hsl.integer(60, 45, 35),
+    ring: hsl.integer(53, 44, 13),
+  }, 0.5),
 }
 /** Every surface of the Lodge interior but its floor (see `useLodgeFloor`), created once and disposed together. */
 export default class LodgeMaterials {
