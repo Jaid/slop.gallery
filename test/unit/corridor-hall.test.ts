@@ -8,11 +8,14 @@ import corridorHall, {corridorHallCeiling, corridorHallLanterns, corridorHallWal
 import CorridorHallGeometry from '../../src/lib/gallery/CorridorHallGeometry.ts'
 import {lodgeWindow} from '../../src/lib/gallery/lodge.ts'
 import TimberGeometry from '../../src/lib/gallery/passages/TimberGeometry.ts'
+import cloth from '../../src/rooms/corridor/components/CorridorHall/rugs/cloth.ts'
+import kilim from '../../src/rooms/corridor/components/CorridorHall/rugs/kilim.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls from './fixtures/gallery.ts'
 
 const {centerX, floorY, northZ, southZ, faceX, frameZs, bays} = corridorHall
 const hall = new CorridorHallGeometry
+const rugCloth = cloth(kilim)
 const lining = TimberGeometry.passage(corridorPassage, [], corridorUnlined)
 const material = new MeshBasicMaterial({side: DoubleSide})
 const hallWalls = walls.filter(wall => wall.room === 'corridor').map(wall => {
@@ -32,6 +35,7 @@ const boarding = new Mesh(hall.boarding, material)
 const solids = [timber, boarding, new Mesh(lining.shell, material), new Mesh(lining.ribs, material), ...hallWalls.map(({mesh}) => mesh)]
 afterAll(() => {
   hall.dispose()
+  rugCloth.dispose()
   lining.dispose()
   material.dispose()
   for (const {geometry} of hallWalls) {
@@ -60,7 +64,7 @@ describe('the Corridor’s long hall', () => {
     expect((north + south) / 2).toBeCloseTo(lodgeWindow.z, 9)
   })
   test('is a single model whose geometry is finite', () => {
-    for (const part of [hall.timber, hall.boarding, hall.rugs]) {
+    for (const part of [hall.timber, hall.boarding, rugCloth]) {
       for (const attribute of Object.values(part.attributes)) {
         expect([...attribute.array].every(Number.isFinite)).toBe(true)
       }
@@ -69,7 +73,7 @@ describe('the Corridor’s long hall', () => {
     expect(hall.timber.getAttribute('woodGrain').count).toBe(hall.timber.getAttribute('position').count)
   })
   test('centers a whole rug under each lantern and leaves the boards bare under every frame', () => {
-    const rugs = new Mesh(hall.rugs, material)
+    const rugs = new Mesh(rugCloth, material)
     const down = new Vector3(0, -1, 0)
     const rugAt = (x: number, z: number) => {
       const ray = new Raycaster(new Vector3(x, floorY + 1, z), down)
@@ -77,9 +81,10 @@ describe('the Corridor’s long hall', () => {
     }
     for (const {light: [x, , z]} of corridorHallLanterns) {
       const hit = rugAt(x, z)
-      expect(hit.point.y).toBeCloseTo(floorY + corridorHall.rug.thickness, 5)
-      expect(hit.uv!.x).toBeCloseTo(0.5, 5)
-      expect(hit.uv!.y).toBeCloseTo(0.5, 5)
+      // It is laid like cloth, a hair lower here and there, and mapped in meters from its middle.
+      expect(hit.point.y - floorY).toBeGreaterThan(kilim.thickness * 0.9)
+      expect(hit.point.y - floorY).toBeLessThanOrEqual(kilim.thickness)
+      expect(Math.hypot(...hit.uv!)).toBeLessThan(0.01)
     }
     for (const z of frameZs) {
       expect(rugAt(centerX, z)).toBeUndefined()

@@ -12,9 +12,12 @@ import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import corridorHall, {corridorHallLanterns} from '#src/lib/gallery/corridorHall.ts'
 import CorridorHallGeometry from '#src/lib/gallery/CorridorHallGeometry.ts'
 import {passageLantern, passageLanternGlow} from '#src/lib/gallery/pendants/passageLantern.ts'
-import HallRugMaterial from '#src/lib/materials/HallRugMaterial.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import {boardTimber, createBoards, woodFinishes} from '#src/lib/materials/woods.ts'
+
+import cloth from './rugs/cloth.ts'
+import kilim from './rugs/kilim.ts'
+import WovenMaterial from './rugs/WovenMaterial.ts'
 
 /** Narrow pale boards under the roof, along the hall, which throw the lanterns’ light back down between the frames. */
 const roofBoards: Boards = {
@@ -57,14 +60,15 @@ export default function CorridorHall() {
   const boarding = useDisposable(useMemo(() => lightIndoors(createBoards(roofBoards, {
     roughness: 0.8,
   }, {glow: bounce})), []))
-  const rug = useDisposable(useMemo(() => lightIndoors(new HallRugMaterial(corridorHall.rug.size)), []))
+  const rugs = useDisposable(useMemo(() => cloth(kilim), []))
+  const wool = useDisposable(useMemo(() => lightIndoors(new WovenMaterial(kilim)), []))
   return <group name='corridor-hall'>
     <RigidBody colliders={false} type='fixed'>
       {collision.map((args, i) => <TrimeshCollider key={i} args={args} />)}
       <mesh castShadow geometry={geometry.timber} material={oak} name='corridor-hall-frame' receiveShadow />
       <mesh castShadow geometry={geometry.boarding} material={boarding} name='corridor-hall-roof' receiveShadow />
     </RigidBody>
-    <mesh geometry={geometry.rugs} material={rug} name='corridor-hall-rugs' receiveShadow />
+    <mesh geometry={rugs} material={wool} name='corridor-hall-rugs' receiveShadow />
     <PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={corridorHallLanterns} name='corridor-hall-pendants' />
   </group>
 }
