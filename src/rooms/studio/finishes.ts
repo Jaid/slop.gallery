@@ -104,8 +104,8 @@ export const studioWalls = {
     },
   },
   oculus: {
-    title: 'Oculus concrete',
-    // The Oculus’ board-formed concrete, its baseboard cast with it.
+    title: 'Board-formed concrete',
+    // The dark, board-formed concrete the Oculus was cast in at first, its baseboard cast with it.
     async load() {
       const {default: ArchitecturalConcreteMaterial} = await import('#src/lib/materials/ArchitecturalConcreteMaterial.ts')
       return () => {
@@ -326,8 +326,8 @@ export const studioFloors = {
     },
   },
   oculus: {
-    title: 'Oculus concrete',
-    // The Exhibition’s power-troweled concrete.
+    title: 'Troweled concrete',
+    // The power-troweled concrete the Exhibition lay on at first.
     async load() {
       const {default: ArchitecturalConcreteMaterial} = await import('#src/lib/materials/ArchitecturalConcreteMaterial.ts')
       return () => floor(new ArchitecturalConcreteMaterial)

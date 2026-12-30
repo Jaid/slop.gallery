@@ -7,7 +7,6 @@ import hsl from 'okhsl'
 
 import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {hallwayFloors} from '#src/lib/gallery/hallway.ts'
-import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcreteMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
@@ -24,6 +23,7 @@ import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
+import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
 import PalmetteWallMaterial from '#src/lib/materials/vesper/PalmetteWallMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
@@ -124,9 +124,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('marmorino', () => new MarmorinoMaterial)
   }
 
-  /** the dark concrete the Oculus and the Exhibition are cast in, board-formed walls over troweled floors */
+  /** the board-cast concrete of the Oculus and the Exhibition, their walls showing the shuttering over saw-cut floors */
   get oculus(): NodeMaterial {
-    return this.once('oculus', () => new ArchitecturalConcreteMaterial)
+    return this.once('oculus', () => new ShutteredConcreteMaterial)
   }
 
   /** quiet celadon fields for the small works, set between the balcony’s stone piers, and round the arches into the Hallway up to the vault */
