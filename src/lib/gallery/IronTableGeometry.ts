@@ -28,7 +28,7 @@ export default class IronTableGeometry {
   readonly frame: BufferGeometry
   readonly top: BufferGeometry
 
-  constructor(table: IronTable, holes: ReadonlyArray<IronTableHole> = []) {
+  constructor(table: IronTable, readonly holes: ReadonlyArray<IronTableHole> = []) {
     const {apron: [apronDepth, apronThickness], depth, frameZ, height, leg, legs, legZ, length, overhang, stretcher: [stretcherY, stretcherSide], top} = table
     // In the shape’s plane, x runs along the table and y toward its front, so it turns flat onto the table by its rotation about x.
     const outline = new Shape

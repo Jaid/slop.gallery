@@ -15,6 +15,7 @@ import {Euler, MeshStandardNodeMaterial, Quaternion, Vector3} from 'three/webgpu
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import Orb from '#component/Orb'
 import OrbHolder, {useOrbHolder} from '#component/OrbHolder'
+import furnish from '#src/components/IronTable/furnish.ts'
 import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {alchemyCannon, alchemyPipe, alchemySink, holderSpot, machineBody, workbench, workbenchPivot, workbenchYawLimit} from '#src/lib/gallery/alchemy/alchemyMachine.ts'
 import CannonGeometry, {trunnionReach} from '#src/lib/gallery/alchemy/CannonGeometry.ts'
@@ -27,7 +28,6 @@ import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {ironTableColliders, ironTableSlabMass} from '#src/lib/gallery/ironTable.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 import metal, {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
-import SoapstoneMaterial from '#src/lib/materials/SoapstoneMaterial.ts'
 
 import AlchemyWorks from './AlchemyWorks.ts'
 import CannonFx from './CannonFx.ts'
@@ -98,7 +98,10 @@ export default function AlchemyMachine() {
   }, [hinge])
   const holder = useOrbHolder()
   const parts = useDisposable(useMemo(() => {
-    const bench = new WorkbenchGeometry
+    const plain = new WorkbenchGeometry
+    const topCollision = colliderGeometry(plain.top)
+    plain.dispose()
+    const bench = furnish(workbench, 4391, plain.holes)
     const sink = new SinkGeometry
     const body = new MachineBodyGeometry
     const pipe = new PipeGeometry
@@ -109,7 +112,7 @@ export default function AlchemyMachine() {
       body,
       pipe,
       cannon,
-      topCollision: colliderGeometry(bench.top),
+      topCollision,
       sinkCollision: colliderGeometry(sink.collision),
       dispose() {
         for (const part of [bench, sink, body, pipe, cannon]) {
@@ -119,7 +122,6 @@ export default function AlchemyMachine() {
     }
   }, []))
   const materials = useDisposable(useMemo(() => {
-    const stone = new SoapstoneMaterial({seed: 4391})
     // The barrel swells as it gathers itself, so it has a bronze of its own.
     const bronze = createMetal(metalFinishes.bronze)
     // the swell running up the barrel as it gathers itself: wider round its axis where it is, but not out along the trunnions
@@ -135,14 +137,12 @@ export default function AlchemyMachine() {
     })
     window.emissiveNode = color(hsl.integer(47.5, 100, 68)).mul(works.glow)
     return {
-      stone,
       brass: metal(metalFinishes.antiqueBrass),
       iron: metal(metalFinishes.wroughtIron),
-      benchIron: metal(metalFinishes.tableIron),
       bronze,
       window,
       dispose() {
-        for (const material of [stone, bronze, window]) {
+        for (const material of [bronze, window]) {
           material.dispose()
         }
       },
@@ -164,8 +164,8 @@ export default function AlchemyMachine() {
     <RigidBody angularDamping={3} colliders={false} friction={0.65} name='alchemy-workbench' position={benchOrigin} rotation={[0, benchYaw, 0]} type='dynamic' ref={table}>
       <MeshSurfaceCollider args={parts.topCollision} mass={ironTableSlabMass} />
       {benchColliders.map(({center, mass, name, size}, index) => <CuboidCollider key={index} args={[size[0] / 2, size[1] / 2, size[2] / 2]} mass={mass} name={name} position={center} />)}
-      <mesh castShadow geometry={parts.bench.top} material={materials.stone} name='alchemy-workbench-top' receiveShadow />
-      <mesh castShadow geometry={parts.bench.frame} material={materials.benchIron} name='alchemy-workbench-frame' receiveShadow />
+      <mesh castShadow geometry={parts.bench.top} material={parts.bench.finish} name='alchemy-workbench-top' receiveShadow />
+      <mesh castShadow geometry={parts.bench.frame} material={parts.bench.iron} name='alchemy-workbench-frame' receiveShadow />
       <group position={[holderSpot[0] - benchX, holderSpot[1], holderSpot[2] - benchZ]} ref={holderBase}><OrbHolder {...holder} /></group>
     </RigidBody>
     <RigidBody colliders={false} name='alchemy-machine' type='fixed' ref={machine}>

@@ -12,9 +12,9 @@ import {flangeAt, pipeCenterline} from './PipeGeometry.ts'
 /** how many straight pieces the bowl’s curve is cut into */
 const curveSteps = 16
 /** how far the flange round the sink’s rim lies out over the bench’s top */
-const flange = 0.028
+export const flange = 0.028
 /** how far the flange stands over the bench’s top */
-const lift = 0.0015
+export const lift = 0.0015
 
 /**
  * The bowl and its bent intake, in the sink rim’s frame. Their inner surfaces form one continuous collider down to the chest’s side.
