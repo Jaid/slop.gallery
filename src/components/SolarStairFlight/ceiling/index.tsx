@@ -1,4 +1,5 @@
 import type StairFlight from '#src/lib/gallery/stairs/StairFlight.ts'
+import type {Material} from 'three/webgpu'
 
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
@@ -8,6 +9,11 @@ import {Surface} from './Joinery.ts'
 import {plan} from './plan.ts'
 import {build, material as limewash} from './plaster.ts'
 
+let finishes: {
+  field: Material
+  frame: Material
+  glass: Material
+} | undefined
 /** Build together what is culled together: all level and raking runs of the Hallway, or just the solar flight in the Antechamber. */
 export default function Ceiling({solar}: {solar?: StairFlight}) {
   const ceiling = useDisposable(useMemo(() => lining(solar), [solar]))
@@ -16,9 +22,15 @@ export default function Ceiling({solar}: {solar?: StairFlight}) {
 }
 
 function lining(solar?: StairFlight) {
-  const field = new Surface(limewash())
-  const frame = new Surface(trim())
-  const glass = new Surface(opal())
+  // Shared by the ceilings of both rooms and kept for the page, as building their graphs takes longer than building the lining.
+  finishes ??= {
+    field: limewash(),
+    frame: trim(),
+    glass: opal(),
+  }
+  const field = new Surface(finishes.field)
+  const frame = new Surface(finishes.frame)
+  const glass = new Surface(finishes.glass)
   build(plan(solar), field, frame, glass)
   const meshes = [field, frame, glass].map(surface => ({
     material: surface.material,
@@ -27,9 +39,8 @@ function lining(solar?: StairFlight) {
   return {
     meshes,
     dispose() {
-      for (const {geometry, material} of meshes) {
+      for (const {geometry} of meshes) {
         geometry.dispose()
-        material.dispose()
       }
     },
   }
