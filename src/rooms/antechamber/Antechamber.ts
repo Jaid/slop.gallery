@@ -4,7 +4,7 @@ import {Geofence} from 'geofency'
 import hsl from 'okhsl'
 
 import {antechamberSize, antechamberStairs, antechamberZ, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
-import {antechamberDomeCrownY} from '#src/lib/gallery/antechamberDomeShape.ts'
+import {antechamberDomeCrownY} from '#src/lib/gallery/antechamberDome.ts'
 import {groundFenceY} from '#src/lib/gallery/floors.ts'
 import {hallwayEdges} from '#src/lib/gallery/hallway.ts'
 

@@ -106,11 +106,6 @@ const getProductionConfig = () => {
             'src/lib/gallery/OculusGroundGeometry.ts',
             'src/lib/gallery/moonfall/CraterGeometry.ts',
             'src/sculptures/{half-the-year/components/HalfTheYear,last-watch/components/LastWatch,the-twelfth-hour/components/TheTwelfthHour,thousandth/components/Thousandth,upwelling/components/Upwelling}SculptureModel/index.tsx',
-            // The lattice is quicker to build than to download.
-            {
-              glob: 'src/lib/gallery/antechamberDome.ts',
-              scope: 'antechamberDomeGeometry',
-            },
           ],
         },
         staticTextures: {

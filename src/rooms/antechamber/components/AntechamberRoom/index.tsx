@@ -17,7 +17,7 @@ export default function AntechamberRoom({glass, stone}: Omit<Parameters<typeof R
       <RigidBody colliders={false} type='fixed'>
         <CuboidCollider args={[width / 2, 0.15, depth / 2]} position={[0, room.height + 0.1, 0]} />
       </RigidBody>
-      <AntechamberDome height={room.height} size={room.size} />
+      <AntechamberDome size={room.size} />
       <RoomFloor glass={glass} room={room} stone={stone} />
     </group>
   </>

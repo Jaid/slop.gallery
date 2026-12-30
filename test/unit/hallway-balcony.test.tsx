@@ -4,16 +4,17 @@ import type {Group} from 'three/webgpu'
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import {Ray} from '@dimforge/rapier3d-compat'
-import {degreesToRadians, vec3} from 'math'
+import {vec3} from 'math'
 import {createRef} from 'react'
-import {Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
+import {Box3, DoubleSide, Euler, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Texture, Ray as ThreeRay, Vector3} from 'three/webgpu'
 
+import garden from '../../src/components/AntechamberDome/garden/index.ts'
+import Vault from '../../src/components/AntechamberDome/Vault.ts'
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import WallSurface from '../../src/components/Scene/WallSurface.tsx'
 import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.tsx'
 import {antechamberStairs, antechamberZ, stairHallCeilingThickness, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
-import {antechamberWindows} from '../../src/lib/gallery/antechamberDome.ts'
-import antechamberDome from '../../src/lib/gallery/antechamberDomeShape.ts'
+import antechamberDome from '../../src/lib/gallery/antechamberDome.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {openingCasingFronts, openingPlinth, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {insidePolygon} from '../../src/lib/gallery/floorPolygons.ts'
@@ -23,7 +24,6 @@ import lobby from '../../src/lib/gallery/lobby.ts'
 import {balconyEdge, lobbyBalcony, lobbyBalconyRayDistance, onLobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '../../src/lib/gallery/lobbyVault.ts'
 import {roomContaining} from '../../src/lib/gallery/roomVisibility.ts'
-import {stairThickness} from '../../src/lib/gallery/stairs/StairFlight.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import HallwayRoom from '../../src/rooms/hallway/components/HallwayRoom/index.tsx'
@@ -251,31 +251,49 @@ test('both rooms over the halls reach in to the dome, their inner walls back to 
     expect(roomContaining([dome.center[0] - sign * 0.2, deckY + 1.6, floor.center[1]])).toBe('antechamber')
   }
 })
-test('the Hallway keeps low enough behind the dome that the midday sun still reaches the lower ring of its windows over it, down to their sills', () => {
-  const {springY, windows: [lower]} = antechamberDome
+test('the Hallway keeps low enough behind the dome that the midday sun still reaches the whole of its windows over it, down to their sills', () => {
   const [sx, sy, sz] = middaySun
   const sun = new Vector3(sx, sy, sz)
   sun.normalize()
   const {headroom} = hallwayFlights[0]
-  const boxes = [
-    ...Object.values(hallwayFloors).map(({center: [x, z], size: [width, depth], floorY, thickness}) => new Box3(new Vector3(x - width / 2, floorY - thickness, z - depth / 2), new Vector3(x + width / 2, floorY + headroom + stairRoofThickness / 2, z + depth / 2))),
-    // round each block of each flight, from its underside to over the roof at its high end
-    ...hallwayFlights.flatMap(flight => flight.blocks.map(({position: [x, , z], size: [width, , depth], top}) => {
-      const along = (x - flight.start[0]) * flight.heading[0] + (z - flight.start[2]) * flight.heading[1] - (flight.axis === 0 ? width : depth) / 2
-      return new Box3(new Vector3(x - width / 2, top - stairThickness, z - depth / 2), new Vector3(x + width / 2, flight.start[1] + flight.grade * along + headroom + stairRoofThickness, z + depth / 2))
-    })),
+  const solid = (position: Vec3, size: Vec3, [x, y, z]: Vec3 = [0, 0, 0]) => {
+    const half = new Vector3(...size)
+    half.multiplyScalar(0.5)
+    const turn = new Quaternion
+    const frame = new Matrix4
+    return {
+      box: new Box3(half.clone().negate(), half),
+      inverse: frame.compose(new Vector3(...position), turn.setFromEuler(new Euler(x, y, z)), new Vector3(1, 1, 1)).invert(),
+    }
+  }
+  const solids = [
+    ...Object.values(hallwayFloors).flatMap(({center: [x, z], size: [width, depth], floorY, thickness}) => [solid([x, floorY - thickness / 2, z], [width, thickness, depth]), solid([x, floorY + headroom, z], [width, stairRoofThickness, depth])]),
+    ...hallwayFlights.flatMap(flight => {
+      const roof = flight.beam(headroom, stairRoofThickness, flight.width)
+      return [solid(roof.position, roof.size, roof.rotation), ...flight.blocks.map(({position, size}) => solid(position, size))]
+    }),
   ]
-  const sunward = antechamberWindows().filter(window => window.ring === 0 && window.direction.x * sx + window.direction.z * sz > 0)
-  expect(sunward.length).toBeGreaterThanOrEqual(5)
-  for (const {direction} of sunward) {
-    // The window’s middle and its sill straight below it on the dome.
-    const sill = new Vector3(direction.x, 0, direction.z)
-    sill.setLength(Math.cos(Math.asin(direction.y) - degreesToRadians(lower.radius))).setY(Math.sin(Math.asin(direction.y) - degreesToRadians(lower.radius)))
-    for (const point of [direction, sill]) {
-      const origin = new Vector3(0, springY, antechamberZ)
-      origin.addScaledVector(point, antechamberDome.radius)
+  const vault = new Vault(garden)
+  garden.build(vault)
+  const parts = [vault.plaster, vault.brass, vault.panes].map(patches => patches.finish())
+  const position = parts[2].getAttribute('position')
+  try {
+    let sunward = 0
+    for (let i = 0; i < position.count; i++) {
+      const origin = new Vector3
+      origin.fromBufferAttribute(position, i)
+      if (origin.x * sun.x + origin.z * sun.z <= 0) {
+        continue
+      }
+      sunward++
+      origin.add(new Vector3(0, antechamberDome.springY, antechamberZ))
       const ray = new ThreeRay(origin, sun)
-      expect(boxes.some(box => ray.intersectsBox(box))).toBe(false)
+      expect(solids.some(({box, inverse}) => ray.clone().applyMatrix4(inverse).intersectsBox(box))).toBe(false)
+    }
+    expect(sunward).toBeGreaterThan(position.count * 0.4)
+  } finally {
+    for (const part of parts) {
+      part.dispose()
     }
   }
 })
