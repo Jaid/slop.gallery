@@ -5,13 +5,13 @@ import type {Frame} from './frame.ts'
 import type {Section} from './slab.ts'
 import type {MeshStandardNodeMaterial} from 'three/webgpu'
 
-import {enamel, surface} from './finish.ts'
+import {cutOf, enamel, surface} from './finish.ts'
 import {frame} from './frame.ts'
 import {slab} from './slab.ts'
 import soapstone from './soapstone.ts'
 
 export type Design = Frame & {
-  finish: (fields: Surface, table: IronTable) => MeshStandardNodeMaterial
+  finish: (fields: Surface) => MeshStandardNodeMaterial
   radius: number
   section: (thickness: number) => Section
 }
@@ -21,21 +21,28 @@ export const furnitureGeometry = (table: IronTable, holes: ReadonlyArray<IronTab
   frame: frame(table, soapstone, holes.length > 0),
 })
 
-/** What an iron table shows: a slab of oiled soapstone, cut from another part of the block for every `seed` and with any `holes` through it, on a frame of enameled cast iron. It collides as the plainer `IronTableGeometry`. */
+let finishes: {
+  iron: MeshStandardNodeMaterial
+  stone: MeshStandardNodeMaterial
+} | undefined
+/**
+ * What an iron table shows: a slab of oiled soapstone, cut from another part of the block for every `seed` and with any `holes` through it, on a frame of enameled cast iron. It collides as the plainer `IronTableGeometry`.
+ * All tables share the page’s only two materials, whose graphs take longer to build than everything else about them, so its meshes have to carry its `cut` as `userData.cut`.
+ */
 export default function furnish(table: IronTable, seed: number, holes?: ReadonlyArray<IronTableHole>) {
-  const {top, frame: base} = furnitureGeometry(table, holes)
-  const finish = soapstone.finish(surface(table, seed, soapstone.radius), table)
-  const iron = enamel(soapstone, seed)
+  const {frame: base, top} = furnitureGeometry(table, holes)
+  finishes ??= {
+    iron: enamel(soapstone),
+    stone: soapstone.finish(surface(soapstone.radius)),
+  }
   return {
-    top,
+    ...finishes,
+    cut: cutOf(table, seed),
     frame: base,
-    finish,
-    iron,
+    top,
     dispose() {
       top.dispose()
       base.dispose()
-      finish.dispose()
-      iron.dispose()
     },
   }
 }

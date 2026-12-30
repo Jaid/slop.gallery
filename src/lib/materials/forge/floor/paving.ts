@@ -7,9 +7,10 @@ import forge, {forgeGauge, forgeVestibule} from '#src/lib/gallery/forge.ts'
 import {insideBy, visibleDetail, worldNormalToView} from '../../filters.ts'
 import {floorPlane, stripe, tileAt} from '../../floors/layout.ts'
 import {planarMetalOutputs} from '../../floors/planarMetalOutputs.ts'
+import pixelField from '../../pixelFields/index.ts'
 import PlanarMirrorMaterial from '../../PlanarMirrorMaterial.ts'
 import {repeat, turn} from '../../sdf.ts'
-import toolMarks from './toolMarks.ts'
+import {size} from './toolMarks.ts'
 
 /** A cut and finish before the brass is let in. Tilt is the horizontal component of a normal with an up component of one. */
 export type Paving = (floor: Workshop) => {
@@ -27,8 +28,11 @@ type Workshop = ReturnType<typeof workshop>
 
 /** One graph and one bank of marks per Forge, even when two separate materials sample the mirror. */
 export function createPaving(draw: Paving) {
-  const marks = toolMarks()
-  const floor = workshop(marks)
+  const floor = workshop(pixelField('toolMarks', {
+    blank: [128, 128, 128, 0],
+    height: size,
+    width: size,
+  }))
   const face = draw(floor)
   const {burns, chips, grit, oil, polish, scratches, toothTilt} = floor
   const {bed, brass, punch, rim} = gauge(floor)
@@ -55,7 +59,6 @@ export function createPaving(draw: Paving) {
     roughness,
     mask: shine.mul(0.8).add(0.2).mul(recess.oneMinus()).mul(top),
     loss: shine.mul(-1.9).add(4.1),
-    dispose: () => marks.dispose(),
   }
 }
 /** Wear is continuous across the joints, even the one between the two meshes. The path between the benches wears smooth; scale and spilled oil stay toward the sides. */

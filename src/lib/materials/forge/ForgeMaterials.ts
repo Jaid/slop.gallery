@@ -15,6 +15,9 @@ import PavingMaterial, {createPaving} from './floor/paving.ts'
 
 /** The Forge’s finishes, including the separate targets of its two floors when they mirror the room. */
 export default class ForgeMaterials extends MadeOnDemand {
+  /** the graph both floors run, which holds nothing to release */
+  private paving?: ReturnType<typeof createPaving>
+
   constructor(private readonly reflections = graphicsProfile.mirrorReflections) {
     super()
   }
@@ -95,6 +98,7 @@ export default class ForgeMaterials extends MadeOnDemand {
   }
 
   private makeFloor() {
-    return new PavingMaterial(this.once('paving', () => createPaving(oak)), this.reflections)
+    this.paving ??= createPaving(oak)
+    return new PavingMaterial(this.paving, this.reflections)
   }
 }

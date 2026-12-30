@@ -18,7 +18,7 @@ export default function IronTable({name, seed, table}: {
   const colliders = useMemo(() => ironTableColliders(table, name), [table, name])
   return <RigidBody colliders={false} friction={0.65} name={name} type='dynamic'>
     {colliders.map(({center, mass, name: part, size}, index) => <CuboidCollider key={index} args={[size[0] / 2, size[1] / 2, size[2] / 2]} mass={mass} name={part} position={center} />)}
-    <mesh castShadow geometry={parts.top} material={parts.finish} name={`${name}-top`} receiveShadow />
-    <mesh castShadow geometry={parts.frame} material={parts.iron} name={`${name}-frame`} receiveShadow />
+    <mesh castShadow geometry={parts.top} material={parts.stone} name={`${name}-top`} receiveShadow userData={{cut: parts.cut}} />
+    <mesh castShadow geometry={parts.frame} material={parts.iron} name={`${name}-frame`} receiveShadow userData={{cut: parts.cut}} />
   </RigidBody>
 }

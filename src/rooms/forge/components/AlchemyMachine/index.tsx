@@ -164,8 +164,8 @@ export default function AlchemyMachine() {
     <RigidBody angularDamping={3} colliders={false} friction={0.65} name='alchemy-workbench' position={benchOrigin} rotation={[0, benchYaw, 0]} type='dynamic' ref={table}>
       <MeshSurfaceCollider args={parts.topCollision} mass={ironTableSlabMass} />
       {benchColliders.map(({center, mass, name, size}, index) => <CuboidCollider key={index} args={[size[0] / 2, size[1] / 2, size[2] / 2]} mass={mass} name={name} position={center} />)}
-      <mesh castShadow geometry={parts.bench.top} material={parts.bench.finish} name='alchemy-workbench-top' receiveShadow />
-      <mesh castShadow geometry={parts.bench.frame} material={parts.bench.iron} name='alchemy-workbench-frame' receiveShadow />
+      <mesh castShadow geometry={parts.bench.top} material={parts.bench.stone} name='alchemy-workbench-top' receiveShadow userData={{cut: parts.bench.cut}} />
+      <mesh castShadow geometry={parts.bench.frame} material={parts.bench.iron} name='alchemy-workbench-frame' receiveShadow userData={{cut: parts.bench.cut}} />
       <group position={[holderSpot[0] - benchX, holderSpot[1], holderSpot[2] - benchZ]} ref={holderBase}><OrbHolder {...holder} /></group>
     </RigidBody>
     <RigidBody colliders={false} name='alchemy-machine' type='fixed' ref={machine}>

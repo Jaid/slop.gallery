@@ -1,15 +1,23 @@
 import type {IronTable} from '#src/lib/gallery/ironTable.ts'
 import type {Frame} from './frame.ts'
-import type {Node} from 'three/webgpu'
+import type {Node, Object3D} from 'three/webgpu'
 
 import {attribute, color, float, max, mix, normalGeometry, positionGeometry, roughness, screenCoordinate, uniform, vec2} from 'three/tsl'
-import {MeshStandardNodeMaterial, Vector2} from 'three/webgpu'
+import {MeshStandardNodeMaterial, Vector2, Vector3} from 'three/webgpu'
 
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 import MaterialOutputsNode from '#src/lib/rendering/MaterialOutputsNode.ts'
 
 import {marks, noise} from './patina.ts'
+
+/** what sets a table apart from the others, which its meshes carry as `userData.cut`, so all of them share their materials */
+export type Cut = {
+  /** where in the block its slab was cut and how its enamel is mottled, as an offset into the noise */
+  offset: Vector2
+  /** the slab’s length, height over the floor and depth */
+  size: Vector3
+}
 
 /** Broad softboxes in the enamel and turned edges. Leave the nearby artwork out of these scuffed surfaces. */
 export function satin(name: string, reflection: number) {
@@ -25,16 +33,25 @@ export function satin(name: string, reflection: number) {
   material.receivedShadowNode = (shadow = float(1)) => shadow.add(shadow.dFdx().mul(direction.x).sub(shadow.dFdy().mul(direction.y)).mul(0.64)).clamp(0, 1)
   return material
 }
-
-const offset = (seed: number) => uniform(new Vector2(seed * 0.4167 % 1, seed * 0.6471 % 1))
+export const cutOf = ({depth, height, length}: IronTable, seed: number): Cut => ({
+  offset: new Vector2(seed * 0.4167 % 1, seed * 0.6471 % 1),
+  size: new Vector3(length, height, depth),
+})
+const uncut: Cut = {
+  offset: new Vector2,
+  size: new Vector3(1, 1, 1),
+}
+const cutIn = (object: Object3D | null) => (object?.userData.cut as Cut | undefined) ?? uncut
+const offset = uniform(uncut.offset).onObjectUpdate(({object}) => cutIn(object).offset)
+const size = uniform(uncut.size).onObjectUpdate(({object}) => cutIn(object).size)
 
 export type Surface = ReturnType<typeof surface>
 
-export function enamel({alloy, paint}: Frame, seed: number) {
+export function enamel({alloy, paint}: Frame) {
   const material = satin('Enameled cast iron', 0.35)
   const {x: metal, y: corner} = attribute('hardware', 'vec2')
   const p = positionGeometry
-  const metric = vec2(p.x.add(p.z.mul(0.73)), p.y.sub(p.z.mul(0.8))).add(offset(seed))
+  const metric = vec2(p.x.add(p.z.mul(0.73)), p.y.sub(p.z.mul(0.8))).add(offset)
   const scale = noise(metric.mul(4.9))
   const tooth = noise(metric.mul(65))
   const scuff = scale.b.add(tooth.b.mul(0.65))
@@ -53,16 +70,16 @@ export function enamel({alloy, paint}: Frame, seed: number) {
 }
 
 /** Metric coordinates in the *body*, including the blank area under the sink. Unfold the vertical edge onto the texture so even a nick at the arris continues down the side. */
-export function surface(table: IronTable, seed: number, radius: number) {
+export function surface(radius: number) {
   const p = positionGeometry
-  const drop = float(table.height).sub(p.y)
-  const sides = vec2(table.length / 2, table.depth / 2).sub(p.xz.abs())
+  const drop = size.y.sub(p.y)
+  const sides = size.xz.div(2).sub(p.xz.abs())
   const corner = vec2(radius).sub(sides).max(0)
   const edge = sides.x.min(sides.y).max(radius).sub(corner.length())
   const out = corner.div(corner.length().max(0.0001)).mul(p.xz.sign())
   const face = normalGeometry.y.smoothstep(0.15, 0.93)
   const flat = p.xz.add(out.mul(drop).mul(normalGeometry.y.smoothstep(-1, -0.5)))
-  const shift = offset(seed)
+  const shift = offset
   const cut = flat.add(shift.mul(6.7))
   const pixel = max(p.x.fwidth(), p.y.fwidth(), p.z.fwidth())
   const age = noise(cut.mul(2.6))

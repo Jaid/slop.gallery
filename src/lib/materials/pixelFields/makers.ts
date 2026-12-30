@@ -6,6 +6,7 @@ import grain from '#src/components/MoonfallCrater/grain.ts'
 import tooth from '#src/rooms/moonfall/orrery/tooth.ts'
 
 import quarry from '../bastion/quarry.ts'
+import toolMarks from '../forge/floor/toolMarks.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import palmettes from '../vesper/palmettes.ts'
 
@@ -18,6 +19,7 @@ const makers = {
   limeAndLeaf,
   palmettes,
   quarry,
+  toolMarks,
   tooth,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>

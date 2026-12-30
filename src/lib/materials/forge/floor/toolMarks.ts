@@ -1,10 +1,10 @@
 import StableRandom from 'stable-random'
-import {DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping} from 'three/webgpu'
 
+/** the texels along either side */
+export const size = 256
 const byte = (value: number) => Math.min(255, Math.max(0, Math.round(127.5 + value)))
 /** A small bank of filtered noise, not a repeating piece of floor. R: smooth undulations, G: ragged islands of scale, B: grit, A: narrow drags left by tools. */
 export default function toolMarks() {
-  const size = 256
   const random = new StableRandom({id: 'forge-tool-marks'})
   const data = new Uint8Array(size * size * 4)
   const grit = random.bytes({size: size * size})
@@ -49,14 +49,5 @@ export default function toolMarks() {
       }
     }
   }
-  const marks = new DataTexture(data, size, size)
-  marks.name = 'Forge tool marks'
-  marks.wrapS = RepeatWrapping
-  marks.wrapT = RepeatWrapping
-  marks.anisotropy = 4
-  marks.minFilter = LinearMipmapLinearFilter
-  marks.magFilter = LinearFilter
-  marks.generateMipmaps = true
-  marks.needsUpdate = true
-  return marks
+  return data
 }

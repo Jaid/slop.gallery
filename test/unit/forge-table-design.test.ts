@@ -3,7 +3,7 @@ import {describe, expect, test} from 'bun:test'
 import {MeshBVH} from 'three-mesh-bvh'
 import {Matrix4, Ray, Vector3} from 'three/webgpu'
 
-import {furnitureGeometry} from '../../src/components/IronTable/furnish.ts'
+import furnish, {furnitureGeometry} from '../../src/components/IronTable/furnish.ts'
 import {alchemySink, machineBody, workbench, workbenchPivot, workbenchYawLimit} from '../../src/lib/gallery/alchemy/alchemyMachine.ts'
 import MachineBodyGeometry from '../../src/lib/gallery/alchemy/MachineBodyGeometry.ts'
 import PipeGeometry from '../../src/lib/gallery/alchemy/PipeGeometry.ts'
@@ -34,6 +34,20 @@ describe('the soapstone tables of the Forge', () => {
       }
     })
   }
+  test('all of them share their two materials, each cut from another part of the block to its own size', () => {
+    const [row, bench] = [furnish(forgeTable, 1), furnish(workbench, 2)]
+    try {
+      expect(bench.stone).toBe(row.stone)
+      expect(bench.iron).toBe(row.iron)
+      expect(bench.cut.offset).not.toEqual(row.cut.offset)
+      for (const [table, {cut: {size}}] of [[forgeTable, row], [workbench, bench]] as const) {
+        expect(size.toArray()).toEqual([table.length, table.height, table.depth])
+      }
+    } finally {
+      row.dispose()
+      bench.dispose()
+    }
+  })
   test('the sink opens through the slab and the moving bench clears the fixed metalwork', () => {
     const original = new WorkbenchGeometry
     const {top, frame} = furnitureGeometry(workbench, original.holes)
