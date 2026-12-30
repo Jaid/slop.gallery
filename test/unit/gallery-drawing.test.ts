@@ -1,6 +1,6 @@
 import type {Camera, Object3D} from 'three/webgpu'
 
-import {afterEach, beforeEach, expect, test} from 'bun:test'
+import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
 
 import {BoxGeometry, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Renderer, Scene} from 'three/webgpu'
 
@@ -207,4 +207,77 @@ test('shadows stream from the main view, with related rooms before unrelated one
   expect(rest).toEqual([meshes[0]])
   drawShadow()
   expect(renderer.shadowIncomplete(shadow)).toBe(false)
+})
+test('the view streams what its reflection built for free, as both draw the same render objects', () => {
+  const renderer = createRenderer()
+  const scene = new Scene
+  const camera = new PerspectiveCamera
+  const reflection = new PerspectiveCamera
+  const meshes = Array.from({length: 40}, (_, index) => {
+    const mesh = new Mesh(box, material)
+    mesh.position.set(index, 0, 5)
+    scene.add(mesh)
+    return mesh
+  })
+  let now = 0
+  const clock = spyOn(performance, 'now').mockImplementation(() => now)
+  // One context for both, as they draw into targets of the same layout, and node graphs that take 20 ms for a new material.
+  const context = {}
+  const built = new Set<unknown>
+  Object.assign(renderer, {
+    _currentRenderContext: context,
+    _nodes: {
+      nodeFrame: {frameId: 0},
+      getForRender() {
+        now += built.has(material) ? 0 : 20
+        built.add(material)
+      },
+    },
+    _pipelines: {isReady: () => true},
+  })
+  const internals = renderer as unknown as {
+    _nodes: {getForRender: (renderObject: object) => void}
+    compilePipelinesAsync: () => void
+  }
+  internals.compilePipelinesAsync()
+  const drawn = new Set<Object3D>
+  /** Draws what the pass projected, building the render objects no pass of the context has drawn yet. */
+  const draw = (pass: Camera) => {
+    projected = []
+    renderer.render(scene, pass)
+    for (const object of projected) {
+      if (drawn.has(object)) {
+        continue
+      }
+      drawn.add(object)
+      internals._nodes.getForRender({
+        camera: pass,
+        context,
+        material,
+        object,
+        scene,
+      })
+    }
+    return projected
+  }
+  try {
+    renderer.setFrameScene(scene)
+    renderer.setStreamBudget(8)
+    renderer.setStreaming(true)
+    const seen = new Set<Object3D>
+    let frames = 0
+    while (seen.size < meshes.length && frames < 100) {
+      frames++
+      nextFrame(renderer)
+      renderer.prepass(scene, camera, () => draw(reflection))
+      for (const object of draw(camera)) {
+        seen.add(object)
+      }
+    }
+    expect(seen.size).toBe(meshes.length)
+    // The new material fills the first frame. The rest is cheap in both passes, instead of one object per frame in the view.
+    expect(frames).toBeLessThan(10)
+  } finally {
+    clock.mockRestore()
+  }
 })

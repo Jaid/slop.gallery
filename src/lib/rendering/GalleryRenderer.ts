@@ -21,8 +21,11 @@ import {readStreamBudget} from './streamBudget.ts'
 import {hasGeometry, worldBounds} from './worldBounds.ts'
 
 type Culler = (camera: Camera) => void
+/** what three keeps render objects by besides their object and material: passes into targets of the same layout with the same outputs share one, like the view and its reflection, so whatever one of them built, the other draws for free */
+type RenderContext = object
 type RenderObject = {
   camera: Camera
+  context: RenderContext
   material: {
     name: string
     type: string
@@ -47,6 +50,8 @@ const cinematicSampledTextures = 32
 /** Renderer internals that three doesn’t type. */
 type Internals = {
   _currentRenderBundle: unknown
+  /** the context of the pass that is projecting or drawing */
+  _currentRenderContext: RenderContext | null
   _nodes: {
     getForRender: (renderObject: RenderObject) => unknown
     nodeFrame: {frameId: number}
@@ -125,7 +130,7 @@ export const updateChangedMatrices = (object: Object3D, parentChanged: boolean) 
 const warmupBuildBudget = 50
 /** the least a build is expected to cost, in milliseconds, so a frame never admits more than a budget’s worth of objects whose materials are built already */
 const minimumBuildCost = 0.1
-/** the build cost a camera’s passes are expected to have for a material they haven’t built yet, in milliseconds, until they built one */
+/** the build cost passes of a render context are expected to have for a material they haven’t built yet, in milliseconds, until they built one */
 const initialFreshBuildCost = 30
 /** milliseconds after which a pipeline that compiled in the background is logged as slow */
 const slowPipelineMs = 500
@@ -155,8 +160,8 @@ export class GalleryRenderer extends WebgpuRenderer {
   }
   /** milliseconds this frame spent building node graphs */
   private buildTime = 0
-  /** the materials each camera’s passes built node graphs for already */
-  private readonly builtMaterials = new WeakMap<Camera, WeakSet<object>>
+  /** the materials the passes of each render context built node graphs for already; kept by camera instead, all that the reflection built would count as new to the view, which then admits one object per frame without building any */
+  private readonly builtMaterials = new WeakMap<RenderContext, WeakSet<object>>
   /** the sequence numbers of the pipelines still compiling in the background, oldest first */
   private readonly compilingPipelines = new Set<number>
   private culledCamera: Camera | null = null
@@ -169,8 +174,8 @@ export class GalleryRenderer extends WebgpuRenderer {
   /** how the passes of the frame scene project objects, see {@link installProjection} */
   private frameProjection: Projection = this.drawing.standard
   private frameScene: Scene | null = null
-  /** per camera, the recent average of milliseconds spent building an object whose material its passes haven’t built yet; that varies by pass, since three may reuse what another pass built, as for most shadow maps, or build it again for the pass, as for the planar reflection */
-  private readonly freshBuildCosts = new WeakMap<Camera, number>
+  /** per render context, the recent average of milliseconds spent building an object whose material its passes haven’t built yet, which is far less for shadow maps than for the view */
+  private readonly freshBuildCosts = new WeakMap<RenderContext, number>
   /** shadow cameras that left out objects not built yet this frame, with those objects */
   private gatedCameras = new Map<Camera, Set<Object3D>>
   /** objects that streaming left out of passes other than shadow maps this frame although they will get their turn */
@@ -195,7 +200,7 @@ export class GalleryRenderer extends WebgpuRenderer {
   private readonly renderedShadowCameras = new Set<Camera>
   /** shadow cameras whose map left out objects whose pipelines were still compiling, with the sequence number of the last pipeline that had started by then */
   private readonly shadowsAwaitingPipelines = new Map<Camera, number>
-  /** the recent average of milliseconds spent building an object whose material a camera’s passes built already, which three mostly takes from its caches */
+  /** the recent average of milliseconds spent building an object whose material the passes of its render context built already, which three mostly takes from its caches */
   private sharedBuildCost = 1
   /** milliseconds a streaming frame may spend building the node graphs of objects drawn for the first time in a pass, or `false` for no limit, see {@link setStreamBudget}. Building happens synchronously, from a few milliseconds per object to over a hundred for the heaviest; a frame always admits at least one. */
   private streamBudget: StreamBudget = readStreamBudget()
@@ -427,12 +432,13 @@ export class GalleryRenderer extends WebgpuRenderer {
 
   /**
    * Admits an object to be built this frame, unless its expected cost would exceed the frame’s budget; a frame always admits at least one.
-   * Objects are admitted while projecting, before any of them is built, so the cost is a guess: an object whose material the camera’s passes haven’t built yet costs what that material took in another pass, or else about as much as the last such ones did in its passes, while one that shares a built material is cheap. A single average would let a run of cheap objects lower it until a frame admits dozens of expensive ones at once.
+   * Objects are admitted while projecting, before any of them is built, so the cost is a guess: an object whose material no pass of the render context has built yet costs what that material took in another pass, or else about as much as the last such ones did in this context, while one that shares a built material is cheap. A single average would let a run of cheap objects lower it until a frame admits dozens of expensive ones at once.
    */
   private admit(object: Object3D, camera: Camera, budget: number) {
-    const built = this.builtMaterials.get(camera)
+    const context = this.internals._currentRenderContext
+    const built = context && this.builtMaterials.get(context)
     const materials = (object as Object3D & {material?: Arrayable<Material>}).material
-    const fresh = this.freshBuildCosts.get(camera) ?? initialFreshBuildCost
+    const fresh = (context && this.freshBuildCosts.get(context)) ?? initialFreshBuildCost
     // Shadow maps draw with materials of their own, so what the object’s material cost elsewhere tells nothing about them.
     const known = this.shadowCameras.has(camera) ? null : this.materialBuildCosts
     // They draw with the light’s shadow material in place of the object’s, so only their first object builds it from scratch.
@@ -504,11 +510,8 @@ export class GalleryRenderer extends WebgpuRenderer {
       } finally {
         const ms = performance.now() - start
         this.buildTime += ms
-        let built = this.builtMaterials.get(renderObject.camera)
-        if (!built) {
-          built = new WeakSet
-          this.builtMaterials.set(renderObject.camera, built)
-        }
+        const {context} = renderObject
+        const built = this.builtMaterials.getOrInsertComputed(context, () => new WeakSet)
         if (built.has(renderObject.material)) {
           this.sharedBuildCost = Math.max(minimumBuildCost, this.sharedBuildCost * 0.7 + ms * 0.3)
         } else {
@@ -516,7 +519,7 @@ export class GalleryRenderer extends WebgpuRenderer {
           if (!this.shadowCameras.has(renderObject.camera)) {
             this.materialBuildCosts.set(renderObject.material, ms)
           }
-          this.freshBuildCosts.set(renderObject.camera, Math.max(minimumBuildCost, (this.freshBuildCosts.get(renderObject.camera) ?? initialFreshBuildCost) * 0.7 + ms * 0.3))
+          this.freshBuildCosts.set(context, Math.max(minimumBuildCost, (this.freshBuildCosts.get(context) ?? initialFreshBuildCost) * 0.7 + ms * 0.3))
         }
       }
     }
