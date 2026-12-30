@@ -7,10 +7,11 @@ import {lodgeFloorboards, lodgeFloorOil} from '../../src/lib/gallery/lodge.ts'
 import {siennaCeilingBoards, siennaRugSize, siennaRugThickness} from '../../src/lib/gallery/sienna.ts'
 import WainscotGeometry from '../../src/lib/gallery/sienna/WainscotGeometry.ts'
 import DamaskWallpaperMaterial, {damaskCoverage} from '../../src/lib/materials/DamaskWallpaperMaterial.ts'
-import PersianRugMaterial, {rugBorder} from '../../src/lib/materials/PersianRugMaterial.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import {createBoards, createJoinery, siennaFloorboards} from '../../src/lib/materials/woods.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
+import CarpetGeometry from '../../src/rooms/sienna/carpet/CarpetGeometry.ts'
+import garden from '../../src/rooms/sienna/carpet/Isfahan.ts'
 import walls, {rooms} from './fixtures/gallery.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 
@@ -138,25 +139,30 @@ describe('the Sienna’s damask', () => {
   })
 })
 describe('the Sienna’s rug', () => {
-  test('lies flat inside the room and leaves a field inside its border', () => {
+  test('lies flat inside the room and leaves boards bare round it', () => {
     const [width, depth] = siennaRugSize
     expect(width).toBeLessThan(sienna.size[0])
     expect(depth).toBeLessThan(sienna.size[1])
     expect(siennaRugThickness).toBeGreaterThan(0)
     expect(siennaRugThickness).toBeLessThanOrEqual(0.02)
-    expect(Math.min(width, depth)).toBeGreaterThan(rugBorder * 3)
-    const rug = new PersianRugMaterial(siennaRugSize)
-    try {
-      expect(rug.colorNode).not.toBeNull()
-      expect(rug.sheenNode).not.toBeNull()
-      expect(rug.normalNode).not.toBeNull()
-    } finally {
-      rug.dispose()
-    }
   })
-  test('rejects rugs too small for their border', () => {
-    expect(() => new PersianRugMaterial([1, 4])).toThrow(RangeError)
-    expect(() => new PersianRugMaterial([Number.NaN, 4])).toThrow(RangeError)
+  test('is one closed roll of wool with tassels at both ends', () => {
+    const carpet = new CarpetGeometry(garden)
+    try {
+      for (const attribute of Object.values(carpet.attributes)) {
+        expect(attribute.array.every(Number.isFinite)).toBe(true)
+      }
+      carpet.computeBoundingBox()
+      const {min, max} = carpet.boundingBox!
+      const [width, depth] = siennaRugSize
+      expect(max.x - min.x).toBeCloseTo(width, 1)
+      expect(max.z).toBeWithin(depth / 2 + 0.05, depth / 2 + 0.3)
+      expect(min.z).toBeWithin(-depth / 2 - 0.3, -depth / 2 - 0.05)
+      expect(min.y).toBeGreaterThanOrEqual(0)
+      expect(max.y).toBeLessThan(0.03)
+    } finally {
+      carpet.dispose()
+    }
   })
 })
 test('joinery wood shares one graph whichever axis its grain runs along', () => {

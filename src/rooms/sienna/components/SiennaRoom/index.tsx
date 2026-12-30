@@ -8,13 +8,13 @@ import Chandelier from '#component/Chandelier'
 import SiennaWainscot from '#component/SiennaWainscot'
 import Box from '#src/components/Scene/primitives.tsx'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
-import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingBoards, siennaRugSize, siennaRugThickness, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
-import rugFringeGeometry from '#src/lib/gallery/sienna/RugFringeGeometry.ts'
-import PersianRugMaterial from '#src/lib/materials/PersianRugMaterial.ts'
+import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingBoards, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
 import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
 import {createBoards, createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
+
+import Carpet from '../../carpet/Carpet.tsx'
 
 const {mirrorReflections} = graphicsProfile
 const room = slopGallery.room('sienna')
@@ -28,8 +28,6 @@ export default function SiennaRoom() {
   const ceiling = useDisposable(useMemo(() => createBoards(siennaCeilingBoards, {
     roughness: 0.7,
   }), []))
-  const rug = useDisposable(useMemo(() => new PersianRugMaterial(siennaRugSize), []))
-  const fringe = useDisposable(useMemo(() => rugFringeGeometry(...siennaRugSize), []))
   const reflection = floor.reflectionTarget
   const [vestibuleWidth, vestibuleDepth] = siennaVestibule.size
   return <>
@@ -46,12 +44,7 @@ export default function SiennaRoom() {
         <Branch if={reflection}><primitive object={reflection!} /></Branch>
       </mesh>
       {siennaCeilingBeamOffsets(room.size[0]).map(x => <Box key={x} material={joists} name='sienna-ceiling-beam' position={[x, siennaCeilingBeamY(room.height), 0]} size={[siennaCeilingBeam.width, siennaCeilingBeam.height, room.size[1]]} />)}
-      <mesh material={rug} name='sienna-carpet' position={[0, siennaRugThickness / 2, 0]} receiveShadow>
-        <boxGeometry args={[siennaRugSize[0], siennaRugThickness, siennaRugSize[1]]} />
-      </mesh>
-      <mesh geometry={fringe} name='sienna-carpet-fringe' position={[0, 0.004, 0]} receiveShadow>
-        <meshStandardNodeMaterial color={hsl.integer(84, 29, 70)} roughness={0.92} />
-      </mesh>
+      <Carpet />
       <Chandelier lamp='sienna-chandelier' />
     </group>
     <group name='sienna-vestibule' position={[siennaVestibule.center[0], 0, siennaVestibule.center[1]]}>
