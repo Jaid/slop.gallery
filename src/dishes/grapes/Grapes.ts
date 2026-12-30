@@ -46,7 +46,7 @@ function fruit(detail: number) {
   berry.dispose()
   return mergeParts(parts)
 }
-/** A tapered shoot with a cut end, swept in the curve’s normal planes so its curl has no pinched bends. */
+/** A tapered shoot with a cut end, swept in the curve’s normal planes so its curl has no pinched bends. Nothing reads its UVs, but with them, its plain brown shares the shader of the gallery’s other plain materials, as three builds one for every set of attributes. */
 function shoot(points: Array<Vec3>, steps: number, sides: number, base: number, cut: number) {
   const curve = new CatmullRomCurve3(points.map(point => new Vector3(...point)))
   const {normals, binormals} = curve.computeFrenetFrames(steps, false)
@@ -56,11 +56,24 @@ function shoot(points: Array<Vec3>, steps: number, sides: number, base: number, 
     const radius = lerp(base, cut, t)
     return Array.from({length: sides}, (_column, j) => {
       const a = j * 2 * Math.PI / sides
-      return {position: center.clone().addScaledVector(normals[i], radius * Math.cos(a)).addScaledVector(binormals[i], -radius * Math.sin(a)).toArray()}
+      return {
+        position: center.clone().addScaledVector(normals[i], radius * Math.cos(a)).addScaledVector(binormals[i], -radius * Math.sin(a)).toArray(),
+        values: [j / sides, t],
+      }
     })
   }), {
-    start: {position: points[0]},
-    end: {position: points.at(-1)!},
+    extra: {
+      name: 'uv',
+      size: 2,
+    },
+    start: {
+      position: points[0],
+      values: [0, 0],
+    },
+    end: {
+      position: points.at(-1)!,
+      values: [0, 1],
+    },
   })
 }
 const leafPoint = (u: number, v: number, back = 0): LatticePoint => ({
@@ -130,8 +143,6 @@ export default class Grapes extends Dish {
       shoot([[-0.049, 0.056, -0.055], [-0.035, 0.085, -0.072], fork], 4 * detail, 4 * detail, 0.0016, 0.003),
       shoot([[0.048, 0.059, -0.049], [0.027, 0.092, -0.074], fork], 4 * detail, 4 * detail, 0.0018, 0.003),
     ])
-    const wood = new MeshStandardNodeMaterial({roughness: 0.79})
-    wood.colorNode = mix(color(hsl.integer(66, 52, 33)), color(hsl.integer(82, 45, 50)), mx_noise_float(positionGeometry.mul(145)).mul(0.5).add(0.5))
     const leaf = new MeshStandardNodeMaterial({roughness: 0.66})
     const [u, v] = [uv().x.sub(0.12), uv().y.abs()]
     const veins = line(v, 0.009).max(line(v.sub(u.mul(0.83)), 0.008)).max(line(v.sub(u.mul(3.1)), 0.018))
@@ -146,7 +157,10 @@ export default class Grapes extends Dish {
       {
         name: 'curled-stem',
         geometry: stem,
-        material: wood,
+        material: new MeshStandardNodeMaterial({
+          color: hsl.integer(78, 47, 43),
+          roughness: 0.79,
+        }),
       },
       {
         name: 'vine-leaf',

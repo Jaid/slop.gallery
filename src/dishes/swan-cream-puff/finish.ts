@@ -6,7 +6,7 @@ import {Color, Float32BufferAttribute} from 'three/webgpu'
 
 import latticeGeometry, {ring} from '#src/lib/gallery/curios/lattice.ts'
 
-/** Linear pigment and roughness. Packing the two together lets crust, leaves, syrup and cream share a draw. */
+/** Linear pigment and roughness. Packing the two together lets crust, cream, caramel and chocolate share a draw. */
 export type Finish = readonly [number, number, number, number]
 
 export function finish(srgb: number, roughness: number): Finish {

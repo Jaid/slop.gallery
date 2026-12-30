@@ -8,8 +8,8 @@ import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
 import Dish from '../base/Dish.ts'
-import {coat, finish, mixFinish, point, skin, spindle} from '../lib/foodFinish.ts'
-import FoodMaterial from '../lib/FoodMaterial.ts'
+import ChouxMaterial from './ChouxMaterial.ts'
+import {coat, finish, mixFinish, point, skin, spindle} from './finish.ts'
 
 const crust = finish(0xC0_7B_36, 0.8)
 const blond = finish(0xF1_BC_6C, 0.72)
@@ -122,7 +122,7 @@ export default class SwanCreamPuff extends Dish {
     return new PickupModel([{
       name: 'swan-cream-puff',
       geometry,
-      material: new FoodMaterial,
+      material: new ChouxMaterial,
     }])
   }
 }

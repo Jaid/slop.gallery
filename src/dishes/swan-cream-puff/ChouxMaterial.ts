@@ -4,14 +4,14 @@ import {MeshStandardNodeMaterial} from 'three/webgpu'
 import {heightNormal, visibleDetail} from '#src/lib/materials/filters.ts'
 import {studioEnvironment} from '#src/lib/materials/studio.ts'
 
-/** A bead of honey, freckled fruit skin and blistered choux have very different highlights even in the same mesh. */
-export default class FoodMaterial extends MeshStandardNodeMaterial {
+/** Blistered choux, whipped cream and caramel have very different highlights even in the same mesh. */
+export default class ChouxMaterial extends MeshStandardNodeMaterial {
   constructor() {
     super({
       envMap: studioEnvironment,
       envMapIntensity: 0.46,
     })
-    this.name = 'Banquet food'
+    this.name = 'Choux and cream'
     const pigment = attribute<'vec4'>('foodFinish', 'vec4')
     const dry = pigment.w.smoothstep(0.18, 0.76)
     const p = positionLocal
