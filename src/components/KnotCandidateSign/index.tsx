@@ -35,6 +35,7 @@ export default function KnotCandidateSign({bay}: {bay: KnotBay}) {
     resolution,
     name: `Candidate sign: ${candidate.title}`,
     mipmaps,
+    retain: false,
     render: () => <KnotCandidateSignFace icon={candidate.icon} title={candidate.title} />,
   }), [candidate]))
   const face = useDisposable(useMemo(() => new MeshBasicNodeMaterial({

@@ -44,6 +44,7 @@ function KnotPreviewSign({bay, renderer, x}: {
     resolution: fitCanvasTextureResolution(resolution, layout.width, layout.height),
     name: `Knot preview: ${bay.candidate.title}`,
     mipmaps,
+    retain: false,
     prepare: (signal: AbortSignal) => renderer.render(bay.finishes, signal),
     disposeInputs: releaseCanvases,
     render: (images: ReadonlyMap<string, HTMLCanvasElement>) => <KnotPreviewFace bay={bay} images={images} />,

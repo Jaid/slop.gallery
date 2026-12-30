@@ -101,6 +101,7 @@ const ElementText = ({color = '#ffffff', fontFamily = 'sans-serif', fontSize = 0
       height: textureHeight,
       name: `Element text: ${text}`,
       mipmaps,
+      retain: false,
       render: () => <Face background={background} color={color} fontFamily={fontFamily} fontSize={Math.max(12, Math.floor(textureHeight * fontSize))} fontWeight={fontWeight} height={textureHeight} maxWidth={maxWidth} text={text} width={textureWidth} />,
     }
   }, [background, color, fontFamily, fontSize, fontWeight, height, maxWidth, text, width]))

@@ -26,6 +26,7 @@ export default function EngravedPlate({byline, heading, ...group}: Omit<ThreeEle
     resolution,
     name: `Engraved plate: ${heading}`,
     mipmaps,
+    retain: false,
     render: () => <EngravedPlateFace byline={byline} heading={heading} />,
   }), [byline, heading, height, width]))
   const engraved = useDisposable(useMemo(() => (lettering ? new EngravedBrassMaterial(lettering) : undefined), [lettering]))
