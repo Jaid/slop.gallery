@@ -1,12 +1,12 @@
 import type {Vec3} from '../types.ts'
 
-import {clamp, lerp} from 'math'
+import {lerp} from 'math'
 import {BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
 import {mergeParts} from '../../geometry.ts'
 import {openingReveal} from '../BarredOpeningGeometry.ts'
-import {climbCulvert, climbDrain} from '../climb.ts'
-import {cistern, cisternChannel, cisternFloorHeight, cisternInflow, cisternWalls} from './cistern.ts'
+import {climbCulvert} from '../climb.ts'
+import {cistern, cisternChannel, cisternFloorHeight, cisternWalls} from './cistern.ts'
 import {cisternWindow} from './window.ts'
 
 type Section = ReadonlyArray<readonly [lateral: number, y: number]>
@@ -15,19 +15,8 @@ type Section = ReadonlyArray<readonly [lateral: number, y: number]>
 const collisionStations = 190
 /** how many pieces the channel’s round bottom is cut into, for the eye and for its collider, which an odd count leaves a level facet along its bottom, for an orb to roll along */
 const bottomSegments = [12, 15] as const
-/** how deep the water runs in the channel, over its bottom */
-export const channelWaterDepth = 0.06
-/** how far up the channel from where the inflow’s water lands it runs on, thinning out to nothing against the fall */
-const backwater = 0.3
-/** how many rows the water takes where it thins out up the channel */
-const backwaterRows = 6
 /** how many pieces the cistern’s floor is cut into along each of the channel’s legs and round its turn, and how many rings it is cut into inside and outside the channel: it falls evenly out from the channel along every spoke, so a few rings follow it */
 const [legSegments, turnSegments, innerRings, outerRings] = [8, 48, 3, 2] as const
-/** how long the water takes from the channel’s lip down into the drain, a little past the floor, through the grate */
-const outfallBelow = 0.04
-/** how fast the inflow’s water leaves its spout, downward, and how wide its stream is there */
-const [spoutSpeed, spoutStream] = [1.1, 0.042] as const
-const gravity = 9.81
 const {bore, head, leg, length, loop, turn} = cisternChannel
 const turnLength = turn.to - turn.from
 const lipAlong = length
@@ -40,16 +29,15 @@ const alongs = (count: number, from = 0) => {
   ]
 }
 /**
- * The stations the channel’s stone and water are drawn at, from `from` on: where the floor’s spokes meet it, so its sides meet the floor’s edge at the same points, where its head starts and ends rising and five through the culvert. Between them its bottom and its sides run straight, but round the turn.
+ * The stations the channel’s stone is drawn at: where the floor’s spokes meet it, so its sides meet the floor’s edge at the same points, where its head starts and ends rising and five through the culvert. Between them its bottom and its sides run straight, but round the turn.
  */
-const visibleAlongs = (from = 0) => [
+const visibleAlongs = [
   ...Array.from({length: legSegments}, (_, index) => leg * index / legSegments),
   ...Array.from({length: turnSegments}, (_, index) => turn.from + turnLength * index / turnSegments),
   ...Array.from({length: legSegments}, (_, index) => turn.to + leg * index / legSegments),
   ...Array.from({length: 5}, (_, index) => lerp(loop, length, index / 4)),
   ...head,
-  from,
-].filter((along, index, all) => along >= from - 1e-9 && all.findIndex(other => Math.abs(other - along) < 1e-9) === index).toSorted((a, b) => a - b)
+].filter((along, index, all) => all.findIndex(other => Math.abs(other - along) < 1e-9) === index).toSorted((a, b) => a - b)
 /** Where a point of the channel’s section lies `along` meters down it, `lateral` meters to the right of its middle, at the height `y`. */
 function place(along: number, lateral: number, y: number): Vec3 {
   const {point: [x, , z], direction: [dx, , dz]} = cisternChannel.at(along)
@@ -206,18 +194,14 @@ function floorSkirt(from: number, to: number) {
 }
 
 /**
- * The cistern’s floor, sunk into which its channel winds, and the water in the channel, pouring into it out of the inflow’s spout and falling off its lip, all in the world’s frame, see {@link cistern} and {@link cisternChannel}.
+ * The cistern’s floor, sunk into which its channel winds, in the world’s frame, see {@link cistern} and {@link cisternChannel}.
  * The floor collides as it shows, the channel’s groove through `channelCollision`, cut more coarsely.
  */
 export default class CisternGeometry {
   /** the channel’s groove and, through the walls, the stone it runs out in, and its lip */
   readonly channel: BufferGeometry
   readonly channelCollision: BufferGeometry
-  /** the water pouring out of the inflow’s spout into the channel and falling off the channel’s lip into the drain, its UV v the water’s age in seconds, with the attributes the fountain’s falling water reads */
-  readonly falling: BufferGeometry
   readonly floor: BufferGeometry
-  /** the water running along the channel from where the inflow pours it in, its UV v how far along it */
-  readonly water: BufferGeometry
 
   constructor() {
     // Its groove faces in, which its left side does toward its right.
@@ -231,7 +215,7 @@ export default class CisternGeometry {
     }
     // Through the walls, the stone fills the culvert across, up to the channel’s rim, down to its sill.
     const half = climbCulvert.width / 2 - 0.005
-    const runAlongs = visibleAlongs().filter(along => along >= loop - 1e-9)
+    const runAlongs = visibleAlongs.filter(along => along >= loop - 1e-9)
     const masonry = (side: number) => [
       strip(runAlongs, along => (side > 0 ? [[bore, sideTop(along)], [half, sideTop(along)]] : [[-half, sideTop(along)], [-bore, sideTop(along)]]), [0, 1, 0]),
       strip(runAlongs, along => (side > 0 ? [[half, sideTop(along)], [half, climbCulvert.bottom]] : [[-half, climbCulvert.bottom], [-half, sideTop(along)]]), rightOf(loop, side)),
@@ -245,7 +229,7 @@ export default class CisternGeometry {
       [-half, sideTop(along)],
     ]
     this.channel = mergeParts([
-      ...channelStrips(visibleAlongs(), bottomSegments[0]),
+      ...channelStrips(visibleAlongs, bottomSegments[0]),
       ...masonry(1),
       ...masonry(-1),
       // where it enters the culvert, under the floor’s edge, and its lip
@@ -253,8 +237,6 @@ export default class CisternGeometry {
       cap(lipAlong, culvertOutline(lipAlong), true),
     ])
     this.channelCollision = mergeParts(channelStrips(alongs(collisionStations), bottomSegments[1]))
-    this.water = this.flowingWater()
-    this.falling = mergeParts([this.fallingWater(), this.pouringWater()])
     const [cx] = turn.center
     this.floor = mergeParts([
       floorBand(Array.from({length: innerRings + 1}, (_, ring) => () => cistern.innerEdge * ring / innerRings)),
@@ -266,144 +248,8 @@ export default class CisternGeometry {
   }
 
   dispose() {
-    for (const geometry of [this.channel, this.channelCollision, this.falling, this.floor, this.water]) {
+    for (const geometry of [this.channel, this.channelCollision, this.floor]) {
       geometry.dispose()
     }
-  }
-
-  /** The water falling off the channel’s lip as a sheet as wide as its surface there, thrown out just far enough to land in the middle of the drain, and on down through its grate. */
-  private fallingWater() {
-    const across = Math.sqrt(bore ** 2 - (bore - channelWaterDepth) ** 2)
-    const [x, , z] = place(lipAlong, 0, 0)
-    const start = cisternChannel.bottom(lipAlong) + channelWaterDepth
-    const landing = Math.sqrt(2 * start / gravity)
-    const end = Math.sqrt(2 * (start + outfallBelow) / gravity)
-    const speed = (climbDrain.center[1] - z) / landing
-    const [rows, columns] = [14, 6]
-    const positions: Array<number> = []
-    const uvs: Array<number> = []
-    const falls: Array<number> = []
-    const airs: Array<number> = []
-    const lobes: Array<number> = []
-    const arounds: Array<number> = []
-    for (let row = 0; row <= rows; row++) {
-      const age = end * row / rows
-      const fall = age / end
-      // a little wider as it falls, the water spreading
-      const width = across * (1 + fall * 0.25)
-      for (let column = 0; column <= columns; column++) {
-        const lateral = -width + width * 2 * column / columns
-        positions.push(x + lateral, start - gravity * age ** 2 / 2, z + speed * age)
-        uvs.push(column / columns, age)
-        falls.push(fall)
-        airs.push(0.15 + fall * 0.45)
-        lobes.push(0.5)
-        arounds.push(lateral * 3, 0)
-      }
-    }
-    const indices: Array<number> = []
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const first = row * (columns + 1) + column
-        const [right, below, diagonal] = [first + 1, first + columns + 1, first + columns + 2]
-        indices.push(first, right, below, right, diagonal, below)
-      }
-    }
-    const geometry = new BufferGeometry
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-    geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-    geometry.setAttribute('waterFall', new Float32BufferAttribute(falls, 1))
-    geometry.setAttribute('waterAir', new Float32BufferAttribute(airs, 1))
-    geometry.setAttribute('waterLobe', new Float32BufferAttribute(lobes, 1))
-    geometry.setAttribute('waterAround', new Float32BufferAttribute(arounds, 2))
-    geometry.setIndex(indices)
-    geometry.computeVertexNormals()
-    return geometry
-  }
-
-  /** The water’s surface in the channel, `channelWaterDepth` over its bottom, from where the inflow pours it in to its lip, and a little way up the channel from there, where it thins out; its UV runs across it and along the channel in meters. */
-  private flowingWater() {
-    const from = cisternInflow.along - backwater
-    const along = [...visibleAlongs(from), ...Array.from({length: backwaterRows - 1}, (_, index) => from + backwater * (index + 1) / backwaterRows)].filter((value, index, all) => all.findIndex(other => Math.abs(other - value) < 1e-9) === index).toSorted((a, b) => a - b)
-    const columns = 4
-    const positions: Array<number> = []
-    const uvs: Array<number> = []
-    for (const value of along) {
-      const share = clamp((value - from) / backwater, 0, 1)
-      const depth = channelWaterDepth * share * share * (3 - share * 2)
-      const across = Math.sqrt(bore ** 2 - (bore - depth) ** 2)
-      const y = cisternChannel.bottom(value) + depth
-      for (let column = 0; column <= columns; column++) {
-        const lateral = -across + across * 2 * column / columns
-        positions.push(...place(value, lateral, y))
-        uvs.push(column / columns, value)
-      }
-    }
-    const indices: Array<number> = []
-    for (let row = 0; row < along.length - 1; row++) {
-      for (let column = 0; column < columns; column++) {
-        const first = row * (columns + 1) + column
-        const [right, below, diagonal] = [first + 1, first + columns + 1, first + columns + 2]
-        // left to right across the flow and on down it, facing up
-        indices.push(first, right, below, right, diagonal, below)
-      }
-    }
-    const geometry = new BufferGeometry
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-    geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-    geometry.setIndex(indices)
-    geometry.computeVertexNormals()
-    return geometry
-  }
-
-  /** The water pouring out of the inflow’s spout as a round stream, necking as it speeds up and fraying as it falls, down into the channel and a little under its surface, its UV u round it and v the water’s age in seconds. */
-  private pouringWater() {
-    const [x, mouth, z] = cisternInflow.mouth
-    // from just inside the spout
-    const top = mouth + 0.02
-    const surface = cisternChannel.bottom(cisternInflow.along) + channelWaterDepth
-    const end = (Math.sqrt(spoutSpeed ** 2 + 2 * gravity * (top - surface + outfallBelow)) - spoutSpeed) / gravity
-    const [rows, sides] = [16, 10]
-    const positions: Array<number> = []
-    const uvs: Array<number> = []
-    const falls: Array<number> = []
-    const airs: Array<number> = []
-    const lobes: Array<number> = []
-    const arounds: Array<number> = []
-    for (let row = 0; row <= rows; row++) {
-      const age = end * row / rows
-      const fall = age / end
-      // narrower as it speeds up, which keeps as much water passing, then a little wider again as it takes in air and frays
-      const radius = spoutStream * Math.sqrt(spoutSpeed / (spoutSpeed + gravity * age)) * (1 + fall ** 2)
-      const y = top - spoutSpeed * age - gravity * age ** 2 / 2
-      for (let side = 0; side <= sides; side++) {
-        const angle = Math.PI * 2 * side / sides
-        positions.push(x + Math.cos(angle) * radius, y, z + Math.sin(angle) * radius)
-        uvs.push(side / sides, age)
-        falls.push(fall)
-        airs.push(0.12 + fall ** 2 * 0.6)
-        lobes.push(0.5)
-        arounds.push(Math.cos(angle) * 0.5, Math.sin(angle) * 0.5)
-      }
-    }
-    const indices: Array<number> = []
-    for (let row = 0; row < rows; row++) {
-      for (let side = 0; side < sides; side++) {
-        const first = row * (sides + 1) + side
-        const [next, below, diagonal] = [first + 1, first + sides + 1, first + sides + 2]
-        // round it, and on down, facing out
-        indices.push(first, next, below, next, diagonal, below)
-      }
-    }
-    const geometry = new BufferGeometry
-    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-    geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-    geometry.setAttribute('waterFall', new Float32BufferAttribute(falls, 1))
-    geometry.setAttribute('waterAir', new Float32BufferAttribute(airs, 1))
-    geometry.setAttribute('waterLobe', new Float32BufferAttribute(lobes, 1))
-    geometry.setAttribute('waterAround', new Float32BufferAttribute(arounds, 2))
-    geometry.setIndex(indices)
-    geometry.computeVertexNormals()
-    return geometry
   }
 }

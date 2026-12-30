@@ -6,19 +6,17 @@ import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
 
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
-import MarbleFountainWaterMaterial from '#src/fountains/marble/MarbleFountainWaterMaterial.ts'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
 import {vaultShellThickness, wallFace} from '#src/lib/gallery/architectureDimensions.ts'
-import {cistern, cisternDomeRibs, cisternInflow} from '#src/lib/gallery/cistern/cistern.ts'
+import {cistern, cisternDomeRibs} from '#src/lib/gallery/cistern/cistern.ts'
 import CisternGeometry, {cisternWindowGeometry} from '#src/lib/gallery/cistern/CisternGeometry.ts'
 import DrainGeometry from '#src/lib/gallery/cistern/DrainGeometry.ts'
 import HalfDomeGeometry from '#src/lib/gallery/cistern/HalfDomeGeometry.ts'
 import InflowGeometry from '#src/lib/gallery/cistern/InflowGeometry.ts'
 import {routeRibDepth, routeRibThickness} from '#src/lib/gallery/passages/RoutedPassage.ts'
-import CisternWaterMaterial from '#src/lib/materials/CisternWaterMaterial.ts'
-import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
-import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
+
+import SilverRun from './water/SilverRun.ts'
 
 /**
  * The Bastion’s cistern behind the Forge’s vestibule: its floor with the channel sunk into it, the inflow’s pipe pouring water into it and the water running along it, the ribbed half dome, the window’s reveal and the drain in the approach’s floor that the channel’s water spills into out of the culvert.
@@ -48,9 +46,7 @@ export default function BastionCistern({stone}: {stone: Material}) {
   }), [dome, inflow, parts, reveal])
   // The apse’s wrought iron.
   const iron = indoorMetal(metalFinishes.wroughtIron)
-  const water = useDisposable(useMemo(() => lightIndoors(new CisternWaterMaterial(cisternInflow.along)), []))
-  const sump = useDisposable(useMemo(() => lightIndoors(new CisternWaterMaterial), []))
-  const falling = useDisposable(useMemo(() => lightIndoors(new MarbleFountainWaterMaterial(true, isHeavy)), []))
+  const water = useDisposable(useMemo(() => new SilverRun, []))
   const dead = {
     restitution: 0,
     restitutionCombineRule: CoefficientCombineRule.Min,
@@ -70,12 +66,12 @@ export default function BastionCistern({stone}: {stone: Material}) {
       <mesh castShadow geometry={reveal} material={stone} name='cistern-window-reveal' receiveShadow />
       <mesh castShadow geometry={inflow.pipe} material={iron} name='cistern-inflow' receiveShadow />
     </RigidBody>
-    <mesh geometry={parts.water} material={water} name='cistern-water' receiveShadow />
-    <mesh geometry={parts.falling} material={falling} name='cistern-falling-water' />
+    <group name='cistern-waterworks'>
+      {water.parts.map(part => <mesh key={part.geometry.uuid} {...part} receiveShadow />)}
+    </group>
     {/* Only for the eye: the approach’s paving runs on under it for whatever rolls out of the culvert. */}
     <group name='cistern-drain'>
       <mesh geometry={drain.sump} material={stone} name='cistern-drain-sump' receiveShadow />
-      <mesh geometry={drain.water} material={sump} name='cistern-drain-water' />
       <mesh castShadow geometry={drain.grate} material={iron} name='cistern-drain-grate' receiveShadow />
     </group>
   </group>

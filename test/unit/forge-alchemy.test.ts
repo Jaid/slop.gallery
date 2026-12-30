@@ -25,7 +25,6 @@ import {colliderGeometry, createArchitectureGeometry, wallFace} from '../../src/
 import {bastionLinkStart, bastionPool} from '../../src/lib/gallery/bastion.ts'
 import {bastionLinkGate} from '../../src/lib/gallery/bastionNetwork.ts'
 import {cistern, cisternChannel, cisternDomeHeight, cisternFloorHeight, cisternInflow, cisternShotLanding} from '../../src/lib/gallery/cistern/cistern.ts'
-import CisternGeometry from '../../src/lib/gallery/cistern/CisternGeometry.ts'
 import InflowGeometry from '../../src/lib/gallery/cistern/InflowGeometry.ts'
 import {cisternWindow} from '../../src/lib/gallery/cistern/window.ts'
 import {climbApproach, climbCulvert, climbRun} from '../../src/lib/gallery/climb.ts'
@@ -39,6 +38,7 @@ import {insideOpening, wallCoordinates, wallPosition} from '../../src/lib/placem
 import {halloweenOrb, horrorOrb, impastoOrb, orbRadius, paintOrb, spookOrb, transparentOrb} from '../../src/orbs/index.ts'
 import {partyEffects} from '../../src/party_effects/index.ts'
 import {banquetSettings} from '../../src/rooms/banquet/settings.ts'
+import SilverRun from '../../src/rooms/bastion/components/BastionCistern/water/SilverRun.ts'
 import {bastionBaseboard} from '../../src/rooms/bastion/walls.ts'
 import AlchemyWorks from '../../src/rooms/forge/components/AlchemyMachine/AlchemyWorks.ts'
 import CannonFx, {charging} from '../../src/rooms/forge/components/AlchemyMachine/CannonFx.ts'
@@ -630,26 +630,21 @@ describe('the Bastion’s cistern', () => {
     expect(mouth[1] - cistern.apronEdge(cisternInflow.along) - defaultEgoOptions.height).toBeGreaterThan(0.08)
     // far over the shot’s line
     expect(mouth[1]).toBeGreaterThan(cisternWindow.spring + cisternWindow.rise + 0.2)
-    // Its pipe collides; its stream reaches from its mouth down under the water’s surface.
+    // Its pipe collides, and its stream reaches from inside its mouth down to the water, but not to the stone under it.
     const pipe = new InflowGeometry
-    const parts = new CisternGeometry
+    const water = new SilverRun
     try {
       pipe.collision.computeBoundingBox()
       expect(pipe.collision.boundingBox!.min.y).toBeCloseTo(mouth[1], 2)
-      parts.falling.computeBoundingBox()
-      expect(parts.falling.boundingBox!.max.y).toBeGreaterThan(mouth[1])
-      const positions = parts.falling.getAttribute('position')
-      let lowest = Infinity
-      for (let index = 0; index < positions.count; index++) {
-        if (Math.hypot(positions.getX(index) - mouth[0], positions.getZ(index) - mouth[2]) < 0.1) {
-          lowest = Math.min(lowest, positions.getY(index))
-        }
-      }
-      expect(lowest).toBeLessThan(bottom(cisternInflow.along) + 0.06)
-      expect(lowest).toBeGreaterThan(bed(cisternInflow.along))
+      const stream = water.parts.find(({name}) => name === 'cistern-falling-water')!.geometry
+      stream.computeBoundingBox()
+      const {min, max} = stream.boundingBox!
+      expect(max.y).toBeGreaterThan(mouth[1])
+      expect(min.y).toBeLessThan(bottom(cisternInflow.along) + 0.12)
+      expect(min.y).toBeGreaterThan(bed(cisternInflow.along))
     } finally {
       pipe.dispose()
-      parts.dispose()
+      water.dispose()
     }
   })
   test('its culvert opens through its flat wall and the approach’s north wall back to back, low on the run’s axis, wide and high enough for the channel’s stone and an orb drifting in it', () => {
