@@ -15,7 +15,7 @@ import Dish from '../base/Dish.ts'
 import ovenGlaze from '../lib/ovenGlaze.ts'
 import {paint} from '../lib/pigment.ts'
 
-/** Flesh around a backbone running toward +z: x and y describe a unit sphere’s cross section and t runs between its two tips. */
+/** Flesh around a backbone running toward +z: x and y describe a unit sphere’s cross section and t runs between its two tips. Its UVs let the plain bones share the shader of the gallery’s other plain materials, as three builds one for every set of attributes. */
 function lobe(around: number, along: number, shape: (x: number, y: number, t: number) => Vec3) {
   return latticeGeometry(Array.from({length: along - 1}, (_, row) => {
     const v = (row + 1) * Math.PI / along
@@ -23,11 +23,24 @@ function lobe(around: number, along: number, shape: (x: number, y: number, t: nu
     const t = (1 - Math.cos(v)) / 2
     return Array.from({length: around}, (_column, col) => {
       const a = 2 * Math.PI * col / around
-      return {position: shape(r * Math.sin(a), r * Math.cos(a), t)}
+      return {
+        position: shape(r * Math.sin(a), r * Math.cos(a), t),
+        values: [col / around, t],
+      }
     })
   }), {
-    start: {position: shape(0, 0, 0)},
-    end: {position: shape(0, 0, 1)},
+    extra: {
+      name: 'uv',
+      size: 2,
+    },
+    start: {
+      position: shape(0, 0, 0),
+      values: [0, 0],
+    },
+    end: {
+      position: shape(0, 0, 1),
+      values: [0, 1],
+    },
   })
 }
 /** A saddle of breast meat narrowing at the neck and opening into the dark, rolled edge of the cavity at the other end. */
@@ -101,7 +114,7 @@ export default class RoastTurkey extends Dish {
       bones.push(lobe(8 * detail, 5 * detail, (x, y, t) => [hip(1) - side * 0.012 * t + x * 0.01, knee - 0.003 + 0.029 * t + y * 0.009, end - 0.009 + 0.039 * t]))
       for (const knob of [-1, 1]) {
         const joint = new SphereGeometry(1, 7 * detail, 3 * detail)
-        bones.push(joint.scale(0.008, 0.01, 0.011).translate(hip(1) - side * 0.012 + knob * 0.0055, knee + 0.025 + knob * 0.0015, end + 0.026).deleteAttribute('uv'))
+        bones.push(joint.scale(0.008, 0.01, 0.011).translate(hip(1) - side * 0.012 + knob * 0.0055, knee + 0.025 + knob * 0.0015, end + 0.026))
       }
     }
     return new PickupModel([

@@ -19,7 +19,7 @@ const honey = hsl.integer(68, 87, 68)
 const custard = hsl.integer(85, 76, 80)
 const cream = hsl.integer(89, 73, 87)
 // The two skins meet under the meniscus.
-// Radius, height, flute depth, color, wetness and how far the pool has spread.
+// Radius, height, flute depth, color, how far the pool has spread and how wet the custard is.
 const mold = [
   [0.029, 0.088, 0, cream, 0, 0],
   [0.053, 0.0878, 0.0016, cream, 0, 0],
@@ -29,22 +29,23 @@ const mold = [
   [0.071, 0.053, 0.0057, cream, 0, 0],
   [0.078, 0.018, 0.0065, custard, 0, 0],
   [0.08, 0.009, 0.0063, custard, 0, 0],
-  [0.08, 0.0055, 0.0062, honey, 0.7, 0],
-  [0.081, 0.0036, 0.006, burntSugar, 1, 0],
-  [0.081, 0.0015, 0.0059, burntSugar, 1, 0],
-  [0.079, 0, 0.0058, honey, 0.3, 0],
+  [0.08, 0.0055, 0.0062, honey, 0, 0.7],
+  [0.081, 0.0036, 0.006, burntSugar, 0, 1],
+  [0.081, 0.0015, 0.0059, burntSugar, 0, 1],
+  [0.079, 0, 0.0058, honey, 0, 0.3],
 ] as const
 const spill = [
-  [0.076, 0.0028, 0.004, burntSugar, 1, 0],
-  [0.085, 0.0026, 0.0045, burntSugar, 1, 0],
-  [0.098, 0.0024, 0, amber, 1, 0.4],
-  [0.111, 0.0022, 0, honey, 1, 1],
-  [0.112, 0.0013, 0, honey, 1, 1],
-  [0.112, 0, 0, honey, 1, 1],
+  [0.076, 0.0028, 0.004, burntSugar, 0],
+  [0.085, 0.0026, 0.0045, burntSugar, 0],
+  [0.098, 0.0024, 0, amber, 0.4],
+  [0.111, 0.0022, 0, honey, 1],
+  [0.112, 0.0013, 0, honey, 1],
+  [0.112, 0, 0, honey, 1],
 ] as const
-type Ring = readonly [radius: number, height: number, flute: number, pigment: number, wetness: number, spread: number]
+type Ring = readonly [radius: number, height: number, flute: number, pigment: number, spread: number, wetness?: number]
+/** Its `syrup` tells the custard’s shader where it is wet. The pool goes without, as three builds a shader of its own for every set of attributes, even those it never reads. */
 function caramelGeometry(rings: ReadonlyArray<Ring>, sides: number) {
-  const g = loft(rings, sides, ([radius, y, flute, , , pool], u) => {
+  const g = loft(rings, sides, ([radius, y, flute, , pool], u) => {
     const r = radius + flute * Math.cos(10 * u) + pool * (0.003 * Math.cos(u * 3) + 0.002 * Math.sin(u * 5 + 2))
     return [r * Math.sin(u) + pool * 0.004, y, r * Math.cos(u) + pool * 0.003]
   })
@@ -52,7 +53,9 @@ function caramelGeometry(rings: ReadonlyArray<Ring>, sides: number) {
   const ringAt = (i: number) => rings[i === rings.length * sides ? 0 : Math.min(rings.length - 1, Math.floor(i / sides))]
   const pigment = new Color
   paint(g, (_x, _y, _z, i) => pigment.setHex(ringAt(i)[3]))
-  g.setAttribute('syrup', new Float32BufferAttribute(Array.from({length: g.getAttribute('position').count}, (_, i) => ringAt(i)[4]), 1))
+  if (ringAt(0)[5] !== undefined) {
+    g.setAttribute('syrup', new Float32BufferAttribute(Array.from({length: g.getAttribute('position').count}, (_, i) => ringAt(i)[5] ?? 0), 1))
+  }
   return g
 }
 function custardMaterial() {

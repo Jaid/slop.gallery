@@ -2,7 +2,7 @@ import type {Dish} from '../../src/dishes/index.ts'
 import type {Plate} from '../../src/plates/index.ts'
 import type {BanquetService} from '../../src/rooms/banquet/settings.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
-import type {BufferGeometry} from 'three/webgpu'
+import type {BufferGeometry, Node} from 'three/webgpu'
 
 import {describe, expect, test} from 'bun:test'
 
@@ -178,8 +178,12 @@ describe('the Banquet table', () => {
         const dish = await loadDish(id)
         expect(dish.id).toBe(id)
         const model = dish.createModel(curveDetail)
-        for (const {geometry} of model.parts) {
+        for (const {geometry, material, name} of model.parts) {
           expect(triangleCount(geometry), id).toBeGreaterThan(0)
+          // Plain materials share one shader, but only as long as their geometries carry the same attributes, whether it reads them or not.
+          if (!Object.values(material).some(value => (value as Node | null | undefined)?.isNode)) {
+            expect(new Set(Object.keys(geometry.attributes)), name).toEqual(new Set(['normal', 'position', material.vertexColors ? 'color' : 'uv']))
+          }
           const {count} = geometry.getAttribute('position')
           for (const attr of Object.values(geometry.attributes)) {
             expect(attr.count, id).toBe(count)
