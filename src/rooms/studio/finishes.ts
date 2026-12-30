@@ -217,8 +217,8 @@ export const studioWalls = {
     },
   },
   bastion: {
-    title: 'Bastion castle stone',
-    // The Bastion’s castle stone, its baseboard of the same stone.
+    title: 'Castle stone',
+    // The castle stone the Bastion was built of at first, its baseboard of the same stone.
     async load() {
       const {default: CastleStoneMaterial} = await import('#src/lib/materials/CastleStoneMaterial.ts')
       return () => {

@@ -11,6 +11,7 @@ import ArchitecturalConcreteMaterial from '#src/lib/materials/ArchitecturalConcr
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
+import {bastionStone} from '#src/lib/materials/bastion/index.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
 import ClawdsWallpaperMaterial from '#src/lib/materials/ClawdsWallpaperMaterial.ts'
 import CorridorHallWallMaterial from '#src/lib/materials/CorridorHallWallMaterial.ts'
@@ -69,7 +70,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
 
   /** the castle stone of the Lodge, the Bastion with its western climb and the corridor, which run underground, beyond the reach of the sun */
   get castleStone(): NodeMaterial {
-    return this.once('castleStone', () => lightIndoors(new CastleStoneMaterial))
+    return this.once('castleStone', () => lightIndoors(new CastleStoneMaterial(bastionStone(slopGallery.walls))))
   }
 
   /** Clawds, the upstairs hall’s daisy stickers, its rows laid out from the papered half-landing at the foot of the return flight */

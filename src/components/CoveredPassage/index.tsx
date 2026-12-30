@@ -68,7 +68,7 @@ export default function CoveredPassage({passage, material, mounts = unlit, pavin
       <Branch not={timber}>{collision.map((args, i) => <TrimeshCollider key={i} args={args} />)}</Branch>
       <Branch if={timber}><TimberFrame geometry={geometry} lining={material} material={timber!} /></Branch>
       <Branch not={timber}>
-        <mesh castShadow geometry={vault.shell} material={material} name='castle-barrel-vault' receiveShadow />
+        <mesh castShadow geometry={vault.shell} material={material} name='castle-barrel-vault' receiveShadow userData={{vaultRadius: passage.width / 2}} />
         <Branch if={vault.ribs.hasAttribute('position')}><mesh castShadow geometry={vault.ribs} material={material} name='castle-vault-ribs' receiveShadow /></Branch>
       </Branch>
     </RigidBody>

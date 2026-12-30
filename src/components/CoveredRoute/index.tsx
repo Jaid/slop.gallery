@@ -47,7 +47,7 @@ export default function CoveredRoute({passage, material, lanterns, mounts: fixed
         {/* The paving is swept in world space. */}
         <Branch if={reflection}><group position-y={pavingMaterial?.level} rotation-x={-Math.PI / 2}><primitive object={reflection!} /></group></Branch>
       </mesh>
-      <mesh castShadow geometry={vault.shell} material={material} name='castle-barrel-vault' receiveShadow />
+      <mesh castShadow geometry={vault.shell} material={material} name='castle-barrel-vault' receiveShadow userData={{vaultRadius: passage.width / 2}} />
       <mesh castShadow geometry={vault.ribs} material={material} name='castle-vault-ribs' receiveShadow />
     </RigidBody>
     <Branch if={mounts.length > 0}><PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={mounts} name={`${passage.name}-pendants`} /></Branch>

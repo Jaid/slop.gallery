@@ -3,7 +3,8 @@ import type {Node} from 'three/webgpu'
 import hsl from 'okhsl'
 import {color, exp, float, max, mix, mx_noise_float, normalView, positionWorld, select, vec2, vec3} from 'three/tsl'
 
-import {castleStone, castleStoneFinish} from './castleStone.ts'
+import {bastionStone} from './bastion/index.ts'
+import {castleStoneFinish} from './castleStone.ts'
 import {heightNormal, inside, visibleDetail} from './filters.ts'
 import PlanarMirrorMaterial from './PlanarMirrorMaterial.ts'
 
@@ -64,7 +65,7 @@ export default class PuddledCastleStoneMaterial extends PlanarMirrorMaterial {
   readonly level: number
 
   constructor({level, pools = [], reflections = true, rises = []}: PuddledCastleStoneOptions) {
-    const stone = castleStone()
+    const stone = bastionStone()
     // Only the floor holds water, neither the slab’s sides nor its underside.
     const top = select(stone.floor, float(1), float(0))
     const point = positionWorld.xz
@@ -105,7 +106,7 @@ export default class PuddledCastleStoneMaterial extends PlanarMirrorMaterial {
     this.colorNode = mix(stone.color.pow(soaked.mul(0.8).add(1)), color(hsl.integer(105, 22, 11)), murk)
     // Still water shows every lamp as a sharp highlight.
     this.roughnessNode = mix(stone.roughness.mul(soaked.mul(-0.35).add(1)), float(0.05), water)
-    this.normalNode = mix(heightNormal(stone.height), normalView, water).normalize()
+    this.normalNode = mix(stone.normal ?? heightNormal(stone.height), normalView, water).normalize()
     this.level = level
   }
 }
