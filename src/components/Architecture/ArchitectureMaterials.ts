@@ -24,7 +24,7 @@ import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
-import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
+import PalmetteWallMaterial from '#src/lib/materials/vesper/PalmetteWallMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
@@ -32,7 +32,6 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 
 import liningOf from './linings.ts'
 
-const vesper = slopGallery.room('vesper')
 /** the long walls of the Corridor’s hall, wainscoted and plastered between its frames */
 const corridorHallWalls = new Set<string>(corridorHallWallIds)
 
@@ -144,11 +143,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('salon', () => new FrescoMaterials('salon'))
   }
 
+  /** the Vesper’s gilded palmettes on green plaster */
   get vesperWall(): NodeMaterial {
-    return this.once('vesperWall', () => new VesperWallMaterial({
-      center: vesper.center,
-      size: vesper.size,
-    }))
+    return this.once('vesperWall', () => new PalmetteWallMaterial)
   }
 
   /** The Sienna’s continuous walnut lining through to the Vesper and through to its vestibule. */
@@ -203,6 +200,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** What the wall’s trim is made of, or undefined for the plain trim of the shared wall surfaces. */
   trim(wall: Wall): Material | undefined {
     switch (wall.room) {
+      case 'vesper': {
+        return this.joinery
+      }
       case 'forge': {
         return this.forge.frame
       }

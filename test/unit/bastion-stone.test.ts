@@ -71,6 +71,8 @@ test('the dry work and the paving that holds water read one mineral field, which
 })
 test('every pixel field comes in the size its material asks for', () => {
   const sizes = {
+    limeAndLeaf: 512 ** 2 * 4,
+    palmettes: 1024 * 640 * 4,
     quarry: 256 ** 2 * 4,
   }
   for (const [name, size] of Object.entries(sizes)) {
