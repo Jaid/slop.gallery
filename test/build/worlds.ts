@@ -101,6 +101,11 @@ for (const name of ['knot-catalog', 'knot-shaders']) {
     fail(`The ${name} chunk loads with the page instead of on demand.`)
   }
 }
+// Only the controls come from Drei. Moonfall’s worker needs Meshopt’s simplifier, not the decoder that loads compressed glTF models.
+const unusedLoader = chunks.values().flatMap(chunk => chunk.modules).find(module => /\/three\/examples\/jsm\/(?:libs\/meshopt_decoder\.module|loaders\/(?:DRACO|FBX|GLTF|KTX2)Loader)\.js$/u.test(module))
+if (unusedLoader) {
+  fail(`Drei’s unused loaders are in the build: ${unusedLoader}.`)
+}
 // Every Branch is baked into a plain condition before the React Compiler lowers the JSX, so its runtime never ships.
 if (chunks.some(chunk => chunk.modules.some(module => module.includes('/node_modules/branch-component/')))) {
   fail('The branch-component runtime is in the build, so a Branch was not baked away.')
