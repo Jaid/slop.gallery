@@ -1,4 +1,6 @@
-import {BufferGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
+import type {Vector3} from 'three/webgpu'
+
+import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 /** Collects triangles and winds each of them to face along the normals of its corners. */
 export default class TriangleSoup {
@@ -55,17 +57,31 @@ export default class TriangleSoup {
 
   /** Adds a triangle, skipping it if it has no area. */
   triangle(a: number, b: number, c: number) {
-    const corner = (index: number) => new Vector3(this.positions[index * 3], this.positions[index * 3 + 1], this.positions[index * 3 + 2])
-    const [pa, pb, pc] = [corner(a), corner(b), corner(c)]
-    const face = pb.sub(pa).cross(pc.sub(pa))
-    if (face.lengthSq() < 1e-14) {
+    // Every vertex of a large geometry passes through here a few times, so go without vectors.
+    const {indices, normals, positions} = this
+    const i = a * 3
+    const j = b * 3
+    const k = c * 3
+    const x = positions[i]
+    const y = positions[i + 1]
+    const z = positions[i + 2]
+    const ux = positions[j] - x
+    const uy = positions[j + 1] - y
+    const uz = positions[j + 2] - z
+    const vx = positions[k] - x
+    const vy = positions[k + 1] - y
+    const vz = positions[k + 2] - z
+    const faceX = uy * vz - uz * vy
+    const faceY = uz * vx - ux * vz
+    const faceZ = ux * vy - uy * vx
+    if (faceX * faceX + faceY * faceY + faceZ * faceZ < 1e-14) {
       return
     }
-    const normal = [a, b, c].reduce((sum, index) => sum.add(new Vector3(this.normals[index * 3], this.normals[index * 3 + 1], this.normals[index * 3 + 2])), new Vector3)
-    if (face.dot(normal) >= 0) {
-      this.indices.push(a, b, c)
+    const facing = faceX * (normals[i] + normals[j] + normals[k]) + faceY * (normals[i + 1] + normals[j + 1] + normals[k + 1]) + faceZ * (normals[i + 2] + normals[j + 2] + normals[k + 2])
+    if (facing >= 0) {
+      indices.push(a, b, c)
     } else {
-      this.indices.push(a, c, b)
+      indices.push(a, c, b)
     }
   }
 }
