@@ -71,6 +71,8 @@ test('the dry work and the paving that holds water read one mineral field, which
 })
 test('every pixel field comes in the size its material asks for', () => {
   const sizes = {
+    faults: 4096 * 384 * 2,
+    grain: 256 ** 2 * 4,
     limeAndLeaf: 512 ** 2 * 4,
     palmettes: 1024 * 640 * 4,
     quarry: 256 ** 2 * 4,

@@ -357,8 +357,8 @@ export const studioFloors = {
     },
   },
   moonfall: {
-    title: 'Moonfall slate',
-    // Moonfall’s honed slate in the colors of this game’s Moonfall, without its crater’s fractures.
+    title: 'Honed slate',
+    // The slate Moonfall lay on before its bronze, honed, in the colors of this game’s Moonfall and without its crater’s fractures.
     async load() {
       const [{default: SlateFloorMaterial}, {moonfallSlate, moonfallTheme}] = await Promise.all([import('#src/lib/materials/SlateFloorMaterial.ts'), import('#src/lib/gallery/moonfall/palette.ts')])
       return () => floor(new SlateFloorMaterial({
