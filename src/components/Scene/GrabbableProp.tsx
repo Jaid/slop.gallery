@@ -157,7 +157,7 @@ type GrabbablePropProps = Omit<RigidBodyProps, 'children' | 'mass' | 'position' 
   /** the orb a fusion that uses the prop up leaves of it, which flips out of the portal after the result, like a themed orb’s clear glass */
   remains?: Orb
   /** For props drawn elsewhere, e.g. by an instanced batch, whose children are only invisible stand-ins: builds what the studio photographs when the prop is thrown into a portrait. */
-  snapshotSubject?: () => SnapshotSubject
+  snapshotSubject?: () => Promise<SnapshotSubject>
   /** what the prop sounds like striking something, like an orb’s glass; silent if left out */
   striker?: Striker
   title: string
@@ -279,7 +279,7 @@ function PresentProp({id, title, consumable, ingredient, mood, orb, orbit, child
         handBack(rigidBody, prop, velocity, spin)
       },
       snapshot: async () => {
-        const subject = callbacks.current.snapshotSubject?.()
+        const subject = await callbacks.current.snapshotSubject?.()
         if (!subject) {
           const {image} = await snapshotObject(prop)
           return image

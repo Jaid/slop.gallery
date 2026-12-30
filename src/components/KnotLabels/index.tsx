@@ -1,7 +1,7 @@
 import type {SnapshotSubject} from '#src/components/Scene/GrabbableProp.tsx'
 import type {KnotLabel} from './layout.ts'
 import type {Vec3} from 'math'
-import type {Material, Node, Texture} from 'three/webgpu'
+import type {Material, Texture} from 'three/webgpu'
 
 import {useFrame} from '@react-three/fiber'
 import {CuboidCollider, CylinderCollider} from '@react-three/rapier'
@@ -13,12 +13,12 @@ import {attribute, texture, uv, vec2} from 'three/tsl'
 import {Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
 import InteractiveObject from '#component/InteractiveObject'
-import {KnotLabelFaces} from '#component/KnotLabelFace'
+import KnotLabelFace, {KnotLabelFaces} from '#component/KnotLabelFace'
 import GrabbableProp, {propObjects} from '#src/components/Scene/GrabbableProp.tsx'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import InstancedPropVisuals from '#src/lib/physics/InstancedPropVisuals.ts'
 import {fitCanvasTextureResolution, graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
-import useLoadingElementTexture from '#src/lib/useLoadingElementTexture.ts'
+import useLoadingElementTexture, {renderElementTexture} from '#src/lib/useLoadingElementTexture.ts'
 
 import {labelAtlasColumns, labelBackground, labelHeight, labelWidth} from './layout.ts'
 import createSupportGeometry from './supportGeometry.ts'
@@ -66,8 +66,6 @@ export default function KnotLabels({signs, onActivate}: {
       face.polygonOffsetUnits = -1
       return face
     }
-    /** the face color sampled from `atlas`, with each face’s tile at `offset` */
-    const atlasColor = (atlas: Texture, offset: Node<'vec2'>) => texture(atlas, uv().mul(vec2(1 / labelAtlasColumns, 1 / atlasRows)).add(offset))
     const material = faceMaterial()
     const faces = new InstancedMesh(geometry, material, signs.length)
     faces.name = 'knot-nameplates'
@@ -93,20 +91,30 @@ export default function KnotLabels({signs, onActivate}: {
       faces,
       supports,
       setAtlas(atlas: Texture | null) {
-        material.colorNode = atlas ? atlasColor(atlas, attribute('labelOffset', 'vec2')) : null
+        material.colorNode = atlas ? texture(atlas, uv().mul(vec2(1 / labelAtlasColumns, 1 / atlasRows)).add(attribute('labelOffset', 'vec2'))) : null
         material.needsUpdate = true
       },
-      /** the nameplate of the sign at `index` alone, plaque and stand, as the instanced batches draw it with `atlas` and `stand` */
-      snapshotSubject(index: number, atlas: Texture | null, stand: Material): SnapshotSubject {
+      /** the nameplate of the `exhibit` alone, plaque and stand, as the instanced batches draw it, with a texture of its own for its face, as the studio has a device of its own and the atlas lets go of its canvas once it is uploaded */
+      async snapshotSubject(exhibit: KnotLabel, stand: Material): Promise<SnapshotSubject> {
+        const lettering = await renderElementTexture({
+          width: labelWidth,
+          height: labelHeight,
+          resolution,
+          name: `Knot nameplate: ${exhibit.title}`,
+          mipmaps,
+          retain: false,
+          render: () => <KnotLabelFace exhibit={exhibit} />,
+        })
         const face = faceMaterial()
-        if (atlas) {
-          face.colorNode = atlasColor(atlas, vec2(offsets[index * 2], offsets[index * 2 + 1]))
-        }
+        face.colorNode = texture(lettering)
         const object = new Group
         object.add(new Mesh(plate, face), new Mesh(supports.geometry, stand))
         return {
           object,
-          dispose: () => face.dispose(),
+          dispose() {
+            face.dispose()
+            lettering.dispose()
+          },
         }
       },
       visuals: new InstancedPropVisuals(meshes, signs.map(sign => knotSignId(sign.entry.id))),
@@ -127,6 +135,7 @@ export default function KnotLabels({signs, onActivate}: {
     resolution: atlasResolution,
     name: 'Knot nameplate atlas',
     mipmaps,
+    retain: false,
     render: () => <KnotLabelFaces exhibits={signs.map(sign => sign.entry)} />,
   }), [atlasResolution, atlasRows, signs]))
   useEffect(() => {
@@ -136,7 +145,7 @@ export default function KnotLabels({signs, onActivate}: {
   return <>
     <primitive object={resources.faces} />
     <primitive object={resources.supports}><primitive attach='material' object={supportMaterial} /></primitive>
-    {signs.map(({entry, position, rotation}, signIndex) => <GrabbableProp key={entry.id} id={knotSignId(entry.id)} angularDamping={0.15} colliders={false} friction={0.9} linearDamping={0.1} position={position} restitution={0.1} rotation={[0, rotation, 0]} snapshotSubject={() => resources.snapshotSubject(signIndex, atlas, supportMaterial)} title={`${entry.title} · nameplate`} type='dynamic'>
+    {signs.map(({entry, position, rotation}) => <GrabbableProp key={entry.id} id={knotSignId(entry.id)} angularDamping={0.15} colliders={false} friction={0.9} linearDamping={0.1} position={position} restitution={0.1} rotation={[0, rotation, 0]} snapshotSubject={() => resources.snapshotSubject(entry, supportMaterial)} title={`${entry.title} · nameplate`} type='dynamic'>
       {/* Raycast-only copy; visible geometry remains instanced. */}
       <InteractiveObject id={knotSignId(entry.id)} action='Listen' title={`${entry.title} nameplate`} onActivate={() => onActivate(entry)}>
         <mesh dispose={null} geometry={resources.supports.geometry} material={supportMaterial} visible={false} />
