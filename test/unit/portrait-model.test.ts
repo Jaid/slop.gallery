@@ -1,4 +1,4 @@
-import type {ArtworkHolder} from '../../src/lib/gallery/PortraitModel.ts'
+import type {ArtworkLoader} from '../../src/lib/gallery/PortraitModel.ts'
 import type {Mesh, MeshBasicNodeMaterial} from 'three/webgpu'
 
 import {describe, expect, mock, test} from 'bun:test'
@@ -11,18 +11,13 @@ import PortraitModel from '../../src/lib/gallery/PortraitModel.ts'
 import {subjectRadius} from '../../src/lib/rendering/studio/studioFraming.ts'
 import {artworkPlaceholders} from '../../src/lib/useArtworkTexture.ts'
 
-/** What stands in for the textures the artworks share: one texture per test, with what was released. */
-const artwork = (texture: Promise<Texture> = Promise.resolve(new Texture)) => {
-  const release = mock(() => {})
-  const hold = mock<ArtworkHolder>(() => ({
-    texture,
-    release,
-  }))
-  return {
-    hold,
-    release,
-  }
-}
+/** the texture of a small artwork */
+const artworkTexture = () => new Texture({
+  width: 4,
+  height: 4,
+})
+/** What stands in for loading an artwork: one texture per test. */
+const artwork = (texture = Promise.resolve(artworkTexture())) => mock<ArtworkLoader>(() => texture)
 const work = {
   width: 2.4,
   height: 1.6,
@@ -42,11 +37,10 @@ const meshes = (model: PortraitModel) => {
 }
 describe('a work as an object apart from the world', () => {
   test.each(Object.entries(frames))('in the %s frame, it lies around its own middle, exactly as large as it tells, its image where its frame shows it', (id, frame) => {
-    const {hold} = artwork()
     const model = new PortraitModel({
       ...work,
       frame: id as keyof typeof frames,
-    }, hold)
+    }, artwork())
     try {
       model.object.updateMatrixWorld(true)
       const {frame: moulding, image} = meshes(model)
@@ -85,43 +79,30 @@ describe('a work as an object apart from the world', () => {
     }
   })
   test('a work without a frame of its own wears the default one', () => {
-    const {hold} = artwork()
-    const model = new PortraitModel(work, hold)
+    const model = new PortraitModel(work, artwork())
     expect(meshes(model).frame.material).toBe(classicFrame.materials)
     model.dispose()
   })
-  test('shows a placeholder until the artwork has loaded, then a texture of its own from the same image', async () => {
-    const shared = new Texture({
-      width: 4,
-      height: 4,
-    })
-    shared.flipY = true
-    const loading = Promise.withResolvers<Texture>()
-    const {hold, release} = artwork(loading.promise)
-    const model = new PortraitModel(work, hold)
-    const {image} = meshes(model)
-    expect(hold).toHaveBeenCalledWith(work.source)
+  test('shows a placeholder until the artwork has loaded, then its texture, which goes with the model', async () => {
+    const loading = Promise.withResolvers<ReturnType<typeof artworkTexture>>()
+    const load = artwork(loading.promise)
+    const model = new PortraitModel(work, load)
+    const {frame: moulding, image} = meshes(model)
+    expect(load).toHaveBeenCalledWith(work.source)
     expect(image.material.map).toBeNull()
     expect(image.material.color.getHex()).toBe(artworkPlaceholders.loading)
-    loading.resolve(shared)
+    const own = artworkTexture()
+    loading.resolve(own)
     await model.loaded
-    const own = image.material.map!
-    expect(own).not.toBe(shared)
-    // The same decoded image, laid out alike, uploaded for whoever draws the model.
-    expect(own.source).toBe(shared.source)
-    expect(own.flipY).toBe(true)
-    expect(own.version).toBeGreaterThan(0)
+    expect(image.material.map).toBe(own)
     expect(image.material.color.getHex()).toBe(0xFF_FF_FF)
     // Disposing the model frees its own texture and geometries, never what the world shares.
     const disposed = {
       own: mock(() => {}),
-      shared: mock(() => {}),
       frameGeometry: mock(() => {}),
       frameMaterial: mock(() => {}),
     }
     own.addEventListener('dispose', disposed.own)
-    shared.addEventListener('dispose', disposed.shared)
-    const {frame: moulding} = meshes(model)
     moulding.geometry.addEventListener('dispose', disposed.frameGeometry)
     for (const material of classicFrame.materials) {
       material.addEventListener('dispose', disposed.frameMaterial)
@@ -131,9 +112,7 @@ describe('a work as an object apart from the world', () => {
       model.dispose()
       expect(disposed.own).toHaveBeenCalledTimes(1)
       expect(disposed.frameGeometry).toHaveBeenCalledTimes(1)
-      expect(disposed.shared).not.toHaveBeenCalled()
       expect(disposed.frameMaterial).not.toHaveBeenCalled()
-      expect(release).toHaveBeenCalledTimes(1)
       expect(model.object.children).toHaveLength(0)
     } finally {
       for (const material of classicFrame.materials) {
@@ -142,15 +121,10 @@ describe('a work as an object apart from the world', () => {
     }
   })
   test('a work on a canvas material shows its image on a material of its own of it, which goes with the model', async () => {
-    const shared = new Texture({
-      width: 4,
-      height: 4,
-    })
-    const {hold} = artwork(Promise.resolve(shared))
     const model = new PortraitModel({
       ...work,
       canvasMaterial: 'moire',
-    }, hold)
+    }, artwork())
     const {image} = meshes(model)
     const placeholder = image.material
     const disposed = {
@@ -169,23 +143,24 @@ describe('a work as an object apart from the world', () => {
   })
   test('an artwork that can’t be loaded shows as failed, and the model still counts as loaded', async () => {
     const failing = Promise.reject(new Error('gone'))
-    const {hold} = artwork(failing)
-    const model = new PortraitModel(work, hold)
+    const model = new PortraitModel(work, artwork(failing))
     await model.loaded
     const {image} = meshes(model)
     expect(image.material.map).toBeNull()
     expect(image.material.color.getHex()).toBe(artworkPlaceholders.failed)
     model.dispose()
   })
-  test('a model disposed while its artwork still loads never takes a texture', async () => {
-    const loading = Promise.withResolvers<Texture>()
-    const {hold, release} = artwork(loading.promise)
-    const model = new PortraitModel(work, hold)
+  test('a model disposed while its artwork still loads never takes the texture, which goes as it arrives', async () => {
+    const loading = Promise.withResolvers<ReturnType<typeof artworkTexture>>()
+    const model = new PortraitModel(work, artwork(loading.promise))
     const {image} = meshes(model)
     model.dispose()
-    loading.resolve(new Texture)
+    const late = artworkTexture()
+    const disposed = mock(() => {})
+    late.addEventListener('dispose', disposed)
+    loading.resolve(late)
     await model.loaded
     expect(image.material.map).toBeNull()
-    expect(release).toHaveBeenCalledTimes(1)
+    expect(disposed).toHaveBeenCalledTimes(1)
   })
 })

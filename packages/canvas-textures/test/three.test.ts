@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, expect, mock, test} from 'bun:test'
+import {afterEach, beforeEach, expect, mock, spyOn, test} from 'bun:test'
 
 import {LinearFilter, LinearMipmapLinearFilter, NoColorSpace, SRGBColorSpace} from 'three/webgpu'
 
@@ -234,6 +234,61 @@ test('synchronous external images retain canvas storage until texture disposal',
   texture.dispose()
   texture.dispose()
   expect(fixture.surfaces[0].canvas.width).toBe(0)
+})
+test('without retaining it, the canvas goes with its first upload and leaves its size', () => {
+  const texture = renderCanvasTexture({
+    width: 4,
+    height: 2,
+    name: 'photo',
+    retain: false,
+    draw() {},
+  })
+  const [{canvas}] = fixture.surfaces
+  // Nothing is lost before a renderer copied it.
+  expect(texture.image).toBe(canvas as unknown as HTMLCanvasElement)
+  expect(canvas.width).toBe(4)
+  expect(texture.source.dataReady).toBe(true)
+  const {version} = texture
+  // three calls it right after each upload.
+  texture.onUpdate!(texture)
+  expect([canvas.width, canvas.height]).toEqual([0, 0])
+  expect(texture.image).toEqual({
+    width: 4,
+    height: 2,
+  })
+  // Another upload would find nothing to copy, and none is asked for.
+  expect(texture.source.dataReady).toBe(false)
+  expect(texture.version).toBe(version)
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    texture.onUpdate!(texture)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toContain('“photo”')
+    expect(texture.onUpdate).toBeNull()
+  } finally {
+    warn.mockRestore()
+  }
+  texture.dispose()
+})
+test('a texture disposed before it was ever uploaded releases its canvas all the same', () => {
+  const texture = renderCanvasTexture({
+    width: 4,
+    height: 2,
+    retain: false,
+    draw() {},
+  })
+  texture.dispose()
+  expect(fixture.surfaces[0].canvas.width).toBe(0)
+})
+test('retained canvases outlive their uploads', () => {
+  const texture = renderCanvasTexture({
+    width: 4,
+    height: 2,
+    draw() {},
+  })
+  expect(texture.onUpdate).toBeNull()
+  expect(texture.source.dataReady).toBe(true)
+  texture.dispose()
 })
 test('input cleanup failure cannot leak an otherwise completed canvas texture', async () => {
   const failedCleanupController = new AbortController

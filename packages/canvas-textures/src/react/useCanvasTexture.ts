@@ -1,4 +1,5 @@
 import type {CanvasTextureRecipe} from '../three/types.ts'
+import type {CanvasSize} from '../types.ts'
 import type {Texture} from 'three/webgpu'
 
 import {useEffect, useState} from 'react'
@@ -11,11 +12,11 @@ export type ReactCanvasTextureRecipe<T> = CanvasTextureRecipe<T> & {onError?: (e
 export default function useCanvasTexture<T>(recipe: ReactCanvasTextureRecipe<T>) {
   const [result, setResult] = useState<{
     recipe: ReactCanvasTextureRecipe<T>
-    texture: Texture<HTMLCanvasElement>
+    texture: Texture<CanvasSize>
   } | null>(null)
   useEffect(() => {
     const controller = new AbortController
-    let owned: Texture<HTMLCanvasElement> | null = null
+    let owned: Texture<CanvasSize> | null = null
     const render = async () => {
       try {
         const texture = await prepareCanvasTexture(recipe, controller.signal)

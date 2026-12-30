@@ -2,17 +2,14 @@ import type {ArtworkCrop} from './gallery/artworkCrop.ts'
 import type {Portrait} from './gallery/types.ts'
 import type {Encoding} from './imageEncoding/draw.ts'
 
+import {limitAsync} from 'es-toolkit'
+
 import {loadBlob} from './gallery/actions.ts'
 import {cropSquare} from './gallery/artworkCrop.ts'
-import draw from './imageEncoding/draw.ts'
 import offload from './imageEncoding/offload.ts'
-import {peekArtworkImage} from './useArtworkTexture.ts'
 
 /** what makes the small image of an artwork */
 export type ThumbnailMaker = (source: Source, crop?: ArtworkCrop) => Promise<Blob>
-/** what finds an artwork already decoded, or undefined where it isn’t */
-export type DecodedArtworkLookup = (source: Source) => DecodedImage | undefined
-type DecodedImage = HTMLCanvasElement | ImageBitmap
 type Source = Blob | string
 type Entry = {
   promise: Promise<string>
@@ -22,15 +19,8 @@ type Entry = {
 /** the length of a thumbnail’s sides in pixels, enough for a cell of the collection’s grid on a dense screen */
 export const thumbnailSize = 320
 
-/**
- * The artwork’s thumbnail: draw a borrowed image in place, transferring only a bitmap decoded just for the thumbnail.
- * @param decoded finds the artwork already decoded, in the textures the artworks share by default; it is only looked at, never loaded or held
- */
-export async function makeThumbnail(source: Source, crop?: ArtworkCrop, decoded: DecodedArtworkLookup = peekArtworkImage) {
-  const image = decoded(source)
-  if (image) {
-    return draw(image, thumbnailEncoding(image, crop))
-  }
+/** The artwork’s thumbnail, drawn and encoded in a worker from its image decoded anew, as its texture lets go of its pixels once it is uploaded. */
+export async function makeThumbnail(source: Source, crop?: ArtworkCrop) {
   const bitmap = await createImageBitmap(await loadBlob(source))
   try {
     return await offload(bitmap, thumbnailEncoding(bitmap, crop))
@@ -40,7 +30,7 @@ export async function makeThumbnail(source: Source, crop?: ArtworkCrop, decoded:
 }
 
 /** The work’s square, scaled down to at most {@link thumbnailSize} on each side, as a small WebP. */
-function thumbnailEncoding(image: DecodedImage, crop?: ArtworkCrop): Encoding {
+function thumbnailEncoding(image: ImageBitmap, crop?: ArtworkCrop): Encoding {
   const {left, top, side} = cropSquare(image, crop)
   const size = Math.min(Math.round(side), thumbnailSize)
   return {
@@ -121,7 +111,7 @@ export class ArtworkThumbnails {
   }
 }
 
-/** the thumbnails of the collection’s artworks */
-const artworkThumbnails = new ArtworkThumbnails
+/** the thumbnails of the collection’s artworks, of which a few are made at a time, as the pause menu asks for all of them at once and each has its whole image decoded meanwhile, about ten megabytes */
+const artworkThumbnails = new ArtworkThumbnails(limitAsync(makeThumbnail, 8))
 
 export default artworkThumbnails

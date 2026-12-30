@@ -1,4 +1,4 @@
-import type {ArtworkHolder, PortraitModelSubject} from '#src/lib/gallery/PortraitModel.ts'
+import type {ArtworkLoader, PortraitModelSubject} from '#src/lib/gallery/PortraitModel.ts'
 import type StudioView from '#src/lib/rendering/studio/StudioView.ts'
 
 import PortraitModel from '#src/lib/gallery/PortraitModel.ts'
@@ -11,10 +11,10 @@ export type StagingOutcome = 'failed' | 'ready'
 /**
  * Shows the model of a work on the stage once its artwork has loaded and tells `settle` how that ended. The returned function gives it up: it takes the model off the stage, or keeps it from getting there, never settles and disposes the model once whatever still compiles it is done.
  * A model given up on while its artwork still loads never asks for the stage, so it can’t take the place of a work shown after it.
- * @param hold loads the artwork’s texture, see {@link PortraitModel}
+ * @param load loads the artwork’s texture, see {@link PortraitModel}
  */
-export default function stagePortrait(view: PortraitStage, subject: PortraitModelSubject, settle: (outcome: StagingOutcome) => void, hold?: ArtworkHolder) {
-  const model = new PortraitModel(subject, hold)
+export default function stagePortrait(view: PortraitStage, subject: PortraitModelSubject, settle: (outcome: StagingOutcome) => void, load?: ArtworkLoader) {
+  const model = new PortraitModel(subject, load)
   let current = true
   const shown = model.loaded.then(() => current && view.show(model.object, model.size)).then(onStage => {
     if (onStage && current) {

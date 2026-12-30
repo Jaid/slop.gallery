@@ -1,12 +1,12 @@
+import type {ArtworkTexture} from '../../loadArtworkTexture.ts'
 import type {XrayEngineId} from '../xrayEngineParameter.ts'
-import type {Texture} from 'three/webgpu'
 import type {WireframeMask, WireframeOptions} from 'wireframe-mask'
 import type {WireframeNode} from 'wireframe-mask/three'
 
 /** a work to see through, as whatever shows it has it */
 export type XrayedWork = {
   /** its image as the texture the artworks share holds it, whose shape its X-ray takes */
-  artwork: Texture<HTMLCanvasElement>
+  artwork: ArtworkTexture
   /** where its image comes from, which an image model gets */
   source: Blob | string
 }

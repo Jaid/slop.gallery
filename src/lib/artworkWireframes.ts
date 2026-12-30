@@ -1,10 +1,12 @@
+import type {ArtworkTexture} from './loadArtworkTexture.ts'
 import type {Texture} from 'three/webgpu'
-import type {DrawnWireframe, WireframeOptions, WireframePicture} from 'wireframe-mask'
+import type {DrawnWireframe, WireframeOptions} from 'wireframe-mask'
 import type {WireframeNode} from 'wireframe-mask/three'
 
 import WireframePool, {wireframeDefaults} from 'wireframe-mask'
 import {wireframeNode} from 'wireframe-mask/three'
 
+import {readArtwork} from './loadArtworkTexture.ts'
 import {trackLoadingPromise} from './loadingItems.ts'
 import {telemetry} from './telemetry/index.ts'
 
@@ -31,7 +33,7 @@ let lastNode = 0
  * The wireframe of the work whose image the texture holds, drawn with the `options` in a worker once for whatever asks for it with the same options, of which the last {@link keptWireframes} asked for are kept per work. A failure isn’t kept, so the next call tries again.
  * Aborting the `signal` rejects the promise; once everyone who asked for the drawing with a signal aborted it and nobody asked without one, the worker doesn’t draw it, unless it began already.
  */
-export function artworkWireframe(artwork: Texture<HTMLCanvasElement>, {options, signal}: {
+export function artworkWireframe(artwork: ArtworkTexture, {options, signal}: {
   options?: WireframeOptions
   signal?: AbortSignal
 } = {}): Promise<DrawnWireframe> {
@@ -54,7 +56,7 @@ export function artworkWireframe(artwork: Texture<HTMLCanvasElement>, {options, 
     // The one asked for last goes last, which is kept the longest.
     kept.delete(key)
   } else {
-    const drawn = draw(artwork.image, options)
+    const drawn = draw(artwork, options)
     drawn.promise.catch(() => {
       if (kept.get(key) === drawn) {
         kept.delete(key)
@@ -84,7 +86,7 @@ export function artworkWireframe(artwork: Texture<HTMLCanvasElement>, {options, 
 /**
  * A texture node of the work’s wireframe for a material to light it by, see `wireframeNode`: nothing lit at first, then the wireframe once the worker drew it, swapped in, so the material keeps its pipeline. A loading item until then, which captures wait for. Each node has textures of its own, which disposing it frees.
  */
-export default function artworkWireframeNode(artwork: Texture<HTMLCanvasElement>): WireframeNode {
+export default function artworkWireframeNode(artwork: ArtworkTexture): WireframeNode {
   const wireframe = wireframeNode(artworkWireframe(artwork), 'artwork-wireframe')
   return {
     ...wireframe,
@@ -113,21 +115,22 @@ async function waitFor(drawing: Drawing, signal: AbortSignal, forget: () => void
     signal.removeEventListener('abort', abort)
   }
 }
-/** Has the pool draw the picture with the options. */
-function draw(picture: WireframePicture, options: WireframeOptions | undefined): Drawing {
+/** Has the pool draw the work’s image with the options. */
+function draw(artwork: ArtworkTexture, options: WireframeOptions | undefined): Drawing {
   // A single worker, as the player only holds one work at a time, which starts with the first and stays for the page.
   pool ??= new WireframePool({workers: 1})
+  const drawer = pool
   const asked = performance.now()
   const controller = new AbortController
   const drawing: Drawing = {
     controller,
     done: false,
     waiting: 0,
-    promise: pool.draw(picture, {
+    promise: readArtwork(artwork, image => drawer.draw(image, {
       size: wireframeSize,
       options,
       signal: controller.signal,
-    }),
+    })),
   }
   drawing.promise.finally(() => {
     drawing.done = true

@@ -157,7 +157,8 @@ export default function KnotLabels({signs, ratings, action = 'Listen', onActivat
       height: labelHeight,
       resolution: atlasResolution,
     }, controller.signal)
-    void redrawPlates(atlas, signs.map(sign => sign.entry), ratings, shown.current.ratings, rasterize).catch((error: unknown) => {
+    // Its canvas is retained for this, and for the studio, which photographs a nameplate on a device of its own.
+    void redrawPlates(atlas as Texture<HTMLCanvasElement>, signs.map(sign => sign.entry), ratings, shown.current.ratings, rasterize).catch((error: unknown) => {
       if (!controller.signal.aborted) {
         console.error('Knot nameplate could not be redrawn.', error)
       }

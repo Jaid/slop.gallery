@@ -10,7 +10,7 @@ import {Color, Mesh, MeshBasicNodeMaterial, OrthographicCamera, PlaneGeometry, R
 
 /** No page navigation, attached DOM, input, focus, or app viewport changes. */
 export default async function verifyCanvasTextures() {
-  let owned: Texture<HTMLCanvasElement> | undefined
+  let owned: ReturnType<typeof renderCanvasTexture> | undefined
   let setups = 0
   let cleanups = 0
   function Owner() {
@@ -48,6 +48,7 @@ export default async function verifyCanvasTextures() {
   target.texture.colorSpace = SRGBColorSpace
   let unmountFiber: (() => Promise<void>) | undefined
   const errors: Array<string> = []
+  let released: ReturnType<typeof renderCanvasTexture> | undefined
   try {
     owner.render(<StrictMode><Owner /></StrictMode>)
     await until(() => setups === 2)
@@ -111,6 +112,39 @@ export default async function verifyCanvasTextures() {
       length: pixels.length,
     })}`)
     assert(blend[0] > 100 && blend[2] > 100 && blend[1] < 5, 'Canvas alpha did not blend over the blue background.')
+    // Without retaining it, the canvas goes right in the frame that uploads it, which still shows all of it.
+    let released2d: HTMLCanvasElement | undefined
+    released = renderCanvasTexture({
+      width: 4,
+      height: 4,
+      retain: false,
+      draw(context) {
+        released2d = context.canvas
+        context.fillStyle = '#00ff00'
+        context.fillRect(0, 0, 4, 4)
+      },
+    })
+    const material = (scene.children.find(child => child instanceof Mesh) as Mesh).material
+    root.render(<Plane texture={released} />)
+    await until(() => (scene.children.find(child => child instanceof Mesh) as Mesh).material !== material)
+    assert(released2d?.width === 4, 'The canvas was gone before its upload.')
+    renderer.render(scene, camera)
+    const releasedCanvas: number = released2d.width
+    assert(releasedCanvas === 0, 'The upload did not release the canvas.')
+    assert(released.image.width === 4 && released.image.height === 4, 'The released texture lost its size.')
+    const uploadedPixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, renderWidth, 4)
+    const uploaded = [...uploadedPixels.slice(0, 4)]
+    // Another upload has nothing to copy, so the texture has to stay as it is.
+    released.needsUpdate = true
+    renderer.render(scene, camera)
+    const askedPixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, renderWidth, 4)
+    const asked = [...askedPixels.slice(0, 4)]
+    for (const shown of [uploaded, asked]) {
+      assert(shown[0] < 5 && shown[1] > 245 && shown[2] < 5, `The released texture did not render green: ${JSON.stringify({
+        uploaded,
+        asked,
+      })}`)
+    }
     assert(errors.length === 0, errors.join('\n'))
     await unmountFiber()
     unmountFiber = undefined
@@ -125,9 +159,12 @@ export default async function verifyCanvasTextures() {
       red,
       green,
       blend,
+      uploaded,
+      asked,
       errors,
     }
   } finally {
+    released?.dispose()
     await unmountFiber?.()
     owner.unmount()
     target.dispose()

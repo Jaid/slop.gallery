@@ -19,7 +19,7 @@ const artworkOf = () => {
     data,
     width,
     height,
-  }) as unknown as Texture<HTMLCanvasElement>
+  })
 }
 describe('artwork wireframes', () => {
   test('are drawn once per work and options, the options left out the same as their defaults', async () => {

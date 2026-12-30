@@ -8,7 +8,7 @@ import type {FusionMaking, FusionResults} from '../../src/lib/gallery/fusion/res
 import type {FusionTiming} from '../../src/lib/gallery/fusion/timing.ts'
 import type {Portrait, ThrownItem} from '../../src/lib/gallery/types.ts'
 
-import {afterEach, beforeEach, expect, spyOn, test} from 'bun:test'
+import {afterEach, beforeEach, expect, mock, spyOn, test} from 'bun:test'
 
 import {vec3} from 'math'
 import hsl from 'okhsl'
@@ -251,7 +251,19 @@ test('a Christmas fusion keeps brewing until its bulbs are ready and only then c
     const job = director.fuseItem('a', christmas)
     director.result.resolve(image)
     await started.promise
-    expect(reading).toHaveBeenCalledWith(map, image)
+    expect(reading).toHaveBeenCalledTimes(1)
+    const [[drawn, picture]] = reading.mock.calls
+    expect(drawn).toBe(map)
+    // It is read against the result’s own image.
+    const previous = globalThis.createImageBitmap
+    const decode = mock(async (_image: ImageBitmapSource) => ({}) as ImageBitmap)
+    globalThis.createImageBitmap = decode
+    try {
+      await picture()
+    } finally {
+      globalThis.createImageBitmap = previous
+    }
+    expect(decode).toHaveBeenCalledWith(image)
     expect(director.opened[0].outcome).toBeUndefined()
     expect(useGallery.getState().portraits[0].source).toBe(a)
     expect(useGallery.getState().consumed).not.toContain(christmas.id)

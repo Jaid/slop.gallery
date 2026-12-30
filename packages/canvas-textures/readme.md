@@ -24,13 +24,36 @@ const texture = renderCanvasTexture({
 // texture.dispose() when that material no longer needs it.
 ```
 
-`resolution` (default 1) scales the backing canvas, for example 0.5 for a quarter of the pixels, while `draw` keeps using the logical `width`/`height` coordinates through a pre-scaled context. The transform stays on the texture’s context, so later partial redraws of `texture.image` also use logical coordinates.
+`resolution` (default 1) scales the backing canvas, for example 0.5 for a quarter of the pixels, while `draw` keeps using the logical `width`/`height` coordinates through a pre-scaled context. The transform stays on the texture’s context, so later partial redraws of a retained canvas (`texture.image as HTMLCanvasElement`) also use logical coordinates.
 
-GPU rasters use an sRGB canvas without readback optimization. Drawing is synchronous. The returned ordinary Three texture owns that canvas until disposal. No `getImageData()`, CPU pixel buffer, or `createImageBitmap(canvas)` snapshot is involved. Snapshotting a GPU-backed canvas can synchronously block on GPU work even though the API returns a promise.
+GPU rasters use an sRGB canvas without readback optimization. Drawing is synchronous. The returned ordinary Three texture owns that canvas until disposal, or until its first upload with `retain: false`, see [Releasing canvases](#releasing-canvases). No `getImageData()`, CPU pixel buffer, or `createImageBitmap(canvas)` snapshot is involved. Snapshotting a GPU-backed canvas can synchronously block on GPU work even though the API returns a promise.
 
 Three's WebGPU backend uploads the canvas through `copyExternalImageToTexture()`, not the `DataTexture` / `writeTexture()` path. This is not a guarantee of zero-copy transport. `texture.dispose()` releases canvas storage exactly once. Do not reuse a disposed texture.
 
 For synchronous textures held in React memoized resources, use an effect-replay-safe owner such as `useDisposable(texture)` from `disposable-lifetime/react`. A plain `useEffect(() => () => texture.dispose(), [texture])` destroys the still-mounted canvas during StrictMode effect replay. Prepared textures should use the hook below, which allocates each resource inside its effect and owns cleanup itself.
+
+## Releasing canvases
+
+A browser that paints 2D canvases on the GPU, like Chrome, keeps the pixels of each there for as long as anything holds the canvas. A texture made from one therefore takes up its memory twice, once as a texture and once as the canvas nobody looks at anymore: 10 mb for every 1600 × 1600 px.
+
+```ts
+const texture = renderCanvasTexture({
+  width: 1600,
+  height: 1600,
+  retain: false,
+  draw: context => context.drawImage(photo, 0, 0, 1600, 1600),
+})
+```
+
+With `retain: false`, the canvas goes as soon as a renderer has uploaded it and made its mipmaps. `texture.image` is `{width, height}` from then on, so whatever goes by the size of the image keeps working. This is why the image is typed as nothing but a size.
+
+Keep the default for a texture that
+
+- is drawn on again, followed by `needsUpdate`,
+- has its pixels read later, unless you can get them from where they came from,
+- is shown by more than one renderer, as each uploads the image to a GPU device of its own. This includes a `clone()`, which shares the image.
+
+A released texture that is asked for another upload stays as it is on the renderer that has it, is blank on any other and warns once.
 
 ## Fonts and asynchronous inputs
 
@@ -112,6 +135,7 @@ CPU algorithms remain independent: `ReadbackCanvas` requests `willReadFrequently
 | `anisotropy` | `16` | Used with mipmaps; forced to 1 without them to match the linear-only sampler policy. |
 | `color` | `true` | sRGB color pixels; false leaves bump/height data in NoColorSpace. |
 | `name` | empty | Three texture label for diagnostics. |
+| `retain` | `true` | Keep the canvas after its upload. Set false to free its pixels, which take up as much VRAM as the texture without its mipmaps. |
 
 Orientation remains top-to-bottom canvas images with `flipY = true` for Three UVs; alpha remains unpremultiplied and preserved. Removing mipmaps reduces storage/generation work, but can cause distance/angle shimmering. The package does not choose a resolution on its own, cache final textures, schedule GPU uploads, move work to workers, or invent asset fallback policy. It currently uses HTMLCanvasElement and requires a browser document at raster time, not import time.
 

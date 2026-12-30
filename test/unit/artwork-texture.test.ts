@@ -1,6 +1,8 @@
 import {afterEach, beforeEach, expect, mock, test} from 'bun:test'
 
-import loadArtworkTexture from '../../src/lib/loadArtworkTexture.ts'
+import {Texture} from 'three/webgpu'
+
+import loadArtworkTexture, {readArtwork} from '../../src/lib/loadArtworkTexture.ts'
 
 const original = {
   fetch: globalThis.fetch,
@@ -102,4 +104,51 @@ test('closes bitmap resources on draw failure and does not retry immutable blobs
   await expect(loadArtworkTexture(new Blob(['image']), 0)).rejects.toThrow('Canvas draw failed.')
   expect(draw).toHaveBeenCalledTimes(1)
   expect(close).toHaveBeenCalledTimes(1)
+})
+test('an artwork keeps its size but no pixels once it is uploaded, and has them decoded anew for whoever reads them', async () => {
+  const file = new Blob(['image'], {type: 'image/jxl'})
+  const fetch = mock(async () => new Response(file))
+  Object.assign(globalThis, {fetch})
+  const texture = await loadArtworkTexture('/overview.jxl', 0)
+  const canvas = texture.image
+  texture.onUpdate!(texture)
+  expect(canvas.width).toBe(0)
+  expect(texture.image).toEqual({
+    width: 32,
+    height: 16,
+  })
+  const decoded = {
+    width: 32,
+    height: 16,
+    close: mock(() => {}),
+  }
+  const decode = mock(async (_file: Blob) => decoded)
+  Object.assign(globalThis, {createImageBitmap: decode})
+  const reading = Promise.withResolvers<string>()
+  const read = mock((_image: unknown) => reading.promise)
+  const result = readArtwork(texture, read)
+  await Bun.sleep(0)
+  expect(read).toHaveBeenCalledWith(decoded)
+  // The pixels stay as long as they are read.
+  expect(decoded.close).not.toHaveBeenCalled()
+  reading.resolve('hues')
+  expect(await result).toBe('hues')
+  expect(decoded.close).toHaveBeenCalledTimes(1)
+  // From the file it came with, without fetching it again.
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(await decode.mock.calls[0][0].text()).toBe('image')
+  await expect(readArtwork(texture, () => {
+    throw new Error('Reading failed.')
+  })).rejects.toThrow('Reading failed.')
+  expect(decoded.close).toHaveBeenCalledTimes(2)
+  texture.dispose()
+})
+test('any other texture has its own image read', async () => {
+  const image = {
+    width: 4,
+    height: 4,
+  }
+  const read = mock((shown: unknown) => shown)
+  expect(await readArtwork(new Texture(image), read)).toBe(image)
+  expect(close).not.toHaveBeenCalled()
 })

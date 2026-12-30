@@ -227,21 +227,15 @@ describe('blinking canvas material', () => {
       disposing.mockRestore()
     }
   })
-  test('a light map is read once for whatever asks for its reading', () => {
-    const previous = globalThis.createImageBitmap
+  test('a light map is read once for whatever asks for its reading, and only the first has the picture decoded', () => {
     // Never decoded, so no worker starts.
-    const decoding = mock(() => new Promise<ImageBitmap>(() => {}))
-    globalThis.createImageBitmap = decoding
-    try {
-      const drawn = new Blob(['a light map'], {type: 'image/png'})
-      const image = artwork().image as ImageBitmapSource
-      const reading = readingOf(drawn, image)
-      expect(readingOf(drawn, image)).toBe(reading)
-      expect(readingOf(new Blob(['another light map'], {type: 'image/png'}), image)).not.toBe(reading)
-      expect(decoding).toHaveBeenCalledTimes(2)
-    } finally {
-      globalThis.createImageBitmap = previous
-    }
+    const decode = mock(() => new Promise<ImageBitmap>(() => {}))
+    const drawn = new Blob(['a light map'], {type: 'image/png'})
+    const reading = readingOf(drawn, decode)
+    expect(readingOf(drawn, decode)).toBe(reading)
+    expect(decode).toHaveBeenCalledTimes(1)
+    expect(readingOf(new Blob(['another light map'], {type: 'image/png'}), decode)).not.toBe(reading)
+    expect(decode).toHaveBeenCalledTimes(2)
   })
   test('a light map it can’t read leaves the lights off, and the material the same pipeline as without one', async () => {
     const warning = spyOn(console, 'warn').mockImplementation(() => {})

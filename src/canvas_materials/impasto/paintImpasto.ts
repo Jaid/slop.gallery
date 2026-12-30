@@ -1,4 +1,4 @@
-import type {Amount, CanvasSurface} from '../lib/canvasSurface.ts'
+import type {Amount, CanvasSurface, ImageSize} from '../lib/canvasSurface.ts'
 import type {MeshPhysicalNodeMaterial, Node} from 'three/webgpu'
 
 import {float, luminance, mix, texture, uniform, uv} from 'three/tsl'
@@ -29,7 +29,7 @@ export default function paintImpasto(material: MeshPhysicalNodeMaterial, {image,
   const gloss = amountNode(knobs.gloss)
   const load = relief.load(uv())
   // The paint stands 13 mm at its thickest and 2 mm more where the picture is light, sloped by the relief’s texels and the picture’s pixels, whose sizes are uniforms, so works and images of every size share their pipeline.
-  const art = map.image as HTMLCanvasElement
+  const art = map.image as ImageSize
   const paintSlope = textureSlope(relief.load, relief.texel)
   const toneSlope = textureSlope(at => luminance(texture(map, at).rgb), uniform(new Vector2(1 / art.width, 1 / art.height)))
   material.colorNode = image.mul(load.mul(0.18).sub(0.1).mul(depth).add(1))

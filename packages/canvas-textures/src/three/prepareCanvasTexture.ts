@@ -1,3 +1,4 @@
+import type {CanvasSize} from '../types.ts'
 import type {CanvasTextureRecipe} from './types.ts'
 import type {Texture} from 'three/webgpu'
 
@@ -19,7 +20,7 @@ export default async function prepareCanvasTexture<T>(recipe: CanvasTextureRecip
     }
     throw error
   }
-  let texture: Texture<HTMLCanvasElement> | null = null
+  let texture: Texture<CanvasSize> | null = null
   try {
     if (cancelled()) {
       return null

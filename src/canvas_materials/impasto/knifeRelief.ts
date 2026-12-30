@@ -5,6 +5,7 @@ import {clamp} from 'math'
 import {DataTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RedFormat} from 'three/webgpu'
 
 import {maximumArtworkEdge} from '#src/lib/gallery/imagePolicy.ts'
+import {readArtwork} from '#src/lib/loadArtworkTexture.ts'
 import {trackLoadingPromise} from '#src/lib/loadingItems.ts'
 
 import {ground} from './knifeStrokes.ts'
@@ -30,19 +31,11 @@ let workers: Array<Worker> | undefined
  * Laying the strokes takes about a second of work, so up to four workers share it, each laying a band of rows: `relief` is flat bare ground at first and takes the strokes once `ready` resolves, a loading item meanwhile.
  */
 export default function knifeRelief(map: Texture, size: ImageSize, strokeSize = 1) {
-  // The artworks’ textures hold their decoded images as canvases.
-  const image = map.image as HTMLCanvasElement
   // A large or panoramic work must neither ask for a texture longer than the artwork limit nor keep the workers for long, so it gets fewer texels per meter. A strip still gets at least one texel and guide pixel across.
   const density = Math.min(reliefDensity, maximumArtworkEdge / Math.max(size.width, size.height), Math.sqrt(reliefTexels / (size.width * size.height)))
   const width = Math.max(1, Math.round(size.width * density))
   const height = Math.max(1, Math.round(size.height * density))
-  const shrunk = document.createElement('canvas')
   const guideScale = Math.min(guideDensity, density)
-  shrunk.width = Math.max(1, Math.round(size.width * guideScale))
-  shrunk.height = Math.max(1, Math.round(size.height * guideScale))
-  const context = shrunk.getContext('2d', {willReadFrequently: true})!
-  context.drawImage(image, 0, 0, shrunk.width, shrunk.height)
-  const guide = context.getImageData(0, 0, shrunk.width, shrunk.height)
   const field = new Float16Array(width * height)
   field.fill(ground)
   // A texture takes half floats by their bits.
@@ -57,48 +50,67 @@ export default function knifeRelief(map: Texture, size: ImageSize, strokeSize = 
     disposed = true
   })
   const id = ++lastRequest
-  const pool = strokeWorkers()
-  const bands = Math.min(pool.length, height)
-  // A loading item until then, which captures and the frozen world’s frames wait for.
-  const ready = trackLoadingPromise(`knife-strokes:${id}`, new Promise<void>(resolve => {
-    let missing = bands
-    requests.set(id, {
-      lay: (bottom, strokes) => {
-        if (!disposed) {
-          field.set(strokes, bottom * width)
-        }
-        missing--
-        // The texture takes the strokes once they are all laid, so it uploads them only once.
-        if (missing === 0) {
-          requests.delete(id)
-          relief.needsUpdate = !disposed
-          resolve()
-        }
-      },
-      settle: resolve,
+  const lay = async () => {
+    const guide = await readArtwork(map, image => shrink(image, Math.max(1, Math.round(size.width * guideScale)), Math.max(1, Math.round(size.height * guideScale))))
+    if (disposed) {
+      return
+    }
+    const pool = strokeWorkers()
+    const bands = Math.min(pool.length, height)
+    const laid = new Promise<void>(resolve => {
+      let missing = bands
+      requests.set(id, {
+        lay: (bottom, strokes) => {
+          if (!disposed) {
+            field.set(strokes, bottom * width)
+          }
+          missing--
+          // The texture takes the strokes once they are all laid, so it uploads them only once.
+          if (missing === 0) {
+            requests.delete(id)
+            relief.needsUpdate = !disposed
+            resolve()
+          }
+        },
+        settle: resolve,
+      })
     })
-  }))
-  for (let band = 0; band < bands; band++) {
-    pool[band].postMessage({
-      id,
-      guide: {
-        data: guide.data,
-        width: guide.width,
-        height: guide.height,
-      },
-      width,
-      height,
-      density,
-      rows: [Math.round(band * height / bands), Math.round((band + 1) * height / bands)],
-      size: strokeSize,
-    })
+    for (let band = 0; band < bands; band++) {
+      pool[band].postMessage({
+        id,
+        guide: {
+          data: guide.data,
+          width: guide.width,
+          height: guide.height,
+        },
+        width,
+        height,
+        density,
+        rows: [Math.round(band * height / bands), Math.round((band + 1) * height / bands)],
+        size: strokeSize,
+      })
+    }
+    await laid
   }
+  // A loading item until then, which captures and the frozen world’s frames wait for.
+  const ready = trackLoadingPromise(`knife-strokes:${id}`, lay().catch((error: unknown) => {
+    console.warn('The image could not be read for the palette knife’s strokes; its paint stays flat.', error)
+  }))
   return {
     relief,
     ready,
   }
 }
 
+/** The pixels of the image shrunk to `width` × `height`. */
+function shrink(image: CanvasImageSource, width: number, height: number) {
+  const shrunk = document.createElement('canvas')
+  shrunk.width = width
+  shrunk.height = height
+  const context = shrunk.getContext('2d', {willReadFrequently: true})!
+  context.drawImage(image, 0, 0, width, height)
+  return context.getImageData(0, 0, width, height)
+}
 /** The workers that lay the strokes, which start with the first relief and stay for the page. */
 function strokeWorkers() {
   workers ??= Array.from({length: workerCount}, (_, index) => {

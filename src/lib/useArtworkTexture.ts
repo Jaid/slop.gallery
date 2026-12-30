@@ -1,4 +1,4 @@
-import type {Texture} from 'three/webgpu'
+import type {ArtworkTexture} from './loadArtworkTexture.ts'
 
 import hsl from 'okhsl'
 import {useEffect, useState} from 'react'
@@ -7,9 +7,9 @@ import loadArtworkTexture from './loadArtworkTexture.ts'
 import {trackLoadingPromise} from './loadingItems.ts'
 
 type Asset = {
-  promise: Promise<Texture<HTMLCanvasElement>>
+  promise: Promise<ArtworkTexture>
   refs: number
-  texture?: Texture<HTMLCanvasElement>
+  texture?: ArtworkTexture
 }
 const assets = new Map<Blob | string, Asset>
 let pending = 0
@@ -24,7 +24,7 @@ export const artworkPlaceholders = {
 export default function useArtworkTexture(source: Blob | string | null | undefined) {
   const [result, setResult] = useState<{
     failed: boolean
-    texture: Texture<HTMLCanvasElement> | null
+    texture: ArtworkTexture | null
   }>({
     texture: null,
     failed: false,
@@ -79,11 +79,6 @@ export function holdArtworkTexture(source: Blob | string) {
       }
     },
   }
-}
-
-/** The artwork as already decoded for the texture the artworks share, like a work the world shows, without loading it; undefined while no texture of it is ready. */
-export function peekArtworkImage(source: Blob | string) {
-  return assets.get(source)?.texture?.image
 }
 
 function acquire(source: Blob | string) {

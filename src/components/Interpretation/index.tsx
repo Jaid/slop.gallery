@@ -1,8 +1,9 @@
 import type PortraitFrame from '#src/frames/base/PortraitFrame.ts'
 import type {Portrait, Vec3} from '#src/lib/gallery/types.ts'
+import type {ArtworkTexture} from '#src/lib/loadArtworkTexture.ts'
 import type {RapierRigidBody} from '@react-three/rapier'
 import type {RefObject} from 'react'
-import type {Group, Texture} from 'three/webgpu'
+import type {Group} from 'three/webgpu'
 import type {WireframeOptions} from 'wireframe-mask'
 
 import {useFrame, useThree} from '@react-three/fiber'
@@ -43,7 +44,7 @@ type GazedWork = {
 /** what a gaze knows of the work’s X-ray */
 type Sight = {
   /** the work’s image, once loaded, which the X-ray is made of */
-  artwork?: Texture<HTMLCanvasElement>
+  artwork?: ArtworkTexture
   /** stops waiting for the X-ray once the gaze is over */
   readonly controller: AbortController
   /** whether an X-ray is in the making */

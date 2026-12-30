@@ -7,6 +7,8 @@ export type CanvasTextureOptions = {
   /** Preserve mipmaps for artwork and repeating surfaces; opt out explicitly for signage. */
   mipmaps?: boolean
   name?: string
+  /** Keep the canvas once it is uploaded, for drawing on it again, reading it or uploading it to another renderer. Opt out to free its pixels right then, which a browser painting canvases on the GPU keeps there beside the texture made from them: from then on, the texture’s image only tells its size. */
+  retain?: boolean
 }
 export type CanvasTextureRaster = CanvasRaster & CanvasTextureOptions
 export type CanvasTextureRecipe<T> = CanvasSize & CanvasTextureOptions & Pick<CanvasRaster, 'resolution'> & {

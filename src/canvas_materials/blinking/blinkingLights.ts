@@ -5,6 +5,7 @@ import type {Texture, TextureNode} from 'three/webgpu'
 import {textureFromPixels} from 'canvas-textures/three'
 import {texture} from 'three/tsl'
 
+import {readArtwork} from '#src/lib/loadArtworkTexture.ts'
 import {trackLoadingPromise} from '#src/lib/loadingItems.ts'
 
 /** what the blinking material lights a work’s bulbs by, see `LightTextures`: textures of nothing to light at first, which take the light map’s bulbs once it is read */
@@ -28,11 +29,11 @@ const jobs = new Map<number, PromiseWithResolvers<LightReading>>
 let lastJob = 0
 let lastLights = 0
 let worker: Worker | undefined
-/** The reading of `lightMap`, which came with the image `picture` shows, read once for every material showing it and whatever else asks what it holds, like the proof editor, which tells its bulbs. */
-export function readingOf(lightMap: Blob, picture: ImageBitmapSource) {
+/** The reading of `lightMap`, which came with the image `picture` decodes, read once for every material showing it and whatever else asks what it holds, like the proof editor, which tells its bulbs; only the first to ask has the image decoded. */
+export function readingOf(lightMap: Blob, picture: () => Promise<ImageBitmap>) {
   let reading = readings.get(lightMap)
   if (!reading) {
-    reading = createImageBitmap(picture).then(bitmap => {
+    reading = picture().then(bitmap => {
       const id = ++lastJob
       const job = Promise.withResolvers<LightReading>()
       jobs.set(id, job)
@@ -94,7 +95,7 @@ export default function blinkingLights(map: Texture, lightMap?: Blob): BlinkingL
   const [masks, lightsA, lightsB] = owned.map(stand => texture(stand))
   let disposed = false
   const light = async (drawn: Blob) => {
-    const {fieldScale, height, textures, width} = await readingOf(drawn, map.image as ImageBitmapSource)
+    const {fieldScale, height, textures, width} = await readingOf(drawn, () => readArtwork(map, image => createImageBitmap(image)))
     if (disposed || !textures) {
       return false
     }

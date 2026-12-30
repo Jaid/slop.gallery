@@ -363,7 +363,7 @@ export default class GalleryDirector {
     signal.throwIfAborted()
     validateImage(map)
     if (kind === 'light') {
-      const {bulbs, agreement, textures} = await lightReading(map, image)
+      const {bulbs, agreement, textures} = await lightReading(map, () => createImageBitmap(image))
       signal.throwIfAborted()
       span?.setAttributes({
         bulbs,

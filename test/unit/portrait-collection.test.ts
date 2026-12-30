@@ -472,17 +472,17 @@ describe('portrait export', () => {
 })
 describe('artwork thumbnails', () => {
   test('fits the decided square in the decoded image without shrinking it, even against two edges', async () => {
-    const {drawn, restore} = stubCanvas()
+    const {bitmap, drawn, restore} = stubCanvas()
     try {
-      const image = {
+      Object.assign(bitmap, {
         width: 1600,
         height: 900,
-      } as HTMLCanvasElement
-      await makeThumbnail('/art/goose.jxl', {
+      })
+      await makeThumbnail(new Blob([jxl], {type: 'image/jxl'}), {
         x: 0.98,
         y: 0.1,
         radius: 0.25,
-      }, () => image)
+      })
       expect(drawn[0].area).toEqual([1375, 0, 225, 225, 0, 0, 225, 225])
     } finally {
       restore()
@@ -518,32 +518,11 @@ describe('artwork thumbnails', () => {
       restore()
     }
   })
-  test('draws a square thumbnail of the middle of the artwork as the world already decoded it, without decoding its image again', async () => {
-    const {decode, drawn, encoded, restore} = stubCanvas()
-    try {
-      const decoded = {
-        width: 3072,
-        height: 2048,
-      } as HTMLCanvasElement
-      const thumbnail = await makeThumbnail('/art/goose.jxl', undefined, source => (source === '/art/goose.jxl' ? decoded : undefined))
-      expect(thumbnail.type).toBe('image/webp')
-      expect(decode).not.toHaveBeenCalled()
-      expect(drawn).toEqual([{
-        image: decoded,
-        area: [512, 0, 2048, 2048, 0, 0, thumbnailSize, thumbnailSize],
-        width: thumbnailSize,
-        height: thumbnailSize,
-      }])
-      expect(encoded).toHaveLength(1)
-    } finally {
-      restore()
-    }
-  })
-  test('decodes the image of an artwork nothing decoded yet, scaled to the thumbnail’s size, and lets go of it', async () => {
+  test('decodes the artwork’s image, draws a square of its middle at the thumbnail’s size and lets go of it', async () => {
     const {bitmap, decode, drawn, restore} = stubCanvas()
     try {
       const source = new Blob([jxl], {type: 'image/jxl'})
-      const thumbnail = await makeThumbnail(source, undefined, () => {})
+      const thumbnail = await makeThumbnail(source)
       expect(thumbnail.type).toBe('image/webp')
       expect(decode).toHaveBeenCalledWith(source)
       expect(drawn).toEqual([{

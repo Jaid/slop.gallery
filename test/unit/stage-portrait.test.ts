@@ -1,5 +1,5 @@
 import type {StagingOutcome} from '../../src/components/PortraitViewer/stagePortrait.ts'
-import type {ArtworkHolder} from '../../src/lib/gallery/PortraitModel.ts'
+import type {ArtworkLoader} from '../../src/lib/gallery/PortraitModel.ts'
 import type {Object3D} from 'three/webgpu'
 
 import {describe, expect, mock, spyOn, test} from 'bun:test'
@@ -8,18 +8,19 @@ import {Texture} from 'three/webgpu'
 
 import stagePortrait from '../../src/components/PortraitViewer/stagePortrait.ts'
 
-/** An artwork whose texture loads when the test says so, with what was released. */
+/** An artwork whose texture arrives when the test says so, with whether it was disposed. */
 const artwork = () => {
-  const loading = Promise.withResolvers<Texture>()
-  const release = mock(() => {})
-  const hold = mock<ArtworkHolder>(() => ({
-    texture: loading.promise,
-    release,
-  }))
+  const texture = new Texture({
+    width: 4,
+    height: 4,
+  })
+  const loading = Promise.withResolvers<typeof texture>()
+  const disposed = mock(() => {})
+  texture.addEventListener('dispose', disposed)
   return {
-    hold,
-    load: () => loading.resolve(new Texture),
-    release,
+    arrive: () => loading.resolve(texture),
+    disposed,
+    load: mock<ArtworkLoader>(() => loading.promise),
   }
 }
 /** What stands in for the studio view: like it, the last object asked to be shown takes the stage, and hiding only takes away the object that has it. */
@@ -56,12 +57,12 @@ const settle = () => Bun.sleep(0)
 describe('the model of a work on the studio’s stage', () => {
   test('shows once its artwork has loaded and tells it is ready', async () => {
     const view = studio()
-    const {hold, load} = artwork()
+    const {arrive, load} = artwork()
     const settled = listener()
-    const giveUp = stagePortrait(view, work, settled, hold)
+    const giveUp = stagePortrait(view, work, settled, load)
     await settle()
     expect(view.shown).toHaveLength(0)
-    load()
+    arrive()
     await settle()
     expect(view.shown).toHaveLength(1)
     expect(view.subject).toBe(view.shown[0])
@@ -78,55 +79,55 @@ describe('the model of a work on the studio’s stage', () => {
       given: listener(),
       next: listener(),
     }
-    const giveUp = stagePortrait(view, work, settled.given, given.hold)
+    const giveUp = stagePortrait(view, work, settled.given, given.load)
     giveUp()
-    stagePortrait(view, otherWork, settled.next, next.hold)
-    next.load()
+    stagePortrait(view, otherWork, settled.next, next.load)
+    next.arrive()
     await settle()
     const [shown] = view.shown
     expect(settled.next.mock.calls).toEqual([['ready']])
     // The work given up on finishes loading last.
-    given.load()
+    given.arrive()
     await settle()
     expect(view.shown).toEqual([shown])
     expect(view.subject).toBe(shown)
     expect(shown.children).not.toHaveLength(0)
     expect(settled.given).not.toHaveBeenCalled()
-    expect(given.release).toHaveBeenCalledTimes(1)
-    expect(next.release).not.toHaveBeenCalled()
+    expect(given.disposed).toHaveBeenCalledTimes(1)
+    expect(next.disposed).not.toHaveBeenCalled()
   })
   test('a work given up on while it compiles leaves the stage and is disposed once compiling is done, without telling', async () => {
     const compiling = Promise.withResolvers<boolean>()
     const view = studio(() => compiling.promise)
-    const {hold, load, release} = artwork()
+    const {arrive, disposed, load} = artwork()
     const settled = listener()
-    const giveUp = stagePortrait(view, work, settled, hold)
-    load()
+    const giveUp = stagePortrait(view, work, settled, load)
+    arrive()
     await settle()
     expect(view.shown).toHaveLength(1)
     giveUp()
     expect(view.subject).toBeUndefined()
     await settle()
-    expect(release).not.toHaveBeenCalled()
+    expect(disposed).not.toHaveBeenCalled()
     compiling.resolve(false)
     await settle()
-    expect(release).toHaveBeenCalledTimes(1)
+    expect(disposed).toHaveBeenCalledTimes(1)
     expect(settled).not.toHaveBeenCalled()
   })
   test('a work the studio can’t show tells it failed', async () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {})
     try {
       const view = studio(() => Promise.reject(new Error('no device')))
-      const {hold, load, release} = artwork()
+      const {arrive, disposed, load} = artwork()
       const settled = listener()
-      const giveUp = stagePortrait(view, work, settled, hold)
-      load()
+      const giveUp = stagePortrait(view, work, settled, load)
+      arrive()
       await settle()
       expect(settled.mock.calls).toEqual([['failed']])
       expect(warn).toHaveBeenCalledTimes(1)
       giveUp()
       await settle()
-      expect(release).toHaveBeenCalledTimes(1)
+      expect(disposed).toHaveBeenCalledTimes(1)
     } finally {
       warn.mockRestore()
     }
