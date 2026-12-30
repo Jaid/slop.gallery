@@ -308,7 +308,7 @@ test('both upper arches cut both walls at the same place and open directly onto 
     }
   }
 })
-test('the balcony arches carry travertine through both walls, leaving the last tenth of each jamb, plinth and arch in walnut', async () => {
+test('the balcony arches carry the Lobby’s marble through both walls, leaving the last tenth of each jamb, plinth and arch in walnut', async () => {
   const materials = new ArchitectureMaterials
   const walls = ['lobby-upper_south', 'hallway-north_east', 'hallway-north_west'].map(id => gallery.wall(id)!)
   const root = createRef<Group>()

@@ -27,7 +27,7 @@ const profile = FrameProfile.from([-0.005, imageDepth], bronze)
   .line(0.13, frameBack)
   .line(-0.005, frameBack)
 
-/** The Lobby’s: a doorway’s architrave in travertine, like its walls, round a bronze slip. */
+/** The Lobby’s: a doorway’s architrave in travertine, like its floor, round a bronze slip. */
 export default class TravertineFrame extends PortraitFrame {
   override readonly description = 'Carved from the Lobby’s own travertine like the architrave of a doorway: two fasciae stepping forward under a cyma reversa and a fillet, its bedding and voids running level across the whole frame as if it were cut from one block, round a slim slip of rubbed bronze.'
   override readonly front = profile.front

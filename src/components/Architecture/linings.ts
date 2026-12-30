@@ -19,7 +19,7 @@ function through(first: Opening, second: Opening, from: LiningFinish, to: Lining
 const stone = {material: 'lobbyTrim'} as const
 const casing = {material: 'trim'} as const
 const ashlar = {material: 'castleStone'} as const
-// From the Lobby, the travertine runs on until the last tenth, even over the wider feet of the arches.
+// From the Lobby, its marble runs on until the last tenth, even over the wider feet of the arches.
 through(['lobby-west', 'vesper'], ['vesper-east', 'lobby'], 'lobbyTrim', 'trim', 0.1)
 through(['lobby-east', 'banquet'], ['banquet-west', 'lobby'], 'lobbyTrim', 'calacatta', 0.1)
 through(['lobby-south', 'antechamber'], ['antechamber-north', 'lobby'], 'lobbyTrim', 'trim', 0.1)

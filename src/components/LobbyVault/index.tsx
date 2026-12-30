@@ -21,7 +21,7 @@ const {curveDetail} = graphicsProfile
 
 /**
  * The Lobby’s glazed barrel vault with its stone shoulders and rose window, and the great chandeliers hanging from it.
- * Rendered inside the room’s group, at its center. `cladding` is the walls’ own travertine, carried on up the north lunette, and `plaster` the picture walls’ celadon, carried on up the south one.
+ * Rendered inside the room’s group, at its center. `cladding` is the walls’ own marble, carried on up the north lunette, and `plaster` the picture walls’ celadon, carried on up the south one.
  */
 export default function LobbyVault({cladding, lamps, plaster, stone}: {
   cladding: Material

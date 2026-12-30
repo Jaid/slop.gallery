@@ -140,7 +140,7 @@ export function lobbyVaultCollision() {
  */
 export default class LobbyVaultGeometry {
   readonly bars: BufferGeometry
-  /** the north lunette round the rose window, clad in the walls’ travertine */
+  /** the north lunette round the rose window, clad in the walls’ marble */
   readonly clad: BufferGeometry
   readonly glass: BufferGeometry
   readonly gold: BufferGeometry

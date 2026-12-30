@@ -18,11 +18,11 @@ import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
+import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
-import {TravertineWallMaterial} from '#src/lib/materials/travertine/index.ts'
 import VesperWallMaterial from '#src/lib/materials/VesperWallMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
@@ -34,11 +34,6 @@ import liningOf from './linings.ts'
 const vesper = slopGallery.room('vesper')
 /** the long walls of the Corridor’s hall, wainscoted and plastered between its frames */
 const corridorHallWalls = new Set<string>(corridorHallWallIds)
-// Five courses of 1.1 m reach the cornice; slabs are twice as long as they are high.
-const lobbyCladding = {
-  course: 1.1,
-  length: 2.2,
-}
 
 /**
  * The materials of the gallery’s walls and of the rooms that share them, which need nothing but themselves: each is made the first time a wall or a room asks for it, so the rooms out of the world’s reach never make theirs. Released together.
@@ -110,14 +105,14 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('joinery', () => createJoinery('x'))
   }
 
-  /** the Lobby’s baseboards, cornice, pilasters and reveals, carved from the same stone as its slabs without joints */
+  /** the Lobby’s baseboards, cornice, pilasters and reveals, of the dark verde antico that frames its marble panels */
   get lobbyTrim(): NodeMaterial {
-    return this.once('lobbyTrim', () => new TravertineWallMaterial)
+    return this.once('lobbyTrim', () => new CipollinoMaterial('trim'))
   }
 
-  /** the Lobby’s travertine slabs, which its vault continues */
+  /** the Lobby’s bookmatched panels of cipollino, which the north lunette of its vault continues */
   get lobbyWall(): NodeMaterial {
-    return this.once('lobbyWall', () => new TravertineWallMaterial({cladding: lobbyCladding}))
+    return this.once('lobbyWall', () => new CipollinoMaterial('slabs'))
   }
 
   get lodge() {

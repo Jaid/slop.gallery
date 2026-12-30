@@ -83,8 +83,8 @@ export const studioWalls = {
     },
   },
   lobby: {
-    title: 'Lobby travertine',
-    // The Lobby’s travertine slabs over a baseboard of the same stone.
+    title: 'Travertine slabs',
+    // The travertine slabs the Lobby was clad in before its marble, over a baseboard of the same stone.
     async load() {
       const {TravertineWallMaterial} = await import('#src/lib/materials/travertine/index.ts')
       return () => wall(new TravertineWallMaterial({
