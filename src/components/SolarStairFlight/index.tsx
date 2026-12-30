@@ -4,11 +4,14 @@ import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {Texture} from 'three/webgpu'
 
 import {RigidBody} from '@react-three/rapier'
+import Branch from 'branch-component'
 import hsl from 'okhsl'
 
 import Box from '#src/components/Scene/primitives.tsx'
 import SolidBox from '#src/components/Scene/SolidBox.tsx'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
+
+import Ceiling from './ceiling/index.tsx'
 
 export const stairStone = hsl.integer(84, 22, 70)
 export const stairCeiling = hsl.integer(88, 32, 85)
@@ -37,5 +40,6 @@ export default function SolarStairFlight({flight, blocks = flight.blocks, stone}
         return <Box key={t} material={metal(metalFinishes.brass)} position={[x + hx * t * flight.length - hz * across, y + t * (flight.end[1] - y) + 0.95, z + hz * t * flight.length + hx * across]} size={acrossFlight(0.06, 0.07, 0.13)} />
       })}
     </group>)}
+    <Branch if={flight.room === 'antechamber'}><Ceiling solar={flight} /></Branch>
   </RigidBody>
 }
