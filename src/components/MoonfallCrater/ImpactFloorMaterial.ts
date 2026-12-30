@@ -37,6 +37,19 @@ type Floor = {
   radius: Float
 }
 
+// Requested as soon as Moonfall’s code is here, so they are often made before its floor is.
+const cracks = pixelField('faults', {
+  anisotropy: 1,
+  blank: [0, 0],
+  height: rows,
+  mipmaps: false,
+  width: columns,
+})
+const gravel = pixelField('grain', {
+  blank: [128, 128, 128, 128],
+  height: size,
+  width: size,
+})
 /** Lay the finish, then strike it. The blast breaks straight across joints, with a crushed lip, spalled edges and a few pockets still hot under the rope. All of it shares one draw, including the raised fragments. */
 export default class ImpactFloorMaterial extends MeshStandardNodeMaterial {
   constructor(name: string, reflectivity: number, design: (floor: Floor) => Finish) {
@@ -46,18 +59,6 @@ export default class ImpactFloorMaterial extends MeshStandardNodeMaterial {
       envMapIntensity: reflectivity,
     })
     lightIndoors(this)
-    const cracks = pixelField('faults', {
-      anisotropy: 1,
-      blank: [0, 0],
-      height: rows,
-      mipmaps: false,
-      width: columns,
-    })
-    const gravel = pixelField('grain', {
-      blank: [128, 128, 128, 128],
-      height: size,
-      width: size,
-    })
     const p = positionLocal.xz.toVar('floorPoint')
     const pixel = p.fwidth().x.max(p.fwidth().y).toVar('floorPixel')
     const radius = p.length().toVar('floorRadius')
