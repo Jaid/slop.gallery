@@ -58,7 +58,15 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
     salon: hsl.integer(86, 30, 87),
   }
   const trim = trims[surfaceRoom] ?? hsl.integer(87, 26, 85)
-  const geometry = architectureGeometry(wall)
+  // Moonfall’s stairway sweeps moldings of its own round its turn, so its walls only keep theirs in their collision geometry.
+  const geometry = useMemo(() => {
+    const parts = architectureGeometry(wall)
+    return wall.id.startsWith('moonfall-stairs_') ? {
+      ...parts,
+      trim: [],
+      cornice: [],
+    } : parts
+  }, [wall])
   // Material groups need a real first slot even on walls with the plain, default finishes. A new lining borrows the same materials.
   const plainWall = useDisposable(useMemo(() => (surfaceMaterial || material ? undefined : new MeshStandardNodeMaterial({
     color,
