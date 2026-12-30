@@ -1,4 +1,5 @@
-export type Brush = CanvasRenderingContext2D
+/** either thread’s canvas */
+export type Brush = Omit<OffscreenCanvasRenderingContext2D, 'canvas'>
 export type Ink = CanvasGradient | string
 export type Point = readonly [number, number]
 export const turn = 2 * Math.PI

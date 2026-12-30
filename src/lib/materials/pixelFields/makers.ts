@@ -1,3 +1,4 @@
+import faience from '#src/components/AntechamberDome/garden/faience.ts'
 import burnishing from '#src/components/IronTable/burnishing.ts'
 import witnessMarks from '#src/components/IronTable/witnessMarks.ts'
 import faults from '#src/components/MoonfallCrater/faults.ts'
@@ -11,6 +12,7 @@ import palmettes from '../vesper/palmettes.ts'
 /** What makes the pixels of every field a worker is asked for, row by row from v = 0, see {@link pixelField}. */
 const makers = {
   burnishing,
+  faience,
   faults,
   grain,
   limeAndLeaf,

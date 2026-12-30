@@ -6,11 +6,10 @@ import {BufferGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 import dome from '#src/lib/gallery/antechamberDome.ts'
 
 import {turn} from './drawing.ts'
+import {corner, cornerScale, height, mural, span} from './sheet.ts'
 
 export type Design = {
-  blade?: (ctx: Brush) => void
   build: (vault: Vault) => void
-  ceiling: (ctx: Brush) => void
   /** azimuthal offset in meters and depth below the sphere */
   form?: (x: number, y: number) => Point
   glass: (ctx: Brush, index: number) => void
@@ -21,25 +20,15 @@ export type Design = {
   /** Chords per bay, shared by every row from spring to oculus and by one side of each window. */
   steps: number
   title: string
-  vault: (ctx: Brush) => void
 }
 
-export const span = 24
-export const height = 4.2
 /** elevation above which the crown is open, under the cupola, in radians */
 const crown = 63 * turn / 360
 export const oculus = dome.radius * Math.cos(crown)
 export const rise = dome.radius * Math.sin(crown)
-export const paper = 6.5
-export const corner = 4.45
-export const cornerScale = 0.6
-export const bladeCenter = 8
-export const bladeHeight = 1.7
-export const margin = 0.1
 export const glassColumns = 6
 /** Leave a gutter between panes for the lower mip levels. */
 export const paneScale = 0.48
-export const mural = (x: number, y: number): Point => [x / span, (y + margin) / paper]
 export const polar = (angle: number, r: number, y: number) => new Vector3(Math.sin(angle) * r, y, Math.cos(angle) * r)
 
 type Sample = {

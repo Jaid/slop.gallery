@@ -4,10 +4,10 @@ import {float, uv, vec2} from 'three/tsl'
 
 import {visibleDetail} from '#src/lib/materials/filters.ts'
 
+import {height, margin, paper, span} from '../sheet.ts'
 import tracery from '../tracery.ts'
-import {height, margin, paper, rise, span} from '../Vault.ts'
+import {rise} from '../Vault.ts'
 import glass from './glass.ts'
-import {blade, ceiling, vault} from './painting.ts'
 
 /** how high the glass starts above the springing, just high enough that the midday sun clears the Hallway’s roof behind the dome, and how high it reaches, in meters along the shell */
 const [foot, tip] = [0.66, 2.71]
@@ -24,10 +24,7 @@ export default {
     const shoulder = tile.x.max(tile.y).smoothstep(0.36, 0.5)
     return shoulder.mul(-0.0038).mul(float(p.y.lessThan(height))).mul(visibleDetail(p.fwidth().length(), 0.073))
   },
-  blade,
-  ceiling,
   glass,
-  vault,
   form(x, y) {
     const arch = (1 + Math.cos(x * Math.PI)) / 2
     return [0, 0.143 * arch ** 2 * Math.sin(y / height * Math.PI)]
