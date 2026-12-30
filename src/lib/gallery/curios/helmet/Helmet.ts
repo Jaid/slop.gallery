@@ -3,12 +3,12 @@ import type {Vec3} from '../../types.ts'
 import type {LatticePoint} from '../lattice.ts'
 
 import {DEGREES_TO_RADIANS as degree, smoothstep} from 'math'
-import {DoubleSide, Vector3} from 'three/webgpu'
+import {Vector3} from 'three/webgpu'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
-import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 import {mergeParts} from '../../../geometry.ts'
+import {milan, temperHelmet} from '../../armor/index.ts'
 import {rivetHeads, sheetGeometry, steelMask} from '../../armor/plating.ts'
 import {lodgeSpurArmor} from '../../bastionNetwork.ts'
 import {suitOfArmor} from '../../suitOfArmor.ts'
@@ -189,10 +189,7 @@ export default class Helmet extends Curio {
     })
     const steel = mergeParts([shellGeometry, gorgetGeometry, ...sight, ...breathHoles, ...rivetHeads(skullRivets, 0.0068), ...rivetHeads(gorgetRivets, 0.0045)])
     // Seen from below, the gorget and the shell show their insides.
-    const material = createMetal(metalFinishes.armorSteel, {
-      mask: steelMask.name,
-      side: DoubleSide,
-    })
+    const material = temperHelmet(steel, milan.palette)
     return new PickupModel([
       {
         name: 'helmet-steel',

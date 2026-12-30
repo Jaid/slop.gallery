@@ -40,23 +40,26 @@ const mirrored = (side: number, [x0, y0, z0]: Vec3, [x1, y1, z1]: Vec3): [Vec3, 
   const [from, to] = [x0 * side, x1 * side].toSorted((a, b) => a - b)
   return [[from, y0, z0], [to, y1, z1]]
 }
+const bothSides = (boxes: (name: string, side: number) => ReadonlyArray<ArmorBox>) => [1, -1].flatMap(side => boxes(side > 0 ? 'left' : 'right', side))
 
 /**
  * The boxes its body collides with: its chest up to the level top of its shoulders, on which the helmet’s gorget rests, its hips, its arms, its legs and its feet, each with its share of its mass, so it stands top-heavy enough to tip over and lands on its plates.
- * Its swelling breast stands proud of everything under it, and its feet stop short of the points of its sabatons: a player walking into it meets its chest first, high over its middle, and tips it over instead of shoving it along the floor.
  * Everything over the collar is the helmet’s own, and the top of its chest lies a little under it, see `suitOfArmorShoulders`.
+ * Fallen on its face, it rests on the point of its breast and the tips of its shoes, weightless boxes of their own, so it neither sinks into the paving nor floats over it.
  */
 export const suitOfArmorBoxes: ReadonlyArray<ArmorBox> = [
   box('chest', [-0.205, 1.18, -0.19], [0.205, suitOfArmor.collar - shoulderGap, 0.215], 9),
   box('hips', [-0.19, 0.9, -0.165], [0.19, 1.18, 0.185], 4),
-  ...[1, -1].flatMap(side => {
-    const name = side > 0 ? 'left' : 'right'
-    return [
-      box(`${name}-arm`, ...mirrored(side, [0.205, 0.71, -0.15], [0.37, suitOfArmor.collar - 0.03, 0.14]), 3.5),
-      box(`${name}-leg`, ...mirrored(side, [0.025, 0.06, -0.11], [0.19, 0.9, 0.12]), 4),
-      box(`${name}-foot`, ...mirrored(side, [0.04, 0, -0.1], [0.19, 0.11, 0.19]), 1, suitOfArmor.footing),
-    ]
-  }),
+  ...bothSides((name, side) => [
+    box(`${name}-arm`, ...mirrored(side, [0.205, 0.71, -0.15], [0.37, suitOfArmor.collar - 0.03, 0.14]), 3.5),
+    box(`${name}-leg`, ...mirrored(side, [0.025, 0.06, -0.11], [0.19, 0.9, 0.12]), 4),
+  ]),
+  box('breast', [-0.031, 1.335, 0.205], [0.031, 1.405, 0.245], 0),
+  // One box per foot, as with a sole made of several it rocks on and on instead of falling asleep. Its toe is so low that it clears the round end of a player’s capsule, who meets its chest first, high over its middle, and tips it over instead of shoving it along the floor.
+  ...bothSides((name, side) => [
+    box(`${name}-foot`, ...mirrored(side, [0.06, 0, -0.089], [0.2, 0.1, 0.19]), 1, suitOfArmor.footing),
+    box(`${name}-toe`, ...mirrored(side, [0.128, 0.008, 0.19], [0.172, 0.03, 0.244]), 0, suitOfArmor.footing),
+  ]),
 ]
 
 /**
