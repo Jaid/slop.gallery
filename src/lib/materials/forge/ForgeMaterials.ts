@@ -9,8 +9,9 @@ import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import MadeOnDemand from '../base/MadeOnDemand.ts'
 import {heightNormal, visibleDetail} from '../filters.ts'
 import metal, {metalFinishes} from '../metals.ts'
-import EndGrainMaterial from './EndGrainMaterial.ts'
 import FirebrickMaterial from './FirebrickMaterial.ts'
+import oak from './floor/oak.ts'
+import PavingMaterial, {createPaving} from './floor/paving.ts'
 
 /** The Forge’s finishes, including the separate targets of its two floors when they mirror the room. */
 export default class ForgeMaterials extends MadeOnDemand {
@@ -44,7 +45,7 @@ export default class ForgeMaterials extends MadeOnDemand {
   }
 
   get floor() {
-    return this.once('floor', () => new EndGrainMaterial(this.reflections))
+    return this.once('floor', () => this.makeFloor())
   }
 
   /** the enameled iron of the roofs’ framing, of the walls’ baseboards, casings and cornices and of the reveals except the stone-lined arch toward the Bastion */
@@ -86,10 +87,14 @@ export default class ForgeMaterials extends MadeOnDemand {
   }
 
   get vestibuleFloor() {
-    return this.reflections ? this.once('vestibuleFloor', () => new EndGrainMaterial(true)) : this.floor
+    return this.reflections ? this.once('vestibuleFloor', () => this.makeFloor()) : this.floor
   }
 
   get wall() {
     return this.once('wall', () => new FirebrickMaterial)
+  }
+
+  private makeFloor() {
+    return new PavingMaterial(this.once('paving', () => createPaving(oak)), this.reflections)
   }
 }

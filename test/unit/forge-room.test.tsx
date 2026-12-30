@@ -9,7 +9,7 @@ import {Box3, MeshBasicMaterial, Vector3} from 'three/webgpu'
 
 import {workbench} from '../../src/lib/gallery/alchemy/alchemyMachine.ts'
 import forge from '../../src/lib/gallery/forge.ts'
-import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
+import PavingMaterial from '../../src/lib/materials/forge/floor/paving.ts'
 import ForgeMaterials from '../../src/lib/materials/forge/ForgeMaterials.ts'
 import ForgeRoom from '../../src/rooms/forge/components/ForgeRoom/index.tsx'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
@@ -83,8 +83,8 @@ describe('the Forge as mounted', () => {
     const targets = new Set<Object3D>
     for (const name of ['forge-block-floor', 'forge-vestibule-floor']) {
       const floor = scene!.getObjectByName(name) as Mesh
-      expect(floor.material).toBeInstanceOf(EndGrainMaterial)
-      const target = (floor.material as EndGrainMaterial).reflectionTarget!
+      expect(floor.material).toBeInstanceOf(PavingMaterial)
+      const target = (floor.material as PavingMaterial).reflectionTarget!
       expect(target).not.toBeNull()
       targets.add(target)
       expect(target.getWorldPosition(new Vector3).y).toBeCloseTo(0, 6)

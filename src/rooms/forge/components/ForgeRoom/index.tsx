@@ -1,4 +1,3 @@
-import type EndGrainMaterial from '#src/lib/materials/forge/EndGrainMaterial.ts'
 import type ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import type {Material} from 'three/webgpu'
 
@@ -50,7 +49,7 @@ export default function ForgeRoom({materials, masonry}: {
 }
 
 /** The floor’s reflection target, laid at the surface of the floor whose body holds it, if the floor mirrors the room. */
-function Mirror({floor}: {floor: EndGrainMaterial}) {
+function Mirror({floor}: {floor: ForgeMaterials['floor']}) {
   return <Branch if={floor.reflectionTarget}><group rotation-x={-Math.PI / 2}><primitive object={floor.reflectionTarget!} /></group></Branch>
 }
 /** The room’s sawtooth roof or the vestibule’s hood, in the frame of the floor below: one mesh per finish, and colliders on every surface seen from below, the glass included. */

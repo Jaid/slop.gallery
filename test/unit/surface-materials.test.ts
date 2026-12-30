@@ -10,7 +10,8 @@ import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/pal
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import OnyxFloorMaterial from '../../src/lib/materials/floors/OnyxFloorMaterial.ts'
 import TreadPlateFloorMaterial from '../../src/lib/materials/floors/TreadPlateFloorMaterial.ts'
-import EndGrainMaterial from '../../src/lib/materials/forge/EndGrainMaterial.ts'
+import oak from '../../src/lib/materials/forge/floor/oak.ts'
+import PavingMaterial, {createPaving} from '../../src/lib/materials/forge/floor/paving.ts'
 import {CheckeredMarbleFloorMaterial} from '../../src/lib/materials/marble/index.ts'
 import ParquetFloorMaterial from '../../src/lib/materials/ParquetFloorMaterial.ts'
 import {parquets} from '../../src/lib/materials/parquets.ts'
@@ -45,7 +46,7 @@ const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = 
     field: venetianTerrazzo,
     reflections,
   })],
-  ['end-grain', reflections => new EndGrainMaterial(reflections)],
+  ['oak paving', reflections => new PavingMaterial(createPaving(oak), reflections)],
 ]
 for (const [kind, create] of floors) {
   test(`${kind} floors shade themselves and mirror the room in heavy only, through the one filtered, nonrecursive reflection all floors share until the last lets go of it`, () => {
