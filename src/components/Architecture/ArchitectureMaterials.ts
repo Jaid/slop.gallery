@@ -28,6 +28,7 @@ import PalmetteWallMaterial from '#src/lib/materials/vesper/PalmetteWallMaterial
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
+import orrery from '#src/rooms/moonfall/orrery/index.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 import liningOf from './linings.ts'
@@ -161,6 +162,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** What the wall’s face is surfaced with, or undefined for the plain plaster of the shared wall surfaces. */
   surface(wall: Wall): Material | undefined {
     switch (wall.room) {
+      case 'moonfall': {
+        return this.once('moonfallWalls', () => new orrery.Face)
+      }
       case 'lodge': {
         return this.lodge.logWall
       }
@@ -200,6 +204,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** What the wall’s trim is made of, or undefined for the plain trim of the shared wall surfaces. */
   trim(wall: Wall): Material | undefined {
     switch (wall.room) {
+      case 'moonfall': {
+        return wall.id.startsWith('moonfall-stairs_') ? undefined : orrery.trim
+      }
       case 'vesper': {
         return this.joinery
       }

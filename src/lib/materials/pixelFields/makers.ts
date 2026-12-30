@@ -1,5 +1,6 @@
 import burnishing from '#src/components/IronTable/burnishing.ts'
 import witnessMarks from '#src/components/IronTable/witnessMarks.ts'
+import tooth from '#src/rooms/moonfall/orrery/tooth.ts'
 
 import quarry from '../bastion/quarry.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
@@ -11,6 +12,7 @@ const makers = {
   limeAndLeaf,
   palmettes,
   quarry,
+  tooth,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>
 export type PixelFieldName = keyof typeof makers
