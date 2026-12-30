@@ -55,21 +55,6 @@ export const metalFinishes = {
       softness: 0.15,
     },
   },
-  /** bronze gone over to green verdigris almost everywhere, like the Vesper’s bridge between its lanterns */
-  verdigrisBronze: {
-    ...bronze,
-    title: 'Verdigris bronze',
-    roughness: 0.3,
-    patina: {
-      color: 0x40_5B_51,
-      coverage: 0.95,
-      freckles: 0.05,
-      metalness: 0.15,
-      roughness: 0.6,
-      scale: 2.5,
-      softness: 0.12,
-    },
-  },
   /** brass brushed to a satin along x, for engraved plates: the floor they face mirrors in it only as a soft glow behind the lettering */
   engravedBrass: {
     ...brass,

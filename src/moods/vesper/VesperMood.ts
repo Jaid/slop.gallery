@@ -2,11 +2,11 @@ import reverberation from '#src/lib/audio/transformers/reverberation.ts'
 
 import RoomMood from '../base/RoomMood.ts'
 
-/** The Vesper’s own: parquet and plaster under a coved ceiling, warm and medium. */
+/** The Vesper’s own: parquet and plaster under a high glasshouse, warm and medium. */
 export default class VesperMood extends RoomMood {
   readonly id = 'vesper'
   readonly title = 'Coved parquet'
-  // Parquet and plaster under a coved ceiling: warm and medium.
+  // Parquet and plaster under a high glasshouse: warm and medium.
   override readonly transformer = reverberation({
     decay: 1.5,
     predelay: 0.016,

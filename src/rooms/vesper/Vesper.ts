@@ -4,7 +4,7 @@ import {Geofence} from 'geofency'
 
 import {groundFenceY} from '#src/lib/gallery/floors.ts'
 import {vesper} from '#src/lib/gallery/vesper.ts'
-import {vesperLanternRidgeY} from '#src/lib/gallery/vesperCeiling.ts'
+import vesperCeiling from '#src/lib/gallery/vesperCeiling.ts'
 
 import Room from '../base/Room.ts'
 import floorBox from '../lib/floorBox.ts'
@@ -17,12 +17,12 @@ import walls from './walls.ts'
 
 const {size, height} = vesper
 
-/** Lit through twin lanterns crowning its coved ceiling, without lamps of its own. */
+/** Lit through the glasshouse over its splayed ceiling, without lamps of its own. */
 export default class Vesper extends Room {
-  // Up to the ridges of the lanterns.
-  override readonly air = floorBox(size, 0, vesperLanternRidgeY)
+  // Up to the ridge of the glasshouse.
+  override readonly air = floorBox(size, 0, vesperCeiling.ridgeY)
   override readonly description = 'Old masters. New misunderstandings.'
-  // Everything over its floor plan from the slab up, the cove and both lanterns included; it comes before the Forge, so the wall they share is the Vesper’s.
+  // Everything over its floor plan from the slab up, the glasshouse included; it comes before the Forge, so the wall they share is the Vesper’s.
   override readonly fence = new Geofence([{
     ...footprint([this.air]),
     floor: groundFenceY,
