@@ -1,6 +1,5 @@
 import type {SnapshotSubject} from '#src/components/Scene/GrabbableProp.tsx'
 import type {KnotLabel} from './layout.ts'
-import type {Rarity} from 'knot-materials'
 import type {Vec3} from 'math'
 import type {Material, Node, Texture} from 'three/webgpu'
 
@@ -9,20 +8,19 @@ import {CuboidCollider, CylinderCollider} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
 import {knotSign, knotSignId, knotSignParts, knotSignRoundParts} from 'knot-materials/signs.ts'
 import hsl from 'okhsl'
-import {useEffect, useMemo, useRef} from 'react'
+import {useEffect, useMemo} from 'react'
 import {attribute, texture, uv, vec2} from 'three/tsl'
 import {Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry} from 'three/webgpu'
 
 import InteractiveObject from '#component/InteractiveObject'
-import KnotLabelFace, {KnotLabelFaces} from '#component/KnotLabelFace'
+import {KnotLabelFaces} from '#component/KnotLabelFace'
 import GrabbableProp, {propObjects} from '#src/components/Scene/GrabbableProp.tsx'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import InstancedPropVisuals from '#src/lib/physics/InstancedPropVisuals.ts'
 import {fitCanvasTextureResolution, graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
-import useLoadingElementTexture, {rasterizeFace} from '#src/lib/useLoadingElementTexture.ts'
+import useLoadingElementTexture from '#src/lib/useLoadingElementTexture.ts'
 
 import {labelAtlasColumns, labelBackground, labelHeight, labelWidth} from './layout.ts'
-import redrawPlates from './redrawPlates.ts'
 import createSupportGeometry from './supportGeometry.ts'
 
 const {canvasTextureMipmaps: mipmaps, canvasTextureResolution: resolution} = graphicsProfile
@@ -36,12 +34,10 @@ export type KnotSignPlacement = {
 
 /**
  * The Knots’ nameplates: one complete face atlas and two instanced batches, faces and physical supports. Each nameplate is a prop of its own, which E activates.
- * `ratings` overrides the stars of the Knots it holds, like Knottingham’s live edits. `signs` must keep its identity while it stays the same, since a new one draws every face anew.
+ * `signs` must keep its identity while it stays the same, since a new one draws every face anew.
  */
-export default function KnotLabels({signs, ratings, action = 'Listen', onActivate}: {
-  action?: string
+export default function KnotLabels({signs, onActivate}: {
   onActivate: (entry: KnotSignPlacement['entry']) => void
-  ratings?: ReadonlyMap<string, Rarity>
   signs: ReadonlyArray<KnotSignPlacement>
 }) {
   const atlasRows = Math.ceil(signs.length / labelAtlasColumns)
@@ -136,42 +132,13 @@ export default function KnotLabels({signs, ratings, action = 'Listen', onActivat
   useEffect(() => {
     resources.setAtlas(atlas)
   }, [resources, atlas])
-  /** the rarities the atlas shows, which only differ from the entries’ own after live edits */
-  const shown = useRef<{
-    atlas: typeof atlas
-    ratings: Map<string, Rarity>
-  }>(null)
-  useEffect(() => {
-    if (!atlas || !ratings) {
-      return
-    }
-    if (shown.current?.atlas !== atlas) {
-      shown.current = {
-        atlas,
-        ratings: new Map(signs.map(({entry}) => [entry.id, entry.rarity])),
-      }
-    }
-    const controller = new AbortController
-    const rasterize = (exhibit: KnotLabel) => rasterizeFace(<KnotLabelFace exhibit={exhibit} />, {
-      width: labelWidth,
-      height: labelHeight,
-      resolution: atlasResolution,
-    }, controller.signal)
-    // Its canvas is retained for this, and for the studio, which photographs a nameplate on a device of its own.
-    void redrawPlates(atlas as Texture<HTMLCanvasElement>, signs.map(sign => sign.entry), ratings, shown.current.ratings, rasterize).catch((error: unknown) => {
-      if (!controller.signal.aborted) {
-        console.error('Knot nameplate could not be redrawn.', error)
-      }
-    })
-    return () => controller.abort()
-  }, [atlas, atlasResolution, ratings, signs])
   useFrame(() => resources.visuals.update(id => propObjects.get(id)?.group))
   return <>
     <primitive object={resources.faces} />
     <primitive object={resources.supports}><primitive attach='material' object={supportMaterial} /></primitive>
     {signs.map(({entry, position, rotation}, signIndex) => <GrabbableProp key={entry.id} id={knotSignId(entry.id)} angularDamping={0.15} colliders={false} friction={0.9} linearDamping={0.1} position={position} restitution={0.1} rotation={[0, rotation, 0]} snapshotSubject={() => resources.snapshotSubject(signIndex, atlas, supportMaterial)} title={`${entry.title} · nameplate`} type='dynamic'>
       {/* Raycast-only copy; visible geometry remains instanced. */}
-      <InteractiveObject id={knotSignId(entry.id)} action={action} title={`${entry.title} nameplate`} onActivate={() => onActivate(entry)}>
+      <InteractiveObject id={knotSignId(entry.id)} action='Listen' title={`${entry.title} nameplate`} onActivate={() => onActivate(entry)}>
         <mesh dispose={null} geometry={resources.supports.geometry} material={supportMaterial} visible={false} />
       </InteractiveObject>
       {knotSignParts.map(({position: partPosition, rotation: partRotation, size}, index) => <CuboidCollider key={index} args={[size[0] / 2, size[1] / 2, size[2] / 2]} mass={knotSign.plateMass} position={partPosition} rotation={partRotation} />)}

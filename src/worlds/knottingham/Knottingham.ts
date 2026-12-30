@@ -11,7 +11,6 @@ import Arena from '#src/rooms/arena/Arena.ts'
 
 import World from '../base/World.ts'
 import {worlds} from '../index.ts'
-import {knotRarityEditor} from './rarity.ts'
 
 const minimap = lazy(() => import('#component/KnottinghamMinimap'))
 const scene = lazy(() => import('#src/rooms/arena/components/ArenaRoom/index.tsx'))
@@ -39,14 +38,13 @@ export default class Knottingham extends World<Arena> {
     return insideKnotGallery(position)
   }
 
-  /** Every exhibited Knot with its live session rarity, including unsaved `?rarity=edit` changes. */
+  /** Every exhibited Knot. */
   override dumpKnots(): ReadonlyArray<KnotDump> {
-    const ratings = knotRarityEditor.getSnapshot()
     return knotExhibition.map(exhibit => ({
       id: exhibit.id,
       name: exhibit.title,
       position: [exhibit.position[0], knotFloatHeight, exhibit.position[2]],
-      rarity: ratings.get(exhibit.id)!,
+      rarity: exhibit.rarity,
     }))
   }
 

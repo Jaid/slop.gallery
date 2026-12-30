@@ -15,14 +15,6 @@ export const labelWidth = 720
 export const labelHeight = 480
 export const labelBackground = hsl.integer(238, 35, 13)
 
-/** where the face of the sign at `index` lies in the atlas, in its logical pixels */
-export function labelTile(index: number) {
-  return {
-    x: index % labelAtlasColumns * labelWidth,
-    y: Math.floor(index / labelAtlasColumns) * labelHeight,
-  }
-}
-
 export function knotDetailLine(harness?: string, effortLevel?: string) {
   return flattenString.list(harness === 'none' ? 'non-agentic' : harness, effortLevel && `${effortLevel} effort`)
 }

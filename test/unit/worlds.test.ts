@@ -50,7 +50,7 @@ describe('world selection', () => {
   test('leaves a ?room no world has, or none at all, to the worlds’ own parameters', () => {
     expect(selectWorld('?room=missing')).toBe('gallery')
     expect(selectWorld('?room')).toBe('gallery')
-    expect(selectWorld('?room=missing&rarity=edit')).toBe('knottingham')
+    expect(selectWorld('?room=missing&rarity=false')).toBe('knottingham')
     expect(selectWorld('?room=lobby&item=prop-orb-spook')).toBe('sandbox')
   })
   test('opens Knottingham for any of its own parameters, also bare ones', () => {

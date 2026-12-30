@@ -215,7 +215,7 @@ export default function createWebmcpTools(bridge: WebmcpBridge): Array<WebMCP.Mo
     {
       name: 'dump_knots',
       title: 'Dump current Knots',
-      description: 'Return every Knot currently present in the world with its canonical ID, display name, world position and current session rarity: Knottingham’s exhibition, including unsaved sign edits in its rarity edit mode, or an empty array in other worlds.',
+      description: 'Return every Knot currently present in the world with its canonical ID, display name, world position and rarity: Knottingham’s exhibition, or an empty array in other worlds.',
       read: () => bridge.getKnots(),
     },
     {

@@ -2,19 +2,17 @@ import {describe, expect, test} from 'bun:test'
 
 import parseCandidateOrder from '../src/candidateOrder.ts'
 import {candidateScore, knotPreviewX, knotRowHalfWidth, knotSpacing, selectKnotBays} from '../src/exhibition.ts'
-import KnotRarityEditor from '../src/KnotRarityEditor.ts'
 import {KnotCandidate, knotCandidates, knots, knotsById} from '../src/main.ts'
 import {special} from '../src/rarities.ts'
 import parseRarityFilter from '../src/rarityFilter.ts'
 import parseRarityMode from '../src/rarityMode.ts'
 
 describe('rarity selection policy', () => {
-  test('parses exactly true, false and edit, defaulting to true', () => {
-    expect(parseRarityMode()).toBe('true')
-    for (const mode of ['true', 'false', 'edit'] as const) {
-      expect(parseRarityMode(`?rarity=${mode}`)).toBe(mode)
-    }
-    for (const value of ['', '1', 'yes', 'EDIT']) {
+  test('parses exactly true and false, defaulting to true', () => {
+    expect(parseRarityMode()).toBe(true)
+    expect(parseRarityMode('?rarity=true')).toBe(true)
+    expect(parseRarityMode('?rarity=false')).toBe(false)
+    for (const value of ['', '1', 'yes', 'TRUE']) {
       expect(() => parseRarityMode(`?rarity=${value}`)).toThrow('rarity')
     }
   })
@@ -30,8 +28,8 @@ describe('rarity selection policy', () => {
       expect(() => parseRarityFilter(`?rarity_filter=${value}`)).toThrow('rarity_filter')
     }
   })
-  test('filters before shot and candidate limits and composes with edit and knot_id', () => {
-    const unknownBays = selectKnotBays('?rarity=edit&rarity_filter=0')
+  test('filters before shot and candidate limits and composes with knot_id', () => {
+    const unknownBays = selectKnotBays('?rarity_filter=0')
     expect(unknownBays).toHaveLength(Math.min(8, knotCandidates.filter(candidate => candidate.items.some(item => item.rarity === 0)).length))
     expect(unknownBays.every(bay => bay.finishes.length > 0 && bay.finishes.length <= 4)).toBe(true)
     expect(unknownBays.flatMap(bay => bay.finishes).every(item => item.rarity === 0)).toBe(true)
@@ -67,13 +65,12 @@ describe('rarity selection policy', () => {
       }
     }
   })
-  test('false bypasses rarity for both omissions and ordering; edit starts from the true selection', () => {
+  test('false bypasses rarity for both omissions and ordering', () => {
     for (const candidate of knotCandidates) {
       const search = `?candidate=${candidate.data.id}&shots=3`
       const selected = selectKnotBays(`${search}&rarity=false`)[0]?.finishes ?? []
       const expected = candidate.items.filter(item => item.rarity !== special).toSorted((a, b) => a.id.localeCompare(b.id)).slice(0, 3)
       expect(selected.map(item => item.id)).toEqual(expected.map(item => item.id))
-      expect(selectKnotBays(`${search}&rarity=edit`)).toEqual(selectKnotBays(`${search}&rarity=true`))
     }
   })
 })
@@ -142,7 +139,6 @@ describe('special rarity', () => {
       '?shots=1000&candidate_limit=1000',
       '?shots=1000&candidate_limit=1000&candidate_order=name',
       '?shots=1000&candidate_limit=1000&rarity=false',
-      '?shots=1000&candidate_limit=1000&rarity=edit',
       ...[...new Set(specialKnots.map(item => item.candidateId))].map(id => `?candidate=${id}&shots=1000`),
       '?model=claude-opus-5.5&shots=1000',
       '?rarity_filter=0,1,2,3,4&shots=1000&candidate_limit=1000',
@@ -194,25 +190,4 @@ describe('special rarity', () => {
     const ethereal = selectKnotBays('?rarity_filter=ethereal&candidate_limit=1000')
     expect(ethereal.every(bay => bay.finishes.length > 0 && bay.finishes.every(item => item.rarity === 4))).toBe(true)
   })
-})
-test('a session edit cycles through every tier without mutating the source or an earlier snapshot', () => {
-  const item = {
-    ...knots[0],
-    rarity: special,
-  } as const
-  const editor = new KnotRarityEditor([item])
-  const original = editor.getSnapshot()
-  let notifications = 0
-  const unsubscribe = editor.subscribe(() => notifications++)
-  for (const value of [0, 1, 2, 3, 4, 5] as const) {
-    expect(editor.cycle(item.id)).toBe(value)
-    expect(editor.getSnapshot().get(item.id)).toBe(value)
-    expect(original.get(item.id)).toBe(special)
-    expect(item.rarity).toBe(special)
-  }
-  expect(notifications).toBe(6)
-  unsubscribe()
-  editor.cycle(item.id)
-  expect(notifications).toBe(6)
-  expect(() => editor.cycle('not_a_knot')).toThrow('Unknown Knot ID')
 })

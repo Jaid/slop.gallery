@@ -4,7 +4,7 @@ import {InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicNodeMaterial,
 
 import {cssHex} from '#src/lib/color.ts'
 
-import {labelAtlasColumns, labelBackground, labelHeight, labelTile, labelWidth} from '../../src/components/KnotLabels/layout.ts'
+import {labelAtlasColumns, labelBackground, labelHeight, labelWidth} from '../../src/components/KnotLabels/layout.ts'
 
 /** Detached rendering only: full-size atlas, row boundaries, final tile and late shader invalidation. */
 export default async function verifyKnotLabels() {
@@ -19,7 +19,8 @@ export default async function verifyKnotLabels() {
     draw(context) {
       // Faces are HTML now; the upload and the tile mapping only need each tile’s accent stripe on the face color.
       for (let index = 0; index < count; index++) {
-        const {x, y} = labelTile(index)
+        const x = index % labelAtlasColumns * labelWidth
+        const y = Math.floor(index / labelAtlasColumns) * labelHeight
         context.fillStyle = cssHex(labelBackground)
         context.fillRect(x, y, labelWidth, labelHeight)
         context.fillStyle = accents[indices.indexOf(index)] ?? '#46d6ff'

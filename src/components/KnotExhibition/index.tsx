@@ -1,9 +1,6 @@
-import type {KnotEntry} from 'knot-materials'
-
 import {ConvexHullCollider, useBeforePhysicsStep} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
-import {special, unknown} from 'knot-materials'
-import {knotExhibition, knotFloatHeight, knotRarityMode} from 'knot-materials/exhibition.ts'
+import {knotExhibition, knotFloatHeight} from 'knot-materials/exhibition.ts'
 import {createKnotGeometry} from 'knot-materials/geometry.ts'
 import KnotMaterials from 'knot-materials/KnotMaterials.ts'
 import loadKnotMaterial from 'knot-materials/materials.ts'
@@ -14,13 +11,12 @@ import InteractiveObject from '#component/InteractiveObject'
 import KnotLabels from '#component/KnotLabels'
 import GrabbableProp, {propObjects} from '#src/components/Scene/GrabbableProp.tsx'
 import {animationTimeOverride} from '#src/lib/frozenTime.ts'
-import {narrate, narrateModel, notify} from '#src/lib/gallery/actions.ts'
+import {narrate, narrateModel} from '#src/lib/gallery/actions.ts'
 import {trackLoadingItems} from '#src/lib/loadingItems.ts'
 import {knotMass} from '#src/lib/physics/knotPhysics.ts'
 import KnotRotation from '#src/lib/physics/KnotRotation.ts'
 import {readKnotRotation} from '#src/lib/physics/rotatingKnots.ts'
 import {getPmremEnvironment} from '#src/lib/rendering/pmrem.ts'
-import {knotRarityEditor} from '#src/worlds/knottingham/rarity.ts'
 
 const isRotating = readKnotRotation()
 /** A core sits inside its shell, which takes every hit. */
@@ -38,25 +34,9 @@ const signs = knotExhibition.map(exhibit => ({
   position: knotSignPosition(exhibit),
   rotation: exhibit.rotation + knotSign.inwardRotation,
 }))
-/** E on a nameplate announces its Knot, or with `?rarity=edit` rates it one star higher. */
-const activateKnotSign = (entry: Pick<KnotEntry, 'id' | 'title'>) => {
-  if (knotRarityMode !== 'edit') {
-    narrate(`prop-knot-${entry.id}`)
-    return
-  }
-  const value = knotRarityEditor.cycle(entry.id)
-  let rating = `${value}/4 stars`
-  if (value === unknown) {
-    rating = 'unknown'
-  } else if (value === special) {
-    rating = 'special, only shown on request'
-  }
-  notify(`${entry.title}: ${rating}`)
-}
 
 /** The nameplates stand from the start, while each Knot only enters once its shader has arrived and then wears its full material right away, leaving it to the renderer to stream it in. */
 export default function KnotExhibition() {
-  const ratings = useSyncExternalStore(knotRarityEditor.subscribe, knotRarityEditor.getSnapshot, knotRarityEditor.getSnapshot)
   const rotation = useMemo(() => new KnotRotation, [])
   useBeforePhysicsStep(world => {
     if (isRotating) {
@@ -79,7 +59,7 @@ export default function KnotExhibition() {
   useEffect(() => trackLoadingItems(() => materials.pendingMaterials.map(id => `knot-material:${id}`)), [materials])
   const {resources} = materials
   return <group name='lobby-knot-exhibition'>
-    <KnotLabels action={knotRarityMode === 'edit' ? 'Rate' : 'Listen'} ratings={ratings} signs={signs} onActivate={activateKnotSign} />
+    <KnotLabels signs={signs} onActivate={({id}) => narrate(`prop-knot-${id}`)} />
     {knotExhibition.map((finish, index) => {
       const material = worn[index]
       if (!material) {

@@ -8,8 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import KnotLabelFace, {KnotLabelFaces} from '#component/KnotLabelFace'
 import {cssHex} from '#src/lib/color.ts'
 
-import {knotDetailLine, labelAtlasColumns, labelBackground, labelHeight, labelTile, labelWidth} from '../../src/components/KnotLabels/layout.ts'
-import redrawPlates from '../../src/components/KnotLabels/redrawPlates.ts'
+import {knotDetailLine, labelAtlasColumns, labelBackground, labelHeight, labelWidth} from '../../src/components/KnotLabels/layout.ts'
 import signAccentColor from '../../src/components/signAccentColor.ts'
 
 import css from '../../src/components/KnotLabelFace/style.module.sass'
@@ -87,18 +86,6 @@ describe('Knot nameplates', () => {
     const positions = exhibits.map(exhibit => markup.indexOf(`>${exhibit.title}<`))
     expect(positions.every(position => position > 0)).toBe(true)
     expect(positions).toEqual(positions.toSorted((a, b) => a - b))
-    expect(labelTile(0)).toEqual({
-      x: 0,
-      y: 0,
-    })
-    expect(labelTile(labelAtlasColumns - 1)).toEqual({
-      x: (labelAtlasColumns - 1) * labelWidth,
-      y: 0,
-    })
-    expect(labelTile(labelAtlasColumns + 1)).toEqual({
-      x: labelWidth,
-      y: labelHeight,
-    })
   })
 })
 test('one through five stars are shown, and none for an unknown rarity while the rest of the face stays', () => {
@@ -119,49 +106,4 @@ test('one through five stars are shown, and none for an unknown rarity while the
   expect(markup).toContain(`>${exhibit.title}<`)
   expect(markup).toContain(`>${exhibit.modelTitle}<`)
   expect(markup).not.toContain('★')
-})
-test('a live rarity edit redraws only the changed face over its tile and marks the existing atlas for upload', async () => {
-  const exhibits = knotExhibition.slice(0, labelAtlasColumns + 3)
-  const changed = exhibits[labelAtlasColumns + 1]
-  const draws: Array<Array<unknown>> = []
-  const atlas = {
-    image: {getContext: () => ({drawImage: (...args: Array<unknown>) => draws.push(args)})},
-    needsUpdate: false,
-  }
-  const shows = new Map(exhibits.map(exhibit => [exhibit.id, exhibit.rarity]))
-  const rasterized: Array<{
-    id: string
-    rarity: number
-  }> = []
-  const plates: Array<{width: number}> = []
-  const rasterize = async (exhibit: {
-    id: string
-    rarity: number
-  }) => {
-    rasterized.push({
-      id: exhibit.id,
-      rarity: exhibit.rarity,
-    })
-    const plate = {width: labelWidth}
-    plates.push(plate)
-    return plate as HTMLCanvasElement
-  }
-  type Arguments = Parameters<typeof redrawPlates>
-  await redrawPlates(atlas as unknown as Arguments[0], exhibits, new Map, shows, rasterize)
-  expect(draws).toEqual([])
-  expect(atlas.needsUpdate).toBe(false)
-  await redrawPlates(atlas as unknown as Arguments[0], exhibits, new Map([[changed.id, 0]]), shows, rasterize)
-  expect(rasterized).toEqual([
-    {
-      id: changed.id,
-      rarity: 0,
-    },
-  ])
-  expect(draws).toEqual([[plates[0], labelWidth, labelHeight, labelWidth, labelHeight]])
-  // The face’s own canvas is released once it lies in the atlas.
-  expect(plates[0].width).toBe(0)
-  expect(shows.get(changed.id)).toBe(0)
-  expect(atlas.needsUpdate).toBe(true)
-  await redrawPlates(atlas as unknown as Arguments[0], exhibits, new Map([[changed.id, 0]]), shows, rasterize)
-  expect(rasterized).toHaveLength(1)
 })

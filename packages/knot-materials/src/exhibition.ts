@@ -35,7 +35,6 @@ export function selectKnotBays(search = '') {
     }
     return value
   }
-  const rarityMode = parseRarityMode(search)
   const rarityFilter = parseRarityFilter(search)
   const candidateOrder = parseCandidateOrder(search)
   const requested = [...new Set(params.getAll('candidate').flatMap(value => value.split(',')).map(value => value.trim()).filter(Boolean))]
@@ -62,7 +61,7 @@ export function selectKnotBays(search = '') {
   const exactKnotSelection = requestedKnotIds.length > 0
   // Special knots are only shown when intentionally requested by ID or by a rarity filter that names them.
   const selection = {
-    rarity: rarityMode !== 'false',
+    rarity: parseRarityMode(search),
     rarityFilter,
     includeSpecial: exactKnotSelection || rarityFilter?.has(specialRarity) || false,
     filter: (item: KnotEntry) => (!exactKnotSelection || requestedKnotIdSet.has(item.id)) && (!modelFilter || modelFilter(item)),
@@ -95,7 +94,6 @@ export function enumerateKnotBays(bays: ReturnType<typeof selectKnotBays>) {
 }
 
 const search = typeof location === 'undefined' ? '' : location.search
-export const knotRarityMode = parseRarityMode(search)
 const selectedBays = enumerateKnotBays(selectKnotBays(search))
 export const knotLayout = new KnotLayout(selectedBays.map(bay => bay.finishes.length))
 export const knotSpacing = knotLayout.itemSpacing

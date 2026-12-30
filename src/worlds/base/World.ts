@@ -222,7 +222,7 @@ export default abstract class World<Kind extends Room = Room> {
     })).toArray()
   }
 
-  /** Every Knot in the world with its current session rarity, for the `dump_knots` WebMCP tool; none by default. */
+  /** Every Knot in the world, for the `dump_knots` WebMCP tool; none by default. */
   dumpKnots(): ReadonlyArray<KnotDump> {
     return []
   }

@@ -8,9 +8,7 @@ import {EquirectangularReflectionMapping, FloatType} from 'three/webgpu'
 
 import {insideKnotGallery, knotGalleryBounds} from '../../src/lib/gallery/knotGallery.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
-import {knotRarityEditor} from '../../src/worlds/knottingham/rarity.ts'
 
-const dumpKnots = () => knottingham.dumpKnots()
 describe('multi-model Knot challenge', () => {
   test('enumerates displayed Knots at initialization while keeping stable identities', () => {
     const displayedByCandidate = Map.groupBy(knots, item => item.candidate.id)
@@ -31,28 +29,16 @@ describe('multi-model Knot challenge', () => {
       expect(item.candidate.id).toBe(item.candidateId)
     }
   })
-  test('dumps the current world selection and live session rarities', () => {
-    const before = dumpKnots()
-    expect(before).toHaveLength(knotExhibition.length)
+  test('dumps the current world selection', () => {
+    const dumped = knottingham.dumpKnots()
+    expect(dumped).toHaveLength(knotExhibition.length)
     for (const [index, exhibit] of knotExhibition.entries()) {
-      expect(before[index]).toEqual({
+      expect(dumped[index]).toEqual({
         id: exhibit.id,
         name: exhibit.title,
         position: [exhibit.position[0], knotFloatHeight, exhibit.position[2]],
         rarity: exhibit.rarity,
       })
-    }
-    const exhibit = knotExhibition[0]
-    const baseline = exhibit.rarity
-    const edited = knotRarityEditor.cycle(exhibit.id)
-    try {
-      expect(dumpKnots().find(item => item.id === exhibit.id)?.rarity).toBe(edited)
-    } finally {
-      // The cycle covers all six tiers: unknown, common, rare, prime, ethereal and special.
-      for (let count = 0; count < 5; count++) {
-        knotRarityEditor.cycle(exhibit.id)
-      }
-      expect(knotRarityEditor.getSnapshot().get(exhibit.id)).toBe(baseline)
     }
   })
   test('keeps every floating Knot inside the expanded lobby with walking clearance', () => {
