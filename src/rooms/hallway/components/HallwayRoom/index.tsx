@@ -10,6 +10,7 @@ import Ceiling from '#src/components/SolarStairFlight/ceiling/index.tsx'
 import {hallwayFlights, hallwayFloors, hallwayStairBlocks} from '#src/lib/gallery/hallway.ts'
 
 import Broadloom from '../Broadloom/index.tsx'
+import Dresser from '../Dresser/index.tsx'
 
 const {headroom} = hallwayFlights[0]
 
@@ -25,5 +26,6 @@ export default function HallwayRoom({stone}: {stone: Texture}) {
       </group>)}
     </RigidBody>
     <Ceiling />
+    <Dresser />
   </StaticBatch>
 }
