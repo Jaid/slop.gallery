@@ -234,8 +234,6 @@ export const siennaFloorboards: Boards = {
   layout: {
     width: 0.19,
     length: [1.5, 2.8],
-    bevel: 0.003,
-    seam: 0.0016,
     seed: 23,
   },
   timber: {

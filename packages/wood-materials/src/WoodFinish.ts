@@ -53,16 +53,16 @@ export type WoodFinish = {
 export type BoardLayout = {
   /** which way the boards run on floors, ceilings and slopes, in radians round y, from x toward z: along x at 0, by default, along z at π/2 and diagonally at π/4 */
   angle?: number
-  /** the eased edge of every board */
-  bevel: number
+  /** how wide the eased edge of every board is, 0.003 by default */
+  bevel?: number
   /** the shortest and the longest board in a course, both `Infinity` for boards that run unbroken, like a wall’s lining from floor to ceiling */
   length: readonly [number, number]
   /** how the boards were sawn from their logs, each a little differently, `flat` by default, or `false` for the timber’s plain, straight figure, which is cheaper to draw */
   sawn?: Sawing | false
-  /** half the width of the dark joint between boards */
-  seam: number
-  /** decorrelates two surfaces that share a layout */
-  seed: number
+  /** half the width of the dark joint between boards, 0.0016 by default */
+  seam?: number
+  /** decorrelates two surfaces that share a layout, a whole number, 0 by default */
+  seed?: number
   /** how the boards lie on faces within 15° of upright, whichever way they face: `level` along the face, by default, or `upright`, so one layout lines every wall of a room */
   walls?: 'level' | 'upright'
   /** how wide a board is */
@@ -76,8 +76,8 @@ export type ParquetPattern = 'basketweave' | 'blocks' | 'chevron' | 'herringbone
 export type ParquetLayout = {
   /** turns the pattern round y, from x toward z, in radians, like π/4 for herringbone that zigzags along x, 0 by default */
   angle?: number
-  /** the eased edge of every block */
-  bevel: number
+  /** how wide the eased edge of every block is, 0.0022 by default */
+  bevel?: number
   /** how long a block is, along its middle; herringbone and basketweave round it to whole widths */
   length: number
   /** where the pattern starts, in world x and z, the world’s origin by default */
@@ -85,10 +85,10 @@ export type ParquetLayout = {
   pattern: ParquetPattern
   /** how the blocks were sawn from their logs, as for boards, `flat` by default, or `end` for blocks stood on end, whose rings show as arcs round the pith, like a workshop’s floor */
   sawn?: Sawing | 'end' | false
-  /** half the width of the dark joint between blocks */
-  seam: number
-  /** decorrelates two surfaces that share a layout */
-  seed: number
+  /** half the width of the dark joint between blocks, 0.0008 by default */
+  seam?: number
+  /** decorrelates two surfaces that share a layout, a whole number, 0 by default */
+  seed?: number
   /** how wide a block is */
   width: number
 }

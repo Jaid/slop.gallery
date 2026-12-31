@@ -25,7 +25,6 @@ const roofBoards: Boards = {
     angle: Math.PI / 2,
     width: 0.13,
     length: [2.4, 4.6],
-    bevel: 0.003,
     seam: 0.0022,
     seed: 59,
   },

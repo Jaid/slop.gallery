@@ -4,17 +4,11 @@ import type {Parquet} from './woods.ts'
 import hsl from 'okhsl'
 import {timbers, WoodColor} from 'wood-materials'
 
-const joint = {
-  bevel: 0.0022,
-  seam: 0.0008,
-}
-
 /** Every parquet of the gallery and the Studio, laid from the world’s origin, see {@link laidFrom}. */
 export const parquets = {
   /** smoked oak blocks mitered into continuous chevrons */
   smokedChevron: {
     layout: {
-      ...joint,
       pattern: 'chevron',
       length: 0.65,
       width: 0.092,
@@ -37,7 +31,6 @@ export const parquets = {
   /** the Vesper’s walnut fingers in a tight herringbone */
   walnutHerringbone: {
     layout: {
-      ...joint,
       pattern: 'herringbone',
       angle: Math.PI / 4,
       length: 0.42,
@@ -59,7 +52,6 @@ export const parquets = {
   /** honey oak strips woven into squares, quartersawn so they show their rays */
   oakBasketweave: {
     layout: {
-      ...joint,
       pattern: 'basketweave',
       length: 0.3,
       width: 0.06,

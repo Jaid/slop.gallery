@@ -282,6 +282,25 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
     },
   })).toThrow(RangeError)
 })
+test('joints take their usual size where a layout leaves it out, finer in parquet than between boards', () => {
+  const boards = new WoodMaterial(finishes[0], {
+    boards: {
+      width: 0.1,
+      length: [1, 3],
+    },
+  })
+  expect(boards.wood.boards.w).toBe(0.003)
+  expect(boards.wood.joints.toArray()).toEqual([0.0016, layoutOffset(0), 0, 0])
+  const parquet = new WoodMaterial(finishes[0], {
+    parquet: {
+      pattern: 'chevron',
+      width: 0.1,
+      length: 0.4,
+    },
+  })
+  expect(parquet.wood.boards.w).toBe(0.0022)
+  expect(parquet.wood.joints.toArray()).toEqual([0.0008, layoutOffset(0), 0, 0])
+})
 test('a layout’s seed is a whole number of any size, which keeps every course countable', () => {
   expect(layoutOffset(0)).toBe(1_000_003)
   expect(layoutOffset(23)).toBe(1_000_003 + 23 * 7919)

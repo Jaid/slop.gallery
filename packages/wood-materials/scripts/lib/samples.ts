@@ -33,7 +33,7 @@ const boards = {
   length: [0.7, 1.3],
 } as const
 const unbroken = [Infinity, Infinity] as const
-const parquet = (layout: Omit<ParquetLayout, 'bevel' | 'seam'> & {seam?: number}): WoodMaterialOptions => ({
+const parquet = (layout: ParquetLayout): WoodMaterialOptions => ({
   parquet: {
     ...joint,
     bevel: 0.002,

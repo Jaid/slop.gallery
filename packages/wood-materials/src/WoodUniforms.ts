@@ -77,7 +77,7 @@ export default class WoodUniforms {
   }
 
   setBoards(layout: BoardLayout) {
-    const {angle = 0, bevel, length: [shortest, longest], sawn = 'flat', seam, seed, walls = 'level', width} = layout
+    const {angle = 0, bevel = 0.003, length: [shortest, longest], sawn = 'flat', seam = 0.0016, seed = 0, walls = 'level', width} = layout
     const unbroken = shortest === Infinity
     if (!(width > 0) || !(shortest > 0) || !(longest >= shortest) || longest === Infinity && !unbroken) {
       throw new RangeError('Boards need a positive width and a shortest length no longer than the longest, both Infinity for unbroken boards.')
@@ -109,7 +109,7 @@ export default class WoodUniforms {
   }
 
   setParquet(layout: ParquetLayout) {
-    const {angle = 0, bevel, length, origin = [0, 0], pattern, sawn = 'flat', seam, seed, width} = layout
+    const {angle = 0, bevel = 0.0022, length, origin = [0, 0], pattern, sawn = 'flat', seam = 0.0008, seed = 0, width} = layout
     if (!(width > 0) || !(length >= width)) {
       throw new RangeError('Parquet needs blocks of a positive width and at least as long.')
     }
