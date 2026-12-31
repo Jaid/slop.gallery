@@ -2,7 +2,7 @@
   "name": "procedural-audio",
   "version": "0.1.0",
   "type": "module",
-  "description": "Sound effects synthesized with Web Audio from plain recipes of oscillator and noise voices, optionally heard from a point in space",
+  "description": "Sound effects synthesized with Web Audio from plain recipes, optionally heard from a point in space, and seeded ambience that loops seamlessly and can be paused, scrubbed, rerolled and rendered",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {
@@ -12,13 +12,16 @@
   },
   "main": "src/main.ts",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./instruments": "./src/instruments/main.ts"
   },
   "scripts": {
     "test": "bun test ./test"
   },
   "dependencies": {
-    "math": "0.2.0"
+    "get-seed": "0.1.0",
+    "math": "0.2.0",
+    "stable-random": "0.6.0"
   },
   "files": [
     "src",

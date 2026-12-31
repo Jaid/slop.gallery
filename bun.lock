@@ -284,7 +284,9 @@
       "name": "procedural-audio",
       "version": "0.1.0",
       "dependencies": {
+        "get-seed": "0.1.0",
         "math": "0.2.0",
+        "stable-random": "0.6.0",
       },
     },
     "packages/rapier-body-contact": {

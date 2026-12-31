@@ -20,6 +20,18 @@ export function whiteNoise(context: BaseAudioContext) {
   return buffer
 }
 
+/** White noise that sounds the same for the same seed: every call returns its next sample, from −1 to 1. */
+export function seededNoise(seed: string) {
+  let state = 2_166_136_261
+  for (const character of seed) {
+    state = Math.imul(state ^ character.codePointAt(0)!, 16_777_619) >>> 0
+  }
+  return () => {
+    state = Math.imul(state, 1_664_525) + 1_013_904_223 >>> 0
+    return state / 2_147_483_648 - 1
+  }
+}
+
 /** samples per second of a sway curve, the lowest rate Chromium lets an `AudioBuffer` have: a few targets per second need no more, and its source interpolates them up to the context’s rate, so building one costs a sixteenth of a curve at 48 kHz */
 export const swaySampleRate = 3000
 

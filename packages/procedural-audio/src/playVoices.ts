@@ -2,6 +2,7 @@ import type {Hearing, Position} from './hearing.ts'
 import type {Voice} from './voices.ts'
 
 import {hearingPath} from './hearing.ts'
+import {seededNoise} from './noise.ts'
 
 /** where sound goes: a node of a context, live or offline */
 export type AudioOutput = {
@@ -36,13 +37,9 @@ const defaultHearing: Hearing = {
 }
 const silence = 0.00001
 const fillNoise = (data: Float32Array, seed: string) => {
-  let state = 2_166_136_261
-  for (const character of seed) {
-    state = Math.imul(state ^ character.codePointAt(0)!, 16_777_619) >>> 0
-  }
+  const next = seededNoise(seed)
   for (let i = 0; i < data.length; i++) {
-    state = Math.imul(state, 1_664_525) + 1_013_904_223 >>> 0
-    data[i] = state / 2_147_483_648 - 1
+    data[i] = next()
   }
 }
 
