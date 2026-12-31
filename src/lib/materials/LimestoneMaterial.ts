@@ -30,7 +30,7 @@ function scatter(p: Vec3, size: number, share: number, salt: number) {
 }
 
 /**
- * Honed Jura limestone, full of fossils, for the pedestals and the stone frames of the Lobby vault.
+ * Honed Jura limestone, full of fossils, for the pedestals and the stone frames of the Lobby vault, which share the page’s {@link limestone}.
  *
  * A cream stone clouded with gray-blue where its iron was never oxidized, with faint bedding and a fine calcite grain that glints. Through it lie the remains of the sea floor it formed from: shell fragments cut into thin crescents, the round ossicles of crinoid stems, the odd amber belemnite guard sawn along its length, and here and there a coiled ammonite with its whorls and septa. Thin, toothed stylolite seams wander across it.
  *
@@ -126,4 +126,10 @@ export default class LimestoneMaterial extends MeshStandardNodeMaterial {
     const height = shells.mul(0.00012).add(inAmmonite.mul(0.00015)).add(ribs.mul(inAmmonite).mul(0.00015)).add(belemniteBody.mul(0.00015)).sub(suture.mul(inAmmonite).mul(0.00015)).sub(stylolite.mul(0.00015)).add(grain.mul(0.00004))
     this.normalNode = heightNormal(height)
   }
+}
+let shared: LimestoneMaterial | undefined
+
+/** The page’s one limestone, for every mesh carved from it. It lives as long as the page: borrow it, never dispose it. */
+export function limestone() {
+  return shared ??= new LimestoneMaterial
 }

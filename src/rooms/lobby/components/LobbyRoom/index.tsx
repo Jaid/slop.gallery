@@ -1,12 +1,9 @@
 import type {NodeMaterial} from 'three/webgpu'
 
-import useDisposable from 'disposable-lifetime/react'
-import {useMemo} from 'react'
-
 import FountainBenches from '#component/FountainBenches'
 import LobbyFloor from '#component/LobbyFloor'
 import LobbyVault from '#component/LobbyVault'
-import LimestoneMaterial from '#src/lib/materials/LimestoneMaterial.ts'
+import {limestone} from '#src/lib/materials/LimestoneMaterial.ts'
 import LobbyFountain from '#src/rooms/lobby/components/LobbyFountain/index.tsx'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
@@ -23,13 +20,12 @@ export default function LobbyRoom({cladding, glass, plaster, stone}: Omit<Parame
   /** the celadon plaster of the balcony’s picture walls, which the vault’s south lunette continues */
   plaster: NodeMaterial
 }) {
-  const limestone = useDisposable(useMemo(() => new LimestoneMaterial, []))
   return <>
     <group name='lobby-room' position={[room.center[0], 0, room.center[1]]}>
       <LobbyFloor glass={glass} room={room} stone={stone} />
-      <LobbyVault cladding={cladding} lamps={lamps} plaster={plaster} stone={limestone} />
+      <LobbyVault cladding={cladding} lamps={lamps} plaster={plaster} stone={limestone()} />
     </group>
-    <LobbyBalcony stone={limestone} />
+    <LobbyBalcony stone={limestone()} />
     <LobbyFountain />
     <FountainBenches />
   </>
