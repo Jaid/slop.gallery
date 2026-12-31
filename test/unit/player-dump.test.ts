@@ -3,6 +3,7 @@ import type {EgoDump, EgoDumpHit, EgoState} from 'ego-player'
 import {expect, spyOn, test} from 'bun:test'
 import {resolve} from 'node:path'
 
+import stringifyClank from 'stringify-clank'
 import {BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene} from 'three/webgpu'
 
 import EgoDiagnostics from '../../packages/ego-player/src/EgoDiagnostics.ts'
@@ -15,7 +16,9 @@ test('player dumps are development-only, name the page host, join separate hit l
   const material = new MeshBasicMaterial
   const mesh = new Mesh(geometry, material)
   mesh.position.z = -3.123456789
-  scene.add(mesh)
+  const behind = mesh.clone()
+  behind.position.z = -5
+  scene.add(mesh, behind)
   const diagnostics = new EgoDiagnostics(scene, camera)
   const point = {
     x: 0,
@@ -30,6 +33,7 @@ test('player dumps are development-only, name the page host, join separate hit l
     position: point,
     velocity: point,
   } satisfies EgoState, {dump: true})
+  expect(dump.hits).toHaveLength(2)
   const dir = spyOn(console, 'dir').mockImplementation(() => {})
   const warn = spyOn(console, 'warn').mockImplementation(() => {})
   const info = spyOn(console, 'info').mockImplementation(() => {})
@@ -130,49 +134,60 @@ test('player dumps are development-only, name the page host, join separate hit l
         delete (globalThis as {location?: unknown}).location
       }
       await Bun.sleep(0)
-      // Only ?dump_screenshot downloads the frame.
       expect(module.screenshots).toEqual(screenshot ? [`knottingham-${dump.id}`] : [])
-      expect(clipboard.pop()).toMatch(new RegExp(String.raw`^<details><summary>Knottingham at \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}</summary><dump id=${dump.id} date="${dump.time}">player .* context \{ world knottingham room lobby .*\}${hosted ? ' host vite.tower.lan' : ''}${enabled ? String.raw` query \{ development true seed 42 graphics true\}` : ''}</dump></details>$`, 'u'))
       expect(module.played).toEqual(sound && !audioFails ? ['SFX-04'] : [])
       expect(module.SoundEngine.requests).toBe(sound ? 1 : 0)
+      const context = {
+        world: 'knottingham',
+        room: 'lobby',
+        locked: true,
+        ...enabled ? {sessionId: 'dump-test'} : {},
+      }
+      const query = enabled ? {query: {
+        development: true,
+        seed: 42,
+        graphics: true,
+      }} : {}
       expect(dir).toHaveBeenLastCalledWith({
         ...dump,
-        context: {
-          world: 'knottingham',
-          room: 'lobby',
-          locked: true,
-          ...enabled ? {sessionId: 'dump-test'} : {},
-        },
-        ...enabled ? {
-          query: {
-            development: true,
-            seed: 42,
-            graphics: true,
-          },
-        } : {},
+        context,
+        ...query,
       }, {depth: null})
+      const {id, time, ...details} = dump
+      const payload = stringifyClank({
+        ...details,
+        context,
+        ...hosted ? {host: 'vite.tower.lan'} : {},
+        ...query,
+      })
+      const copied = clipboard.pop()!
+      expect(copied).toMatch(/^<details><summary>Knottingham at \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}<\/summary><dump /u)
+      expect(copied).toEndWith(`<dump id=${id} date="${time}">${payload}</dump></details>`)
       if (!enabled) {
         continue
       }
       const records = module.telemetry!.records
-      expect(records).toHaveLength(2)
+      expect(records).toHaveLength(1 + dump.hits.length)
       const summary = JSON.parse(records[0][0]) as EgoDump & {
         hit: EgoDumpHit | null
         hitCount: number
       }
       expect(summary.hit!.point).toEqual(dump.hits[0].point)
       expect(summary.hits).toBeUndefined()
-      expect(summary.hitCount).toBe(1)
+      expect(summary.hitCount).toBe(dump.hits.length)
       expect(records[0][1].attributes).toMatchObject({
         'event.name': 'ego.dump',
         'dump.id': dump.id,
       })
-      expect(records[1][1].attributes).toMatchObject({
-        'event.name': 'ego.dump.hit',
-        'dump.id': dump.id,
-        'hit.index': 0,
-      })
-      expect(JSON.parse(records[1][0])).toEqual(dump.hits[0])
+      for (const [index, hit] of dump.hits.entries()) {
+        const [text, {attributes}] = records[index + 1]
+        expect(attributes).toMatchObject({
+          'event.name': 'ego.dump.hit',
+          'dump.id': dump.id,
+          'hit.index': index,
+        })
+        expect(JSON.parse(text)).toEqual(hit)
+      }
     }
   } finally {
     dir.mockRestore()

@@ -956,8 +956,7 @@ test('a thrown item fuses with the hung portrait and leaves the collection size 
   for (const key of ['title', 'creator', 'description', 'captionLanguage', 'narration', 'portfolioTitle'] as const) {
     expect(portraits[0][key]).toBeUndefined()
   }
-  const now = new Date
-  expect(portraits[0].year).toBe(now.getFullYear())
+  expect(portraits[0].year).toBe(Temporal.Now.plainDateISO().year)
   expect(portraits[1].source).toBe(b)
   director.dispose()
 })
@@ -1659,7 +1658,7 @@ for (const [making, {ai = false, ingredients, start}] of Object.entries(makings)
         expect(await posting.text()).toBe(await webp.text())
         expect(form.get('making')).toBe(making)
         expect(form.get('world')).toBe('gallery')
-        expect(Date.parse(form.get('fused_at') as string)).toBeLessThanOrEqual(Date.now())
+        expect(Temporal.Instant.from(form.get('fused_at') as string).epochMilliseconds).toBeLessThanOrEqual(Date.now())
         expect(form.getAll('ingredient')).toEqual(ingredients)
       } finally {
         director.dispose()

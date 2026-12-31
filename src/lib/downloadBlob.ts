@@ -1,6 +1,6 @@
 /** `date` as file names carry it, like `2026-11-09T20-56-05`: UTC to the second, without colons. */
-export function fileTimestamp(date = new Date) {
-  return date.toISOString().replaceAll(/[.:]/gu, '-').replace(/-\d{3}Z$/u, '')
+export function fileTimestamp(date = Temporal.Now.instant()) {
+  return date.toString({smallestUnit: 'second'}).slice(0, -1).replaceAll(':', '-')
 }
 
 /** Saves `blob` as a browser download named `fileName`. */

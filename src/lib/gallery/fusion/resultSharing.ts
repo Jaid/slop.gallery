@@ -10,7 +10,7 @@ export type FusionResults = 'all' | boolean
 /** what is known about a fusion’s result as it is shared */
 export type FusionResultInfo = {
   /** when it flipped out of the portal */
-  date: Date
+  date: Temporal.Instant
   /** the titles of the fusion’s ingredients, the hung portrait’s first, empty for a portrait without one */
   ingredients: ReadonlyArray<string>
   making: FusionMaking
@@ -84,7 +84,7 @@ export function webhookForm(webp: Blob, fileName: string, world: string, {date, 
   form.append('file', webp, fileName)
   form.append('making', making)
   form.append('world', world)
-  form.append('fused_at', date.toISOString())
+  form.append('fused_at', date.toString({smallestUnit: 'millisecond'}))
   for (const ingredient of ingredients) {
     form.append('ingredient', ingredient)
   }

@@ -145,11 +145,8 @@ export const resolveSettle = (value: string) => {
   return frames
 }
 export const degrees = (radians: number) => Math.round(radiansToDegrees(radians) * 1000) / 1000
+export {fileTimestamp as timestamp} from '#src/lib/downloadBlob.ts'
 export {degreesToRadians as radians} from 'math'
-export const timestamp = () => {
-  const now = new Date
-  return now.toISOString().replaceAll(/[.:]/gu, '-').replace(/-\d{3}Z$/u, '')
-}
 export const waitForFrames = (page: Page, count: number) => page.evaluate(async frames => {
   for (let index = 0; index < frames; index++) {
     await new Promise(requestAnimationFrame)

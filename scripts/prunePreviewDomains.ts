@@ -10,8 +10,8 @@ export type PullRequestDomain = {
 
 /** the pull request as far as pruning cares, missing if GitHub doesn’t know it */
 export type PullRequestState = {
-  closedAt?: Date
-  createdAt: Date
+  closedAt?: Temporal.Instant
+  createdAt: Temporal.Instant
   open: boolean
 }
 
@@ -74,9 +74,9 @@ export const selectPrunedDomains = (domains: Array<PullRequestDomain>, pullReque
       return [0, Number.NEGATIVE_INFINITY] as const
     }
     if (pullRequest.open) {
-      return [1, pullRequest.createdAt.getTime()] as const
+      return [1, pullRequest.createdAt.epochMilliseconds] as const
     }
-    return [0, (pullRequest.closedAt ?? pullRequest.createdAt).getTime()] as const
+    return [0, (pullRequest.closedAt ?? pullRequest.createdAt).epochMilliseconds] as const
   }
   const sorted = domains.toSorted((a, b) => {
     const [groupA, dateA] = rank(a)
@@ -103,8 +103,8 @@ const fetchPullRequests = async () => {
     const batch = await response.json() as Array<PullRequest>
     for (const pullRequest of batch) {
       pullRequests.set(pullRequest.number, {
-        closedAt: pullRequest.closed_at ? new Date(pullRequest.closed_at) : undefined,
-        createdAt: new Date(pullRequest.created_at),
+        closedAt: pullRequest.closed_at ? Temporal.Instant.from(pullRequest.closed_at) : undefined,
+        createdAt: Temporal.Instant.from(pullRequest.created_at),
         open: pullRequest.state === 'open',
       })
     }

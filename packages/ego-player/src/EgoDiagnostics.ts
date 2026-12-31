@@ -79,14 +79,13 @@ export default class EgoDiagnostics {
   capture(state: EgoState, input: EgoInput) {
     const aim = this.inspector.getAim()
     const {camera} = this
-    const capturedAt = new Date
     // Same Euler order as ego-player’s look and the gallery’s location bookmarks.
     const rotation = new Euler
     rotation.setFromQuaternion(camera.getWorldQuaternion(new Quaternion), 'YXZ')
     const roll = round(rotation.z, angleDigits)
     return {
       id: composeId(),
-      time: capturedAt.toISOString(),
+      time: Temporal.Now.instant().toString({smallestUnit: 'millisecond'}),
       player: {
         ...state,
         position: roundPoint(state.position),

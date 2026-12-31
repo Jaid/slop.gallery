@@ -509,13 +509,13 @@ export default class GalleryDirector {
       labelAbove: undefined,
       orientation: undefined,
     }
-    const fusedAt = new Date
+    const fusedAt = Temporal.Now.instant()
     // A new portrait, unless it is the hung portrait itself, which keeps its maps along with its image.
     const result: Portrait = fused ? {
       ...omit(released, ['captionLanguage', 'creator', 'crop', 'description', 'maps', 'narration', 'portfolioTitle', 'title', 'withheld']),
       ...fused,
       imported: true,
-      year: fusedAt.getFullYear(),
+      year: fusedAt.toZonedDateTimeISO(Temporal.Now.timeZoneId()).year,
     } : released
     const state = useGallery.getState()
     // The result arrives seconds after the throw; whatever the player carries by then stays in hand.

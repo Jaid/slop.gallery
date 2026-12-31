@@ -5,12 +5,12 @@ import {expect, test} from 'bun:test'
 import {selectPrunedDomains, toPullRequestDomains} from '../../scripts/prunePreviewDomains.ts'
 
 const open = (createdAt: string): PullRequestState => ({
-  createdAt: new Date(createdAt),
+  createdAt: Temporal.Instant.from(`${createdAt}T00:00Z`),
   open: true,
 })
 const closed = (createdAt: string, closedAt: string): PullRequestState => ({
-  closedAt: new Date(closedAt),
-  createdAt: new Date(createdAt),
+  closedAt: Temporal.Instant.from(`${closedAt}T00:00Z`),
+  createdAt: Temporal.Instant.from(`${createdAt}T00:00Z`),
   open: false,
 })
 const pullRequests = new Map([

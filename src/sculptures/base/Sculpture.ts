@@ -42,8 +42,7 @@ export default abstract class Sculpture {
 
   /** the year the sculpture was created in */
   get year() {
-    const created = new Date(this.metadata.createdAt * 1000)
-    return created.getFullYear()
+    return Temporal.Instant.fromEpochMilliseconds(this.metadata.createdAt * 1000).toZonedDateTimeISO(Temporal.Now.timeZoneId()).year
   }
 
   abstract loadModel(): Promise<SculptureModel>

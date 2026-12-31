@@ -60,7 +60,7 @@ export default function recordPlayerDump(dump: EgoDump) {
     ...host ? {host} : {},
     ...query ? {query} : {},
   }
-  copyDump(`<details><summary>${world.title} at ${formatLocalTime(new Date(time))}</summary><dump id=${id} date="${time}">${stringifyClank(clank)}</dump></details>`).catch(error => {
+  copyDump(`<details><summary>${world.title} at ${formatLocalTime(time)}</summary><dump id=${id} date="${time}">${stringifyClank(clank)}</dump></details>`).catch(error => {
     console.warn('Dump could not be copied to the clipboard.', error)
   })
   if (useGallery.getState().sound) {
@@ -123,8 +123,9 @@ function pad(value: number) {
   return String(value).padStart(2, '0')
 }
 /** `DD MMM YYYY HH:mm` in local time, e.g. `24 Oct 2026 23:57` */
-function formatLocalTime(date: Date) {
-  return `${pad(date.getDate())} ${monthNames[date.getMonth()]} ${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+function formatLocalTime(time: string) {
+  const {day, month, year, hour, minute} = Temporal.Instant.from(time).toZonedDateTimeISO(Temporal.Now.timeZoneId())
+  return `${pad(day)} ${monthNames[month - 1]} ${year} ${pad(hour)}:${pad(minute)}`
 }
 /** the page’s URL host name, or null outside a page */
 function readHost() {
