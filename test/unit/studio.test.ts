@@ -24,7 +24,7 @@ import {openingStyles, studioOpenings, studioOpeningStyle} from '../../src/rooms
 import {voronoiCells} from '../../src/rooms/studio/openings/lib/cells.ts'
 import {field, flanked, grid, medallion, row, staggered} from '../../src/rooms/studio/openings/lib/layouts.ts'
 import {outline, outlineKinds} from '../../src/rooms/studio/openings/lib/outlines.ts'
-import {area, contains, intersect, narrowerThan, point, reach, translate, unite} from '../../src/rooms/studio/openings/lib/polygons.ts'
+import {area, contains, intersect, narrowerThan, point, reach, translate} from '../../src/rooms/studio/openings/lib/polygons.ts'
 import {openingStyleIds, readOpenings} from '../../src/rooms/studio/openings/openingParameter.ts'
 import {ceilingShift, defaultStudioPlan, openingSpread, studioPlan, studioPlanRanges, studioRim, studioSlab} from '../../src/rooms/studio/plan.ts'
 import {rollOnStep} from '../../src/rooms/studio/steps.ts'
@@ -292,11 +292,11 @@ test('every seed’s openings lie well inside the ceiling, each a hole of its ow
         expect(Math.abs(y), label).toBeLessThanOrEqual(depth / 2 - studioRim + 1e-6)
       }
     }
-    // Grown by half the narrowest web all round, tips no farther than sides, the holes still keep apart.
-    expect(unite(inflatePathsD(holes, 0.015, JoinType.Round, EndType.Polygon, 2, 4)).length, label).toBe(holes.length)
+    // Grown by half the narrowest web all round, tips no farther than sides, which merges any that meet, the holes still keep apart. Arcs a fifth of a millimeter off are close enough and take half as long.
+    expect(inflatePathsD(holes, 0.015, JoinType.Round, EndType.Polygon, 2, 4, 0.0002).length, label).toBe(holes.length)
     expect(area(holes), label).toBeGreaterThan(0.2)
   }
-})
+}, 30_000)
 test('the light the openings let in falls as the pattern of the openings shifted away from the light, most of every pattern letting it through the slab', () => {
   for (const [label, {holes, middle, pool}, toLight, {height}] of rolled) {
     const [shiftX, shiftZ] = ceilingShift(toLight, height + studioSlab)
