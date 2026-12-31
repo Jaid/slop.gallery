@@ -1,5 +1,3 @@
-import type {BufferGeometry} from 'three/webgpu'
-
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
@@ -19,30 +17,10 @@ import LobedProfileGeometry from '../../src/lib/gallery/LobedProfileGeometry.ts'
 import RevolvedProfileGeometry from '../../src/lib/gallery/RevolvedProfileGeometry.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import TransparentSpriteOutputsNode from '../../src/lib/rendering/TransparentSpriteOutputsNode.ts'
+import frontFacesMatchNormals from './helpers/frontFacesMatchNormals.ts'
 
 await RAPIER.init()
 const down = new Vector3(0, -1, 0)
-/** Every face’s winding agrees with its shading normals, so single-sided materials and shadows see the outside. */
-function frontFacesMatchNormals(geometry: BufferGeometry) {
-  const position = geometry.getAttribute('position')
-  const normal = geometry.getAttribute('normal')
-  const index = geometry.index!
-  const [a, b, c, face, shading, n] = Array.from({length: 6}, () => new Vector3)
-  for (let i = 0; i < index.count; i += 3) {
-    a.fromBufferAttribute(position, index.getX(i))
-    b.fromBufferAttribute(position, index.getX(i + 1)).sub(a)
-    c.fromBufferAttribute(position, index.getX(i + 2)).sub(a)
-    face.crossVectors(b, c)
-    shading.set(0, 0, 0)
-    for (let j = 0; j < 3; j++) {
-      shading.add(n.fromBufferAttribute(normal, index.getX(i + j)))
-    }
-    if (face.dot(shading) <= 0) {
-      return false
-    }
-  }
-  return true
-}
 /** Height of the first surface of `mesh` under a point, measured from above. */
 function surfaceAt(mesh: Mesh, radius: number, angle = 0, from = 5) {
   const ray = new Raycaster(new Vector3(radius * Math.cos(angle), from, -radius * Math.sin(angle)), down)

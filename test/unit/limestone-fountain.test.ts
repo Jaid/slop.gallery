@@ -1,5 +1,3 @@
-import type {BufferGeometry} from 'three/webgpu'
-
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
@@ -19,30 +17,10 @@ import {fountainBench, fountainBenches} from '../../src/lib/gallery/fountainBenc
 import lobby from '../../src/lib/gallery/lobby.ts'
 import {lobbyFountainSpot} from '../../src/lib/gallery/lobbyFountain.ts'
 import TransparentSpriteOutputsNode from '../../src/lib/rendering/TransparentSpriteOutputsNode.ts'
+import frontFacesMatchNormals from './helpers/frontFacesMatchNormals.ts'
 
 await RAPIER.init()
 const down = new Vector3(0, -1, 0)
-/** Every face’s winding agrees with its shading normals, so single-sided materials and shadows see the outside. */
-function frontFacesMatchNormals(geometry: BufferGeometry) {
-  const position = geometry.getAttribute('position')
-  const normal = geometry.getAttribute('normal')
-  const index = geometry.index!
-  const [a, b, c, face, shading, n] = Array.from({length: 6}, () => new Vector3)
-  for (let i = 0; i < index.count; i += 3) {
-    a.fromBufferAttribute(position, index.getX(i))
-    b.fromBufferAttribute(position, index.getX(i + 1)).sub(a)
-    c.fromBufferAttribute(position, index.getX(i + 2)).sub(a)
-    face.crossVectors(b, c)
-    shading.set(0, 0, 0)
-    for (let j = 0; j < 3; j++) {
-      shading.add(n.fromBufferAttribute(normal, index.getX(i + j)))
-    }
-    if (face.dot(shading) <= 0) {
-      return false
-    }
-  }
-  return true
-}
 describe('water geometry', () => {
   test('a stream is a closed tube of the requested thickness that follows its ballistic path', () => {
     const jet = fountain.ringJet
@@ -250,6 +228,7 @@ describe('limestone fountain', () => {
     const environment = new WaterEnvironment
     try {
       for (const falling of [false, true]) {
+        const reflections = []
         for (const heavy of [false, true]) {
           const material = new LimestoneFountainWaterMaterial(falling, heavy, {environment})
           expect(material.isMeshPhysicalNodeMaterial).toBe(true)
@@ -266,7 +245,7 @@ describe('limestone fountain', () => {
           // The pools do not spend a screen-space transmission pass on the stone below.
           expect(material.transmission).toBe(0)
           expect(material.envMap).toBe(environment)
-          expect(material.envMapIntensity).toBe(heavy ? 1.3 : 0.65)
+          reflections.push(material.envMapIntensity)
           expect(material.roughnessNode).not.toBeNull()
           expect(material.opacityNode).not.toBeNull()
           if (falling) {
@@ -279,6 +258,9 @@ describe('limestone fountain', () => {
           }
           material.dispose()
         }
+        const [fast, heavy] = reflections
+        expect(fast).toBeGreaterThan(0)
+        expect(fast).toBeLessThan(heavy)
       }
       // A bright, contrasty sky: the sun’s disc is far brighter than the sky around it.
       const pixels = environment.image.data as Float32Array

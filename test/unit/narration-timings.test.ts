@@ -3,12 +3,35 @@ import {expect, test} from 'bun:test'
 import {narrationWords} from 'use-narrator/core'
 
 import transcriptFor from '../../src/lib/audio/transcript.ts'
+import Portfolio from '../../src/portfolios/base/Portfolio.ts'
 import {allArtworks} from '../../src/portfolios/index.ts'
 
-const narrated = allArtworks.filter(artwork => artwork.narration !== undefined)
+const fixture = new Portfolio('Fixture', {
+  greeting: {
+    title: 'Hi',
+    description: 'Bye',
+    ratio: '1:1',
+    source: 'image.jxl',
+    narration: {
+      audio: 'narration.opus',
+      // The title and description are separated by a blank line and the description gets a full stop.
+      characters: [[0, 0.1], [0.1, 0.2], null, null, [1, 1.1], [1.1, 1.2], [1.2, 1.3], null],
+    },
+  },
+})
 // Run `bun scripts/alignNarrations.ts` when this fails after a bundled narration or the text it reads changed.
-test.skipIf(!narrated.length)('every bundled narration has a letter timing for exactly the text it reads', () => {
-  for (const artwork of narrated) {
+test('a portfolio times each narration against exactly the text it reads', () => {
+  expect(fixture.artworks[0].narration?.timing?.words).toMatchObject([{
+    start: 0,
+    end: 0.2,
+  }, {
+    start: 1,
+    end: 1.3,
+  }])
+  for (const artwork of Iterator.concat(fixture.artworks, allArtworks)) {
+    if (!artwork.narration) {
+      continue
+    }
     const text = transcriptFor(artwork)
     const timing = artwork.narration.timing
     expect(timing, artwork.id).toBeDefined()
