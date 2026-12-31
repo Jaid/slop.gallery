@@ -102,9 +102,7 @@ export default class OculusGroundGeometry extends BufferGeometry {
       slope.translate(tower.x, floorY, (towerRamp.startZ + towerRamp.endZ) / 2)
       const roofSlope = (towerArch.height - towerArch.lowHeight) / towerArch.width
       const roofAtBridgeEnd = floorY + towerArch.height - roofSlope * (towerArch.z + towerArch.width / 2 - towerRamp.endZ)
-      // Behind its end, the bridge reaches into the tower up to the passage’s roof, so the fillet that rounds the roof down
-      // into the tower is carved from one piece and stays flush with the bridge’s sides. It starts well below the fillet but
-      // above the floor, whose plane it would otherwise share with the tower.
+      // Behind its end, the bridge reaches into the tower up to the passage’s roof, so the fillet that rounds the roof down into the tower is carved from one piece and stays flush with the bridge’s sides. It starts well below the fillet but above the floor, whose plane it would otherwise share with the tower.
       const reachBottom = floorY + towerArch.height - towerArch.highCornerRadius * 3
       const reach = new BoxGeometry(towerRamp.width, roofAtBridgeEnd - reachBottom, tower.z - towerRamp.endZ)
       reach.translate(tower.x, (reachBottom + roofAtBridgeEnd) / 2, (towerRamp.endZ + tower.z) / 2)
@@ -190,8 +188,7 @@ class ArchCutterGeometry extends BufferGeometry {
     const highRadius = towerArch.highCornerRadius
     // Local u runs from the tower toward the base, in the passage’s cross section.
     const roof = (u: number) => towerArch.height - roofSlope * (u + halfWidth)
-    // The lower jamb coincides with the base’s front face. Instead of cutting along that plane, which would leave coplanar
-    // faces to the CSG, the cutter reaches into the base volume, which the base block refills afterward.
+    // The lower jamb coincides with the base’s front face. Instead of cutting along that plane, which would leave coplanar faces to the CSG, the cutter reaches into the base volume, which the base block refills afterward.
     const overshoot = 0.2
     const lowSteps = 12
     const highSteps = 14
@@ -339,8 +336,7 @@ class TowerGeometry extends BufferGeometry {
         return [targetX / radius, 0, targetZ / radius] as const
       }
       const level = Math.max(y, bottom(index))
-      // Sharp corners take their tangent from the side that shows alone, and so do the columns where a bridge’s side meets the
-      // cylinder, keeping the creases crisp.
+      // Sharp corners take their tangent from the side that shows alone, and so do the columns where a bridge’s side meets the cylinder, keeping the creases crisp.
       const {corner} = towerDeck[index]
       const previous = corner === 'after' || grounded[index] && !grounded[at(index - 1)] ? index : index - 1
       const next = corner === 'before' || grounded[index] && !grounded[at(index + 1)] ? index : index + 1
@@ -372,8 +368,7 @@ class TowerGeometry extends BufferGeometry {
     })
     const lower = (index: number) => columns[index].filter(({level}) => level <= bottom(index))
     const upper = (index: number, column = columns[index]) => column.filter(({level}) => level >= bottom(index))
-    // Every neck stands in front of the cylinder between the last grounded column before it and the first after it. Below its
-    // bottom, the cylinder closes behind its end along its own arc.
+    // Every neck stands in front of the cylinder between the last grounded column before it and the first after it. Below its bottom, the cylinder closes behind its end along its own arc.
     const necks = towerNecks.map((_, neck) => {
       const run = outline.map((__, i) => i).filter(i => towerDeck[i].neck === neck && !grounded[i])
       const first = run.find(i => grounded[at(i - 1)])!
@@ -425,8 +420,7 @@ class TowerGeometry extends BufferGeometry {
         }
       }
     }
-    // Where a bridge’s flat side meets the tower, the strip between them stays flat, keeping the crease crisp instead of
-    // smearing the tower’s curvature across the bridge’s side.
+    // Where a bridge’s flat side meets the tower, the strip between them stays flat, keeping the crease crisp instead of smearing the tower’s curvature across the bridge’s side.
     const flatten = (column: Array<Vertex>, side: Array<Vertex>) => column.map(({level, position}) => ({
       level,
       position,

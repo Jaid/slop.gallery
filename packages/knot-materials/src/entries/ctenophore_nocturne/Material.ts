@@ -54,8 +54,7 @@ export default class extends KnotMaterial {
 // rows per object unit around the tube, plates per object unit along it
     const rowFootprint = pixel.balanced.mul(rows / 0.8168)
     const rowMask = comb.across.abs().smoothstep(rowWidth, rowFootprint.add(rowWidth)).oneMinus()
-// individual plates, averaged to their mean coverage once they shrink below a pixel
-// plates crowd on the inside of bends and recede at the silhouette: filter with the stretched footprint
+// Plates crowd on the inside of bends and recede at the silhouette. Filter with the stretched footprint so subpixel plates average to their mean coverage.
     const plateFootprint = pixel.stretched.mul(platesPerRow / 7.177 * 1.4)
     const plateLocal = comb.plateCoord.fract().sub(0.5).abs()
     const plateSharp = plateLocal.smoothstep(float(0.18).sub(plateFootprint), float(0.18).add(plateFootprint)).oneMinus()

@@ -45,8 +45,7 @@ export default class extends KnotMaterial {
     const seamEdge = goldMask.mul(goldMask.oneMinus()).mul(4)
 // A rounded bead of lacquer, highest along the middle of the break.
     const bead = crack.div(seamWidth).clamp(0, 1).smoothstep(0, 1).oneMinus()
-// Every shard keeps a small height offset and tilt of its own, so the knot
-// reads as genuinely reassembled rather than as a painted pattern.
+// Every shard keeps a small height offset and tilt of its own, so the knot reads as genuinely reassembled rather than as a painted pattern.
     const shardRandom = cellNoiseVec3(shards.identity.add(7.3))
     const shardTilt = shards.local.sub(0.5).dot(shardRandom.mul(2).sub(1))
     const shardHeight = shardRandom.z.sub(0.5).mul(0.0026).add(shardTilt.mul(0.0018))

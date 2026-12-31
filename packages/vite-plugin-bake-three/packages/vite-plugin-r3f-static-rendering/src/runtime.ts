@@ -74,8 +74,7 @@ export class StaticSceneResources extends Object3D {
       object.matrix.fromArray(node.matrix)
       object.matrix.decompose(object.position, object.quaternion, object.scale)
       object.matrixAutoUpdate = false
-      // A BundleGroup records a render list. Do not freeze the first camera's
-      // frustum selection into it; GPU clipping continues to handle offscreen members.
+      // A BundleGroup records a render list. Do not freeze the first camera’s frustum selection into it; GPU clipping continues to handle offscreen members.
       if (bundled && object instanceof Mesh) {
         object.frustumCulled = false
       }

@@ -5,8 +5,7 @@ import KnotMaterial from '../../lib/KnotMaterial.ts'
 import {proceduralNormal} from '../../lib/proceduralNormal.ts'
 import knotData from './data.ts'
 
-// Four candidates on a staggered lattice. Keep only the low frequencies in the
-// vertex field: a large bloom spans about 18 by 32 mesh intervals.
+// Four candidates on a staggered lattice. Keep only the low frequencies in the vertex field: a large bloom spans about 18 by 32 mesh intervals.
 const planting = /* wgsl */ `
 fn rosette(chart: vec2f, i: i32) -> vec3f {
   let q = chart*vec2f(15,2)+vec2f(0.19,0.5);

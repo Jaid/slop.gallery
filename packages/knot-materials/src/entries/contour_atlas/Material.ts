@@ -28,8 +28,7 @@ export default class extends KnotMaterial {
     const elevation = atlasElevation(p)
     const relief = atlasRelief(elevation)
     this.positionNode = p.add(normalLocal.mul(relief))
-    // Fine contours dissolve before they become subpixel interference. Every fourth
-    // contour is a heavier index line; both use the same continuous height field.
+    // Fine contours dissolve before they become subpixel interference. Every fourth contour is a heavier index line; both use the same continuous height field.
     const phase = elevation.mul(TAU * 24)
     const visibility = phase.fwidth().smoothstep(0.5, 2.5).oneMinus()
     const contours = hairline(phase.sin(), 0.065).mul(visibility)

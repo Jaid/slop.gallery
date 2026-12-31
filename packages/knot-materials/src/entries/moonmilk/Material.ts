@@ -49,8 +49,7 @@ export default class extends BaseKnotMaterial {
     const top = tablets(tube, vec2(420, 48), 0)
     const deep = tablets(tube.sub(slope.mul(0.012)), vec2(420, 48), 37)
     const tide = time.mul(0.09)
-// Interference is driven mostly by the continuous view term so color flows across tablets instead of
-// freezing one hue per cell; the per-tablet jitter only stirs the tide.
+// Interference is driven mostly by the continuous view term so color flows across tablets instead of freezing one hue per cell; the per-tablet jitter only stirs the tide.
     const flow = mx_noise_float(p.mul(3).add(tide)).mul(TAU)
     const topPhase = facing.mul(6.5).add(grazing.mul(2)).add(flow).add(p.z.mul(3)).add(p.x.mul(2)).add(top.random.y.mul(1.2))
     const topFilm = spectralColor(topPhase)

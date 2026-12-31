@@ -43,8 +43,7 @@ export default class extends BaseKnotMaterial {
       .sub(random.xy.mul(0.3).add(0.35))
       .length()
     const grainShape = grainDistance.smoothstep(0.31, grainFootprint.mul(0.3).add(0.43)).oneMinus()
-    // Unresolved powder converges to an average coverage instead
-    // of disappearing or turning into subpixel glitter.
+    // Unresolved powder converges to an average coverage instead of disappearing or turning into subpixel glitter.
     const coverage = sandMask.mul(mix(float(0.73), grainShape.mul(0.6).add(0.4), grainVisibility))
     const sandTint = mix(color(hsl.integer(83, 53, 76)), color(hsl.integer(89, 100, 95)), random.z.mul(0.55).add(0.35))
     const membraneWave = tube.x.mul(TAU * 8).sin()

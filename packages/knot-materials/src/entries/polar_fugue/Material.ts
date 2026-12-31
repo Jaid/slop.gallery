@@ -38,8 +38,7 @@ const shell = Fn(([tube]: [Node<'vec2'>]) => {
   const {position, normal} = knotFrame(tube)
   return position.add(normal.mul(score(tube).height))
 })
-// A real second surface: its counterwound streaks can pass behind multiple
-// vanes as the viewer moves. No blending or draw-order dependence.
+// A real second surface: its counterwound streaks can pass behind multiple vanes as the viewer moves. No blending or draw-order dependence.
 class Resonator extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.72)
@@ -75,8 +74,7 @@ export default class extends KnotMaterial {
     const {phase, swell, margin} = score(tube)
     this.positionNode = shell(tube)
     this.maskNode = margin.greaterThan(0)
-    // Differentiate the smooth *deformed* surface in the vertex stage. Using
-    // screen derivatives here would turn the reflected strips into triangles.
+    // Differentiate the smooth *deformed* surface in the vertex stage. Using screen derivatives here would turn the reflected strips into triangles.
     const step = 0.00023
     const u = vec2(step, 0)
     const v = vec2(0, step)
@@ -97,8 +95,7 @@ export default class extends KnotMaterial {
     this.clearcoatRoughness = 0.075
     this.iridescenceNode = swell.mul(0.26)
     this.iridescenceThicknessNode = phase.sin().mul(108).add(290)
-    // Long slit lights aligned to the gallery rather than the eye. Their
-    // dispersed edges break into a moving spectrum at the curling tips.
+    // Long slit lights aligned to the gallery rather than the eye. Their dispersed edges break into a moving spectrum at the curling tips.
     const r = positionWorld.sub(cameraPosition).normalize().reflect(normalWorld)
     const plane = r.y.add(r.x.mul(0.34)).add(r.z.mul(r.x).mul(0.43))
     const box = plane.sub(0.46).abs().smoothstep(0.052, 0.164).oneMinus()

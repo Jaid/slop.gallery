@@ -87,8 +87,7 @@ export default class extends KnotMaterial {
     this.iridescence = 1
     this.iridescenceIOR = 1.75
     this.iridescenceThicknessNode = filmThickness
-// Rainbows in the room’s lights: thin-film color sampled at the angle the eye meets each scale, strongest in reflections of
-// bright sources – the effect that makes a sunbeam snake look oil-slicked.
+// Rainbows in the room’s lights: thin-film color sampled at the angle the eye meets each scale, strongest in reflections of bright sources – the effect that makes a sunbeam snake look oil-slicked.
     const cosine = view.dot(scaleNormal).clamp(0.05, 1)
     const opticalPath = filmThickness.mul(2 * 1.75).mul(cosine.pow2().oneMinus().div(1.75 * 1.75).oneMinus().sqrt())
     let film: Node<'vec3'> = vec3(0)

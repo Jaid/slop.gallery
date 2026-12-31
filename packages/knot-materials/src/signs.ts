@@ -54,8 +54,7 @@ export const knotSignRoundParts: Array<SignRoundPart> = [
     mass: 2.5,
     height: 0.028,
   },
-  // A short sleeve makes the slender stem terminate deliberately instead of
-  // disappearing into the plaque at a single point.
+  // A short sleeve makes the slender stem terminate deliberately instead of disappearing into the plaque at a single point.
   {
     position: [0, -0.085, -0.03],
     radius: 0.036,

@@ -22,8 +22,7 @@ export default class extends KnotMaterial {
     this.envMapIntensity = 0.14
     const p = positionGeometry
     const {view, facing, grazing, near, intimate} = viewerFrame()
-    // Two warped contour fields make a hierarchy of old fractures. The shallow field remains legible
-    // from across the gallery; the hairline branches wake up only as the visitor approaches the glaze.
+    // Two warped contour fields make a hierarchy of old fractures. The shallow field remains legible from across the gallery; the hairline branches wake up only as the visitor approaches the glaze.
     const parallax = p.sub(view.mul(0.055))
     const geological = mx_noise_float(parallax.mul(4.2).add(vec3(3.7, -8.1, 2.4)))
     const fractureField = mx_noise_float(parallax.mul(8.2).add(vec3(11.4, 2.7, -5.9))).add(geological.mul(0.24))
@@ -40,8 +39,7 @@ export default class extends KnotMaterial {
     const crack = fracture.mul(0.08).add(shardCracks.mul(sparseShards).mul(1.55)).add(branches.mul(0.12)).add(hair.mul(0.05)).clamp()
     // A derivative-free companion is reserved for vertex relief; screen filtering stays in the fragment mask.
     const structuralGold = shardBoundary.abs().smoothstep(0.12, 0.028).oneMinus().mul(sparseShards)
-    // Gold is not simply painted on: it turns into a thin sunrise at grazing angles and carries a
-    // slow traveling glint, so a second visit from another side never repeats the same impression.
+    // Gold is not simply painted on: it turns into a thin sunrise at grazing angles and carries a slow traveling glint, so a second visit from another side never repeats the same impression.
     const gaze = view.dot(vec3(0.61, -0.32, 0.72).normalize()).mul(0.5).add(0.5)
     const angleGold = grazing.pow(0.9).mul(0.72).add(facing.mul(0.22)).add(gaze.mul(0.18)).clamp()
     const goldMask = crack.mul(angleGold.mul(0.94).add(0.06)).clamp()

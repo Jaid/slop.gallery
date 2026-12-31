@@ -50,8 +50,7 @@ export default function cloth(pattern: RugPattern) {
       for (const [column, x] of xs.entries()) {
         if (row && column) {
           const corner = positions.length / 3 - xs.length - 1
-          // Take the diagonal from the outer corner to the high point. No
-          // sliver of fabric in the plane of the floor at either corner.
+          // Take the diagonal from the outer corner to the high point. No sliver of fabric in the plane of the floor at either corner.
           if (column === 1 && row === 1 || column === xs.length - 1 && row === zs.length - 1) {
             triangles.push(corner, corner + xs.length, corner + xs.length + 1, corner, corner + xs.length + 1, corner + 1)
           } else {
@@ -65,8 +64,7 @@ export default function cloth(pattern: RugPattern) {
         vertex(cx + x + bend(z) - x * pinch, height * thickness, cz + z + bend(x) - z * pinch, x, z, bay % designs, shade)
       }
     }
-    // Tapered bunches of warp emerge from under the rolled lip. A common sweep
-    // over a few knots, a higher crown at each knot, a ragged line at the tips.
+    // Tapered bunches of warp emerge from under the rolled lip. A common sweep over a few knots, a higher crown at each knot, a ragged line at the tips.
     const spacing = (width - 0.06) / count
     for (const sign of [-1, 1]) {
       for (let i = 0; i < count; i++) {

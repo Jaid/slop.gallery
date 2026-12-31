@@ -6,8 +6,7 @@ import {fields} from '../../candidates/gpt_astra/lib/relief/fields.ts'
 import {ReliefMaterial, tubeEye} from '../../candidates/gpt_astra/lib/relief/ReliefMaterial.ts'
 import knotData from './data.ts'
 
-// A continuous scroll rather than a repeating rectangular decal. All of the
-// horizontal wavelengths, including the grain of the washes, close in 18 units.
+// A continuous scroll rather than a repeating rectangular decal. All of the horizontal wavelengths, including the grain of the washes, close in 18 units.
 const panorama = wgslFn(/* wgsl */`
 fn panorama(uv: vec2f, p: vec3f, eye: vec3f, dist: f32, t: f32) -> mat4x4f {
   let st = loom(uv)*vec2f(18,2) + vec2f(0,0.015);

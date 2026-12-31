@@ -40,8 +40,7 @@ export default class extends KnotMaterial {
     const band = bandDist.smoothstep(0.085, 0.125).oneMinus().mul(dryBrush.mul(0.75).add(0.25))
     const bandLine = hairline(bandDist.sub(0.165), 0.006)
     const wash = mx_noise_float(p.mul(2.6).add(3.3)).mul(0.5).add(0.5).smoothstep(0.6, 0.85)
-    // Plum blossoms painted in a seamless wrapped lattice: five petals around a heart,
-    // each flower gated, jittered and turned by its own hand.
+    // Plum blossoms painted in a seamless wrapped lattice: five petals around a heart, each flower gated, jittered and turned by its own hand.
     const motifGrid = vec2(paintTube.x.mul(88), paintTube.y.mul(10))
     const motifCell = wrapCell(motifGrid.floor(), vec2(88, 10))
     const motifRandom = cellNoiseVec3(vec3(motifCell.x, motifCell.y, 5.1))
@@ -87,8 +86,7 @@ export default class extends KnotMaterial {
     const goldDome = veinField.div(veinWidth.mul(2.4)).pow2().oneMinus().max(0).sqrt()
     const height = goldDome.mul(0.9).sub(crackle.mul(0.15)).add(throwing.mul(0.05).mul(intimate))
     this.normalNode = proceduralNormal(height, 0.002)
-    // No fire in the gold — only the faintest warmth so shadowed veins keep their body,
-    // plus a hard lamp glint that runs along the veins as the viewer moves.
+    // No fire in the gold – only the faintest warmth so shadowed veins keep their body, plus a hard lamp glint that runs along the veins as the viewer moves.
     const veinGlint = glints(normalViewGeometry, 48).mul(goldMask)
     this.emissiveNode = color(hsl.integer(64, 100, 74)).mul(goldMask).mul(facing).mul(0.035)
       .add(color(hsl.integer(85, 100, 88.5)).mul(veinGlint).mul(0.85))

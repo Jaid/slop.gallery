@@ -83,8 +83,7 @@ export default class extends KnotMaterial {
     // A fine peppering of dormant pinpricks covers even the palest skin.
     const pepper = mx_worley_noise_vec3(p.mul(38), 1, 0).x.smoothstep(0.05, 0.09).oneMinus()
     skin = mix(skin, color(hsl.integer(48, 59, 12)), pepper.mul(coverage.mul(0.7).oneMinus()).mul(near.mul(0.65).add(0.35)).mul(0.5))
-    // Iridophores lie beneath the pigment: sampled a little deeper along the view ray, they
-    // shift teal-violet with angle and only show where the sacs leave gaps.
+    // Iridophores lie beneath the pigment: sampled a little deeper along the view ray, they shift teal-violet with angle and only show where the sacs leave gaps.
     const deep = p.sub(view.mul(0.04))
     const iridPhase = grazing.mul(1.7).add(deep.dot(vec3(0.7, 1.1, -0.5))).add(passing.mul(0.8))
     const irid = spectralColor(iridPhase)

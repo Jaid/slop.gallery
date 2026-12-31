@@ -133,8 +133,7 @@ function createTubeChart({rows, width = 2048, metricRows = 16}: TubeChartOptions
       arc[row * width + i] = lerp(sigma[index], sigma[index + 1], fraction) / total - u
     }
   }
-// Cells are exact squares only on each row’s center path. Away from it the tube bends the cell
-// into a trapezoid; record the true local width so cats can be drawn in physical units.
+// Cells are exact squares only on each row’s center path. Away from it the tube bends the cell into a trapezoid; record the true local width so cats can be drawn in physical units.
   const pathSpeed = (u: number, phi: number) => vectorDistance(pathPoint(u - epsilon, phi), pathPoint(u + epsilon, phi)) / (2 * epsilon)
   const metricWidth = width / 2
   const metric = new Float32Array(metricWidth * rows * metricRows * 2)
@@ -1075,8 +1074,7 @@ export default class extends KnotMaterial {
     const intimacy = smoothstep(2.1, 0.75, distance)
     const nearness = smoothstep(4.2, 1.2, distance)
     const farness = smoothstep(2.6, 4.6, distance)
-// Waves of creation circle the knot: two loose fronts, each cat noticeably out of step. A cat
-// draws itself outward from the nose for two seconds, lives, then collapses back into its nose.
+// Waves of creation circle the knot: two loose fronts, each cat noticeably out of step. A cat draws itself outward from the nose for two seconds, lives, then collapses back into its nose.
     const cycleSeconds = 10
     const alongKnot = cells.column.add(0.5).div(cells.columns)
     const cycle = time.div(cycleSeconds).sub(alongKnot.mul(2)).sub(cells.row.mul(0.11)).add(seed.y.mul(0.3)).fract()

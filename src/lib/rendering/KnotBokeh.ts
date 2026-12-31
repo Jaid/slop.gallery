@@ -61,8 +61,7 @@ class KnotBokeh {
     const coverage = step(distance.add(focusMargin), viewDistance).mul(float(transparentCoverage.lessThan(gatherCoverageLimit)))
     // The sharp source already contains the blended water. Favor it at the cores of drops without cutting a sharp window into the background at their soft edges.
     this.backgroundNode = amount.greaterThan(0).select(backgroundAt(viewDistance, distance).mul(amount).mul(transparentCoverage.oneMinus().pow2()), 0)
-    // This pass MUST be full resolution: reject foreground at native pixel centers BEFORE
-    // any bilinear sampling, downsampling or temporal reconstruction can mix its color in.
+    // This pass needs full resolution to reject foreground at native pixel centers before any bilinear sampling, downsampling or temporal reconstruction can mix its color in.
     this.backgroundTexture = new ConditionalTexture(vec4(source.rgb.mul(coverage), coverage), enabled, 1)
     this.backgroundTexture.name = 'knotFocusSource'
     const background = this.backgroundTexture
@@ -75,8 +74,7 @@ class KnotBokeh {
       loop(sampleCount, ({i}) => {
         const tap = background.sample(uv().add(sampleStep.mul(kernel.element(i))))
         sum.addAssign(tap)
-        // Preserve bright aperture highlights, but never let an invalid or partially covered
-        // tap introduce foreground RGB. Zero coverage means zero color in the packed source.
+        // Preserve bright aperture highlights, but never let an invalid or partially covered tap introduce foreground RGB. Zero coverage means zero color in the packed source.
         peak.assign(max(peak, tap.rgb.div(max(tap.a, minimumWeight))))
       })
       const average = sum.rgb.div(max(sum.a, minimumWeight))

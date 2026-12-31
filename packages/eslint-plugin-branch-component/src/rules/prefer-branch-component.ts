@@ -70,8 +70,7 @@ export default createRule<Options, 'prefer'>({
     const resolveImport = createImportResolver(sourceCode, name)
     function report(node: TSESTree.ConditionalExpression | TSESTree.LogicalExpression, condition: TSESTree.Expression, success: TSESTree.Expression, failure?: TSESTree.Expression) {
       const retained = [condition, success, ...failure ? [failure] : []]
-      // Branch props are eager at runtime. Never turn a guarded property access,
-      // function call, spread, await or other effect into an unconditional one.
+      // Branch props are eager at runtime. Never turn a guarded property access, function call, spread, await or other effect into an unconditional one.
       const canFix = sourceCode.ast.sourceType === 'module' && isEagerSafe(success) && (!failure || isEagerSafe(failure)) && commentsAreWithin(node, retained, sourceCode)
       context.report({
         node,
@@ -102,8 +101,7 @@ export default createRule<Options, 'prefer'>({
         }
       },
       LogicalExpression(node) {
-        // Unknown && operands can render 0 or NaN. || and ?? also return their
-        // original operand, so they are deliberately not Boolean-normalized.
+        // Unknown && operands can render 0 or NaN. || and ?? also return their original operand, so they are deliberately not Boolean-normalized.
         if (node.operator === '&&' && isJsx(node.right) && isBoolean(node.left, sourceCode)) {
           report(node, node.left, node.right)
         }

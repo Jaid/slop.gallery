@@ -45,8 +45,7 @@ export default class extends KnotMaterial {
     const identity2 = cellNoiseVec3(cell.add(17.3))
     const lamellaNormal = surfaceNormal.add(identity.mul(2).sub(1).mul(0.7)).normalize()
     const stripeDir = lamellaNormal.cross(vec3(0.31, 0.87, 0.39)).normalize()
-    // Schiller ignition under two gallery lights: a broad halo that warns first, then a
-    // hot core as alignment peaks. Each grain keeps its own hue family while it burns.
+    // Schiller ignition under two gallery lights: a broad halo that warns first, then a hot core as alignment peaks. Each grain keeps its own hue family while it burns.
     const stripePhase = inner.dot(stripeDir).mul(90).add(identity2.x.mul(40)).add(mx_noise_float(inner.mul(8)).mul(6))
     const bands = opticalBands(stripePhase)
     const twin = bands.mul(2).sub(1).mul(1.5).max(-1).min(1)
@@ -93,8 +92,7 @@ export default class extends KnotMaterial {
     const grainTilt = identity2.mul(2).sub(1)
     const shadingNormal = surfaceNormal.add(grainTilt.sub(surfaceNormal.mul(grainTilt.dot(surfaceNormal))).mul(0.16)).normalize()
     this.normalNode = negateOnBackSide(transformNormalToView(shadingNormal))
-    // The flash is reflected light, not fire: a strong lift so ignited grains burn through
-    // shadow too, plus dry cleavage sparkle that resolves only at reading distance.
+    // The flash is reflected light, not fire: a strong lift so ignited grains burn through shadow too, plus dry cleavage sparkle that resolves only at reading distance.
     const sparkle = glints(normalViewGeometry, 120).mul(near).mul(key.flash.mul(0.7).add(0.3))
     // Schiller platelets glitter inside the ignited grains at reading distance.
     const platelets = cellularPoints(inner.mul(70), 0.03, 0.14, 0.55).mul(key.flash.add(fill.flash)).mul(near)

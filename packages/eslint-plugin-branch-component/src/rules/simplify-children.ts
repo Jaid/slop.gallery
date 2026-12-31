@@ -43,8 +43,7 @@ export default createRule({
             })
           }
         }
-        // then and children are additive, not aliases. Never replace an existing
-        // then output, including one that could have arrived through a spread.
+        // then and children are additive, not aliases. Never replace an existing then output, including one that could have arrived through a spread.
         if (attributesNamed(node, 'then').length || hasSpread(node)) {
           return
         }

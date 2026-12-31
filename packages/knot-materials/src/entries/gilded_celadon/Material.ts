@@ -19,8 +19,7 @@ export default class extends KnotMaterial {
       around: 64,
     }
     const {p, grazing, near, intimate} = viewerFrame()
-// Warp the fracture lattice so the shards are torn and uneven rather than
-// a tidy turtle shell.
+// Warp the fracture lattice so the shards are torn and uneven rather than a tidy turtle shell.
     const warp = mx_noise_vec3(p.mul(2.2)).mul(0.55)
     const shardField = mx_worley_noise_vec3(p.mul(5.4).add(warp), 1, 0)
     const shard = shardField.y.sub(shardField.x)
@@ -28,8 +27,7 @@ export default class extends KnotMaterial {
     const craze = crazeField.y.sub(crazeField.x)
 // Molten gold is never a constant width; it pools and thins along the seam.
     const veinWidth = mx_noise_float(p.mul(6.5)).mul(0.016).add(0.036)
-// The vertex stage cannot use screen-space derivatives, so the displacement uses a plain
-// smoothstep while the fragment stage gets the properly filtered ribbon.
+// The vertex stage cannot use screen-space derivatives, so the displacement uses a plain smoothstep while the fragment stage gets the properly filtered ribbon.
     const veinShape = shard.smoothstep(0, veinWidth).oneMinus()
     const vein = filteredRibbon(shard, veinWidth)
     const branch = filteredRibbon(shardField.z.sub(shardField.x), veinWidth.mul(0.7)).mul(0.6)

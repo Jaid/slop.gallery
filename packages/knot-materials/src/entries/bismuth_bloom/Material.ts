@@ -50,8 +50,7 @@ export default class extends BaseKnotMaterial {
     // (1/terraceCount).
     const ringCentreDist = terraceFrac.sub(0.5).abs()
     const ringEdge = ringCentreDist.smoothstep(0.5, 0.42)
-    // Vertex displacement: each step rises sharply to the centre of its
-    // ring, then drops at the next.
+    // Vertex displacement: each step rises sharply to the center of its ring, then drops at the next.
     const stepHeight = terraceIndex.div(float(terraceCount - 1)).mul(0.005)
     const stepRelief = ringEdge.mul(0.004).add(stepHeight)
     this.positionNode = p.add(normalLocal.mul(stepRelief))

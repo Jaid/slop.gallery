@@ -22,8 +22,7 @@ export default class extends KnotMaterial {
     const p = positionGeometry
     const {view, facing, grazing, near, intimate} = viewerFrame()
     const q = p.sub(view.mul(0.035))
-    // Broad hyphae are mixed with a cellular boundary field: from afar the knot reads as mossy bark,
-    // but distance reveals a living map of branching paths and tiny fruiting bodies.
+    // Broad hyphae are mixed with a cellular boundary field: from afar the knot reads as mossy bark, but distance reveals a living map of branching paths and tiny fruiting bodies.
     const slowField = mx_noise_float(q.mul(4.8).add(vec3(time.mul(0.018), time.mul(-0.014), time.mul(0.011))))
     const broadVein = opticalLine(slowField.add(mx_noise_float(q.mul(7.4).add(vec3(6.2, -3.4, 8.1))).mul(0.3)), 0.032)
     const boundary = cellularBoundary(q.mul(4.6)).sub(0.07)

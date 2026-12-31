@@ -27,8 +27,7 @@ const streak = (d: Float, width: number) => {
   return d.div(spread).pow2().negate().exp().mul(width).div(spread)
 }
 
-// A small reflection environment particular to the cistern: cool light broken by the ribs
-// overhead and a narrow warm return from the passage. The real lantern lights the water too.
+// A small reflection environment particular to the cistern: cool light broken by the ribs overhead and a narrow warm return from the passage. The real lantern lights the water too.
 export function vault(normal: Vector) {
   const facing = normal.dot(eye).abs().clamp()
   const fresnel = facing.oneMinus().pow(4)

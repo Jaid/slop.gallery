@@ -161,8 +161,7 @@ export default class LobbyVaultGeometry {
     const roseGlass: Array<BufferGeometry> = []
     const back = radius + lobbyVault.glazingDepth
     const fullLength = [-halfLength, halfLength] as const
-    // Where a chandelier hangs, the fillets open into a gilt octagon: the spine’s carry on as two of its sides and the arch’s end
-    // on its corners.
+    // Where a chandelier hangs, the fillets open into a gilt octagon: the spine’s carry on as two of its sides and the arch’s end on its corners.
     const spineBead = lobbyVault.spine / 2 - rib.beadInset
     const archBead = rib.width / 2 - rib.beadInset
     const ringAngle = spineBead / (radius - rib.depth)
@@ -188,8 +187,7 @@ export default class LobbyVaultGeometry {
         }
       }
     }
-    // Longitudinal ribs of the same profile run from end to end and divide the glazed span: curbs along its edges, a purlin on
-    // either side and a wider spine along the crown.
+    // Longitudinal ribs of the same profile run from end to end and divide the glazed span: curbs along its edges, a purlin on either side and a wider spine along the crown.
     const longitudinalRibs = [
       [glazingStart, rib.width],
       [Math.PI / 2 - glazing.purlin, rib.width],

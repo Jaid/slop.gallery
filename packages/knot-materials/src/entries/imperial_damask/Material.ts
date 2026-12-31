@@ -71,8 +71,7 @@ export default class extends KnotMaterial {
     const crossing = cloth.floor()
     const step = crossing.x.add(crossing.y.mul(2)).mod(5)
     const tacked = step.lessThan(0.5).select(float(1), float(0))
-// ground: warp on top except at tacking points; figure: the reverse
-// tacking points hide beneath their neighbours' floats, so they only half show
+// The warp runs on top except at tacking points in the ground, the reverse in the figure. Tacking points half hide beneath neighboring floats.
     const warpOnTop = mix(tacked.mul(-0.12).add(1), tacked.mul(0.12), figure)
     const weave = pixel.mul(threads[1] / knotCircumference).smoothstep(0.2, 0.55).oneMinus()
 // round thread profiles: lengthwise shading across each float

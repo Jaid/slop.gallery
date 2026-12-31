@@ -22,8 +22,7 @@ export default class extends KnotMaterial {
     const p = positionGeometry
     const tube = uv()
     const {grazing, near, intimate} = viewerFrame()
-    // Each UV cell contains a small bird with its own phase. Rotation is biased by the viewer, which
-    // turns a static repeat into a flock that appears to wheel around the knot as one walks past.
+    // Each UV cell contains a small bird with its own phase. Rotation is biased by the viewer, which turns a static repeat into a flock that appears to wheel around the knot as one walks past.
     const q = tube.mul(vec2(15, 7))
     const cell = q.floor()
     const identity = cellNoiseVec3(vec3(cell, 17.35))

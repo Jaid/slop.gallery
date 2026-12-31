@@ -4,8 +4,7 @@ import puppeteer, {TargetType} from 'puppeteer-core'
 
 const standalone = process.argv.includes('--standalone')
 const origin = process.env.BROWSER_TEST_ORIGIN ?? (standalone ? 'https://knot.slop.gallery' : 'https://vite.tower.lan')
-// Standalone fixtures own all their renderers/resources and can use an existing production
-// page without Vite, HMR, navigation or input. Live integration fixtures still share Vite imports.
+// Standalone fixtures own all their renderers/resources and can use an existing production page without Vite, HMR, navigation or input. Live integration fixtures still share Vite imports.
 let version: string | undefined
 if (!standalone) {
   const response = await fetch('http://127.0.0.1:5173/packages/canvas-textures/src/three/textureFromImage.ts')

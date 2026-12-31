@@ -16,8 +16,7 @@ export default class extends KnotMaterial {
     super(environment, 0.5)
     this.name = knotData.id
     const {p, grazing, near, intimate} = viewerFrame()
-// A single crystal: kamacite bands and the taenite that refuses to give way to the acid, cut on the
-// octahedron's own planes, so the ribbons cross at the angles a slowly cooling iron would.
+// A single crystal: kamacite bands and the taenite that refuses to give way to the acid, cut on the octahedron’s own planes, so the ribbons cross at the angles a slowly cooling iron would.
     const families = [vec3(1, 1, 1), vec3(1, -1, 1), vec3(-1, 1, 1), vec3(1, 1, -1)]
     const ribbon = (phase: Node<'float'>, spacing: number) => phase.div(spacing).fract().sub(0.5).abs()
 // Three octahedral families, each a narrow ribbon: together they cross the plate without tiling it.

@@ -7,8 +7,7 @@ import {ReliefMaterial} from '../../candidates/gpt_astra/lib/relief/ReliefMateri
 import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
-// The slowly convecting crust and the faster currents visible below it
-// share this coarse coordinate system. No UVs, even at the ends of the knot.
+// The slowly convecting crust and the faster currents visible below it share this coarse coordinate system. No UVs, even at the ends of the knot.
 const magma = wgsl(/* wgsl */`
 fn advection(p: vec3f, t: f32) -> vec3f {
   var q = p*5.6+vec3f(2.4,-0.064*t,1.3);

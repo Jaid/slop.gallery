@@ -39,8 +39,7 @@ export default class extends KnotMaterial {
     const crystalMask = crystals.mask.mul(frost.mul(0.75).add(branch.mul(0.35)).clamp())
     const microMask = microCrystals.mask.mul(intimate).mul(frost.mul(0.65).add(fineBranch.mul(0.4)).clamp())
     const coverage = frost.mul(0.82).max(branch.mul(0.72)).max(fineBranch.mul(0.6)).max(crystalMask).clamp()
-// Sculptural relief stays free of screen-space derivatives: constant-width branches and the beads' raw caps,
-// while the pixel-filtered masks above are reserved for color and sparkle in the fragment.
+// Sculptural relief stays free of screen-space derivatives: constant-width branches and the beads’ raw caps, while the pixel-filtered masks above are reserved for color and sparkle in the fragment.
     const branchRelief = branchField.abs().smoothstep(0.015, 0.075).oneMinus()
     const frostHeight = frost.mul(0.0038).add(branchRelief.mul(0.0016)).add(crystals.core.mul(crystals.cap).mul(0.0045)).add(microCrystals.core.mul(microCrystals.cap).mul(0.0016).mul(intimate))
     this.positionNode = p.add(normalLocal.mul(frostHeight))

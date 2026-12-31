@@ -42,8 +42,7 @@ type Fill = {
   taper: number
 }
 
-// A packet of waves leaving the strike. Slope rather than height, so the narrow
-// glints stay round even in a macro view. The tail stretches with the current.
+// A packet of waves leaving the strike. Slope rather than height, so the narrow glints stay round even in a macro view. The tail stretches with the current.
 export function rings(distance: Float, phase: Float, frequency: number, reach: number) {
   const angle = distance.mul(frequency).sub(phase)
   const slope = angle.cos().add(angle.mul(2).cos().mul(0.31))
@@ -71,8 +70,7 @@ export function current(water: Water, speed: number) {
   }
 }
 
-// Quiet water backs up level to the ramp. The race slopes with the stone,
-// drawing down as it accelerates through the culvert. Depths are over the invert.
+// Quiet water backs up level to the ramp. The race slopes with the stone, drawing down as it accelerates through the culvert. Depths are over the invert.
 export function channel(water: Water, {air, depth, lip, taper}: Fill, elevation: (seconds: Float) => Float, surface: Finish) {
   const stations = [
     // Start *inside* the ramp. It clips its own curved shoreline.
@@ -121,8 +119,7 @@ export function channel(water: Water, {air, depth, lip, taper}: Fill, elevation:
   water.add('cistern-water', geometry, material)
 }
 
-// Below the grate. The aerated patch extends the width of the arriving sheet,
-// then radiates out into still water under the frame.
+// Below the grate. The aerated patch extends the width of the arriving sheet, then radiates out into still water under the frame.
 export function sump(water: Water, body: Vector, glow: Vector, churn: number) {
   const {center: [cx, cz], size: [width, depth]} = climbDrain
   const mesh = net(1, 1, (u, v) => ({

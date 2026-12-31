@@ -58,8 +58,7 @@ export default class extends KnotMaterial {
     const pull = float(0.15).div(b.max(0.07))
     const sky = escape.add(radial.mul(pull)).normalize()
     const disk = accretionDisk(p, sky, toEye, intimate)
-// The lensed background: sparse stars, and a faint violet haze that
-// thickens toward the shadow where the sky is compressed.
+// The lensed background: sparse stars, and a faint violet haze that thickens toward the shadow where the sky is compressed.
     const stars = starfield(sky, 190, 0.86)
     // Fractal octaves can exceed [-1, 1]; bound the remap before fractional powers.
     const haze = mx_fractal_noise_float(sky.mul(4.2), 4, 2.1, 0.55).mul(0.5).add(0.5).clamp()

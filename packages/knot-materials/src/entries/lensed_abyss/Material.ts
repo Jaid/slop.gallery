@@ -16,8 +16,7 @@ export default class extends KnotMaterial {
     const {p, grazing, near, intimate} = viewerFrame()
     const tube = uv()
     const surface = normalLocal.normalize()
-// Frame dragging: the mirror normal is pulled toward the singularity, so the reflected
-// image of the studio is compressed into a ring instead of a tidy window.
+// Frame dragging: the mirror normal is pulled toward the singularity, so the reflected image of the studio is compressed into a ring instead of a tidy window.
     const inward = p.negate().normalize()
     const drag = inward.sub(surface.mul(inward.dot(surface)))
     const swirl = drag.cross(surface).mul(grazing.mul(0.8).add(0.2))

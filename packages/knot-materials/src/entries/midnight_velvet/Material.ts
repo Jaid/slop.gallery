@@ -17,8 +17,7 @@ export default class extends KnotMaterial {
     const p = positionGeometry
     const tube = uv()
     const {grazing, near, intimate} = viewerFrame()
-    // The broad nap follows the knot’s sweep. A second, much finer weave only resolves when the
-    // visitor comes close enough to feel the material rather than merely see its silhouette.
+    // The broad nap follows the knot’s sweep. A second, much finer weave only resolves when the visitor comes close enough to feel the material rather than merely see its silhouette.
     const drift = vec3(time.mul(0.018), time.mul(-0.011), time.mul(0.014))
     const warp = mx_noise_float(p.mul(2.6).add(drift)).mul(0.18)
     const napPhase = tube.x.mul(TAU * 8).add(tube.y.mul(TAU * 3)).add(warp.mul(9)).add(time.mul(0.035))

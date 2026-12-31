@@ -21,8 +21,7 @@ export default class extends KnotMaterial {
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
     const deep = p.sub(view.mul(0.28))
-    // Flux rings pinned inside a mirror shell; they hold their world position
-    // while a fine vortex lattice only resolves within arm's reach.
+    // Flux rings pinned inside a mirror shell; they hold their world position while a fine vortex lattice only resolves within arm’s reach.
     const field = inner.length().mul(14)
     const fluxRings = opticalLine(field.sin(), 0.09)
     const lattice = opticalLine(mx_noise_float(deep.mul(28)), 0.02).mul(near)

@@ -18,8 +18,7 @@ type LoopParams = {
 }
 type LoopBody = (inputs: Record<string, LoopNodeInput>) => void
 type LoopNodeInput = Node<'int'>
-// Three.js ships loop types that only cover two levels and omit the variable name, so the
-// runtime signature is reached through a narrow cast instead of duplicating the loop by hand.
+// Three.js ships loop types that only cover two levels and omit the variable name, so the runtime signature is reached through a narrow cast instead of duplicating the loop by hand.
 const loop = Loop as unknown as (params: LoopParams, body: LoopBody) => void
 /** Jittered 3D Voronoi, packed as `(distance, cellIdentity)`. Returns the distance to the nearest feature point together with the identity of the owning cell, so every organic domain can carry its own random properties. Unlike the raw cell-noise lattice this produces irregular blobs instead of axis-aligned cubes. The loop must live inside an `Fn` so its statements reach a stack. */
 const voronoiDomainPacked = Fn(([position]: [Node<'vec3'>]) => {
@@ -76,9 +75,7 @@ export default class extends KnotMaterial {
     super(environment, 0.45)
     this.name = knotData.id
     const {p, view, grazing, near} = viewerFrame()
-// Grating equation: the diffracted wavelength is the sphere spacing times the sum of the
-// sines of the incident and emergent angles. Only a narrow band is visible at all, so most
-// domains stay dark potch and only a scattered few ignite.
+// Grating equation: the diffracted wavelength is the sphere spacing times the sum of the sines of the incident and emergent angles. Only a narrow band is visible at all, so most domains stay dark potch and only a scattered few ignite.
     const diffraction = (identity: Node<'vec3'>) => {
       const grating = identity.sub(0.5).mul(2).normalize()
       const spacing = identity.z.mul(0.42).add(0.28)
@@ -105,8 +102,7 @@ export default class extends KnotMaterial {
 // Ordered silica only survives in pockets; everything else is dead potch.
     const pocket = mx_fractal_noise_float(p.mul(2.4), 3, 2, 0.5).mul(0.5).add(0.5)
     const pocketMask = pocket.smoothstep(0.5, 0.74)
-// Fire blooms from the middle of each domain and dies out at its rim, so the patches
-// glow like suspended silica rather than reading as cut-out shards.
+// Fire blooms from the middle of each domain and dies out at its rim, so the patches glow like suspended silica rather than reading as cut-out shards.
     const bloom = surfaceDomain.distance.smoothstep(0, 0.55).oneMinus()
     const flash = surface.lit.clamp().mul(pocketMask).mul(bloom)
     const deepFlash = depth.lit.clamp().mul(pocketMask).mul(0.5)

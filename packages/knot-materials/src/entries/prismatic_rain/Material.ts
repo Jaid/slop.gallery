@@ -17,8 +17,7 @@ export default class extends KnotMaterial {
     this.name = knotData.id
     const p = positionGeometry
     const {view, facing, grazing, near, intimate} = viewerFrame()
-// Droplets are sampled at several depths instead of stamped onto the shell. Their tiny parallax
-// makes the clear knot feel full of weather, with different colors separating as the camera moves.
+// Droplets are sampled at several depths instead of stamped onto the shell. Their tiny parallax makes the clear knot feel full of weather, with different colors separating as the camera moves.
     const layers = 5
     let rain: Node<'vec3'> = vec3(0)
     let dropletMask: Node<'float'> = float(0)

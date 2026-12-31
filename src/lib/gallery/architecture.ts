@@ -89,8 +89,7 @@ const extrude = (shape: Arrayable<Shape>, depth: number, z: number, segments: nu
 export type ArchitectureGeometry = ReturnType<typeof createArchitectureGeometry>
 type ArchitectureParts = ReturnType<typeof cutArchitecture>
 export function colliderGeometry(geometry: BufferGeometry): [Float32Array, Uint32Array] {
-  // UV seams and lathe poles are render attributes, not physical cracks. Weld only
-  // positions and remove zero-area faces before Rapier builds its contact topology.
+  // UV seams and lathe poles are render attributes, not physical cracks. Weld only positions and remove zero-area faces before Rapier builds its contact topology.
   const surface = new BufferGeometry
   surface.setAttribute('position', geometry.getAttribute('position'))
   surface.setIndex(geometry.index)
@@ -316,8 +315,7 @@ function cutArchitecture(wall: Wall) {
           join(trimBox(openingPlinth.width, openingPlinth.height, openingPlinth.front, hole.u + side * (hole.width / 2 + wallOpeningTrim / 2), openingPlinth.height / 2))
         }
       }
-      // Cut the assembled solid once, leaving a single reveal instead of coplanar faces
-      // from the baseboard, arch and plinth. Rendering and collision share this geometry.
+      // Cut the assembled solid once, leaving a single reveal instead of coplanar faces from the baseboard, arch and plinth. Rendering and collision share this geometry.
       trim.push(cut(molding))
     }
     const glazing = (wall.holes ?? []).filter(hole => hole.glassThickness).map(hole => {

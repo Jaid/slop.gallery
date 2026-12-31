@@ -7,8 +7,7 @@ import KnotMaterial from '../../lib/KnotMaterial.ts'
 import {proceduralNormal} from '../../lib/proceduralNormal.ts'
 import knotData from './data.ts'
 
-// Both families contain even numbers of cords on both cycles. The product of
-// cosines alternates the shed at every crossing without discrete vertex IDs.
+// Both families contain even numbers of cords on both cycles. The product of cosines alternates the shed at every crossing without discrete vertex IDs.
 const loom = /* wgsl */ `
 fn cords(chart: vec2f, t: f32, close: f32) -> vec2f {
   let draw = 0.095*sin(6.2831853*(chart.x*4.0+chart.y)-1.12*t)*(1.0-0.64*close);

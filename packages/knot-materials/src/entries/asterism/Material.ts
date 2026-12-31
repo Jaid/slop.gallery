@@ -29,10 +29,7 @@ export default class extends KnotMaterial {
     for (const axis of needleAxes) {
       star = star.add(offset.dot(axis).abs().div(spread.max(0.0001)).oneMinus().pow(30))
     }
-// A knot's tube is only one surface wide, so the three needle families cannot
-// draw a compact six-ray star the way a domed cabochon does. What survives is
-// the chatoyant part of asterism: crossing silk bands that sweep across the
-// stone, pinching into fan-shaped nodes where the families meet.
+// A knot’s tube is only one surface wide, so the three needle families cannot draw a compact six-ray star the way a domed cabochon does. What survives is the chatoyant part of asterism: crossing silk bands that sweep across the stone, pinching into fan-shaped nodes where the families meet.
     const falloff = N.dot(H).smoothstep(-0.1, 0.55)
     const asterism = star.mul(falloff)
     const bodyNoise = mx_noise_float(p.mul(4.5)).mul(0.5).add(0.5)

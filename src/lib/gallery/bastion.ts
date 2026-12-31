@@ -51,7 +51,6 @@ const [lowerBand] = corniceBands
 const oculusWallTop = oculus.ceiling.topY - oculus.ceiling.thickness - 0.3
 /** high enough for the casing round the arch of its doorway in the Oculus’ east wall to run up into the lower band of that wall’s cornice and end flush with its top, joining the cornice */
 const mouthHeight = oculusWallTop - lowerBand.drop + lowerBand.height / 2 - wallOpeningTrim - doorwayY
-/** The approach to the Lodge keeps the height the whole passage used to have. */
 const approachHeight = 3.1
 /** Round the apse, at the platform’s level, it rises high enough for the gate and the windows into the apse, casings included, to stay under where its vault springs from its walls. */
 const apseHeight = 5.2

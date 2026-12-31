@@ -11,8 +11,7 @@ import knotData from './data.ts'
 type Point = readonly [number, number]
 type Star = readonly [Point, Point]
 
-// The same little star chart has two readings: a watching, seated familiar and a
-// cat in flight. Every segment actually ends at a star, including the whiskers.
+// The same little star chart has two readings: a watching, seated familiar and a cat in flight. Every segment actually ends at a star, including the whiskers.
 const stars: ReadonlyArray<Star> = [
   [[0.32, 0.6], [0.66, 0.63]], // 0 left cheek
   [[0.3, 0.76], [0.73, 0.78]], // 1 ear root
@@ -105,8 +104,7 @@ export default class extends KnotMaterial {
   constructor(environment: Texture) {
     super(environment, 0.26)
     this.name = knotData.id
-    // UVs follow the knot's actual tube. Integer winding makes the images and
-    // their identities meet exactly across both of the parameterization seams.
+    // UVs follow the knot’s actual tube. Integer winding makes the images and their identities meet exactly across both of the parameterization seams.
     const coordinate = uv().mul(vec2(10, 2))
     const cell = coordinate.floor()
     const p = coordinate.fract()

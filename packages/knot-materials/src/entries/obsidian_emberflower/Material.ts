@@ -20,13 +20,9 @@ export default class extends KnotMaterial {
     // Object-space direction from the surface point to the camera. Drives every
     // angular reaction in this file (parallax, hue shift, fresnel tinting).
     const view = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.sub(p).normalize()
-    // World-unit camera distance — fine/deep layers fade in continuously on approach,
-    // their positions stay fixed.
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
-    // Black volcanic glass with a lattice of molten seams. Fissure heat is
-    // amplified at grazing angles so peering around the silhouette reveals
-    // the deepest embers — a real reward for walking off-axis.
+    // Black volcanic glass with a lattice of molten seams. Fissure heat is amplified at grazing angles so peering around the silhouette reveals the deepest embers – a real reward for walking off-axis.
     const cracks = mx_noise_float(p.mul(3.2).add(mx_noise_vec3(p.mul(7)).mul(0.45)))
     const seam = filament(cracks, 0.013)
     const fork = filament(mx_noise_float(p.mul(9).add(3)), 0.018)

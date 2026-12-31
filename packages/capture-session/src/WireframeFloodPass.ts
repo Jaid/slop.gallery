@@ -96,8 +96,7 @@ export default class WireframeFloodPass {
       glowing = glowing.add(within)
       age = age.add(within.mul(newer.sub(triangleDistance).div(max(newer.sub(older), 1e-6)).add(index).div(glowSamples - 1)))
     }
-    // the glow starts at full strength the moment a triangle flips, drops steeply and then slows down, an exponential ease-out normalized to reach 0 at the end
-    // the sky has no triangles to glow
+    // The glow starts at full strength when a triangle flips and decays exponentially to zero. The sky has no triangles to light up.
     const triangleGlow = glowing.mul(triangle.a).mul(exp2(age.mul(-10)).sub(2 ** -10).div(1 - 2 ** -10))
     const sphereSeamGlow = sphereGlow.mul(sphereSeam).mul(seamIntensity).mul(started).mul(enabled)
     const triangleSeamGlow = triangleGlow.mul(byTriangle).mul(enabled)

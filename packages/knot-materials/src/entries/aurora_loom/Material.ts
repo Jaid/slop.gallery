@@ -30,8 +30,7 @@ export default class extends KnotMaterial {
       const warp = mx_fractal_noise_float(q.mul(scale * 0.5).add(vec3(seed, seed * 0.7, seed * 1.3)), 3, 2, 0.5)
       const drift = vec3(time.mul(speed * 0.37), time.mul(speed * -0.21), seed).add(warp.mul(1.5))
       const field = mx_noise_float(q.mul(scale).add(drift))
-      // Curtains are the bright folds where the field crosses zero, with a
-      // wide halo and a narrow core – never a flood over the whole surface.
+      // Curtains are the bright folds where the field crosses zero, with a wide halo and a narrow core – never a flood over the whole surface.
       const ridge = filament(field, 0.085)
       const fold = filament(field, 0.022).mul(0.95).add(ridge.mul(0.32))
       // Fine rays run around the tube, combed by the same warp that bends the
@@ -51,13 +50,11 @@ export default class extends KnotMaterial {
     const inner = curtain(0.14, 13, 0.07, 11.3, hsl.integer(286, 99, 53), hsl.integer(335.8, 100, 69))
     const coverage = outer.coverage.mul(0.8).add(middle.coverage.mul(0.9)).add(inner.coverage.mul(0.8)).clamp()
     const glow = outer.glow.mul(1.05).add(middle.glow.mul(0.55)).add(inner.glow.mul(0.38))
-    // One slow magnetic swell travels the length of the knot, brightening
-    // whichever curtain it passes through.
+    // One slow magnetic swell travels the length of the knot, brightening whichever curtain it passes through.
     const swellPhase = tube.x.mul(TAU * 2).sub(time.mul(0.4)).add(coverage.mul(2))
     const swell = swellPhase.sin().mul(0.5).add(0.5).pow(3)
     const aliveness = float(0.72).add(swell.mul(0.45)).add(near.mul(0.18))
-    // Stars are caught in the weave itself: invisible from across the room,
-    // they appear between the rays when the curtains part up close.
+    // Stars are caught in the weave itself: invisible from across the room, they appear between the rays when the curtains part up close.
     const stars = starfield(p.normalize(), 26, 0.72).mul(coverage.oneMinus()).mul(intimate)
     const nightNoise = mx_noise_float(p.mul(2.4)).mul(0.5).add(0.5)
     const night = mix(color(hsl.integer(274, 45, 3.5)), color(hsl.integer(271, 72, 9)), nightNoise)

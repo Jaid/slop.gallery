@@ -33,11 +33,9 @@ export default class extends KnotMaterial {
     const repair = primary.add(branch.mul(0.72)).add(micro.mul(0.45)).clamp()
 // Some veins were burnished to a mirror, others left as powdered gold.
     const burnish = mx_noise_float(coarse.mul(0.4)).mul(0.5).add(0.5)
-// The mask is pushed toward binary: a soft field would tint the whole
-// lacquer with gold and the body would stop being black.
+// The mask is pushed toward binary: a soft field would tint the whole lacquer with gold and the body would stop being black.
     const gild = repair.mul(burnish.mul(0.45).add(0.75)).clamp().smoothstep(0.22, 0.62)
-// The lacquer around a repair was polished back flat, so a wide,
-// barely visible sheen surrounds every seam.
+// The lacquer around a repair was polished back flat, so a wide, barely visible sheen surrounds every seam.
     const halo = filteredRibbon(crack, width.mul(2.2))
 // --- the ceramic underneath ---
     const speck = mx_fractal_noise_float(p.mul(58), 2, 2, 0.5).mul(0.5).add(0.5)
@@ -48,9 +46,7 @@ export default class extends KnotMaterial {
     const body = mix(lacquer, clay, patina.pow(2.5).mul(0.35)).mul(brush.mul(0.05).add(0.975))
     const goldTone = mix(color(hsl.integer(75, 92, 63)), color(hsl.integer(96, 100, 96.7)), burnish.mul(0.8).add(0.12))
     this.colorNode = mix(body, goldTone, gild)
-// The repair sits proud of the lacquer by a hair. The veins are far
-// too narrow for the vertex grid to carry them, so the ridge lives
-// entirely in the shading normal – which is where it is read anyway.
+// The repair sits proud of the lacquer by a hair. The veins are far too narrow for the vertex grid to carry them, so the ridge lives entirely in the shading normal – which is where it is read anyway.
     const hammer = mx_noise_float(p.mul(150)).mul(intimate)
     const relief: Node<'float'> = gild.mul(0.0021).add(hammer.mul(gild).mul(0.00018))
     const reliefNormal = proceduralNormal(relief.mul(0.75).add(hammer.mul(gild).mul(0.00035)), 1)
@@ -62,8 +58,7 @@ export default class extends KnotMaterial {
     this.clearcoatRoughnessNode = float(0.3).sub(gild.mul(0.18))
     this.specularIntensityNode = float(0.34)
     this.ior = 1.5
-// Gold dust scattered around the seams, plus a faint warmth deep in
-// the widest cracks once the viewer is close enough to see into them.
+// Gold dust scattered around the seams, plus a faint warmth deep in the widest cracks once the viewer is close enough to see into them.
     const dustNormal = normalViewGeometry.add(mx_noise_vec3(p.mul(320)).mul(0.7)).normalize()
     const dust = glints(dustNormal, 150).mul(gild).mul(near)
     const ember = mx_noise_float(p.mul(9)).mul(0.5).add(0.5).mul(intimate).mul(gild.pow(2))

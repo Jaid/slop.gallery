@@ -65,8 +65,7 @@ export default class SilverRun extends Water {
       .add(rings(radius.add(wash.wave.mul(0.011)), time.mul(21), 53, 0.36).mul(0.14))
     const boil = radius.mul(-9.8).exp()
     const slope = waves.add(push.slope.mul(0.19)).add(wash.slope.yx.mul(0.16)).add(curl.slope.mul(boil.add(0.18))).add(fleck.slope.mul(boil.mul(0.5).add(0.047)))
-    // Air trapped below the strike, a lace of bubbles escaping it and a few
-    // long, unraveling strings drifting downstream between the reflections.
+    // Air trapped below the strike, a lace of bubbles escaping it and a few long, unraveling strings drifting downstream between the reflections.
     const wake = peak(x.add(push.wave.mul(0.065)), 0.096).mul(below.max(0).mul(-1.6).exp()).mul(below.smoothstep(-0.06, 0.17))
     const eddy = this.sample(path.mul(vec2(5.1, 0.98)).add(curl.wave.mul(0.052)))
     const tiny = this.sample(path.mul(2.3).add(eddy.slope.mul(0.025))).bubbles

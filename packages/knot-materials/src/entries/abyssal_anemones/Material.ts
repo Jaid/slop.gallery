@@ -31,8 +31,7 @@ function polypField(tube: Node<'vec2'>) {
   const local = q.fract().sub(rnd.xy.mul(0.12).add(0.44))
   const dist = local.length()
   const angle = mx_atan2(local.y, local.x.add(0.000001)) as unknown as Node<'float'>
-  // Colonies grow by budding: a slow density field over the reef decides where
-  // polyps crowd, where only buds venture, and where the mat stays bare.
+  // Colonies grow by budding: a slow density field over the reef decides where polyps crowd, where only buds venture, and where the mat stays bare.
   const cluster = mx_noise_float(positionGeometry.mul(2.3)).mul(0.5).add(0.5)
   const radius = rnd.z.mul(0.17).add(0.26).mul(cluster.mul(0.45).add(0.8)).min(0.43)
   const density = cluster.mul(0.7).add(rnd2.y.mul(0.3))
@@ -100,23 +99,20 @@ export default class extends KnotMaterial {
     this.normalNode = negateOnBackSide(polypNormal)
     this.clearcoatNormalNode = polypNormal
     const mask = f.t.smoothstep(0.94, 1).oneMinus().mul(f.gate).mul(f.gate.smoothstep(0.12, 0.45).mul(0.7).add(0.3))
-    // The traveling tide is decided here so even the daylight color of a polyp
-    // dims while it waits and brightens as the light reaches it.
+    // The traveling tide is decided here so even the daylight color of a polyp dims while it waits and brightens as the light reaches it.
     const wavePhase = tube.x.mul(TAU * 2).sub(time.mul(0.55)).add(f.rnd.z.mul(1.4))
     const wave = wavePhase.sin().mul(0.5).add(0.5).pow(6)
     const idle = time.mul(f.rnd2.y.mul(1.6).add(0.7)).add(f.rnd.x.mul(TAU)).sin().mul(0.22).add(0.78)
     const mottling = mx_noise_float(p.mul(6)).mul(0.5).add(0.5)
     const coralline = mx_noise_float(p.mul(3.5).add(7.7)).mul(0.5).add(0.5).smoothstep(0.45, 0.75)
     const tissue = mix(mix(color(hsl.integer(299, 67, 7)), color(hsl.integer(297, 82, 18)), mottling.mul(0.85)), color(hsl.integer(349, 46, 22)), coralline.mul(0.55))
-    // Violet column rising through magenta into a living teal crown; the valleys
-    // between tentacles fall into shadow so each finger stands apart.
+    // Violet column rising through magenta into a living teal crown; the valleys between tentacles fall into shadow so each finger stands apart.
     const valleyShade = f.tentacles.mul(0.35).add(0.65)
     let body = mix(mix(color(hsl.integer(299, 86, 14)), color(hsl.integer(338, 75, 40)), f.dome.pow(1.6)), color(hsl.integer(167, 97, 70)), f.dome.pow(2.2)).mul(mix(float(1), valleyShade, f.ring.add(f.innerRing).clamp())).mul(wave.mul(0.55).add(0.45))
     body = mix(body, color(hsl.integer(172, 99, 90.8)), f.ring.mul(f.tentacles).mul(0.45))
     const disc = f.t.smoothstep(0.1, 0.3).oneMinus().mul(f.gate)
     const softHalo = f.t.smoothstep(0.85, 1.35).oneMinus().mul(f.gate)
-    // The bright crown lives only on the disc's top; the cushion's outer wall
-    // stays dark reef flesh, so each polyp reads as emerging from the tissue.
+    // The bright crown lives only on the disc’s top; the cushion’s outer wall stays dark reef flesh, so each polyp reads as emerging from the tissue.
     const crownMask = mask.mul(f.t.smoothstep(0.55, 0.85).oneMinus().mul(0.65).add(0.35))
     let albedo = mix(tissue, color(hsl.integer(294, 73, 16)), softHalo.mul(0.55))
     albedo = mix(albedo, body, crownMask)

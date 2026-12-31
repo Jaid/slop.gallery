@@ -35,8 +35,7 @@ function scaleField(tube: Node<'vec2'>) {
   const d = vec2(s.x.sub(0.48).mul(0.95), s.y.sub(0.5).mul(1.45)).length()
   const serration = s.y.mul(44).add(rnd.y.mul(9)).sin().mul(0.02).mul(s.x.smoothstep(0.55, 1))
   const plate = d.add(serration).smoothstep(0.92, 1).oneMinus()
-  // The scale must vanish at every cell wall: a disc that crosses into a neighbor
-  // would meet a different random tilt there and tear into a lit cliff.
+  // The scale must vanish at every cell wall: a disc that crosses into a neighbor would meet a different random tilt there and tear into a lit cliff.
   const window = s.x.smoothstep(0, 0.08).mul(s.x.smoothstep(0.92, 1).oneMinus()).mul(s.y.smoothstep(0, 0.08)).mul(s.y.smoothstep(0.92, 1).oneMinus())
   const dome = d.mul(d).oneMinus().max(0).sqrt()
   const flutter = time.mul(1.7).add(rnd.y.mul(TAU)).add(tube.x.mul(TAU * 3)).sin().mul(0.09).add(1)
@@ -95,8 +94,7 @@ export default class extends KnotMaterial {
     const rootShade = f.s.x.smoothstep(0, 0.35).mul(0.65).add(0.35)
     const albedo = mix(color(hsl.integer(272, 50, 3)), scaleColor, f.plate).mul(edge.mul(-0.85).add(1)).mul(border.mul(-0.85).add(1)).mul(rootShade).mul(grazing.mul(-0.55).add(1))
     this.colorNode = albedo
-    // Partial metalness tints the reflection itself with the structural color,
-    // so the brightest glints stay blue instead of washing to white ceramic.
+    // Partial metalness tints the reflection itself with the structural color, so the brightest glints stay blue instead of washing to white ceramic.
     this.metalnessNode = f.plate.mul(0.42).add(0.04)
     this.specularIntensity = 0.5
     this.roughnessNode = mix(float(0.85), float(0.3), f.plate.mul(f.s.x.smoothstep(0, 0.4).mul(0.7).add(0.3))).add(edge.mul(0.25))

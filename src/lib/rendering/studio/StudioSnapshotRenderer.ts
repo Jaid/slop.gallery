@@ -6,7 +6,7 @@ import Studio from './base/Studio.ts'
 import {averageLightness, backdropFor, frameObject, gray, snapshotFov, snapshotSize} from './studioSnapshot.ts'
 
 export type StudioSnapshot = {
-  /** WebP of the object on a neutral gray */
+  /** the object on a contrasting gray backdrop, encoded as WebP */
   image: Blob
   /** the average CIE lightness, 0–1, of the object’s pixels, if any were measured in time */
   lightness?: number

@@ -69,8 +69,7 @@ export default class extends KnotMaterial {
     const rivulet = thread.mul(threadFlow.mul(0.5).add(0.5)).mul(near.mul(0.7).add(0.3))
 // The night behind the glass, sampled a hand’s width deeper at every glance.
     const behind = p.sub(view.mul(0.34)).add(lens).add(vec3(0, threadFlow.sub(0.5).mul(0.02), 0))
-// Squash the light field along the line of sight, so the city reads as a sheet of lamps behind the
-// glass instead of a lattice the eye cuts through edge-on.
+// Squash the light field along the line of sight, so the city reads as a sheet of lamps behind the glass instead of a lattice the eye cuts through edge-on.
     const along = behind.dot(view)
     const sheet = behind.sub(view.mul(along)).add(view.mul(along.mul(0.34)))
     const far = bokeh(sheet, 5.6, 0)

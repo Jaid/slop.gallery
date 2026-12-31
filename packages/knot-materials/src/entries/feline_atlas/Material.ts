@@ -10,8 +10,7 @@ import KnotMaterial from '../../lib/KnotMaterial.ts'
 import {viewerFrame} from '../../lib/viewerFrame.ts'
 import knotData from './data.ts'
 
-// Each landmark is a star, not a solid silhouette. Linked arcs describe ears, whiskers,
-// spine, curled tail and paws; stars and threads inhabit different optical depths.
+// Each landmark is a star, not a solid silhouette. Linked arcs describe ears, whiskers, spine, curled tail and paws; stars and threads inhabit different optical depths.
 const stars = [
   [-0.3, 0.23],
   [-0.18, 0.37],

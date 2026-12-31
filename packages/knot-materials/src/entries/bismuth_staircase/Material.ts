@@ -30,8 +30,7 @@ export default class extends KnotMaterial {
     const step = frac.smoothstep(0.84, 1)
     const height = level.add(step).sub(7).mul(0.0026)
     this.positionNode = p.add(normalLocal.mul(height))
-    // TRAA stabilizes the final image, while this derivative filter keeps terrace
-    // transitions from becoming sub-pixel impulses in the first place.
+    // TRAA stabilizes the final image, while this derivative filter keeps terrace transitions from becoming sub-pixel impulses in the first place.
     const footprint = t.fwidth().max(0.0001)
     const resolved = footprint.smoothstep(0.65, 1.35).oneMinus()
     const transitionWidth = footprint.mul(0.75).max(0.015).min(0.48)

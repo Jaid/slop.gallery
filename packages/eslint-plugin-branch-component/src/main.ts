@@ -21,8 +21,7 @@ const plugin = {
     version: packageJson.version,
     namespace: 'branch-component',
   },
-  // ESLint 10 exposes language-neutral rule types; typescript-eslint retains
-  // compatibility members in its context type. Adapt only at this boundary.
+  // ESLint 10 exposes language-neutral rule types; typescript-eslint retains compatibility members in its context type. Adapt only at this boundary.
   rules: rules as unknown as Record<keyof typeof rules, NonNullable<ESLint.Plugin['rules']>[string]>,
   configs: {} as Record<'recommended', Linter.Config>,
 } satisfies ESLint.Plugin

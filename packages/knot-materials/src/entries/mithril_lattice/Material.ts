@@ -43,8 +43,7 @@ export default class extends BaseKnotMaterial {
     const rotX = cellLocal.x.mul(cosA).sub(cellLocal.y.mul(sinA))
     const rotY = cellLocal.x.mul(sinA).add(cellLocal.y.mul(cosA))
     const ringDist = vec2(rotX, rotY).length()
-    // Each ring has a thin wire that catches light, and a darker centre
-    // hole that exposes the metal below.
+    // Each ring has a thin wire that catches light, and a darker center hole that exposes the metal below.
     const wireWidth = float(0.07)
     const ringInner = float(0.22)
     const ringOuter = ringInner.add(wireWidth)

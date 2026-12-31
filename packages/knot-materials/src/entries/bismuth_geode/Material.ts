@@ -40,8 +40,7 @@ export default class extends KnotMaterial {
     const stepBlend = stepCycle.smoothstep(stepBlendWidth.oneMinus(), 1)
     const quantizedStep = stepIndex.add(stepBlend).div(terraceCount)
     const stepFraction = mix(boxDist, quantizedStep, stepResolved).clamp(0, 1)
-    // Sharp terrace edges and ridges are widened by the pixel footprint, then retired
-    // when several terraces collapse into one pixel.
+    // Sharp terrace edges and ridges are widened by the pixel footprint, then retired when several terraces collapse into one pixel.
     const edgeLipWidth = stepFootprint.mul(1.2).add(0.08).min(0.48)
     const edgeLip = stepCycle
       .smoothstep(0.02, edgeLipWidth).oneMinus()

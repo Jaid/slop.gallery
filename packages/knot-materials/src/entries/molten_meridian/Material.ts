@@ -32,14 +32,12 @@ export default class extends KnotMaterial {
     }
     const {p, view, rim, near, intimate} = viewerFrame()
     const tube = uv()
-    // Basalt plates. This field is also the vertex displacement, so it must
-    // stay free of screen-space derivatives: plates lift, seams sink.
+    // Basalt plates. This field is also the vertex displacement, so it must stay free of screen-space derivatives: plates lift, seams sink.
     const plateBoundary = cellularBoundary(p.mul(5.2))
     const plateLift = plateBoundary.smoothstep(0.015, 0.42)
     const swell = mx_noise_float(p.mul(2.6)).mul(0.5).add(0.5)
     this.positionNode = positionGeometry.add(normalLocal.mul(plateLift.mul(0.011).add(swell.mul(0.003)).sub(0.0075)))
-    // Crack systems at three depths. The deepest is sampled behind the crust
-    // along the view ray, so the molten seams genuinely shift under the plates.
+    // Crack systems at three depths. The deepest is sampled behind the crust along the view ray, so the molten seams genuinely shift under the plates.
     const crustCore = plateBoundary.smoothstep(0.004, 0.045).oneMinus()
     const crustGlow = plateBoundary.smoothstep(0.008, 0.13).oneMinus()
     const deepBoundary = cellularBoundary(p.sub(view.mul(0.06)).mul(5.2))
@@ -52,8 +50,7 @@ export default class extends KnotMaterial {
     const fineBoundary = cellularBoundary(fineCoord)
     const fineResolved = fineCoord.fwidth().length().smoothstep(0.5, 1.3).oneMinus()
     const fineCrack = fineBoundary.smoothstep(0.003, 0.05).oneMinus().mul(fineResolved).mul(intimate).mul(plateLift)
-    // Heat: a slow breathing field, plus one bright meridian that travels the
-    // length of the knot and pools wherever the noise field is already warm.
+    // Heat: a slow breathing field, plus one bright meridian that travels the length of the knot and pools wherever the noise field is already warm.
     const flow = mx_noise_float(p.mul(2.1).add(vec3(time.mul(0.021), time.mul(-0.013), time.mul(0.017)))).mul(0.5).add(0.5)
     const meridianPhase = tube.x.mul(TAU * 2).sub(time.mul(0.55)).add(flow.mul(5))
     const meridian = meridianPhase.sin().mul(0.5).add(0.5).pow(6)
@@ -62,8 +59,7 @@ export default class extends KnotMaterial {
     const crackEnergy = crustCore.mul(1.2).add(crustGlow.mul(0.55)).add(deepGlow.mul(0.65)).add(midCrack.mul(0.75)).add(fineCrack.mul(1.1)).clamp()
     const temperature = crackEnergy.mul(heat.mul(0.72).add(0.34)).mul(near.mul(0.3).add(0.85)).clamp()
     const magma = magmaColor(temperature)
-    // Crust: ash-flecked basalt with occasional glassy obsidian patches that
-    // catch the studio as dark mirrors between the glowing seams.
+    // Crust: ash-flecked basalt with occasional glassy obsidian patches that catch the studio as dark mirrors between the glowing seams.
     const ash = mx_fractal_noise_float(p.mul(7.5), 3, 2, 0.5).mul(0.5).add(0.5)
     const glassy = mx_noise_float(p.mul(3.4).add(vec3(11.2, 3.8, 7.4))).mul(0.5).add(0.5).smoothstep(0.58, 0.85)
     const crust = mix(color(hsl.integer(19, 31, 3)), color(hsl.integer(48, 44, 9)), ash)
@@ -77,8 +73,7 @@ export default class extends KnotMaterial {
     const height = plateLift.mul(0.9).add(ash.mul(0.22)).sub(midCrack.mul(0.35)).sub(fineCrack.mul(0.3)).add(mx_noise_float(p.mul(57)).mul(intimate).mul(0.12))
     const crustNormal = proceduralNormal(height, 0.0016)
     this.normalNode = crustNormal
-    // Sparks live only in the seams and only up close; the grazing rim of a
-    // seam smoulders even when its floor has cooled.
+    // Sparks live only in the seams and only up close; the grazing rim of a seam smoulders even when its floor has cooled.
     const sparks = cellularPoints(p.mul(72), 0.02, 0.17, 0.6).mul(crustGlow.add(midCrack).clamp()).mul(intimate)
     const glint = glints(crustNormal, 150).mul(crustCore).mul(near)
     this.emissiveNode = magma

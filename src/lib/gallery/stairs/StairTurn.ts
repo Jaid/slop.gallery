@@ -50,8 +50,7 @@ export default class StairTurn {
         curveRadius: inner ? -radius : radius,
         width: Math.PI * radius,
         height: stairHeadroom - 0.3,
-        // Start at the landing surface: buried end caps otherwise coincide with
-        // its exposed riser. Keep the visible molding and cornice heights unchanged.
+        // Start at the landing surface: buried end caps otherwise coincide with its exposed riser. Keep the visible molding and cornice heights unchanged.
         baseboardHeight: 0.14,
         sticky: false,
       }
@@ -76,8 +75,7 @@ export default class StairTurn {
       const radius = Math.hypot(positions.getX(i) - this.center[0], positions.getZ(i) - this.center[1])
       positions.setZ(i, positions.getZ(i) + this.centerAt(radius) - this.center[1])
     }
-    // Each radial layer is translated, not scaled: its circular side normals,
-    // horizontal faces and flat end caps keep their original directions.
+    // Each radial layer is translated, not scaled: its circular side normals, horizontal faces and flat end caps keep their original directions.
     geometry.computeBoundingBox()
     geometry.computeBoundingSphere()
     return geometry

@@ -35,8 +35,7 @@ export default class extends KnotMaterial {
     const warpCrimp = warpProfile.mul(warpUp.mul(0.55).add(0.45))
     const weftCrimp = weftProfile.mul(warpUp.oneMinus().mul(0.55).add(0.45))
     const height = warpCrimp.max(weftCrimp).mul(slub)
-// Once the weave falls below a pixel the relief must dissolve into roughness
-// instead of sparkling, so the bump fades out with the screen footprint.
+// Once the weave falls below a pixel the relief must dissolve into roughness instead of sparkling, so the bump fades out with the screen footprint.
     const weaveFootprint = fu.fwidth().max(fv.fwidth())
     const reliefFade = weaveFootprint.smoothstep(0.04, 0.18).oneMinus()
     this.positionNode = p.add(normalLocal.mul(height.mul(0.00025)))

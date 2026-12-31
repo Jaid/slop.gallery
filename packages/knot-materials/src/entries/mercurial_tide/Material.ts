@@ -58,8 +58,7 @@ export default class extends KnotMaterial {
 // A light tent folded into the reflectance: mirrors read as metal through the contrast between floor and ceiling.
     const incident = positionWorld.sub(cameraPosition).normalize()
     const reflected = incident.reflect(toWorldDirection(objectNormal))
-// A photographer's light tent folded into the reflectance: a dark floor, a bright ceiling and two rows of softboxes on
-// the walls. Any tilt of the surface sweeps the reflection across a box edge, so the ripples read even in soft rooms.
+// A photographer’s light tent folded into the reflectance: a dark floor, a bright ceiling and two rows of softboxes on the walls. Any tilt of the surface sweeps the reflection across a box edge, so the ripples read even in soft rooms.
     const azimuth = reflected.x.atan(reflected.z)
     const boxColumns = azimuth.mul(5).cos().smoothstep(0.3, 0.5)
     const boxRows = reflected.y.mul(6).cos().smoothstep(0.1, 0.4).mul(reflected.y.abs().smoothstep(0.85, 0.75))

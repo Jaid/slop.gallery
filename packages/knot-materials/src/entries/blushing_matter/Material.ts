@@ -61,8 +61,7 @@ export default class extends BaseKnotMaterial {
     this.clearcoatRoughness = 0.28
     this.normalNode = negateOnBackSide(bumpNormal(pores.mul(poreVisibility).mul(-0.0001)
       .add(gooseflesh.mul(0.0008))))
-    // A deliberately small wrap term suggests sub-surface
-    // scattering without making the elastomer look luminous.
+    // A deliberately small wrap term suggests sub-surface scattering without making the elastomer look luminous.
     this.emissiveNode = color(hsl.integer(46, 100, 79))
       .mul(grazing.pow(3))
       .mul(activation.mul(0.015).add(0.025))

@@ -54,8 +54,7 @@ export function createImportResolver(sourceCode: TSESLint.SourceCode, preferredN
         }
       }
     }
-    // Inserting before the first non-directive statement preserves shebangs,
-    // leading comments and directives such as "use client".
+    // Inserting before the first non-directive statement preserves shebangs, leading comments and directives such as "use client".
     const anchor = sourceCode.ast.body.find(statement => statement.type !== AST.ExpressionStatement || !statement.directive)!
     const eol = sourceCode.text.includes('\r\n') ? '\r\n' : '\n'
     const firstImport = sourceCode.ast.body.find(statement => statement.type === AST.ImportDeclaration)

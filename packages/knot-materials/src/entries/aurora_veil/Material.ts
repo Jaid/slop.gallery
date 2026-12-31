@@ -18,13 +18,9 @@ export default class extends KnotMaterial {
     // Object-space direction from the surface point to the camera. Drives every
     // angular reaction in this file (parallax, hue shift, fresnel tinting).
     const view = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.sub(p).normalize()
-    // World-unit camera distance — fine/deep layers fade in continuously on approach,
-    // their positions stay fixed.
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
-    // Ribbons of charged particles coiled inside the glass. The palette is
-    // indexed by the object-space view vector, so the aurora visibly swings
-    // its greens and magentas as the visitor walks around the knot.
+    // Ribbons of charged particles coiled inside the glass. The palette is indexed by the object-space view vector, so the aurora visibly swings its greens and magentas as the visitor walks around the knot.
     const sheet = mx_noise_vec3(inner.mul(3.5)).mul(0.55)
     const wave = inner.y.mul(2.2).add(sheet.y.mul(1.6)).add(time.mul(0.18)).sin()
     const blade = opticalLine(wave, 0.14)

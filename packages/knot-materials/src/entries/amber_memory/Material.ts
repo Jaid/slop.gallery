@@ -17,8 +17,7 @@ export default class extends KnotMaterial {
     this.envMapIntensity = 0.72
     const p = positionGeometry
     const {view, facing, grazing, near, intimate} = viewerFrame()
-    // A handful of depth slices make the resin feel inhabited. Their parallax is deliberately small at
-    // a distance and becomes undeniable when the visitor leans close to the knot.
+    // A handful of depth slices make the resin feel inhabited. Their parallax is deliberately small at a distance and becomes undeniable when the visitor leans close to the knot.
     const steps = 6
     let suspended: Node<'vec3'> = vec3(0)
     let density: Node<'float'> = float(0)

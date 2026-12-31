@@ -23,8 +23,7 @@ export default class extends KnotMaterial {
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
     const deep = p.sub(view.mul(0.28))
-    // Curtains bend around the viewer: band phase includes view.x, and the
-    // glow leans on grazing, so the veil ignites when seen edge-on.
+    // Curtains bend around the viewer: band phase includes view.x, and the glow leans on grazing, so the veil ignites when seen edge-on.
     const warp = mx_noise_vec3(inner.mul(4).add(vec3(0, time.mul(0.06), 0)))
     const curtain = inner.x.mul(6).add(warp.y.mul(3)).add(time.mul(0.1))
     const veil = curtain.sin().mul(0.5).add(0.5).pow(2)

@@ -20,13 +20,9 @@ export default class extends KnotMaterial {
     // Object-space direction from the surface point to the camera. Drives every
     // angular reaction in this file (parallax, hue shift, fresnel tinting).
     const view = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.sub(p).normalize()
-    // World-unit camera distance — fine/deep layers fade in continuously on approach,
-    // their positions stay fixed.
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
-    // Abyssal nave with god rays refracting through the glass. Shafts are
-    // keyed to an object-space axis so their angle and density shift as the
-    // visitor circles the knot; close approach draws out suspended dust.
+    // Abyssal nave with god rays refracting through the glass. Shafts are keyed to an object-space axis so their angle and density shift as the visitor circles the knot; close approach draws out suspended dust.
     const column = mx_noise_float(p.mul(4.5)).mul(0.5).add(0.5)
     const shaftDir = vec3(0.32, 1, 0.18).normalize()
     const shaftPhase = inner.dot(shaftDir).mul(5).add(time.mul(0.05))

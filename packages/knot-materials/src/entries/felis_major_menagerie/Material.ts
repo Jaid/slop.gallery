@@ -1152,8 +1152,7 @@ function constellation(input: ConstellationInput) {
     const lightTurn = time.mul(0.23).add(s2.x.mul(TAU))
     const mirror = vec3(lightTurn.cos().mul(0.55), lightTurn.sin().mul(0.55), 1).normalize().add(viewer).normalize()
     const facetGlint = head.mul(normal.dot(mirror).clamp().pow(40)).mul(bestTone).mul(fillOn)
-    // --- eyes: glowing irises with slit pupils that follow the viewer; evaluated only near the eyes. Eye corners never scatter, and whiskers and threads
-    // are hidden while a cat is in motion, so the rest pose serves all of these.
+    // Eye corners never scatter, and whiskers and threads are hidden while a cat is in motion, so the rest pose serves all of these.
     const iris = float(0).toVar()
     const irisCore = float(0).toVar()
     const pupils = float(0).toVar()

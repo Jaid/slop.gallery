@@ -5,8 +5,7 @@ import {modelViewMatrix, normalLocal, normalViewGeometry, positionGeometry, posi
 import KnotMaterial from '../../../../lib/KnotMaterial.ts'
 import {proceduralNormal} from '../../../../lib/proceduralNormal.ts'
 
-// Integrate the approximate solid angle of the *other* turns, weighted by
-// the surface cosine. Evaluated at vertices, not per pixel or per light.
+// Integrate the approximate solid angle of the *other* turns, weighted by the surface cosine. Evaluated at vertices, not per pixel or per light.
 const aperture = wgslFn(/* wgsl */`
 fn aperture(p: vec3f, n: vec3f) -> f32 {
   var occlusion = 0.0;
@@ -25,8 +24,7 @@ fn aperture(p: vec3f, n: vec3f) -> f32 {
 export function tubeEye() {
   const n = normalViewGeometry
   const v = positionViewDirection
-  // Use one geometry varying in both the normal and color stages. Reading
-  // the mutable shading tangent here would evaluate the entire field twice.
+  // Use one geometry varying in both the normal and color stages. Reading the mutable shading tangent here would evaluate the entire field twice.
   const t = varying(modelViewMatrix.mul(vec4(tangentGeometry.xyz, 0)).xyz)
   const b = n.cross(t).normalize()
   return vec3(v.dot(b.cross(n)), v.dot(b), v.dot(n).clamp())

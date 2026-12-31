@@ -84,7 +84,6 @@ const flatten = (vectors: ReadonlyArray<Vector3>, change: (vector: Vector3) => V
 export default abstract class CarvedMesh {
   /** Returns only the finished geometry, so nothing that was needed on the way there stays in memory. */
   static build(this: new () => CarvedMesh) {
-    // eslint-disable-next-line unicorn/no-unreadable-new-expression -- `this` is the class to build.
     const mesh = new this
     mesh.apply()
     return mesh.join()

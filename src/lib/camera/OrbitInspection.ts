@@ -350,8 +350,7 @@ export default class OrbitInspection {
   /** where the orbit heads when turned by `yaw` and `pitch`, within its limits */
   private turned(yaw: number, pitch: number) {
     const {yawLimit = Infinity, pitchLimit = Infinity} = this.settings
-    // Limited turns are measured from the start, so a large input can’t wrap around past the limit. The target only moves by
-    // the clamped change; resetting it to the start’s angle could put it a full turn away from the camera, which would spin.
+    // Limited turns are measured from the start, so a large input can’t wrap around past the limit. The target only moves by the clamped change; resetting it to the start’s angle could put it a full turn away from the camera, which would spin.
     const offset = deltaAngle(this.startTheta, this.theta)
     return {
       theta: this.theta + (Number.isFinite(yawLimit) ? clamp(offset + yaw, -yawLimit, yawLimit) - offset : yaw),

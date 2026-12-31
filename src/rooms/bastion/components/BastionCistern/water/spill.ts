@@ -14,9 +14,7 @@ import {gravity, net} from './Water.ts'
 const {bore, length, bottom} = course
 export const widthAt = (depth: number) => Math.sqrt(bore ** 2 - Math.max(0, bore - depth) ** 2)
 
-// A whole volume, not a cutout across the culvert. The underside leaves from
-// the round invert, compressing against the top as the sheet rolls over and
-// thinning into fingers. The top arrives at the middle of the grate.
+// A whole volume, not a cutout across the culvert. The underside leaves from the round invert, compressing against the top as the sheet rolls over and thinning into fingers. The top arrives at the middle of the grate.
 export function outlet(lip: number, taper: number) {
   const [x, , z] = course.at(length).point
   const across = widthAt(lip)

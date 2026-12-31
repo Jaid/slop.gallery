@@ -7,8 +7,7 @@ import {ReliefMaterial, tubeEye} from '../../candidates/gpt_astra/lib/relief/Rel
 import {displacementView} from '../../lib/displacementView.ts'
 import knotData from './data.ts'
 
-// Staggered rows of overlapping vanes. At the two side cusps, the previous
-// and next tips meet exactly. Keep the unwrapped feather ID for the flutter.
+// Staggered rows of overlapping vanes. At the two side cusps, the previous and next tips meet exactly. Keep the unwrapped feather ID for the flutter.
 const vanes = wgsl(/* wgsl */`
 fn plumes(uv: vec2f, t: f32) -> vec2f {
   let st = loom(uv);

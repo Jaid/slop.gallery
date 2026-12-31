@@ -28,8 +28,7 @@ export default class extends KnotMaterial {
     const opening = gyroid(initial).abs()
     const limit = facing.mul(0.14).add(0.01)
     const intersection = Fn(() => {
-      // Hoist shared accessors before any early exit. TSL otherwise initializes its cached
-      // geometry normal/view direction inside the loop, leaving immediate shell hits unlit.
+      // Hoist shared accessors before any early exit. TSL otherwise initializes its cached geometry normal/view direction inside the loop, leaving immediate shell hits unlit.
       const maximum = limit.toVar()
       const direction = view.toVar()
       const travel = float(0).toVar()

@@ -161,8 +161,7 @@ export default class ThreeDiagnostics {
       return
     }
     clearTimeout(hitch.timer)
-    // The observer runs after presentation. Hold the hitch briefly without extending
-    // its duration or waiting indefinitely for a GPU readback.
+    // The observer runs after presentation. Hold the hitch briefly without extending its duration or waiting indefinitely for a GPU readback.
     for (const frame of this.longFrames) {
       const start = performance.timeOrigin + frame.startTime
       if (start >= hitch.end || start + frame.duration <= hitch.start) {

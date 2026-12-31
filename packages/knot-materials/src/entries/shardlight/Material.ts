@@ -37,8 +37,7 @@ export default class extends KnotMaterial {
     const identity = cellNoiseVec3(cell.key)
     const identity2 = cellNoiseVec3(cell.key.add(vec3(13.7, 5.1, 8.3)))
     const surface = normalLocal.normalize()
-// A shard is glued tangent at its centre, so its plane normal is the tube normal at the feature
-// point, not at the shaded sample. Offsetting by the curvature removes all highlight bleed.
+// A shard is glued tangent at its center, so its plane normal is the tube normal at the feature point, not at the shaded sample. Offsetting by the curvature removes all highlight bleed.
     const toward = cell.offset.div(scale)
     const centreNormal = surface.add(toward.sub(surface.mul(toward.dot(surface))).div(tubeRadius)).normalize()
     const tilt = identity.mul(2).sub(1).add(vec3(0.017, 0.031, 0.011)).normalize()

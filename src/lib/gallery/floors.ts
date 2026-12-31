@@ -18,8 +18,7 @@ export const floorGlassThickness = 0.12
 /** edge length of the square floor tiles, measured from each room’s north-west corner */
 export const floorTile = 2
 
-// Split slabs and their decoration with the same cut, leaving no invisible floor
-// collider or floating grout across an opening. Rectangles never overlap.
+// Split slabs and their decoration with the same cut, leaving no invisible floor collider or floating grout across an opening. Rectangles never overlap.
 export function subtractFloorOpening(rectangle: FloorRectangle, opening?: FloorRectangle): Array<FloorRectangle> {
   if (!opening) {
     return [rectangle]

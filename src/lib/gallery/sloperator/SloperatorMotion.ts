@@ -293,7 +293,7 @@ export default class SloperatorMotion {
     const key = Math.min(keys.findLastIndex(({at}) => at <= time), keys.length - 2)
     const span = keys[key + 1].at - keys[key].at
     const t = (time - keys[key].at) / span
-    // Cubic Hermite between the two keyframes
+    // cubic Hermite interpolation between the two keyframes
     const [h00, h10, h01, h11] = [2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2]
     this.rig.follow(unflatten(rows[key].map((value, index) => h00 * value + h10 * span * rates[key][index] + h01 * rows[key + 1][index] + h11 * span * rates[key + 1][index])))
   }

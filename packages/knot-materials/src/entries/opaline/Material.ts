@@ -47,8 +47,7 @@ export default class extends KnotMaterial {
       return gray.add(tint.sub(gray).mul(2.2)).clamp(0, 1)
     }
     const fire = vivid(wavelengthToLinearColor(wavelength))
-// Domains only resolve as discrete patches when they are larger than a pixel; beyond that the
-// whole surface settles into a single average shimmer instead of aliasing into confetti.
+// Domains only resolve as discrete patches when they are larger than a pixel; beyond that the whole surface settles into a single average shimmer instead of aliasing into confetti.
     const resolved = footprint.smoothstep(0.12, 0.75).oneMinus()
     const domain = cell.edge.smoothstep(0, footprint.mul(0.7).add(0.03))
 // A finer second lattice of spheres appears as you step closer.

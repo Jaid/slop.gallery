@@ -26,8 +26,7 @@ export default class extends KnotMaterial {
     const bandPhase = tube.y.mul(TAU)
     const band = bandPhase.cos().mul(0.5).add(0.5)
     const bandEdge = band.smoothstep(0.35, 0.95)
-// Turbulence inside the band, sheared along the flow. The tube's u coordinate
-// wraps, so the noise is fed a periodic pair rather than a raw phase.
+// Turbulence inside the band, sheared along the flow. The tube’s u coordinate wraps, so the noise is fed a periodic pair rather than a raw phase.
     const shear = tube.x.mul(TAU * 9).sub(time.mul(1.6))
     const flow = vec3(shear.sin(), shear.cos(), bandPhase.mul(1.4))
     const turbulence = mx_noise_float(flow.mul(2.2).add(vec3(0, 0, time.mul(0.12)))).mul(0.5).add(0.5)

@@ -9,7 +9,7 @@ export type LogShape = {
 }
 
 /**
- * Firewood along the y axis, like `CylinderGeometry`, but no longer a turned dowel.
+ * Firewood with its length along the y axis.
  *
  * The cross section is lumpy and slightly oval, knobs swell where branches once grew and the whole log bows a little. Every displacement is a function of the angle around the axis and the height alone, so the side and the cap rims – which are separate vertices in `CylinderGeometry` – stay welded.
  */

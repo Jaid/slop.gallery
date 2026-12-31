@@ -34,14 +34,12 @@ export default class extends BaseKnotMaterial {
     const patchRnd = mx_fractal_noise_float(p.mul(3), 3, 2, 0.5).mul(0.5).add(0.5).clamp()
     const patchMask = patchRnd.smoothstep(0.35, 0.65)
     const patchSeed = patchRnd.mul(12)
-    // The fire phase is a dot product against the view direction plus
-    // time and per-patch offset, producing true angular colour shift.
+    // The fire phase is a dot product against the view direction plus time and per-patch offset, producing true angular color shift.
     const firePhase = viewDir.dot(p.sub(vec3(0.5))).mul(8).add(time.mul(0.4)).add(patchSeed)
     const rWave = firePhase.add(0).cos().mul(0.5).add(0.5)
     const gWave = firePhase.add(2.094).cos().mul(0.5).add(0.5)
     const bWave = firePhase.add(4.189).cos().mul(0.5).add(0.5)
-    // Per-region iridescence thickness: thin films of different
-    // thicknesses in different patches produce different play-of-colour.
+    // Per-region iridescence thickness: thin films of different thicknesses in different patches produce different play-of-color.
     const patchThickness = mix(280, 720, patchRnd)
     const thickness = patchThickness.add(grazing.mul(180)).add(rim.mul(120))
     // ---- assembly ----

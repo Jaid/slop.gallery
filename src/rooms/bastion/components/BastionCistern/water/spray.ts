@@ -90,8 +90,7 @@ export default function spray(water: Water, {count, height, radius, size, y, dra
   water.add(drain ? 'cistern-drain-spray' : 'cistern-spray', geometry, material, 3)
 }
 
-// The momentary rim of water kicked up at the impact. Overlapping folded sheets
-// tear into points before the free droplets take over.
+// The momentary rim of water kicked up at the impact. Overlapping folded sheets tear into points before the free droplets take over.
 export function splash(water: Water, y: number, inner: number, width: number, height: number, tint: Vector) {
   const [x, , z] = cisternInflow.mouth
   const sheet = net(5, 56, (u, v) => {

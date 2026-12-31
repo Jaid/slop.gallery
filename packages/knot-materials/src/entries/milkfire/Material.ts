@@ -29,8 +29,7 @@ export default class extends KnotMaterial {
       const identity = cellNoiseVec3(q)
       const axis = identity.sub(0.5).normalize()
       const alignment = view.dot(axis)
-      // Each domain sweeps hue continuously with viewing angle, but only
-      // spends its light in a narrow band around its own crossing angle.
+      // Each domain sweeps hue continuously with viewing angle, but only spends its light in a narrow band around its own crossing angle.
       const sweep = alignment.mul(7).add(identity.y.mul(6.4)).add(seed)
       const flare = sweep.sin().mul(0.5).add(0.5).pow(3)
       const hue = spectralColor(alignment.mul(4.2).add(identity.x.mul(5.1)).add(seed * 0.7).add(time.mul(0.015))).mul(1.45).sub(0.24).clamp()
@@ -50,8 +49,7 @@ export default class extends KnotMaterial {
     const pinfireFire = pinfire.fire.mul(intimate)
     const fireIntensity = harlequin.flare.mul(0.85).add(pinfire.flare.mul(intimate).mul(0.7)).clamp()
     const fireColor = harlequin.fire.add(pinfireFire)
-    // The milk: faint warm-to-cool clouds suspended in the stone, so even the
-    // sleeping areas have weather rather than flat white.
+    // The milk: faint warm-to-cool clouds suspended in the stone, so even the sleeping areas have weather rather than flat white.
     const milkNoise = mx_fractal_noise_float(p.mul(3.8), 3, 2, 0.5).mul(0.5).add(0.5)
     const milkCool = mx_noise_float(p.mul(2.2).add(vec3(5.4, 9.2, 1.8))).mul(0.5).add(0.5)
     const milk = mix(color(hsl.integer(85, 37, 89)), color(hsl.integer(85, 32, 82)), milkNoise)
@@ -71,8 +69,7 @@ export default class extends KnotMaterial {
     this.iridescenceNode = fireIntensity.mul(0.75).add(0.2).clamp()
     this.iridescenceIOR = 1.42
     this.iridescenceThicknessNode = harlequin.thickness
-    // Hand-polished, never machined: a long, soft undulation, the domain seams
-    // pressed a breath below the surface, and nothing else.
+    // Hand-polished, never machined: a long, soft undulation, the domain seams pressed a breath below the surface, and nothing else.
     const undulation = mx_noise_float(p.mul(2.3)).mul(0.5).add(milkNoise.mul(0.2)).sub(seamShadow.mul(0.25))
     const opalNormal = proceduralNormal(undulation, 0.0009)
     this.normalNode = opalNormal

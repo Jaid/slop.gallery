@@ -38,7 +38,7 @@ const fillingSegments = 64
 const hiddenOver = 0.04
 /** how far behind the portal its lens bends the view fully, in meters: the nearer to it, the less, as light has less of a way to stray on, so the floor under it doesn’t fold where it passes below */
 const bentFrom = 0.8
-/** how clear a stirred image used to be by the time its first drops came through the vortex enough to see, where its clarity starts now */
+/** initial clarity of a fully stirred image as its first drops emerge from the vortex */
 const firstDrops = 0.28
 /** how clear a stirred image is by the time its first drops have faded in, so none of it shows at a clarity of 0 */
 const dropsFade = 0.06

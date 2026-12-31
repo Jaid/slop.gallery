@@ -16,8 +16,7 @@ export default class extends KnotMaterial {
     const chord = facing.mul(0.17).add(0.08)
     let visibility: Node<'float'> = float(1)
     let volume: Node<'vec3'> = vec3(0)
-    // A solid botanical volume in object space. Refracted rays cross independently oriented
-    // fern sheets; their support has finite thickness, not a decal attached to the tube UVs.
+    // A solid botanical volume in object space. Refracted rays cross independently oriented fern sheets; their support has finite thickness, not a decal attached to the tube UVs.
     const steps = 16
     for (let i = 0;i < steps;i++) {
       const depth = (i + 0.5) / steps

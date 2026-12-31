@@ -27,8 +27,7 @@ export default class extends KnotMaterial {
     const identity = cellNoiseVec3(vec3(cell, 29.4))
     const local = grid.fract().sub(0.5)
     const squareRadius = local.x.abs().max(local.y.abs())
-    // Concentric square terraces are a small nod to bismuth’s impossible staircases. Every tile has a
-    // different rotation and oxidation phase, so the seam is read as a crystal boundary, not wallpaper.
+    // Concentric square terraces are a small nod to bismuth’s impossible staircases. Every tile has a different rotation and oxidation phase, so the seam is read as a crystal boundary, not wallpaper.
     const terraceLevel = squareRadius.mul(11).floor().div(11)
     const shelfPosition = squareRadius.mul(11).fract()
     const terrace = terraceLevel.mul(1.35).add(identity.x.mul(TAU * 0.16)).sin().mul(0.5).add(0.5)

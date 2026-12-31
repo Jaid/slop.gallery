@@ -21,8 +21,7 @@ export default class extends KnotMaterial {
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
     const deep = p.sub(view.mul(0.28))
-    // True play-of-color: the fire phase mixes cell noise with view direction
-    // and facing, so every step around the pedestal re-deals the spectrum.
+    // True play-of-color: the fire phase mixes cell noise with view direction and facing, so every step around the pedestal re-deals the spectrum.
     const cells = mx_noise_float(inner.mul(8).add(mx_noise_vec3(inner.mul(3)).mul(0.6))).mul(0.5).add(0.5)
     const patches = cells.smoothstep(0.4, 0.72)
     const fire = spectralColor(cells.mul(9).add(view.x.mul(5)).add(view.y.mul(4)).add(facing.mul(3)))

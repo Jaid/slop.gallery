@@ -32,8 +32,7 @@ export default class InstancedPropVisuals {
           continue
         }
         this.matrix.multiplyMatrices(this.inverse, object.matrixWorld)
-        // Instance buffers use float32. Compare at that precision so sleeping props
-        // do not trigger uploads and bounding-volume rebuilds on every frame.
+        // Instance buffers use float32. Compare at that precision so sleeping props do not trigger uploads and bounding-volume rebuilds on every frame.
         for (let i = 0; i < 16; i++) {
           this.matrix.elements[i] = Math.fround(this.matrix.elements[i])
         }

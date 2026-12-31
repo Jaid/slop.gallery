@@ -21,8 +21,7 @@ export default class extends KnotMaterial {
     // Fine/deep layers fade in continuously on approach; their positions stay fixed.
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
-    // Repair seams run molten gold; their color tilts from deep bronze to
-    // white-hot as facing rises, and buried veins glint on close inspection.
+    // Repair seams run molten gold; their color tilts from deep bronze to white-hot as facing rises, and buried veins glint on close inspection.
     const lacquer = mx_noise_float(p.mul(6)).mul(0.5).add(0.5)
     const seams = filament(mx_noise_float(p.mul(4).add(mx_noise_vec3(p.mul(7)).mul(0.3))), 0.018)
     const goldDepth = filament(mx_noise_float(inner.mul(9).add(13)), 0.02)

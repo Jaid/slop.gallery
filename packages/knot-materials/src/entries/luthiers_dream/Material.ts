@@ -40,8 +40,7 @@ export default class extends BaseKnotMaterial {
       .clamp()
       .oneMinus()
       .pow(7)
-    // A shallow buried figure supplies real directional parallax,
-    // independently of the surface's growth-ring pattern.
+    // A shallow buried figure supplies real directional parallax, independently of the surface’s growth-ring pattern.
     const buried = p.sub(view.mul(grazing.mul(0.01).add(0.012)))
     const figure = mx_noise_float(buried.mul(vec3(7, 19, 7))).mul(0.5).add(0.5)
     const endGrain = normalLocal.normalize()

@@ -29,14 +29,12 @@ export default class extends KnotMaterial {
     const spacing = domain.x.mul(0.7).add(0.28)
     const planes = domain.sub(0.5).mul(2).normalize()
     const tilt = view.dot(planes).abs()
-// Bragg: a wider lattice diffracts a longer wavelength, and tilting
-// the gaze away from the lattice planes shortens it.
+// Bragg: a wider lattice diffracts a longer wavelength, and tilting the gaze away from the lattice planes shortens it.
     const bragg = spacing.mul(1.9).add(domain.z.mul(0.35)).sub(tilt.mul(0.45)).add(grain.mul(0.08))
     const spectrum = diffractionSpectrum(bragg.mul(TAU))
     const ordered = domain.y.smoothstep(0.2, 0.5)
     const fire = domain.z.pow(1.25)
-// Pinfire: the fire is granular, never a smooth wash. The grain grows
-// finer as the viewer leans in, which is where the lattice resolves.
+// Pinfire: the fire is granular, never a smooth wash. The grain grows finer as the viewer leans in, which is where the lattice resolves.
     const pinfire = grain.mul(0.55).add(0.45).mul(near.mul(0.35).add(0.65))
     const incidence = grazing.mul(0.5).add(0.5)
     const play = ordered.mul(fire).mul(pinfire).mul(incidence).clamp()
@@ -51,9 +49,7 @@ export default class extends KnotMaterial {
     this.iridescenceNode = play.mul(0.3)
     this.iridescenceIOR = 1.5
     this.iridescenceThicknessNode = bragg.mul(260).add(280)
-// A hand-polished nodule is never a perfect torus, and the lattice
-// itself only resolves once a sphere covers more than a pixel. Both
-// heights are in object units, so the bump normal needs no fudge.
+// A hand-polished nodule is never a perfect torus, and the lattice itself only resolves once a sphere covers more than a pixel. Both heights are in object units, so the bump normal needs no fudge.
     const undulation = mx_fractal_noise_float(p.mul(3.4), 3, 2.05, 0.55).mul(0.0045)
     const spheres = cellularPoints(p.mul(78).add(drift.mul(4)), 0.05, 0.235, 0)
     const lattice = spheres.mul(0.0007).mul(near.mul(0.8).add(0.2))

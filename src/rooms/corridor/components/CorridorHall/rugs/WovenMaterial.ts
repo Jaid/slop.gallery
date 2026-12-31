@@ -14,8 +14,7 @@ import {flecks, interlace} from './thread.ts'
 
 /** One bundle of warp ends. The chart is enlarged to keep even the fine twists mip-filtered. */
 function knot(p: Cartoon) {
-  // The rolled knot, then a soft cable of two plies below it. The dark,
-  // fuzzy edges and broken ends fall away into the color of the floor.
+  // The rolled knot, then a soft cable of two plies below it. The dark, fuzzy edges and broken ends fall away into the color of the floor.
   p.ground(-8, '#826045')
   p.path('M-18 159 L-11 110 M0 159 V80 M19 159 L12 79', null, '#daba8c', 14)
   for (const height of [106, 115, 124, 133]) {
@@ -89,16 +88,14 @@ export default class WovenMaterial extends MeshPhysicalNodeMaterial {
     const loom = attribute('loom', 'vec4')
     const local = uv()
     const point = positionWorld.xz
-    // Different pitches across and along the weft: long runs from one skein,
-    // shorter runs of wear and individual flecks of the older warp showing through.
+    // Different pitches across and along the weft: long runs from one skein, shorter runs of wear and individual flecks of the older warp showing through.
     const wear = texture(grain, point.mul(vec2(0.026, 0.017))).sub(0.5)
     const nap = texture(grain, point.mul(vec2(0.21, 0.33))).sub(0.5)
     const streak = texture(grain, point.mul(vec2(0.006, 0.171))).sub(0.5)
     const lint = texture(grain, point.mul(vec2(0.42, 0.95))).sub(0.5)
     const settle = wear.rg.mul(0.0105).add(nap.rg.mul(0.0015))
     const wool = texture(yarn, point.add(settle).div(vec2(0.25, 0.244))).sub(0.5)
-    // Pull the design off square with the threading. Gradients are taken on
-    // the unperturbed chart so they never jump at a yarn or pattern boundary.
+    // Pull the design off square with the threading. Gradients are taken on the unperturbed chart so they never jump at a yarn or pattern boundary.
     const pitch = vec2(1 / (columns * tileWidth), 1 / (rows * tileHeight))
     const chart = loom.xy.sub(local.mul(pitch))
     const drag = settle.add(lint.rb.mul(0.004)).add(wool.ba.mul(loom.w.mul(0.042).add(0.0035)))
@@ -108,8 +105,7 @@ export default class WovenMaterial extends MeshPhysicalNodeMaterial {
     const fray = lint.a.add(nap.a.mul(0.42)).smoothstep(0.3, 0.63).mul(rubbed)
     const color = mix(dye, vec3(0.4, 0.32, 0.23), rubbed.mul(0.08).add(fray.mul(0.35)))
     const lot = streak.r.mul(0.51).add(wear.b.mul(0.16)).add(lint.g.mul(0.29))
-    // Average even the broader interlacings before a grazing pixel sees
-    // two or three of them. The thread texture itself filters anisotropically.
+    // Average even the broader interlacings before a grazing pixel sees two or three of them. The thread texture itself filters anisotropically.
     const footprint = point.fwidth()
     const pixel = footprint.x.max(footprint.y)
     const close = visibleDetail(pixel, 0.014)
@@ -119,8 +115,7 @@ export default class WovenMaterial extends MeshPhysicalNodeMaterial {
     const wrap = local.x.add(local.y).add(edge.mul(0.68))
     const bound = edge.smoothstep(0.009, 0.017).oneMinus().mul(visibleDetail(wrap.fwidth(), 0.006))
     const stitch = wrap.mul(2 * Math.PI / 0.006).sin().mul(0.85).add(0.6).mul(bound)
-    // Lose the contrast of the tiny cords with the dark boards when the
-    // gaps between them go subpixel, especially in Fast without temporal AA.
+    // Lose the contrast of the tiny cords with the dark boards when the gaps between them go subpixel, especially in Fast without temporal AA.
     const fringe = loom.w.mul(visibleDetail(footprint.x, 0.009).oneMinus())
     const finish = mix(color, vec3(0.15, 0.062, 0.027), fringe.mul(0.86)).mul(light.add(stitch).max(0.15)).mul(loom.z)
     this.colorNode = finish

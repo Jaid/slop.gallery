@@ -22,8 +22,7 @@ export default class PromptSources {
     const source = await fs.readFile(absolute, 'utf8')
     this.files.set(key, source)
     const parsed = ts.createSourceFile(absolute, source, ts.ScriptTarget.Latest, true)
-    // Import-type expressions deriving IDs from the catalogue are not an authoring API.
-    // Follow actual import/export declarations, including type-only helper declarations.
+    // The catalog supplies IDs through import types but isn’t part of the authoring API.
     for (const statement of parsed.statements) {
       if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) {
         continue

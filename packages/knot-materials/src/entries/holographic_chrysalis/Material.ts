@@ -37,8 +37,7 @@ export default class extends BaseKnotMaterial {
     const localV = hexV.fract().sub(0.5)
     const cellRnd = mx_noise_float(vec2(cellId.x.add(cellId.y.mul(0.31))).add(0.3))
     const scaleAngle = cellRnd.mul(TAU)
-    // Each scale is a small dome with a darker rim. The hex distance is
-    // approximated by the larger of the two axial coordinates.
+    // Each scale is a small dome with a darker rim. The hex distance is approximated by the larger of the two axial coordinates.
     const domeDist = vec2(localU, localV).length()
     const dome = float(1).sub(domeDist.smoothstep(0.55, 0)).clamp()
     domeDist

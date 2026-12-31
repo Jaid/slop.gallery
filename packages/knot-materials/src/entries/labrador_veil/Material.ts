@@ -43,8 +43,7 @@ export default class extends KnotMaterial {
     const {p, view, grazing, intimate} = viewerFrame()
     const coarse = mineralGrains(p.add(view.mul(0.05)), 5.5, 0.62, 0)
     const fine = mineralGrains(p.add(view.mul(0.02)), 17, 0.5, 13.3)
-// A slow drift of the lamella orientation softens the grain walls, so the
-// flash never ends on a hard geometric edge.
+// A slow drift of the lamella orientation softens the grain walls, so the flash never ends on a hard geometric edge.
     const drift = mx_noise_vec3(p.mul(2.6)).normalize()
     const coarseLamella = coarse.lamella.mul(0.72).add(drift.mul(0.28)).normalize()
     const fineLamella = fine.lamella.mul(0.8).add(drift.mul(0.2)).normalize()
@@ -53,12 +52,10 @@ export default class extends KnotMaterial {
     const fineAlign = view.dot(fineLamella).abs()
     const coarseLobe = coarseAlign.smoothstep(0.5, 0.96)
     const fineLobe = fineAlign.smoothstep(0.62, 0.99).mul(intimate)
-// Light that scatters sideways through the host mineral, so the flash sits in
-// a faint halo instead of being pasted flat onto the surface.
+// Light that scatters sideways through the host mineral, so the flash sits in a faint halo instead of being pasted flat onto the surface.
     const coarseHalo = coarseAlign.smoothstep(0.12, 0.85).mul(0.22)
     const fineHalo = fineAlign.smoothstep(0.2, 0.9).mul(0.12).mul(intimate)
-// Squaring the identity biases the stone towards its signature peacock blue,
-// leaving the lime and gold flashes as rare events.
+// Squaring the identity biases the stone towards its signature peacock blue, leaving the lime and gold flashes as rare events.
     const coarseHue = colorRamp(coarse.secondary.x.pow(2), [hsl.integer(264.1, 100, 40.4), hsl.integer(258, 100, 53), hsl.integer(230, 100, 72), hsl.integer(160, 100, 86), hsl.integer(90, 100, 84)])
     const fineHue = colorRamp(fine.secondary.z.pow(2), [hsl.integer(219, 100, 77.4), hsl.integer(155, 100, 87), hsl.integer(95, 100, 89.5), hsl.integer(340, 100, 68.4), hsl.integer(280, 100, 52)])
 // Some grains are simply richer than others.
@@ -72,9 +69,7 @@ export default class extends KnotMaterial {
     const body = mix(color(hsl.integer(268, 62, 2.5)), color(hsl.integer(259, 31, 6.5)), smoky.mul(0.5).add(cloudy.mul(0.3)).add(speck.mul(0.16))).mul(fleck.mul(0.4).oneMinus())
 // A slow shimmer keeps the stone from feeling like a still photograph.
     const shimmer = time.mul(0.35).add(coarse.secondary.z.mul(6.283)).sin().mul(0.06).add(0.94)
-// Twin lamellae: fine parallel sheets inside every grain. They settle to their
-// mean near the grain walls and once they fall below the pixel grid, so the
-// stone never shows a dashed seam or an aliased sparkle.
+// Twin lamellae: fine parallel sheets inside every grain. They settle to their mean near the grain walls and once they fall below the pixel grid, so the stone never shows a dashed seam or an aliased sparkle.
     const bandPhase = p.dot(coarseLamella).mul(72)
     const bandFade = bandPhase.fwidth().max(0.001).smoothstep(0.5, 2.5).oneMinus().mul(coarse.wall.smoothstep(0.55, 0.95).oneMinus())
     const band = bandPhase.sin().mul(0.5).add(0.5).mul(bandFade).add(bandFade.oneMinus().mul(0.5))

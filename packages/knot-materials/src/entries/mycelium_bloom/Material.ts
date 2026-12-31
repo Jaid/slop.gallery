@@ -44,8 +44,7 @@ export default class extends BaseKnotMaterial {
       .add(tube.y.mul(Math.PI * 2)).sin().mul(0.5).add(0.5).pow(7)
     const pulseTertiary = tube.x.mul(Math.PI * 2 * 3).sub(time.mul(0.65))
       .sin().mul(0.5).add(0.5).pow(9).mul(0.6)
-    // Nearby spores. Use compact round features; thresholding raw cell noise
-    // lights whole lattice cells, which reads as tiny floating rectangles.
+    // Nearby spores. Use compact round features; thresholding raw cell noise lights whole lattice cells, which reads as tiny floating rectangles.
     const sporeQ = p.mul(140).add(vec3(time.mul(0.08), 0, time.mul(-0.06)))
     const spores = cellularPoints(sporeQ, 0.03, 0.13, 0.78)
     // Colour pair — cyan when the pulse passes, violet behind it.

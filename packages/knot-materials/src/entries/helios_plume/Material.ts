@@ -22,8 +22,7 @@ export default class extends KnotMaterial {
     const near = positionView.length().smoothstep(1.25, 5.5).oneMinus()
     const inner = p.sub(view.mul(0.17))
     const deep = p.sub(view.mul(0.28))
-    // Granulated chromosphere; surface arcs stay put while buried flares
-    // parallax under the skin, and the limb burns at grazing angles.
+    // Granulated chromosphere; surface arcs stay put while buried flares parallax under the skin, and the limb burns at grazing angles.
     const churn = mx_noise_float(inner.mul(9).add(vec3(0, time.mul(0.05), 0))).mul(0.5).add(0.5)
     const granules = churn.smoothstep(0.35, 0.75)
     const arcs = opticalLine(mx_noise_float(p.mul(6).add(mx_noise_vec3(p.mul(11)).mul(0.5))), 0.02)

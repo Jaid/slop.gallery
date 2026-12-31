@@ -89,8 +89,7 @@ export default class extends KnotMaterial {
       float(0.2), // Burnished 24K gold powder lacquer
       seamMask,
     )
-    // Dual-layer clearcoat: the glassy silica glaze covers the porcelain,
-    // while the raised gold lacquer bead sits on top
+    // The silica glaze covers the porcelain and the gold lacquer bead sits on top.
     this.clearcoat = 1
     this.clearcoatRoughnessNode = mix(float(0.02), float(0.12), seamMask)
     this.ior = 1.52 // Optical porcelain glaze

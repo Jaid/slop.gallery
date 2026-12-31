@@ -18,9 +18,7 @@ export default class extends KnotMaterial {
 // The discharge lives inside the resin, so it is sampled a little behind the surface.
     const warp = mx_noise_vec3(p.mul(2)).mul(0.7)
     const inner = p.sub(view.mul(0.07))
-// Three generations of channel. Each generation is gated by the one above it,
-// so the fine tendrils only exist where a coarser branch already ran – which
-// is what makes a discharge look like a tree instead of a contour map.
+// Three generations of channel. Each generation is gated by the one above it, so the fine tendrils only exist where a coarser branch already ran – which is what makes a discharge look like a tree instead of a contour map.
     const coarseField = mx_fractal_noise_float(inner.mul(2.6).add(warp), 4, 2.1, 0.55)
     const coarse = filament(coarseField, 0.04)
     const mediumField = mx_fractal_noise_float(inner.mul(6.5).add(warp.mul(1.4)).add(3.7), 4, 2.1, 0.55)

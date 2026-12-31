@@ -69,8 +69,7 @@ export default class Wool extends MeshPhysicalNodeMaterial {
     // Occlusion at the roll and in the tassels, whether the yarn is loose, then a lower-detail xz position.
     const binding = attribute('binding', 'vec4')
     const loose = binding.y
-    // Close the forks into broad, scalloped bundles when the slivers of wood between the cords
-    // are too narrow to resolve. Fast mode doesn’t have temporal antialiasing to help with this.
+    // Close the forks into broad, scalloped bundles when the slivers of wood between the cords are too narrow to resolve. Fast mode doesn’t have temporal antialiasing to help with this.
     const eye = cameraPosition.sub(modelWorldMatrix.mul(positionGeometry).xyz)
     const across = eye.y.abs().div(eye.xy.length().max(0.001))
     const pixels = cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.mul(screenSize.y).mul(0.5).div(eye.length().max(0.01))

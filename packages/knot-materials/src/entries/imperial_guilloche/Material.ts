@@ -130,8 +130,7 @@ export default class extends KnotMaterial {
     const dispersion = mix(mix(rgb(hsl.integer(0, 0, 100)), rgb(hsl.integer(244, 100, 82)), facetRandom.x.smoothstep(0.6, 1)), rgb(hsl.integer(340, 99, 87)), facetRandom.y.smoothstep(0.75, 1)).mul(fire)
     const grooveGlint = glints(surfaceNormalView, 140).mul(band.max(diamond).oneMinus()).mul(grooveResolved)
     const shimmer = time.mul(0.6).add(panelSum.mul(TAU * 5 / (2 * trellisAlong))).add(panelDifference.mul(TAU / (2 * trellisAround))).sin().mul(0.2).add(0.8)
-// Crisp images of the room's lights: in the gold wire, in the engine-turned floor through the enamel, and split into
-// colors by the diamond's facets.
+// Crisp images of the room’s lights: in the gold wire, in the engine-turned floor through the enamel, and split into colors by the diamond’s facets.
     const goldHighlight = environmentHighlight(environment, surfaceNormal, 0.07).mul(gold).mul(band.max(bezel).max(boss))
     const engineHighlight = environmentHighlight(environment, engineNormal, 0.05).mul(underEnamel).mul(metalMask.oneMinus()).mul(grooveResolved.mul(0.6).add(0.4))
     const diamondHighlight = vec3(environmentHighlight(environment, diamondNormal, 0.02, {offset: vec3(0.035, 0, 0)}).x, environmentHighlight(environment, diamondNormal, 0.02).y, environmentHighlight(environment, diamondNormal, 0.02, {offset: vec3(-0.035, 0, 0)}).z).mul(diamond)

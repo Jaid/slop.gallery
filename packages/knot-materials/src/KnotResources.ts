@@ -16,8 +16,7 @@ export default class KnotResources {
   private readonly reliefs = new Map<BufferGeometry, Map<number, BufferGeometry>>
   constructor() {
     const base = this.geometries.get()
-    // Rays meet the undisplaced surface, which one indirect tree over the default mesh
-    // tells closely enough for every knot, however finely its own mesh is cut.
+    // Rays meet the undisplaced surface, which one indirect tree over the default mesh tells closely enough for every knot, however finely its own mesh is cut.
     const bounds = new MeshBVH(base, {
       indirect: true,
       setBoundingBox: false,
@@ -25,9 +24,7 @@ export default class KnotResources {
     this.raycast = function (this: Mesh, raycaster, intersects) {
       bounds.raycastObject3D(this, raycaster, intersects)
     }
-    // Rapier builds a convex hull from the undisplaced surface. Shader displacement
-    // is represented separately as contact skin, preserving its conservative bound
-    // without turning the whole bounding box into solid collision geometry.
+    // Rapier builds a convex hull from the undisplaced surface. Shader displacement is represented separately as contact skin, preserving its conservative bound without turning the whole bounding box into solid collision geometry.
     this.colliderVertices = new Float32Array(base.getAttribute('position').array)
   }
 

@@ -43,8 +43,7 @@ function clothCoordinate(u: Node<'float'>, v: Node<'float'>, along: number, arou
   const b = v.mul(TAU)
   return vec3(a.cos().mul(along), a.sin().mul(along).add(b.cos().mul(around)), b.sin().mul(around)).div(TAU)
 }
-// The exhibition key light, in world space. The pile sheen is tied to it, not to the screen, so it
-// sweeps across the folds as the viewer circles instead of sticking to the camera.
+// The exhibition key light, in world space. The pile sheen is tied to it, not to the screen, so it sweeps across the folds as the viewer circles instead of sticking to the camera.
 const keyLight = vec3(-3, 9, -16).normalize()
 /** Velvet. A silk pile standing on end: head on, almost every ray is swallowed by the fibres and the cloth reads as near black. At a grazing glance the pile tips light up along their length and the whole surface blooms into oxblood. The folds are real geometry, so the silhouette scallops, and the sheen slides across them as you walk. Gold thread is sewn along the highest crests only. */
 export default class extends KnotMaterial {
@@ -62,8 +61,7 @@ export default class extends KnotMaterial {
     const drape = weave(u, v, time, drapeHarmonics)
     const wrinkle = weave(u, v, time, wrinkleHarmonics)
     const pile = weave(u, v, time, pileHarmonics, true)
-// Real folds: geometry moves, and the shading normal is the first
-// order normal of exactly that displaced surface.
+// Real folds: geometry moves, and the shading normal is the first order normal of exactly that displaced surface.
     const foldHeight: Node<'float'> = drape.value.mul(0.023).add(wrinkle.value.mul(0.0072))
     const pileHeight: Node<'float'> = pile.value.mul(0.0017).mul(near.mul(0.75).add(0.25))
     this.positionNode = positionGeometry.add(normalLocal.mul(foldHeight))
@@ -71,13 +69,11 @@ export default class extends KnotMaterial {
     const crest = drape.value.smoothstep(0.3, 0.95)
     const patina = mx_noise_float(clothCoordinate(u, v, 17, 5)).mul(0.5).add(0.5)
     const worn = mx_noise_float(clothCoordinate(u, v, 3.4, 2.1).add(9.3)).mul(0.5).add(0.5)
-// Head on the cloth is a tomb; the color only arrives as the pile tips
-// turn edge-on and scatter the light back out again.
+// Head on the cloth is a tomb; the color only arrives as the pile tips turn edge-on and scatter the light back out again.
     const dye = mix(color(hsl.integer(0, 74, 8)), color(hsl.integer(14, 83, 17)), worn.mul(0.6).add(0.1))
     const bloom = grazing.pow(1.05).add(crest.mul(0.07)).clamp()
     const clothColor: Node<'vec3'> = mix(dye, mix(color(hsl.integer(20, 94, 32)), color(hsl.integer(18, 86, 57)), crest.mul(0.4).add(0.1)), bloom)
-// Gold thread follows the crest of the drape and only where the cloth
-// was embroidered at all, so the pattern reads as needlework.
+// Gold thread follows the crest of the drape and only where the cloth was embroidered at all, so the pattern reads as needlework.
     const ridgeField = filteredRibbon(drape.slopeU, 0.05)
     const threadGate = crest.pow(2).mul(mx_noise_float(clothCoordinate(u, v, 7, 3).add(21.7)).mul(0.5).add(0.5).smoothstep(0.45, 0.8))
     const thread = ridgeField.mul(threadGate)
