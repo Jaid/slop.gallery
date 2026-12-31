@@ -6,7 +6,7 @@ Parts that belong together travel together: the grapes are one bunch, the pancak
 
 `scales` are a dish’s smallest, normal and largest scale. The deal serves it smaller or larger than normal with equal odds, however far either end lies, and mostly close to normal (`rollTriangular` of stable-random). Its meshes and its colliders grow around its foot, and its mass with its volume. Even at its largest it has to stay within the rim of every plate.
 
-Nobody works out where a dish rests. It starts out above the well, by the plate’s `dropHeight`, and Rapier drops it onto the china, so one too wide for the well comes to rest on the shoulder. Tests drop every dish onto every plate at each of its scales and all across its range, where it has to end up upright, in the middle and on the china instead of in it.
+Nobody works out where a dish rests. It starts out above the well, by the plate’s `dropHeight`, and Rapier drops it onto the china, so one too wide for the well comes to rest on the shoulder. Tests drop every dish onto every plate at its three declared scales and the two midpoints between them. It has to end up upright, in the middle and on the china instead of in it. Run `bun run test:stress:banquet` to sweep the whole range in steps of 0.02 instead of sampling the midpoints.
 
 The [Banquet deal](../rooms/banquet/settings.ts) serves 5–10 different dishes in random order, so any dish may be missing from a game. That includes `prop-pumpkin`, which steers the Forge to the Halloween Orb, but the deal treats it like all other food; no dish or plate needs to know about the Forge.
 

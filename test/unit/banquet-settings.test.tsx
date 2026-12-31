@@ -259,14 +259,16 @@ describe('the Banquet table', () => {
       china.dispose()
     }
   }, 30_000)
-  test('every dish lands as well at any size between its scales', async () => {
+  test('every dish lands upright in the middle of either plate at sizes between its scales', async () => {
     const dishes = await Promise.all(dishIds.map(loadDish))
-    // Wherever something is wrong with a body, it may only show within a few hundredths.
+    // A flaw in a collider may only show within a few hundredths of a scale.
+    const step = 0.02
     const servings = dishes.flatMap(dish => {
-      const [smallest, , largest] = dish.scales
-      return Array.from({length: Math.round((largest - smallest) / 0.02) + 1}, (_, i) => ({
+      const [smallest, normal, largest] = dish.scales
+      const scales = Bun.env.BANQUET_STRESS === 'true' ? Array.from({length: Math.round((largest - smallest) / step) + 1}, (_, i) => smallest + step * i) : [(smallest + normal) / 2, (normal + largest) / 2]
+      return scales.map(scale => ({
         dish,
-        scale: smallest + 0.02 * i,
+        scale,
       }))
     })
     for (const id of plateIds) {
