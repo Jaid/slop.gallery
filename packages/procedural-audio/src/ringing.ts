@@ -1,6 +1,7 @@
 import {clamp} from 'math'
 
 import {seededNoise} from './noise.ts'
+import toBuffer from './toBuffer.ts'
 
 /** something that rings when it is struck, like a bell, a chime or a glass */
 export type RingingBody = {
@@ -148,12 +149,7 @@ export function ring(sampleRate: number, bodies: ReadonlyArray<RingingBody>, str
  * At 48 kHz, rendering takes Chrome about a millisecond for every seven seconds the modes ring altogether, twice as long for modes with an attack, and the first few times several times as long, until it is compiled, so render buffers ahead and a few at a time, not while they are due.
  */
 export function ringBuffer(context: BaseAudioContext, bodies: ReadonlyArray<RingingBody>, strikes: ReadonlyArray<Strike>, options?: RingOptions) {
-  const channels = ring(context.sampleRate, bodies, strikes, options)
-  const buffer = context.createBuffer(channels.length, channels[0].length, context.sampleRate)
-  for (const [index, channel] of channels.entries()) {
-    buffer.getChannelData(index).set(channel)
-  }
-  return buffer
+  return toBuffer(context, ring(context.sampleRate, bodies, strikes, options), context.sampleRate)
 }
 
 /** Adds a two-pole resonator to `samples`: struck by 1, it rings a sine at `level`, turning by `angle` and shrinking by `radius` every sample, until `stop`. Between strikes, it only rings on, so a strike is a kick to it on its sample rather than an input read on every one. */

@@ -32,21 +32,29 @@ export function seededNoise(seed: string) {
   }
 }
 
+/** A smooth way round `targets`, easing from each to the next and from the last back to the first, by how many of them it has come past. */
+export function wander(targets: ArrayLike<number>) {
+  const {length} = targets
+  return (position: number) => {
+    const from = Math.floor(position)
+    const index = (from % length + length) % length
+    return lerp(targets[index], targets[(index + 1) % length], easing.sineInOut(position - from))
+  }
+}
+
 /** samples per second of a sway curve, the lowest rate Chromium lets an `AudioBuffer` have: a few targets per second need no more, and its source interpolates them up to the context’s rate, so building one costs a sixteenth of a curve at 48 kHz */
 export const swaySampleRate = 3000
 
 /** Smooth random values in 0–1 that loop seamlessly, `rate` new targets per second, to modulate a level or a filter with. */
 export function swayCurve(context: BaseAudioContext, rate: number) {
   const points = Math.max(2, Math.round(rate * loopLength))
-  const targets = Array.from({length: points}, Math.random)
+  const walk = wander(Array.from({length: points}, Math.random))
   const sampleRate = Math.min(swaySampleRate, context.sampleRate)
   const buffer = context.createBuffer(1, sampleRate * loopLength, sampleRate)
   const data = buffer.getChannelData(0)
   const step = data.length / points
   for (let i = 0; i < data.length; i++) {
-    const position = i / step
-    const index = Math.floor(position)
-    data[i] = lerp(targets[index % points], targets[(index + 1) % points], easing.sineInOut(position - index))
+    data[i] = walk(i / step)
   }
   return buffer
 }

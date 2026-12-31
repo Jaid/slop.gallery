@@ -259,6 +259,36 @@ test('a tone brought to a loudness is as loud to the ear as asked, whatever its 
   // Silence stays silent.
   expect(levelLayers([{samples: new Float32Array(100)}], {lufs: -20}, rate)[0].samples.every(sample => sample === 0)).toBe(true)
 })
+test('a tone that never stops goes round without a step, for any duration, once it is tuned and as long as the loop', () => {
+  // For 1.1 s, rounding up its seconds makes one sample too many.
+  for (const [duration, length] of [[1.1, undefined], [2, 32_100], [3.21, undefined]] as const) {
+    let hertz = 0
+    const humming: Instrument = stage => {
+      hertz = stage.tune(220)
+      expect(Math.abs(hertz - 220)).toBeLessThanOrEqual(0.5 * sampleRate / stage.length + 1e-9)
+      const samples = Float32Array.from({length: stage.length}, (_, index) => Math.sin(2 * Math.PI * hertz * index / sampleRate))
+      stage.place(stage.tone(stage.length / stage.sampleRate, () => [{samples}]), 0.3)
+    }
+    const loop = new SoundLoop({
+      seed: 1,
+      duration,
+      instruments: {humming},
+      length,
+      sampleRate,
+    })
+    const [left] = loop.mix({humming: 1})
+    expect(hertz * loop.length / sampleRate).toBeCloseTo(Math.round(hertz * loop.length / sampleRate), 9)
+    // All of it is there, with nothing doubled anywhere.
+    expect(Math.sqrt(2 * power(left))).toBeCloseTo(Math.SQRT1_2, 3)
+    const steps = left.map((sample, index) => Math.abs(sample - left.at(index - 1)!))
+    expect(loudest(steps)).toBeLessThan(2 * Math.PI * hertz / sampleRate * Math.SQRT1_2 * 1.001)
+    const [across] = loop.mix({humming: 1}, {
+      count: 1000,
+      start: -500,
+    })
+    expect(across.subarray(0, 500)).toEqual(left.subarray(-500))
+  }
+})
 const prepared = makeLoop()
 beforeAll(() => prepared.prepare(everything))
 let fixture: ReturnType<typeof audioFixture>

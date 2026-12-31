@@ -5,6 +5,7 @@ import type {ToneLayer, ToneLevel} from './Tone.ts'
 import type StableRandom from 'stable-random'
 
 import {ring} from '../ringing.ts'
+import tune from '../tune.ts'
 import renderSection from './section.ts'
 import Tone, {doubleRate, levelLayers} from './Tone.ts'
 
@@ -43,6 +44,8 @@ type StageOptions = {
 export default class Stage {
   /** seconds the loop lasts */
   readonly duration: number
+  /** the exact number of samples the loop lasts, which may be another than its {@link duration} makes: a tone that never stops has to have just as many, placed once at any time */
+  readonly length: number
   readonly notes: Array<Note> = []
   /** the rolls of the whole loop: a child of it gives an instrument its own */
   readonly random: StableRandom
@@ -50,7 +53,6 @@ export default class Stage {
   readonly root: number
   readonly sampleRate: number
   private readonly chords: ReadonlyArray<Chord>
-  private readonly length: number
   private readonly part: string
 
   constructor({chords, duration, length, part, random, root, sampleRate}: StageOptions) {
@@ -111,8 +113,13 @@ export default class Stage {
     })), level, this.sampleRate))
   }
 
-  /** A tone of any making, lasting `duration` seconds. `render` is called once, when it is first heard or prepared. */
+  /** A tone of any making, lasting `duration` seconds. `render` is called once, when it is first heard or prepared, and holds up the page until it is done. */
   tone(duration: number, render: () => ReadonlyArray<ToneLayer>) {
     return new Tone(Math.ceil(duration * this.sampleRate), render)
+  }
+
+  /** The frequency nearest to `frequency` that goes through whole cycles in the loop. In a loop shorter than its notes, one of any other cancels out with itself coming round again, more or less from take to take. */
+  tune(frequency: number) {
+    return tune(frequency, this.length, this.sampleRate)
   }
 }
