@@ -4,6 +4,7 @@ import type {Node} from 'three/webgpu'
 import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 
 import {DataTexture, MeshPhysicalNodeMaterial, NodeMaterial, Texture, Vector2} from 'three/webgpu'
+import ts from 'typescript'
 
 import LitCanvasMaterial from '../../src/canvas_materials/base/LitCanvasMaterial.ts'
 import knifeRelief from '../../src/canvas_materials/impasto/knifeRelief.ts'
@@ -55,8 +56,8 @@ const materialsFolder = `${import.meta.dir}/../../src/canvas_materials/`
 const scripts = new Bun.Glob('*.ts')
 /** the helpers of the lib folder a canvas material may paint with: the foil’s and the ghosts’ */
 const paintingHelpers = ['foil.ts', 'paintApparitions.ts']
-/** The code a canvas material shades with, without comments and strings: the files in its folder and in those of the canvas materials it extends, like the blinking lights the snow crust, but their workers, the base classes it extends and the painting helpers any of them imports, like the foil’s or the ghosts’. */
-const shaderCode = async (id: CanvasMaterialId) => {
+/** identifiers in this finish’s shaders, the finishes and base classes it extends and the painting helpers they import, excluding workers */
+const shaderIdentifiers = async (id: CanvasMaterialId) => {
   const material = canvasMaterials[id]
   const folders = entries.filter(([, other]) => material instanceof other.constructor).map(([folder]) => folder)
   const files = folders.flatMap(folder => [...scripts.scanSync(`${materialsFolder}${folder}`)].filter(file => !file.endsWith('.worker.ts')).map(file => `${folder}/${file}`))
@@ -71,13 +72,24 @@ const shaderCode = async (id: CanvasMaterialId) => {
       texts.push(await Bun.file(`${materialsFolder}lib/${helper}`).text())
     }
   }
-  return texts.join('\n').replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replaceAll(/'(?:[^\n'\\]|\\.)*'|`(?:[^\\`]|\\.)*`/g, "''")
+  const names = new Set<string>
+  const visit = (node: ts.Node) => {
+    if (ts.isIdentifier(node)) {
+      names.add(node.text)
+    } else {
+      ts.forEachChild(node, visit)
+    }
+  }
+  for (const text of texts) {
+    visit(ts.createSourceFile('shader.ts', text, ts.ScriptTarget.Latest))
+  }
+  return names
 }
-/** what in a shader’s code shows it reads an influence: the view or the foil’s half vector, the pixel footprint in any form but the derivatives the normal helpers take, or the clock */
+/** TSL signals of the viewing angle, the pixel footprint (apart from the normal helpers’ derivatives) and the clock. */
 const influenceSignals = {
-  angle: /\b(?:half|view)\b/,
-  distance: /\bfine\(|\bfootprint\b|\.fwidth\(|\.dFd[xy]\(|\btextureSlope\(|\bfoilInk\(/,
-  time: /\b(?:deltaTime|frameId|time|timerDelta|timerGlobal|timerLocal)\b/,
+  angle: ['half', 'view'],
+  distance: ['fine', 'footprint', 'fwidth', 'dFdx', 'dFdy', 'textureSlope', 'foilInk'],
+  time: ['deltaTime', 'frameId', 'time', 'timerDelta', 'timerGlobal', 'timerLocal'],
 }
 type ValueNode = Node & {
   isConstNode?: true
@@ -161,9 +173,9 @@ describe('canvas materials', () => {
       for (const {description} of material.influences) {
         expect(description === undefined || description.length > 0 && !/NaN|undefined/.test(description)).toBe(true)
       }
-      const code = await shaderCode(id)
-      for (const [base, signal] of Object.entries(influenceSignals)) {
-        expect(bases.includes(base as keyof typeof influenceSignals), `${id}: ${base}`).toBe(signal.test(code))
+      const identifiers = await shaderIdentifiers(id)
+      for (const [base, signals] of Object.entries(influenceSignals)) {
+        expect(bases.includes(base as keyof typeof influenceSignals), `${id}: ${base}`).toBe(signals.some(name => identifiers.has(name)))
       }
     }
   })

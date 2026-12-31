@@ -110,7 +110,7 @@ describe('arbitrary Knot batches', () => {
       expect(candidate.data.id).toMatch(/^[a-z][0-9_a-z]*$/u)
     }
     for (const entry of knots) {
-      expect(knotAnnouncementPaths(entry).model.split('/slug/')[1], entry.id).toMatch(/^[0-9a-z][-.0-9a-z]*$/u)
+      expect(knotAnnouncementPaths(entry).model.split('/slug/', 2)[1], entry.id).toMatch(/^[0-9a-z][-.0-9a-z]*$/u)
       if (entry.author.model.slug) {
         expect(entry.author.model.slug, entry.id).toMatch(/^[-0-9a-z]+\/[-.0-9a-z]+$/u)
       }

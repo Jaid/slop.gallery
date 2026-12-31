@@ -63,7 +63,7 @@ export function browserSpeech(speech: SpeechReference, signal: AbortSignal): Aud
       current.rate = speech.rate ?? 1
       current.pitch = speech.pitch ?? 1
       const voices = synthesis.getVoices()
-      current.voice = (speech.voice ? voices.find(voice => voice.voiceURI === speech.voice || voice.name === speech.voice) : voices.find(voice => voice.lang === current.lang && voice.localService) ?? voices.find(voice => voice.lang.startsWith(current.lang.split('-')[0]))) ?? null
+      current.voice = (speech.voice ? voices.find(voice => voice.voiceURI === speech.voice || voice.name === speech.voice) : voices.find(voice => voice.lang === current.lang && voice.localService) ?? voices.find(voice => voice.lang.startsWith(current.lang.split('-', 1)[0]))) ?? null
       const started = Promise.withResolvers<void>()
       void started.promise.catch(() => {})
       const currentListeners = new AbortController

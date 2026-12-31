@@ -8,7 +8,7 @@ export type RapierPluginOptions = {
 /** the module of every compat flavor of Rapier, like `@dimforge/rapier3d-compat` or `@dimforge/rapier2d-simd-compat`, with the flavor’s name */
 const rapierModule = /[/\\]@dimforge[/\\](rapier[23]d(?:-[a-z]+)*)-compat[/\\]dist[/\\]rapier\.mjs$/u
 /** how the compat build decodes the WebAssembly it carries as base64 */
-const inlinedWasm = /[\w$]+\.toByteArray\("([\d+/A-Za-z]+=*)"\)\.buffer/u
+const inlinedWasm = /(?<![\w$])[\w$]+\.toByteArray\("([\d+/A-Za-z]+=*)"\)\.buffer/u
 
 /**
  * Rapier’s compat builds inline their WebAssembly into the JavaScript as base64. This plugin emits it as a file of its own instead, which downloads smaller, compiles while it streams in and stays in the browser’s code cache, and lets the page preload it.

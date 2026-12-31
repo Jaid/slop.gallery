@@ -146,7 +146,7 @@ test('subtitles render the current group’s words letter by letter, with or wit
   expect(plain).toContain('data-letter="3">t</span>')
   expect(plain).not.toContain('data-fill')
   // Later sentences are only there as hidden copies to measure, without words to paint.
-  expect(plain.replaceAll(/<[^>]*>/gu, '')).toContain('ruler')
+  expect(plain.replaceAll(/<[^<>]*>/gu, '')).toContain('ruler')
   expect(plain).not.toContain('data-word="2"')
   expect(plain).not.toContain('data-letter="10"')
   expect(plain.match(/data-group="sizer"/g)).toHaveLength(2)

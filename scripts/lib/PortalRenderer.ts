@@ -95,7 +95,7 @@ export default class PortalRenderer extends DetachedRenderer {
     this.draw(this.age)
     const png = this.renderer.domElement.toDataURL('image/png')
     await this.check()
-    return png.split(',')[1]
+    return png.split(',', 2)[1]
   }
 
   private async check() {

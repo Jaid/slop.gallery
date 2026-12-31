@@ -56,7 +56,7 @@ test.skipIf(!browserTest)('browser-decoded AV1/WebM preserves sRGB swatches and 
         context.fillRect(index % 5 * 64, Math.floor(index / 5) * 64, 64, 64)
       }
       return {
-        png: canvas.toDataURL('image/png').split(',')[1],
+        png: canvas.toDataURL('image/png').split(',', 2)[1],
         samples: colors.map((_, index) => [...context.getImageData(index % 5 * 64 + 32, Math.floor(index / 5) * 64 + 32, 1, 1).data].slice(0, 3)),
       }
     }, swatches)

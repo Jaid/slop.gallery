@@ -56,7 +56,7 @@ export class ServiceBackend extends AiBackend {
   async caption(image: Blob, {onPartial, signal}: CaptionOptions) {
     const form = new FormData
     const attachment = await captionImage(image)
-    form.append('image', attachment, `image.${attachment.type.split('/')[1]}`)
+    form.append('image', attachment, `image.${attachment.type.split('/', 2)[1]}`)
     if (this.settings.language) {
       form.append('language', this.settings.language)
     }
@@ -101,7 +101,7 @@ export class ServiceBackend extends AiBackend {
     const images = await recipe.modelImages()
     for (const [index, image] of images.entries()) {
       const type = modelImageType(image)!
-      form.append('image', new Blob([new Uint8Array(image)], {type}), `ingredient-${index + 1}.${type.split('/')[1]}`)
+      form.append('image', new Blob([new Uint8Array(image)], {type}), `ingredient-${index + 1}.${type.split('/', 2)[1]}`)
     }
     for (const id of recipe.promptRecipes) {
       form.append('recipe', id)

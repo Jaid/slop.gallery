@@ -49,7 +49,7 @@ const attributeNames = new Set(['distance', 'format', 'maximumLong', 'maximumPix
 const scriptPattern = /\.[cm]?[jt]sx?(?:\?|$)/u
 // Everything ImageMagick reads that an import of an image could name.
 const imagePattern = /\.(?:apng|avif|bmp|gif|heic|heif|jfif|jpe?g|jxl|png|psd|qoi|tga|tiff?|webp)$/iu
-const cleanUrl = (url: string) => url.replace(/[#?].*$/su, '')
+const cleanUrl = (url: string) => url.split(/[#?]/u, 1)[0]
 const parseDistance = (value: string | undefined, fallback: number) => {
   const distance = value === undefined ? fallback : Number(value)
   if (value !== undefined && !/^\d+(?:\.\d+)?$/u.test(value) || !Number.isFinite(distance) || distance < 0 || distance > 25) {

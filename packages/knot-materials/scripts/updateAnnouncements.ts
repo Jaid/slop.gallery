@@ -7,7 +7,7 @@ const literal = (value: string) => JSON.stringify(value)
 const sourceId = (id: string) => {
   return `knot-${id.replaceAll(/[^\w\-.]+/g, '__')}`
 }
-const spokenText = (text: string) => text.trim().replace(/[!.?]+$/u, '')
+const spokenText = (text: string) => text.trim().replace(/(?<![!.?])[!.?]+$/u, '')
 
 export function announcementAssetsSource() {
   const items = knotAnnouncements(knotCandidates).toSorted((a, b) => a.id.localeCompare(b.id))

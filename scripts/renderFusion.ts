@@ -476,9 +476,6 @@ export function pathAt(time: number, {flight, portal, timeline, work, world}: Pa
   }
 }
 
-/** Where the camera is and what it looks at `time` seconds into the film: its path round the portal, see {@link pathAt}, with the blows of the fusion and a slight sway as if held by hand. */
-export const shotAt = (time: number, context: PathContext) => handheld(pathAt(time, context), time, context.timeline)
-
 /** Every frame’s keyframe of a film.ts recipe, with the tools to run at the frames due for them, by the time of their frame. */
 const writeRecipe = async (file: string, {fps, shot, timeline, tools}: {
   fps: number

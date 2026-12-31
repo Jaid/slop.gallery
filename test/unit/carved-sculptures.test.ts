@@ -120,7 +120,7 @@ describe.each(works)('%s', (id, Mesh, CinematicMesh) => {
       }
       expect(Math.abs(body.mass() - entry.mass)).toBeLessThan(1)
       // Pieces that run into each other don’t both bear the stone they share.
-      expect(joinedStone(stone).center.distanceTo(body.localCom() as Vector3)).toBeLessThan(0.06)
+      expect(joinedStone(stone).center.distanceTo(body.localCom())).toBeLessThan(0.06)
       const {x, y, z} = body.translation()
       expect(Math.hypot(x, y, z)).toBeLessThan(0.005)
       expect(Math.abs(body.rotation().w)).toBeCloseTo(1, 5)

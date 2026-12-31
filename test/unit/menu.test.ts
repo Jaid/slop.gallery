@@ -263,11 +263,8 @@ test.each(['lobby', 'oculus'] as const)('pause heading identifies the %s room an
     expect(html).toContain(room === 'lobby' ? '>Lobby</h1>' : '>Oculus</h1>')
     const floor = room === 'lobby' ? 'Base' : 'Lower'
     expect(html).toContain(`>${floor.toLowerCase()} floor room</p>`)
-    // Only the map of the floor the player is on shows.
     expect(html.match(/data-testid="minimap"/gu)).toHaveLength(1)
-    expect(html).toContain(`aria-label="${floor} gallery map"`)
-    expect(html).toContain(`aria-label="${floor} gallery minimap"`)
-    expect(new Set(html.match(/\w+(?= gallery (?:mini)?map")/gu))).toEqual(new Set([floor]))
+    expect(html.match(/aria-label="\w+ gallery (?:mini)?map"/gu)?.toSorted()).toEqual([`aria-label="${floor} gallery map"`, `aria-label="${floor} gallery minimap"`])
     expect(html.match(/<path[^>]+aria-label="Your position"[^>]*>/gu)).toEqual([expect.stringContaining('display="inline"')])
     expect(html).not.toContain('>Slop Gallery</h1>')
     expect(html).not.toContain('Good taste.')

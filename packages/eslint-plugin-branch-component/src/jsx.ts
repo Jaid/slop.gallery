@@ -70,7 +70,7 @@ export function isJsxChild(node: TSESTree.Node): boolean {
 
 /** Keep line-comment terminators while compacting opening-tag layout. */
 export function trimOpeningLayout(text: string, node: TSESTree.JSXElement, sourceCode: TSESLint.SourceCode): string {
-  return sourceCode.getCommentsInside(node.openingElement).some(comment => comment.type === AST_TOKEN_TYPES.Line) ? text.replace(/[\t ]+$/u, '') : text.trimEnd()
+  return sourceCode.getCommentsInside(node.openingElement).some(comment => comment.type === AST_TOKEN_TYPES.Line) ? text.replace(/(?<![\t ])[\t ]+$/u, '') : text.trimEnd()
 }
 
 /** Remove layout before an attribute without swallowing a preceding comment. */

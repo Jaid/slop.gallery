@@ -32,11 +32,13 @@ const forbiddenCharacters = /[\p{Cc}"*/:<>?\\|]+/gu
 const maximumNameLength = 120
 const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'})
 /** A name without the dots and spaces at its end, which Windows takes none of. */
-const withoutTrailingDots = (name: string) => name.replace(/[\s.]+$/u, '')
+const withoutTrailingDots = (name: string) => name.replace(/(?<![\s.])[\s.]+$/u, '')
 
 /** The file name a work’s image is saved under: its title without anything file names may not contain, or “Untitled” if it has none or nothing is left of it, with the format as its extension. */
 export function portraitFileName({title = ''}: Pick<Portrait, 'title'>, format: PortraitImageFormat) {
-  const name = withoutTrailingDots(Array.from(graphemes.segment(withoutTrailingDots(title.normalize('NFC').replaceAll(forbiddenCharacters, ' ').replaceAll(/\s+/gu, ' ').trim())), ({segment}) => segment).slice(0, maximumNameLength).join(''))
+  const cleaned = title.normalize('NFC').replaceAll(forbiddenCharacters, ' ').replaceAll(/\s+/gu, ' ').trimStart()
+  const shortened = Iterator.from(graphemes.segment(cleaned)).take(maximumNameLength).map(({segment}) => segment).toArray().join('')
+  const name = withoutTrailingDots(shortened)
   return `${name || 'Untitled'}.${format}`
 }
 

@@ -258,6 +258,7 @@ test('lights tell a shadow map of their own from one borrowed from the shadow po
   expect(analysis.globalLights.map(light => [light.type, light.shadow])).toEqual([['DirectionalLight', 'own']])
 })
 /** a region of meshes, items and lights with these triangles and shadows */
+const sectionsOf = (markdown: string) => (name: string) => markdown.split(`### ${name}`, 2)[1].split('###', 1)[0]
 const region = (meshes: Array<number>, items: Array<number>, shadows: Array<'own' | 'pooled' | undefined>) => ({
   meshes: meshes.map((triangles, index) => ({
     path: `mesh-${index}`,
@@ -301,7 +302,7 @@ test('the tables split static meshes from items, leave rooms without items out o
     globalLights: region([], [], ['own', undefined]).lights,
   }])
   expect(markdown).toStartWith('### static meshes\n')
-  const section = (name: string) => markdown.split(`### ${name}`)[1].split('###')[0]
+  const section = sectionsOf(markdown)
   expect(section('static meshes')).toContain('| Salon | 20\u{202F}000 | 1 |\n| Hall | 12\u{202F}300 | 2 |\n| **total** | 32\u{202F}300 | 3 |')
   expect(section('static meshes')).not.toContain('Elsewhere')
   expect(section('items')).toContain('| Salon | 150 | 2 |\n| Elsewhere | 8 | 1 |\n| **total** | 158 | 3 |')
@@ -343,7 +344,7 @@ test('against a base revision, the tables tell the changes, matching rooms by ti
       ...region([500], [], [undefined]),
     },
   })])
-  const section = (name: string) => markdown.split(`### ${name}`)[1].split('###')[0]
+  const section = sectionsOf(markdown)
   expect(section('static meshes')).toContain('<th colspan="2">triangles</th><th colspan="2">meshes</th>')
   expect(section('static meshes')).toContain('<tr><td>Salon</td><td align="right">20\u{202F}000</td><td align="right">+20\u{202F}000</td><td align="right">1</td><td align="right">+1</td></tr>')
   expect(section('static meshes')).toContain('<tr><td>Hall</td><td align="right">12\u{202F}300</td><td align="right"></td><td align="right">2</td><td align="right"></td></tr>')
@@ -375,7 +376,7 @@ test('the tables of several worlds list their rooms side by side and sum up thei
   const sandbox = world('cell', 'Cell', region([30_000], [], ['pooled']), region([200], [8], []))
   const markdown = worldTables([gallery, sandbox])
   expect(markdown.match(/^#+ .+$/gmu)).toEqual(['### static meshes', '### items', '### lights'])
-  const section = (name: string) => markdown.split(`### ${name}`)[1].split('###')[0]
+  const section = sectionsOf(markdown)
   expect(section('static meshes')).toContain('| Cell | 30\u{202F}000 | 1 |\n| Hall | 12\u{202F}000 | 1 |\n| Elsewhere | 700 | 2 |\n| **total** | 42\u{202F}700 | 4 |')
   expect(section('items')).toContain('| Hall | 100 | 1 |\n| Elsewhere | 8 | 1 |\n| **total** | 108 | 2 |')
   expect(section('lights')).toContain('| Cell | 1 | 1 |\n| Hall | 1 |  |\n| Global | 2 | 2 |\n| **total** | 4 | 3 |')

@@ -34,7 +34,7 @@ const ownersOf = (path: string): ReadonlyArray<string> => {
     if (fill) {
       return fill[1]
     }
-    const prefix = name.split('-')[0]
+    const prefix = name.split('-', 1)[0]
     if (roomIds.has(prefix)) {
       return [prefix]
     }

@@ -40,7 +40,7 @@ const cleanJsxText = (text: string) => {
       trimmed = trimmed.replace(/^ +/, '')
     }
     if (index < lines.length - 1) {
-      trimmed = trimmed.replace(/ +$/, '')
+      trimmed = trimmed.replace(/(?<! ) +$/, '')
     }
     return trimmed
   }).filter(Boolean).join(' ')

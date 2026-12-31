@@ -6,7 +6,7 @@ type AnnouncementCandidate = {
 }
 
 export function knotModelSlug(item: KnotEntry) {
-  const slug = item.author.model.slug?.split('/').at(-1)?.split(':')[0]
+  const slug = item.author.model.slug?.split('/').at(-1)?.split(':', 1)[0]
     ?? item.modelTitle.toLowerCase().replaceAll(/[^.0-9a-z]+/g, '-').replaceAll(/^-|-$/g, '')
   if (!/^[0-9a-z][-.0-9a-z_]*$/i.test(slug) || slug.includes('..')) {
     throw new Error('Invalid Knot model slug.')

@@ -176,7 +176,7 @@ describe('haunted canvas material', () => {
       // unlit, as a flat work shows its image
       expect(shown).toBeInstanceOf(MeshBasicNodeMaterial)
       expect(shown.map).toBe(map)
-      expect(nodesOf(shown).has(time as unknown as GraphNode)).toBe(true)
+      expect(nodesOf(shown).has(time)).toBe(true)
     } finally {
       shown.dispose()
     }

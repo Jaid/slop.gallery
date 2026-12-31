@@ -1,9 +1,10 @@
-/** a number with a real minus, its thousands split by narrow no-break spaces from 10 000 on */
-export const formatCount = (count: number) => {
-  const [integer, fraction = ''] = String(Math.abs(count)).split('.')
-  const grouped = integer.length > 4 ? integer.replaceAll(/\B(?=(?:\d{3})+$)/g, '\u{202F}') : integer
-  return `${count < 0 ? '−' : ''}${grouped}${fraction && `.${fraction}`}`
-}
+const counts = new Intl.NumberFormat('en-US', {
+  maximumSignificantDigits: 21,
+  useGrouping: 'min2',
+})
+
+/** a number with a real minus, its thousands split by narrow no-break spaces from 10 000 on */
+export const formatCount = (count: number) => `${count < 0 ? '−' : ''}${counts.format(Math.abs(count)).replaceAll(',', '\u{202F}')}`
 
 /** a change of a count, signed with a real minus, and empty for none */
 export const formatDelta = (delta: number) => {

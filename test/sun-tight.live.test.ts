@@ -116,7 +116,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the sun reaches no point of a sun-tig
         if (within(sphere)) {
           // The shadow cache lets these change without redrawing the sun’s map, so they may never block it.
           contents++
-        } else if ([material].flat().every(each => solid(each as ShadowMaterial))) {
+        } else if ([material].flat().every(each => solid(each))) {
           blockers.push(caster)
         }
       }

@@ -24,7 +24,7 @@ const recorded = async (search: string) => {
   recordPermalink(telemetry, search)
   await telemetry.flush()
   await telemetry.shutdown()
-  const record = JSON.parse(bodies.join('\n').trim().split('\n')[0]) as Record<string, unknown>
+  const record = JSON.parse(bodies.join('\n').trim().split('\n', 1)[0]) as Record<string, unknown>
   expect(record['event.name']).toBe('gallery.permalink.read')
   return JSON.parse(record._msg as string) as {
     input: string

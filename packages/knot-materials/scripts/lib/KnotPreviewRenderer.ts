@@ -26,7 +26,7 @@ const canvas = (width: number, height = width) => Object.assign(document.createE
   width,
   height,
 })
-const png = (image: HTMLCanvasElement) => image.toDataURL('image/png').split(',')[1]
+const png = (image: HTMLCanvasElement) => image.toDataURL('image/png').split(',', 2)[1]
 const renderSize = (size: number) => Math.round(size * previewSupersampling)
 
 /** Detached scene, private frame clock, and explicit GPU readback. Never changes the live game. */

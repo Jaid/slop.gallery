@@ -231,7 +231,7 @@ test('gallery telemetry sends native Victoria logs/metrics and OTLP traces strai
   await telemetry.flush()
   expect(requests.map(item => item.url).toSorted()).toEqual([endpoints.logs, endpoints.metrics, endpoints.traces])
   const [logsRequest, metricsRequest, tracesRequest] = requests.toSorted((a, b) => a.url.localeCompare(b.url))
-  const metric = JSON.parse(metricsRequest.body.trim().split('\n')[0]) as unknown
+  const metric = JSON.parse(metricsRequest.body.trim().split('\n', 1)[0]) as unknown
   expect(metric).toMatchObject({
     metric: {
       __name__: 'ego.position.x',
@@ -242,7 +242,7 @@ test('gallery telemetry sends native Victoria logs/metrics and OTLP traces strai
     values: [4.2],
     timestamps: [1234],
   })
-  expect(JSON.parse(logsRequest.body.trim().split('\n')[0]) as unknown).toMatchObject({
+  expect(JSON.parse(logsRequest.body.trim().split('\n', 1)[0]) as unknown).toMatchObject({
     _msg: 'Gallery event: verification',
     'service.name': 'slop.gallery',
     world: 'gallery',
