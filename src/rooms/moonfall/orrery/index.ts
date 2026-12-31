@@ -13,7 +13,7 @@ import {inside} from '#src/lib/materials/filters.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 import {bandBy} from '#src/lib/materials/walls/localWallPlane.ts'
 
-import {plateDepth} from './fittings.ts'
+import {plateDepth} from './fittingGeometry.ts'
 import section from './section.ts'
 import selenograph from './selenograph.ts'
 

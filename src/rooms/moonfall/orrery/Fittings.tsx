@@ -6,7 +6,7 @@ import {MeshBasicNodeMaterial} from 'three/webgpu'
 import {moonfallTheme} from '#src/lib/gallery/moonfall/palette.ts'
 import {visibleDetail} from '#src/lib/materials/filters.ts'
 
-import {fittings} from './fittings.ts'
+import {fittings} from './fittingGeometry.ts'
 import orrery from './index.ts'
 
 /** The four lamps beside Moonfall’s doors and the cornice round its walls. */

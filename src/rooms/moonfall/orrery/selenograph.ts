@@ -1,4 +1,4 @@
-import type {WallDesign} from './fittings.ts'
+import type {WallDesign} from './fittingGeometry.ts'
 import type {Float, Point} from './WallFinish.ts'
 
 import {atan, color, float, mix, mx_cell_noise_vec3, roughness, select, vec2} from 'three/tsl'
@@ -15,7 +15,7 @@ import {repeat, turn} from '#src/lib/materials/sdf.ts'
 import {bandBy} from '#src/lib/materials/walls/localWallPlane.ts'
 import MaterialOutputsNode from '#src/lib/rendering/MaterialOutputsNode.ts'
 
-import {plate, plateDepth, rod, sleeve} from './fittings.ts'
+import {plate, plateDepth, rod, sleeve} from './fittingGeometry.ts'
 import WallFinish from './WallFinish.ts'
 
 /** Pinpricks of shell, a few of them cut with four long points. One jittered center per square, far enough from its edges even for the longest ray. */
