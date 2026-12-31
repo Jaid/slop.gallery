@@ -1,29 +1,9 @@
-import type {Node} from 'three/webgpu'
+import type {PropertyNode, PropertyType} from './property.ts'
 
-import {Color, MaterialReferenceNode, Vector2, Vector3, Vector4} from 'three/webgpu'
+import {MaterialReferenceNode} from 'three/webgpu'
 
-type PropertyType = 'color' | 'float' | 'vec2' | 'vec3' | 'vec4'
-type PropertyNode<Kind extends PropertyType> = Node<Kind extends 'color' ? 'vec3' : Kind>
+import {neutral, readProperty} from './property.ts'
 
-const neutral = (type: PropertyType) => {
-  switch (type) {
-    case 'color': {
-      return new Color
-    }
-    case 'vec2': {
-      return new Vector2
-    }
-    case 'vec3': {
-      return new Vector3
-    }
-    case 'vec4': {
-      return new Vector4
-    }
-    case 'float': {
-      return 0
-    }
-  }
-}
 /**
  * A uniform read from the property `name` of whatever material is being drawn, so materials of one class can share one graph and one pipeline while each draws with values of its own, which may change at any time without compiling anything. A dotted name, like `wood.light`, reads a property of an object the material holds, so a group of uniforms can live on any material.
  *
@@ -47,10 +27,6 @@ class MaterialPropertyNode extends MaterialReferenceNode {
   }
 
   getValueFromReference(object = this.reference) {
-    let value: unknown = object
-    for (const key of this.properties) {
-      value = (value as Record<string, unknown> | null | undefined)?.[key]
-    }
-    return value ?? this.fallback
+    return readProperty(object, this.properties) ?? this.fallback
   }
 }

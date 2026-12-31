@@ -127,9 +127,23 @@ describe('The Banquet’s boiserie materials', () => {
       }
       const surfaces = new Set(banquetWalls.map(wall => materials.surface(wall)))
       expect(surfaces.size).toBe(banquetWalls.length)
+      for (const wall of banquetWalls) {
+        expect(materials.surface(wall)!.panels).toHaveLength(banquetWallPanels(wall).upper.length)
+        expect(materials.trim(wall)!.holes).toHaveLength(wall.holes?.length ?? 0)
+      }
       const lobby = walls.find(wall => wall.room === 'lobby')!
       expect(materials.surface(lobby)).toBeUndefined()
       expect(materials.trim(lobby)).toBeUndefined()
+    } finally {
+      materials.dispose()
+    }
+  })
+  test('all walls share one graph for their surfaces and one for their trim, whatever their layouts', () => {
+    const materials = new BanquetMaterials
+    try {
+      const programs = (part: 'surface' | 'trim') => new Set(banquetWalls.map(wall => materials[part](wall)!.customProgramCacheKey()))
+      expect(programs('surface').size).toBe(1)
+      expect(programs('trim').size).toBe(1)
     } finally {
       materials.dispose()
     }
@@ -155,10 +169,6 @@ describe('The Banquet’s boiserie materials', () => {
         u: [0, 1],
         v: [1, 1],
       }],
-    })).toThrow(RangeError)
-    expect(() => new BoiserieWallMaterial({
-      panels: [],
-      moldingHalfWidth: 0,
     })).toThrow(RangeError)
     expect(() => new BoiserieTrimMaterial({wallHeight: 0.5})).toThrow(RangeError)
     expect(() => new BoiserieTrimMaterial({

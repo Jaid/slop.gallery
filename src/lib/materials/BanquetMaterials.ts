@@ -2,7 +2,7 @@ import type {Wall} from '../placement/wallGeometry.ts'
 
 import slopGallery from '#src/worlds/gallery/index.ts'
 
-import {banquetBoiserie, banquetWallPanels} from '../gallery/banquet.ts'
+import {banquetWallPanels} from '../gallery/banquet.ts'
 import {BoiserieTrimMaterial, BoiserieWallMaterial} from './boiserie/index.ts'
 
 /**
@@ -19,8 +19,6 @@ export default class BanquetMaterials {
       const {rails, upper} = banquetWallPanels(wall)
       return [wall.id, {
         surface: new BoiserieWallMaterial({
-          moldingDepth: banquetBoiserie.moldingDepth,
-          moldingHalfWidth: banquetBoiserie.moldingHalfWidth,
           panels: upper,
           rails,
           seed: index,

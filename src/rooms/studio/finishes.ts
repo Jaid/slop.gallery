@@ -168,14 +168,12 @@ export const studioWalls = {
     title: 'Banquet boiserie',
     // The Banquet’s gilt boiserie, its panels laid out along each wall, over its marble baseboard.
     async load() {
-      const [{BoiserieTrimMaterial, BoiserieWallMaterial}, {banquetBoiserie, banquetWallPanels}] = await Promise.all([import('#src/lib/materials/boiserie/index.ts'), import('#src/lib/gallery/banquet.ts')])
+      const [{BoiserieTrimMaterial, BoiserieWallMaterial}, {banquetWallPanels}] = await Promise.all([import('#src/lib/materials/boiserie/index.ts'), import('#src/lib/gallery/banquet.ts')])
       return ({walls}: StudioWallOptions): StudioWallFinish => {
         const boiseries = new Map(walls.map((face, index) => {
           const {rails, upper} = banquetWallPanels(face)
           return [face.id, {
             surface: new BoiserieWallMaterial({
-              moldingDepth: banquetBoiserie.moldingDepth,
-              moldingHalfWidth: banquetBoiserie.moldingHalfWidth,
               panels: upper,
               rails,
               seed: index,
