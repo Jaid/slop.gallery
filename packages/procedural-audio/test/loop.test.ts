@@ -4,7 +4,7 @@ import {afterEach, beforeAll, beforeEach, expect, test} from 'bun:test'
 
 import audioFixture from '../../../test/browserAudioFixture.ts'
 import {bowls, choir, drone, glass, harp, levelLayers, piano, pitched, register, scales, stone, strings} from '../src/instruments/main.ts'
-import {LoopPlayer, ring, ringBuffer, seededNoise, SoundLoop} from '../src/main.ts'
+import {LoopPlayer, measureLoudness, ring, ringBuffer, seededNoise, SoundLoop} from '../src/main.ts'
 
 const instruments = {
   stone,
@@ -230,6 +230,34 @@ test('a tone brought to a level is as loud as asked, all layers together', () =>
   expect(Math.abs(swelling.at(-1)!)).toBe(0)
   const most = loudest(swelling)
   expect(Math.abs(swelling.findIndex(sample => Math.abs(sample) === most) / 9000 - 0.3)).toBeLessThan(0.02)
+})
+/** the same tone every two seconds, from anywhere between the ears */
+const beeping: Instrument = stage => {
+  const tone = stage.strike([{modes: [[440, 1, 0.8]]}], 1, {lufs: -26})
+  for (const [index, pan] of [-1, -0.4, 0, 0.9].entries()) {
+    stage.place(tone, index * 2, {pan})
+  }
+}
+test('a tone brought to a loudness is as loud to the ear as asked, whatever its pitch, wherever it is panned', () => {
+  const rate = 16_000
+  const [low, high] = [80, 3000].map(frequency => levelLayers([1, -0.4].map(level => ({samples: Float32Array.from({length: rate}, (_, index) => level * Math.sin(2 * Math.PI * frequency * index / rate))})), {lufs: -30}, rate))
+  for (const layers of [low, high]) {
+    expect(Math.max(...measureLoudness([total(layers)], rate))).toBeCloseTo(-30, 1)
+  }
+  // The ear is less keen on the low one, so that has to be stronger.
+  expect(power(total(low)) / power(total(high))).toBeGreaterThan(2)
+  const loop = new SoundLoop({
+    seed: 1,
+    duration: 8,
+    instruments: {beeping},
+    sampleRate: rate,
+  })
+  const loudness = measureLoudness(loop.mix({beeping: 1}), rate)
+  for (let index = 0; index < 4; index++) {
+    expect(Math.max(...loudness.slice(index * 20, index * 20 + 15))).toBeCloseTo(-26, 1)
+  }
+  // Silence stays silent.
+  expect(levelLayers([{samples: new Float32Array(100)}], {lufs: -20}, rate)[0].samples.every(sample => sample === 0)).toBe(true)
 })
 const prepared = makeLoop()
 beforeAll(() => prepared.prepare(everything))

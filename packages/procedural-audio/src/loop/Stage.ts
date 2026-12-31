@@ -95,7 +95,7 @@ export default class Stage {
 
   /** A tone of several players holding a note in unison. `random` makes them who they are. */
   section(section: Section, duration: number, random: StableRandom, level: ToneLevel) {
-    return this.tone(duration, () => levelLayers(renderSection(random, this.sampleRate, duration, section), level))
+    return this.tone(duration, () => levelLayers(renderSection(random, this.sampleRate, duration, section), level, this.sampleRate))
   }
 
   /** A tone of `bodies` struck together, each its own layer, its `pan` telling how far from the note it sits instead of where between the ears, see `ToneLayer`. It is rendered at half the rate, which is plenty for modes below 6 kHz. */
@@ -108,7 +108,7 @@ export default class Stage {
         seed: `${this.part}:${index}:${this.random.makeChild([this.part, 'click']).roll()}`,
       })[0]),
       side: pan,
-    })), level))
+    })), level, this.sampleRate))
   }
 
   /** A tone of any making, lasting `duration` seconds. `render` is called once, when it is first heard or prepared. */

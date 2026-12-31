@@ -1,17 +1,26 @@
+import measureLoudness from '../loudness.ts'
+
 /** a part of a {@link Tone} with a place of its own, like a player of a section or one of two tones beating against each other */
 export type ToneLayer = {
   samples: Float32Array
   /** how far from its note it sits, outward if positive, inward and across if negative, 1 being half the way between the ears; 0 by default */
   side?: number
 }
-/** how loud a tone is: its loudest sample, or the root mean square it has once windowed, rising to its `crest`, a share of its length, and falling from there, silent at both ends */
+/**
+ * how loud a tone is, by one of three:
+ * - `peak`: its loudest sample
+ * - `rms`: the root mean square it has once windowed, rising to its `crest`, a share of its length, and falling from there, silent at both ends
+ * - `lufs`: its loudest 400 ms as the ear hears them, whatever its pitch, see `measureLoudness`. As notes are panned at equal power, that is how loud a note of it is in stereo, unless its layers sit apart.
+ */
 export type ToneLevel = {
   crest: number
   rms: number
-} | {peak: number}
+} | {lufs: number} | {peak: number}
 
-/** Brings `layers` to `level` together, in place, so it holds for their sum, wherever each of them sits. */
-export function levelLayers(layers: ReadonlyArray<ToneLayer>, level: ToneLevel) {
+/** Brings `layers` to `level` together, in place, so it holds for their sum, wherever each of them sits. Only `lufs` depends on their `sampleRate`. */
+export function levelLayers(layers: ReadonlyArray<ToneLayer>, level: Exclude<ToneLevel, {lufs: number}>): ReadonlyArray<ToneLayer>
+export function levelLayers(layers: ReadonlyArray<ToneLayer>, level: ToneLevel, sampleRate: number): ReadonlyArray<ToneLayer>
+export function levelLayers(layers: ReadonlyArray<ToneLayer>, level: ToneLevel, sampleRate = 0) {
   const length = Math.max(...layers.map(({samples}) => samples.length))
   const sum = new Float64Array(length)
   for (const {samples} of layers) {
@@ -31,8 +40,14 @@ export function levelLayers(layers: ReadonlyArray<ToneLayer>, level: ToneLevel) 
     loudest = Math.max(loudest, Math.abs(sum[index]))
   }
   if (loudest) {
-    // Beating tones may stand out from their average, though never by more than 14 dB.
-    const scale = 'rms' in level ? Math.min(level.rms / Math.sqrt(energy / length), 5 * level.rms / loudest) : level.peak / loudest
+    let scale: number
+    if ('lufs' in level) {
+      // Measured every 10 ms, which finds the loudest within a tenth of a decibel.
+      scale = 10 ** ((level.lufs - Math.max(...measureLoudness([sum], sampleRate, {step: 0.01}))) / 20)
+    } else {
+      // Beating tones may stand out from their average, though never by more than 14 dB.
+      scale = 'rms' in level ? Math.min(level.rms / Math.sqrt(energy / length), 5 * level.rms / loudest) : level.peak / loudest
+    }
     for (const {samples} of layers) {
       for (let index = 0; index < samples.length; index++) {
         samples[index] *= scale
