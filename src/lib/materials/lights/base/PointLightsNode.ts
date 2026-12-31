@@ -46,9 +46,6 @@ export default class PointLightsNode extends LightingNode {
   private readonly positions: Array<Vector4> = []
   private readonly positionsNode
 
-  /**
-   * @param lights - the lights to shade, read every frame
-   */
   constructor(readonly capacity: number, private readonly lights: () => Iterable<PointLight>) {
     super()
     for (let i = 0; i < capacity; i++) {

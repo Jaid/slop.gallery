@@ -34,8 +34,10 @@ describe('the gallery’s metals', () => {
     }
   })
   test('each mirrors the studio as strongly as its finish tells, in the materials built on it too', () => {
-    const {armillaryBronze, armorSteel, gold, guillocheGold: turned, steel} = metalFinishes
-    expect([gold, armorSteel, steel].map(finish => metal(finish).envMapIntensity)).toEqual([0.45, 0.55, 0.5])
+    const {armillaryBronze, guillocheGold: turned} = metalFinishes
+    for (const [id, finish] of finishes) {
+      expect(metal(finish).envMapIntensity, id).toBe(finish.reflections ?? 0.5)
+    }
     expect(guillocheGold(2).envMapIntensity).toBe(turned.reflections)
     const band = new ArmillaryRingMaterial(1, 0xFF_FF_FF)
     expect(band.envMapIntensity).toBe(armillaryBronze.reflections)
@@ -66,7 +68,7 @@ describe('the gallery’s metals', () => {
     expect(metal(metalFinishes.gold)).not.toBe(metal(metalFinishes.steel))
     expect(indoorMetal(metalFinishes.gold)).not.toBe(metal(metalFinishes.gold))
     expect(indoorMetal(metalFinishes.gold)).toBe(indoorMetal(metalFinishes.gold))
-    expect(metal(metalFinishes.gold).name).toBe('Lacquered gold')
+    expect(metal(metalFinishes.gold).name).toBe(metalFinishes.gold.title)
   })
   test('every finish stays within physical bounds', () => {
     for (const [id, finish] of finishes) {

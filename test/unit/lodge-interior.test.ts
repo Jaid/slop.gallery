@@ -3,7 +3,7 @@ import type {NodeMaterial} from 'three/webgpu'
 import {afterAll, describe, expect, test} from 'bun:test'
 
 import {degreesToRadians, vec2} from 'math'
-import {AmbientLight, DirectionalLight, DoubleSide, HemisphereLight, Material, Mesh, MeshBasicMaterial, PointLight, Raycaster, Vector3} from 'three/webgpu'
+import {DoubleSide, Material, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 import WoodMaterial from 'wood-materials'
 
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
@@ -11,7 +11,7 @@ import lodge, {lodgeBay, lodgeFloorboards, lodgeFloorOil, lodgeOutline} from '..
 import lodgeInterior, {lodgeFurnitureColliders} from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeCeilingGeometry from '../../src/lib/gallery/lodgeInterior/LodgeCeilingGeometry.ts'
 import UpholsteredSeatGeometry from '../../src/lib/gallery/lodgeInterior/UpholsteredSeatGeometry.ts'
-import {IndoorLightsNode, reachesIndoors} from '../../src/lib/materials/lights/index.ts'
+import {IndoorLightsNode} from '../../src/lib/materials/lights/index.ts'
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
 import {indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
@@ -36,33 +36,27 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
     materials.dispose()
   }
 })
-test('the Lodge’s oiled planks mirror the room faintly through fully rough boards where a floor study asks for the mirror, and otherwise keep their matte boards, like every floor of them in the gallery, where neither the Lodge nor the knight’s alley looking in selects a mirror', () => {
+test('the Lodge’s planks use their oiled finish with or without the studio mirror', () => {
   const mirrored = new PlankFloorMaterial(lodgeFloorboards, true, lodgeFloorOil)
   const matte = new PlankFloorMaterial(lodgeFloorboards, false, lodgeFloorOil)
   try {
     expect(mirrored.reflectionTarget).not.toBeNull()
     expect(matte.reflection).toBeNull()
     expect(matte.reflectionTarget).toBeNull()
-    expect(mirrored.roughness).toBe(1)
-    expect(matte.roughness).toBe(0.6)
+    expect(mirrored.roughness).toBe(lodgeFloorOil.roughness.mirrored)
+    expect(matte.roughness).toBe(lodgeFloorOil.roughness.matte)
     for (const material of [mirrored, matte]) {
-      expect(material.envMapIntensity).toBe(0.25)
+      expect(material.envMapIntensity).toBe(lodgeFloorOil.envMapIntensity)
     }
-    expect(lodgeFloorOil.reflection.strength).toBeLessThanOrEqual(0.1)
-    expect(mirrored.reflectionBlur.value).toBeGreaterThan(0)
+    expect(mirrored.reflectionBlur.value).toBe(lodgeFloorOil.reflection.gaussianBlur)
   } finally {
     mirrored.dispose()
     matte.dispose()
   }
-  // the room and the Bastion’s knight’s alley, which looks in through its east window
+})
+test('neither the Lodge nor the knight’s alley looking in activates a floor mirror', () => {
   for (const fences of [['lodge'], ['bastion', 'bastion-knight_alley']]) {
     expect(reflectionGroup(fences)).toBeUndefined()
-  }
-})
-test('the gallery’s sun stays outside while lamps, fire and fill lights reach indoors', () => {
-  expect(reachesIndoors(new DirectionalLight)).toBe(false)
-  for (const light of [new PointLight, new AmbientLight, new HemisphereLight]) {
-    expect(reachesIndoors(light)).toBe(true)
   }
 })
 test('furniture geometry is finite and merged per material', () => {

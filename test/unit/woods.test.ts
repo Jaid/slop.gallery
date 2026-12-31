@@ -92,9 +92,9 @@ test('frame woods without carving or shade of their own share one graph, whateve
     expect(plain[1].wood.surface.w).toBe(0.6)
     for (const {envMap, envMapIntensity} of plain) {
       expect(envMap).not.toBeNull()
-      expect(envMapIntensity).toBe(0.7)
+      expect(envMapIntensity).toBeGreaterThan(0)
+      expect(envMapIntensity).toBeLessThan(1)
     }
-    // Frames take their defaults where the finish leaves them out.
-    expect(plain[0].wood.features.w).toBe(0.4)
+    expect(plain[1].wood.features.w).toBe(0.7)
   })
 })

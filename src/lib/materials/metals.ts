@@ -194,20 +194,10 @@ const sharedIndoors = new Map<GalleryMetalFinish, MetalMaterial>
 
 /** The page’s one material of the finish, for every mesh wearing it in the sun’s reach. It lives as long as the page: borrow it, never dispose it. */
 export default function metal(finish: GalleryMetalFinish) {
-  let material = shared.get(finish)
-  if (!material) {
-    material = createMetal(finish)
-    shared.set(finish, material)
-  }
-  return material
+  return shared.getOrInsertComputed(finish, createMetal)
 }
 
 /** The page’s one material of the finish for enclosed spaces, which ignores the gallery’s sun (see `lightIndoors`). It lives as long as the page: borrow it, never dispose it. */
 export function indoorMetal(finish: GalleryMetalFinish) {
-  let material = sharedIndoors.get(finish)
-  if (!material) {
-    material = createMetal(finish, {indoors: true})
-    sharedIndoors.set(finish, material)
-  }
-  return material
+  return sharedIndoors.getOrInsertComputed(finish, key => createMetal(key, {indoors: true}))
 }
