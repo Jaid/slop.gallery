@@ -1,9 +1,18 @@
 # procedural-audio
 
-Sound effects and ambience synthesized with Web Audio: no recordings, no downloads, no generated assets.
+Sound effects and ambience synthesized on the fly: no recordings, no downloads, no generated assets. There are three ways to make sound:
 
-- **Effects** are plain recipes, lists of voices, each an oscillator or filtered noise with an envelope, and `playVoices` schedules them on any audio context, live or offline.
-- **[Ambience](#looping-ambience)** is a seeded `SoundLoop` that comes round without a seam, for as long as you like. A `LoopPlayer` plays, pauses, scrubs and rerolls it, and any stretch of it can be mixed into plain samples, like for a film.
+- **[Recipes](#voices)** are plain lists of voices, each an oscillator or filtered noise with an envelope, which Web Audio plays live.
+- **[Canvases](#canvases)** are samples to draw any sound onto offline, voice by voice, where Web Audio’s nodes aren’t enough.
+- **[Ambience](#looping-ambience)** is a seeded `SoundLoop`, laid out by [instruments](#instruments), that comes round without a seam.
+
+And three ways to use it:
+
+| Output | How |
+| --- | --- |
+| played in the browser, once or looped | `playVoices` for a recipe, `toBuffer(context)` of a canvas or a loop for an `AudioBufferSourceNode`; whatever has ended lets go of its nodes |
+| played with a transport, like in a video editor | [`LoopPlayer`](#playing-with-a-transport), which pauses, scrubs, slows down and speeds up without a click, by a position to move the picture along with |
+| written to a file | [`mix`](#writing-files) of a loop, piece by piece, or `channels` of a canvas; neither needs an audio context, so both also run in a worker or a script |
 
 ```typescript
 import playVoices, {noise, osc} from 'procedural-audio'
@@ -93,6 +102,117 @@ const shake = ringBuffer(context, [bell], [[0, 0, 1], [0.02, 0, 0.6], [0.045, 0,
 
 At 48 kHz, rendering takes Chrome about a millisecond for every seven seconds the modes ring altogether, and the first few times several times as long, until it is compiled. Render a few variations ahead, a few at a time, and pick among them while playing. `ring(sampleRate, bodies, strikes, options?)` returns the same as plain samples per channel, without an audio context, like in a worker.
 
+## Canvases
+
+A `Canvas` is a stretch of silence, stereo or mono, to play voices onto offline. Unlike the nodes of Web Audio, its oscillators can compute anything, sample by sample, and with a `seed`, it comes out the same every time.
+
+```typescript
+import {Canvas, highPass, saw} from 'procedural-audio'
+
+const hit = new Canvas({
+  length: 48_000,
+  origin: 0.25,
+  seed: 'hit',
+})
+// wind rising up to time zero, a quarter of a second in
+hit.air({
+  at: -0.25,
+  attack: 0.24,
+  frequency: 300,
+  end: 4000,
+  gain: 0.4,
+  length: 0.25,
+  pan: [-0.8, 0.2],
+}, 1.2)
+// a saw that falls by two octaves, driven into a limit
+hit.bus(own => own.wave({
+  at: 0,
+  attack: 0.002,
+  frequency: 220,
+  end: 55,
+  gain: 2,
+  length: 0.7,
+}, (phase, t, time, frequency) => saw(phase, 18, 12 * (1 - t) + 1, frequency / own.sampleRate)), () => {
+  const cut = highPass(hit.sampleRate, 28)
+  return sample => 0.5 * cut(Math.tanh(sample))
+})
+
+const source = new AudioBufferSourceNode(context, {buffer: hit.toBuffer(context)})
+source.connect(context.destination)
+source.start()
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `length` | | the samples it lasts |
+| `sampleRate` | `48_000` | samples per second |
+| `origin` | `0` | seconds from its start to time zero, which every voice counts from |
+| `mono` | `false` | whether it has a single channel, which leaves out every pan |
+| `loop` | `false` | whether whatever rings on past its end does so at its beginning |
+| `seed` | random | the same one rolls the same noise |
+| `random` | by the `seed` | a function to roll with instead, from 0 up to 1 |
+
+| Member | Description |
+| --- | --- |
+| `tone(voice)` | a sine with any `partials`, or one that `fm` modulates |
+| `air(voice, q)` | noise through a band that moves along with the voice’s frequency |
+| `wave(voice, oscillator)` | an oscillator of any making, called with its phase in radians, how far the voice has come from 0 to 1, the seconds since its onset and the hertz it has got to |
+| `bus(play, chain)` | plays onto a canvas of its own first, which joins this one through effects. `chain` makes them for each channel, a function from sample to sample. |
+| `through(chain)` | runs all that has played so far through effects |
+| `left`, `right`, `channels` | the samples |
+| `toBuffer(context)` | the same as an `AudioBuffer` |
+
+A voice has an onset `at`, a `length`, an `attack`, a `gain` and a `frequency`, which glides to its `end` along a `bend`, and it dies away by as many e-folds as its `release`, 5 by default. Its `pan` may be a pair to move between. Voices end in silence, unless one `rings`: that goes on past its length at the pace it dies away with.
+
+A canvas pans by `√(½(1 ∓ pan))`, a `SoundLoop` by the sine and the cosine of an angle. Both keep the power the same and agree on the middle and either side, but in between, a loop’s notes sit a little farther out at the same pan.
+
+`saw(phase, partials, bright, pitch?)` is a sawtooth, whose upper partials are dampened from the `bright`th on. Given its pitch as a share of the sample rate, it leaves out partials the rate has no room for, which would come back as wrong notes. `lowPass(sampleRate, frequency)` and `highPass(sampleRate, frequency)` are effects of a single pole. `new StateVariableFilter(sampleRate, q)` falls off twice as steeply and may move with every sample: `filter.feed(sample, frequency)` returns it with its `low`, `band` and `high` end.
+
+For each second it sounds, a voice takes about 4 to 10 ms to draw, so draw long or dense canvases in a worker.
+
+### Canvases that loop
+
+With `loop`, a canvas is a circle, so there is no seam as long as what never stops comes back to where it began:
+
+```typescript
+import {Canvas, SampleLoop, StateVariableFilter} from 'procedural-audio'
+
+const engine = new Canvas({
+  length: 6 * 48_000,
+  loop: true,
+  seed: 'engine',
+})
+const breath = engine.wander(1.5)
+const hertz = engine.tune(110)
+engine.hold(time => [0.2 * (0.5 + 0.5 * breath(time)) * Math.sin(2 * Math.PI * hertz * time), 0])
+engine.bed(1.1, time => [400 + 900 * breath(time), 0.1, 0.3])
+engine.through(() => {
+  const filter = new StateVariableFilter(engine.sampleRate)
+  return sample => filter.feed(sample, 2400).low
+})
+const loop = new SampleLoop(engine.channels)
+```
+
+| Member | Description |
+| --- | --- |
+| `hold(sample)` | a sound that never stops. `sample` tells its value and its pan by the second. |
+| `bed(q, shape)` | noise that never stops, the same every time round. `shape` tells the hertz of its band, its gain and its pan by the second. |
+| `tune(frequency)` | the nearest frequency that has come back to where it began by the end |
+| `wander(rate, peaky?)` | a share from 0 to 1 by the second, which wanders to another about `rate` times a second and comes back as well |
+
+Effects and filters go round once, for at least a second, before what they make of it counts, so they have settled by the seam. An effect that rings on for longer than that, like a long reverberation, needs a canvas as long as it does.
+
+## Loudness
+
+`measureLoudness(channels, sampleRate, {window?, step?, loop?}?)` tells how loud samples are to the ear, in LUFS, every `step` seconds (0.1 by default) over the `window` before (0.4 by default, which meters call momentary), at any sample rate and weighted like by ffmpeg’s `ebur128`. What lies before the samples counts as silence, so short sounds aren’t overrated, and a `loop` is measured as it sounds once it has gone round. The loudest of all is the maximum. Silence is `-Infinity`.
+
+```typescript
+import {measureLoudness} from 'procedural-audio'
+
+const loudest = Math.max(...measureLoudness(hit.channels, hit.sampleRate))
+const gain = 10 ** ((-20 - loudest) / 20)
+```
+
 ## Looping ambience
 
 A `SoundLoop` is ambience of a fixed length that comes round without a seam. Its notes lie on a circle, so whatever still rings at the end rings on over the beginning. Everything is rolled from its seed: the same one always gives the same take, sample by sample, and another one another take.
@@ -122,14 +242,6 @@ const player = new LoopPlayer({
   master: context.destination,
 }, loop, {levels})
 player.play()
-
-levelSlider.oninput = () => player.setLevels({
-  ...levels,
-  glass: levelSlider.valueAsNumber,
-})
-timeline.oninput = () => player.seek(timeline.valueAsNumber)
-await player.reroll()
-console.log(player.loop.seed)
 ```
 
 | Option | Default | Description |
@@ -144,6 +256,8 @@ console.log(player.loop.seed)
 
 Making a loop only rolls its notes, which takes less than a millisecond. Each is rendered when it is first heard, or ahead with `prepare`. `levels` tell how loud each part is, 1 being as its instrument plays it. A part left out costs nothing and never changes what the others play.
 
+It needs no audio context. In a loop shorter than its longest notes, about 12 s, notes overlap themselves, which may make it noticeably louder or softer from take to take.
+
 | Member of `SoundLoop` | Description |
 | --- | --- |
 | `mix(levels, {start?, count?, stride?}?)` | samples for the left and the right ear, by default of the whole loop. Any stretch comes out the same as in one go, also across the seam, so a film can take it piece by piece. |
@@ -152,20 +266,81 @@ Making a loop only rolls its notes, which takes less than a millisecond. Each is
 | `peaks(levels, columns)` | how loud it gets in each of so many columns, to draw a waveform |
 | `reroll(seed?)` | another take of the same loop |
 
-It needs no audio context, so it also runs in a script. In a loop shorter than its longest notes, about 12 s, notes overlap themselves, which may make it noticeably louder or softer from take to take.
+### Finished samples
+
+A `SampleLoop` makes a loop of anything there already is: the `AudioBuffer` of a recording, or plain samples, one channel or two, like a canvas’ `channels`. It has a single part, `sound`, and mixes and plays like a `SoundLoop`.
+
+```typescript
+import {SampleLoop} from 'procedural-audio'
+
+const chorus = new SampleLoop(recording, {
+  start: 41.2,
+  end: 63.9,
+})
+```
+
+With `start` or `end`, in seconds, it is a stretch of them, whose join would click. So over the last `fade` seconds, 0.01 by default, it crosses over to what leads up to its beginning, or, where nothing does, begins with what follows its end. If there is neither, both ends fade to silence. It lasts exactly as long as asked. The whole of the samples is taken to come round by itself, unless it is given a `fade` as well. Plain samples are at 48 kHz unless `sampleRate` says otherwise.
+
+A stretch of a `SoundLoop` can’t be looped, as that would cut off its tails. Make a shorter one instead.
+
+For any other source, extend `Loop`.
+
+### Playing with a transport
+
+A `LoopPlayer` plays any of them:
+
+```typescript
+levelSlider.oninput = () => player.setLevels({
+  ...levels,
+  glass: levelSlider.valueAsNumber,
+})
+timeline.oninput = () => player.seek(timeline.valueAsNumber)
+// winds down to half the speed within a second, slowly at first
+player.setRate(0.5, {
+  seconds: 1,
+  ease: share => share ** 2,
+})
+// another take, once it is ready
+await player.swap(player.loop.reroll())
+console.log(player.loop.seed)
+```
 
 | Member of `LoopPlayer` | Description |
 | --- | --- |
 | `play()`, `pause()` | goes on from where it is, and stays there |
+| `prepare({signal?}?)` | mixes everything heard at its levels ahead, so all of it is there as soon as it plays |
 | `seek(seconds)` | jumps there, round either end, and is heard at once while playing, to scrub |
-| `position` | the second that is heard now, by the context’s clock, to move a playhead or a picture along with |
+| `position` | the second that is heard now, by the context’s clock and through any glide, to move a playhead or a picture along with |
+| `setRate(rate, {seconds?, ease?}?)` | how many times as fast and as high it plays, at once or gliding there evenly in pitch, from wherever another glide has got to |
+| `rate` | how fast it plays now |
 | `setLevels(levels)` | glides there; a part turned up from silence joins in where the loop has got to |
-| `setRate(rate)` | how many times as fast and as high it plays |
-| `reroll(seed?)`, `swap(loop)` | plays on while the other take is prepared, then crosses over; resolves to whether it did, or gave way to a later one |
+| `swap(loop)` | plays on while the other loop is prepared, then crosses over; resolves to whether it did, or gave way to a later one |
 | `setLoop(loop, position?)` | crosses over right away |
 | `dispose()` | falls silent and gives up whatever it still prepares |
 
-Nothing of it clicks or holds up the page: parts whose notes are not rendered yet join as soon as they are. Call `loop.prepare(levels)` before playing to have them all from the start. The player never touches its output or the context, so a suspended context holds it where it is.
+Nothing of it clicks or holds up the page. A part is mixed as a whole when it is first heard, a few milliseconds at a time between frames, and joins once it is: for 28 seconds, that takes Chrome 20 to 140 ms of work, on top of rendering its notes. Await `player.prepare()` before playing to have all of them from the start. `loop.prepare(levels)` alone only renders the notes.
+
+The player keeps what it has mixed until it changes to another loop, so seeking costs next to nothing, but memory: 23 mb for every minute of every part at 48 kHz, or 11 mb for 28 seconds. While it swaps, it holds both loops. It never touches its output or the context, so a suspended context holds it where it is.
+
+### Writing files
+
+Any stretch of a loop comes out the same as in one go, so a file can be written piece by piece, next to the picture of a film or in a script. The loudness of a mix is best measured as a whole, since every part adds to it:
+
+```typescript
+const loudness = Math.max(...measureLoudness(loop.mix(levels), loop.sampleRate, {loop: true}))
+const volume = 10 ** ((-23 - loudness) / 20)
+for (let start = 0; start < loop.length; start += loop.sampleRate) {
+  const [left, right] = loop.mix({
+    stone: levels.stone * volume,
+    strings: levels.strings * volume,
+    piano: levels.piano * volume,
+  }, {
+    start,
+    count: Math.min(loop.sampleRate, loop.length - start),
+  })
+  await encoder.write(left, right)
+}
+```
 
 For a sound in the world that goes on forever and never repeats, like a fountain or the wind, use [ambience-emitter](../ambience-emitter) instead.
 
@@ -216,11 +391,43 @@ const loop = new SoundLoop({
 | `strike(bodies, duration, level)` | a tone of ringing bodies like those of `ringBuffer` |
 | `section(section, duration, random, level)` | a tone of several players in unison, each with a pitch and a vibrato of their own |
 | `tone(duration, render)` | a tone of any making |
+| `tune(frequency)` | the nearest frequency that goes through whole cycles in the loop |
 | `random`, `duration`, `sampleRate` | the rolls all instruments share, the seconds the loop lasts and its rate |
+| `length` | the exact number of samples the loop lasts |
 
-A tone consists of layers with a `side` each, how far they sit from the note: positive ones lean outward, negative ones across, 1 being half the way between the ears. That gives a single note its width. Layers only differ in level between the ears, never in phase, so nothing cancels out in mono. The `level` of a tone holds for all of its layers together, either the `peak` of its loudest sample or the `rms` of a tone that swells up to its `crest`, a share of its length, and fades from there.
+A tone consists of layers with a `side` each, how far they sit from the note: positive ones lean outward, negative ones across, 1 being half the way between the ears. That gives a single note its width. Layers only differ in level between the ears, never in phase, so nothing cancels out in mono. The `level` of a tone holds for all of its layers together: the `peak` of its loudest sample, the `rms` of a tone that swells up to its `crest`, a share of its length, and fades from there, or its `lufs`, the loudest 400 ms as the ear hears them, which makes tones of any pitch equally loud. Layers that sit apart are a little louder or softer than that in stereo.
 
-Roll everything from the `random` a note gets, or from children of `stage.random`, never from `Math.random()`, or the same seed gives another take.
+A canvas makes tones that ringing bodies and sections can’t, in mono, as its layers are what gives a tone its width:
+
+```typescript
+import type {Instrument} from 'procedural-audio/instruments'
+
+import {Canvas} from 'procedural-audio'
+import {levelLayers} from 'procedural-audio/instruments'
+
+const buzz: Instrument = stage => {
+  const {length, root, sampleRate} = stage
+  // as long as the loop, so it never stops
+  const hum = stage.tone(length / sampleRate, () => {
+    const canvas = new Canvas({
+      length,
+      loop: true,
+      mono: true,
+      sampleRate,
+    })
+    const hertz = stage.tune(root)
+    canvas.hold(time => [Math.tanh(3 * Math.sin(2 * Math.PI * hertz * time)), 0])
+    return levelLayers([{samples: canvas.left}], {lufs: -34}, sampleRate)
+  })
+  stage.place(hum, 0)
+}
+```
+
+A tone that never stops needs exactly `stage.length` samples. Counting them from the `duration` may give one more, which clicks. In a loop shorter than its notes, long ones overlap themselves and, at any frequency but those that `tune` returns, partly cancel out, more or less from take to take. The instruments here don’t tune theirs, as that would change every take there is.
+
+`prepare` only gives way to the page between tones, so a tone that takes long to render holds up a frame. Keep those short, or draw them in a worker and let the instrument only hand them over.
+
+Roll everything from the `random` a note gets, or from children of `stage.random`, never from `Math.random()`, or the same seed gives another take. A canvas takes one of those rolls as its `seed`, like `String(random.roll())`.
 
 ## Helpers
 

@@ -2,7 +2,7 @@
   "name": "procedural-audio",
   "version": "0.1.0",
   "type": "module",
-  "description": "Sound effects synthesized with Web Audio from plain recipes, optionally heard from a point in space, and seeded ambience that loops seamlessly and can be paused, scrubbed, rerolled and rendered",
+  "description": "Sound effects and ambience synthesized on the fly, to play once or looped, to pause, scrub and change in speed like in a video editor or to write to a file",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {
