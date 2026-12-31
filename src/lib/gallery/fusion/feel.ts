@@ -183,6 +183,10 @@ const feel = {
       life: 2,
     },
   } as Record<RingMoment, RingEmission>,
+  /** seconds at least from the strike until the fusion’s first beat, a pulse, so both keep time with what follows: the paint of the hung work peels off it and circles where the portal will open, for as much longer as the portal still loads, see `Pigment.ts` */
+  overture: 4 / 3,
+  /** seconds the circling paint takes to contract into a small ball once the portal has loaded, right on the first beat, on which the singularity tears open in it */
+  contraction: 0.3,
   /** the portal’s disc and its sparks, as a share of the size its frame gives them */
   size: 1,
   /** the farthest the portal floats out in front of its work, in meters: 45% of the way across the room where that is less, so the orbit passes clear of the walls, but never nearer than 95 cm, unless this is */

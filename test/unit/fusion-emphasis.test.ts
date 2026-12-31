@@ -42,6 +42,7 @@ const project = (shot: Shot, point: Vec3) => projector(shot)(point)
 const timeline = {
   throwAt: 1,
   strike: 1.45,
+  beat: 2.78,
   emergence: 14.95,
   end: 20,
 }

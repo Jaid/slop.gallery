@@ -105,6 +105,21 @@ const brewingSpin = {
 }
 /** the share of the fizzle over the end of which the portal’s light goes out completely */
 const dimming = 0.6
+/** the portal before the first beat, while the paint it opens in still gathers: nothing of it is there yet */
+const unopened: Readonly<PortalEnvelope> = {
+  burst: never,
+  burstStrength: 0,
+  embers: 0,
+  energy: 0,
+  flash: 0,
+  image: undefined,
+  lens: 0,
+  light: 0,
+  pulse: never,
+  pulseStrength: 0,
+  size: 0,
+  spin: 0,
+}
 /** a flicker in 0–1 that jumps 25 times a second */
 const flicker = (seconds: number) => {
   const step = Math.floor(seconds * 25)
@@ -112,7 +127,7 @@ const flicker = (seconds: number) => {
   return hash - Math.floor(hash)
 }
 
-/** The portal `elapsed` seconds into a fusion showing `images` images, which its intro, the outcome, the moment its result emerged and the moment the player broke it off shape; it has only emerged from `emergedAt` on. Sample the emission radius from the clock so seeking needs no frame history. */
+/** The portal `elapsed` seconds into a fusion showing `images` images, nothing before its first beat, which its intro, the outcome, the moment its result emerged and the moment the player broke it off shape; it has only emerged from `emergedAt` on. Sample the emission radius from the clock so seeking needs no frame history. */
 export function portalEnvelope(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number, canceledAt?: number): PortalEnvelope & Required<Pick<PortalEnvelope, 'pulseSize' | 'pulseSwell'>> {
   const envelope = undimmed(elapsed, outcome, emergedAt, timing, images, canceledAt)
   const left = envelope.pulseMoment === 'emergence' ? introSeconds(tornOpen, timing) : elapsed - envelope.pulse + leaving
@@ -311,6 +326,9 @@ function turnBeat(light: number, elapsed: number, timing: FusionTiming, until = 
 }
 /** The portal as long as nobody broke it off. */
 function shaped(elapsed: number, outcome: FusionOutcome | undefined, emergedAt: number | undefined, timing: FusionTiming, images: number): PortalEnvelope {
+  if (elapsed < 0) {
+    return unopened
+  }
   const brewed = elapsed < timing.intro ? opening(elapsed, timing, images) : brewing(elapsed, timing, images, outcome?.at)
   if (outcome?.kind === 'failure' && elapsed > outcome.at) {
     const progress = clamp((elapsed - outcome.at) / timing.fizzle, 0, 1)

@@ -8,9 +8,10 @@ import feel from './feel.ts'
 import {bowAt, gathering, givingWay, speedAt, strainAt, turnedAt, turnedInAll} from './pull.ts'
 
 /**
- * How a fusion opens, once and never looped, over its first {@link FusionTiming.intro} seconds. Its moments are choreographed in seconds at a pulse of 1.5 s and stretch with the timing’s.
+ * How a fusion opens from its first beat on, once and never looped, over its first {@link FusionTiming.intro} seconds. Its moments are choreographed in seconds at a pulse of 1.5 s and stretch with the timing’s.
  *
- * A singularity tears open in front of the work with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
+ * Before that beat, paint has peeled off the work and circled in front of it until the portal had loaded, see `Pigment.ts`. Contracting into a small ball, it hits the beat.
+ * A singularity tears open in that ball with a shockwave and sucks at everything around it: a wide stretch of the room bends toward it, twisting like water down a drain and darkening, while the work is torn from its wall and what was thrown into it is dragged along. Full, it collapses and bursts, the room snaps back like jelly and the burst knocks everything loose into the air.
  * The light it flung out streams back in and kindles an ember, which beats like a heart: each beat yanks an ingredient into place beside the ember, the work first, each surfacing in the ember as it arrives, and a last beat ignites the ember into the portal and sets them circling it.
  * At that, the portal lashes a tether out to each. It turns first and drags its end of them ahead, so they bow before they pull the ingredients along (see `pull.ts`), and whirls them around itself like a hammer thrower, ever faster and a little pulled in, as the room swirls along. At full speed they swing out on them, drawn ever tighter, until the shockwave of the landing snaps the tethers in the middle. The portal sucks its halves back in. The ingredients coast an extra lap through the landing, kicked out along their tangents, and ease back toward their orbits, each trailing its limp half until that has dissolved (see `SnappedTether`). Their trails follow them all the way there and leave the way they flew hanging in the air (see `trails/Trace.ts`).
  *
@@ -148,7 +149,7 @@ export function whirlWarp(t: number, rhythm: EmberRhythm) {
 export function warpIntro(warp: RealityWarp, elapsed: number, timing: FusionTiming) {
   const t = introClock(elapsed, timing)
   const {ignition, landing} = timing.rhythm
-  warp.visible = t < implosion + wobble || t > ignition && t < landing + aftershock
+  warp.visible = t >= 0 && t < implosion + wobble || t > ignition && t < landing + aftershock
   if (warp.visible) {
     const {chroma, darkness, front, pull, reach, ripple, twist} = warp.uniforms
     reach.value = warpReach

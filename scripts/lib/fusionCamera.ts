@@ -13,11 +13,13 @@ export type Shot = {
 }
 /** the fusion’s moments, in seconds into the film */
 export type Timeline = {
+  /** when the fusion’s first beat falls, on which its portal opens in the paint that came off the work, see `overture` of the feel */
+  beat: number
   /** when the result flips out of the portal */
   emergence: number
   /** the end of the film */
   end: number
-  /** when the orb strikes the work and the fusion begins */
+  /** when the orb strikes the work, whose paint starts to come off */
   strike: number
   /** when the orb is thrown */
   throwAt: number
@@ -122,19 +124,19 @@ export function parseCameraPath(value: unknown): CameraPath {
 /** how a blow hits the camera `since` seconds after it: a jolt that peaks within a few frames and dies away over `decay` seconds */
 const jolt = (since: number, decay: number) => (since < 0 ? 0 : (1 - Math.exp(-since / 0.05)) * Math.exp(-since / decay))
 /** the blows the fusion deals the camera: when, how far it is pushed back in meters, how hard it shakes in degrees and how fast both die away in seconds */
-export const blows = ({emergence, strike}: Pick<Timeline, 'emergence' | 'strike'>) => [
+export const blows = ({beat, emergence, strike}: Pick<Timeline, 'beat' | 'emergence' | 'strike'>) => [
   // the orb strikes the work, which knocks the camera back for good, see throwMotion
   [strike, 0, 0.55, 0.35],
   // the singularity collapses and bursts
-  [strike + 1.5, 0.34, 0.95, 0.7],
+  [beat + 1.5, 0.34, 0.95, 0.7],
   // the ring of silk lands
-  [strike + 4.5, 0.08, 0.45, 0.5],
+  [beat + 4.5, 0.08, 0.45, 0.5],
   // the result flips out with a blaze
   [emergence, 0.2, 0.7, 0.6],
 ] as const
 
 /** The shot as if the camera were held by hand `time` seconds into the film: the fusion’s blows push it back and shake it, and it sways a little. */
-export function handheld(shot: Shot, time: number, timeline: Pick<Timeline, 'emergence' | 'strike'>): Shot {
+export function handheld(shot: Shot, time: number, timeline: Pick<Timeline, 'beat' | 'emergence' | 'strike'>): Shot {
   const look = normalize(sub(shot.target, shot.position))
   const right = normalize(cross(look, [0, 1, 0]))
   const up = cross(right, look)

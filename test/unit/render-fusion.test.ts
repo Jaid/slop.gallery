@@ -56,6 +56,7 @@ test('the camera dollies after the thrown orb, is knocked back past where it thr
   const timeline = {
     throwAt: 1,
     strike: 1.5,
+    beat: 2.5,
   }
   expect(throwMotion(1, timeline)).toEqual({
     radius: 0,
@@ -69,11 +70,13 @@ test('the camera dollies after the thrown orb, is knocked back past where it thr
   const knocked = throwMotion(1.85, timeline)
   expect(knocked.radius).toBeGreaterThan(1.4)
   expect(knocked.fov).toBeGreaterThan(4)
+  // It stays there while the paint circles.
+  expect(throwMotion(2.8, timeline).radius).toBeGreaterThan(1.7)
   // It moves continuously, within a 60 fps frame by at most a quarter of a meter, even as it is knocked back.
   for (let time = 0; time < 4; time += 1 / 60) {
     expect(Math.abs(throwMotion(time + 1 / 60, timeline).radius - throwMotion(time, timeline).radius)).toBeLessThan(0.25)
   }
-  expect(throwMotion(3, timeline).radius).toBeCloseTo(0, 9)
+  expect(throwMotion(4, timeline).radius).toBeCloseTo(0, 9)
 })
 test('while the portal brews, the camera stands back far enough to see the satellites whole at the end of their orbit', () => {
   const portal = {
@@ -223,7 +226,8 @@ test('a camera path given by hand replaces the film’s camera, the throw leavin
     expect(plan.frames[180].fov).toBeCloseTo(third.fov, 3)
     // The orb strikes the work once it flew from in front of the camera.
     expect(plan.timeline.strike).toBeGreaterThan(plan.timeline.throwAt)
-    expect(plan.timeline.emergence - plan.timeline.strike).toBeCloseTo(10 * fusionTiming.image, 9)
+    expect(plan.timeline.beat - plan.timeline.strike).toBeCloseTo(feel.overture, 9)
+    expect(plan.timeline.emergence - plan.timeline.beat).toBeCloseTo(10 * fusionTiming.image, 9)
     expect(vec3.distance(plan.flight.from, keyedShot(path.keys, 1).position)).toBeLessThan(0.6)
   } finally {
     await fs.remove(folder)
@@ -257,7 +261,7 @@ test('a fusion in the Sandbox’s Cell opens the Sandbox and keeps the camera wi
     await fs.remove(folder)
   }
 })
-test('every emphasis ends the same camera path, which holds where it stepped aside for the result, 20 s long: party keeps the effect in view from there, until a second after it is over and the portal has closed', async () => {
+test('every emphasis ends the same camera path, which holds where it stepped aside for the result, 21.5 s long: party keeps the effect in view from there, until a second after it is over and the portal has closed', async () => {
   const folder = await fs.mkdtemp(join(tmpdir(), 'render-fusion-'))
   try {
     const plans: Record<string, FusionPlan> = {}
@@ -272,7 +276,7 @@ test('every emphasis ends the same camera path, which holds where it stepped asi
       plans[emphasis] = await Bun.file(join(folder, `${emphasis}.json`)).json() as FusionPlan
     }
     const {neutral, party} = plans
-    expect(neutral.timeline.end).toBe(20)
+    expect(neutral.timeline.end).toBe(21.5)
     // The Horror Orb brings the effect seed 1 rolled for it, which bursts out as long after the result as the feel has it, and the party lasts until it is over, at least until the portal has closed.
     const lasting = Math.max(effectDelay(feel.effectStart) + partyEffects[pickEffect(1, horrorOrb.effect)].duration, vanished(), vanishRingOver(fusionTiming))
     expect(party.timeline).toEqual({

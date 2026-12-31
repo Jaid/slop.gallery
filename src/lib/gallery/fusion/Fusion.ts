@@ -51,7 +51,7 @@ export type FusionSpec = {
   work: Pick<Portrait, 'frame' | 'height' | 'id' | 'position' | 'rotation' | 'width'>
 }
 export type FusionOutcome = {
-  /** seconds into the fusion that the climax or the fizzle starts, or that the fusion was aborted */
+  /** seconds into the fusion that the climax or the fizzle starts, or that the fusion was aborted, negative before its first beat */
   at: number
   /** A failure learned only after release can’t undo the swing the player has already seen. */
   interruptedSwing?: boolean
@@ -65,6 +65,8 @@ export type ImageHold = {
 /** the result of a fusion as it came in: its image, the size of its frame in meters and the maps its image came with, if any */
 export type FusionResult = FrameSize & Pick<Portrait, 'maps' | 'source'>
 export type FusionOptions = {
+  /** whether a portal showing the fusion tells once it has loaded, which the first beat waits for (see {@link Fusion.begin}), as long as {@link openingPatience} at most; without one, the first beat falls right with the strike */
+  awaited?: boolean
   frame: PortalFrame
   /** Keeps the result ready to show from before the climax until the fusion closes, so the result flips out already decoded. */
   hold?: (image: Blob | string) => ImageHold
@@ -82,14 +84,16 @@ type Due = (() => number) | number
 
 /** how long a wait sleeps at most before it looks at the clock again, in ms; a frozen or throttled clock must not oversleep the timeline */
 const poll = 100
+/** seconds after the strike that the first beat falls at the latest, however far its portal has loaded, so one that can’t draw, like one of a page in a background tab, doesn’t hold the fusion up forever */
+export const openingPatience = 10
 /** seconds by the fusion’s clock that a result which came in waits at most for its portal to have drawn it ahead, after which it shows however far that got, so a portal that can’t draw, like one of a page in a background tab, doesn’t brew forever */
 export const resultPatience = 30
 let opened = 0
 
 /**
- * A fusion as the gallery shows it: a portal opens in front of the hung portrait with its intro, which brings the portrait and what was thrown into it into orbit around it, while the portal shows their images in turn.
+ * A fusion as the gallery shows it: paint peels off the hung portrait as it is struck and circles in front of it until the portal has loaded, which then opens in it on the fusion’s first beat with its intro, which brings the portrait and what was thrown into it into orbit around it, while the portal shows their images in turn.
  * The director tells it how the fusion went and waits for its timeline: a result never shows before {@link FusionTiming.minimum} and flips out after the climax, while a failure only waits for the intro and hands everything back after the fizzle.
- * Its own clock is the world’s (`worldClock`), which the renderer follows too, like both follow the virtual clock of the film script: it stands still while the world is frozen, so the fusion goes on right where it stood, while the image model keeps working.
+ * Its own clock counts from that first beat, so it is negative before, and stands still at the moment the paint starts to contract while the portal still loads. It runs on the world’s (`worldClock`), which the renderer follows too, like both follow the virtual clock of the film script: it stands still while the world is frozen, so the fusion goes on right where it stood, while the image model keeps working.
  */
 export default class Fusion {
   /** seconds into the fusion that the player broke it off, by jumping into its portal */
@@ -102,6 +106,8 @@ export default class Fusion {
   /** unique among the fusions of the page */
   readonly id = ++opened
   outcome?: FusionOutcome
+  /** images its ingredients still contribute, like a prop’s studio photograph in the making, which the first beat waits for too */
+  pendingImages = 0
   /** the result once it is in: the fused image, or the hung portrait’s own where nothing was contributed to fuse it with, with its size and maps */
   result?: FusionResult
   /** seconds into the fusion that the result came in, after which it waits for its image to decode and its portal to draw it ahead before its climax */
@@ -117,8 +123,11 @@ export default class Fusion {
   /** aborted once the player breaks the fusion off, which makes the image model give up */
   readonly signal: AbortSignal
   readonly spec: FusionSpec
-  readonly startedAt = worldClock.now()
+  /** when it was opened by the strike, by the world’s clock */
+  readonly struckAt = worldClock.now()
   readonly timing: FusionTiming
+  /** when its first beat falls, by the world’s clock, once that is known */
+  private beatAt?: number
   private readonly canceller = new AbortController
   private readonly hold?: FusionOptions['hold']
   private readonly holds: Array<ImageHold> = []
@@ -130,7 +139,7 @@ export default class Fusion {
   private releaseFrame?: () => void
   private readonly reserveFrame?: FusionOptions['reserveFrame']
 
-  constructor(spec: FusionSpec, {frame, hold, onClose, rehearsed = false, reserveFrame, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
+  constructor(spec: FusionSpec, {awaited = false, frame, hold, onClose, rehearsed = false, reserveFrame, timing = fusionTimingFor(spec.latches.length)}: FusionOptions) {
     this.spec = spec
     this.signal = this.canceller.signal
     this.frame = frame
@@ -141,6 +150,14 @@ export default class Fusion {
     if (rehearsed) {
       this.rehearsal = Promise.withResolvers()
     }
+    if (!awaited) {
+      this.beatAt = this.struckAt
+    }
+  }
+
+  /** whether the moment of its first beat is known, as its portal has loaded or the fusion waited for that long enough */
+  get begun() {
+    return this.beatAt !== undefined || this.elapsed() > -feel.contraction
   }
 
   /** seconds after the result flipped out that the party effects burst out of the portal’s middle, as the feel has them, negative for before it, through the climax, though no sooner than the climax begins */
@@ -172,6 +189,15 @@ export default class Fusion {
     }
   }
 
+  /** Tells the fusion that its portal has loaded all it shows until it brews, so the paint contracts and the first beat falls: as soon as that is done, but no sooner than {@link feel}’s `overture` after the strike. Does nothing the second time. */
+  begin() {
+    if (this.beatAt === undefined) {
+      const now = worldClock.now()
+      // The clock runs on from where it stands.
+      this.beatAt = now - this.elapsed(now) * 1000
+    }
+  }
+
   /**
    * Breaks the fusion off while it still brews, as the player does by jumping into its portal: the portal recoils at once, {@link signal} tells the image model to give up, and the fusion fails like one that went wrong as the next turn of the images begins, no sooner than the end of its intro.
    * A result that came in early, like one made locally without AI, which is ready at once, only shows once its climax begins, so until then it still brews as far as the player can tell, and breaking it off drops the result.
@@ -197,9 +223,14 @@ export default class Fusion {
     return (emergedAt ?? outcome.at + timing.climax) + this.effectDelay
   }
 
-  /** seconds since the fusion started */
+  /** Seconds into the fusion, from its first beat on: negative before, counting down from {@link feel}’s `overture` and standing still where the paint starts to contract until {@link begin} or for as long as {@link openingPatience} lets it. */
   elapsed(now = worldClock.now()) {
-    return (now - this.startedAt) / 1000
+    if (this.beatAt !== undefined) {
+      return (now - this.beatAt) / 1000
+    }
+    const {contraction, overture} = feel
+    const since = this.sinceStrike(now)
+    return Math.max(Math.min(since - overture, -contraction), since - openingPatience)
   }
 
   /** Marks the result as committed: it flips out of the portal now, which closes once its {@link outro} is over, as the feel has it by then, which the fusion editor may change meanwhile. */
@@ -210,6 +241,18 @@ export default class Fusion {
     const emergedAt = Math.max(this.elapsed(), this.outcome.at + this.timing.climax)
     this.emergedAt = emergedAt
     this.closeAt(() => emergedAt + this.outro).catch(() => this.close())
+  }
+
+  /** Has the first beat wait for an image still in the making, which the portal shows from its next turn on once it is there. */
+  async expectImage(image: Promise<Blob | string>) {
+    this.pendingImages++
+    try {
+      this.addImage(await image)
+    } catch {
+      // The ingredient then shows nothing.
+    } finally {
+      this.pendingImages--
+    }
   }
 
   /** Shows the failure, no sooner than the end of the intro, as it need not wait for the minimum: the portal fizzles out, the hung portrait flies back to its wall and what was thrown into it is spat out. Resolves once all of it is back, also when the fusion was already failing, like one the player broke off. */
@@ -247,6 +290,11 @@ export default class Fusion {
   /** Tells the fusion that its portal drew the result ahead, as the work flipping out will show it, so its climax can begin; see {@link FusionOptions.rehearsed}. */
   rehearsed() {
     this.rehearsal?.resolve()
+  }
+
+  /** seconds since the strike that opened it */
+  sinceStrike(now = worldClock.now()) {
+    return (now - this.struckAt) / 1000
   }
 
   /**

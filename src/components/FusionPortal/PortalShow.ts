@@ -9,11 +9,12 @@ import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import type OrbContents from '#src/orbs/base/OrbContents.ts'
 import type {PartyShow} from '#src/party_effects/index.ts'
-import type {Camera, Texture} from 'three/webgpu'
+import type {Avatar} from './PortalLoading.ts'
+import type {Camera} from 'three/webgpu'
 
 import {clamp, smootherstep} from 'math'
 import hsl from 'okhsl'
-import {Color, Group, PointLight, Vector3} from 'three/webgpu'
+import {Color, Group, PointLight, Quaternion, Vector3} from 'three/webgpu'
 
 import {portraitFrame} from '#src/frames/index.ts'
 import playArcCrack from '#src/lib/audio/arcCrack.ts'
@@ -44,16 +45,13 @@ import {shockwaveRing} from '#src/portal_rings/index.ts'
 import {plainShockwaveSpeed} from '#src/portal_rings/lib/ringNodes.ts'
 import {ringMoments} from '#src/portal_rings/moments.ts'
 
+import PortalLoading from './PortalLoading.ts'
 import ResultRehearsal from './ResultRehearsal.ts'
 import Satellites from './Satellites.ts'
 
 type Stage = 'brewing' | 'climax' | 'emerged' | 'fizzle'
-type HeldImage = {
+type HeldImage = Avatar & {
   release: () => void
-  texture?: Texture<{
-    height: number
-    width: number
-  }>
 }
 
 /** how far the portal’s light reaches, in meters */
@@ -63,6 +61,11 @@ const lightBoost = {
   factor: 3,
   upTo: 60,
 }
+/** seconds the paint may start to peel off late, as its pipeline only just compiled, without holding up the first beat */
+const forgiven = 0.1
+const upright = new Vector3(0, 1, 0)
+const hanging = new Quaternion
+const spot = new Vector3
 const middle = new Vector3
 const seen = new Vector3
 const aim = new Vector3
@@ -86,7 +89,11 @@ export default class PortalShow {
   /** whether the portal dealt the view a blow last frame */
   private impacting = false
   private last?: number
+  /** seconds after the strike that the paint started to peel off, once its pipeline had compiled */
+  private late = 0
   private readonly light = new PointLight(hsl.integer(0, 0, 100), 0, lightRange, 2)
+  /** what of it still loads, until it told the fusion that all of it has */
+  private loading?: PortalLoading
   private readonly paint: PortalPalette = {
     core: new Color,
     rim: new Color,
@@ -115,13 +122,14 @@ export default class PortalShow {
   private readonly visuals: PortalVisuals
 
   /**
-   * @param renderer tells once what the portal draws ahead of the result draws, see {@link ResultRehearsal}
+   * @param renderer tells once what the portal shows and what it draws ahead of the result draws, see {@link PortalLoading} and {@link ResultRehearsal}
    */
   constructor(fusion: Fusion, renderer?: GalleryRenderer) {
     this.fusion = fusion
     this.satellites = new Satellites(fusion)
     this.rehearsal = new ResultRehearsal(fusion, source => this.image(source), renderer)
     this.visuals = PortalVisuals.take(fusion.spec.looks.find((look): look is OrbContents => !isImage(look)))
+    this.loading = new PortalLoading(this.visuals, renderer)
     // An orb’s contents stand in the portal as in the orb, upright, facing out of the wall.
     this.visuals.core.uniforms.contentsFront.value.fromArray(fusion.frame.normal)
     this.palette = paletteOf(fusion.spec.color)
@@ -164,6 +172,7 @@ export default class PortalShow {
     for (const effect of this.effects) {
       effect.dispose()
     }
+    this.loading?.dispose()
     // Before the images it shows are let go of.
     this.rehearsal.dispose()
     for (const image of this.images.values()) {
@@ -173,12 +182,14 @@ export default class PortalShow {
     this.visuals.dispose()
   }
 
-  /** Brings everything to `elapsed` seconds into the fusion, as `camera` sees it. */
+  /** Brings everything to `elapsed` seconds into the fusion, negative before its first beat, as `camera` sees it. */
   update(elapsed: number, camera?: Camera) {
     const {fusion, visuals} = this
     const {frame, outcome, timing} = fusion
     const delta = this.last === undefined ? 0 : clamp(elapsed - this.last, 0, 0.1)
     this.last = elapsed
+    const since = fusion.sinceStrike()
+    this.load(since)
     this.rehearsal.update(elapsed)
     const images = fusion.spec.looks.length
     const envelope = portalEnvelope(elapsed, outcome, fusion.emergedAt, timing, images, fusion.canceledAt)
@@ -227,36 +238,43 @@ export default class PortalShow {
     sparks.energy.value = envelope.size > 0.05 ? envelope.energy * (1 - envelope.embers) * feel.sparkGlow : 0
     sparks.burst.value = envelope.burst * feel.sparkSpeed
     sparks.burstStrength.value = envelope.burstStrength * feel.sparkGlow
-    warpIntro(visuals.warp, elapsed, timing)
-    const {charge} = envelope
-    if (charge) {
-      chargeWarp(visuals.warp, charge)
+    // Until all of it has loaded, every part keeps drawing as it was made, see `PortalLoading`.
+    if (!this.loading) {
+      warpIntro(visuals.warp, elapsed, timing)
+      const {charge} = envelope
+      if (charge) {
+        chargeWarp(visuals.warp, charge)
+      }
+      updateInhalation(visuals.inhalation, elapsed, timing, uniforms.radius.value, charge)
     }
-    updateInhalation(visuals.inhalation, elapsed, timing, uniforms.radius.value, charge)
     this.satellites.update(elapsed)
     middle.fromArray(frame.center)
     this.satellites.layer(camera, middle, uniforms.radius.value)
     for (const [index, {extent, toLocal}] of visuals.core.held.entries()) {
       this.satellites.solid(index, toLocal.value, extent.value)
     }
-    const spared = this.spared(elapsed)
-    for (const [index, trail] of visuals.trails.entries()) {
-      // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the flight into the orbit leaves trails; the satellites spiral into the portal through the climax without any. What it has drawn stays in the air even once the portal hands the satellite back.
-      trail.update(this.satellites.orbiting(index), frame, timing, elapsed, fusion)
-      trail.energy.value *= spared
+    if (!this.loading) {
+      const spared = this.spared(elapsed)
+      for (const [index, trail] of visuals.trails.entries()) {
+        // Its head streams out of the satellite’s inside rather than its middle, which a work has in front of its image. Only the flight into the orbit leaves trails; the satellites spiral into the portal through the climax without any. What it has drawn stays in the air even once the portal hands the satellite back.
+        trail.update(this.satellites.orbiting(index), frame, timing, elapsed, fusion)
+        trail.energy.value *= spared
+      }
+      this.rebound(moment, elapsed, left, envelope.pulseSwell)
+      // Once the room is bent as it will be, as they follow it.
+      this.hold(elapsed)
     }
-    this.rebound(moment, elapsed, left, envelope.pulseSwell)
-    // Once the room is bent as it will be, as they follow it.
-    this.hold(elapsed)
     this.impact(moment, elapsed, camera)
     this.light.intensity = (envelope.light + (lightBoost.factor - 1) * Math.min(envelope.light, lightBoost.upTo)) * feel.light
+    this.flow(since, elapsed)
     // Its shadows fade in as it opens, from when and over as long as the feel has them, and fade out as the climax draws the satellites into the light, where they would sweep ever larger over the room, until when the feel has them gone; while there are none, before and after, it holds no slot of the shadow pool, which draws nothing for it.
     const shadow = envelope.shadow ?? 1
     this.light.userData.shadow = shadow > 0
     this.light.userData[shadowIntensityKey] = shadow
-    this.strike(elapsed)
+    this.strike(since)
     this.light.color.copy(this.paint.swirl).lerp(this.paint.rim, envelope.flash / 2)
-    if (!this.sound && this.stage === 'brewing') {
+    // Its score runs from the first beat, once that is known.
+    if (!this.sound && this.stage === 'brewing' && fusion.begun) {
       this.sound = this.listen()
     }
     const orbit = elapsed < timing.intro ? introOrbitRate(elapsed, timing) : (orbitAngle(0, elapsed, this.climax()) - orbitAngle(0, elapsed - 0.01, this.climax())) / 0.01
@@ -355,6 +373,30 @@ export default class PortalShow {
     }
   }
 
+  /** The hung work’s paint `since` seconds after the strike, `elapsed` seconds into the fusion: peeling off, circling and contracting into the ball the portal opens in. The portal’s light comes over from the work with it. */
+  private flow(since: number, elapsed: number) {
+    const {fusion: {frame, spec: {looks, work}}, light, struck, visuals: {pigment}} = this
+    middle.fromArray(frame.center)
+    light.position.copy(middle)
+    const held = this.satellites.orbiting(0)?.pose
+    const position = held?.position ?? spot.fromArray(work.position)
+    const {point} = struck ?? {point: work.position}
+    const look = looks.at(0)
+    pigment.update(since - this.late, elapsed, frame.center, {
+      depth: portraitFrame(work.frame).imageDepth,
+      height: work.height,
+      width: work.width,
+      image: look && isImage(look) ? this.image(look.source) : undefined,
+      position,
+      quaternion: held?.quaternion ?? hanging.setFromAxisAngle(upright, work.rotation),
+      struck: [(point[0] - work.position[0]) * frame.tangent[0] + (point[2] - work.position[2]) * frame.tangent[2], point[1] - work.position[1]],
+    })
+    if (pigment.visible) {
+      light.position.lerpVectors(position, middle, 0.2 + 0.8 * pigment.travelled)
+      light.intensity += pigment.glow * feel.light
+    }
+  }
+
   /** The tethers `elapsed` seconds into the fusion, along with the room their satellites’ trails hang in: lashing out and pulling the satellites along until the landing beat snaps them, which leaves the portal’s halves to be sucked in and the satellites’ to trail off them like tails. */
   private hold(elapsed: number) {
     const {fusion: {frame, timing}, satellites, visuals: {core, tails, tethers, trails, warp}} = this
@@ -391,10 +433,15 @@ export default class PortalShow {
     let image = this.images.get(source)
     if (!image) {
       const {texture, release} = holdArtworkTexture(source)
-      const held: HeldImage = {release}
+      const held: HeldImage = {
+        release,
+        settled: false,
+      }
       void texture.then(loaded => {
         held.texture = loaded
-      }, () => {})
+      }, () => {}).finally(() => {
+        held.settled = true
+      })
       image = held
       this.images.set(source, image)
     }
@@ -437,6 +484,28 @@ export default class PortalShow {
     sound.open(fusion.timing, fusion.spec.latches, elapsed)
     sound.inhale(this.visuals.inhalation.design, fusion.timing, elapsed).catch(reportError)
     return sound
+  }
+
+  /** Tells the fusion once the portal has loaded all it shows until it brews, `since` seconds after the strike, so its first beat falls. The paint only peels off once it draws itself, and if that came late, the beat leaves it the time to come over. */
+  private load(since: number) {
+    const {fusion, loading} = this
+    if (!loading) {
+      return
+    }
+    if (!fusion.begun && !loading.painted) {
+      this.late = since
+    }
+    const avatars = fusion.spec.looks.filter(isImage).map(({source}) => {
+      this.image(source)
+      return this.images.get(source)!
+    })
+    // Asked in every frame, as it has the avatars upload.
+    const loaded = loading.done(avatars) && fusion.pendingImages === 0
+    if (fusion.begun || loaded && (this.late < forgiven || since - this.late >= feel.overture - feel.contraction)) {
+      loading.dispose()
+      this.loading = undefined
+      fusion.begin()
+    }
   }
 
   /** Implosion and rebound: the warp drags the room in through the climax and blasts it out as the result flips out, or bends it a little on the beats, `elapsed` seconds into the fusion, a beat’s riding the latest shockwave out of the disc it left, `left` meters in radius, which the disc is `swell` times as big as now. */
@@ -517,10 +586,10 @@ export default class PortalShow {
     return outcome?.kind === 'failure' ? 1 - smootherstep(0, timing.fizzle, elapsed - outcome.at) : 1
   }
 
-  /** The strike that opened the fusion, `elapsed` seconds after it: its ripple, and its crack once, as soon as it can sound. */
-  private strike(elapsed: number) {
+  /** The strike that opened the fusion, `since` seconds after it: its ripple, and its crack once, as soon as it can sound. */
+  private strike(since: number) {
     const {struck, visuals} = this
-    visuals.ripple.update(struck ? elapsed : 10)
+    visuals.ripple.update(struck ? since : 10)
     if (!struck?.silent) {
       return
     }
@@ -528,7 +597,7 @@ export default class PortalShow {
     if (engine && useGallery.getState().sound) {
       struck.silent = false
       // Too late, it would sound apart from the strike.
-      if (elapsed < 0.15) {
+      if (since < 0.15) {
         playArcCrack(engine.world, struck.point, struck.strength)
       }
     }

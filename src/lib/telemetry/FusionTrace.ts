@@ -68,16 +68,19 @@ export default class FusionTrace {
     return this.error !== undefined || outcome?.kind === 'failure' ? 'failed' : 'aborted'
   }
 
-  /** Ends the span with the outcome and when its steps happened, in seconds into the fusion. Does nothing the second time. */
+  /** Ends the span with the outcome, how long after the strike its first beat fell and when its steps happened, in seconds from that beat. Does nothing the second time. */
   end() {
     if (this.ended) {
       return
     }
     this.ended = true
     const {canceledAt, emergedAt, outcome, resultAt} = this.fusion
+    // how long the paint circled before the first beat, which waits for the portal to load
+    const overture = this.fusion.begun ? this.fusion.sinceStrike() - this.fusion.elapsed() : undefined
     const result = this.outcome
     this.span.end(result === 'failed' ? 'error' : 'ok', Object.fromEntries(Object.entries({
       'fusion.outcome': result,
+      'fusion.overture_s': seconds(overture),
       'fusion.result_at_s': seconds(resultAt),
       'fusion.outcome_at_s': seconds(outcome?.at),
       'fusion.emerged_at_s': seconds(emergedAt),

@@ -48,7 +48,7 @@ const worldModules: Record<WorldId, (search: string) => Promise<World>> = {
 }
 const videoSize = 2160
 /** how long a film lasts unless its camera path, --emphasis party or --end says otherwise, in seconds */
-const filmLength = 20
+const filmLength = 21.5
 /** how long a film of --emphasis party goes on once the ingredient’s effect is over and the portal has closed, in seconds */
 const partyOutro = 1
 /** rows the probe renders, which only has to get the physics right */
@@ -138,10 +138,10 @@ const followReach = 0.6
 const recoilReach = 1.8
 
 /** How the throw moves the camera on top of its path `time` seconds into the film, as offsets of its radius and height in meters and its field of view in degrees: it dollies after the orb as it flies, rising a little with its arc, and the strike knocks it back, further than it stood when it threw, until the singularity’s pull draws it in again for the burst. */
-export function throwMotion(time: number, {strike, throwAt}: Pick<Timeline, 'strike' | 'throwAt'>) {
+export function throwMotion(time: number, {beat, strike, throwAt}: Pick<Timeline, 'beat' | 'strike' | 'throwAt'>) {
   const flight = remapClamp(time, throwAt, strike, 0, 1)
   const struck = kick(time - strike)
-  const recoil = struck * (1 - ease((time - strike - 0.35) / 1.1))
+  const recoil = struck * (1 - ease((time - beat - 0.35) / 1.1))
   return {
     radius: -followReach * ease(flight) * (1 - struck) + recoilReach * recoil,
     height: 0.12 * Math.sin(Math.PI * flight) + 0.2 * recoil,
@@ -158,15 +158,15 @@ export function orbitDistance(portal: Pick<PortalFrame, 'orbit'>, fov: number) {
 }
 
 /** The camera’s path round the portal through the fusion until the closing shot takes over: it creeps toward the work, rushes in low and tilted on the singularity, is knocked back by its burst, cranes up and round while the ember beats, sweeps back across while the images take their turns and pushes in through the climax. */
-export function orbitKeys({emergence, strike, throwAt}: Timeline): Array<OrbitKey> {
+export function orbitKeys({beat, emergence, strike, throwAt}: Timeline): Array<OrbitKey> {
   return [
     [0, -26, 3.5, 1.62, 50, 0],
     [throwAt, -24, 3.4, 1.62, 50, 0],
     [strike, -19, 3.1, 1.58, 50, 0],
-    [strike + 1.45, -7, 2.2, 1.45, 60, -5],
-    [strike + 2.6, -4, 2.9, 1.65, 52, -1],
-    [strike + 4.6, 30, 3, 2.3, 48, 2],
-    [strike + 8.5, 8, 2.7, 1.95, 46, 0],
+    [beat + 1.45, -7, 2.2, 1.45, 60, -5],
+    [beat + 2.6, -4, 2.9, 1.65, 52, -1],
+    [beat + 4.6, 30, 3, 2.3, 48, 2],
+    [beat + 8.5, 8, 2.7, 1.95, 46, 0],
     [emergence - 1.5, -30, 3.1, 1.6, 46, 0],
     [emergence, -20, 2.8, 1.5, 44, -2],
     // out of the way of the result, which flips up toward the room
@@ -452,10 +452,10 @@ export const partyLength = (effect?: PartyEffect) => Math.max(vanished(), vanish
 
 /** Where the camera is and what it looks at `time` seconds into the film, before it is held by hand and the emphasis ends the film: its path round the portal, which holds where it stepped aside for the result, looking at the portal. */
 export function pathAt(time: number, {flight, portal, timeline, work, world}: PathContext): Shot {
-  const {emergence, strike, throwAt} = timeline
+  const {beat, emergence, strike, throwAt} = timeline
   const [angle, keyed, height, fov, roll] = throughKeys(orbitKeys(timeline), time)
   // From the burst until the climax, the camera stands back far enough to keep the satellites in view.
-  const framing = ease((time - strike - 1.5) / 0.7) * (1 - ease((time - emergence + 1.5) / 1.2))
+  const framing = ease((time - beat - 1.5) / 0.7) * (1 - ease((time - emergence + 1.5) / 1.2))
   const radius = mix(keyed, Math.max(keyed, orbitDistance(portal, fov)), framing)
   const thrown = throwMotion(time, timeline)
   const eye = aroundPortal(world, portal, angle, radius + thrown.radius, height + thrown.height)
@@ -696,7 +696,7 @@ export function findLanding(dumps: ReadonlyArray<{
   }
 }
 /** the moments a plan has keys of the camera’s path at: where orbitKeys has them, round the throw and the strike, where the burst knocks the camera back and where it holds after stepping aside for the result */
-const planKeyTimes = ({emergence, end, strike, throwAt}: Timeline) => [0, throwAt, (throwAt + strike) / 2, strike, strike + 0.3, strike + 0.75, strike + 1.45, strike + 2.1, strike + 2.6, strike + 4.6, strike + 6.5, strike + 8.5, emergence - 1.5, emergence, emergence + 0.8, emergence + 1.6, emergence + 2.6, (emergence + 2.6 + end) / 2, end].filter((time, index, times) => time <= end && time > (times[index - 1] ?? -1))
+const planKeyTimes = ({beat, emergence, end, strike, throwAt}: Timeline) => [0, throwAt, (throwAt + strike) / 2, strike, strike + 0.3, beat, beat + 0.75, beat + 1.45, beat + 2.1, beat + 2.6, beat + 4.6, beat + 6.5, beat + 8.5, emergence - 1.5, emergence, emergence + 0.8, emergence + 1.6, emergence + 2.6, (emergence + 2.6 + end) / 2, end].filter((time, index, times) => time <= end && time > (times[index - 1] ?? -1))
 const roundShot = ({fov, position, roll, target}: Shot): Shot => ({
   position: position.map(value => Number(value.toFixed(5))) as Vec3,
   target: target.map(value => Number(value.toFixed(5))) as Vec3,
@@ -746,6 +746,7 @@ const main = async (options: RenderFusionValues) => {
   const timeline: Timeline = {
     throwAt,
     strike: throwAt + 0.4,
+    beat: 0,
     emergence: 0,
     end: ending === undefined ? camera?.end ?? filmLength : positiveNumber(ending, 'end'),
   }
@@ -764,8 +765,13 @@ const main = async (options: RenderFusionValues) => {
   const shot = (closing?: Closing) => (time: number): Shot => emphasized(hold(base(time), time), closing, time, timeline, closed => hold(closed, time))
   // The throw leaves from in front of the camera as it is when it throws, whose path bends toward where the orb strikes, which depends on where it leaves from: a few rounds settle both. The throw’s own motion of the camera only starts after it.
   let from: Vec3 = [0, 0, 0]
+  /** Has what follows the strike follow it: the film waits for all that a portal shows before it throws, so the first beat falls as soon as it can. */
+  const struck = () => {
+    timeline.beat = timeline.strike + feel.overture
+    timeline.emergence = timeline.beat + fusionTiming.minimum + fusionTiming.climax
+  }
   for (let round = 0; round < 8; round++) {
-    timeline.emergence = timeline.strike + fusionTiming.minimum + fusionTiming.climax
+    struck()
     from = holdPoint(shot()(throwAt))
     const aim = aimThrow(from, slot.position, throwSpeed)
     if (!aim) {
@@ -782,7 +788,7 @@ const main = async (options: RenderFusionValues) => {
       break
     }
   }
-  timeline.emergence = timeline.strike + fusionTiming.minimum + fusionTiming.climax
+  struck()
   if (emphasis === 'party' && ending === undefined) {
     // on the first frame a second after the party is over
     timeline.end = Math.ceil((timeline.emergence + partyLength(effect) + partyOutro) * fps - 1e-6) / fps

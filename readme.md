@@ -530,12 +530,12 @@ await film({
 
 #### fusion film
 
-20 seconds AV1 + Opus to out/fusion/*.webm
+21.5 seconds AV1 + Opus to out/fusion/*.webm
 
 ```TypeScript
 import renderFusion from './scripts/renderFusion.ts'
 
-// by default a Spook Orb thrown into the first work of the Banquet, in cinematic graphics with sound, 20 s as an AV1 WebM
+// by default a Spook Orb thrown into the first work of the Banquet, in cinematic graphics with sound, 21.5 s as an AV1 WebM
 await renderFusion({
   width: 1080,
   height: 1080,

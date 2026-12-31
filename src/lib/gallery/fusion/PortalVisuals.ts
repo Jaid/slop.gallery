@@ -12,6 +12,7 @@ import {environmentSeed} from '#src/lib/gameSeed.ts'
 import Spares from '../preparation/Spares.ts'
 import Backdrop from './Backdrop.ts'
 import PrismRipple from './impact/PrismRipple.ts'
+import Pigment from './Pigment.ts'
 import PortalCore from './PortalCore.ts'
 import {momentRings} from './portalRings.ts'
 import PortalSparks from './PortalSparks.ts'
@@ -59,7 +60,7 @@ export function paletteOf(color?: number): PortalPalette {
 }
 
 /**
- * Everything a fusion’s portal draws: its glowing disc and its sparks, and the parts only the intro shows, the inhalation and a tether and a trail for each of the two things orbiting it, or the intro and the climax, the warp, and what the landing leaves of the tethers, their tails. All but the tethers, their tails and the trails stand at the portal’s middle; those lay themselves out in the world.
+ * Everything a fusion’s portal draws: the paint it opens in, its glowing disc and its sparks, and the parts only the intro shows, the inhalation and a tether and a trail for each of the two things orbiting it, or the intro and the climax, the warp, and what the landing leaves of the tethers, their tails. All but the tethers, their tails and the trails stand at the portal’s middle; those lay themselves out in the world.
  * The portal of a fusion with an orb whose contents it shows in its disc is made for those contents, see `PortalCore`.
  * At radius 0 and without energy, nothing shows, but every part still draws, which lets their pipelines compile behind the loading screen.
  * Every part has a material of its own, so new visuals build all their node graphs as they first draw: a portal builds none as it opens if it takes over visuals that were drawn ahead, see {@link prepare}.
@@ -87,6 +88,8 @@ export default class PortalVisuals {
   readonly backdrop = new Backdrop
   readonly core: PortalCore
   readonly inhalation = new Inhale
+  /** the hung work’s paint, which circles until the portal opens in it */
+  readonly pigment = new Pigment
   /** the ripple the strike that opened it sends out from where it struck the work */
   readonly ripple = new PrismRipple
   readonly root = new Group
@@ -103,7 +106,7 @@ export default class PortalVisuals {
       designs[trail](ink)
     }
     this.root.name = 'fusion'
-    this.middle.add(this.warp, this.core, this.sparks, this.inhalation)
+    this.middle.add(this.warp, this.core, this.sparks, this.inhalation, this.pigment)
     this.root.add(this.backdrop, this.middle, ...this.trails, ...this.tethers, ...this.tails, this.ripple)
   }
 
@@ -113,6 +116,7 @@ export default class PortalVisuals {
     this.sparks.dispose()
     this.warp.dispose()
     this.inhalation.dispose()
+    this.pigment.dispose()
     this.ripple.dispose()
     for (const part of Iterator.concat(this.tethers, this.tails, this.trails)) {
       part.dispose()
@@ -121,21 +125,24 @@ export default class PortalVisuals {
 
   paint({core, rim, swirl}: PortalPalette) {
     this.core.uniforms.core.value.copy(core)
-    this.ripple.paint({
-      core,
-      rim,
-      swirl,
-    })
+    for (const part of [this.pigment, this.ripple]) {
+      part.paint({
+        core,
+        rim,
+        swirl,
+      })
+    }
     for (const {uniforms} of [this.core, this.sparks, ...this.tethers, ...this.tails, ...this.trails]) {
       uniforms.rim.value.copy(rim)
       uniforms.swirl.value.copy(swirl)
     }
   }
 
-  /** Moves the disc and the sparks to the portal’s middle and fits its inhalation to the room and fusion hue. */
+  /** Moves the disc and the sparks to the portal’s middle and fits its paint and its inhalation to the room and the latter to the fusion’s hue. */
   place(frame: PortalFrame, color = portalPalette.swirl) {
     this.middle.position.fromArray(frame.center)
     this.inhalation.place(frame)
+    this.pigment.place(frame)
     this.inhalation.paint(color)
   }
 }

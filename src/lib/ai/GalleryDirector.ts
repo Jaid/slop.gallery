@@ -289,7 +289,7 @@ export default class GalleryDirector {
       }))
     }
     for (const look of recipe.pendingLooks) {
-      void look.then(image => fusion.addImage(image), () => {})
+      fusion.expectImage(look).catch(reportError)
     }
     try {
       await this.brew(a, fusion, recipe, current, {

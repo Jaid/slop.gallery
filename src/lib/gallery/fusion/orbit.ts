@@ -312,7 +312,7 @@ function entering(frame: PortalFrame, timing: FusionTiming, satellite: Satellite
   }
   return out
 }
-/** Where the satellite is `t` seconds into the choreography until the ember yanks it in: rattling, then dragged toward the singularity, swirling and spinning, and knocked out by the burst to its own side, past the place the ember will yank it to, drifting there and still turning. */
+/** Where the satellite is `t` seconds into the choreography until the ember yanks it in: where it was seized until the first beat, then rattling, then dragged toward the singularity, swirling and spinning, and knocked out by the burst to its own side, past the place the ember will yank it to, drifting there and still turning. */
 function loose(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrbit, t: number, out: SatellitePose) {
   const start = drags[Math.min(satellite.index, drags.length - 1)]
   center.fromArray(frame.center)
@@ -322,7 +322,8 @@ function loose(frame: PortalFrame, timing: FusionTiming, satellite: SatelliteOrb
   out.scale = 1
   if (t < start) {
     // It rattles ever harder as the pull takes hold, until it tears loose.
-    const shake = 3 * (t / start) ** 2 * (1 - t / start)
+    const taken = Math.max(0, t / start)
+    const shake = 3 * taken ** 2 * (1 - taken)
     out.position.addScaledVector(toward, 0.05 * shake * (1 + Math.sin(t * 53 + satellite.index * 2)))
     out.quaternion.premultiply(turn.setFromAxisAngle(toward, 0.12 * shake * Math.sin(t * 71)))
     return out

@@ -19,10 +19,14 @@ export const drawOrder = {
   marks: 0.6,
   /** a glass orb in orbit, whose tether ends inside it */
   glass: 0.75,
+  /** the paint a portal opens in, while it gathers and nothing bends the room yet: what flows in front of a glass orb covers it, and what is behind it stays behind */
+  pigment: 0.9,
   /** a glass orb while the disc covers it, as anywhere else */
   covered: 0,
   /** the grains of a portal ring that lie over what its glow covers */
   over: 1.1,
+  /** the ball of that paint once the singularity tore open in it, before the room’s warp at −1, which bends it along */
+  swallowed: -1.5,
 }
 const eye = new Vector3
 const ahead = new Vector3
