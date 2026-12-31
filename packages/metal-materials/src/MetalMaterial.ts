@@ -9,6 +9,8 @@ import metalGraph from './metalGraph.ts'
 export type MetalMaterialOptions = {
   /** what it reflects instead of the scene’s environment, like a softly lit studio whose softboxes draw long, crisp highlights along rails; the material borrows it and never disposes it */
   environment?: Texture | null
+  /** how strongly it reflects its own `environment`, 1 by default; the scene’s has a strength of its own, `Scene.environmentIntensity` */
+  environmentIntensity?: number
   /** the graph to run, built by `createMetalGraph` from a mask of nodes of its own, like a geometry’s attributes; build it once and hand it to every material that shares it */
   graph?: MetalGraph
   /** the name of a vec2 attribute of the geometry telling how deep in a hole through the metal a point lies, which shows dark scale instead, and how freshly honed or polished it is, which keeps it bright and free of patina */
@@ -47,10 +49,11 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
   readonly patinaSurface = new Vector4
   readonly wearColor = new Color
   #finish: MetalFinish
-  constructor(finish: MetalFinish, {environment = null, graph, mask}: MetalMaterialOptions = {}) {
+  constructor(finish: MetalFinish, {environment = null, environmentIntensity = 1, graph, mask}: MetalMaterialOptions = {}) {
     super()
     this.graph = graph ?? metalGraph(mask)
     this.envMap = environment
+    this.envMapIntensity = environmentIntensity
     this.colorNode = this.graph.reflectance
     this.metalnessNode = this.graph.metalness
     this.roughnessNode = this.graph.roughness
@@ -70,7 +73,6 @@ export default class MetalMaterial extends MeshPhysicalNodeMaterial {
     this.#finish = finish
     const {grain, grime, hammer, lacquer, patina, wear} = finish
     this.name = finish.title
-    this.envMapIntensity = finish.reflections ?? 0.5
     setTint(this.metalColor, finish.color)
     this.metalSurface.set(finish.roughness, finish.metalness ?? 1, lacquer?.amount ?? 0, lacquer?.roughness ?? 0)
     setTint(this.wearColor, wear?.color ?? finish.color)

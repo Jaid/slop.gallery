@@ -40,9 +40,7 @@ test('features a finish lacks are switched off', () => {
   expect(material.metalRelief.y).toBe(0)
   expect([material.metalGrain.x, material.metalGrain.y, material.metalGrain.z]).toEqual([0, 0, 0])
   expect(material.metalSurface.z).toBe(0)
-  expect(material.envMapIntensity).toBe(finishes.brass.reflections)
   const steel = new MetalMaterial(finishes.steel)
-  expect(steel.envMapIntensity).toBe(0.5)
   expect(steel.metalSurface.y).toBe(1)
 })
 test('linear colors stay linear', () => {
@@ -60,12 +58,19 @@ test('a mask attribute gets a graph of its own, shared by every metal reading it
   expect(masked.customProgramCacheKey()).toBe(other.customProgramCacheKey())
   expect(masked.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey())
 })
-test('the environment is borrowed', () => {
+test('the environment is borrowed and reflected as strongly as told, whatever the finish', () => {
   const environment = new DataTexture
   let disposals = 0
   environment.addEventListener('dispose', () => disposals++)
-  const material = new MetalMaterial(finishes.gold, {environment})
+  const material = new MetalMaterial(finishes.gold, {
+    environment,
+    environmentIntensity: 0.4,
+  })
+  material.finish = finishes.steel
   expect(material.envMap).toBe(environment)
+  expect(material.envMapIntensity).toBe(0.4)
+  const mirror = new MetalMaterial(finishes.gold, {environment})
+  expect(mirror.envMapIntensity).toBe(1)
   material.dispose()
   expect(disposals).toBe(0)
 })

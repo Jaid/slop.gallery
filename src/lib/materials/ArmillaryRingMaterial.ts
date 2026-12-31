@@ -8,8 +8,7 @@ import {Color, Vector4} from 'three/webgpu'
 
 import {armillaryBand} from '../gallery/moonfall/ArmillaryBandGeometry.ts'
 import {heightNormal, inside, line, visibleDetail} from './filters.ts'
-import {metalFinishes, withMetalOutputs} from './metals.ts'
-import {studioEnvironment} from './studio.ts'
+import {inStudio, metalFinishes, withMetalOutputs} from './metals.ts'
 
 /** The engraving every band shares, reading its radius, bead and hue from the material. */
 function engraving(graph: MetalGraph) {
@@ -54,7 +53,7 @@ export default class ArmillaryRingMaterial extends MetalMaterial {
   readonly inlayColor: Color
 
   constructor(radius: number, hue: number) {
-    super(metalFinishes.armillaryBronze, {environment: studioEnvironment})
+    super(metalFinishes.armillaryBronze, inStudio(metalFinishes.armillaryBronze))
     this.name = 'Armillary band'
     this.armillary.x = radius
     this.inlayColor = new Color(hue)

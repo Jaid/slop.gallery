@@ -12,7 +12,10 @@ export default async function verifyBrushedMetal() {
   const renderer = new WebGPURenderer({canvas: document.createElement('canvas')})
   const target = new RenderTarget(256, 256, {type: HalfFloatType})
   const environment = new StudioEnvironment
-  const material = new MetalMaterial(finishes.steel, {environment})
+  const material = new MetalMaterial(finishes.steel, {
+    environment,
+    environmentIntensity: 0.5,
+  })
   const bench = new SlattedBenchGeometry
   const path = new OculusRailing('east')
   // The actual curved section in the issue, not a straight cylinder stand-in.

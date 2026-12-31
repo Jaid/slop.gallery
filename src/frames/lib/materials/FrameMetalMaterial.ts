@@ -81,7 +81,6 @@ export function frameMetalFinish({bright, dull, patina, roughness, texture}: Met
     color: bright,
     roughness,
     polish: 0.06,
-    reflections: 1,
     wear: {
       amount: 0.7,
       color: dull,

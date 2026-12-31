@@ -25,8 +25,6 @@ export type GiltRelief = {
 export type GiltLook = {
   /** whether tiny pits break up the leaf’s roughness and normal */
   crackle?: boolean
-  /** how strongly the leaf mirrors the studio, relative to the default */
-  environmentIntensity?: number
   /** how much dirt has settled in the hollows, 0 to 1 */
   grime?: number
   /** the gold leaf’s reflectance in linear RGB */
@@ -71,7 +69,7 @@ export function burnishedReflectionOutputs() {
 /**
  * Water gilding as a finish of the gallery’s shared metal: gold leaf burnished bright on the ridges and left matte on the flats, toned unevenly, darkened by dust and old size in the hollows, with fine speckle and, unless told otherwise, a crackle of tiny pits.
  */
-export function giltFinish({crackle = true, environmentIntensity = 1, grime = 0.5, leafColor = waterGold, roughness = {
+export function giltFinish({crackle = true, grime = 0.5, leafColor = waterGold, roughness = {
   burnished: 0.12,
   matte: 0.3,
 }}: GiltLook = {}): MetalFinish {
@@ -80,7 +78,6 @@ export function giltFinish({crackle = true, environmentIntensity = 1, grime = 0.
     color: leafColor,
     roughness: roughness.matte,
     polish: roughness.matte - roughness.burnished,
-    reflections: environmentIntensity,
     wear: {
       amount: 0.4,
       color: leafColor.map(channel => channel * 0.86) as unknown as readonly [number, number, number],

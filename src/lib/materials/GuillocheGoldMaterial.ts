@@ -6,8 +6,7 @@ import {atan, max, normalGeometry, positionLocal, vec2} from 'three/tsl'
 
 import lightSwitch from '../gallery/lightSwitch.ts'
 import {heightNormal, inside, line, visibleDetail} from './filters.ts'
-import {metalFinishes, withMetalOutputs} from './metals.ts'
-import {studioEnvironment} from './studio.ts'
+import {inStudio, metalFinishes, withMetalOutputs} from './metals.ts'
 
 /** how far apart the engine-turned grooves run */
 const pitch = 0.0011
@@ -58,7 +57,7 @@ export default class GuillocheGoldMaterial extends MetalMaterial {
   buttons: number
 
   constructor(buttons: number) {
-    super(metalFinishes.guillocheGold, {environment: studioEnvironment})
+    super(metalFinishes.guillocheGold, inStudio(metalFinishes.guillocheGold))
     this.buttons = buttons
     shared ??= engraving(this.graph)
     this.normalNode = shared.normal

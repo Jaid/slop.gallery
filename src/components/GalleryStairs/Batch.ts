@@ -1,5 +1,5 @@
+import type {GalleryMetalFinish} from '#src/lib/materials/metals.ts'
 import type {Vec3} from 'math'
-import type {MetalFinish} from 'metal-materials'
 import type {Material} from 'three/webgpu'
 
 import {cameraProjectionMatrix, positionView, screenSize, vec3, vec4} from 'three/tsl'
@@ -130,7 +130,7 @@ export default class Batch {
 
 /** The small fittings keep the studio highlights of the shared metals. Skip tracing the room again in each of the thin, closely spaced strips: glints from the next luminous nose crawl across them in motion. */
 let outputs: ReturnType<typeof planarMetalOutputs> | undefined
-export function fitting(finish: MetalFinish) {
+export function fitting(finish: GalleryMetalFinish) {
   const material = createMetal(finish)
   outputs ??= planarMetalOutputs()
   material.mrtNode = outputs

@@ -8,8 +8,7 @@ import {Vector3} from 'three/webgpu'
 import {meteoriteCut} from '../gallery/moonfall/MeteoriteGeometry.ts'
 import MaterialOutputsNode from '../rendering/MaterialOutputsNode.ts'
 import {heightNormal, visibleDetail} from './filters.ts'
-import {metalFinishes} from './metals.ts'
-import {studioEnvironment} from './studio.ts'
+import {inStudio, metalFinishes} from './metals.ts'
 
 type Float = Node<'float'>
 
@@ -25,7 +24,7 @@ const spacing = 0.026
  */
 export default class MeteoriteMaterial extends MetalMaterial {
   constructor(radius: number) {
-    super(metalFinishes.meteoricIron, {environment: studioEnvironment})
+    super(metalFinishes.meteoricIron, inStudio(metalFinishes.meteoricIron))
     this.name = 'Iron meteorite'
     // The bare iron, which every tone of the cut and the rubbed ridges are shades of.
     const iron = this.graph.reflectance

@@ -9,7 +9,6 @@ export const gold = {
   title: 'Lacquered gold',
   color: [1, 0.7, 0.26],
   roughness: 0.14,
-  reflections: 0.45,
   wear: {
     amount: 0.55,
     color: [0.8, 0.5, 0.16],
@@ -50,7 +49,6 @@ export const brass = {
   title: 'Polished brass',
   color: 0xBE_93_4C,
   roughness: 0.24,
-  reflections: 0.45,
   wear: {
     amount: 0.4,
     color: 0x9A_74_3A,
@@ -64,7 +62,6 @@ export const antiqueBrass = {
   title: 'Hammered antique brass',
   color: 0xBE_93_4C,
   roughness: 0.23,
-  reflections: 0.45,
   hammer: {
     depth: 0.00035,
     roughness: 0.1,
@@ -108,7 +105,6 @@ export const gunmetal = {
   title: 'Cast gunmetal',
   color: 0x1B_1E_23,
   roughness: 0.44,
-  reflections: 1,
   patina: {
     color: 0x3F_44_4C,
     coverage: 0.28,
@@ -130,7 +126,6 @@ export const forgedSteel = {
   title: 'Forged steel',
   color: [0.5, 0.53, 0.56],
   roughness: 0.3,
-  reflections: 0.55,
   patina: {
     color: 0x3A_3D_40,
     coverage: 0.34,
@@ -154,7 +149,6 @@ export const wroughtIron = {
   color: 0x25_22_20,
   metalness: 0.75,
   roughness: 0.45,
-  reflections: 0.6,
   patina: {
     color: 0x4A_2D_1C,
     coverage: 0.17,

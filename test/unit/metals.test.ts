@@ -1,4 +1,4 @@
-import type {MetalFinish} from 'metal-materials'
+import type {GalleryMetalFinish} from '../../src/lib/materials/metals.ts'
 
 import {describe, expect, test} from 'bun:test'
 
@@ -13,9 +13,9 @@ import guillocheGold from '../../src/lib/materials/guilloche.ts'
 import metal, {createMetal, indoorMetal, metalFinishes} from '../../src/lib/materials/metals.ts'
 import {studioEnvironment} from '../../src/lib/materials/studio.ts'
 
-const finishes = Object.entries(metalFinishes) as Array<[string, MetalFinish]>
+const finishes = Object.entries(metalFinishes) as Array<[string, GalleryMetalFinish]>
 /** a color’s components, linear or from its sRGB hex */
-const components = (tint: MetalFinish['color']) => (typeof tint === 'number' ? [tint >> 16 & 255, tint >> 8 & 255, tint & 255].map(value => value / 255) : [...tint])
+const components = (tint: GalleryMetalFinish['color']) => (typeof tint === 'number' ? [tint >> 16 & 255, tint >> 8 & 255, tint & 255].map(value => value / 255) : [...tint])
 describe('the gallery’s metals', () => {
   test('every finish compiles the same program as every other', () => {
     const materials = finishes.map(([, finish]) => createMetal(finish))
@@ -32,6 +32,14 @@ describe('the gallery’s metals', () => {
         material.dispose()
       }
     }
+  })
+  test('each mirrors the studio as strongly as its finish tells, in the materials built on it too', () => {
+    const {armillaryBronze, armorSteel, gold, guillocheGold: turned, steel} = metalFinishes
+    expect([gold, armorSteel, steel].map(finish => metal(finish).envMapIntensity)).toEqual([0.45, 0.55, 0.5])
+    expect(guillocheGold(2).envMapIntensity).toBe(turned.reflections)
+    const band = new ArmillaryRingMaterial(1, 0xFF_FF_FF)
+    expect(band.envMapIntensity).toBe(armillaryBronze.reflections)
+    band.dispose()
   })
   test('the indoor and the masked ones make one more program each', () => {
     const outdoors = createMetal(metalFinishes.brass)

@@ -52,11 +52,9 @@ export default class MeteoriteFrame extends PortraitFrame {
  */
 class MeteoriteMaterial extends MetalMaterial {
   constructor() {
-    super({
-      ...metalFinishes.meteoricIron,
-      reflections: 1.2,
-    }, {
+    super(metalFinishes.meteoricIron, {
       environment: frameStudio,
+      environmentIntensity: 1.2,
       graph: frameMetalGraph(),
     })
     const surface = frameSurface()

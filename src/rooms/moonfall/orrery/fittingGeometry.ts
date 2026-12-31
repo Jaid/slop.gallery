@@ -1,6 +1,6 @@
+import type {GalleryMetalFinish} from '#src/lib/materials/metals.ts'
 import type {Section} from './section.ts'
 import type WallFinish from './WallFinish.ts'
-import type {MetalFinish} from 'metal-materials'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {CylinderGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
@@ -17,7 +17,7 @@ export type Fittings = {
 }
 /** the finish of the walls, its bright metal and the lamps beside their doors */
 export type WallDesign = {
-  accent: MetalFinish
+  accent: GalleryMetalFinish
   Face: new () => WallFinish
   sconce: (parts: Fittings) => void
 }

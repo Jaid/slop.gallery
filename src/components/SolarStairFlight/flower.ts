@@ -1,4 +1,4 @@
-import type {MetalFinish} from 'metal-materials'
+import type {GalleryMetalFinish} from '#src/lib/materials/metals.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {degreesToRadians} from 'math'
@@ -42,7 +42,7 @@ const finishes = {
     title: 'Opaline enamel',
     color: clawdsColors.heart,
   },
-} satisfies Record<string, MetalFinish>
+} satisfies Record<string, GalleryMetalFinish>
 /** how far out the heart’s dome is at a distance from its middle */
 const dome = (distance: number) => crown - (crown - rim) * (distance / heart) ** 2
 /** The petals of the drawing as flattened fingers with so many sides, each grown by `margin` and lying at `depth`. */
@@ -78,7 +78,7 @@ function smile() {
     return [new PolylineTubeGeometry(points, stroke, 6), ...ends]
   })
 }
-let parts: ReadonlyArray<readonly [MetalFinish, BufferGeometry]> | undefined
+let parts: ReadonlyArray<readonly [GalleryMetalFinish, BufferGeometry]> | undefined
 /** The smiling daisy that Clawds, the paper on the walls, is printed with, modeled in enamel: its petals in front of their black outline and white border, which set it off from the paper, round a domed white heart. It faces +z round its heart, in millimeters, made once for every rail. */
 export default function flower() {
   const button = Array.from({length: 6}, (_, i): [number, number] => {

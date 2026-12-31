@@ -6,8 +6,7 @@ import {color, float, luminance, mix, normalGeometry, positionLocal, texture, ve
 import engravedPlate from '../gallery/engravedPlate.ts'
 import MaterialOutputsNode from '../rendering/MaterialOutputsNode.ts'
 import {heightNormal, visibleDetail} from './filters.ts'
-import {metalFinishes} from './metals.ts'
-import {studioEnvironment} from './studio.ts'
+import {inStudio, metalFinishes} from './metals.ts'
 
 /**
  * The gallery’s brushed brass engraved like a plaque, for a plate made by `EngravedPlate`, centered on its local origin with its face toward +z. `lettering`, white where the graver cut, spans the face; the cuts are filled with black wax, matte and not metal, and their walls catch the light along every letter.
@@ -15,7 +14,7 @@ import {studioEnvironment} from './studio.ts'
  */
 export default class EngravedBrassMaterial extends MetalMaterial {
   constructor(lettering: Texture) {
-    super(metalFinishes.engravedBrass, {environment: studioEnvironment})
+    super(metalFinishes.engravedBrass, inStudio(metalFinishes.engravedBrass))
     const {graph} = this
     const [width, height] = engravedPlate.size
     const p = positionLocal

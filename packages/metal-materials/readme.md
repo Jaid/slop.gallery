@@ -41,7 +41,7 @@ Colors are sRGB hex numbers or linear RGB triples, like measured reflectances. T
 
 | Key | What it adds |
 | --- | --- |
-| `color`, `roughness`, `metalness`, `reflections` | the base metal: reflectance, blur, how much is bare metal and how strongly it reflects its environment |
+| `color`, `roughness`, `metalness` | the base metal: reflectance, blur and how much is bare metal |
 | `wear` | broad, soft patches where the polish has dulled |
 | `patina` | clouds of another surface, like verdigris, rust or oxide, with optional freckles; `coverage` 1 covers all of it unless a wide `softness` leaves its edges thin |
 | `grain` | stretched streaks, like brushing, turning rings or a casting’s grain |
@@ -94,7 +94,9 @@ class EngravedRing extends MetalMaterial {
 
 ## Environment
 
-The material borrows `environment` and never disposes it. A softly lit studio, like a procedural softbox texture, gives polished metal crisp highlights even in a dim scene, where the scene’s own environment would leave it dull.
+`environment` is what the metal reflects instead of the scene’s environment. The material borrows it and never disposes it. A softly lit studio, like a procedural softbox texture, gives polished metal crisp highlights even in a dim scene, where the scene’s own environment would leave it dull.
+
+`environmentIntensity` is how strongly it reflects its own `environment`, 1 by default. The strength of the scene’s environment is the scene’s own `environmentIntensity`.
 
 ## Helpers
 

@@ -7,11 +7,45 @@ import MaterialOutputsNode from '../rendering/MaterialOutputsNode.ts'
 import {lightIndoors} from './lights/index.ts'
 import {studioEnvironment} from './studio.ts'
 
-const {brass, bronze, forgedSteel, gold, wroughtIron} = finishes
+/** A metal’s finish in the gallery, and how strongly it mirrors the studio all of them reflect. */
+export type GalleryMetalFinish = MetalFinish & {
+  /** how strongly it reflects the gallery’s studio (see `studioEnvironment`), 0.5 by default */
+  reflections?: number
+}
+
+const {bronze} = finishes
+const brass = {
+  ...finishes.brass,
+  reflections: 0.45,
+}
+const forgedSteel = {
+  ...finishes.forgedSteel,
+  reflections: 0.55,
+}
+const gold = {
+  ...finishes.gold,
+  reflections: 0.45,
+}
+const wroughtIron = {
+  ...finishes.wroughtIron,
+  reflections: 0.6,
+}
 
 /** The finishes the gallery’s metals wear: the package’s, and the variants of them some of its pieces need. */
 export const metalFinishes = {
   ...finishes,
+  antiqueBrass: {
+    ...finishes.antiqueBrass,
+    reflections: 0.45,
+  },
+  brass,
+  forgedSteel,
+  gold,
+  gunmetal: {
+    ...finishes.gunmetal,
+    reflections: 1,
+  },
+  wroughtIron,
   /** the dark bronze of the bands round Moonfall’s meteorite, mottled by a darker patina, see `ArmillaryRingMaterial` */
   armillaryBronze: {
     ...bronze,
@@ -113,7 +147,13 @@ export const metalFinishes = {
       color: 0x5E_3D_29,
     },
   },
-} as const satisfies Record<string, MetalFinish>
+} as const satisfies Record<string, GalleryMetalFinish>
+
+/** What a metal of the finish reflects, for materials built on the shared metal: the gallery’s studio, as strongly as the finish tells. */
+export const inStudio = ({reflections = 0.5}: GalleryMetalFinish) => ({
+  environment: studioEnvironment,
+  environmentIntensity: reflections,
+})
 
 const outputs = new WeakMap<MetalGraph, MaterialOutputsNode>
 
@@ -135,12 +175,12 @@ export function withMetalOutputs<T extends MetalMaterial>(material: T) {
  *
  * `indoors` lets it ignore the gallery’s sun, like the materials of an enclosed space (see `lightIndoors`).
  */
-export function createMetal(finish: MetalFinish, {indoors = false, side, ...options}: Omit<MetalMaterialOptions, 'environment'> & {
+export function createMetal(finish: GalleryMetalFinish, {indoors = false, side, ...options}: Omit<MetalMaterialOptions, 'environment' | 'environmentIntensity'> & {
   indoors?: boolean
   side?: Side
 } = {}) {
   const material = withMetalOutputs(new MetalMaterial(finish, {
-    environment: studioEnvironment,
+    ...inStudio(finish),
     ...options,
   }))
   if (side !== undefined) {
@@ -149,11 +189,11 @@ export function createMetal(finish: MetalFinish, {indoors = false, side, ...opti
   return indoors ? lightIndoors(material) : material
 }
 
-const shared = new Map<MetalFinish, MetalMaterial>
-const sharedIndoors = new Map<MetalFinish, MetalMaterial>
+const shared = new Map<GalleryMetalFinish, MetalMaterial>
+const sharedIndoors = new Map<GalleryMetalFinish, MetalMaterial>
 
 /** The page’s one material of the finish, for every mesh wearing it in the sun’s reach. It lives as long as the page: borrow it, never dispose it. */
-export default function metal(finish: MetalFinish) {
+export default function metal(finish: GalleryMetalFinish) {
   let material = shared.get(finish)
   if (!material) {
     material = createMetal(finish)
@@ -163,7 +203,7 @@ export default function metal(finish: MetalFinish) {
 }
 
 /** The page’s one material of the finish for enclosed spaces, which ignores the gallery’s sun (see `lightIndoors`). It lives as long as the page: borrow it, never dispose it. */
-export function indoorMetal(finish: MetalFinish) {
+export function indoorMetal(finish: GalleryMetalFinish) {
   let material = sharedIndoors.get(finish)
   if (!material) {
     material = createMetal(finish, {indoors: true})

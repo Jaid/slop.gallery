@@ -65,8 +65,6 @@ export type MetalFinish = {
   }
   /** how much smoother the points a mask tells are polished are, like burnished ridges, 0.14 by default */
   polish?: number
-  /** how strongly it reflects its environment, 0.5 by default */
-  reflections?: number
   /** how blurry its reflections are, from a mirror at 0 to matte at 1 */
   roughness: number
   /** a name for debugging and telemetry */
