@@ -13,7 +13,7 @@ import {createParquetGraph} from './parquet.ts'
 import {createWoodGraph} from './woodGraph.ts'
 import WoodUniforms from './WoodUniforms.ts'
 
-/** where the grain comes from: the `woodGrain` attribute the geometry bakes piece by piece, or one of the mesh’s axes (see {@link axisGrain}) */
+/** where the grain comes from: the `woodGrain` attribute, which `withWoodGrain` bakes into the geometry piece by piece, or one of the mesh’s axes (see {@link axisGrain}) */
 export type WoodGrainSource = WoodAxis | 'attribute'
 
 export type WoodMaterialOptions = {

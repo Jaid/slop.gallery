@@ -1,3 +1,5 @@
+export type {GrainMapping} from './bakedGrain.ts'
+export {withWoodGrain} from './bakedGrain.ts'
 export {attributeGrain, axisGrain} from './grains.ts'
 export type {LaidWoodGraph} from './laid.ts'
 export type {WoodFace, WoodMarks} from './marks.ts'

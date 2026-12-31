@@ -1,11 +1,11 @@
 import type {BufferGeometry} from 'three/webgpu'
 
 import {BoxGeometry, ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
 import {mergeParts} from '../geometry.ts'
 import corridorHall, {corridorHallRoofSlope, corridorHallWindow} from './corridorHall.ts'
 import {lodgeWindow} from './lodge.ts'
-import {withWoodGrain} from './woodGrain.ts'
 
 type Axis = 0 | 1 | 2
 /** a box from its smallest corner to its largest, in the hall’s coordinates: x off its middle, y over its floor and z along it in world meters */

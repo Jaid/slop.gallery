@@ -1,6 +1,6 @@
 import type {Wall} from '../../placement/wallGeometry.ts'
 import type {Vec3} from '../types.ts'
-import type {GrainMapping} from '../woodGrain.ts'
+import type {GrainMapping} from 'wood-materials'
 
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 

@@ -5,7 +5,7 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {clamp, vec3} from 'math'
 import {Color, ExtrudeGeometry, Shape} from 'three/webgpu'
-import WoodMaterial from 'wood-materials'
+import WoodMaterial, {withWoodGrain} from 'wood-materials'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
@@ -15,7 +15,6 @@ import {woodFinishes} from '#src/lib/materials/woods.ts'
 
 import {mergeParts} from '../../../geometry.ts'
 import {forgeTable, paletteTable} from '../../forge.ts'
-import {withWoodGrain} from '../../woodGrain.ts'
 import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 

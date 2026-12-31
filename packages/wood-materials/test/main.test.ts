@@ -3,9 +3,9 @@ import type {WoodFinish} from '../src/main.ts'
 import {expect, test} from 'bun:test'
 
 import {float} from 'three/tsl'
-import {Color, DataTexture, Mesh, Vector4} from 'three/webgpu'
+import {BufferGeometry, Color, DataTexture, Float32BufferAttribute, Mesh, Vector4} from 'three/webgpu'
 
-import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, WoodColor, woodGraph} from '../src/main.ts'
+import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, withWoodGrain, WoodColor, woodGraph} from '../src/main.ts'
 import {sawings} from '../src/sawing.ts'
 import {drawnSeedTurn, layoutOffset, seedTurn} from '../src/seeds.ts'
 import {ringAverage} from '../src/WoodUniforms.ts'
@@ -366,6 +366,14 @@ test('the environment’s seed and a mesh’s own add up as it is drawn, whole n
   expect(drawn(bench)).toBe(0)
   // Large seeds still turn by the golden ratio’s fraction, without losing it to float precision.
   expect(seedTurn(65_536) + seedTurn(1)).toBeCloseTo(seedTurn(65_537) + (seedTurn(65_536) + seedTurn(1) >= 1 ? 1 : 0), 6)
+})
+test('the grain is baked by where every vertex lies in its piece, with a seed of the piece’s own', () => {
+  const piece = new BufferGeometry
+  piece.setAttribute('position', new Float32BufferAttribute([1, 2, 3, 4, 5, 6], 3))
+  expect(withWoodGrain(piece, (x, y, z) => [y, x + z], 7)).toBe(piece)
+  expect([...piece.getAttribute('woodGrain').array]).toEqual([2, 4, 7, 5, 10, 7])
+  withWoodGrain(piece, x => [x, 0])
+  expect([...piece.getAttribute('woodGrain').array]).toEqual([1, 0, 0, 4, 0, 0])
 })
 test('the baked grain reads its piece’s seed flat, exactly as the corners hold it, so no pixel floors into the neighboring piece', () => {
   const interpolations: Array<unknown> = []

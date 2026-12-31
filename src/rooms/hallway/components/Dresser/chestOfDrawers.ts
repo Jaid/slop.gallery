@@ -1,8 +1,6 @@
 import type {Face, Outline, Point, Surface} from './profile.ts'
 
-import {timbers} from 'wood-materials'
-
-import {withWoodGrain} from '#src/lib/gallery/woodGrain.ts'
+import {timbers, withWoodGrain} from 'wood-materials'
 
 import Cabinet from './Cabinet.ts'
 import {both, level, profile, rectangle, ring, tau, turn} from './profile.ts'

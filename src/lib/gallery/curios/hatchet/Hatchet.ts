@@ -4,7 +4,7 @@ import type {LatticePoint} from '../lattice.ts'
 
 import {lerp} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
-import WoodMaterial from 'wood-materials'
+import WoodMaterial, {withWoodGrain} from 'wood-materials'
 
 import {PickupModel} from '#src/lib/gallery/pickups/Pickup.ts'
 import {createMetal, metalFinishes} from '#src/lib/materials/metals.ts'
@@ -14,7 +14,6 @@ import {samplesWithin} from '../../../geometry.ts'
 import {steelMask} from '../../armor/plating.ts'
 import lodge from '../../lodge.ts'
 import {lodgeHatchetHook} from '../../lodgeInterior/layout.ts'
-import {withWoodGrain} from '../../woodGrain.ts'
 import Curio from '../base/Curio.ts'
 import latticeGeometry from '../lattice.ts'
 

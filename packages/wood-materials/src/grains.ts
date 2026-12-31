@@ -5,7 +5,7 @@ import {materialProperty} from 'material-graph-kit'
 import {attribute, hash, mix, normalGeometry, positionGeometry, select, uniform, varying, vec3} from 'three/tsl'
 
 /**
- * The grain the geometry bakes into the vec3 attribute `name`, piece by piece: meters along the fibers, meters across them and a seed of the piece, so stiles, rails, boards and legs each show their own grain direction and no two pieces share the same figure.
+ * The grain baked into the geometry’s vec3 attribute `name`, piece by piece, as `withWoodGrain` does: meters along the fibers, meters across them and a seed of the piece, so stiles, rails, boards and legs each show their own grain direction and no two pieces share the same figure.
  */
 export function attributeGrain(name = 'woodGrain'): WoodGrain {
   const grain = attribute<'vec3'>(name, 'vec3')

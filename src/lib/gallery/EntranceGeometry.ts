@@ -1,12 +1,12 @@
-import type {GrainMapping} from './woodGrain.ts'
 import type {BufferGeometry} from 'three/webgpu'
+import type {GrainMapping} from 'wood-materials'
 
 import {lerp} from 'math'
 import {BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
 import {insetPolygon, mergeParts} from '../geometry.ts'
 import mainEntrance from './entrance.ts'
-import {withWoodGrain} from './woodGrain.ts'
 
 type Point = [number, number]
 type Bevel = {

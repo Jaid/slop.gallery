@@ -1,13 +1,13 @@
 import type {PlankTable} from './plankTable.ts'
-import type {GrainMapping} from './woodGrain.ts'
 import type {BufferGeometry} from 'three/webgpu'
+import type {GrainMapping} from 'wood-materials'
 
 import {lerp} from 'math'
 import {mulberry32} from 'math/random'
+import {withWoodGrain} from 'wood-materials'
 
 import {mergeParts} from '../geometry.ts'
 import {place, roundedBox} from './lodgeInterior/place.ts'
-import {withWoodGrain} from './woodGrain.ts'
 
 /** the shortest and longest length a plank of the top is cut to, in meters; the last of a course takes what is left, or is joined to the one before it if that would be shorter than the shortest */
 const plankLengths = [2.6, 4.4] as const

@@ -7,17 +7,23 @@ The second argument tells where the fibers run:
 - `grain: 'attribute'`, the default, reads them from the geometry, which lets the parts of one mesh each have a grain of their own, like the legs and the top of a table.
 - `boards` and `parquet` lay whole surfaces, see below.
 
-For `'attribute'`, the geometry holds a vec3 `woodGrain` per vertex: the meters along the fibers, the meters across them and a whole number that tells its piece from the others.
+`withWoodGrain` bakes that grain into a geometry. A function tells it for every vertex how many meters it lies along the fibers and how many across them, and a number tells the piece from the others. Bake each piece before you move and merge it:
 
 ```typescript
-import {BoxGeometry, Float32BufferAttribute} from 'three/webgpu'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {BoxGeometry, Mesh} from 'three/webgpu'
+import WoodMaterial, {timbers, withWoodGrain} from 'wood-materials'
 
-const leg = new BoxGeometry(0.06, 0.7, 0.06)
-const {array, count} = leg.getAttribute('position')
-const grain = Array.from({length: count}, (_, i) => {
-  const [x, y, z] = array.subarray(i * 3)
+const seat = withWoodGrain(new BoxGeometry(1.2, 0.05, 0.35), (x, y, z) => [x, z + y * 0.3], 1)
+const legs = [-0.5, 0.5].map((offset, index) => {
   // Slanted across the leg, so its four sides show different rings.
-  return [y, x * 0.83 + z * 0.57, 1]
+  const leg = withWoodGrain(new BoxGeometry(0.06, 0.4, 0.3), (x, y, z) => [y, x * 0.83 + z * 0.57], 2 + index)
+  return leg.translate(offset, -0.225, 0)
 })
-leg.setAttribute('woodGrain', new Float32BufferAttribute(grain.flat(), 3))
+const bench = new Mesh(mergeGeometries([seat, ...legs]), new WoodMaterial({
+  timber: timbers.ash,
+  roughness: 0.5,
+}))
 ```
+
+It writes them to the vec3 attribute `woodGrain`, in that order, which a geometry of your own can also fill by itself.
