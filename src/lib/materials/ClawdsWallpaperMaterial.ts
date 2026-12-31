@@ -46,6 +46,15 @@ type CurveNodes = readonly [Vec2, Vec2, Vec2]
 /** an ellipse: its middle and its radii along x and y */
 type Oval = readonly [center: Point, radius: Point]
 
+/** what Clawds are drawn in, as packed sRGB, see {@link ClawdsOptions.colors} */
+export const clawdsColors = {
+  blush: hsl.integer(10, 73, 74),
+  border: hsl.integer(85, 30, 96),
+  ground: hsl.integer(38, 74, 60),
+  heart: hsl.integer(85, 30, 96),
+  line: hsl.integer(39, 6, 12),
+  petals: hsl.integer(37, 73, 64),
+}
 /**
  * A smiling daisy, as drawn in black lines, in units of its drawing: the heart lies at the origin, y points up and the petals reach a bit short of 1. Petals and heart are measured to the edge of their fill, with the line drawn outside of it; the faces’ strokes are measured along their middle.
  */
@@ -258,14 +267,7 @@ function face(p: Vec2, {wake, gaze, blink, presence}: Mood) {
  * The ground is a matte paper with a fine weave and a soft mottle; the stickers are a glossy vinyl a hair proud of it, petals in the paper’s own color round a white heart, in a black outline, die-cut with a white border round it. Drawn shapes are filtered over the pixel’s footprint, so lines thinner than a pixel fade to their share of it.
  */
 export default class ClawdsWallpaperMaterial extends MeshStandardNodeMaterial {
-  constructor({colors = {
-    blush: hsl.integer(10, 73, 74),
-    border: hsl.integer(85, 30, 96),
-    ground: hsl.integer(38, 74, 60),
-    heart: hsl.integer(85, 30, 96),
-    line: hsl.integer(39, 6, 12),
-    petals: hsl.integer(37, 73, 64),
-  }, floorY = 0, size = 0.15, spacing = 0.2, tilt = 25, wake: [awake, dozing] = [0.6, 0.9], faces: [shown, gone] = [3, 3.5]}: ClawdsOptions = {}) {
+  constructor({colors = clawdsColors, floorY = 0, size = 0.15, spacing = 0.2, tilt = 25, wake: [awake, dozing] = [0.6, 0.9], faces: [shown, gone] = [3, 3.5]}: ClawdsOptions = {}) {
     if (!(size > 0 && spacing >= size)) {
       throw new RangeError('Stickers need a positive size and a spacing at least as large.')
     }

@@ -22,9 +22,9 @@ export function turn(sides: number, profile: Array<[depth: number, radius: numbe
   return part.copy(die)
 }
 
-/** Reflect in the flight’s center plane. Keep positive mesh scales for StaticBatch. */
-function opposite(part: BufferGeometry) {
-  const reflected = part.clone().scale(1, 1, -1)
+/** A mirror image of the part along x or z, wound the right way round again, so its mesh keeps a positive scale for the `StaticBatch`. */
+export function mirrored(part: BufferGeometry, axis: 'x' | 'z') {
+  const reflected = part.clone().scale(axis === 'x' ? -1 : 1, 1, axis === 'z' ? -1 : 1)
   const index = reflected.index!.array
   for (let i = 0; i < index.length; i += 3) {
     const first = index[i]
@@ -40,19 +40,20 @@ export function fitRails(flight: StairFlight, build: (rail: Rail) => void) {
   const rail = new Rail(flight)
   build(rail)
   const wall = flight.width / 2 - wallFace
+  const place = (parts: Array<BufferGeometry>) => mergeParts(parts).scale(0.001, 0.001, 0.001).translate(0, 0, -wall)
   const meshes = Array.from(rail.parts, ([material, parts]) => {
-    const left = mergeParts(parts).scale(0.001, 0.001, 0.001).translate(0, 0, -wall)
-    const right = opposite(left)
+    const left = place(parts.map(({part}) => part))
+    const right = mirrored(parts.some(({part, other}) => part !== other) ? place(parts.map(({other}) => other)) : left, 'z')
     return {
       material,
       geometry: mergeParts([left, right]),
     }
   })
   const capsules = [-1, 1].flatMap(side => {
-    const place = ([x, y, z]: Vec3) => new Vector3(x / 1000, y / 1000, side * (wall - z / 1000))
+    const locate = ([x, y, z]: Vec3) => new Vector3(x / 1000, y / 1000, side * (wall - z / 1000))
     return rail.capsules.map(({from, to, radius}) => {
-      const a = place(from)
-      const b = place(to)
+      const a = locate(from)
+      const b = locate(to)
       const rotation = new Quaternion
       return {
         half: a.distanceTo(b) / 2,
@@ -81,7 +82,11 @@ export class Rail {
     to: Vec3
   }> = []
   readonly length: number
-  readonly parts = new Map<Material, Array<BufferGeometry>>
+  /** what is made of each material, for the left wall and, still to be mirrored, for the right one */
+  readonly parts = new Map<Material, Array<{
+    other: BufferGeometry
+    part: BufferGeometry
+  }>>
 
   constructor(readonly flight: StairFlight) {
     this.length = Math.hypot(flight.length, flight.end[1] - flight.start[1]) * 1000
@@ -94,8 +99,12 @@ export class Rail {
     return Array.from({length: bays + 1}, (_, i) => inset + i * (this.length - 2 * inset) / bays)
   }
 
-  add(material: Material, part: BufferGeometry) {
-    this.parts.getOrInsertComputed(material, () => []).push(part)
+  /** Adds a part to both rails. The right one is a mirror image of the left one, so a part that has to read the same on both, like a face, hands in its own mirror image as `other`. */
+  add(material: Material, part: BufferGeometry, other = part) {
+    this.parts.getOrInsertComputed(material, () => []).push({
+      part,
+      other,
+    })
   }
 
   /** The continuous grip and its returns, without little steps at the joints to catch on. */

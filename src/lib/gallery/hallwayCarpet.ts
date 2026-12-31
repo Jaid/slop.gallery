@@ -15,7 +15,7 @@ export const hallwayCarpetSpread = {
 /** The stream the dye of the Hallway’s carpet is rolled from. */
 export const hallwayCarpetRandom = (seed: number) => environmentRandom(seed).makeChild(['hallway', 'carpet'])
 
+/** An OkHSL color as packed sRGB, moved just like the dye of the Hallway’s carpet, so whatever takes its hue keeps matching it in every environment. */
+export const withHallwayCarpet = (color: Readonly<Channels>, seed: number) => seededHsl(color, hallwayCarpetRandom(seed), isDefaultSeed(seed) ? {} : hallwayCarpetSpread)
 /** The dye of the Hallway’s carpet as packed sRGB: {@link hallwayCarpetColor}, which the seed moves up to {@link hallwayCarpetSpread}, except in the default environment. */
-export function hallwayCarpet(seed: number) {
-  return seededHsl(hallwayCarpetColor, hallwayCarpetRandom(seed), isDefaultSeed(seed) ? {} : hallwayCarpetSpread)
-}
+export const hallwayCarpet = (seed: number) => withHallwayCarpet(hallwayCarpetColor, seed)
