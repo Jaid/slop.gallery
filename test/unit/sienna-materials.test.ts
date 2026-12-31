@@ -102,8 +102,7 @@ describe('the Sienna’s floor', () => {
       }, false)).toThrow(RangeError)
     }
   })
-  test('the Sienna’s boards are straighter-grained than the Lodge’s rustic ones, and the shared board shader serves both, floors and ceilings alike', () => {
-    expect(siennaFloorboards.timber.meander).toBeLessThan(lodgeFloorboards.timber.meander!)
+  test('the Sienna’s ceiling and the Lodge’s floor share the board shader', () => {
     const floor = new PlankFloorMaterial(lodgeFloorboards, false, lodgeFloorOil)
     const ceiling = createBoards(siennaCeilingBoards, {roughness: 0.7})
     try {

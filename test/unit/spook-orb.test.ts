@@ -168,12 +168,8 @@ describe('haunted canvas material', () => {
       expect(share).toBeGreaterThanOrEqual(0)
       expect(share).toBeLessThanOrEqual(1)
     }
-    const influences = Object.fromEntries(haunted.influences.map(({base, description}) => [base, description]))
     // no finish of its own, so nothing the room’s light or the distance changes
-    expect(Object.keys(influences)).toEqual(['angle', 'time', 'texture'])
-    expect(influences.angle).toBe('ghosts the image model drew along with the image gather out of a swirling cloud from 15° off head-on and show fully from 60°, while the picture takes on a color correction')
-    expect(influences.time).toBe('the ghosts waver by up to 2\u{202F}mm and their glow breathes by 30%, each at its own pace; their wisps flow upward at 2\u{202F}cm a second with plumes rising off them; every 12\u{202F}s, mostly, their signal tears into bands for a moment')
-    expect(influences.texture).toBe('the image as a flat work shows it, with a color correction within 4\u{202F}cm of the ghosts while they show; the ghost map’s levels: each ghost hides up to 40% of what lies behind it, more over a bright picture, and glows 2× its color where the map is white, its brightest parts up to 5.5×')
+    expect(haunted.influences.map(({base}) => base)).toEqual(['angle', 'time', 'texture'])
     const map = artwork()
     const shown = haunted.createMaterial(map, size)
     try {

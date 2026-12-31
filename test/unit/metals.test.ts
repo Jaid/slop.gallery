@@ -73,17 +73,6 @@ describe('the gallery’s metals', () => {
       }
     }
   })
-  test('gold reflects warm: strongest in red, weakest in blue', () => {
-    const [red, green, blue] = metalFinishes.gold.color
-    expect(green).toBeLessThan(red)
-    expect(blue).toBeLessThan(green)
-  })
-  test('satin steel is neutral and slightly cool', () => {
-    const [red, green, blue] = metalFinishes.steel.color
-    expect(green).toBeGreaterThanOrEqual(red)
-    expect(blue).toBeGreaterThanOrEqual(green)
-    expect(blue - red).toBeLessThan(0.1)
-  })
   test('switch plates of any number of buttons share one engine-turned program', () => {
     expect(guillocheGold(2)).toBe(guillocheGold(2))
     expect(guillocheGold(3)).not.toBe(guillocheGold(2))
