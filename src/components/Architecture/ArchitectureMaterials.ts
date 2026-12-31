@@ -5,7 +5,7 @@ import type {Material, NodeMaterial} from 'three/webgpu'
 
 import hsl from 'okhsl'
 
-import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
+import {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {hallwayFloors} from '#src/lib/gallery/hallway.ts'
 import SpatolatoMaterial from '#src/lib/materials/antechamber/SpatolatoMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
@@ -85,11 +85,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
 
   /** the walls of the Corridor’s long hall, its boards stained darker as a wainscot under lime plaster, which turn back into the plain board lining round its elbows */
   get corridorHallWall(): NodeMaterial {
-    return this.once('corridorHallWall', () => lightIndoors(new CorridorHallWallMaterial({
-      dado: corridorHall.chairRail.middle,
-      floorY: corridorHall.floorY,
-      hall: [corridorHall.northZ, corridorHall.southZ],
-    })))
+    return this.once('corridorHallWall', () => lightIndoors(new CorridorHallWallMaterial))
   }
 
   /** the board lining of the corridor and its stairs, which see nothing but their own lanterns */
