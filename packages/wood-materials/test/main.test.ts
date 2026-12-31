@@ -347,6 +347,12 @@ test('a graph of its own runs any grain and mask, shared by whoever is handed it
   expect(material.customProgramCacheKey()).toBe(other.customProgramCacheKey())
   expect(material.wood.features.w).toBe(0.6)
   expect(graph).not.toBe(woodGraph())
+  const marked = new WoodMaterial(finishes[0], {
+    graph,
+    // @ts-expect-error TS2322 A graph already holds its marks, so these would be left out.
+    marks: adzeMarks(),
+  })
+  expect(marked.graph).toBe(graph)
 })
 test('the glow and the environment are borrowed and set as given', () => {
   const environment = new DataTexture

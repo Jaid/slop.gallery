@@ -252,7 +252,7 @@ export function createJoinery(axis: 'x' | 'z', finish: WoodFinish = woodFinishes
 }
 
 /** Builds boards of `boards`, finished as `finish`, see `WoodMaterialOptions.boards`. */
-export function createBoards({layout, timber}: Boards, finish: Omit<WoodFinish, 'timber'>, options: Omit<WoodMaterialOptions, 'boards'> = {}) {
+export function createBoards({layout, timber}: Boards, finish: Omit<WoodFinish, 'timber'>, options: Omit<WoodMaterialOptions, 'boards' | 'graph'> = {}) {
   return new WoodMaterial({
     ...finish,
     timber,

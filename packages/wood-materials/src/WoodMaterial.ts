@@ -16,7 +16,17 @@ import WoodUniforms from './WoodUniforms.ts'
 /** where the grain comes from: the `woodGrain` attribute, which `withWoodGrain` bakes into the geometry piece by piece, or one of the mesh’s axes (see {@link axisGrain}) */
 export type WoodGrainSource = WoodAxis | 'attribute'
 
-export type WoodMaterialOptions = {
+export type WoodMaterialOptions = SharedOptions & ({
+  /** the graph to run, built by `createWoodGraph` from a grain, a mask and marks of its own, like a frame’s attributes; build it once and hand it to every material that shares it */
+  graph?: WoodGraph
+  /** none, as a graph already holds its marks */
+  marks?: undefined
+} | {
+  graph?: undefined
+  /** what a tool or the years left on the wood, like `adzeMarks()`, in a graph of its own; make it once and hand it to every material that shares it */
+  marks?: WoodMarks
+})
+type SharedOptions = {
   /** lays the wood as boards in staggered courses, mapped by world position, see {@link createBoardsGraph} */
   boards?: BoardLayout
   /** what it reflects instead of the scene’s environment; the material borrows it and never disposes it */
@@ -27,10 +37,6 @@ export type WoodMaterialOptions = {
   glow?: readonly [red: number, green: number, blue: number]
   /** where the grain comes from, the `woodGrain` attribute by default */
   grain?: WoodGrainSource
-  /** the graph to run, built by `createWoodGraph` from a grain, a mask and marks of its own, like a frame’s attributes; build it once and hand it to every material that shares it */
-  graph?: WoodGraph
-  /** what a tool or the years left on the wood, like `adzeMarks()`, in a graph of its own; make it once and hand it to every material that shares it */
-  marks?: WoodMarks
   /** lays the wood as parquet, mapped by world position, see {@link createParquetGraph} */
   parquet?: ParquetLayout
 }
