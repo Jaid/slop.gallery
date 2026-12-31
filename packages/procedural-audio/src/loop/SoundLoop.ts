@@ -95,7 +95,8 @@ export default class SoundLoop<Part extends string = string> extends Loop<Part> 
           for (let copy = first; copy < end; copy += this.length) {
             const from = Math.max(0, Math.ceil((copy - start) / stride))
             const until = Math.min(count, Math.ceil((copy + samples.length - start) / stride))
-            for (let index = from, sample = start + from * stride - copy; index < until; index++, sample += stride) {
+            // Rounding up may have made it a −0, by which engines take samples out several times as slowly.
+            for (let index = from, sample = start + from * stride - copy >>> 0; index < until; index++, sample += stride) {
               left[index] += samples[sample] * toLeft
               right[index] += samples[sample] * toRight
             }
