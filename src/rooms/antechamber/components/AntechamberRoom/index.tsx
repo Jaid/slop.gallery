@@ -1,16 +1,18 @@
+import type {Texture} from 'three/webgpu'
+
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 
 import AntechamberDome from '#component/AntechamberDome'
-import RoomFloor from '#component/RoomFloor'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import Pavement from './Pavement.tsx'
 import StairHalls from './StairHalls.tsx'
 
 const room = slopGallery.room('antechamber')
 const [width, depth] = room.size
 
 /** Opens up into a windowed dome instead of a flat ceiling, so the sun reaches inside. */
-export default function AntechamberRoom({glass, stone}: Omit<Parameters<typeof RoomFloor>[0], 'room'>) {
+export default function AntechamberRoom({stone}: {stone: Texture}) {
   return <>
     <StairHalls stone={stone} />
     <group name='antechamber-room' position={[room.center[0], 0, room.center[1]]}>
@@ -18,7 +20,7 @@ export default function AntechamberRoom({glass, stone}: Omit<Parameters<typeof R
         <CuboidCollider args={[width / 2, 0.15, depth / 2]} position={[0, room.height + 0.1, 0]} />
       </RigidBody>
       <AntechamberDome size={room.size} />
-      <RoomFloor glass={glass} room={room} stone={stone} />
+      <Pavement />
     </group>
   </>
 }

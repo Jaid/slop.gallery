@@ -25,6 +25,8 @@ export const stairHalls = {
     size: [hallSide, hallSide],
   },
 } as const satisfies Record<string, FloorRectangle>
+/** the radius of the dial let into the floor in the middle of either hall, a sun in the solar one and a moon in the lunar one */
+export const antechamberDialRadius = 1.36
 /** how high the flat ceilings of the halls hang, their walls stopping 30 cm short of them */
 export const stairHallHeight = 4.6
 /** how thick the slab of either hall’s ceiling is, around its height */

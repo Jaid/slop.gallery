@@ -6,6 +6,7 @@ import grain from '#src/components/MoonfallCrater/grain.ts'
 import stone from '#src/components/Scene/stone.ts'
 import tooth from '#src/rooms/moonfall/orrery/tooth.ts'
 
+import calcite from '../antechamber/calcite.ts'
 import mineral from '../antechamber/mineral.ts'
 import trowel from '../antechamber/trowel.ts'
 import quarry from '../bastion/quarry.ts'
@@ -16,6 +17,7 @@ import palmettes from '../vesper/palmettes.ts'
 /** What makes the pixels of every field a worker is asked for, row by row from v = 0, see {@link pixelField}. */
 const makers = {
   burnishing,
+  calcite,
   faience,
   faults,
   grain,
