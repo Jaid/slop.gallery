@@ -26,9 +26,6 @@
       "peerDependencies": {
         "react": "^19.3.1",
       },
-      "optionalPeers": [
-        "react",
-      ],
     },
     "packages/vite-plugin-bake-core": {
       "name": "vite-plugin-bake-core",

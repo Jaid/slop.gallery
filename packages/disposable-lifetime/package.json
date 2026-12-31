@@ -2,7 +2,7 @@
   "name": "disposable-lifetime",
   "version": "0.1.0",
   "type": "module",
-  "description": "Reference-counted disposal with native Disposable leases and effect-replay-safe React ownership",
+  "description": "Effect-replay-safe React ownership of disposable resources",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
   "repository": {
@@ -10,9 +10,7 @@
     "url": "git+https://github.com/Jaid/slop.gallery.git",
     "directory": "packages/disposable-lifetime"
   },
-  "main": "src/main.ts",
   "exports": {
-    ".": "./src/main.ts",
     "./react": "./src/react/main.ts"
   },
   "scripts": {
@@ -21,16 +19,10 @@
   "peerDependencies": {
     "react": "^19.3.1"
   },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    }
-  },
   "files": [
     "src",
     "readme.md",
     "license.txt"
   ],
-  "sideEffects": false,
-  "types": "./src/main.ts"
+  "sideEffects": false
 }

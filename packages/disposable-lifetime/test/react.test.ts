@@ -4,14 +4,11 @@ import {beforeEach, expect, mock, test} from 'bun:test'
 import {resolve} from 'node:path'
 
 const hooks = `
-let memoValue, memoDeps, effectDeps, pending, active, cleanup;
+let ref, effectDeps, pending, active, cleanup;
 const changed = (a, b) => !a || a.length !== b.length || a.some((value, index) => !Object.is(value, b[index]));
-export function useMemo(factory, next) {
-  if (changed(memoDeps, next)) {
-    memoValue = factory();
-    memoDeps = next;
-  }
-  return memoValue;
+export function useRef(initial) {
+  ref ??= {current: initial};
+  return ref;
 }
 export function useEffect(effect, next) {
   if (changed(effectDeps, next)) pending = {effect, deps: next};
@@ -34,8 +31,7 @@ export function unmount() {
 }
 export function reset() {
   unmount();
-  memoValue = undefined;
-  memoDeps = undefined;
+  ref = undefined;
   effectDeps = undefined;
   pending = undefined;
   active = undefined;
