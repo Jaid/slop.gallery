@@ -4,7 +4,8 @@ import {afterAll, describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
 import EgoMotor from 'ego-player/motor'
-import {Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
+import {MeshBVH} from 'three-mesh-bvh'
+import {Quaternion, Ray, Vector3} from 'three/webgpu'
 
 import {colliderGeometry, createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
@@ -25,6 +26,8 @@ import walls, {floorHeight, insideGallery, roomAt, rooms} from './fixtures/galle
 await RAPIER.init()
 const room = rooms.find(value => value.id === 'moonfall')!
 const geometry = new CraterGeometry
+const terrain = new MeshBVH(geometry.terrain, {indirect: true})
+const down = new Vector3(0, -1, 0)
 // the fewest and the most posts the seed can draw
 const fences = moonfallCrater.fencePosts.map(count => new StanchionRingGeometry(moonfallCrater.fenceRadius, count, fenceShape(count)))
 const [fence] = fences
@@ -64,62 +67,47 @@ describe('Moonfall impact hall', () => {
     }
   })
   test('the floor has a real circular void and the crater is deep, deterministic and textured', () => {
-    const material = new MeshBasicMaterial
-    const floor = new Mesh(geometry.floor, material)
-    const terrain = new Mesh(geometry.terrain, material)
+    const floor = new MeshBVH(geometry.floor, {indirect: true})
     const second = new CraterTerrain
-    try {
-      for (const part of [geometry.floor, geometry.terrain, geometry.rocks, ...fences.flatMap(ring => [ring.posts, ...ring.collision])]) {
-        for (const attribute of Object.values(part.attributes)) {
-          expect([...attribute.array].every(Number.isFinite)).toBe(true)
-        }
+    for (const part of [geometry.floor, geometry.terrain, geometry.rocks, ...fences.flatMap(ring => [ring.posts, ...ring.collision])]) {
+      for (const attribute of Object.values(part.attributes)) {
+        expect(attribute.array.every(Number.isFinite)).toBe(true)
       }
-      for (const [x, z] of [[0, 0], [2, 1], [-4, -3], [7.1, 0], [0, 8.99]]) {
-        const ray = new Raycaster(new Vector3(x, 3, z), new Vector3(0, -1, 0))
-        expect(ray.intersectObject(floor)).toHaveLength(0)
-        const hit = ray.intersectObject(terrain)[0]
-        expect(hit).toBeDefined()
-        expect(hit.point.y).toBeCloseTo(craterTerrain.height(x, z), 1)
-        expect(second.height(x, z)).toBe(craterTerrain.height(x, z))
-      }
-      expect(craterTerrain.height(0, 0)).toBeLessThan(-2.8)
-      expect(craterTerrain.height(2.5, 0)).toBeLessThan(-3)
-      for (let i = 0; i < 32; i++) {
-        const angle = i * Math.PI / 16
-        expect(craterTerrain.height(Math.cos(angle) * 9, Math.sin(angle) * 9)).toBeCloseTo(0, 8)
-      }
-      const outside = new Raycaster(new Vector3(10.5, 2, 0), new Vector3(0, -1, 0))
-      expect(outside.intersectObject(floor)[0].point.y).toBeCloseTo(0)
-      expect(outside.intersectObject(terrain)).toHaveLength(0)
-    } finally {
-      material.dispose()
     }
+    for (const [x, z] of [[0, 0], [2, 1], [-4, -3], [7.1, 0], [0, 8.99]]) {
+      const ray = new Ray(new Vector3(x, 3, z), down)
+      expect(floor.raycastFirst(ray)).toBeNull()
+      expect(terrain.raycastFirst(ray)?.point.y).toBeCloseTo(craterTerrain.height(x, z), 1)
+      expect(second.height(x, z)).toBe(craterTerrain.height(x, z))
+    }
+    expect(craterTerrain.height(0, 0)).toBeLessThan(-2.8)
+    expect(craterTerrain.height(2.5, 0)).toBeLessThan(-3)
+    for (let i = 0; i < 32; i++) {
+      const angle = i * Math.PI / 16
+      expect(craterTerrain.height(Math.cos(angle) * moonfallCrater.radius, Math.sin(angle) * moonfallCrater.radius)).toBeCloseTo(0, 8)
+    }
+    const outside = new Ray(new Vector3(10.5, 2, 0), down)
+    expect(floor.raycastFirst(outside)?.point.y).toBeCloseTo(0)
+    expect(terrain.raycastFirst(outside)).toBeNull()
   })
   test('the low-poly terrain follows its height field and closes seamlessly against the floor', () => {
-    const material = new MeshBasicMaterial
-    const terrain = new Mesh(geometry.terrain, material)
-    const ray = new Raycaster
-    const down = new Vector3(0, -1, 0)
-    try {
-      let squared = 0
-      let count = 0
-      for (let ring = 0; ring < 30; ring++) {
-        for (let i = 0; i < 48; i++) {
-          const r = (ring + 0.5) / 30 * (moonfallCrater.radius - 0.05)
-          const angle = (i + ring * 0.37) / 48 * Math.PI * 2
-          const x = Math.cos(angle) * r
-          const z = Math.sin(angle) * r
-          ray.set(new Vector3(x, 3, z), down)
-          const error = ray.intersectObject(terrain)[0].point.y - craterTerrain.height(x, z)
-          expect(Math.abs(error)).toBeLessThan(0.16)
-          squared += error ** 2
-          count++
-        }
+    const ray = new Ray(new Vector3, down)
+    let squared = 0
+    let count = 0
+    for (let ring = 0; ring < 30; ring++) {
+      for (let i = 0; i < 48; i++) {
+        const r = (ring + 0.5) / 30 * (moonfallCrater.radius - 0.05)
+        const angle = (i + ring * 0.37) / 48 * Math.PI * 2
+        const x = Math.cos(angle) * r
+        const z = Math.sin(angle) * r
+        ray.origin.set(x, 3, z)
+        const error = terrain.raycastFirst(ray)!.point.y - craterTerrain.height(x, z)
+        expect(Math.abs(error)).toBeLessThan(0.16)
+        squared += error ** 2
+        count++
       }
-      expect(Math.sqrt(squared / count)).toBeLessThan(0.04)
-    } finally {
-      material.dispose()
     }
+    expect(Math.sqrt(squared / count)).toBeLessThan(0.04)
     const rim = new Set<string>
     const terrainPositions = geometry.terrain.getAttribute('position')
     for (let i = 0; i < terrainPositions.count; i++) {
