@@ -13,7 +13,7 @@ import quarry from '../bastion/quarry.ts'
 import floatMarks from '../corridor/floatMarks.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
-import palmettes from '../vesper/palmettes.ts'
+import waterleaf from '../vesper/waterleaf.ts'
 
 /** What makes the pixels of every field a worker is asked for, row by row from v = 0, see {@link pixelField}. */
 const makers = {
@@ -24,13 +24,13 @@ const makers = {
   floatMarks,
   grain,
   limeAndLeaf,
-  palmettes,
   mineral,
   quarry,
   stone,
   toolMarks,
   tooth,
   trowel,
+  waterleaf,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>
 export type PixelFieldName = keyof typeof makers

@@ -199,7 +199,7 @@ export const studioWalls = {
   },
   vesper: {
     title: 'Stenciled fans',
-    // The gilded fans stenciled on blue that the Vesper wore before its palmettes, centered on every wall, over the plain trim.
+    // The gilded fans stenciled on blue that the Vesper wore before its palm fans in relief, centered on every wall, over the plain trim.
     async load() {
       const {default: VesperWallMaterial} = await import('#src/lib/materials/VesperWallMaterial.ts')
       return ({center, size}: StudioWallOptions) => wall(new VesperWallMaterial({

@@ -24,7 +24,7 @@ import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
-import PalmetteWallMaterial from '#src/lib/materials/vesper/PalmetteWallMaterial.ts'
+import WaterleafMaterial from '#src/lib/materials/vesper/WaterleafMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
@@ -140,9 +140,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('salon', () => new FrescoMaterials('salon'))
   }
 
-  /** the Vesper’s gilded palmettes on green plaster */
+  /** the Vesper’s gilded palm fans on green stucco, and its gilt beads */
   get vesperWall(): NodeMaterial {
-    return this.once('vesperWall', () => new PalmetteWallMaterial)
+    return this.once('vesperWall', () => new WaterleafMaterial)
   }
 
   /** The Sienna’s continuous walnut lining through to the Vesper and through to its vestibule. */

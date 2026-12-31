@@ -16,6 +16,7 @@ import walls from '#src/worlds/gallery/walls.ts'
 
 import ArchitectureMaterials from './ArchitectureMaterials.ts'
 import SurfaceTextures from './SurfaceTextures.ts'
+import VesperBeading from './VesperBeading.tsx'
 
 const {surfaceAnisotropy} = graphicsProfile
 const {reach} = slopGallery
@@ -65,6 +66,7 @@ export default function Architecture() {
   return <>
     <GalleryLighting />
     {presentWalls.map(wall => <WallSurface key={wall.id} decorations={WallDecorations} glass={wall.holes?.some(hole => hole.glassThickness) ? glass.tunnel : undefined} lining={shared.lining} material={shared.trim(wall)} plaster={textures.plaster} surfaceMaterial={shared.surface(wall)} wall={wall} />)}
+    <Branch if={reach.covers('vesper')}><VesperBeading materials={shared} /></Branch>
     <Branch if={hasStairway} then={GalleryStairs} />
     <World materials={materials} />
   </>
