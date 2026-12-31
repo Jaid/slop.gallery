@@ -81,7 +81,7 @@ export type VaultRib = {
   z: number
 }
 
-/** Every transverse rib, north to south: the wall arches at both ends and one over each pilaster. */
+/** Every transverse rib, north to south: the wall arches at both ends and one over each stone pier of the balcony. */
 export function vaultRibs(): Array<VaultRib> {
   const {bay, rib} = lobbyVault
   // Centered on the room, on the 4 m grid of its floor tiles.

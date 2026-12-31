@@ -17,9 +17,6 @@ import withOpeningReveals from '#src/lib/gallery/openingReveals.ts'
 
 /** what a world draws on one of its walls beyond the wall itself, like an entrance surround */
 export type WallDecorationsProps = {
-  material?: Material
-  /** the color the wall’s trim takes without a material of its own */
-  trim: ColorRepresentation
   wall: Wall
 }
 
@@ -124,6 +121,6 @@ export default function WallSurface({wall, plaster, glass, material, lining, sur
       </mesh>)}
     </RigidBody>
     {geometry.cornice.map((part, i) => <mesh key={i} castShadow geometry={part} material={casing} name={`cornice-${wall.id}`} receiveShadow />)}
-    <Decorations material={material} trim={trim} wall={wall} />
+    <Decorations wall={wall} />
   </group>
 }

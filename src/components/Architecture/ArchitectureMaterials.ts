@@ -107,7 +107,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('joinery', () => createJoinery('x'))
   }
 
-  /** the Lobby’s baseboards, cornice, pilasters and reveals, of the dark verde antico that frames its marble panels */
+  /** the Lobby’s baseboards, cornice and reveals, of the dark verde antico that frames its marble panels */
   get lobbyTrim(): NodeMaterial {
     return this.once('lobbyTrim', () => new CipollinoMaterial('trim'))
   }
