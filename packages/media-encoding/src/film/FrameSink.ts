@@ -1,6 +1,6 @@
 import type {filmSettings, FrameFormat} from './settings.ts'
-import type {Subprocess} from 'bun'
 
+import type {Subprocess} from 'bun'
 import {dirname, extname, join} from 'node:path'
 
 import fs from 'fs-extra'
