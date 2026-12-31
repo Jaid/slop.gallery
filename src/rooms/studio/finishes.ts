@@ -96,8 +96,8 @@ export const studioWalls = {
     },
   },
   antechamber: {
-    title: 'Antechamber marmorino',
-    // The Antechamber’s burnished marmorino over the plain trim.
+    title: 'Burnished marmorino',
+    // The burnished marmorino that the Antechamber wore before its spatolato, over the plain trim.
     async load() {
       const {default: MarmorinoMaterial} = await import('#src/lib/materials/MarmorinoMaterial.ts')
       return () => wall(new MarmorinoMaterial)

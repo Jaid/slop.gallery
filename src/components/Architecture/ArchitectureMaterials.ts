@@ -7,6 +7,7 @@ import hsl from 'okhsl'
 
 import corridorHall, {corridorHallWallIds} from '#src/lib/gallery/corridorHall.ts'
 import {hallwayFloors} from '#src/lib/gallery/hallway.ts'
+import SpatolatoMaterial from '#src/lib/materials/antechamber/SpatolatoMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import BanquetMaterials from '#src/lib/materials/BanquetMaterials.ts'
 import MadeOnDemand from '#src/lib/materials/base/MadeOnDemand.ts'
@@ -22,7 +23,6 @@ import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
-import MarmorinoMaterial from '#src/lib/materials/MarmorinoMaterial.ts'
 import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
 import PalmetteWallMaterial from '#src/lib/materials/vesper/PalmetteWallMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
@@ -56,6 +56,11 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     }
     // The other openings in the Forge keep the enameled iron of their casings.
     return wall.room === 'forge' ? {material: this.forge.frame} : undefined
+  }
+
+  /** the Antechamber’s spatolato and the moldings run in it, laid out along each of its walls */
+  get antechamber(): NodeMaterial {
+    return this.once('antechamber', () => new SpatolatoMaterial(slopGallery.walls))
   }
 
   /** the Banquet’s gilt boiserie, laid out around each wall’s doorways, for its walls’ surfaces and trim */
@@ -120,11 +125,6 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('lodge', () => new LodgeMaterials)
   }
 
-  /** the Antechamber’s burnished marmorino */
-  get marmorino(): NodeMaterial {
-    return this.once('marmorino', () => new MarmorinoMaterial)
-  }
-
   /** the board-cast concrete of the Oculus and the Exhibition, their walls showing the shuttering over saw-cut floors */
   get oculus(): NodeMaterial {
     return this.once('oculus', () => new ShutteredConcreteMaterial)
@@ -184,7 +184,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.damask
       }
       case 'antechamber': {
-        return this.marmorino
+        return this.antechamber
       }
       case 'hallway': {
         return this.clawds
@@ -206,6 +206,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     switch (wall.room) {
       case 'moonfall': {
         return wall.id.startsWith('moonfall-stairs_') ? undefined : orrery.trim
+      }
+      case 'antechamber': {
+        return this.antechamber
       }
       case 'vesper': {
         return this.joinery

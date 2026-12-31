@@ -6,6 +6,8 @@ import grain from '#src/components/MoonfallCrater/grain.ts'
 import stone from '#src/components/Scene/stone.ts'
 import tooth from '#src/rooms/moonfall/orrery/tooth.ts'
 
+import mineral from '../antechamber/mineral.ts'
+import trowel from '../antechamber/trowel.ts'
 import quarry from '../bastion/quarry.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
@@ -19,10 +21,12 @@ const makers = {
   grain,
   limeAndLeaf,
   palmettes,
+  mineral,
   quarry,
   stone,
   toolMarks,
   tooth,
+  trowel,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>
 export type PixelFieldName = keyof typeof makers

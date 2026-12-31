@@ -1,8 +1,8 @@
 import {describe, expect, test} from 'bun:test'
 
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
+import SpatolatoMaterial from '../../src/lib/materials/antechamber/SpatolatoMaterial.ts'
 import ClawdsWallpaperMaterial, {flowerSticker, flowerStickerReach} from '../../src/lib/materials/ClawdsWallpaperMaterial.ts'
-import MarmorinoMaterial from '../../src/lib/materials/MarmorinoMaterial.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 
 const {awake, dozing, heart, stroke} = flowerSticker
@@ -63,7 +63,7 @@ describe('the upstairs hall’s Clawds', () => {
         const walls = slopGallery.room(id).walls()
         expect(walls.length).toBeGreaterThan(0)
         for (const wall of walls) {
-          expect(materials.surface(wall)).toBeInstanceOf(id === 'hallway' ? ClawdsWallpaperMaterial : MarmorinoMaterial)
+          expect(materials.surface(wall)).toBeInstanceOf(id === 'hallway' ? ClawdsWallpaperMaterial : SpatolatoMaterial)
         }
       }
     } finally {
