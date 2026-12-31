@@ -1,4 +1,5 @@
-import type {RoomSpawn} from '../base/Room.ts'
+import type {GroundSurface, RoomSpawn} from '../base/Room.ts'
+import type {Vec3} from 'math'
 
 import {Geofence} from 'geofency'
 import hsl from 'okhsl'
@@ -69,5 +70,10 @@ export default class Antechamber extends Room {
       walls,
       map,
     })
+  }
+
+  /** The Hallway’s carpet runs down the flight as far as the pavement of the solar hall. */
+  override groundSurface([x, , z]: Vec3): GroundSurface {
+    return antechamberStairs.floorAt(x, z + antechamberZ) === undefined ? 'generic' : 'fabric'
   }
 }

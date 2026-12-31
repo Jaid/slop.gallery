@@ -1,9 +1,10 @@
 import type StairFlight from '#src/lib/gallery/stairs/StairFlight.ts'
+import type {BroadloomPart} from './parts.ts'
 
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {baseboardBandFront} from '#src/lib/gallery/architectureDimensions.ts'
-import {hallwayFlights, hallwayFloors, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
+import {hallwayOrigin} from '#src/lib/gallery/hallway.ts'
 import walls from '#src/rooms/hallway/walls.ts'
 import {placeWalls} from '#src/rooms/lib/walls.ts'
 
@@ -46,7 +47,7 @@ function skirting(): Array<Board> {
     }))
   })
 }
-/** Where to cut the floors along one axis: seldom in the field, often where the light falls off. Both sides of every join take the same cuts, even where three floors meet. */
+/** Where to cut the floors along one axis: seldom in the field, often where the light falls off. Both sides of every join take the same cuts, a flight’s too, even where three floors meet. */
 function cuts(boards: ReadonlyArray<Board>, across: boolean) {
   const lines = new Set<number>
   for (const board of boards) {
@@ -76,8 +77,8 @@ function shade(boards: ReadonlyArray<Board>, x: number, z: number) {
   return falloff(eastWest) * falloff(northSouth)
 }
 const span = (lines: ReadonlyArray<number>, center: number, length: number) => [center - length / 2, ...lines.filter(value => Math.abs(center - value) < length / 2 - 1e-5), center + length / 2]
-/** The rows of a flight from its head to its foot: round the nosing of every step, straight down its riser and on over the tread below. */
-function rows({count, rise, run, start}: StairFlight) {
+/** The rows of a flight from its head to its foot: over the landing at its head, if it has one, then round the nosing of every step, straight down its riser and on over the tread below. */
+function rows({count, entryLanding, length, rise, run, start}: StairFlight) {
   const list: Array<Row> = []
   let cloth = 0
   const add = (along: number, y: number, facing: number, light: number) => {
@@ -91,8 +92,11 @@ function rows({count, rise, run, start}: StairFlight) {
       cloth,
     })
   }
+  if (entryLanding) {
+    add(0, start[1], 0, 1)
+  }
   for (let step = 0; step < count; step++) {
-    const edge = step * run
+    const edge = entryLanding + step * run
     const top = start[1] - step * rise
     const foot = top - rise
     const face = edge + nosing
@@ -106,13 +110,13 @@ function rows({count, rise, run, start}: StairFlight) {
     add(face + 0.05, foot, 0, 0.88)
     add(face + 0.13, foot, 0, 1)
   }
-  add(count * run, start[1] - count * rise, 0, 1)
+  add(length, start[1] - count * rise, 0, 1)
   return list
 }
 
-/** One carpet over all the level runs and down every flight, wall to wall, right on their colliders. Dye, pile and shade carry on across every join. */
+/** The carpet over level `floors` and down `flights`, wall to wall, right on their colliders. Dye, pile and shade carry on across every join, also to what another room draws of it. */
 export default class BroadloomGeometry extends BufferGeometry {
-  constructor() {
+  constructor({flights, floors}: Pick<BroadloomPart, 'flights' | 'floors'>) {
     super()
     const positions: Array<number> = []
     const normals: Array<number> = []
@@ -127,7 +131,7 @@ export default class BroadloomGeometry extends BufferGeometry {
       const [a, b, c] = [d - columns - 1, d - columns, d - 1]
       indices.push(...flipped ? [a, d, c, a, b, d] : [a, c, d, a, d, b])
     }
-    for (const {floorY, size: [width, depth], center: [cx, cz]} of Object.values(hallwayFloors)) {
+    for (const {floorY, size: [width, depth], center: [cx, cz]} of floors) {
       const near = onFloor(floorY)
       const xs = span(cuts(near, true), cx, width)
       const zs = span(cuts(near, false), cz, depth)
@@ -143,13 +147,16 @@ export default class BroadloomGeometry extends BufferGeometry {
         }
       }
     }
-    for (const flight of hallwayFlights) {
+    for (const flight of flights) {
       const {start, end, heading: [hx, hz], length, width} = flight
       const [above, below] = [onFloor(start[1]), onFloor(end[1])]
       const half = width / 2
-      const sides = [...falloffs.map(distance => distance - half), ...falloffs.toReversed().map(distance => half - distance)].filter((side, i, all) => !i || side > all[i - 1] + 1e-5)
+      const own = falloffs.flatMap(distance => [distance - half, half - distance])
+      const joined = cuts([...above, ...below], !hx).map(line => (hx ? (line - start[2]) * hx : (start[0] - line) * hz))
+      const sides = span([...own, ...joined].toSorted((a, b) => a - b), 0, width).filter((side, i, all) => !i || side > all[i - 1] + 1e-5)
       const list = rows(flight)
-      // The last tread lies level with the floor it leads to, so its carpet belongs to that floor. The cut in the cloth hides in the edge under the last riser.
+      // The last tread lies level with the floor it leads to. Where the carpet covers that floor too, the tread’s belongs to it, and the cut in the cloth hides in the edge under the last riser. Otherwise, the carpet ends there on stone.
+      const runsOn = below.length > 0
       const lastRiser = list.length - 4
       for (const [row, {along, cloth: down, facing, light, y}] of list.entries()) {
         const [cos, sin] = [Math.cos(facing), Math.sin(facing)]
@@ -158,10 +165,10 @@ export default class BroadloomGeometry extends BufferGeometry {
           const [x, z] = at(along)
           positions.push(x, y, z)
           normals.push(hx * sin, cos, hz * sin)
-          cloth.push(...at(row < lastRiser ? down : along))
-          // The shade of the floors at either end passes into that of the walls along the flight.
+          cloth.push(...at(runsOn && row >= lastRiser ? along : down))
+          // The shade of the carpet’s floors at either end passes into that of the walls along the flight.
           const beside = falloff(half - Math.abs(side))
-          const [atHead, atFoot] = [Math.max(0, 1 - along / 0.5), Math.max(0, 1 - (length - along) / 0.5)]
+          const [atHead, atFoot] = [Math.max(0, 1 - along / 0.5), runsOn ? Math.max(0, 1 - (length - along) / 0.5) : 0]
           shades.push(light * (beside + (shade(above, ...at(0)) - beside) * atHead + (shade(below, ...at(length)) - beside) * atFoot))
           // A riser and the tread it stands on meet in two rows, one facing each way, with nothing between them.
           if (row && column && down > list[row - 1].cloth) {

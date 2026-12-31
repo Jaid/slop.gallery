@@ -3,6 +3,8 @@ import type {ColorRepresentation, Node} from 'three/webgpu'
 import {attribute, cameraPosition, materialColor, normalWorldGeometry, positionWorld, texture, vec2, vec3} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
+import {hallwayCarpet} from '#src/lib/gallery/hallwayCarpet.ts'
+import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {visibleDetail, worldNormalToView} from '#src/lib/materials/filters.ts'
 
 import brush, {threads} from './brush.ts'
@@ -62,4 +64,10 @@ export default class PileMaterial extends MeshStandardNodeMaterial {
     const slope = lean.mul(0.09).add(tuft.rg.mul(0.38)).add(curl.ag.mul(0.44)).add(fiber.gr.mul(0.51)).add(fuzz.ra.mul(0.46)).add(rib.sin().mul(close).mul(0.13))
     this.normalNode = worldNormalToView(turned(vec3(slope.x, 1, slope.y), up, normal))
   }
+}
+let shared: PileMaterial | undefined
+
+/** The page’s one pile in this game’s dye, for every part of the carpet. It lives as long as the page: borrow it, never dispose it. */
+export function pile() {
+  return shared ??= new PileMaterial(hallwayCarpet(environmentSeed))
 }

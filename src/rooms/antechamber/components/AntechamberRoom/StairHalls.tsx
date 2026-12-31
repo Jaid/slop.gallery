@@ -8,6 +8,7 @@ import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {Shape} from 'three/webgpu'
 
+import Broadloom from '#component/Broadloom'
 import SolarStairFlight from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
@@ -38,7 +39,7 @@ const graduations = Array.from({length: 32}, (_, i) => i * Math.PI / 16)
 const crescent = new Shape
 crescent.absarc(0, 0, 0.66, Math.PI / 3, 5 * Math.PI / 3, false)
 crescent.absarc(0.66, 0, 0.66, 4 * Math.PI / 3, 2 * Math.PI / 3, true)
-/** Both halls beside the room, under their lanterns, each with its dial on the pavement they share with it, and the flight up from the solar one. */
+/** Both halls beside the room, under their lanterns, each with its dial on the pavement they share with it, and the flight up from the solar one, which the Hallway’s carpet runs down. */
 export default function StairHalls({stone}: {stone: Texture}) {
   return <StaticBatch name='antechamber-stair-halls'>
     {Object.entries(stairHalls).map(([id, {center: [x, z], size: [w, d]}]) => <group key={id} position={[x, 0, z]}>
@@ -51,6 +52,7 @@ export default function StairHalls({stone}: {stone: Texture}) {
       <Dial lunar={id === 'east'} />
     </group>)}
     <SolarStairFlight blocks={antechamberStairBlocks} flight={antechamberStairs} stone={stone} />
+    <Broadloom room='antechamber' />
   </StaticBatch>
 }
 /** Matched pavement roundels: a crescent in the hall down to Moonfall and an engraved sun in the one rising toward the floor above. */
