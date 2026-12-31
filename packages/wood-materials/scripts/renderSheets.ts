@@ -4,8 +4,8 @@ import capturePage from 'capture-page'
 
 import page from './sheet.html'
 
-/** where the readme’s `screenshots.md` embeds the sheets from */
-const folder = join(import.meta.dir, '../docs/tldw/screenshots')
+// Keep the sheets outside tldw’s auto-discovered screenshots so screenshots.md can supply the alt text.
+const folder = join(import.meta.dir, '../docs/sheets')
 /** the sheets by the name of their file, with the height of their page */
 const sheets = {
   every_timber: 640,

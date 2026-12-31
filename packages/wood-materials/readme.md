@@ -6,9 +6,9 @@ Every look is plain data: a `Timber` and how it was finished. The material reads
 
 ## screenshots
 
-![All 38 timbers, each as a flat-sawn board](docs/tldw/screenshots/every_timber.jxl)
+![All 38 timbers, each as a flat-sawn board](docs/sheets/every_timber.jxl)
 
-![Boards sawn flat, rift and quarter, herringbone, chevron, basketweave, end-grain blocks and wood that was adzed, rough-sawn and wire-brushed](docs/tldw/screenshots/layouts_cuts_and_marks.jxl)
+![Boards sawn flat, rift and quarter, herringbone, chevron, basketweave, end-grain blocks and wood that was adzed, rough-sawn and wire-brushed](docs/sheets/layouts_cuts_and_marks.jxl)
 
 ## minimal example
 
@@ -356,6 +356,6 @@ bun run test
 Copyright © 2026, Jaid \<jaid.jsx@gmail.com> (https://github.com/jaid)
 
 <!--
-readme generated with tldw v10.0.0 from ./docs/tldw
+readme generated with tldw v10.1.0 from ./docs/tldw
 github.com/Jaid/tldw
 -->

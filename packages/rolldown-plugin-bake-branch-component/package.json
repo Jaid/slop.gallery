@@ -22,12 +22,12 @@
     "babel-plugin-bake-branch-component": "workspace:*"
   },
   "peerDependencies": {
-    "rolldown": "^1.5.1",
+    "rolldown": "^1.6.0",
     "@rolldown/plugin-babel": "^0.3.2"
   },
   "devDependencies": {
     "fs-extra": "11.4.1",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "@types/fs-extra": "11.0.4"
   },
   "workspaces": [

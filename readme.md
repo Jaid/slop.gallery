@@ -593,6 +593,6 @@ bun run test
 Copyright © 2026, Jaid \<jaid.jsx@gmail.com> (https://github.com/jaid)
 
 <!--
-readme generated with tldw v10.0.0 from ./docs/tldw
+readme generated with tldw v10.1.0 from ./docs/tldw
 github.com/Jaid/tldw
 -->

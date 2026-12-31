@@ -21,9 +21,9 @@
   "dependencies": {
     "decode-brotli": "0.1.0",
     "fs-extra": "11.4.1",
-    "magic-string": "1.5.2",
+    "magic-string": "1.5.4",
     "math": "0.2.0",
-    "minimatch": "11.0.21",
+    "minimatch": "11.0.31",
     "type-fest": "6.0.3",
     "@babel/core": "8.1.9",
     "@babel/generator": "8.1.9",
@@ -35,7 +35,7 @@
   "peerDependencies": {
     "three": "^0.188.0",
     "three-bvh-csg": "^0.0.19",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   },
   "peerDependenciesMeta": {
     "three": {

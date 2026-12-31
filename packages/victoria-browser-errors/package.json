@@ -18,10 +18,10 @@
     "test": "bun test --max-concurrency 1 ./test"
   },
   "peerDependencies": {
-    "victoria-browser-client": "^0.4.0"
+    "victoria-browser-client": "^0.5.0"
   },
   "devDependencies": {
-    "victoria-browser-client": "0.4.0"
+    "victoria-browser-client": "0.5.0"
   },
   "files": [
     "src",
