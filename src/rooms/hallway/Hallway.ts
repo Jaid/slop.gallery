@@ -1,11 +1,9 @@
-import type {Vec3} from '#src/lib/gallery/types.ts'
 import type {GroundSurface, RoomSpawn} from '../base/Room.ts'
 
 import {Geofence} from 'geofency'
 import hsl from 'okhsl'
 
-import {onFloorRectangle} from '#src/lib/gallery/floors.ts'
-import {hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairs, hallwayUpperFloors} from '#src/lib/gallery/hallway.ts'
+import {hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairs} from '#src/lib/gallery/hallway.ts'
 
 import Room from '../base/Room.ts'
 import chunkBoxes from '../lib/chunkBoxes.ts'
@@ -57,7 +55,8 @@ export default class Hallway extends Room {
     })
   }
 
-  override groundSurface([x, , z]: Vec3): GroundSurface {
-    return hallwayUpperFloors.some(part => onFloorRectangle(part, x + ox, z + oz)) ? 'hollow' : 'stone'
+  /** The carpet covers its floors and its stairs alike. */
+  override groundSurface(): GroundSurface {
+    return 'fabric'
   }
 }
