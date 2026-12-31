@@ -1,8 +1,6 @@
 import type {CeilingLedColor} from '#component/CeilingLeds'
 
-import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {mapValues} from 'es-toolkit'
-import hsl from 'okhsl'
 import {useState} from 'react'
 import {Color} from 'three/webgpu'
 
@@ -11,12 +9,12 @@ import CeilingLeds from '#component/CeilingLeds'
 import LightSwitch from '#component/LightSwitch'
 import PlankTable from '#component/PlankTable'
 import SelectorSwitch from '#component/SelectorSwitch'
-import Box from '#src/components/Scene/primitives.tsx'
 import {environmentRandom} from '#src/lib/environmentSeed.ts'
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
 import {banquetLedSlots, banquetLightTemperatures, banquetTable} from '#src/lib/gallery/banquet.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {woodFinishes} from '#src/lib/materials/woods.ts'
+import BanquetCeiling from '#src/rooms/banquet/components/BanquetCeiling/index.tsx'
 import BanquetSettings from '#src/rooms/banquet/components/BanquetSettings/index.tsx'
 import lamps from '#src/rooms/banquet/lamps.ts'
 import {banquetSettings} from '#src/rooms/banquet/settings.ts'
@@ -26,7 +24,6 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 // Load only the rolled china and dishes before the room mounts and the table takes its first physics step.
 const service = await banquetSettings(environmentSeed)
 const room = slopGallery.room('banquet')
-const [width, depth] = room.size
 /** the lamps under the panes, from north to south like the panes */
 const leds = (['led_north', 'led_middle', 'led_south'] as const).map(id => ({
   id: `banquet-${id}`,
@@ -53,10 +50,7 @@ const temperatures = mapValues(banquetLightTemperatures, ({light, surface}): Cei
 export default function BanquetRoom({glass, stone}: Omit<Parameters<typeof BanquetFloor>[0], 'room'>) {
   return <>
     <group name='banquet-room' position={[room.center[0], 0, room.center[1]]}>
-      <RigidBody colliders={false} type='fixed'>
-        <CuboidCollider args={[width / 2, 0.15, depth / 2]} position={[0, room.height + 0.1, 0]} />
-      </RigidBody>
-      <Box color={hsl.integer(93, 24, 88)} position={[0, room.height - 0.02, 0]} size={[width, 0.18, depth]} />
+      <BanquetCeiling />
       <BanquetFloor glass={glass} room={room} stone={stone} />
       <PlankTable finish={woodFinishes.banquetTable} name='banquet-table' seed={2117} table={banquetTable} />
     </group>
@@ -72,7 +66,7 @@ function BanquetLights() {
   const wall = walls.west
   const {power, temperature: temperatureSpot} = lightSwitchSpots
   return <>
-    <CeilingLeds color={temperatures[temperature]} lamps={leds} name='banquet' powered={on} slots={banquetLedSlots} />
+    <CeilingLeds color={temperatures[temperature]} frontToBack lamps={leds} name='banquet' powered={on} slots={banquetLedSlots} />
     <group position={[room.center[0] + wall.center[0], room.floorY + wall.center[1], room.center[1] + wall.center[2]]} rotation={[0, wall.rotation, 0]}>
       <LightSwitch id={room.room.globalId('light_switch')} name='banquet-light-switch' on={on} position={[power.u, power.y, wallFace]} onToggle={() => setOn(!on)} />
       <SelectorSwitch id={room.room.globalId('light_temperature')} name='banquet-light-temperature-switch' options={banquetLightTemperatures} position={[temperatureSpot.u, temperatureSpot.y, wallFace]} title='Light color' value={temperature} onChange={setTemperature} />

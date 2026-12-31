@@ -21,9 +21,11 @@ export type CeilingLedColor = {
 }
 
 /** Knottingham’s breakable LED panes on a room’s ceiling; the lamp under each pane goes out for good with it. */
-export default function CeilingLeds({color, lamps, name, powered = true, slots}: {
+export default function CeilingLeds({color, frontToBack = false, lamps, name, powered = true, slots}: {
   /** the color the panes and their lamps shine in, the lamps’ own and the panes’ usual by default; they only take on a new one while switched on */
   color?: CeilingLedColor
+  /** whether the panes draw before a ceiling with the render order −1, which they hide a part of, instead of whenever */
+  frontToBack?: boolean
   /** per pane, in the order of `slots` */
   lamps: ReadonlyArray<CeilingLed>
   name: string
@@ -43,5 +45,5 @@ export default function CeilingLeds({color, lamps, name, powered = true, slots}:
       }
     }
   }
-  return <LedPanels color={color?.surface} name={name} powered={powered} slots={slots} onBrightness={onBrightness} />
+  return <LedPanels color={color?.surface} frontToBack={frontToBack} name={name} powered={powered} slots={slots} onBrightness={onBrightness} />
 }

@@ -10,6 +10,8 @@ import {useMemo, useRef} from 'react'
 type LedPanelsProps = {
   /** the color the lit diffusers shine in before `surfaceIntensity`, `knotLightColor` by default; they only take on a new one while powered */
   color?: Color
+  /** whether the diffusers draw first and the housings next, with the render orders −3 and −2, so the GPU skips what they hide */
+  frontToBack?: boolean
   /** prefix for the group and the instanced meshes */
   name: string
   /** Receives every pane’s current brightness once per frame: the share of full power it gets, or 0 once something hit its diffuser. Scene lights follow it by intensity, which avoids recompiling lit materials. */
@@ -28,7 +30,7 @@ const powerRamp = {
 }
 
 /** Ceiling LED panes, each going dark for good the moment anything hits its diffuser. */
-export default function LedPanels({color, name, onBrightness, powered = true, slots, surfaceIntensity}: LedPanelsProps) {
+export default function LedPanels({color, frontToBack = false, name, onBrightness, powered = true, slots, surfaceIntensity}: LedPanelsProps) {
   const panels = useDisposable(useMemo(() => new KnotLightPanels(slots, `${name}-led`, surfaceIntensity), [name, slots, surfaceIntensity]))
   /** the indices of the panes something hit */
   const dead = useRef(new Set<number>)
@@ -52,8 +54,8 @@ export default function LedPanels({color, name, onBrightness, powered = true, sl
     panels.setIntensity(index, 0)
   }
   return <group name={`${name}-lights`}>
-    <primitive object={panels.housings} />
-    <primitive object={panels.diffusers} />
+    <primitive object={panels.housings} renderOrder={frontToBack ? -2 : 0} />
+    <primitive object={panels.diffusers} renderOrder={frontToBack ? -3 : 0} />
     <RigidBody colliders={false} type='fixed'>
       {slots.map((slot, index) => <group key={slot.id} position={slot.position}>
         <CuboidCollider args={[knotLightHousingSize[0] / 2, knotLightHousingSize[1] / 2, knotLightHousingSize[2] / 2]} friction={0.6} position={[0, knotLightHousingY, 0]} restitution={0.08} />
