@@ -4,11 +4,11 @@ import type {Channels} from 'okhsl'
 import {environmentRandom, isDefaultSeed} from '../environmentSeed.ts'
 import {seededHsl} from '../seededHsl.ts'
 
-/** the wool of the Hallway’s fitted carpet in OkHSL, a deep blue spruce */
-export const hallwayCarpetColor = [198, 38, 36] as const satisfies Channels
-/** how far the wool may stray from {@link hallwayCarpetColor} in OkHSL, either way, as far as the velvet of the Salon’s ottoman does */
+/** the wool of the Hallway’s fitted carpet in OkHSL, a deep teal in the default environment */
+export const hallwayCarpetColor = [190, 38, 36] as const satisfies Channels
+/** how far the wool may stray from {@link hallwayCarpetColor} in OkHSL, either way: all round the hue circle, but only a little in lightness */
 export const hallwayCarpetSpread = {
-  hue: 20,
+  hue: 180,
   lightness: 3,
 } as const satisfies HslSpread
 

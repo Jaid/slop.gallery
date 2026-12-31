@@ -95,15 +95,18 @@ test('brass holds the carpet down in all three arches, two millimeters high', ()
     expect(hit.point.y).toBeCloseTo(floorY + 0.002, 5)
   }
 })
-test('every game dyes the carpet a little differently, except for the default one', () => {
+test('every game dyes the carpet in a hue from anywhere round the circle, except for the default one', () => {
   expect(hallwayCarpet(0)).toBe(hsl.integer(hallwayCarpetColor))
   const dyes = new Set<number>
-  for (let seed = 1; seed <= 40; seed++) {
+  const sectors = new Set<number>
+  for (let seed = 1; seed <= 100; seed++) {
     const [hue, saturation, lightness] = rollHslShift(hallwayCarpetRandom(seed), hallwayCarpetSpread)
     expect(Math.abs(hue)).toBeLessThanOrEqual(hallwayCarpetSpread.hue)
     expect(Math.abs(lightness)).toBeLessThanOrEqual(hallwayCarpetSpread.lightness)
     expect(saturation).toBe(0)
     dyes.add(hallwayCarpet(seed))
+    sectors.add(Math.floor(hue / 30))
   }
-  expect(dyes.size).toBeGreaterThan(35)
+  expect(dyes.size).toBeGreaterThan(95)
+  expect(sectors.size).toBe(12)
 })
