@@ -89,13 +89,22 @@ Open `?show_colliders=alchemy-machine` for the same selection in the gallery. In
 ```TypeScript
 import snap from './scripts/snap.ts'
 
+const call = new Proxy({}, {
+  get: (_, name) => input => ({name, input})
+})
+
 await snap({
-  room: 'studio', // the Sandbox’s Studio: four walls under a skylit ceiling, which load in a moment, the north-western corner at 0,0,0, the floor spreading toward +x and +z
-  portraits: 1, // a 16:9 work in the Studio’s one slot, 4 m east of the corner
+  room: 'studio', // the Sandbox’s Studio: four walls under a skylit ceiling, which load in a moment and hang nothing of their own, the north-western corner at 0,0,0, the floor spreading toward +x and +z
   position: '4,2,4',
   angle: '0,-3',
   fov: 40
-})
+}, [
+  call.add_portrait({
+    image: 'https://github.com/Jaid/slop.gallery/raw/HEAD/src/portfolios/slop_gallery/artworks/sloperator/image.jxl',
+    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // the wall’s middle, 4 m east of the corner in the default Studio
+    title: 'Slop of Man'
+  })
+])
 ```
 
 ## custom portraits
@@ -109,7 +118,6 @@ const call = new Proxy({}, {
 
 await snap({
   room: 'studio',
-  portraits: 0,
   position: '4,2,7',
   angle: '-13,-5',
   fov: 40,
@@ -413,8 +421,7 @@ Keyframes can run the app’s WebMCP tools at their time, here `add_portrait` a 
 import film from './scripts/film.ts'
 
 await film({
-  room: 'studio',
-  portraits: 0, // start with empty walls
+  room: 'studio', // empty walls to begin with
   width: 720,
   height: 720,
   scale: 2, // render at twice the size and scale down, for smoother edges

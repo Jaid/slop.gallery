@@ -43,12 +43,11 @@ const call = new Proxy({}, {
 
 await snap({
   room: 'studio',
-  portraits: 0, // no default work in the slot, where the custom one hangs instead
   development: true // set_world_tuning only takes effect with ?development
 }, [
   call.add_portrait({
     image: 'https://pbs.twimg.com/media/HWO9FDjaIAAfhDz?format=jpg&name=orig',
-    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // from the wall’s middle, where the Studio’s own work hangs
+    target: {wall_id: 'studio-north', position: {x: 0, y: 2}}, // from the wall’s middle; the Studio hangs nothing of its own
     frame: 'kumiko',
     canvas_material: 'isogilt'
   }),
