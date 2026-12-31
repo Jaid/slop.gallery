@@ -1,6 +1,8 @@
 {
   "extends": "./node_modules/tsconfig-jaid-react/base.json",
   "compilerOptions": {
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": [
       "bun",
       "vite/client",
