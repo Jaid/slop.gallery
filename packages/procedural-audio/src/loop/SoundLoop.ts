@@ -1,3 +1,4 @@
+import type {Levels, MixOptions, PrepareOptions} from './base/Loop.ts'
 import type {Chord} from './harmony.ts'
 import type {Instrument, Note} from './Stage.ts'
 import type {StableRandomOptions, StableSeed} from 'stable-random'
@@ -6,11 +7,11 @@ import getSeed from 'get-seed'
 import {clamp} from 'math'
 import StableRandom from 'stable-random'
 
+import Loop from './base/Loop.ts'
 import {progression} from './harmony.ts'
 import Stage from './Stage.ts'
+import takeTurns from './takeTurns.ts'
 
-/** how loud each part sounds, 1 being as its instrument plays it; a part left out or at 0 is silent and costs nothing */
-export type Levels<Part extends string = string> = Readonly<Partial<Record<Part, number>>>
 export type SoundLoopOptions<Part extends string = string> = Pick<StableRandomOptions, 'id'> & {
   /** seconds the loop lasts, at least 1 */
   duration: number
@@ -25,28 +26,12 @@ export type SoundLoopOptions<Part extends string = string> = Pick<StableRandomOp
   /** the take it plays, by default a random one; the same seed, ID, duration and parts always sound the same */
   seed?: StableSeed
 }
-export type MixOptions = {
-  /** samples to mix, by default the whole loop */
-  count?: number
-  /** the sample to start at, 0 by default; it may be negative or lie beyond the end, as the loop goes round */
-  start?: number
-  /** takes only every so many samples, for a rough look */
-  stride?: number
-}
-export type PrepareOptions = {signal?: AbortSignal}
-
-/** milliseconds of rendering before the page gets a turn */
-const turn = 4
-/** Lets the page go first. Chromium puts frames off by up to 100 ms for any task but those in the background. */
-const yieldTurn = () => ('scheduler' in globalThis ? scheduler.postTask(() => {}, {priority: 'background'}) : new Promise<void>(resolve => {
-  setTimeout(resolve)
-}))
 
 /**
  * Seeded ambience that loops without a seam. Its notes lie on a circle, so whatever still rings at the end rings on over the beginning, and any stretch of it can be mixed on its own, in any order, sample by sample the same as in one go.
  * It needs no audio context: play it live with a `LoopPlayer`, take it as an `AudioBuffer` or mix it into a film. Making one only rolls its notes. Each is rendered when it is first heard, or ahead with {@link prepare}.
  */
-export default class SoundLoop<Part extends string = string> {
+export default class SoundLoop<Part extends string = string> extends Loop<Part> {
   readonly duration: number
   /** the samples it lasts */
   readonly length: number
@@ -61,6 +46,7 @@ export default class SoundLoop<Part extends string = string> {
   private readonly scores = new Map<Part, ReadonlyArray<Note>>
 
   constructor(options: SoundLoopOptions<Part>) {
+    super()
     const {duration, id, instruments, sampleRate = 48_000, seed = getSeed(), length = Math.round(duration * sampleRate)} = options
     if (!(Number.isFinite(duration) && duration >= 1)) {
       throw new RangeError('A loop has to last at least a second.')
@@ -120,35 +106,15 @@ export default class SoundLoop<Part extends string = string> {
     return [left, right]
   }
 
-  /** How loud the loop gets in each of `columns` equal stretches, 0–1, to draw its waveform. */
-  peaks(levels: Levels<Part>, columns: number) {
-    const stride = Math.max(1, Math.floor(this.length / (columns * 96)))
-    const [left, right] = this.mix(levels, {
-      count: Math.ceil(this.length / stride),
-      stride,
-    })
-    const peaks = new Float32Array(columns)
-    for (const [index, element] of left.entries()) {
-      const column = Math.floor(index * stride * columns / this.length)
-      peaks[column] = Math.max(peaks[column], Math.abs(element), Math.abs(right[index]))
-    }
-    return peaks
-  }
-
-  /** Renders every note heard at `levels` ahead, a few milliseconds at a time, giving the page a turn in between, so nothing stutters. */
+  /** Renders every note heard at `levels` ahead, giving the page a turn between any two tones, so nothing stutters as long as each takes no more than a few milliseconds. */
   async prepare(levels: Levels<Part>, {signal}: PrepareOptions = {}) {
-    signal?.throwIfAborted()
-    let since = performance.now()
+    const pause = takeTurns(signal)
     for (const part of this.heard(levels)) {
       for (const {tone} of this.score(part)) {
         if (tone.ready) {
           continue
         }
-        if (performance.now() - since > turn) {
-          await yieldTurn()
-          signal?.throwIfAborted()
-          since = performance.now()
-        }
+        await pause()
         tone.render()
       }
     }
@@ -160,19 +126,6 @@ export default class SoundLoop<Part extends string = string> {
       ...this.options,
       seed,
     })
-  }
-
-  /** The whole loop as a stereo buffer of `context`, for a source with `loop` set. */
-  toBuffer(context: BaseAudioContext, levels: Levels<Part>) {
-    const buffer = context.createBuffer(2, this.length, this.sampleRate)
-    for (const [index, channel] of this.mix(levels).entries()) {
-      buffer.getChannelData(index).set(channel)
-    }
-    return buffer
-  }
-
-  private heard(levels: Levels<Part>) {
-    return this.parts.filter(part => levels[part])
   }
 
   /** The notes of `part`, laid out once it is first turned up. Its rolls are its own, so no part ever changes what another one plays. */

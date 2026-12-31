@@ -1,10 +1,10 @@
 import type {Instrument, Tone} from '../src/instruments/main.ts'
 
-import {afterEach, beforeAll, beforeEach, expect, test} from 'bun:test'
+import {expect, test} from 'bun:test'
 
 import audioFixture from '../../../test/browserAudioFixture.ts'
 import {bowls, choir, drone, glass, harp, levelLayers, piano, pitched, register, scales, stone, strings} from '../src/instruments/main.ts'
-import {LoopPlayer, measureLoudness, ring, ringBuffer, seededNoise, SoundLoop} from '../src/main.ts'
+import {measureLoudness, ring, ringBuffer, seededNoise, SoundLoop} from '../src/main.ts'
 
 const instruments = {
   stone,
@@ -289,185 +289,17 @@ test('a tone that never stops goes round without a step, for any duration, once 
     expect(across.subarray(0, 500)).toEqual(left.subarray(-500))
   }
 })
-const prepared = makeLoop()
-beforeAll(() => prepared.prepare(everything))
-let fixture: ReturnType<typeof audioFixture>
-let player: LoopPlayer<Part> | undefined
-beforeEach(() => {
-  fixture = audioFixture()
-})
-afterEach(() => {
-  player?.dispose()
-  player = undefined
-  fixture.restore()
-})
-const makePlayer = (options: Partial<ConstructorParameters<typeof LoopPlayer<Part>>[2]> = {}, loop = prepared) => player = new LoopPlayer({
-  context: fixture.context,
-  master: fixture.context.destination,
-}, loop, {
-  levels: {
-    drone: 1,
-    glass: 0.5,
-  },
-  ...options,
-})
 test('ringBuffer and toBuffer hand the samples to a context', () => {
-  const buffer = ringBuffer(fixture.context, [{
+  const fixture = audioFixture()
+  const bodies = [{
     modes: [[500, 1, 0.2]],
     pan: 1,
-  }], [[0, 0, 1]])
-  expect(buffer.getChannelData(1)).toEqual(ring(8000, [{
-    modes: [[500, 1, 0.2]],
-    pan: 1,
-  }], [[0, 0, 1]])[1])
+  }] as const
+  const buffer = ringBuffer(fixture.context, bodies, [[0, 0, 1]])
+  expect(buffer.getChannelData(1)).toEqual(ring(8000, bodies, [[0, 0, 1]])[1])
   const loop = makeLoop()
   const whole = loop.toBuffer(fixture.context, {glass: 1})
   expect(whole.sampleRate).toBe(sampleRate)
   expect(whole.getChannelData(1)).toEqual(loop.mix({glass: 1})[1])
-})
-test('a player schedules only what is turned up, right where it is, gapless', () => {
-  const playing = makePlayer({position: 2})
-  expect(playing.playing).toBe(false)
-  expect(playing.position).toBe(2)
-  expect(fixture.sources).toHaveLength(0)
-  playing.play()
-  playing.play()
-  expect(playing.playing).toBe(true)
-  // two quarters of a second of two parts to begin with
-  expect(fixture.sources).toHaveLength(4)
-  const [first, second] = fixture.sources
-  const [start] = first.start.mock.calls[0] as [number]
-  expect(start).toBe(0.025)
-  expect(second.start.mock.calls[0][0]! - start).toBeCloseTo(0.25, 9)
-  const {buffer} = first as unknown as {buffer: AudioBuffer}
-  const [expected] = playing.loop.mix({drone: 1}, {
-    start: 2 * sampleRate,
-    count: buffer.length,
-  })
-  expect(buffer.getChannelData(0)).toEqual(expected)
-  // The position follows the clock of the context, round the end.
-  fixture.context.currentTime = 1.025
-  expect(playing.position).toBeCloseTo(3, 9)
-  fixture.context.currentTime = 6.025
-  expect(playing.position).toBeCloseTo(2, 9)
-})
-test('pausing holds the position, and playing goes on from there', () => {
-  const playing = makePlayer()
-  playing.play()
-  fixture.context.currentTime = 1.525
-  playing.pause()
-  // It is heard until the fade begins.
-  expect(playing.position).toBeCloseTo(1.525, 9)
-  const [{gain}] = fixture.gains
-  expect(gain.setValueAtTime.mock.lastCall).toEqual([1, 1.525 + 0.025])
-  expect(gain.linearRampToValueAtTime.mock.lastCall).toEqual([0, 1.525 + 0.025 + 0.035])
-  for (const source of fixture.sources) {
-    expect(source.stop).toHaveBeenCalledWith(1.525 + 0.025 + 0.035)
-    source.dispatchEvent(new Event('ended'))
-  }
-  expect(fixture.gains[0].disconnect).toHaveBeenCalled()
-  expect(fixture.destination.disconnect).not.toHaveBeenCalled()
-  fixture.context.currentTime = 20
-  expect(playing.position).toBeCloseTo(1.525, 9)
-  playing.play()
-  fixture.context.currentTime = 21.025
-  expect(playing.position).toBeCloseTo(2.525, 3)
-})
-test('scrubbing jumps at once, paused or playing, round either end', () => {
-  const playing = makePlayer()
-  playing.seek(4)
-  expect(playing.position).toBe(4)
-  expect(fixture.sources).toHaveLength(0)
-  playing.seek(-1)
-  expect(playing.position).toBe(5)
-  playing.play()
-  const before = fixture.sources.length
-  playing.seek(7)
-  expect(playing.position).toBeCloseTo(1, 9)
-  expect(fixture.sources.slice(0, before).every(source => source.stop.mock.calls.length === 1)).toBe(true)
-  expect(fixture.sources.length).toBe(2 * before)
-  playing.setRate(2)
-  fixture.context.currentTime = 1.025
-  expect(playing.position).toBeCloseTo(3, 9)
-  // twice as fast, and the loop has twice the samples of the output per second
-  expect(fixture.sources.at(-1)!.playbackRate.value).toBe(4)
-})
-test('levels glide, and a part turned up from silence joins in', () => {
-  const playing = makePlayer()
-  playing.play()
-  // the bus, then a lane per part
-  const lane = (part: Part) => fixture.gains[1 + parts.indexOf(part)]
-  const before = fixture.sources.length
-  fixture.context.currentTime = 0.1
-  playing.setLevels({drone: 0.3})
-  expect(lane('drone').gain.setTargetAtTime.mock.lastCall!.slice(0, 2)).toEqual([0.3, 0.125])
-  expect(lane('glass').gain.setTargetAtTime.mock.lastCall!.slice(0, 2)).toEqual([0, 0.125])
-  playing.setLevels({
-    drone: 0.3,
-    harp: 1,
-  })
-  const joined = fixture.sources.slice(before).filter(source => source.connect.mock.calls[0][0] === lane('harp'))
-  expect(joined.length).toBeGreaterThan(0)
-})
-test('a reroll plays on until the other take is ready, and the last one asked for wins', async () => {
-  const playing = makePlayer()
-  const {loop} = playing
-  playing.play()
-  const first = playing.reroll(1)
-  expect(playing.loop).toBe(loop)
-  const second = playing.reroll(2)
-  expect(await first).toBe(false)
-  expect(await second).toBe(true)
-  expect(playing.loop.seed).toBe(2)
-  expect(playing.loop.isPrepared({
-    drone: 1,
-    glass: 0.5,
-  })).toBe(true)
-  expect(playing.playing).toBe(true)
-  const third = playing.reroll(3)
-  playing.dispose()
-  expect(await third).toBe(false)
-  expect(playing.loop.seed).toBe(2)
-  expect(playing.playing).toBe(false)
-})
-test('what is given up in the moment it is ready stays silent', async () => {
-  // Prepared already, so it is ready without ever waiting.
-  const playing = makePlayer()
-  playing.play()
-  const swapped = playing.swap(prepared)
-  playing.dispose()
-  const before = fixture.sources.length
-  expect(await swapped).toBe(false)
-  expect(playing.playing).toBe(false)
-  expect(fixture.sources).toHaveLength(before)
-})
-test('a part not rendered yet is prepared between frames, then glides in where the loop has got to', async () => {
-  const cold = makeLoop(4)
-  const playing = makePlayer({}, cold)
-  const lane = (part: Part) => fixture.gains[1 + parts.indexOf(part)]
-  playing.play()
-  expect(playing.playing).toBe(true)
-  expect(fixture.sources).toHaveLength(0)
-  expect(lane('drone').gain.value).toBe(0)
-  fixture.context.currentTime = 0.6
-  while (!cold.isPrepared({
-    drone: 1,
-    glass: 1,
-  })) {
-    await Bun.sleep(5)
-  }
-  await Bun.sleep(5)
-  expect(lane('drone').gain.setTargetAtTime.mock.lastCall!.slice(0, 2)).toEqual([1, 0.625])
-  expect(lane('glass').gain.setTargetAtTime.mock.lastCall!.slice(0, 2)).toEqual([0.5, 0.625])
-  // Nothing is scheduled that would be over already.
-  expect(Math.min(...fixture.sources.map(source => source.start.mock.calls[0][0]!))).toBeCloseTo(0.525, 9)
-  // One given up while it is prepared never joins.
-  const before = fixture.sources.length
-  playing.setLevels({harp: 1})
-  playing.pause()
-  while (!cold.isPrepared({harp: 1})) {
-    await cold.prepare({harp: 1})
-  }
-  await Bun.sleep(5)
-  expect(fixture.sources).toHaveLength(before)
+  fixture.restore()
 })

@@ -1,142 +1,83 @@
 import type {AudioOutput} from '../playVoices.ts'
-import type SoundLoop from './SoundLoop.ts'
-import type {Levels} from './SoundLoop.ts'
+import type Loop from './base/Loop.ts'
+import type {Levels} from './base/Loop.ts'
+import type LoopBuffers from './LoopBuffers.ts'
+import type Tempo from './Tempo.ts'
 
 import {clamp} from 'math'
 
-/** seconds of sound kept scheduled ahead, enough to play on while the page is busy */
-const lookahead = 1
-/** seconds until a change is heard: a context has already rendered what follows its current time, so nothing would begin smoothly any sooner */
-const lead = 0.025
+import {lead} from './Tempo.ts'
+
 const fadeIn = 0.025
 const fadeOut = 0.035
 /** the time constant in seconds a level glides to a new one with */
 const glide = 0.012
-/** seconds of sound in a scheduled buffer, roughly */
-const piece = 0.25
-/** How many samples of a loop to schedule at once, `ratio` of which make one of the output’s: about a {@link piece}, but always a whole number of the output’s, as a seam between two of those would crackle. */
-function chunkFor(sampleRate: number, ratio: number) {
-  const least = Math.round(piece * sampleRate)
-  for (let chunk = least; chunk < 2 * least; chunk++) {
-    const samples = chunk / ratio
-    if (Math.abs(samples - Math.round(samples)) < 1e-6) {
-      return chunk
-    }
-  }
-  return least
-}
 
-/** A loop playing on from one position at one speed until it is stopped. Every part has a gain of its own, so levels change without mixing anything again, and joins once its notes are rendered, so nothing holds up the page. Call {@link schedule} a few times per second. */
+/** A loop playing on from one position until it is stopped, as fast as its tempo has it. Every part is a source of its own that goes round natively, so nothing has to keep it going, with a gain of its own, so levels change without mixing anything again. A part not mixed yet joins once it is, so nothing holds up the page. */
 export default class LoopRun<Part extends string> {
+  private readonly buffers: LoopBuffers<Part, Loop<Part>>
   private readonly bus: GainNode
-  /** samples per scheduled buffer */
-  private readonly chunk: number
+  /** whether parts are being mixed to join */
+  private catchingUp = false
   private readonly context: BaseAudioContext
+  /** how far its tempo had come when it started */
+  private readonly departure: number
+  /** the sample of the loop it started at */
   private readonly from: number
   private readonly lanes: ReadonlyMap<Part, GainNode>
-  /** gives up preparing parts once stopped */
+  /** gives up mixing parts once stopped */
   private readonly leaving = new AbortController
   private levels: Levels<Part>
-  private readonly loop: SoundLoop<Part>
-  /** how far each part is scheduled, in samples since the start */
-  private readonly next = new Map<Part, number>
-  /** the parts being prepared to join */
-  private readonly preparing = new Set<Part>
-  private readonly rate: number
-  private readonly sources = new Set<AudioBufferSourceNode>
+  private readonly sources = new Map<Part, AudioBufferSourceNode>
   private readonly start: number
   private stopped = false
+  private readonly tempo: Tempo
 
-  constructor({context, master}: AudioOutput, loop: SoundLoop<Part>, levels: Levels<Part>, position: number, rate: number) {
+  constructor({context, master}: AudioOutput, buffers: LoopBuffers<Part, Loop<Part>>, tempo: Tempo, levels: Levels<Part>, position: number) {
     this.context = context
-    this.loop = loop
+    this.buffers = buffers
+    this.tempo = tempo
     this.levels = levels
-    this.rate = rate
-    this.chunk = chunkFor(loop.sampleRate, loop.sampleRate * rate / context.sampleRate)
-    this.from = Math.round(position * loop.sampleRate)
-    // On a sample of the output, so nothing has to be interpolated at the normal speed.
-    this.start = Math.ceil((context.currentTime + lead) * context.sampleRate) / context.sampleRate
+    this.from = Math.round(position * buffers.loop.sampleRate)
+    this.start = this.soon()
+    this.departure = tempo.travelAt(this.start)
     this.bus = context.createGain()
     // Source start and automation can round to adjacent samples; silence must precede onset.
     this.bus.gain.value = 0
     this.bus.gain.setValueAtTime(0, this.start)
     this.bus.gain.linearRampToValueAtTime(1, this.start + fadeIn)
     this.bus.connect(master)
-    this.lanes = new Map(loop.parts.map(part => {
+    this.lanes = new Map(buffers.loop.parts.map(part => {
       const lane = context.createGain()
-      lane.gain.value = loop.isPrepared({[part]: 1} as Levels<Part>) ? levels[part] ?? 0 : 0
+      lane.gain.value = buffers.get(part) ? levels[part] ?? 0 : 0
       lane.connect(this.bus)
       return [part, lane]
     }))
-    this.schedule()
+    this.fill(this.start)
   }
 
   /** the second of the loop that is heard now */
   get position() {
-    return this.positionAt(this.context.currentTime)
+    return this.placeAt(this.context.currentTime) / this.buffers.loop.sampleRate
   }
 
-  /** Schedules what has come within the {@link lookahead}. */
-  schedule() {
-    const {chunk, context, loop, rate, start} = this
-    const {sampleRate} = loop
-    const ratio = sampleRate * rate / context.sampleRate
-    const elapsed = this.elapsedAt(context.currentTime)
-    const until = elapsed + lookahead * rate * sampleRate
-    // Whatever a page too busy for too long has missed stays silent.
-    const current = Math.floor(elapsed / chunk) * chunk
-    // A little at a time, so scrubbing stays cheap and the rest follows with the next calls.
-    const most = Math.ceil(2 * Math.max(1, rate)) * chunk
-    for (const [part, lane] of this.lanes) {
-      if (!this.levels[part]) {
-        continue
-      }
-      if (!loop.isPrepared({[part]: 1} as Levels<Part>)) {
-        this.prepare(part)
-        continue
-      }
-      let next = Math.max(this.next.get(part) ?? 0, current)
-      const stop = Math.min(until, next + most)
-      for (; next < stop; next += chunk) {
-        // On a sample of the output, whatever adding up fractions made of it.
-        const when = Math.round((start + next / (sampleRate * rate)) * context.sampleRate) / context.sampleRate
-        const late = Math.max(0, context.currentTime - when) * ratio
-        // Half a sample of the output less, so no rounding makes it overlap the next one by a sample.
-        const duration = (chunk - ratio / 2) / context.sampleRate - late
-        if (duration <= 0) {
-          continue
-        }
-        // One more sample to interpolate toward at other speeds.
-        const channels = loop.mix({[part]: 1} as Levels<Part>, {
-          count: chunk + 1,
-          start: this.from + next,
-        })
-        // At the output’s rate, played at the ratio between the two: Chromium cuts off a buffer of a higher rate that is played slowly.
-        const buffer = context.createBuffer(2, chunk + 1, context.sampleRate)
-        for (const [index, channel] of channels.entries()) {
-          buffer.getChannelData(index).set(channel)
-        }
-        const source = context.createBufferSource()
-        source.buffer = buffer
-        source.playbackRate.value = ratio
-        source.connect(lane)
-        this.sources.add(source)
-        source.addEventListener('ended', () => {
-          source.disconnect()
-          this.sources.delete(source)
-          this.release()
-        }, {once: true})
-        source.start(when, late, duration)
-      }
-      this.next.set(part, next)
+  /** How many samples of the loop make one of the output’s at normal speed. */
+  private get ratio() {
+    return this.buffers.loop.sampleRate / this.context.sampleRate
+  }
+
+  /** Goes along with a change of its tempo. */
+  follow() {
+    for (const {playbackRate} of this.sources.values()) {
+      this.tempo.follow(playbackRate, this.ratio)
     }
   }
 
   setLevels(levels: Levels<Part>) {
     this.levels = levels
     // A part that was silent has to be there before it is turned up.
-    this.schedule()
-    for (const part of this.lanes.keys()) {
+    this.fill(this.soon())
+    for (const part of this.sources.keys()) {
       this.glideTo(part)
     }
   }
@@ -151,48 +92,65 @@ export default class LoopRun<Part extends string> {
     // A ramp begins at the event before it, which would be the end of the fade-in, however long ago, and jump.
     gain.setValueAtTime(clamp((from - this.start) / fadeIn, 0, 1), from)
     gain.linearRampToValueAtTime(0, from + fadeOut)
-    for (const source of this.sources) {
+    for (const source of this.sources.values()) {
       source.stop(from + fadeOut)
     }
     this.release()
-    return this.positionAt(from)
+    return this.placeAt(from) / this.buffers.loop.sampleRate
   }
 
-  /** samples of the loop played by `time` */
-  private elapsedAt(time: number) {
-    return Math.max(0, time - this.start) * this.rate * this.loop.sampleRate
-  }
-
-  /** Glides to the level of `part`, unless it is still to join. */
-  private glideTo(part: Part) {
-    if (!this.preparing.has(part)) {
-      this.lanes.get(part)!.gain.setTargetAtTime(this.levels[part] ?? 0, this.context.currentTime + lead, glide)
-    }
-  }
-
-  private positionAt(time: number) {
-    const {length, sampleRate} = this.loop
-    return (this.from + this.elapsedAt(time)) % length / sampleRate
-  }
-
-  /** Renders the notes of `part` between frames, then lets it join. */
-  private prepare(part: Part) {
-    if (this.preparing.has(part)) {
+  /** Mixes the parts turned up that are not there yet between frames, one after the other, each joining where the loop has got to. */
+  private async catchUp() {
+    if (this.catchingUp) {
       return
     }
-    this.preparing.add(part)
-    this.loop.prepare({[part]: 1} as Levels<Part>, this.leaving).then(() => {
-      if (this.stopped) {
-        return
+    this.catchingUp = true
+    try {
+      for (let part = this.missing(); part !== undefined; part = this.missing()) {
+        await this.buffers.prepare({[part]: 1} as Levels<Part>, this.leaving)
+        if (this.stopped) {
+          return
+        }
+        // It may have been started meanwhile, along with other levels.
+        if (this.sources.has(part)) {
+          continue
+        }
+        this.sound(part, this.buffers.get(part)!, this.soon())
+        this.glideTo(part)
       }
-      this.preparing.delete(part)
-      this.schedule()
-      this.glideTo(part)
-    }).catch((error: unknown) => {
+    } finally {
+      this.catchingUp = false
+    }
+  }
+
+  /** Starts every part turned up that is mixed and lets the others catch up. */
+  private fill(time: number) {
+    for (const part of this.lanes.keys()) {
+      const buffer = this.buffers.get(part)
+      if (this.levels[part] && buffer && !this.sources.has(part)) {
+        this.sound(part, buffer, time)
+      }
+    }
+    this.catchUp().catch((error: unknown) => {
       if (!this.stopped) {
         throw error
       }
     })
+  }
+
+  /** Glides to the level of `part`. */
+  private glideTo(part: Part) {
+    this.lanes.get(part)!.gain.setTargetAtTime(this.levels[part] ?? 0, this.context.currentTime + lead, glide)
+  }
+
+  private missing() {
+    return this.buffers.loop.parts.find(part => this.levels[part] && !this.sources.has(part))
+  }
+
+  /** the sample of the loop heard at `time` */
+  private placeAt(time: number) {
+    const travel = Math.max(0, this.tempo.travelAt(time) - this.departure)
+    return (this.from + travel * this.ratio) % this.buffers.loop.length
   }
 
   /** Lets go of the output once everything has ended. */
@@ -200,5 +158,27 @@ export default class LoopRun<Part extends string> {
     if (this.stopped && !this.sources.size) {
       this.bus.disconnect()
     }
+  }
+
+  /** the next moment something can begin smoothly, on a sample of the output, so nothing has to be interpolated at normal speed */
+  private soon() {
+    const {currentTime, sampleRate} = this.context
+    return Math.ceil((currentTime + lead) * sampleRate) / sampleRate
+  }
+
+  private sound(part: Part, buffer: AudioBuffer, time: number) {
+    const {context, sources} = this
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    this.tempo.drive(source.playbackRate, time, this.ratio)
+    source.connect(this.lanes.get(part)!)
+    sources.set(part, source)
+    source.addEventListener('ended', () => {
+      source.disconnect()
+      sources.delete(part)
+      this.release()
+    }, {once: true})
+    source.start(time, this.placeAt(time) / context.sampleRate)
   }
 }
