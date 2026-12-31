@@ -3,6 +3,7 @@ import burnishing from '#src/components/IronTable/burnishing.ts'
 import witnessMarks from '#src/components/IronTable/witnessMarks.ts'
 import faults from '#src/components/MoonfallCrater/faults.ts'
 import grain from '#src/components/MoonfallCrater/grain.ts'
+import stone from '#src/components/Scene/stone.ts'
 import tooth from '#src/rooms/moonfall/orrery/tooth.ts'
 
 import quarry from '../bastion/quarry.ts'
@@ -19,6 +20,7 @@ const makers = {
   limeAndLeaf,
   palmettes,
   quarry,
+  stone,
   toolMarks,
   tooth,
   witnessMarks,
