@@ -42,6 +42,8 @@ class MaterialPropertyNode extends MaterialReferenceNode {
   constructor(property: string, type: PropertyType) {
     super(property, type)
     this.fallback = neutral(type)
+    // Three would only make the uniform in the first build, and as it counts toward the key by which three finds the builds of a graph, the second material would build the graph again.
+    this.setNodeType(type)
   }
 
   getValueFromReference(object = this.reference) {
