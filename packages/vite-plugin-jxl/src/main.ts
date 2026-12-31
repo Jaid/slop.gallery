@@ -16,6 +16,8 @@ export {getTargetSize, default as JxlEncoder} from './JxlEncoder.ts'
 export type JxlPluginOptions = {
   /** cjxl’s executable, `cjxl` from the PATH by default */
   cjxlPath?: string
+  /** how many images to encode at once, 4 by default */
+  concurrency?: number
   /** the distance of imports without a `distance` attribute, 1 by default */
   distance?: number
   /** cjxl’s effort, from 1 to 11, 10 by default */
@@ -99,6 +101,7 @@ export default function jxlPlugin(options: JxlPluginOptions = {}): Plugin {
       encoder = new JxlEncoder({
         folder: resolve(config.root, options.folder ?? 'temp/vite-plugin-jxl'),
         cjxlPath: options.cjxlPath,
+        concurrency: options.concurrency,
         magickPath: options.magickPath,
       })
     },

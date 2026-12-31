@@ -37,6 +37,7 @@ Any other attribute fails the build. Only static imports and re-exports are cove
 - `maximumLong?: number` – unlimited by default
 - `maximumPixels?: number` – unlimited by default
 - `effort?: number` – cjxl’s effort from 1 to 11, defaults to `10`; 11 passes `--allow_expert_options`
+- `concurrency?: number` – the maximum number of images to encode at once per plugin instance, a positive integer that defaults to `4`. Cache hits skip the queue.
 - `include?: FilterPattern` – image files whose imports are encoded even without `format: 'jxl'`, as in `include: /\.png$/u`, none by default; their imports may still carry `distance` and `maximumLong`
 - `folder?: string` – the cache, relative to the Vite root, defaults to `temp/vite-plugin-jxl`
 - `magickPath?: string` and `cjxlPath?: string` – the executables, `magick` and `cjxl` from the PATH by default

@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 
+import {limitAsync} from 'es-toolkit/promise'
 import fs from 'fs-extra'
 import makeBase64 from 'make-base64'
 
@@ -19,6 +20,8 @@ export type JxlEncoding = {
 export type JxlEncoderOptions = {
   /** cjxl’s executable */
   cjxlPath?: string
+  /** how many images to encode at once, 4 by default */
+  concurrency?: number
   /** where the encoded images are kept, by a hash of their source and encoding */
   folder: string
   /** ImageMagick’s executable, which decodes and scales the sources */
@@ -49,9 +52,15 @@ export default class JxlEncoder {
   readonly cjxlPath: string
   readonly folder: string
   readonly magickPath: string
+  private readonly enqueue
   private readonly pending = new Map<string, Promise<string>>
 
   constructor(options: JxlEncoderOptions) {
+    const concurrency = options.concurrency ?? 4
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+      throw new Error(`The concurrency option must be a positive integer, not ${concurrency}.`)
+    }
+    this.enqueue = limitAsync(this.encodeToFile.bind(this), concurrency)
     this.folder = options.folder
     this.cjxlPath = options.cjxlPath ?? 'cjxl'
     this.magickPath = options.magickPath ?? 'magick'
@@ -74,17 +83,14 @@ export default class JxlEncoder {
     const output = join(this.folder, `${makeBase64(key).slice(0, 8)}.jxl`)
     let job = this.pending.get(output)
     if (!job) {
-      job = this.encodeOnce(file, output, encoding)
+      job = fs.pathExists(output).then(cached => (cached ? output : this.enqueue(file, output, encoding)))
       this.pending.set(output, job)
       job.catch(() => this.pending.delete(output))
     }
     return job
   }
 
-  private async encodeOnce(file: string, output: string, encoding: JxlEncoding) {
-    if (await fs.pathExists(output)) {
-      return output
-    }
+  private async encodeToFile(file: string, output: string, encoding: JxlEncoding) {
     await fs.ensureDir(this.folder)
     // Written beside the cache entry first, so that an interrupted encoding never leaves a broken one.
     const partial = `${output}.${randomUUID()}.partial`

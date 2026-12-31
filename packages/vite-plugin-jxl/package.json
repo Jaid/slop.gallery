@@ -18,6 +18,7 @@
     "test": "bun test ./test"
   },
   "dependencies": {
+    "es-toolkit": "1.54.0",
     "fs-extra": "11.4.1",
     "make-base64": "0.2.0"
   },

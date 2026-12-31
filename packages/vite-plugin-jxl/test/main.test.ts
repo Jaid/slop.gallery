@@ -1,6 +1,6 @@
 import type {Rolldown} from 'vite'
 
-import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
+import {afterAll, beforeAll, describe, expect, spyOn, test} from 'bun:test'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
@@ -8,7 +8,7 @@ import fs from 'fs-extra'
 import {build, createServer, parseSync} from 'vite'
 
 import {applyEdits, findImports} from '../src/imports.ts'
-import jxlPlugin, {getTargetSize, virtualJxlPrefix} from '../src/main.ts'
+import jxlPlugin, {getTargetSize, JxlEncoder, virtualJxlPrefix} from '../src/main.ts'
 
 // A bare codestream or the ISO BMFF container around one.
 const isJxl = (bytes: Uint8Array) => bytes[0] === 0xFF && bytes[1] === 0x0A || Buffer.from(bytes.subarray(4, 8)).toString('latin1') === 'JXL '
@@ -152,6 +152,45 @@ describe('getTargetSize', () => {
       maximumLong: 200,
       maximumPixels: 20_000,
     })).toBeUndefined()
+  })
+})
+describe('concurrency', () => {
+  for (const concurrency of [undefined, 1, 5]) {
+    test(`limits concurrent encodes to ${concurrency ?? 'four by default'} and frees slots after failures`, async () => {
+      const encoder = new JxlEncoder({
+        folder: join(root, 'cache'),
+        concurrency,
+      })
+      const distances = [1, 2, 3, 4, 5, 6]
+      // Let all cache misses reach the queue together, regardless of how long the source reads take.
+      const misses = Promise.withResolvers<boolean>()
+      using lookup = spyOn(fs, 'pathExists').mockImplementation(() => {
+        if (lookup.mock.calls.length === distances.length) {
+          misses.resolve(false)
+        }
+        return misses.promise
+      })
+      let active = 0
+      let peak = 0
+      using write = spyOn(fs, 'ensureDir').mockImplementation(async () => {
+        peak = Math.max(peak, ++active)
+        await Promise.resolve()
+        active--
+        throw new Error('Unwritable cache')
+      })
+      const jobs = distances.map(distance => encoder.encode(join(root, 'wide.png'), {
+        distance,
+        effort: 3,
+      }))
+      await Promise.all(jobs.map(job => expect(job).rejects.toThrow('Unwritable cache')))
+      expect(write).toHaveBeenCalledTimes(distances.length)
+      expect(peak).toBe(concurrency ?? 4)
+    })
+  }
+  test('rejects invalid limits before loading images', async () => {
+    for (const concurrency of [0, -1, 1.5, NaN, Infinity]) {
+      await expect(runBuild('', {concurrency})).rejects.toThrow('concurrency')
+    }
   })
 })
 describe('build', () => {
