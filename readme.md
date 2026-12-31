@@ -1,6 +1,6 @@
 # Slop Gallery
 
-image generation playground embedded in a fun-to-explore 3D game
+generative AI playground embedded in a fun 3D game
 
 <center>
 <a href="https://slop.gallery">

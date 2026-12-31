@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "description": "image generation playground embedded in a fun-to-explore 3D game",
+  "description": "generative AI playground embedded in a fun 3D game",
   "homepage": "https://slop.gallery",
   "funding": "https://github.com/sponsors/Jaid",
   "license": "MIT",
