@@ -17,6 +17,8 @@ export default defineConfig({
 
 The plugin uses normal `renderChunk` hook ordering. Place it after other chunk transforms and before the final minifier. A custom minifier can use `order: 'post'` to run later. Source maps are preserved when enabled. Non-ESM output is left untouched.
 
+Chunks are transformed in up to three worker threads, the largest first, so that the minifier can start while the others are still waiting.
+
 ## Vite
 
 Register the plugin in Vite’s top-level `plugins` array with Vite-specific post placement for late user-plugin placement before final minification:

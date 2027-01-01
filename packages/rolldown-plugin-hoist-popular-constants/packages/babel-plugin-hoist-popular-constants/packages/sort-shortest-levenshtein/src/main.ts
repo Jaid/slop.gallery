@@ -2,47 +2,47 @@ type Entry<T> = {
   bytes: number
   index: number
   item: T
-  text: string
+  /** the text’s code points */
+  points: ReadonlyArray<string>
 }
 
 const encoder = new TextEncoder
-const levenshteinDistance = (left: string, right: string) => {
-  const leftPoints: Array<string> = []
-  const rightPoints: Array<string> = []
-  for (const point of left) {
-    leftPoints.push(point)
+/** the edit distance between two texts’ code points, or any number from `limit` on once it is certain to reach that */
+const levenshteinDistance = (left: ReadonlyArray<string>, right: ReadonlyArray<string>, limit: number) => {
+  const width = right.length
+  if (Math.abs(left.length - width) >= limit) {
+    return limit
   }
-  for (const point of right) {
-    rightPoints.push(point)
+  const row = new Uint32Array(width + 1)
+  for (let index = 1; index <= width; index++) {
+    row[index] = index
   }
-  if (!leftPoints.length) {
-    return rightPoints.length
-  }
-  if (!rightPoints.length) {
-    return leftPoints.length
-  }
-  let previous = Array.from({length: rightPoints.length + 1}, (_, index) => index)
-  let current = Array.from({length: rightPoints.length + 1}, () => 0)
-  for (const [leftIndex, leftPoint] of leftPoints.entries()) {
-    current[0] = leftIndex + 1
-    for (const [rightIndex, rightPoint] of rightPoints.entries()) {
-      current[rightIndex + 1] = Math.min(
-        current[rightIndex] + 1,
-        previous[rightIndex + 1] + 1,
-        previous[rightIndex] + (leftPoint === rightPoint ? 0 : 1),
-      )
+  for (const [leftIndex, leftPoint] of left.entries()) {
+    let diagonal = row[0]
+    let previous = leftIndex + 1
+    let minimum = previous
+    row[0] = previous
+    for (let rightIndex = 0; rightIndex < width; rightIndex++) {
+      const above = row[rightIndex + 1]
+      const substituted = leftPoint === right[rightIndex] ? diagonal : diagonal + 1
+      const inserted = Math.min(previous, above) + 1
+      previous = Math.min(substituted, inserted)
+      row[rightIndex + 1] = previous
+      minimum = Math.min(minimum, previous)
+      diagonal = above
     }
-    const swap = previous
-    previous = current
-    current = swap
+    // No later row falls below the minimum of this one.
+    if (minimum >= limit) {
+      return limit
+    }
   }
-  return previous[rightPoints.length]
+  return row[width]
 }
-const closestIndex = <T>(entries: Array<Entry<T>>, text: string) => {
+const closestIndex = <T>(entries: Array<Entry<T>>, points: ReadonlyArray<string>) => {
   let bestIndex = 0
   let bestDistance = Number.POSITIVE_INFINITY
   for (const [index, entry] of entries.entries()) {
-    const distance = levenshteinDistance(text, entry.text)
+    const distance = levenshteinDistance(points, entry.points, bestDistance)
     if (!(distance < bestDistance)) {
       continue
     }
@@ -62,24 +62,24 @@ export default function sortShortestLevenshtein<T>(items: Iterable<T>, getText: 
       bytes: encoder.encode(text).byteLength,
       index,
       item,
-      text,
+      points: Iterator.from(text).toArray(),
     }
   })
   entries.sort((left, right) => left.bytes - right.bytes || left.index - right.index)
   const result: Array<T> = []
-  let previousText: string | undefined
+  let previousPoints: ReadonlyArray<string> | undefined
   for (let start = 0; start < entries.length;) {
     let end = start + 1
     while (end < entries.length && entries[end].bytes === entries[start].bytes) {
       end++
     }
     const remaining = entries.slice(start, end)
-    let nextIndex = previousText === undefined ? 0 : closestIndex(remaining, previousText)
+    let nextIndex = previousPoints === undefined ? 0 : closestIndex(remaining, previousPoints)
     while (remaining.length) {
       const [next] = remaining.splice(nextIndex, 1)
       result.push(next.item)
-      previousText = next.text
-      nextIndex = remaining.length ? closestIndex(remaining, previousText) : 0
+      previousPoints = next.points
+      nextIndex = remaining.length ? closestIndex(remaining, previousPoints) : 0
     }
     start = end
   }

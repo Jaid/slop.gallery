@@ -51,4 +51,24 @@ describe('Rolldown adapter', () => {
     expect(await render(source)).toBe(source)
     expect(await render(source, {estimateMinifiedSize: false})).toStartWith('var _=true;')
   })
+  test('transforms more chunks at once than it has workers and rejects only the broken one', async () => {
+    const plugin = rolldownPluginHoistPopularConstants()
+    if (typeof plugin.renderChunk !== 'object') {
+      throw new TypeError('Expected a renderChunk hook.')
+    }
+    const {handler} = plugin.renderChunk
+    const sources = Array.from({length: 12}, (_, index) => `sink(${Array.from({length: 3}, () => `"repeated constant ${index}"`).join(',')})`)
+    sources[5] = 'sink('
+    const results = await Promise.allSettled(sources.map(async (source, index) => handler.call({} as never, source, {fileName: `${index}.js`} as never, {format: 'es'} as never, {} as never)))
+    for (const [index, result] of results.entries()) {
+      if (index === 5) {
+        expect(result.status).toBe('rejected')
+        continue
+      }
+      expect(result).toMatchObject({
+        status: 'fulfilled',
+        value: {code: `var _="repeated constant ${index}";sink(_,_,_);`},
+      })
+    }
+  })
 })
