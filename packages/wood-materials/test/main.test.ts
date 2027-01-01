@@ -5,10 +5,11 @@ import {expect, test} from 'bun:test'
 import {float} from 'three/tsl'
 import {BufferGeometry, Color, DataTexture, Float32BufferAttribute, Mesh, Vector4} from 'three/webgpu'
 
+import makeFields from '../src/fields.ts'
+import {blanks, fieldSizes, stockYears} from '../src/fieldSizes.ts'
 import WoodMaterial, {adzeMarks, attributeGrain, createWoodGraph, dryingChecks, layerMarks, sawMarks, setEnvironmentSeed, timbers, withWoodGrain, WoodColor, woodGraph} from '../src/main.ts'
 import {sawings} from '../src/sawing.ts'
 import {drawnSeedTurn, layoutOffset, seedTurn} from '../src/seeds.ts'
-import {ringAverage} from '../src/WoodUniforms.ts'
 
 const finishes = Object.values(timbers).map((timber): WoodFinish => ({
   timber,
@@ -97,11 +98,17 @@ test('features a timber lacks are switched off, and defaults fill in what it lea
   })
   expect(material.wood.features).toEqual(new Vector4(0, 0, 0, 0))
   expect(material.wood.relief).toEqual(new Vector4(timbers.walnut.pores, 1, 0, 0))
-  const [frequency, exponent, average, meander] = material.wood.rings.toArray()
-  expect(frequency).toBe(timbers.walnut.rings)
-  expect(meander).toBe(timbers.walnut.meander ?? 6)
-  expect(exponent).toBeCloseTo(1 + (timbers.walnut.ringFineness ?? 0.5) * 6, 9)
-  expect(average).toBeCloseTo(ringAverage(exponent))
+  // The stock repeats after as many rings as it holds, and 6 is how far rings usually wander.
+  expect(material.wood.rings.x).toBeCloseTo(timbers.walnut.rings / stockYears, 9)
+  expect(material.wood.rings.y).toBeCloseTo((timbers.walnut.meander ?? 6) / 6, 9)
+})
+test('every kind of growth ring has a layer of the stock, and wood that isn’t laid is cut as its rays ask for', () => {
+  const kinds = (['oak', 'pine', 'walnut'] as const).map(name => new WoodMaterial({
+    timber: timbers[name],
+    roughness: 0.5,
+  }).wood)
+  expect(kinds.map(({kind}) => [kind.x, kind.y])).toEqual([[0, 1], [1, 0], [2, 0]])
+  expect(kinds.map(({sawing}) => sawing.toArray())).toEqual([sawings.quarter, sawings.flat, sawings.flat].map(cut => [...cut, 0]))
 })
 test('a wood’s color resolves its joints from its rings, and mixes others without changing itself', () => {
   const palette = {
@@ -130,11 +137,32 @@ test('a wood’s color resolves its joints from its rings, and mixes others with
   expect(color.stained('white')).toEqual(color)
   expect(color.light.getHex()).toBe(palette.light)
 })
-test('the late wood fades to the average of its wave', () => {
-  expect(ringAverage(1)).toBeCloseTo(0.5)
-  // The mean of ((1 + sin)/2)ⁿ is C(2n, n) / 4ⁿ.
-  expect(ringAverage(2)).toBeCloseTo(6 / 16)
-  expect(ringAverage(4)).toBeCloseTo(70 / 256)
+test('the fields come out the same every time, average what stands in for them and repeat without a seam', () => {
+  const fields = makeFields()
+  const again = makeFields()
+  for (const name of ['stock', 'fibers', 'figure'] as const) {
+    const field = fields[name]
+    const [width, height, layers] = fieldSizes[name]
+    expect(field.length).toBe(width * height * layers * 4)
+    expect(Bun.hash(field)).toBe(Bun.hash(again[name]))
+    for (const [channel, blank] of blanks[name].entries()) {
+      let sum = 0
+      for (let index = channel; index < field.length; index += 4) {
+        sum += field[index]
+      }
+      expect(Math.abs(sum / (field.length / 4) - blank)).toBeLessThan(2)
+    }
+    // The last row and the first are as alike as any two neighbors.
+    const step = (from: number, to: number) => {
+      let sum = 0
+      for (let index = 0; index < width * 4; index++) {
+        sum += Math.abs(field[from * width * 4 + index] - field[to * width * 4 + index])
+      }
+      return sum / width / 4
+    }
+    const steps = Array.from({length: height - 1}, (_, row) => step(row, row + 1))
+    expect(step(height - 1, 0)).toBeLessThanOrEqual(Math.max(...steps))
+  }
 })
 test('every axis shares one graph, which the baked grain doesn’t', () => {
   const along = (['x', 'y', 'z', 'level'] as const).map(grain => new WoodMaterial(finishes[0], {grain}))
@@ -222,8 +250,8 @@ test('boards are sawn flat unless their layout says otherwise, on the same graph
     seed: 5,
   } as const
   const flat = new WoodMaterial(finishes[0], {boards: layout})
-  expect(flat.wood.sawing.toArray()).toEqual([...sawings.flat])
-  for (const sawn of ['rift', 'quarter', false] as const) {
+  expect(flat.wood.sawing.toArray()).toEqual([...sawings.flat, 0])
+  for (const sawn of ['rift', 'quarter'] as const) {
     const material = new WoodMaterial(finishes[0], {
       boards: {
         ...layout,
@@ -232,8 +260,7 @@ test('boards are sawn flat unless their layout says otherwise, on the same graph
     })
     expect(material.graph).toBe(flat.graph)
     expect(material.customProgramCacheKey()).toBe(flat.customProgramCacheKey())
-    // The rings’ density switches the sawing off, which leaves the timber’s plain figure.
-    expect(material.wood.sawing.toArray()).toEqual(sawn ? [...sawings[sawn]] : [0, 0, 0, 0])
+    expect(material.wood.sawing.toArray()).toEqual([...sawings[sawn], 0])
   }
 })
 test('every pattern of parquet shares one graph, closes without gaps and rejects blocks wider than long', () => {
@@ -255,7 +282,7 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
   for (const floor of floors) {
     expect(floor.graph).toBe(woodGraph('parquet'))
     expect(floor.customProgramCacheKey()).toBe(floors[0].customProgramCacheKey())
-    expect(floor.wood.sawing.toArray()).toEqual([...sawings.flat])
+    expect(floor.wood.sawing.toArray()).toEqual([...sawings.flat, 0])
   }
   const numbers = new Set(floors.map(floor => floor.wood.pattern.x))
   expect(numbers.size).toBe(patterns.length)
@@ -274,7 +301,6 @@ test('every pattern of parquet shares one graph, closes without gaps and rejects
   expect(onEnd.wood.pattern).toEqual(new Vector4(0, 1, 4, -7))
   // A quarter turn from x runs the pattern along z.
   expect(directions(onEnd)).toEqual([0, 1, -1, 0])
-  expect(onEnd.wood.sawing.toArray()).toEqual([0, 0, 0, 0])
   expect(() => new WoodMaterial(finishes[0], {
     parquet: {
       ...layout,

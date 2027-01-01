@@ -2,13 +2,13 @@ import type {LaidWoodGraph} from './laid.ts'
 import type {WoodMarks} from './marks.ts'
 import type {Node} from 'three/webgpu'
 
-import {visibleDetail} from 'material-graph-kit'
-import {atan, cameraViewMatrix, clamp, float, Fn, If, max, mix, mx_noise_float, normalWorldGeometry, positionWorld, select, vec2, vec3, vec4} from 'three/tsl'
+import {atan, cameraViewMatrix, clamp, float, Fn, If, max, mix, normalWorldGeometry, positionWorld, select, vec2, vec3, vec4} from 'three/tsl'
 
-import {joinPieces, laidDirections, pieceRandom} from './laid.ts'
+import {joinPieces, laidDirections, laidWear, pieceRandom, pixelRate, wornEdges} from './laid.ts'
 import {lineNoise, lineStream} from './lineNoise.ts'
 import {sawnFace} from './sawing.ts'
-import {createWoodGraph, woodProperty} from './woodGraph.ts'
+import {createWoodGraph} from './woodGraph.ts'
+import {woodProperty} from './woodProperty.ts'
 import {parquetPatterns} from './WoodUniforms.ts'
 
 type Float = Node<'float'>
@@ -68,7 +68,7 @@ export function createParquetGraph(marks?: WoodMarks): LaidWoodGraph {
   const pattern = woodProperty('pattern', 'vec4')
   const {along: aAxis, across: bAxis} = laidDirections()
   const place = positionWorld.sub(vec3(pattern.z, 0, pattern.w)).toVar('parquetPlace')
-  const [width, length, bevel] = [sizes.x, sizes.y, sizes.w]
+  const [width, length] = [sizes.x, sizes.y]
   const block = blockAt(place.dot(aAxis).toVar(), place.dot(bAxis).toVar(), width, length, pattern.x).toVar('parquetBlock')
   const [u, v, way] = [block.x, block.y, block.w]
   // Both are 0 or 1 and blend rather than `select`, which three writes as branches that each build the whole lookup again.
@@ -82,20 +82,26 @@ export function createParquetGraph(marks?: WoodMarks): LaidWoodGraph {
   const end = mix(u, u.sub(v.mul(way)).mul(diagonal), mitered).toVar('parquetEnd')
   const endAxis = mix(alongAxis, aAxis, mitered)
   const halfEnd = length.mul(mix(float(0.5), float(diagonal / 2), mitered))
-  const sideDistance = width.mul(0.5).sub(v.abs())
-  const endDistance = halfEnd.sub(end.abs())
   // Taken from the world, as the blocks’ own coordinates jump from one to the next.
-  const pixel = (axis: Node<'vec3'>) => positionWorld.dFdx().dot(axis).abs().add(positionWorld.dFdy().dot(axis).abs()).max(1e-6)
+  const pixel = (axis: Node<'vec3'>) => {
+    const change = pixelRate(axis)
+    return change.x.abs().add(change.y.abs()).max(1e-6)
+  }
   const footprint = max(pixel(aAxis), pixel(bAxis)).toVar('parquetFootprint')
-  const seam = (distance: Float, across: Float) => clamp(float(0.5).sub(distance.sub(joints.x).div(across)), 0, 1).mul(joints.x.mul(2).div(across).min(1))
-  const joint = max(seam(sideDistance, pixel(acrossAxis)), seam(endDistance, pixel(endAxis))).toVar('parquetJoint')
-  const easing = visibleDetail(footprint, bevel.mul(2))
-  const tilt = (distance: Float, side: Float) => side.sign().mul(distance.smoothstep(0, bevel).oneMinus()).mul(0.4).mul(easing)
-  const worldNormal = normalWorldGeometry.add(acrossAxis.mul(tilt(sideDistance, v))).add(endAxis.mul(tilt(endDistance, end))).normalize()
+  const {patina, rough} = laidWear(place.dot(aAxis), place.dot(bAxis))
+  const {joint, shade, tilts: [tiltAcross, tiltEnd]} = wornEdges([{
+    distance: width.mul(0.5).sub(v.abs()),
+    pixel: pixel(acrossAxis),
+    side: v,
+  }, {
+    distance: halfEnd.sub(end.abs()),
+    pixel: pixel(endAxis),
+    side: end,
+  }], footprint, rough)
   const random = pieceRandom(block.z.add(joints.y).toInt())
-  const patina = mx_noise_float(vec3(place.dot(aAxis).mul(0.35), place.dot(bAxis).mul(0.35), joints.y.mod(1000))).mul(0.07).add(1)
-  const across = v.add(random(9).mul(0.4))
-  const sawn = sawnFace(u, v, across, random)
+  const cup = random(10).sub(0.5).mul(v).mul(0.5).add(random(8).sub(0.5).mul(0.02)).mul(joint.oneMinus())
+  const worldNormal = normalWorldGeometry.add(acrossAxis.mul(tiltAcross.add(cup))).add(endAxis.mul(tiltEnd)).normalize()
+  const sawn = sawnFace(u, v, random)
   // On end, a block shows its rings round the pith, which lies on or just off it, the rays running straight out from there.
   const pithAngle = random(3).mul(Math.PI * 2)
   const pithDistance = width.mul(random(4).mul(1.5).add(0.25))
@@ -114,22 +120,25 @@ export function createParquetGraph(marks?: WoodMarks): LaidWoodGraph {
     return value
   })().toVar('parquetCrack')
   const wood = createWoodGraph({
-    along: mix(u, radius, onEnd),
-    across: mix(across, crackAngle.mul(pithDistance.add(width.mul(0.5))), onEnd),
-    face: {
-      along: u,
-      across: v,
+    along: u,
+    across: v,
+    cut: {
+      growth: mix(sawn.growth, radius, onEnd),
+      quarter: mix(sawn.quarter, float(0.6), onEnd),
     },
-    footprint,
+    end: onEnd,
     piece: random(5),
-    growth: mix(sawn.growth, radius.mul(4), onEnd),
-    rays: mix(sawn.rays, float(0.6), onEnd),
+    place: vec2(place.dot(aAxis), place.dot(bAxis)),
+    rate: {
+      along: pixelRate(alongAxis),
+      across: pixelRate(acrossAxis),
+    },
   }, {
     relief: crack.mul(-0.0015),
-    shade: patina.mul(crack.mul(-0.75).add(1)),
+    shade: patina.mul(shade).mul(crack.mul(-0.75).add(1)),
   }, {
     marks,
     normal: cameraViewMatrix.mul(vec4(worldNormal, 0)).xyz.normalize(),
   })
-  return joinPieces(wood, joint, random(8))
+  return joinPieces(wood, joint.toVar('parquetJoint'), rough, random(8))
 }

@@ -11,6 +11,7 @@ import App from '#component/App'
 import {applySpawnBookmark} from './lib/gallery/bookmarks.ts'
 import freezeWhilePaused from './lib/gallery/worldPause.ts'
 import {environmentSeed} from './lib/gameSeed.ts'
+import preloadWood from './lib/materials/preloadWood.ts'
 import pauseMenu, {readPaused} from './lib/pauseMenu.ts'
 import {currentWorldInfo} from './worlds/index.ts'
 
@@ -27,6 +28,7 @@ freezeWhilePaused()
 applySpawnBookmark()
 // Every wood shows a figure of this environment’s own, the default environment the very one its finish was tuned in.
 setEnvironmentSeed(environmentSeed)
+preloadWood()
 mountRoot(App, {
   id: css.container,
   strict: import.meta.env.DEV,

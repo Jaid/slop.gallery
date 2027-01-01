@@ -34,7 +34,7 @@ const roofBoards: Boards = {
       light: hsl.integer(68, 46, 56),
       ring: hsl.integer(58, 44, 28),
     }, 0.2),
-    rings: 110,
+    rings: 140,
     meander: 4,
   },
 }

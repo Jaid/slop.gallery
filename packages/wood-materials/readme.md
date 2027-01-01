@@ -30,10 +30,10 @@ table.finish = {
 ## features
 
 - 38 timbers from holly to ebony, and your own by spreading one
-- growth rings, pores, rays, knots and burl without textures, UVs or tangents
+- growth rings, fibers, pores, rays, knots and burl without downloads, UVs or tangents
 - boards, herringbone, chevron, basketweave and end-grain blocks that line floors, ceilings and walls
 - flat-sawn, rift-sawn and quarter-sawn grain, every piece cut from a log of its own
-- marks of the adze, the sawmill, the wire brush and of years of drying
+- marks of the adze, the sawmill, the wire brush and of years of drying and walking
 - seeds for a look, a whole world or a single mesh
 - fine detail that fades to its average before it could shimmer
 
@@ -73,7 +73,9 @@ const smokedOak = {
 | Key | What it draws |
 | --- | --- |
 | `color` | everything the wood is painted with, see [colors](#colors) |
-| `rings`, `ringFineness`, `meander` | how densely the growth rings lie, in radians per meter across the grain, how thin their dark lines are and how far they wander |
+| `growth` | how its growth rings look: `'porous'` with a band of wide vessels every spring, like oak, `'soft'` with crisp, dark autumn lines, like pine, or `'even'`, by default, with fine lines, like walnut |
+| `rings`, `meander` | how many growth rings lie on a meter of the log and how far they wander |
+| `streaks` | how much runs of years differ in color, up to the wild bands of rosewood and cocobolo |
 | `pores` | how strongly open pores stipple the surface |
 | `rays` | the glossy flecks of quartersawn oak |
 | `knots` | dark eyes the rings swirl round |
@@ -181,7 +183,7 @@ const floor = new WoodMaterial({
 - `angle` is which way the boards run on floors, ceilings and slopes, in radians: along x at 0, by default, along z at π/2 and diagonally at π/4.
 - `walls` tells how they lie on upright faces, whichever way those face: `'level'`, by default, or `'upright'`.
 - `length: [Infinity, Infinity]` runs them unbroken, like a wall’s lining from floor to ceiling.
-- `bevel` is how wide their eased edges are, 0.003 by default, and `seam` is half the width of the dark joint between them, 0.0016 by default.
+- `bevel` is how wide their worn edges are, 0.003 by default, and `seam` is half the width of the dark joint between them, 0.0016 by default.
 - `seed` lays them differently, for surfaces that share a layout, a whole number, 0 by default.
 
 ### parquet
@@ -217,7 +219,8 @@ const hall = new WoodMaterial({
 | `'rift'` | nearly straight lines |
 | `'quarter'` | straight lines, and all of the timber’s rays |
 | `'end'`, parquet only | blocks stood on end, whose rings show as arcs, like an old workshop’s floor |
-| `false` | the timber’s plain figure without a log, a little cheaper to draw |
+
+Wood that isn’t laid, like furniture, is sawn `'quarter'` if its timber has strong `rays` to show and `'flat'` otherwise.
 
 ### marks
 
@@ -226,6 +229,7 @@ const hall = new WoodMaterial({
 - `adzeMarks({depth, length, width})`: the scoops of hewn timber
 - `sawMarks({depth, radius, spacing})`: the arcs of a circular saw on rough-sawn boards
 - `dryingChecks({chance, width})`: cracks along the fibers
+- `scuffs({wear})`: the scuffs, polish and dirt of a floor that was walked on for years
 - `layerMarks(...marks)`: several of them at once
 
 ```typescript
@@ -248,7 +252,15 @@ const post = new WoodMaterial(finish, {
 
 Marks compile into a shader of their own, which every material with the same marks shares. Make them once, like `hewn`, and hand them to all of those materials: calling `adzeMarks()` again makes new marks and another shader. Wood without marks never pays for them.
 
-Marks of your own are a function from a point of the `WoodFace` to its `relief` in meters and its `shade`, both as TSL nodes.
+`scuffs` takes its `wear` as a number or as a node, so a floor can be worn along the path everyone takes:
+
+```typescript
+import {positionWorld} from 'three/tsl'
+
+const path = scuffs({wear: positionWorld.z.abs().smoothstep(0.3, 1.5).oneMinus()})
+```
+
+Marks of your own are a function from a point of the `WoodFace` to its `relief` in meters, its `shade` and, if it changes that, its `roughness`, all as TSL nodes. `place` tells where the point lies on the whole floor, for marks that run on over the joints.
 
 ### seeds
 
@@ -278,7 +290,7 @@ None of them compiles anything or splits a material. The `seed` of a layout is a
 
 ### graphs of your own
 
-`createWoodGraph(grain, mask, {marks, normal})` builds the wood’s nodes from any grain, like attributes of your own. The optional `mask` tells what the geometry knows about a point: how deep in a hollow it lies (`hollow`), how much light reaches it (`shade`) and relief like carving (`relief`). The third argument takes `marks` and the view-space `normal` that relief tilts. Build the graph once and hand it to every material that shares it. A material takes either a `graph` or `marks`, as a graph already holds its marks.
+`createWoodGraph(grain, mask, {marks, normal})` builds the wood’s nodes from any grain, like attributes of your own. The optional `mask` tells what the geometry knows about a point: how deep in a hollow it lies (`hollow`), how much light reaches it (`shade`), how much rougher it is (`roughness`) and relief like carving (`relief`). The third argument takes `marks` and the view-space `normal` that relief tilts. Build the graph once and hand it to every material that shares it. A material takes either a `graph` or `marks`, as a graph already holds its marks.
 
 ```typescript
 import {attribute} from 'three/tsl'
@@ -318,6 +330,20 @@ class MirroringParquet extends MirrorMaterial {
   }
 }
 ```
+
+### loading
+
+Woods look their rings, fibers and figure up in three small textures, which a worker makes in about a third of a second as soon as the first wood is created. Until then they wear plain colors.
+
+`loadWood()` starts that earlier and resolves once the textures are there, like for a loading screen or before taking a picture:
+
+```typescript
+import {loadWood} from 'wood-materials'
+
+await loadWood()
+```
+
+Nothing is downloaded. Where no worker starts, the page makes them itself.
 
 ## architecture
 

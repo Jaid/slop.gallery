@@ -1,6 +1,9 @@
 import type {Sawing} from './sawing.ts'
 import type WoodColor from './WoodColor.ts'
 
+/** How a timber grows its rings: `porous` opens a band of wide vessels every spring, like oak, ash and elm, `soft` darkens toward autumn and starts over pale in a crisp edge, like pine and every conifer, and `even` only draws a fine line where growth stopped, like walnut, cherry and maple. */
+export type GrowthRings = 'even' | 'porous' | 'soft'
+
 /**
  * What a kind of wood looks like as it grew, every value of which a {@link WoodMaterial} takes as a uniform, so all timbers share one shader.
  *
@@ -10,18 +13,20 @@ export type Timber = {
   /** the swirling eyes and curls of burl, from none at 0 to all over at 1 */
   burl?: number
   color: WoodColor
+  /** how its growth rings look, `even` by default */
+  growth?: GrowthRings
   /** dark knots, the rings swirling round each, from none at 0 to one in every 0.8 m² of the grain at 1 */
   knots?: number
-  /** how far the growth rings wander from straight, in radians of their wave, 6 by default */
+  /** how far the fibers and the growth rings wander from straight, 6 by default */
   meander?: number
   /** how strongly the open pores stipple the surface, from closed at 0 to coarse at 1 */
   pores: number
   /** the glossy flecks of the medullary rays, as quartersawn oak shows them, from none at 0 */
   rays?: number
-  /** how thin the late wood lines are, from broad bands at 0 to hairlines at 1, 0.5 by default */
-  ringFineness?: number
-  /** how densely the growth rings lie, as the radians their wave turns through across a meter of the grain: 2π is one ring per meter */
+  /** how many growth rings lie on a meter of the log, from its pith outward */
   rings: number
+  /** how strongly runs of years differ in color, from not at all at 0 to the wild bands of rosewood and cocobolo at 1.5, 0.5 by default */
+  streaks?: number
   /** a name for debugging and telemetry */
   title: string
 }
@@ -57,8 +62,8 @@ export type BoardLayout = {
   bevel?: number
   /** the shortest and the longest board in a course, both `Infinity` for boards that run unbroken, like a wall’s lining from floor to ceiling */
   length: readonly [number, number]
-  /** how the boards were sawn from their logs, each a little differently, `flat` by default, or `false` for the timber’s plain, straight figure, which is cheaper to draw */
-  sawn?: Sawing | false
+  /** how the boards were sawn from their logs, each a little differently, `flat` by default */
+  sawn?: Sawing
   /** half the width of the dark joint between boards, 0.0016 by default */
   seam?: number
   /** decorrelates two surfaces that share a layout, a whole number, 0 by default */
@@ -84,7 +89,7 @@ export type ParquetLayout = {
   origin?: readonly [x: number, z: number]
   pattern: ParquetPattern
   /** how the blocks were sawn from their logs, as for boards, `flat` by default, or `end` for blocks stood on end, whose rings show as arcs round the pith, like a workshop’s floor */
-  sawn?: Sawing | 'end' | false
+  sawn?: Sawing | 'end'
   /** half the width of the dark joint between blocks, 0.0008 by default */
   seam?: number
   /** decorrelates two surfaces that share a layout, a whole number, 0 by default */

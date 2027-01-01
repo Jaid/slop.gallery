@@ -1,6 +1,6 @@
 # graphs of your own
 
-`createWoodGraph(grain, mask, {marks, normal})` builds the wood’s nodes from any grain, like attributes of your own. The optional `mask` tells what the geometry knows about a point: how deep in a hollow it lies (`hollow`), how much light reaches it (`shade`) and relief like carving (`relief`). The third argument takes `marks` and the view-space `normal` that relief tilts. Build the graph once and hand it to every material that shares it. A material takes either a `graph` or `marks`, as a graph already holds its marks.
+`createWoodGraph(grain, mask, {marks, normal})` builds the wood’s nodes from any grain, like attributes of your own. The optional `mask` tells what the geometry knows about a point: how deep in a hollow it lies (`hollow`), how much light reaches it (`shade`), how much rougher it is (`roughness`) and relief like carving (`relief`). The third argument takes `marks` and the view-space `normal` that relief tilts. Build the graph once and hand it to every material that shares it. A material takes either a `graph` or `marks`, as a graph already holds its marks.
 
 ```typescript
 import {attribute} from 'three/tsl'

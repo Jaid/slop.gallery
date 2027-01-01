@@ -3,6 +3,7 @@ import type {BoardLayout, ParquetLayout, ParquetPattern, WoodFinish} from './Woo
 
 import {Color, Vector4} from 'three/webgpu'
 
+import {stockLayers, stockYears} from './fieldSizes.ts'
 import {sawings} from './sawing.ts'
 import {layoutOffset, seedTurn} from './seeds.ts'
 import WoodColor from './WoodColor.ts'
@@ -22,15 +23,6 @@ export const parquetPatterns: Record<ParquetPattern, number> = {
   herringbone: 1,
   chevron: 2,
   basketweave: 3,
-}
-/** The average of a growth ring’s wave raised to the power `exponent`, which the rings fade to before they could shimmer. */
-export function ringAverage(exponent: number) {
-  const steps = 512
-  let sum = 0
-  for (let step = 0; step < steps; step++) {
-    sum += (Math.sin((step + 0.5) / steps * Math.PI * 2) * 0.5 + 0.5) ** exponent
-  }
-  return sum / steps
 }
 
 /**
@@ -57,15 +49,17 @@ export default class WoodUniforms {
   readonly glow = new Color(0, 0, 0)
   /** the seam’s half width, the seed’s offset, whether the boards run unbroken and whether they stand upright on walls, 0 or 1 each */
   readonly joints = new Vector4(0.002, 1_000_003, 0, 0)
+  /** the stock’s layer that holds the timber’s kind of rings, whether its vessels only open in spring, 0 or 1, and how strongly pigment streaks it */
+  readonly kind = new Vector4
   /** the boards or the parquet as they were last laid by {@link setBoards} or {@link setParquet}, if ever */
   layout?: BoardLayout | ParquetLayout
   /** the parquet’s pattern, see {@link parquetPatterns}, whether its blocks stand on end, 0 or 1, and where it starts in world x and z */
   readonly pattern = new Vector4
   /** how open the pores are, how deep they and the rings are cut and how far a wire brush wore the early wood away */
   readonly relief = new Vector4
-  /** the rings’ frequency, the exponent thinning their late wood, their average and how far they meander */
+  /** how often the stock repeats per meter and how far its rings meander, 1 for as far as they usually do */
   readonly rings = new Vector4
-  /** the lean of the sawn faces, its spread, the pith’s distance and the rings’ density, 0 for the timber’s plain figure, see `sawings` */
+  /** the lean of the sawn faces, its spread and the pith’s distance, see `sawings` */
   readonly sawing = new Vector4
   /** x: how far the finish’s seed turns every piece’s own value, from 0 to 1, which picks another figure from the same timber */
   readonly seed = new Vector4(0, 0, 0, 0)
@@ -99,9 +93,14 @@ export default class WoodUniforms {
     if (!Number.isInteger(seed)) {
       throw new RangeError('The figure’s seed needs to be a whole number.')
     }
-    const exponent = 1 + (timber.ringFineness ?? 0.5) * 6
+    const {growth = 'even'} = timber
     this.color = timber.color
-    this.rings.set(timber.rings, exponent, ringAverage(exponent), timber.meander ?? 6)
+    this.rings.set(timber.rings / stockYears, (timber.meander ?? 6) / 6, 0, 0)
+    this.kind.set(stockLayers.indexOf(growth), growth === 'porous' ? 1 : 0, timber.streaks ?? 0.5, 0)
+    // Wood that isn’t laid is cut as its timber shows best, toward the pith where it has rays to show.
+    if (!this.layout) {
+      this.setSawing((timber.rays ?? 0) < 0.5 ? 'flat' : 'quarter')
+    }
     this.relief.set(timber.pores, relief, brushed, 0)
     this.features.set(timber.rays ?? 0, timber.knots ?? 0, timber.burl ?? 0, grime)
     this.surface.set(roughness, gloss, glossRoughness, scale)
@@ -124,10 +123,10 @@ export default class WoodUniforms {
     this.joints.set(seam, offset, 0, 0)
     this.pattern.set(parquetPatterns[pattern], onEnd ? 1 : 0, ...origin)
     // Blocks on end show their rings as the log grew them.
-    this.setSawing(onEnd ? false : sawn)
+    this.setSawing(onEnd ? 'flat' : sawn)
   }
 
-  private setSawing(sawn: Sawing | false) {
-    this.sawing.set(...sawn ? sawings[sawn] : [0, 0, 0, 0] as const)
+  private setSawing(sawn: Sawing) {
+    this.sawing.set(...sawings[sawn], 0)
   }
 }

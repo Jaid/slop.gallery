@@ -4,14 +4,14 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {Color, DirectionalLight, Mesh, MeshStandardNodeMaterial, NeutralToneMapping, OrthographicCamera, PCFShadowMap, PlaneGeometry, PMREMGenerator, Scene, WebGPURenderer} from 'three/webgpu'
 
-import WoodMaterial from '../../src/main.ts'
+import WoodMaterial, {loadWood} from '../../src/main.ts'
 import {sheets} from './samples.ts'
 
 const parameters = new URLSearchParams(location.search)
 const {columns, pitch: [pitchX, pitchY], samples, size: [width, height]} = sheets[parameters.get('sheet')!]
 const rows = Math.ceil(samples.length / columns)
 const renderer = new WebGPURenderer({antialias: true})
-await renderer.init()
+await Promise.all([renderer.init(), loadWood()])
 renderer.toneMapping = NeutralToneMapping
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFShadowMap

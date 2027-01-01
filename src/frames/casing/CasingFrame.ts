@@ -85,8 +85,7 @@ export default class CasingFrame extends PortraitFrame {
       // Broad, soft growth rings, drawn small enough for the narrow casing.
       timber: {
         ...chestnut,
-        rings: 30,
-        ringFineness: 0.1,
+        rings: 90,
       },
       gloss: 0.4,
       roughness: 0.45,

@@ -54,7 +54,7 @@ export default function chestOfDrawers() {
         ring: 0x70_27_13,
       }),
       meander: 13,
-      rings: 105,
+      rings: 130,
     },
     scale: 0.44,
     roughness: 0.38,

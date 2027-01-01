@@ -92,7 +92,7 @@ export const siennaCeilingBoards: Boards = {
       light: hsl.integer(51, 51, 23),
       ring: hsl.integer(52, 49, 8),
     }, 0.1),
-    rings: 120,
+    rings: 150,
     meander: 3,
   },
 }

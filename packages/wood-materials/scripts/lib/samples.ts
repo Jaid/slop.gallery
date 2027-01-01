@@ -172,7 +172,6 @@ const layoutsCutsAndMarks: Sheet = {
           ...boards,
           length: unbroken,
           width: 0.3,
-          sawn: false,
           seed: 6,
         },
         marks: layerMarks(adzeMarks(), dryingChecks({chance: 0.7})),

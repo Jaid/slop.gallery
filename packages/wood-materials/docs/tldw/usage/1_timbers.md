@@ -27,7 +27,9 @@ const smokedOak = {
 | Key | What it draws |
 | --- | --- |
 | `color` | everything the wood is painted with, see [colors](#colors) |
-| `rings`, `ringFineness`, `meander` | how densely the growth rings lie, in radians per meter across the grain, how thin their dark lines are and how far they wander |
+| `growth` | how its growth rings look: `'porous'` with a band of wide vessels every spring, like oak, `'soft'` with crisp, dark autumn lines, like pine, or `'even'`, by default, with fine lines, like walnut |
+| `rings`, `meander` | how many growth rings lie on a meter of the log and how far they wander |
+| `streaks` | how much runs of years differ in color, up to the wild bands of rosewood and cocobolo |
 | `pores` | how strongly open pores stipple the surface |
 | `rays` | the glossy flecks of quartersawn oak |
 | `knots` | dark eyes the rings swirl round |

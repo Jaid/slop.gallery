@@ -21,7 +21,7 @@ export function attributeGrain(name = 'woodGrain'): WoodGrain {
 /**
  * The grain of solid wood whose fibers run along an axis of the mesh, the one in the `wood.axis` uniform (see `WoodUniforms.setAxis`): x, y or z, or whichever of x and z lies in the face, as one material does for pieces built along either.
  *
- * The growth rings lie round a pith running along the fibers some way off the piece, as round a log, so they arc through it and run on round its edges, broad cathedrals where a face lies along them. Every mesh is a piece of its own, by where its origin lay when it was first drawn, with a pith of its own, which it keeps wherever it moves later, like a bench pushed across the floor.
+ * The growth rings lie round a pith running along the fibers some way off the mesh’s origin, as round a log, so they arc through it and run on round its edges, broad cathedrals where a face lies along them. Every mesh is a piece of its own, by where its origin lay when it was first drawn, with a pith of its own, which it keeps wherever it moves later, like a bench pushed across the floor.
  */
 export function axisGrain(): WoodGrain {
   // Filled for every mesh as it is drawn, from a key it took on its first draw: one program, one value per mesh in the uniforms every mesh has of its own anyway.
@@ -33,7 +33,7 @@ export function axisGrain(): WoodGrain {
   const fiber = axis.xyz.add(level.mul(axis.w)).normalize().toVar('woodFiber')
   const piece = hash(meshKey).toVar('woodMeshPiece')
   const along = p.dot(fiber).toVar('woodAxisAlong')
-  // The pith lies 0.2 to 0.55 m off the mesh’s origin, round the fibers in a direction of the piece’s own.
+  // The pith lies 0.1 to 0.25 m off the mesh’s origin, round the fibers in a direction of the piece’s own.
   const side = select(fiber.y.abs().greaterThan(0.9), vec3(1, 0, 0), vec3(0, 1, 0))
   const u = fiber.cross(side).normalize()
   const v = fiber.cross(u)
@@ -41,10 +41,19 @@ export function axisGrain(): WoodGrain {
   const end = fiber.dot(n).abs().step(0.9)
   const beside = mix(n.cross(fiber), v, end).normalize()
   const turn = piece.mul(Math.PI * 2)
-  const pith = u.mul(turn.cos()).add(v.mul(turn.sin())).mul(hash(piece.mul(7919).floor().add(31)).mul(0.35).add(0.2))
+  const pith = u.mul(turn.cos()).add(v.mul(turn.sin())).mul(hash(piece.mul(7919).floor().add(31)).mul(0.15).add(0.1))
+  const out = p.sub(fiber.mul(along)).sub(pith).toVar('woodAxisOut')
+  const growth = out.length().max(1e-4).toVar('woodAxisGrowth')
+  // Aslant over both other axes, so the fibers keep their width on every flank and run on round a turned leg, whose sides face every way.
+  const across = p.dot(u).mul(1.12).add(p.dot(v).mul(0.84)).toVar('woodAxisAcross')
   return {
     along,
-    across: p.sub(fiber.mul(along)).sub(pith).length(),
+    across,
+    cut: {
+      growth,
+      quarter: out.dot(beside).div(growth),
+    },
+    end,
     face: {
       across: p.dot(beside),
       along: mix(along, p.dot(u), end),

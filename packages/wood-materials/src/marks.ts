@@ -2,8 +2,9 @@ import type {WoodMask} from './woodGraph.ts'
 import type {Node} from 'three/webgpu'
 
 import {visibleDetail} from 'material-graph-kit'
-import {float, hash, mx_noise_float, mx_worley_noise_float, vec2, vec3} from 'three/tsl'
+import {float, hash, mx_noise_float, mx_worley_noise_float, texture, vec2, vec3} from 'three/tsl'
 
+import fieldTexture from './fieldTexture.ts'
 import {lineNoise, lineStream} from './lineNoise.ts'
 
 /** A point on the face of a piece of wood, in meters, whatever the scale its grain is drawn at. */
@@ -16,13 +17,15 @@ export type WoodFace = {
   footprint: Float
   /** a value from 0 to 1 of the piece’s own, which the wood’s seeds turn too */
   piece: Float
+  /** where the point lies on the whole of a laid surface, which runs on from piece to piece, for what was left across the joints, `along` and `across` for wood that isn’t laid */
+  place: Node<'vec2'>
 }
 /**
- * What a tool or the years left on wood: how deep it cut, as `relief` in meters, and the `shade` of the dirt that settled in it, 1 where the wood stayed clean.
+ * What a tool or the years left on wood: how deep it cut, as `relief` in meters, the `shade` of the dirt that settled in it, 1 where the wood stayed clean, and how much rougher it left the finish, below 0 where it polished it.
  *
  * Woods with the same marks share one graph, told apart by the function itself, so make it once and hand it to every material that wears it.
  */
-export type WoodMarks = (face: WoodFace) => Required<Pick<WoodMask, 'relief' | 'shade'>>
+export type WoodMarks = (face: WoodFace) => Pick<WoodMask, 'roughness'> & Required<Pick<WoodMask, 'relief' | 'shade'>>
 type Float = Node<'float'>
 
 const unit = (node: Float) => node.mul(0.5).add(0.5)
@@ -83,8 +86,34 @@ export const dryingChecks = ({chance = 0.5, width = 0.0035} = {}): WoodMarks => 
   }
 }
 
+/**
+ * What years of walking leave on a floor: groups of thin scuffs, running on over the joints, oil worn to a polish in cloudy patches and dirt trodden in beside them.
+ *
+ * `wear` tells how badly, from barely at 0 to threadbare at 1, as a number for the whole floor or as a node, like the distance from the path everyone takes.
+ */
+export const scuffs = ({wear = 0.5}: {wear?: Float | number} = {}): WoodMarks => ({place}) => {
+  const field = texture(fieldTexture('figure'))
+  const look = (angle: number, often: number, warp?: Node<'vec2'>) => {
+    const [cos, sin] = [Math.cos(angle) * often, Math.sin(angle) * often]
+    const turned = vec2(place.x.mul(cos).sub(place.y.mul(sin)), place.x.mul(sin).add(place.y.mul(cos)))
+    return field.sample(warp ? turned.add(warp) : turned) as Node<'vec4'>
+  }
+  const clouds = look(0.41, 0.14).toVar('scuffClouds')
+  const patches = look(-0.75, 0.49).toVar('scuffPatches')
+  const grit = look(0, 2.15, vec2(clouds.x, patches.x).mul(0.38)).toVar('scuffGrit')
+  const dirt = patches.y.sub(0.5).add(grit.y.sub(0.5).mul(0.58)).add(clouds.y.sub(0.5).mul(0.66)).toVar('scuffDirt')
+  const worn = (typeof wear === 'number' ? float(wear) : wear).add(dirt.mul(0.46)).clamp(0, 1).toVar('scuffWear')
+  const scratched = patches.w.mul(clouds.y.smoothstep(0.22, 0.94)).add(grit.w.mul(patches.y.smoothstep(0.38, 0.72))).mul(worn.add(0.25)).min(1).toVar('scuffScratches')
+  return {
+    relief: scratched.mul(-0.00003),
+    roughness: dirt.mul(0.095).sub(worn.mul(0.16)).add(scratched.mul(0.2)),
+    shade: worn.mul(0.14).add(dirt.mul(0.2)).add(scratched.mul(0.95)).add(0.97),
+  }
+}
+
 /** Several marks on the same wood, like the cracks of hewn timber. */
 export const layerMarks = (...layers: ReadonlyArray<WoodMarks>): WoodMarks => face => layers.map(marks => marks(face)).reduce((below, above) => ({
   relief: below.relief.add(above.relief),
+  roughness: (below.roughness ?? float(0)).add(above.roughness ?? float(0)),
   shade: below.shade.mul(above.shade),
 }))

@@ -1,48 +1,48 @@
+import type {PieceRolls} from './rolls.ts'
 import type {Node} from 'three/webgpu'
 
-import {feature} from 'material-graph-kit'
-import {float, uint, vec2} from 'three/tsl'
+import {vec2} from 'three/tsl'
 
-import {lineNoise, lineStream} from './lineNoise.ts'
-import {woodProperty} from './woodGraph.ts'
+import {woodProperty} from './woodProperty.ts'
 
 /** How a piece was cut from its log: `flat` through the rings’ flanks, which nests them into cathedrals, `quarter` toward the pith, which draws them straight and dense and shows the rays, or `rift` between both. */
 export type Sawing = 'flat' | 'quarter' | 'rift'
+/** Where the face of a piece of wood lies in the log it grew in. */
+export type Cut = {
+  /** how far out from the pith the point grew, in meters */
+  growth: Float
+  /** how squarely the face cuts the rings there, from −1 to 1, its sign telling which way they rise across it: only a face toward the pith shows the rays */
+  quarter: Float
+}
 
 type Float = Node<'float'>
 
-/** the lean of the face against the rings in radians, how far it varies from piece to piece, how far off the pith lies in meters and how much denser than the timber’s plain figure its rings lie */
-export const sawings: Record<Sawing, readonly [lean: number, spread: number, pith: number, density: number]> = {
-  flat: [0.1, 0.35, 0.075, 4.5],
-  rift: [0.8, 0.2, 0.2, 4.5],
-  quarter: [1.42, 0.1, 0.35, 4.5],
+/** the lean of the face against the rings in radians, how far it varies from piece to piece and how far off the pith lies in meters */
+export const sawings: Record<Sawing, readonly [lean: number, spread: number, pith: number]> = {
+  flat: [0.1, 0.4, 0.09],
+  rift: [0.8, 0.2, 0.2],
+  quarter: [1.42, 0.1, 0.35],
 }
+/** how wide a plank is, in meters, before its face mirrors into the next one, as if panels wider than a log were glued up from it */
+const plank = 0.5
 
 /**
- * How a piece’s face cuts the growth rings, from `u` and `v`, its own meters along and across from its middle, and `random`, its own streams of chance: `growth`, how far out from the pith the point grew, and `rays`, how squarely it cuts the rings there, from 0 to 1, as only a face toward the pith shows the rays.
+ * How a piece’s face cuts the growth rings, from its own meters along and across its fibers and its own rolls.
  *
- * The log tapers and its pith wanders, so a face along the rings runs in and out of them, nesting them into cathedrals. Pieces with their `sawing` left at 0 keep `across`, the timber’s plain, straight figure.
+ * The log tapers and bows, so a face along the rings runs in and out of them, nesting them into cathedrals.
  */
-export function sawnFace(u: Float, v: Float, across: Float, random: (stream: number) => Float) {
+export function sawnFace(along: Float, across: Float, roll: PieceRolls): Cut {
   const sawing = woodProperty('sawing', 'vec4')
-  const face = feature<'vec2'>(sawing.w, () => {
-    const lean = sawing.x.add(random(11).sub(0.5).mul(2).mul(sawing.y)).toVar()
-    const side = random(10).lessThan(0.5).select(float(1), float(-1))
-    const pith = sawing.z.mul(random(12).mul(0.8).add(0.6)).toVar()
-    const taper = random(7).sub(0.5).sign().mul(0.014)
-    const stream = lineStream(random(6)).toVar()
-    const line = (index: number, x: Float) => lineNoise(x, stream.add(uint(index * 1_000_003)))
-    const wander = line(0, u.mul(0.9)).mul(0.02).add(line(1, u.mul(3.5)).mul(0.004))
-    const sway = line(2, u.mul(0.7)).mul(0.014)
-    const depth = pith.mul(lean.cos()).add(u.mul(taper)).add(wander)
-    const lateral = v.add(sway).add(side.mul(pith).mul(lean.sin()))
-    const radius = vec2(lateral, depth).length().max(1e-4).toVar()
-    // Good and lean years lay the rings wide and close, in runs of a few.
-    const years = line(3, radius.mul(48)).mul(0.0085).add(line(4, radius.mul(140)).mul(0.0016))
-    return vec2(radius.add(years).mul(sawing.w), lateral.div(radius).pow2())
-  }, vec2(across, 1)).toVar('sawnFace')
+  const lean = sawing.x.add(roll(11).sub(0.5).mul(2).mul(sawing.y)).toVar()
+  const side = roll(10).step(0.5).mul(2).sub(1)
+  const pith = sawing.z.mul(roll(12).mul(0.8).add(0.6)).toVar()
+  const taper = along.mul(0.7).add(roll(7).mul(Math.PI * 2)).sin().mul(0.032)
+  const folded = across.div(plank * 2).add(0.25).fract().sub(0.5).abs().mul(-plank * 2).add(plank / 2)
+  const depth = pith.mul(lean.cos()).add(taper)
+  const lateral = folded.add(side.mul(pith).mul(lean.sin()))
+  const growth = vec2(lateral, depth).length().max(1e-4).toVar('woodGrowth')
   return {
-    growth: face.x,
-    rays: face.y,
+    growth,
+    quarter: lateral.div(growth),
   }
 }
