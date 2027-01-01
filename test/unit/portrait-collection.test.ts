@@ -325,12 +325,15 @@ describe('portrait collection', () => {
     }
     expect(itemOf(html, untold.id)).toContain('aria-label="Untitled work"')
   })
-  test('a world without works says so instead of showing an empty grid', () => {
-    const html = render([])
-    expect(html).toContain('data-testid="portrait-collection"')
-    expect(html).toContain('No works here yet.')
-    expect(html).not.toContain('<ul')
-    expect(html).not.toContain('<button')
+  test('a world without works shows no collection until one arrives', () => {
+    expect(render([])).toBe('')
+    const arrivals = {...useCollectionArrivals.getInitialState()}
+    Object.assign(useCollectionArrivals.getInitialState(), {dragged: 1})
+    try {
+      expect(render([])).toContain('data-testid="arriving-work"')
+    } finally {
+      Object.assign(useCollectionArrivals.getInitialState(), arrivals)
+    }
   })
 })
 describe('context menu', () => {

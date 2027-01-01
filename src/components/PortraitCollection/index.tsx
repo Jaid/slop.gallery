@@ -69,6 +69,7 @@ const menuItems = (portrait: Portrait): Array<ContextMenuItem> => [
  * The works brought in under this pause menu lead it, the latest first, after an empty square for each file still being dragged in or decoded, see `collectionArrivals.ts`; the others follow by how far the player would walk to them.
  * A click on one shows it up close in place of the pause menu’s map and middle, see `PortraitSpectation`, and another click on it puts that view away again.
  * Each has a menu of its own in place of the browser’s context menu, see {@link menuItems}, but a default work the player hasn’t interacted with yet.
+ * Without any works, nothing shows.
  */
 export default function PortraitCollection() {
   const portraits = usePortraitsInReach()
@@ -111,22 +112,20 @@ export default function PortraitCollection() {
   // Works that left, like one a fusion used up, take their thumbnails with them.
   useEffect(() => artworkThumbnails.retain(portraits), [portraits])
   const chosen = menu ? portraits.find(portrait => portrait.id === menu.id) : undefined
-  return <section className={css.container} aria-label='Portrait collection' data-testid='portrait-collection'>
-    <Branch if={cells.length} else={<p className={css.empty}>No works here yet. Drop an image or video anywhere to bring one in.</p>}>
-      <ul className={css.grid}>
-        {cells.map(({key, portrait}) => <li key={key} className={css.cell}>
-          <Branch if={portrait} else={<div className={css.arriving} aria-busy='true' aria-label='Arriving work' data-testid='arriving-work' role='img' />}>
-            <PortraitCollectionItem
-              menuOpen={portrait === chosen} portrait={portrait!} spectated={portrait?.id === spectatedId} onMenu={(x, y) => setMenu({
-                id: portrait!.id,
-                x,
-                y,
-              })} onSpectate={() => toggleSpectation(portrait!.id)}
-            />
-          </Branch>
-        </li>)}
-      </ul>
-    </Branch>
+  return <Branch if={cells.length}><section className={css.container} aria-label='Portrait collection' data-testid='portrait-collection'>
+    <ul className={css.grid}>
+      {cells.map(({key, portrait}) => <li key={key} className={css.cell}>
+        <Branch if={portrait} else={<div className={css.arriving} aria-busy='true' aria-label='Arriving work' data-testid='arriving-work' role='img' />}>
+          <PortraitCollectionItem
+            menuOpen={portrait === chosen} portrait={portrait!} spectated={portrait?.id === spectatedId} onMenu={(x, y) => setMenu({
+              id: portrait!.id,
+              x,
+              y,
+            })} onSpectate={() => toggleSpectation(portrait!.id)}
+          />
+        </Branch>
+      </li>)}
+    </ul>
     <Branch if={chosen}><ContextMenu items={menuItems(chosen!)} label={chosen?.interacted ? `Image of “${chosen.title}”` : 'Image of an untouched work'} x={menu?.x ?? 0} y={menu?.y ?? 0} onClose={() => setMenu(null)} /></Branch>
-  </section>
+  </section></Branch>
 }
