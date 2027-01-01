@@ -7,36 +7,31 @@ const createMulberry32 = (seed: number) => {
   return () => mulberry32.sample(state)
 }
 
-export function surfaceTexture(kind: 'plaster' | 'wood', anisotropy = 8) {
+/** A tileable texture of flecked plaster. */
+export default function plasterTexture(anisotropy = 8) {
   const size = 512
   const t = renderCanvasTexture({
     width: size,
     height: size,
     draw(ctx) {
-      ctx.fillStyle = kind === 'wood' ? '#735139' : '#e5e0d2'
+      ctx.fillStyle = '#e5e0d2'
       ctx.fillRect(0, 0, size, size)
       const rand = createMulberry32(91)
       for (let i = 0; i < 28_000; i++) {
         const x = rand() * size
         const y = rand() * size
         const shade = rand()
-        ctx.fillStyle = kind === 'wood' ? `rgba(35,20,10,${shade * 0.12})` : `rgba(${shade > 0.5 ? '255,255,240' : '60,57,45'},${rand() * 0.15})`
-        // Marks crossing an edge continue on the opposite side, so the texture tiles without seams.
-        if (kind === 'wood') {
-          const width = rand() * 2
-          const height = rand() * 90
-          eachTileCopy(size, [x, y, x + width, y + height], (dx, dy) => ctx.fillRect(x + dx, y + dy, width, height))
-        } else {
-          const radiusX = rand()
-          const radiusY = rand() * 1.6
-          const rotation = rand() * 6
-          const radius = Math.max(radiusX, radiusY)
-          eachTileCopy(size, [x - radius, y - radius, x + radius, y + radius], (dx, dy) => {
-            ctx.beginPath()
-            ctx.ellipse(x + dx, y + dy, radiusX, radiusY, rotation, 0, Math.PI * 2)
-            ctx.fill()
-          })
-        }
+        ctx.fillStyle = `rgba(${shade > 0.5 ? '255,255,240' : '60,57,45'},${rand() * 0.15})`
+        const radiusX = rand()
+        const radiusY = rand() * 1.6
+        const rotation = rand() * 6
+        const radius = Math.max(radiusX, radiusY)
+        // Flecks crossing an edge continue on the opposite side, so the texture tiles without seams.
+        eachTileCopy(size, [x - radius, y - radius, x + radius, y + radius], (dx, dy) => {
+          ctx.beginPath()
+          ctx.ellipse(x + dx, y + dy, radiusX, radiusY, rotation, 0, Math.PI * 2)
+          ctx.fill()
+        })
       }
     },
   })

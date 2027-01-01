@@ -59,9 +59,6 @@ export default function Architecture() {
     get windowReveal() {
       return shared.windowReveal
     },
-    get wood() {
-      return textures.wood
-    },
   }), [glass, shared, textures])
   return <>
     <GalleryLighting />

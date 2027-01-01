@@ -5,14 +5,18 @@ import type {TimberSpan} from './timberLayout.ts'
 
 import {Brush, Evaluator, SUBTRACTION} from 'three-bvh-csg'
 import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Matrix4, MeshBasicNodeMaterial, Shape, Vector2} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
 import {mergeParts} from '../../geometry.ts'
+import squaredGrain from '../squaredGrain.ts'
 import {passageTimberSpans, timberEntranceProjection, timberRibInset, timberRibs} from './timberLayout.ts'
 
 export type {TimberSpan} from './timberLayout.ts'
 
 /** thickness of the boards closing the void behind the knees where a lining ends inside a passage */
 const spandrelDepth = 0.04
+/** the cosine of how far a segment of a ring may turn from the one before it and still be the same timber, bent: 10° */
+const bent = Math.cos(Math.PI / 18)
 export function timberProfile(radius: number, height: number, inset: number) {
   const r = radius - inset
   const h = height - inset
@@ -29,9 +33,18 @@ export function timberProfile(radius: number, height: number, inset: number) {
     new Vector2(r, -0.25),
   ]
 }
-/** Extrudes the band between two matching polylines, with wood grain following each segment. */
-export function timberRing(inside: Array<Vector2>, outside: Array<Vector2>, depth: number, distance: number, transform: Matrix4) {
+/**
+ * Extrudes the band between two matching polylines, segment by segment.
+ *
+ * With `next`, which numbers timbers, every one gets its grain baked in for a `WoodMaterial`: along its segment, running on wherever the ring only bends, like round an arch, and starting over in a timber of its own behind every miter.
+ */
+export function timberRing(inside: Array<Vector2>, outside: Array<Vector2>, depth: number, distance: number, transform: Matrix4, next?: () => number) {
   const parts: Array<BufferGeometry> = []
+  const tangents = inside.slice(1).map((point, i) => point.clone().sub(inside[i]).normalize())
+  /** whether the segments before and after a corner of the ring are one timber */
+  const runsOn = (corner: number) => corner > 0 && corner < tangents.length && tangents[corner - 1].dot(tangents[corner]) > bent
+  let seed = 0
+  let reached = 0
   for (let i = 1; i < inside.length; i++) {
     const a = inside[i - 1]
     const b = inside[i]
@@ -40,14 +53,23 @@ export function timberRing(inside: Array<Vector2>, outside: Array<Vector2>, dept
       depth,
       bevelEnabled: false,
     })
-    // Grain follows each individual post/rafter, not a world-space axis.
-    const tangent = b.clone().sub(a).normalize()
-    const position = geometry.getAttribute('position')
-    const uv = geometry.getAttribute('uv')
-    for (let vertex = 0; vertex < position.count; vertex++) {
-      const x = position.getX(vertex) - a.x
-      const y = position.getY(vertex) - a.y
-      uv.setXY(vertex, (x * tangent.y - y * tangent.x + position.getZ(vertex)) * 0.7, (x * tangent.x + y * tangent.y) * 0.7)
+    if (next) {
+      const tangent = tangents[i - 1]
+      const length = a.distanceTo(b)
+      if (!runsOn(i - 1)) {
+        seed = next()
+        reached = 0
+      }
+      const start = reached
+      withWoodGrain(geometry, (x, y, z) => {
+        const along = (x - a.x) * tangent.x + (y - a.y) * tangent.y
+        const out = (x - a.x) * tangent.y - (y - a.y) * tangent.x
+        // Every point is a corner of the band. Where the timber runs on, both segments give it the same place along the fibers; a miter cuts straight through them.
+        const atStart = Math.min(Math.hypot(x - a.x, y - a.y), Math.hypot(x - outside[i - 1].x, y - outside[i - 1].y)) < 1e-4
+        const bend = atStart ? (runsOn(i - 1) ? 0 : undefined) : (runsOn(i) ? length : undefined)
+        return [start + (bend ?? along), out * 0.83 + z * 0.57]
+      }, seed)
+      reached += length
     }
     parts.push(geometry.translate(0, 0, distance).applyMatrix4(transform))
   }
@@ -79,6 +101,7 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
   }
   const evaluator = new Evaluator
   evaluator.useGroups = false
+  evaluator.attributes = Object.keys(geometry.attributes)
   const material = new MeshBasicNodeMaterial
   const brushes: Array<Brush> = []
   const brush = (part: BufferGeometry) => {
@@ -91,7 +114,7 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
   try {
     let result = brush(geometry)
     for (const {position, size} of cutouts) {
-      const cutoutBox = new BoxGeometry(...size)
+      const cutoutBox = withWoodGrain(new BoxGeometry(...size), squaredGrain(1))
       const cutter = brush(cutoutBox.translate(...position))
       result = evaluator.evaluate(result, cutter, SUBTRACTION, brush(new BufferGeometry))
     }
@@ -110,7 +133,7 @@ function cutTimber(geometry: BufferGeometry, cutouts: ReadonlyArray<PassageCutou
   }
 }
 
-/** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. */
+/** Faceted timber portals with mitered knees, a flat crown and continuous plank backing. The portals’ `ribs` carry their grain for a `WoodMaterial`, every post, knee and crown a timber of its own; the `shell` is laid in boards by world position. */
 export default class TimberGeometry {
   /** The lining of every span of the passage but those `unlined` by their index, which leave the room to something else, like the Corridor’s framed hall. */
   static passage(passage: Passage, ribCutouts: ReadonlyArray<PassageCutout> = [], unlined: ReadonlyArray<number> = []) {
@@ -163,6 +186,7 @@ export default class TimberGeometry {
     })
     const shells: Array<BufferGeometry> = []
     const ribs: Array<BufferGeometry> = []
+    let timbers = 0
     for (const {start, end, width, height, entryProjection, from, to, spandrels, dx, dz, length} of sections) {
       if (to <= from) {
         continue
@@ -190,7 +214,7 @@ export default class TimberGeometry {
       }
       for (const [ribStart, ribEnd] of timberRibs(front, to)) {
         // Meet the lining exactly; penetrating it creates coincident exposed end caps.
-        ribs.push(...timberRing(ribInside, backing, ribEnd - ribStart, ribStart, transform))
+        ribs.push(...timberRing(ribInside, backing, ribEnd - ribStart, ribStart, transform, () => timbers++))
       }
     }
     this.shell = cutTimber(shells.length ? mergeParts(shells) : new BufferGeometry, cutouts)

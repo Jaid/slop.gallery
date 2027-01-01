@@ -1,8 +1,11 @@
+import type {StairBeam} from '#src/lib/gallery/stairs/StairFlight.ts'
 import type {Material} from 'three/webgpu'
 
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
+import {BoxGeometry} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
 import PendantLamps from '#component/PendantLamps'
 import TimberFrame from '#component/TimberFrame'
@@ -11,6 +14,7 @@ import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
 import {corridorLandingLantern, corridorRails, corridorRunner, corridorStairHead, corridorStairs} from '#src/lib/gallery/corridor.ts'
 import TimberGeometry from '#src/lib/gallery/passages/TimberGeometry.ts'
 import {passageLantern, passageLanternGlow} from '#src/lib/gallery/pendants/passageLantern.ts'
+import squaredGrain from '#src/lib/gallery/squaredGrain.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import StairRunnerMaterial from '#src/lib/materials/StairRunnerMaterial.ts'
 
@@ -38,12 +42,22 @@ export default function CorridorStairs({timber, lining}: {
           <Box material={treads} name='corridor-stair-head' size={corridorStairHead.size} />
         </group>
         <TimberFrame geometry={frame} lining={lining} material={timber} />
-        {corridorRails.map((beam, i) => <group key={i} position={beam.position} rotation={beam.rotation}>
-          <CuboidCollider args={[beam.size[0] / 2, beam.size[1] / 2, beam.size[2] / 2]} />
-          <Box material={timber} size={beam.size} />
-        </group>)}
+        {corridorRails.map((beam, i) => <Rail key={i} beam={beam} material={timber} seed={i + 1000} />)}
       </RigidBody>
     </StaticBatch>
     <PendantLamps body={passageLantern} glow={passageLanternGlow} mounts={lanterns} name='corridor-stairs-pendants' />
   </>
+}
+
+/** One of the flight’s handrails, a squared timber of its own. */
+function Rail({beam: {position, rotation, size}, material, seed}: {
+  beam: StairBeam
+  material: Material
+  seed: number
+}) {
+  const geometry = useDisposable(useMemo(() => withWoodGrain(new BoxGeometry(...size), squaredGrain(0), seed), [seed, size]))
+  return <group position={position} rotation={rotation}>
+    <CuboidCollider args={[size[0] / 2, size[1] / 2, size[2] / 2]} />
+    <mesh castShadow geometry={geometry} material={material} name='corridor-stair-rail' receiveShadow />
+  </group>
 }

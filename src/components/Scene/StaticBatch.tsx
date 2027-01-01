@@ -13,7 +13,7 @@ type Family = {
 /** material properties that decide how a plain material shades; materials with node overrides only batch with themselves */
 const shadingKeys = ['type', 'color', 'emissive', 'emissiveIntensity', 'roughness', 'metalness', 'opacity', 'transparent', 'side', 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'alphaTest', 'toneMapped', 'envMapIntensity', 'depthWrite', 'depthTest', 'vertexColors', 'flatShading', 'fog', 'wireframe'] as const
 const nodeKeys = ['colorNode', 'normalNode', 'roughnessNode', 'metalnessNode', 'emissiveNode', 'opacityNode', 'positionNode', 'outputNode', 'fragmentNode', 'vertexNode', 'mrtNode', 'castShadowNode', 'maskNode', 'aoNode', 'lightsNode', 'envNode', 'backdropNode'] as const
-const sharedAttributes = ['position', 'normal', 'uv'] as const
+const sharedAttributes = ['position', 'normal', 'uv', 'woodGrain'] as const
 const relative = new Matrix4
 const inverse = new Matrix4
 /** a key that equally shading materials share, so meshes with their own copy of the same inline material still batch */

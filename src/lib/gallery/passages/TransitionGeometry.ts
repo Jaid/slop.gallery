@@ -1,13 +1,15 @@
+import type {GrainAxis} from '../squaredGrain.ts'
 import type {Vec3} from '../types.ts'
 import type PassageTransition from './PassageTransition.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {vec3} from 'math'
 import {BoxGeometry, Matrix4, Vector2} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
 import {mergeParts} from '../../geometry.ts'
 import {wallFace} from '../architectureDimensions.ts'
-import grainUvs from './grainUvs.ts'
+import squaredGrain from '../squaredGrain.ts'
 import {transitionFrameDepth, transitionMouthProjection} from './PassageTransition.ts'
 import SaddleGeometry from './SaddleGeometry.ts'
 import {timberRing} from './TimberGeometry.ts'
@@ -62,15 +64,19 @@ export default class TransitionGeometry {
     if (spring <= skirtingHeight || boardFace >= half - wallFace) {
       throw new RangeError('A passage transition needs its vault to spring above the skirting and its boards in front of the stone wall.')
     }
-    // Boxes in passage space: x across, y up from the floor, z along the final span. Grain runs along `grain`.
-    const box = (min: Vec3, max: Vec3, grain: 0 | 1 | 2) => {
+    let timbers = 0
+    const next = () => timbers++
+    // Boxes in passage space: x across, y up from the floor, z along the final span. Timbers have their grain along `grain`, while planks are laid by world position.
+    const box = (min: Vec3, max: Vec3, grain?: GrainAxis) => {
       const geometry = new BoxGeometry(...vec3.sub(vec3.create(), max, min))
-      geometry.translate(...max.map((value, i) => (value + min[i]) / 2) as Vec3)
-      return grainUvs(geometry, grain).applyMatrix4(transform)
+      if (grain !== undefined) {
+        withWoodGrain(geometry, squaredGrain(grain), next())
+      }
+      return geometry.translate(...max.map((value, i) => (value + min[i]) / 2) as Vec3).applyMatrix4(transform)
     }
     const sides = [-1, 1] as const
     // A board band on both walls between two distances, optionally continuing over the vault.
-    const walls = (from: number, to: number, bottom: number, top: number, face: number, back: number, grain: 0 | 1 | 2) => sides.map(side => {
+    const walls = (from: number, to: number, bottom: number, top: number, face: number, back: number, grain: GrainAxis) => sides.map(side => {
       const near = side * face
       const far = side * back
       return box([Math.min(near, far), bottom, from], [Math.max(near, far), top, to], grain)
@@ -79,7 +85,7 @@ export default class TransitionGeometry {
     const lining: Array<BufferGeometry> = []
     for (const [i, distance] of frames.entries()) {
       const depth = transitionFrameDepth + (i === frames.length - 1 ? transitionMouthProjection : 0)
-      timber.push(...timberRing(archProfile(inner, spring, 0), archProfile(outer, spring, 0), depth, distance, transform))
+      timber.push(...timberRing(archProfile(inner, spring, 0), archProfile(outer, spring, 0), depth, distance, transform, next))
     }
     // A wooden skirting covers the stone baseboard. It is flush with the portals, so it butts against them instead of overlapping.
     timber.push(...walls(frames[0] + transitionFrameDepth, frames[1], 0, skirtingHeight, inner, half - wallFace + 0.005, 2))
@@ -92,7 +98,7 @@ export default class TransitionGeometry {
     // Across the full width, so its ends disappear into the portal’s posts.
     const saddle = new SaddleGeometry(passage.width, transitionFrameDepth)
     this.sill = saddle.translate(0, 0, frames[0] + transitionFrameDepth / 2).applyMatrix4(transform)
-    this.planks = box([-half, -0.24, frames[0] + transitionFrameDepth], [half, 0, spanLength], 2)
+    this.planks = box([-half, -0.24, frames[0] + transitionFrameDepth], [half, 0, spanLength])
     for (const geometry of [this.sill, this.planks]) {
       geometry.computeBoundingBox()
       geometry.computeBoundingSphere()

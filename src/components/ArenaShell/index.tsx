@@ -11,7 +11,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {color, mix, texture} from 'three/tsl'
 import {MeshPhysicalNodeMaterial, MeshStandardNodeMaterial} from 'three/webgpu'
 
-import {surfaceTexture} from '#src/components/Scene/materials.ts'
+import plasterTexture from '#src/components/Scene/plasterTexture.ts'
 import WallSurface from '#src/components/Scene/WallSurface.tsx'
 import {CheckeredMarbleFloorMaterial, cremaMarfil, neroMarquina} from '#src/lib/materials/marble/index.ts'
 import VelvetWallMaterial from '#src/lib/materials/VelvetWallMaterial.ts'
@@ -74,7 +74,7 @@ export function createArenaTrim() {
 
 /** The Arena’s walls, trim and ceiling, which one or more shells and their annexes can share. */
 export function useArenaSurfaces(): ArenaSurfaces {
-  const plaster = useDisposable(useMemo(() => surfaceTexture('plaster', surfaceAnisotropy), []))
+  const plaster = useDisposable(useMemo(() => plasterTexture(surfaceAnisotropy), []))
   const velvet = useDisposable(useMemo(() => new VelvetWallMaterial, []))
   const trim = useDisposable(useMemo(createArenaTrim, []))
   const ceiling = useDisposable(useMemo(() => {

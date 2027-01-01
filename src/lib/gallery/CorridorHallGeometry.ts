@@ -1,3 +1,4 @@
+import type {GrainAxis} from './squaredGrain.ts'
 import type {BufferGeometry} from 'three/webgpu'
 
 import {BoxGeometry, ExtrudeGeometry, Shape, Vector2} from 'three/webgpu'
@@ -6,8 +7,8 @@ import {withWoodGrain} from 'wood-materials'
 import {mergeParts} from '../geometry.ts'
 import corridorHall, {corridorHallRoofSlope, corridorHallWindow} from './corridorHall.ts'
 import {lodgeWindow} from './lodge.ts'
+import squaredGrain from './squaredGrain.ts'
 
-type Axis = 0 | 1 | 2
 /** a box from its smallest corner to its largest, in the hall’s coordinates: x off its middle, y over its floor and z along it in world meters */
 type Extent = readonly [min: readonly [number, number, number], max: readonly [number, number, number]]
 
@@ -26,14 +27,12 @@ const intoBoarding = (x: number) => underside(x) + 0.01
 /** Every piece gets its own figure; the counter keeps them apart. */
 let pieces = 0
 /**
- * A squared timber, its grain along `grain`, from one corner to the other; the rings run across both its other axes, so neither side face shows them end-on.
+ * A squared timber, its grain along `grain`, from one corner to the other.
  * Built in the hall’s coordinates and moved into the world’s at the end.
  */
-function timber([min, max]: Extent, grain: Axis) {
+function timber([min, max]: Extent, grain: GrainAxis) {
   const size = [0, 1, 2].map(axis => max[axis] - min[axis]) as [number, number, number]
-  const piece = new BoxGeometry(...size)
-  const [u, v] = ([0, 1, 2] as const).filter(axis => axis !== grain)
-  withWoodGrain(piece, (...point) => [point[grain], point[u] * 0.83 + point[v] * 0.57], pieces++)
+  const piece = withWoodGrain(new BoxGeometry(...size), squaredGrain(grain), pieces++)
   return piece.translate(...[0, 1, 2].map(axis => (min[axis] + max[axis]) / 2) as [number, number, number])
 }
 /** A timber of a constant section in the x–y plane along `outline`, `from` to `to` along the hall, its grain along the outline’s first edge or, with `lengthwise`, along the hall. */

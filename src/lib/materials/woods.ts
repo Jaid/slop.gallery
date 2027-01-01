@@ -214,6 +214,21 @@ export const woodFinishes = {
     glossRoughness: 0.35,
     scale: 0.7,
   },
+  /** the portals, saddles and handrails of the passages round the Corridor’s hall, darker and redder than the cedar behind them, so their arches stand out */
+  passageFrames: {
+    title: 'Passage oak',
+    timber: {
+      ...timbers.oak,
+      color: new WoodColor({
+        dark: hsl.integer(45, 57, 20),
+        light: hsl.integer(50, 60, 34),
+        ring: hsl.integer(45, 50, 11),
+      }),
+      rays: 0.3,
+    },
+    roughness: 0.6,
+    relief: 3,
+  },
   /** the oiled oak treads and risers of the Corridor’s stairs */
   stairTreads: {
     title: 'Stair oak',

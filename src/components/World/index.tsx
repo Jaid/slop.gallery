@@ -30,7 +30,6 @@ export type WorldMaterials = {
   picturePlaster: NodeMaterial
   stone: Texture
   windowReveal: NodeMaterial
-  wood: Texture
 }
 
 /** what fills an opening between two rooms, like the glass of a window through both of their walls */
@@ -79,18 +78,18 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   },
   lodge: async () => {
     const [{default: Room}, {default: LodgeThreshold}] = await Promise.all([import('#src/rooms/lodge/components/LodgeRoom/index.tsx'), import('#src/rooms/lodge/components/LodgeThreshold/index.tsx')])
-    return ({lodge, wood}) => <>
+    return ({lodge}) => <>
       <Room materials={lodge} />
-      <LodgeThreshold wood={wood} />
+      <LodgeThreshold />
     </>
   },
   bastion: async () => {
     const {default: Room} = await import('#src/rooms/bastion/components/BastionRoom/index.tsx')
-    return ({castleStone, wood}) => <Room material={castleStone} wood={wood} />
+    return ({castleStone}) => <Room material={castleStone} />
   },
   corridor: async () => {
     const {default: Room} = await import('#src/rooms/corridor/components/CorridorRoom/index.tsx')
-    return ({corridorWood, wood}) => <Room lining={corridorWood} wood={wood} />
+    return ({corridorWood}) => <Room lining={corridorWood} />
   },
   moonfall: async () => {
     const {default: Room, loadRocks} = await import('#src/rooms/moonfall/components/MoonfallRoom/index.tsx')

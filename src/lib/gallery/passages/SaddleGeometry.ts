@@ -3,8 +3,9 @@ import type {Vec3} from '../types.ts'
 
 import {vec3} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
+import {withWoodGrain} from 'wood-materials'
 
-import grainUvs from './grainUvs.ts'
+import squaredGrain from '../squaredGrain.ts'
 
 export type SaddleOptions = {
   /** how far each beveled edge runs from the floor up to the top */
@@ -64,7 +65,7 @@ export default class SaddleGeometry extends BufferGeometry {
     this.setAttribute('position', new Float32BufferAttribute(positions, 3))
     // Every triangle has its own vertices, so the normals stay flat and every edge hard.
     this.computeVertexNormals()
-    grainUvs(this, 0)
+    withWoodGrain(this, squaredGrain(0))
     this.computeBoundingBox()
     this.computeBoundingSphere()
   }

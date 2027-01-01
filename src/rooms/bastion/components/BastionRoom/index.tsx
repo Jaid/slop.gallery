@@ -1,8 +1,7 @@
-import type {NodeMaterial, Texture} from 'three/webgpu'
+import type {NodeMaterial} from 'three/webgpu'
 
 import useDisposable from 'disposable-lifetime/react'
 import {useMemo} from 'react'
-import {MeshStandardNodeMaterial} from 'three/webgpu'
 
 import CoveredPassage from '#component/CoveredPassage'
 import CoveredRoute from '#component/CoveredRoute'
@@ -10,10 +9,10 @@ import TimberTransition from '#component/TimberTransition'
 import {bastionApproach, bastionCurve, bastionDoorwayRises, bastionGateLantern, bastionMouth, bastionOrigin, bastionPool, bastionTransition} from '#src/lib/gallery/bastion.ts'
 import {bastionLink, bastionLinkGate, climbMouthHollow, lodgeSpur, lodgeSpurGrille} from '#src/lib/gallery/bastionNetwork.ts'
 import {climbApproach, climbApproachLantern, climbApproachPools, climbApproachRises, climbElbowLantern, climbHairpin, climbMouth, climbRun} from '#src/lib/gallery/climb.ts'
-import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import {lodgeFloor} from '#src/lib/materials/lodge/lodgeFloor.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
+import passageOak from '#src/lib/materials/passageOak.ts'
 import PuddledCastleStoneMaterial from '#src/lib/materials/PuddledCastleStoneMaterial.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 import BastionArmor from '#src/rooms/bastion/components/BastionArmor/index.tsx'
@@ -27,12 +26,8 @@ const approachMounts = [climbApproachLantern]
 const pools = [bastionPool]
 
 /** Both castle-stone wings and their curved link: around the apse into Lodge and up the western hairpin into Forge, the cistern behind the Forge’s vestibule and the suit of armor at the end of the blind branch beside the Lodge, in front of the barred window onto the climb to the Lodge. Water stands in puddles on the curve’s paving where it lies level round the apse, and in a pool on the landing where the link opens, and on the approach to the Forge round the drain the cistern spills into. */
-export default function BastionRoom({material, wood}: {
-  material: NodeMaterial
-  wood: Texture
-}) {
+export default function BastionRoom({material}: {material: NodeMaterial}) {
   const lining = useDisposable(useMemo(() => lightIndoors(new LodgeWoodMaterial), []))
-  const timber = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial(lodgeTimber(wood))), [wood]))
   // The passages’ stone with puddles on it, clear of the doorways onto other floors, which mirror the passage in heavy mode: one per level they stand at.
   const curvePaving = useDisposable(useMemo(() => lightIndoors(new PuddledCastleStoneMaterial({
     level: bastionOrigin[1],
@@ -62,6 +57,6 @@ export default function BastionRoom({material, wood}: {
     <CoveredRoute lanterns={lanterns} material={material} passage={bastionCurve} pavingMaterial={curvePaving} />
     <CoveredPassage material={material} passage={bastionApproach} transition={bastionTransition} />
     {/* The Lodge’s plank floor runs on into the transition board for board. */}
-    <TimberTransition floor={lodgeFloor()} lining={lining} timber={timber} transition={bastionTransition} />
+    <TimberTransition floor={lodgeFloor()} lining={lining} timber={passageOak()} transition={bastionTransition} />
   </group>
 }
