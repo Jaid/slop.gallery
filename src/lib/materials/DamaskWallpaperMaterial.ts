@@ -35,6 +35,11 @@ const crimson = {
 /** Share of the wall the gilding covers on average, for walls too far away to draw the motif. */
 export const damaskCoverage = 0.32
 
+const diagonals = [
+  // leaves sprouting from the cartouche, up and down the diagonals of the repeat
+  [[0.74, 0.32], 0.32, 0.09, 0.8],
+  [[0.72, -0.12], 0.26, 0.08, -0.6],
+] as const
 /** Pointed leaves of one motif half: center, half-length, half-width and direction, in motif units. */
 const leaves = [
   // the crown
@@ -42,28 +47,40 @@ const leaves = [
   [[0.17, 0.98], 0.24, 0.07, 1.05],
   // the stem under the pomegranate
   [[0, -0.48], 0.28, 0.07, Math.PI / 2],
-  // leaves sprouting from the cartouche, up and down the diagonals of the repeat
-  [[0.74, 0.32], 0.32, 0.09, 0.8],
-  [[0.72, -0.12], 0.26, 0.08, -0.6],
+  ...diagonals,
   // the pendant
   [[0, -1.12], 0.26, 0.08, -Math.PI / 2],
 ] as const
+/** The folded print needs just the diagonal leaves and their veins from the next column. */
+export function foliage(p: Vec2, blades: ReadonlyArray<typeof leaves[number]> = diagonals) {
+  const shape = unite(...blades.map(([center, length, width, angle]) => leaf(p, center, length, width, angle)))
+  const veins = unite(...blades.map(([[x, y], length, , angle]) => {
+    const along = p.x.sub(x).mul(Math.cos(angle)).add(p.y.sub(y).mul(Math.sin(angle)))
+    const across = p.y.sub(y).mul(Math.cos(angle)).sub(p.x.sub(x).mul(Math.sin(angle)))
+    return max(across.abs().sub(0.012), along.add(0.03).abs().sub(length * 0.6))
+  }))
+  return {
+    shape,
+    veins,
+  }
+}
 /**
  * One damask motif, mirrored about its vertical axis, in motif units: a seeded pomegranate in a cartouche of two tapering stems, crowned by a palmette and standing on back-to-back scrolls, with leaves along the diagonals of the repeat.
  *
  * Returns the gilded silhouette and, separately, the seeds and leaf veins that are cut back into the ground, so the fine cuts can fade out sooner than the silhouette.
  */
-function motif(point: Vec2) {
+export function motif(point: Vec2) {
   const p = vec2(point.x.abs(), point.y)
   const heart = ellipse(p, [0, 0.12], 0.34, 0.46)
   // Each stem of the cartouche is an arc that tapers toward the crown and the base.
   const rise = p.y.sub(0.1).div(0.95)
   const taper = rise.mul(rise).min(1).mul(-0.7).add(1)
   const stem = max(circle(p, [-0.5, 0.1], 1.05).abs().sub(taper.mul(0.1)), p.y.sub(0.1).abs().sub(0.86))
+  const blades = foliage(p, leaves)
   const shape = unite(
     heart,
     stem,
-    ...leaves.map(([center, length, width, angle]) => leaf(p, center, length, width, angle)),
+    blades.shape,
     arc(p, [0.24, -0.86], 0.16, 0.045, 1.2),
     circle(p, [0.36, -0.98], 0.05),
     circle(p, [0, 1.52], 0.06),
@@ -72,18 +89,14 @@ function motif(point: Vec2) {
   const seed = 0.13
   const diagonal = (value: Float) => repeat(value, seed).abs()
   const seeds = max(diagonal(p.x.add(p.y)).min(diagonal(p.x.sub(p.y))).sub(0.01), heart.add(0.07))
-  const veins = unite(...leaves.map(([[x, y], length, , angle]) => {
-    const along = p.x.sub(x).mul(Math.cos(angle)).add(p.y.sub(y).mul(Math.sin(angle)))
-    const across = p.y.sub(y).mul(Math.cos(angle)).sub(p.x.sub(x).mul(Math.sin(angle)))
-    return max(across.abs().sub(0.012), along.add(0.03).abs().sub(length * 0.6))
-  }))
   return {
     shape,
-    cuts: seeds.min(veins),
+    heart,
+    cuts: seeds.min(blades.veins),
   }
 }
 /** The small four-way sprig between motifs. */
-function sprig(point: Vec2) {
+export function sprig(point: Vec2) {
   const p = vec2(point.x.abs(), point.y.abs())
   return unite(
     subtract(unite(
@@ -93,6 +106,22 @@ function sprig(point: Vec2) {
     ), circle(p, [0, 0], 0.1)),
     circle(p, [0, 0], 0.06),
   )
+}
+
+/** Both cuts of the original print lay the same gold on the same silk. */
+export function printSilk(material: MeshStandardNodeMaterial, u: Float, v: Float, footprint: Float, gilt: Float, colors = crimson) {
+  // Silk: a fine weave across the wall, and broad moiré bands where the threads catch the light differently.
+  const weave = mix(float(0.5), mx_noise_float(vec3(u.mul(40), v.mul(900), 3)).mul(0.5).add(0.5), visibleDetail(footprint, 0.002))
+  const moire = mx_noise_float(vec3(u.mul(3), v.mul(0.8), 7)).mul(0.5).add(0.5)
+  const silk = mix(color(colors.shade), color(colors.ground), moire.mul(0.35).add(weave.mul(0.25)).add(0.45))
+  const tarnish = mx_noise_float(vec3(u.mul(6), v.mul(6), 11)).mul(0.5).add(0.5)
+  const gold = color(colors.gold).mul(tarnish.mul(0.25).add(0.85))
+  material.colorNode = mix(silk, gold, gilt)
+  // Only slightly metallic, or the screen-space reflections mirror the frames hung on it almost sharply.
+  material.metalnessNode = gilt.mul(0.1)
+  material.roughnessNode = mix(weave.mul(0.1).add(0.78), tarnish.mul(0.12).add(0.34), gilt)
+  // The gold leaf stands a fraction of a millimeter proud of the silk.
+  material.normalNode = heightNormal(gilt.mul(0.00025).add(weave.mul(0.00002)).mul(visibleDetail(footprint, 0.004)))
 }
 
 /**
@@ -140,17 +169,6 @@ export default class DamaskWallpaperMaterial extends MeshStandardNodeMaterial {
     const cutDetail = visibleDetail(footprint, 0.006)
     const printed = inside(print!).mul(inside(cuts!).mul(cutDetail).oneMinus())
     const gilt = mix(float(damaskCoverage), printed, visibleDetail(footprint, 0.06)).toVar('damaskGilt')
-    // Silk: a fine weave across the wall, and broad moiré bands where the threads catch the light differently.
-    const weave = mix(float(0.5), mx_noise_float(vec3(u.mul(40), v.mul(900), 3)).mul(0.5).add(0.5), visibleDetail(footprint, 0.002))
-    const moire = mx_noise_float(vec3(u.mul(3), v.mul(0.8), 7)).mul(0.5).add(0.5)
-    const silk = mix(color(colors.shade), color(colors.ground), moire.mul(0.35).add(weave.mul(0.25)).add(0.45))
-    const tarnish = mx_noise_float(vec3(u.mul(6), v.mul(6), 11)).mul(0.5).add(0.5)
-    const gold = color(colors.gold).mul(tarnish.mul(0.25).add(0.85))
-    this.colorNode = mix(silk, gold, gilt)
-    // Only slightly metallic, or the screen-space reflections mirror the frames hung on it almost sharply.
-    this.metalnessNode = gilt.mul(0.1)
-    this.roughnessNode = mix(weave.mul(0.1).add(0.78), tarnish.mul(0.12).add(0.34), gilt)
-    // The gold leaf stands a fraction of a millimeter proud of the silk.
-    this.normalNode = heightNormal(gilt.mul(0.00025).add(weave.mul(0.00002)).mul(visibleDetail(footprint, 0.004)))
+    printSilk(this, u, v, footprint, gilt, colors)
   }
 }

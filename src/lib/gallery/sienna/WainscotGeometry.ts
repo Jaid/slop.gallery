@@ -6,6 +6,7 @@ import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {wallPosition} from '../../placement/wallGeometry.ts'
 import {defaultBaseboardHeight, wallFace, wallOpeningTrim} from '../architectureDimensions.ts'
+import {siennaChairRail} from '../sienna.ts'
 import {wainscotFields, wallDressingSpans} from '../wainscot.ts'
 
 type Edge = readonly [from: Vec3, to: Vec3]
@@ -32,8 +33,8 @@ const chairRail: Section = [
   [1.361, 0.201],
   [1.379, 0.201],
   [1.392, 0.194],
-  [1.4, 0.18],
-  [1.4, wallFace],
+  [siennaChairRail, 0.18],
+  [siennaChairRail, wallFace],
 ]
 /** From the frame inward: a raised bead, a thread of brass, a hollow and the broad bevel up to the field. */
 const bevel = 0.123

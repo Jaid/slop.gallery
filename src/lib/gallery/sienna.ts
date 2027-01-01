@@ -51,6 +51,9 @@ export function siennaVestibuleFloor(x: number, z: number) {
   return Math.abs(x - center[0]) <= size[0] / 2 + 1e-6 && Math.abs(z - center[1]) <= size[1] / 2 + 1e-6 ? sienna.floorY : undefined
 }
 
+/** Where the chair rail meets the foot of the wall covering. */
+export const siennaChairRail = 1.4
+
 export const siennaRugSize = [4.8, 7.2] as const
 /** pile and backing together, in meters */
 export const siennaRugThickness = 0.016
