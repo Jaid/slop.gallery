@@ -5,13 +5,12 @@ import type {ReactNode} from 'react'
 
 import Branch from 'branch-component'
 import hsl from 'okhsl'
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 
 import {cssHex, unpackOkhsl} from '#src/lib/color.ts'
 import {notify} from '#src/lib/gallery.ts'
 import worldTuning from '#src/lib/worldTuning/index.ts'
-import {useWorldTuningPanel, worldTuningWidth} from '#src/lib/worldTuning/panel.ts'
-import {changeWorldTuning, discardTuningBuffer, useTuningBuffer} from '#src/lib/worldTuning/tuningBuffer.ts'
+import {worldTuningWidth} from '#src/lib/worldTuning/panel.ts'
 
 import css from './style.module.sass'
 
@@ -36,44 +35,11 @@ const copyChanges = () => {
 
 /** The panel G shows with `?development`, or `?world_tuning` from the start, a pane of dark glass over the left of the canvas: every module of the world tuning in its group boxes, which change the world live. */
 export default function WorldTuning() {
-  useEffect(() => {
-    // Holding Space over the panel shows the frame from before the latest tweak; it is caught before the focused control or the game sees it.
-    const show = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && useWorldTuningPanel.getState().hovered) {
-        event.preventDefault()
-        event.stopPropagation()
-        useTuningBuffer.setState({showing: true})
-      }
-    }
-    const hide = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && useTuningBuffer.getState().showing) {
-        event.preventDefault()
-        event.stopPropagation()
-        useTuningBuffer.setState({showing: false})
-      }
-    }
-    const release = () => useTuningBuffer.setState({showing: false})
-    addEventListener('keydown', show, {capture: true})
-    addEventListener('keyup', hide, {capture: true})
-    addEventListener('blur', release)
-    return () => {
-      removeEventListener('keydown', show, {capture: true})
-      removeEventListener('keyup', hide, {capture: true})
-      removeEventListener('blur', release)
-      // G hid the panel.
-      discardTuningBuffer()
-    }
-  }, [])
-  return <aside
-    className={css.container} aria-label='World tuning' style={{width: worldTuningWidth}} onPointerEnter={() => useWorldTuningPanel.setState({hovered: true})} onPointerLeave={() => {
-      useWorldTuningPanel.setState({hovered: false})
-      useTuningBuffer.setState({showing: false})
-    }}
-  >
+  return <aside className={css.container} aria-label='World tuning' style={{width: worldTuningWidth}}>
     <div className={css.heading}>
       <h2>World tuning</h2>
       <button title='Copies the values that differ from the start as JSON, which the set_world_tuning tool takes' type='button' onClick={copyChanges}>Copy</button>
-      <button type='button' onClick={() => changeWorldTuning(() => worldTuning.reset('panel'))}>Reset</button>
+      <button type='button' onClick={() => worldTuning.reset('panel')}>Reset</button>
     </div>
     {worldTuning.modules.map(module => <ModuleGroups key={module.id} module={module} />)}
   </aside>
@@ -98,15 +64,15 @@ function GroupBox({group, module}: {
   const parked = module.parked()
   const changed = module.useValues(values => keys.some(key => module.isChanged(key, values, parked)))
   const parameters = module.useValues(values => group.parameters?.(values))
-  const onToggle = (on: boolean) => changeWorldTuning(() => {
+  const onToggle = (on: boolean) => {
     if (typeof toggle === 'object') {
       module.switch(toggle, on, 'panel')
     } else {
       module.set({[toggle!]: on}, 'panel')
     }
-  })
+  }
   return <fieldset className={css.section}>
-    <legend data-changed={changed || undefined} onClick={ignoreRepeatedClick} onDoubleClick={() => changeWorldTuning(() => module.reset(keys, 'panel'))}><Branch if={toggle} else={group.title}><label><input checked={enabled} type='checkbox' onChange={event => onToggle(event.currentTarget.checked)} /> {group.title}</label></Branch></legend>
+    <legend data-changed={changed || undefined} onClick={ignoreRepeatedClick} onDoubleClick={() => module.reset(keys, 'panel')}><Branch if={toggle} else={group.title}><label><input checked={enabled} type='checkbox' onChange={event => onToggle(event.currentTarget.checked)} /> {group.title}</label></Branch></legend>
     {group.controls.map(control => <ControlRow key={control.key} control={control} disabled={!enabled} module={module} />)}
     <Branch if={group.note}><p className={css.hint}>{group.note}</p></Branch>
     <Branch if={parameters}><input className={css.parameter} aria-label={`${group.title} URL parameters`} readOnly value={parameters} onFocus={event => event.currentTarget.select()} /></Branch>
@@ -127,10 +93,10 @@ function ControlRow({control, disabled, module}: {
   const isOff = current === valueSwitch?.off
   const value = isOff ? parked ?? valueSwitch.fallback : current
   const changed = module.isChanged(key, {[key]: current}, {[key]: parked})
-  const set = (next: TuningValue) => changeWorldTuning(() => module.set({[key]: next}, 'panel'))
-  const switchOn = (on: boolean) => changeWorldTuning(() => module.switch(valueSwitch!, on, 'panel'))
+  const set = (next: TuningValue) => module.set({[key]: next}, 'panel')
+  const switchOn = (on: boolean) => module.switch(valueSwitch!, on, 'panel')
   const id = `tuning-${module.id}-${key}`
-  const label = <span data-changed={changed || undefined} onClick={ignoreRepeatedClick} onDoubleClick={() => changeWorldTuning(() => module.reset([key], 'panel'))}>
+  const label = <span data-changed={changed || undefined} onClick={ignoreRepeatedClick} onDoubleClick={() => module.reset([key], 'panel')}>
     <Branch if={control.off}><input aria-label={`${control.label} on`} checked={!isOff} disabled={disabled} type='checkbox' onChange={event => switchOn(event.currentTarget.checked)} /></Branch>
     {control.label}
   </span>
@@ -209,19 +175,11 @@ function ColorSliders({disabled, id, label, name, onChange, value}: {
 }) {
   const [color, setColor] = useState(() => ({
     hsl: unpackOkhsl(value),
-    /** what the sliders set that has yet to arrive, in order, as a change of the panel waits for the frame before it */
-    pending: [] as ReadonlyArray<number>,
     value,
   }))
   if (value !== color.value) {
-    const arrived = color.pending.indexOf(value)
-    setColor(arrived === -1 ? {
+    setColor({
       hsl: unpackOkhsl(value),
-      pending: [],
-      value,
-    } : {
-      ...color,
-      pending: color.pending.slice(arrived + 1),
       value,
     })
   }
@@ -230,8 +188,7 @@ function ColorSliders({disabled, id, label, name, onChange, value}: {
     const rgb = hsl.integer(channels)
     setColor({
       hsl: channels,
-      pending: [...color.pending, rgb],
-      value: color.value,
+      value: rgb,
     })
     onChange(rgb)
   }

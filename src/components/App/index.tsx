@@ -12,7 +12,6 @@ import Menu from '#component/Menu'
 import RenderBoundary from '#component/RenderBoundary'
 import RenderError from '#component/RenderError'
 import Toast from '#component/Toast'
-import TuningBuffer from '#component/TuningBuffer'
 import WorldTuning from '#component/WorldTuning'
 import {galleryEvents, useGallery} from '#src/lib/gallery.ts'
 import {useHiddenUi} from '#src/lib/hiddenUi.ts'
@@ -69,10 +68,9 @@ export default function App() {
       <div className={css.screen} style={letterboxSize}>
         <main className={css.viewport} aria-label='Interactive 3D gallery' style={{left: tuning.open ? -coveredWidth : 0}}>
           <RenderBoundary onFailure={() => setRenderFailed(true)}><World /></RenderBoundary>
-          <Branch if={tuning.open} then={TuningBuffer} />
         </main>
-        {/* Hidden with O, the paused scene stays in full view, e.g. while tweaking values in an editor; O brings the menu back. Hovering the world tuning panel hides it too. The loading screen stands in for it until the scene is ready. */}
-        <Branch none={[loading, s.locked, renderFailed, uiHidden, tuning.hovered]}><Menu {...settings} /></Branch>
+        {/* Hidden with O, the paused scene stays in full view, e.g. while tweaking values in an editor or the world tuning panel; O brings the menu back. The loading screen stands in for it until the scene is ready. */}
+        <Branch none={[loading, s.locked, renderFailed, uiHidden]}><Menu {...settings} /></Branch>
         <Branch not={uiHidden} then={Hud} />
         {/* Count items that are still streaming once the initial loading screen gives way. */}
         <Branch none={[loading, uiHidden]} then={LoadingIndicator} />

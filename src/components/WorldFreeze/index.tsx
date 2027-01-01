@@ -62,11 +62,7 @@ export default function WorldFreeze() {
         }
       }),
       worldTuning.subscribe(refresh),
-      useWorldTuningPanel.subscribe((state, previous) => {
-        if (state.open !== previous.open) {
-          refresh()
-        }
-      }),
+      useWorldTuningPanel.subscribe(refresh),
       overlay.subscribe(refresh),
       useLighting.subscribe(refresh),
       usePreparations.subscribe(refresh),
