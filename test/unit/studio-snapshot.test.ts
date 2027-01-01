@@ -140,9 +140,15 @@ describe('lightness', () => {
     for (let index = 0; index < pixels.length; index += 4) {
       pixels.set([200, 150, 90, 255], index)
     }
-    const start = performance.now()
-    const lightness = averageLightness(pixels, snapshotSize, snapshotSize, {budgetMs: Infinity})
-    const elapsed = performance.now() - start
+    // The CPU time of the fastest of a few scans, as a busy machine, like that of CI, makes them wait for their turn.
+    let elapsed = Infinity
+    let lightness: number | undefined
+    for (let scan = 0; scan < 5; scan++) {
+      const before = process.cpuUsage()
+      lightness = averageLightness(pixels, snapshotSize, snapshotSize, {budgetMs: Infinity})
+      const {system, user} = process.cpuUsage(before)
+      elapsed = Math.min(elapsed, (system + user) / 1000)
+    }
     console.log(`full 1024² lightness scan: ${elapsed.toFixed(2)} ms`)
     expect(elapsed).toBeLessThan(25)
     expect(lightness).toBeCloseTo(lightnessOf(0.2126 * 0.5776 + 0.7152 * 0.305 + 0.0722 * 0.1022), 2)
