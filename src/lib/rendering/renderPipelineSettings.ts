@@ -93,19 +93,12 @@ export type RenderPipelineSettings = {
   volumetricLightMaxDensity: number
   volumetricLightResolutionScale: number
   volumetricLightSteps: number
-  voxelIndirectLight: boolean
-  voxelIndirectLightBounces: number
-  voxelIndirectLightConeAngle: number
-  voxelIndirectLightConeCount: number
-  voxelIndirectLightIntensity: number
-  /** voxels along each axis of the volume */
-  voxelIndirectLightResolution: number
 }
 
 export type RenderPipelineSetting = keyof RenderPipelineSettings
 
 /** the settings that change which passes the pipeline has or how they are set up, so changing one builds it anew; every other setting is a uniform that can change live. A new sun filter builds a new sun, which the passes that march its shadow map have to pick up. */
-export const renderPipelineStructure = ['ambientOcclusion', 'ambientOcclusionResolutionScale', 'ambientOcclusionTemporalFiltering', 'antiAliasing', 'bloom', 'bloomGaussianKernelSize', 'bloomMipCount', 'bloomResolutionScale', 'contactShadowDenoise', 'contactShadowResolutionScale', 'contactShadows', 'dither', 'mirrorReflections', 'reflectionResolutionScale', 'screenSpaceIndirectLight', 'screenSpaceIndirectLightResolutionScale', 'screenSpaceIndirectLightTemporalFiltering', 'screenSpaceReflectionResolutionScale', 'screenSpaceReflections', 'sunShadowSamples', 'volumetricLight', 'volumetricLightBlur', 'volumetricLightResolutionScale', 'voxelIndirectLight', 'voxelIndirectLightResolution'] as const satisfies Array<RenderPipelineSetting>
+export const renderPipelineStructure = ['ambientOcclusion', 'ambientOcclusionResolutionScale', 'ambientOcclusionTemporalFiltering', 'antiAliasing', 'bloom', 'bloomGaussianKernelSize', 'bloomMipCount', 'bloomResolutionScale', 'contactShadowDenoise', 'contactShadowResolutionScale', 'contactShadows', 'dither', 'mirrorReflections', 'reflectionResolutionScale', 'screenSpaceIndirectLight', 'screenSpaceIndirectLightResolutionScale', 'screenSpaceIndirectLightTemporalFiltering', 'screenSpaceReflectionResolutionScale', 'screenSpaceReflections', 'sunShadowSamples', 'volumetricLight', 'volumetricLightBlur', 'volumetricLightResolutionScale'] as const satisfies Array<RenderPipelineSetting>
 
 export type RenderPipelineStructure = Pick<RenderPipelineSettings, typeof renderPipelineStructure[number]>
 
@@ -180,13 +173,6 @@ export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing
     volumetricLightMaxDensity: 1,
     volumetricLightResolutionScale: 0.25,
     volumetricLightSteps: profile.volumetricLightSteps,
-    // Voxel cone tracing cost about 4 ms of GPU time per frame at 1080p and 11 ms at 2160p for faint light, so no world has it; the world tuning of `?development` switches it on.
-    voxelIndirectLight: false,
-    voxelIndirectLightBounces: profile.voxelIndirectLightBounces ?? 1,
-    voxelIndirectLightConeAngle: 40,
-    voxelIndirectLightConeCount: 3,
-    voxelIndirectLightIntensity: 0.2,
-    voxelIndirectLightResolution: 256,
   }
 }
 

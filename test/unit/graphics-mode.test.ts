@@ -18,7 +18,7 @@ test('the cinematic profile raises intermediate resolutions, AO quality, shadow 
     expect(heavy[key], key).toBe(false)
     expect(cinematic[key], key).toBe(true)
   }
-  const added = ['ambientOcclusionThickness', 'bloomTuning', 'contactShadowTuning', 'sunShadowMapSize', 'ssgi', 'voxelIndirectLightBounces']
+  const added = ['ambientOcclusionThickness', 'bloomTuning', 'contactShadowTuning', 'sunShadowMapSize', 'ssgi']
   for (const key of added) {
     expect(heavy[key], key).toBeUndefined()
     expect(cinematic[key], key).toBeDefined()
@@ -97,15 +97,6 @@ test('bloom blur quality controls rebuild the render pipeline', () => {
       [key]: settings[key] + 1,
     }), key).not.toEqual(structure)
   }
-})
-test('no graphics mode traces voxel indirect light, which the world tuning switches on with one bounce, or two in Cinematic', () => {
-  const {fast, heavy, cinematic} = pipelines
-  for (const settings of [fast, heavy, cinematic]) {
-    expect(settings.voxelIndirectLight).toBe(false)
-    expect(settingsOf(settings, 'voxelIndirectLight', 'voxelIndirectLightBounces')).toEqual(settingsOf(heavy, 'voxelIndirectLight', 'voxelIndirectLightBounces'))
-  }
-  expect(heavy.voxelIndirectLightBounces).toBe(1)
-  expect(cinematic.voxelIndirectLightBounces).toBe(2)
 })
 test('the sun’s shadows follow each profile’s map, radius and samples, Cinematic’s finer than Heavy’s', () => {
   for (const name of ['fast', 'heavy', 'cinematic'] as const) {

@@ -93,17 +93,6 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
       ],
     }),
     group({
-      title: 'Voxel indirect light',
-      toggle: 'voxelIndirectLight',
-      controls: [
-        select('voxelIndirectLightResolution', 'Voxels', [[64, '64³'], [128, '128³'], [256, '256³']]),
-        range('voxelIndirectLightIntensity', 'Intensity', 0, 0.5, 0.01),
-        range('voxelIndirectLightBounces', 'Bounces', 0, 4, 1, {integer: true}),
-        range('voxelIndirectLightConeCount', 'Cones', 1, 9, 1, {integer: true}),
-        range('voxelIndirectLightConeAngle', 'Cone angle', 10, 80, 5, {unit: '°'}),
-      ],
-    }),
-    group({
       title: 'Volumetric sunlight',
       toggle: 'volumetricLight',
       controls: [

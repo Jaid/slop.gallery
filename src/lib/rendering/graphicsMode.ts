@@ -62,8 +62,6 @@ export type GraphicsProfile = Readonly<{
   volumetricLight: boolean
   /** Number of raymarching samples for volumetric sunlight. */
   volumetricLightSteps: number
-  /** how often the voxel indirect light bounces once the world tuning switches it on, once by default */
-  voxelIndirectLightBounces?: number
 }>
 
 type BloomTuning = Partial<Pick<RenderPipelineSettings, Exclude<Extract<RenderPipelineSetting, `bloom${string}`>, 'bloom'>>>
@@ -177,7 +175,6 @@ const cinematicProfile: GraphicsProfile = {
   },
   surfaceAnisotropy: 16,
   volumetricLightSteps: 128,
-  voxelIndirectLightBounces: 2,
 }
 /** WebGPU’s default texture size limit, which Three requests whatever the adapter supports */
 const maxTextureSize = 8192

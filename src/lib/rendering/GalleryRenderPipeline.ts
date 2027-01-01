@@ -2,7 +2,6 @@ import type {RenderPipelineSettings, RenderPipelineUniform} from './renderPipeli
 import type {Camera, Node, Object3D, Renderer, RenderTarget, Scene, TextureNode} from 'three/webgpu'
 
 import {WireframeFloodPass} from 'capture-session'
-import {vxgi} from 'three/addons/lighting/vxgi/VXGINode.js'
 import {denoise} from 'three/addons/tsl/display/DenoiseNode.js'
 import {depthAwareBlend} from 'three/addons/tsl/display/depthAwareBlend.js'
 import {gaussianBlur} from 'three/addons/tsl/display/GaussianBlurNode.js'
@@ -17,7 +16,6 @@ import {BlendMode, DirectionalLight, HalfFloatType, NormalBlending, PerspectiveC
 
 import {moodScreens} from '#src/moods/index.ts'
 
-import {mountedRooms, pendingRooms} from '../gallery/roomLoading.ts'
 import {mirrorReflectionBlur, mirrorReflectionGrazing, mirrorReflectionLevel, mirrorReflectionRoughness, mirrorReflectionStrength, renderPlanarReflection} from '../materials/PlanarMirrorMaterial.ts'
 import overlay from '../overlay/index.ts'
 import ConditionalTexture from './ConditionalTexture.ts'
@@ -64,10 +62,9 @@ export default class GalleryRenderPipeline extends RenderPipeline {
 
   constructor(renderer: Renderer, scene: Object3D, camera: Camera, {focus, heavy = true, settings, volumetricLightReach = () => 1, zoom = () => 0}: GalleryRenderPipelineOptions) {
     super(renderer)
-    const {antiAliasing, mirrorReflections} = settings
+    const {antiAliasing, mirrorReflections, screenSpaceIndirectLight} = settings
     // With indirect light and TRAA, the reflection attachment exceeds WebGPU’s guaranteed color byte budget.
     const screenSpaceReflections = settings.screenSpaceReflections && (!(renderer instanceof GalleryRenderer) || renderer.hasWideColorAttachments)
-    const indirectLight = settings.screenSpaceIndirectLight || settings.voxelIndirectLight
     const own = <T extends {dispose: () => void}>(effect: T) => {
       this.effects.push(effect)
       return effect
@@ -142,7 +139,7 @@ export default class GalleryRenderPipeline extends RenderPipeline {
       const outputs = mrt({
         output,
         ...heavy ? {normal: normalView} : {},
-        ...heavy && indirectLight ? {diffuseColor} : {},
+        ...heavy && screenSpaceIndirectLight ? {diffuseColor} : {},
         ...heavy && screenSpaceReflections ? {metalrough: vec2(metalness, roughness)} : {},
         ...antiAliasing === 'traa' ? {velocity} : {},
       })
@@ -179,73 +176,29 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         set(ambientOcclusion.samples, 'ambientOcclusionSamples')
         current = current.mul(vec4(vec3(follow(ambientOcclusion.getTextureNode()).r), 1))
       }
-      if (indirectLight && camera instanceof PerspectiveCamera) {
-        const bounces: Array<Node<'vec3'>> = []
-        if (settings.screenSpaceIndirectLight) {
-          // The light the lit scene bounces onto nearby surfaces, tinted by their diffuse color. Its temporal noise resolves in TRAA.
-          const indirect = own(ssgi(scenePass.getTextureNode('output'), depth, normal, camera))
-          // Like the ambient occlusion, it sizes its target each frame from the drawing buffer.
-          const updateIndirect = indirect.updateBefore.bind(indirect)
-          indirect.updateBefore = frame => {
-            indirect.resolutionScale = capResolutionScale(renderer, settings.screenSpaceIndirectLightResolutionScale)
-            return updateIndirect(frame)
-          }
-          set(indirect.sliceCount, 'screenSpaceIndirectLightSlices')
-          set(indirect.stepCount, 'screenSpaceIndirectLightSteps')
-          set(indirect.giIntensity, 'screenSpaceIndirectLightIntensity')
-          set(indirect.radius, 'screenSpaceIndirectLightRadius')
-          set(indirect.thickness, 'screenSpaceIndirectLightThickness')
-          set(indirect.expFactor, 'screenSpaceIndirectLightExpFactor')
-          set(indirect.backfaceLighting, 'screenSpaceIndirectLightBackfaceLighting')
-          // Its own ambient occlusion is 1 everywhere at intensity 0.
-          set(indirect.aoIntensity, 'screenSpaceIndirectLightAmbientOcclusion')
-          indirect.useTemporalFiltering = settings.screenSpaceIndirectLightTemporalFiltering
-          current = vec4(current.rgb.mul(follow(indirect.getAONode())), current.a)
-          // Without TRAA, nothing averages the per-pixel samples, so their fireflies are clamped and a spatial filter smooths them instead.
-          bounces.push(antiAliasing === 'traa' ? follow(indirect.getGINode()).rgb : follow(smooth(vec4(indirect.getGINode().rgb.min(0.3), 1)).getTextureNode()).rgb)
+      if (screenSpaceIndirectLight && camera instanceof PerspectiveCamera) {
+        // The light the lit scene bounces onto nearby surfaces, tinted by their diffuse color. Its temporal noise resolves in TRAA.
+        const indirect = own(ssgi(scenePass.getTextureNode('output'), depth, normal, camera))
+        // Like the ambient occlusion, it sizes its target each frame from the drawing buffer.
+        const updateIndirect = indirect.updateBefore.bind(indirect)
+        indirect.updateBefore = frame => {
+          indirect.resolutionScale = capResolutionScale(renderer, settings.screenSpaceIndirectLightResolutionScale)
+          return updateIndirect(frame)
         }
-        if (settings.voxelIndirectLight) {
-          // Voxel cone tracing adds the bounces from what is off screen or hidden, which the screen-space pass cannot see. Faint, since it brightens far more than SSGI.
-          const voxel = own(vxgi(depth, normal, scene as Scene, camera, settings.voxelIndirectLightResolution))
-          // Its volume recomposes every matrix of the scene each frame before collecting the lights. Within the frame’s prepass it uses the matrices the scene pass already brought up to date.
-          if (renderer instanceof GalleryRenderer) {
-            const updateVoxels = voxel.updateBefore.bind(voxel)
-            let shownFrames = 0
-            /** how many rooms had mounted when the scene was last voxelized, or -1 before that */
-            let voxelizedRooms = -1
-            voxel.updateBefore = frame => {
-              // Voxelizing gathers every triangle of the scene on the CPU and builds pipelines of its own, which takes most of a second. It waits until the third frame after the loading screen: the menu enables Enter in a task after the first, and only the frame after that paints it. Until then, the voxels bounce no light.
-              shownFrames = renderer.isWarming ? 0 : shownFrames + 1
-              // It also waits for the rooms that load after the loading screen, and voxelizes again whenever more rooms are in.
-              if (shownFrames < 3 || voxelizedRooms < 0 && pendingRooms() > 0) {
-                return
-              }
-              if (voxelizedRooms !== mountedRooms() && pendingRooms() === 0) {
-                // The first update voxelizes anyway.
-                if (voxelizedRooms >= 0) {
-                  voxel.needsUpdate = true
-                }
-                voxelizedRooms = mountedRooms()
-              }
-              renderer.prepass(scene, camera, () => {
-                updateVoxels(frame)
-              })
-            }
-          }
-          set({
-            set value(count: number) {
-              voxel.bounces = count
-            },
-          }, 'voxelIndirectLightBounces')
-          set(voxel.giIntensity, 'voxelIndirectLightIntensity')
-          set(voxel.coneCount, 'voxelIndirectLightConeCount')
-          set(voxel.coneAngle, 'voxelIndirectLightConeAngle')
-          voxel.useTemporalFiltering = antiAliasing === 'traa'
-          bounces.push(follow(voxel.getGINode()).rgb)
-        }
-        if (bounces.length > 0) {
-          current = vec4(current.rgb.add(follow(scenePass.getTextureNode('diffuseColor')).rgb.mul(bounces.reduce((sum, bounce) => sum.add(bounce)))), current.a)
-        }
+        set(indirect.sliceCount, 'screenSpaceIndirectLightSlices')
+        set(indirect.stepCount, 'screenSpaceIndirectLightSteps')
+        set(indirect.giIntensity, 'screenSpaceIndirectLightIntensity')
+        set(indirect.radius, 'screenSpaceIndirectLightRadius')
+        set(indirect.thickness, 'screenSpaceIndirectLightThickness')
+        set(indirect.expFactor, 'screenSpaceIndirectLightExpFactor')
+        set(indirect.backfaceLighting, 'screenSpaceIndirectLightBackfaceLighting')
+        // Its own ambient occlusion is 1 everywhere at intensity 0.
+        set(indirect.aoIntensity, 'screenSpaceIndirectLightAmbientOcclusion')
+        indirect.useTemporalFiltering = settings.screenSpaceIndirectLightTemporalFiltering
+        const occluded = current.rgb.mul(follow(indirect.getAONode()))
+        // Without TRAA, nothing averages the per-pixel samples, so their fireflies are clamped and a spatial filter smooths them instead.
+        const bounced = antiAliasing === 'traa' ? follow(indirect.getGINode()) : follow(smooth(vec4(indirect.getGINode().rgb.min(0.3), 1)).getTextureNode())
+        current = vec4(occluded.add(follow(scenePass.getTextureNode('diffuseColor')).rgb.mul(bounced.rgb)), current.a)
       }
       let sun: DirectionalLight | undefined
       scene.traverse(object => {
