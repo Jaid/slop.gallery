@@ -18,6 +18,7 @@ import mediaMixinsPlugin from 'vite-plugin-media-mixins'
 import rapierPlugin from 'vite-plugin-rapier'
 import titlePlugin from 'vite-plugin-title'
 
+import bakingTargets from '#src/lib/vite/bakingTargets.ts'
 import dreiLoadersPlugin from '#src/lib/vite/dreiLoadersPlugin.ts'
 import immutableHeadersPlugin from '#src/lib/vite/immutableHeadersPlugin.ts'
 import outputListPlugin from '#src/lib/vite/outputListPlugin.ts'
@@ -101,21 +102,9 @@ const getProductionConfig = () => {
       outputListPlugin(),
       rapierPlugin(),
       dreiLoadersPlugin(),
-      // Only recipes that take longer to generate than their snapshots take to download; the rest load sooner without them.
       bakeThreePlugin({
-        geometry: {
-          include: [
-            'src/lib/gallery/OculusGroundGeometry.ts',
-            'src/lib/gallery/moonfall/CraterGeometry.ts',
-            'src/sculptures/{half-the-year/components/HalfTheYear,last-watch/components/LastWatch,the-twelfth-hour/components/TheTwelfthHour,thousandth/components/Thousandth,upwelling/components/Upwelling}SculptureModel/index.tsx',
-          ],
-        },
-        staticTextures: {
-          include: [
-            'packages/knot-materials/src/entries/{great_cat_emergence,felidae_nocturne}/Material.ts',
-            'packages/knot-materials/src/candidates/{claude_haiku/lib/knotArcLength,deepseek/lib/interference}.ts',
-          ],
-        },
+        geometry: {include: bakingTargets.geometry},
+        staticTextures: {include: bakingTargets.staticTextures},
         // No region of the worlds is closed and static enough for it.
         staticRendering: false,
       }),
