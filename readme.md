@@ -26,6 +26,17 @@ main world and the only one meant to be played in
 
 Drop or paste an image or video to turn it into a portrait. For videos, the gallery keeps the first frame your browser can decode and frames it just like an imported image. Dropping files while paused adds them to the collection.
 
+Try the Sienna’s wall finishes with `?room=sienna&seed=0&sienna_wall=cordoba`. The room and its vestibule share the finish. Add `&portraits=0` to see the walls bare, or use `?spawn=sienna-overview&sienna_wall=aviary` to see the paintings from above.
+
+| `sienna_wall` | Finish |
+| --- | --- |
+| `fold` (default) | The original damask with its half-drop folded down to one whole motif and two neighboring leaves. Keeps the pattern visible across the room. |
+| `brocade` | Raised gold thread on madder silk with a fine cord around each pomegranate. |
+| `cordoba` | Embossed, gilded leather with open pomegranates, acanthus and a studded edge. |
+| `aviary` | Bookmatched peacocks and the Isfahan carpet’s roses inlaid in stained wood. |
+| `pelagic` | A window into deep water. Move sideways to see the jellyfish drift behind the sea fans. |
+| `original` | The old paper for comparison. The Sandbox’s Cell and Studio still use this damask. |
+
 #### for developers, agents and scripts
 
 ##### Sandbox
