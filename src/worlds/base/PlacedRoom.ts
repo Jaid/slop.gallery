@@ -65,6 +65,11 @@ export default class PlacedRoom<Kind extends Room = Room> {
     return this.room.id
   }
 
+  /** the part of the room’s floor plan on the floor below, relative to its origin, if the room descends there; place it at {@link center} */
+  get lowerMap() {
+    return this.room.lowerMap
+  }
+
   /** the room’s floor plan on the map, relative to its origin; place it at {@link center} */
   get map() {
     return this.room.map

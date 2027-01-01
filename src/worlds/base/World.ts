@@ -42,6 +42,13 @@ const floorAbove = (floor: MapFloor): MapFloor => {
   }
   return floor === 'lower' ? 'base' : 'upper'
 }
+/** the floor of the map below another one, which a room on it descends to, see {@link Room.lowerMap} */
+const floorBelow = (floor: MapFloor): MapFloor => {
+  if (floor === 'lower') {
+    throw new Error('No floor of the map lies below the lower one.')
+  }
+  return floor === 'upper' ? 'base' : 'lower'
+}
 /** Live state supplied by the pause menu to a world’s lazy map. The scene updates the pose in place, even when the menu doesn’t rerender. */
 export type MinimapProps = {
   /** the floor of the map to show, the one the player is on, see {@link World.mapFloor} */
@@ -287,12 +294,12 @@ export default abstract class World<Kind extends Room = Room> {
     return this.rooms.flatMap(room => room.lamps())
   }
 
-  /** The room’s drawings on the map, each on its floor, relative to its origin, to place at its center: its floor plan on {@link roomFloor} and the part of it that climbs to the floor above there. */
+  /** The room’s drawings on the map, each on its floor, relative to its origin, to place at its center: its floor plan on {@link roomFloor} and the parts of it that climb to the floor above and descend to the one below there. */
   mapDrawings(room: PlacedRoom<Kind>): Array<{
     floor: MapFloor
     map: RoomMap
   }> {
-    const {map, upperMap} = room
+    const {lowerMap, map, upperMap} = room
     const floor = this.roomFloor(room)
     return [
       ...map ? [{
@@ -303,21 +310,30 @@ export default abstract class World<Kind extends Room = Room> {
         floor: floorAbove(floor),
         map: upperMap.map,
       }] : [],
+      ...lowerMap ? [{
+        floor: floorBelow(floor),
+        map: lowerMap.map,
+      }] : [],
     ]
   }
 
   /**
-   * The floor of the map a position in the room shows on: the room’s own, see {@link roomFloor}, unless the floor under it lies in the part of the room that climbs to the floor above, which shows there; a position outside of every room counts by its own height.
+   * The floor of the map a position in the room shows on: the room’s own, see {@link roomFloor}, unless the floor under it lies in the part of the room that climbs to the floor above or descends to the one below, which shows there; a position outside of every room counts by its own height.
    * A world whose rooms all lie on the ground and climb nowhere only has the base floor.
    */
   mapFloor(room: PlacedRoom<Kind> | undefined, position: Vec3): MapFloor {
     if (!room) {
       return this.heightFloor(position[1])
     }
-    const {floorY, origin, upperMap} = room
+    const {lowerMap, upperMap} = room
     const floor = this.roomFloor(room)
-    const climbs = upperMap !== undefined && upperMap.map.frames(position[0] - origin[0], position[2] - origin[2]) && this.floorHeight(position) >= floorY + upperMap.from
-    return climbs ? floorAbove(floor) : floor
+    const [x, , z] = room.toLocal(position)
+    /** how high the floor under the position lies over the room’s */
+    const height = () => this.floorHeight(position) - room.floorY
+    if (upperMap?.map.frames(x, z) && height() >= upperMap.from) {
+      return floorAbove(floor)
+    }
+    return lowerMap?.map.frames(x, z) && height() <= lowerMap.to ? floorBelow(floor) : floor
   }
 
   /** How opaque the drawing of a room is on the map while the player is in the room with the id `current`: faint for every room and a little stronger for the player’s own. */

@@ -76,6 +76,8 @@ export type RoomOptions = {
   frame?: FrameChoice
   /** the lamps by their id within the room, in snake_case, positioned relative to the room’s origin */
   lamps?: Record<string, Lamp>
+  /** the part of the room’s floor plan that descends to the floor below, which the map shows there instead of on the room’s own floor */
+  lowerMap?: LowerMapOptions
   /** the room’s floor plan on the map as SVG markup, usually the room’s own map.svg: a drawing in meters relative to the room’s origin that its viewBox frames */
   map?: string
   /** the id of the mood that holds while the listener is in the room, beneath any mood cast over the world, usually the room’s own with its acoustics, though rooms may share one; left out, the world sounds dry there */
@@ -110,6 +112,15 @@ export type RoomOptions = {
   /** the room’s walls by their id within the room, in snake_case */
   walls?: Record<string, RoomWall>
 }
+/** the part of a room’s floor plan on the floor below the room’s own */
+export type LowerMap = {
+  /** the part’s floor plan, drawn like the room’s own map */
+  map: RoomMap
+  /** the floor height over the room’s origin up to which the room belongs to the floor below where the part’s floor plan frames it */
+  to: number
+}
+/** the part of a room’s floor plan on the floor below the room’s own, its drawing as SVG markup, usually the room’s own lowerMap.svg */
+export type LowerMapOptions = Omit<LowerMap, 'map'> & {map: string}
 /** what a room calls the skybox it shows, which its world resolves */
 export type SkyboxId = string
 /** the part of a room’s floor plan on the floor above the room’s own */
@@ -168,6 +179,8 @@ export default abstract class Room {
   /** in snake_case, also the prefix of the global ids of everything in the room */
   abstract readonly id: string
   readonly lamps: ReadonlyMap<string, Lamp>
+  /** the part of the room’s floor plan the map shows on the floor below, if the room descends there */
+  readonly lowerMap: LowerMap | undefined
   /** the room’s floor plan on the map, if it has one */
   readonly map: RoomMap | undefined
   /** the id of the mood that holds while the listener is in the room, or undefined for none */
@@ -191,12 +204,16 @@ export default abstract class Room {
   readonly volumetricSun: number
   readonly walls: ReadonlyMap<string, RoomWall>
 
-  constructor({title, mood, lamps = {}, ambience = {}, cameras = {}, fences = {}, frame, map, upperMap, portraitArea = defaultPortraitArea, slots = {}, spawns = {}, walls = {}, skybox, sunCoveredAir = [], sunlit = true, sunTight = false, volumetricSun = 1}: RoomOptions) {
+  constructor({title, mood, lamps = {}, ambience = {}, cameras = {}, fences = {}, frame, map, lowerMap, upperMap, portraitArea = defaultPortraitArea, slots = {}, spawns = {}, walls = {}, skybox, sunCoveredAir = [], sunlit = true, sunTight = false, volumetricSun = 1}: RoomOptions) {
     this.title = title
     this.mood = mood
     this.frame = frame
     this.portraitArea = portraitArea
     this.map = map === undefined ? undefined : new RoomMap(map)
+    this.lowerMap = lowerMap && {
+      ...lowerMap,
+      map: new RoomMap(lowerMap.map),
+    }
     this.upperMap = upperMap && {
       ...upperMap,
       map: new RoomMap(upperMap.map),

@@ -39,7 +39,7 @@ test.each([
 })
 test('ids in the gallery’s room maps start with their room’s id, as all of them share one document', () => {
   for (const room of slopGallery.rooms) {
-    const markup = room.map!.markup + (room.upperMap?.map.markup ?? '')
+    const markup = [room.map, room.upperMap?.map, room.lowerMap?.map].map(map => map?.markup ?? '').join('')
     for (const [, id] of markup.matchAll(/\sid="([^"]*)"/gu)) {
       expect(id).toStartWith(`${room.id}-`)
     }
