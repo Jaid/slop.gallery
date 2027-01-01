@@ -3,10 +3,10 @@ import type {Arrayable} from 'type-fest'
 
 import {ADDITION, Brush, Evaluator, SUBTRACTION} from 'three-bvh-csg'
 import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
-import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Matrix4, MeshBasicNodeMaterial, Shape, Vector3} from 'three/webgpu'
+import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Matrix4, MeshBasicNodeMaterial, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {openingArc, openingCircle} from '../placement/wallGeometry.ts'
-import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
+import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallEndBoard, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {bendGeometry, curveSegments as bendSegments, sliceAlongX, wallCurveSegments} from './CurvedBoxGeometry.ts'
 import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
 
@@ -194,6 +194,10 @@ function cutArchitecture(wall: Wall) {
   if (wall.curveRadius && wall.slope) {
     throw new RangeError('Curved walls cannot rake; their baseboards can follow a sloping floor instead.')
   }
+  const boarded = [-1, 1].filter((_, index) => wall.endBoards?.[index])
+  if (boarded.length && (wall.curveRadius || wall.trimStyle === 'none' || wall.baseboardProfile || wall.baseboardSection)) {
+    throw new RangeError('Only a straight wall with the plain bands of a baseboard takes boards over its ends.')
+  }
   const baseboardSection = wall.baseboardSection
   if (baseboardSection) {
     const [first] = baseboardSection
@@ -253,7 +257,22 @@ function cutArchitecture(wall: Wall) {
     const surface = cut(box(wall.width, top, wallFace, 0, top / 2, wallFace / 2))
     // Trim starts at the plaster face so their exposed doorway reveals never overlap.
     const trimBox = (width: number, height: number, front: number, x: number, y: number) => brush(box(width, height, front - wallFace, x, y, (front + wallFace) / 2))
-    const baseboardBand = (bottom: number, height: number, front: number) => brush(miter(box(wall.width, height, front - wallFace, 0, bottom + height / 2, (front + wallFace) / 2), wall.baseboardMiters ?? wall.miters))
+    // The baseboard runs on to the front of a board over the wall’s end.
+    const bandWidth = wall.width + boarded.length * wallEndBoard.thickness
+    const bandMiddle = boarded.reduce((sum, side) => sum + side * wallEndBoard.thickness / 2, 0)
+    const baseboardBand = (bottom: number, height: number, front: number) => brush(miter(box(bandWidth, height, front - wallFace, bandMiddle, bottom + height / 2, (front + wallFace) / 2), wall.baseboardMiters ?? wall.miters))
+    /** The board over the wall’s end on the side, from its center line round the corner onto its face. A raking wall’s is as much longer as its outer edge drops. */
+    const endBoard = (side: number) => {
+      const {lap, thickness} = wallEndBoard
+      const front = wallFace + thickness
+      const section = [[0, 0], [thickness, 0], [thickness, front], [-lap, front], [-lap, wallFace], [0, wallFace]]
+      // Its section is drawn lying on the floor and extruded upright.
+      const board = new ExtrudeGeometry(new Shape(section.map(([x, z]) => new Vector2(side * (wall.width / 2 + x), -z))), {
+        depth: top + Math.abs(wall.slope ?? 0) * thickness,
+        bevelEnabled: false,
+      })
+      return brush(board.rotateX(-Math.PI / 2))
+    }
     /**
      * Both bands swept along the actual floor contact in one stepped section, instead of burying a horizontal molding in the ramp and exposing a tapering triangular stub. A curved wall’s are cut where it is sliced for bending as well, so the slices find nothing more to cut.
      */
@@ -301,6 +320,9 @@ function cutArchitecture(wall: Wall) {
       }
       if (!baseboardSection && !wall.baseboardProfile) {
         join(baseboardBand(baseboardHeight - capHeight, capHeight, baseboardCapFront))
+      }
+      for (const side of boarded) {
+        join(endBoard(side))
       }
       for (const hole of holes) {
         if (hole.casing === false) {
@@ -401,7 +423,7 @@ export function createArchitectureGeometry(wall: Wall) {
   return withDisposal(cutArchitecture(wall))
 }
 
-const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.curveTolerance ?? null])
+const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.curveTolerance ?? null, wall.endBoards ?? null])
 const cache = new Map<string, ArchitectureGeometry>
 /** The wall’s architecture, cut the first time a wall of its layout asks for it and shared by every wall of that layout. */
 export function architectureGeometry(wall: Wall) {

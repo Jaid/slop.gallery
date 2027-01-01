@@ -25,6 +25,11 @@ export const openingPlinth = {
   height: 0.4,
   width: 0.3,
 } as const
+/** the upright board over an end of a wall that shows in an opening: how far it stands out of the wall’s end and of its face, and how far it laps round onto the face */
+export const wallEndBoard = {
+  thickness: 0.018,
+  lap: 0.07,
+} as const
 /** the bands of a wall’s cornice, the lower one first: how tall each is, how far its front stands out of the wall’s center line and how far its middle lies under the wall’s top, 30 cm under the ceiling */
 export const corniceBands = [
   {

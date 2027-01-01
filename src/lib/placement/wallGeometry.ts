@@ -81,6 +81,8 @@ export type Wall = {
   curveRadius?: number
   /** how far, in meters, the straight facets a curved wall, its trim and its cornice are cut into may stand off its curve, see `curveSegments`; without one, they are cut every 1/32 radian and long faces, like those beside openings, within half a millimeter */
   curveTolerance?: number
+  /** whether an upright board of its trim finishes the wall’s −x end and its +x end, from its foot to its top, for an end that shows in an opening instead of meeting another wall, neither by default */
+  endBoards?: readonly [boolean, boolean]
   /** how high a work’s footprint may reach over the foot, instead of keeping the usual margin for a cornice */
   hangingTop?: number
   height: number
