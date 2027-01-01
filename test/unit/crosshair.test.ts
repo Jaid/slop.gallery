@@ -8,8 +8,8 @@ import {useGallery} from '../../src/lib/gallery/store.ts'
 const previousHTMLElement = globalThis.HTMLElement
 class ElementDouble extends EventTarget {
   isContentEditable = false
-  closest(selector: string) {
-    return selector === 'input, textarea, select' ? this : null
+  closest() {
+    return this
   }
 }
 const press = (patch: Partial<KeyboardEvent> = {}) => handleGalleryKey({

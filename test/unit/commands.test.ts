@@ -22,8 +22,8 @@ class ElementDouble extends EventTarget {
   constructor(readonly editable = false) {
     super()
   }
-  closest(selector: string) {
-    return this.editable && selector === 'input, textarea, select' ? this : null
+  closest() {
+    return this.editable ? this : null
   }
 }
 beforeEach(() => {

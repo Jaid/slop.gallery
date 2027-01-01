@@ -123,7 +123,8 @@ export default function IntroCamera({orbit}: {orbit: IntroOrbit}) {
       }
     }
     const keyDown = (event: KeyboardEvent) => {
-      if (turnable() && !event.ctrlKey && !event.metaKey && !event.altKey && !isTextInput(event.target) && (leftKeys.has(event.code) || rightKeys.has(event.code))) {
+      // The arrows move a focused slider instead.
+      if (turnable() && !event.ctrlKey && !event.metaKey && !event.altKey && !isTextInput(event.target) && !(event.target instanceof HTMLInputElement) && (leftKeys.has(event.code) || rightKeys.has(event.code))) {
         state.keys.add(event.code)
       }
     }

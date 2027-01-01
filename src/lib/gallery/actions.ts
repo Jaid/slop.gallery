@@ -290,8 +290,9 @@ export function newPortrait(source: Blob, width: number, height: number, pose: {
   }
 }
 
+/** Whether the target takes typed letters. Sliders and checkboxes don’t, so the gallery’s keys also work right after one was used. */
 export function isTextInput(target: EventTarget | null) {
-  return target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input, textarea, select'))
+  return target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input:not([type="checkbox"], [type="range"]), textarea, select'))
 }
 
 /** Switches the audio on or off as the player asked, which later visits start with unless `?audio` says otherwise. */
