@@ -1,101 +1,32 @@
 import type Cartoon from './Cartoon.ts'
 import type {Design} from './Cartoon.ts'
+import type {Dyes} from './Flora.ts'
 
 import {siennaRugThickness} from '#src/lib/gallery/sienna.ts'
 
-const ink = '#090e20'
-const blue = '#0a1a42'
-const lapis = '#24385d'
-const sky = '#466696'
-const jade = '#255151'
-const sage = '#54766c'
-const plum = '#280e23'
-const red = '#401025'
-const coral = '#652638'
-const pink = '#844758'
-const straw = '#755436'
-const honey = '#875f47'
-const flax = '#857b71'
-const pearl = '#ab9885'
+import Flora from './Flora.ts'
+
+const dyes = {
+  ink: '#090e20',
+  blue: '#0a1a42',
+  lapis: '#24385d',
+  sky: '#466696',
+  jade: '#255151',
+  sage: '#54766c',
+  plum: '#280e23',
+  red: '#401025',
+  coral: '#652638',
+  pink: '#844758',
+  straw: '#755436',
+  honey: '#875f47',
+  flax: '#857b71',
+  pearl: '#ab9885',
+} satisfies Dyes
+const {blue, coral, flax, honey, ink, jade, lapis, pearl, pink, plum, red, sage, sky, straw} = dyes
 /** A lobed toranj and two hanging lamps, with split-leaf arabesques and sprays of peonies in madder. */
 function draw(a: Cartoon) {
   const {ctx} = a
-  const pair = (drawHalf: () => void) => {
-    drawHalf()
-    a.place(0, 0, drawHalf, 0, -1, 1)
-  }
-  const vine = (path: string, dye = honey, size = 8) => a.path(path, null, [plum, size + 8], [dye, size])
-  const leaves = new Path2D('M0 0Q-25 -65 -12 -80Q-7 -50 0 -41Q5 -90 36 -101Q17 -74 22 -41Q13 -12 0 0Z')
-  function leaf(x: number, y: number, angle: number, scale = 1, dye = sage) {
-    a.place(x, y, () => a.path(leaves, dye, [ink, 5]), angle, scale)
-  }
-  const lance = new Path2D('M0 0Q-20 -21 -13 -50L-26 -45Q-28 -78 -10 -99L-25 -92Q-16 -143 13 -152L1 -152Q30 -187 89 -183Q46 -164 51 -125L41 -139Q53 -90 34 -76L34 -92Q32 -53 8 -35Q7 -14 0 0')
-  function saz(x: number, y: number, angle: number, scale = 1, flip = 1, dye = jade) {
-    a.place(x, y, () => {
-      a.path(lance, dye, [ink, 13], [honey, 5])
-      a.path('M-3 -16Q12 -43 6 -78Q2 -145 68 -177Q13 -145 19 -89Q26 -43 -3 -16', flax)
-      a.path('M9 -108L-5 -131M10 -83L31 -110M6 -66L-7 -84', null, [honey, 6])
-    }, angle, scale * flip, scale)
-  }
-  // The secondary sprigs turn aside from the scrolling stem, each ending in a little three-lipped bud.
-  function sprig(x: number, y: number, angle: number, scale = 1, flip = 1) {
-    a.place(x, y, () => {
-      vine('M0 0 Q85 -76 28 -156', straw, 6)
-      leaf(22, -24, -23, 0.81)
-      leaf(43, -66, 58, 0.7, sky)
-      a.path('M31 -143Q-23 -149 -22 -196Q-3 -192 9 -180Q-8 -201 8 -220Q29 -212 28 -185Q34 -201 48 -202Q57 -164 31 -143', pink, [ink, 6])
-      a.oval(20, -179, 9, 15, plum)
-      a.oval(31, -150, 12, 9, flax, [ink, 4])
-    }, angle, scale * flip, scale)
-  }
-  // Smaller curling florets, in the gaps left by the main stems.
-  const curl = new Path2D('M0 0C141 -3 77 -242 214 -211C289 -194 256 -90 177 -119Q138 -146 181 -169')
-  function tendril(x: number, y: number, angle: number, scale: number, flip: number) {
-    a.place(x, y, () => {
-      a.path(curl, null, [plum, 12], [honey, 6])
-      leaf(63, -32, -31, 0.63, jade)
-      leaf(98, -110, -18, 0.62, sage)
-      leaf(237, -119, 90, 0.53, jade)
-      rose(183, -163, 40, sky, plum, 6)
-      rose(113, -146, 34, pink, plum, 6)
-      a.path('M36 -10Q142 -12 183 -73', null, [honey, 6])
-      leaf(134, -31, 116, 0.58, lapis)
-      for (const [cx, cy] of [[169, -73], [199, -74], [188, -47]]) {
-        a.oval(cx, cy, 13, 14, flax, [ink, 6])
-      }
-    }, angle, scale * flip, scale)
-  }
-  const petal = new Path2D('M0 -21 Q-50 -54 -29 -81Q-14 -96 0 -110Q14 -96 29 -81Q50 -54 0 -21')
-  function rose(x: number, y: number, size: number, outer: string, inner: string, petals = 8) {
-    a.place(x, y, () => {
-      a.oval(0, 0, 72, 72, ink, [ink, 15], [honey, 6])
-      for (let i = 0; i < petals; i++) {
-        a.place(0, 0, () => {
-          a.path(petal, outer, [ink, 6])
-          a.path('M0 -34Q-26 -56 0 -85Q26 -56 0 -34', inner)
-          a.oval(0, -55, 5, 9, honey)
-        }, i * 360 / petals, 8 / petals, 1)
-      }
-      a.oval(0, 0, 36, 36, inner, [ink, 12], [flax, 5])
-      a.oval(0, 0, 16, 16, honey, [ink, 6])
-    }, 0, size / 100)
-  }
-  // A palmette seen in profile, with a pair of opposed curling calyxes enclosing a pomegranate.
-  function lotus(x: number, y: number, angle: number, scale: number, petals = pink, center = blue) {
-    a.place(x, y, () => {
-      a.path('M0 123C-153 118 -172 -35 -108 -43Q-112 -97 -54 -102Q-29 -128 0 -174Q29 -128 54 -102Q112 -97 108 -43C172 -35 153 118 0 123Z', center, [ink, 26], [honey, 15], [plum, 6])
-      pair(() => {
-        a.path('M0 99Q142 97 117 -26Q104 -6 92 -10Q99 -79 46 -92Q77 -37 54 4Q29 37 0 34Z', petals, [ink, 8], [flax, 4])
-        a.path('M26 70Q93 61 108 8Q79 39 61 28Q76 -1 73 -33Q56 24 26 70', coral)
-        a.place(88, 52, () => a.path(petal, sky, [ink, 10]), 53, 0.6)
-        a.oval(68, 61, 8, 8, pearl)
-      })
-      a.path('M0 44C-103 6 -21 -55 0 -126C21 -55 103 6 0 44Z', petals, [ink, 12], [flax, 6])
-      a.path('M0 30Q-45 0 0 -79Q45 0 0 30', plum)
-      a.oval(0, -11, 12, 20, honey)
-      rose(0, 81, 43, flax, coral, 6)
-    }, angle, scale)
-  }
+  const {leaf, lotus, rose, saz, sprig, tendril, vine} = new Flora(ctx, dyes)
   // Main and minor scrolls are drawn separately, so the flowers grow out of the vines rather than a repeating lattice.
   ctx.fillStyle = red
   ctx.fillRect(0, 0, 2400, 3600)

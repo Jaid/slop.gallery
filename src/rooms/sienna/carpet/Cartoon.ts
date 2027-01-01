@@ -20,7 +20,7 @@ const radians = Math.PI / 180
 
 /** Draw a motif once, with as many nested outlines as it needs. */
 export default class Cartoon {
-  constructor(readonly ctx: CanvasRenderingContext2D) {
+  constructor(readonly ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) {
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
   }
