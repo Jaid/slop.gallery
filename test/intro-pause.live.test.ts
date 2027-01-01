@@ -168,6 +168,8 @@ const pauseFromIntro = async (page: Page, stage: 'first' | 'return', orbital: bo
   await page.waitForSelector(`[data-testid="menu-overlay"][data-stage="${stage}"] #enter-gallery:not([disabled])`)
   // The physics starts once the rooms still loading behind the ready scene are in; only then has the body at the spawn landed.
   await page.waitForFunction(() => globalThis.slopGallery!.player?.grounded === true, {timeout: 120_000})
+  // Landing in the Oculus, it dips 3 mm into the floor, which the next step lifts it out of.
+  await waitForFrames(page, 10)
   const running = await snapshot(page)
   expect(running.frozen).toBe(false)
   expect(running.locked).toBe(false)
