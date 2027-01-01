@@ -7,6 +7,7 @@ import lobby from '#src/lib/gallery/lobby.ts'
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import {shoulder, vaultRibs} from '#src/lib/gallery/lobbyVault.ts'
 import {forgeWindow, lobbyWindowHole, salonWindow} from '#src/lib/gallery/lobbyWindows.ts'
+import {salonMezzanineDoor} from '#src/lib/gallery/salonMezzanine.ts'
 
 const height = 5.5
 const [, , originZ] = roomOrigins.lobby
@@ -81,7 +82,16 @@ export default {
     },
   }),
   upper_west: pictureWall(-1),
-  upper_east: pictureWall(1),
+  // The doorway onto the Salon’s mezzanine takes the place of one of its picture bays.
+  upper_east: {
+    ...pictureWall(1),
+    holes: {
+      salon: {
+        u: salonMezzanineDoor.z - originZ,
+        ...salonMezzanineDoor.opening,
+      },
+    },
+  },
   // An arch into the Hallway at either end of the south walk.
   upper_south: {
     ...upper(0, lobby.southZ - originZ, Math.PI, 2 * lobbyBalcony.outerX),

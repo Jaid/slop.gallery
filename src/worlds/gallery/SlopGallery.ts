@@ -7,8 +7,9 @@ import {vec3} from 'math'
 import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
+import deckRayDistance from '#src/lib/gallery/deckRayDistance.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
-import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
@@ -62,7 +63,7 @@ const lobbyRecovery: Vec3 = [0, 1, 4]
 const minimap = lazy(() => import('#component/GalleryMinimap'))
 const scene = lazy(() => import('#component/GalleryScene'))
 
-/** The museum: its base floor of galleries around the Lobby, the upper floor of the Lobby’s balcony and the Hallway above, and the lower floor around Moonfall and the Oculus below. */
+/** The museum: its base floor of galleries around the Lobby, the upper floor of the Lobby’s balcony, the Salon’s mezzanine and the Hallway above, and the lower floor around Moonfall and the Oculus below. */
 export default class SlopGallery extends World<GalleryRoom> {
   override readonly defaultRoom = 'lobby'
   override readonly id = 'gallery'
@@ -147,10 +148,10 @@ export default class SlopGallery extends World<GalleryRoom> {
     return id === 'sky' ? sky : null
   }
 
-  /** How far a ray from the origin travels until it meets a wall or the Lobby balcony’s slab, a little farther than either. */
+  /** How far a ray from the origin travels until it meets a wall or the deck of the Lobby’s balcony or the Salon’s mezzanine, a little farther than either. */
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
-    const deck = lobbyBalconyRayDistance(origin, direction)
+    const deck = deckRayDistance(origin, direction)
     const wall = hit ? vec3.distance(hit.position, origin) : Infinity
     return Math.min(wall, deck === undefined ? Infinity : deck * vec3.length(direction)) + 0.3
   }

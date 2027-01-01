@@ -10,6 +10,15 @@ export default {
     fov: 80,
     ratio: 16 / 9,
   },
+  overlook: {
+    position: [-4.2, 7.9, 6.9],
+    aim: {
+      yaw: -0.62,
+      pitch: -0.12,
+    },
+    fov: 80,
+    ratio: 16 / 9,
+  },
   sculpture: {
     position: [0, 1.693, 10.438],
     aim: {

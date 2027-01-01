@@ -119,6 +119,12 @@ export const openings: ReadonlyArray<Opening> = [
     holes: [['lobby-extension_east', 'salon_window'], ['salon-west', 'lobby_window']],
   },
   {
+    // The doorway from the Lobby’s balcony onto the Salon’s mezzanine.
+    rooms: ['lobby', 'salon'],
+    holes: [['lobby-upper_east', 'salon'], ['salon-upper_west', 'lobby']],
+    mirrorY: 0,
+  },
+  {
     // The glass wall between the Lobby extension and the Forge.
     rooms: ['lobby', 'forge'],
     holes: [['lobby-extension_west', 'forge_window'], ['forge-east', 'lobby_window']],

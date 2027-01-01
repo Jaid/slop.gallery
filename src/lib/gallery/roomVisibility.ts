@@ -11,7 +11,8 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 import {openings} from '#src/worlds/gallery/relations.ts'
 
 import lobby from './lobby.ts'
-import salonLantern, {salonDrumOuterApothem} from './salonLantern.ts'
+import salonLantern, {salonLanternBase, salonLanternTopY} from './salonLantern.ts'
+import {salonMezzanine} from './salonMezzanine.ts'
 import {glassBox} from './vesper/plan.ts'
 
 /** a rectangle on screen in normalized device coordinates: left, bottom, right, top */
@@ -83,14 +84,14 @@ const holeBox = (wallId: string, name: string, mirrorAtSill: boolean) => {
   }
   return box
 }
-/** the windows round the Salon’s drum, through which the Lobby’s vault rises next door, or with `mirrored` their reflection in the floor */
-const salonDrumBox = (mirrored: boolean) => {
-  const salon = slopGallery.room('salon')
-  const [x, z] = salon.center
-  const reach = salonDrumOuterApothem / Math.cos(Math.PI / 8)
-  const {crown, sill} = salonLantern.window
-  const [bottom, top] = mirrored ? [-crown, -sill] : [sill, crown]
-  return new Box3(new Vector3(x - reach, salon.floorY + bottom, z - reach), new Vector3(x + reach, salon.floorY + top, z + reach))
+/** The Salon’s roof from its attic up, which rises outside the glass of the Lobby’s vault next door, as the vault does outside the windows of its lantern, or with `mirrored` its reflection in the floor. */
+const salonRoofBox = (mirrored: boolean) => {
+  const {center: [x, z], floorY} = slopGallery.room('salon')
+  const [out, drop] = salonLantern.attic
+  const [reachX, reachZ] = salonMezzanine.size.map(size => size / 2 + out)
+  const heights = [salonLanternBase - drop, salonLanternTopY]
+  const [bottom, top] = mirrored ? heights.map(height => -height).toReversed() : heights
+  return new Box3(new Vector3(x - reachX, floorY + bottom, z - reachZ), new Vector3(x + reachX, floorY + top, z + reachZ))
 }
 const wallPortals = openings.map(({rooms, holes, mirrorY}) => ({
   rooms,
@@ -116,7 +117,7 @@ export const portals: Array<Portal> = [
   })),
   ...[false, true].map(mirrored => ({
     rooms: ['salon', 'lobby'] as const,
-    box: salonDrumBox(mirrored),
+    box: salonRoofBox(mirrored),
   })),
 ]
 

@@ -8,8 +8,9 @@ import {BoxGeometry, ExtrudeGeometry, Matrix4, Path, Shape, ShapeGeometry, Spher
 import {mergeParts} from '../geometry.ts'
 import {shellAttributes} from '../materials/ShellInlayMaterial.ts'
 import {colliderGeometry, wallFace} from './architecture.ts'
-import {salonCeiling} from './salon.ts'
+import floorSlabGeometry from './floorSlabGeometry.ts'
 import salonLantern, {domeSection, halfSide, octagon, octagonSide, salonDomeEyeY, salonDomeSpringY, salonDomeTopY, salonDrumOuterApothem, salonLanternApexY, salonLanternBase, salonLanternGlassY, salonWindowSpringY} from './salonLantern.ts'
+import salonRosette from './salonRosette.ts'
 import TriangleSoup from './TriangleSoup.ts'
 
 /** a course of shells across a sail: where it starts up the sail, how high it is, how wide each of its shells is and how many there are, and whether it is staggered by half a shell */
@@ -66,17 +67,7 @@ function placeOnSide(geometry: BufferGeometry, index: number) {
 }
 /** A solid standing upright over the plan polygon from `bottom` to `top`, with holes through it. */
 function prism(outline: ReadonlyArray<Plan>, bottom: number, top: number, holes: ReadonlyArray<ReadonlyArray<Plan>> = []) {
-  const toShape = (points: ReadonlyArray<Plan>) => points.map(([x, z]) => new Vector2(x, -z))
-  const shape = new Shape(toShape(outline))
-  for (const hole of holes) {
-    shape.holes.push(new Path(toShape(hole)))
-  }
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: top - bottom,
-    bevelEnabled: false,
-    curveSegments: 1,
-  })
-  return geometry.rotateX(-Math.PI / 2).translate(0, bottom, 0)
+  return floorSlabGeometry(outline, bottom, top - bottom, holes)
 }
 /** An octagonal ring between two apothems, from `bottom` to `top`. */
 function octagonRing(inner: number, outer: number, bottom: number, top: number) {
@@ -359,10 +350,9 @@ function sails(segments: number = salonLantern.dome.segments) {
   }
   return soup.toGeometry()
 }
-/** The rest of the dome’s solid, its back to the sky: the outer face over the sails, the ring it stands on over the drum and the eye’s rim and top. */
-function domeBack(segments = 24) {
+/** The dome’s outer face, its sheet copper roof, with a standing seam along every crease. */
+function domeRoof(segments = 24) {
   const soup = new TriangleSoup
-  const {oculus, shell} = salonLantern.dome
   for (let side = 0; side < 8; side++) {
     const rows = Array.from({length: segments + 1}, (_, level) => {
       const angle = level / segments * Math.PI / 2
@@ -376,6 +366,14 @@ function domeBack(segments = 24) {
       const [d, c] = rows[level]
       soup.quad(a, b, c, d)
     }
+  }
+  return mergeParts([soup.toGeometry(), ...Array.from({length: 8}, (_, index) => creaseRib(index, segments, true))])
+}
+/** The rest of the dome’s solid, which closes it between the sails and the roof: the ring it stands on over the drum and the eye’s rim and top. */
+function domeRims() {
+  const soup = new TriangleSoup
+  const {oculus, shell} = salonLantern.dome
+  for (let side = 0; side < 8; side++) {
     /** a flat band across the side between two section points, facing `normal` */
     const band = (from: LanternSection, to: LanternSection, normal: Vector3) => {
       const corners = [[from, -1], [from, 1], [to, 1], [to, -1]] as const
@@ -426,56 +424,20 @@ function sweptRib(points: ReadonlyArray<Vector3>, normals: ReadonlyArray<Vector3
   }
   return soup.toGeometry()
 }
-/** The gilt rib along the dome’s crease in corner `index`, from the cornice to the eye. */
-function creaseRib(index: number, segments: number = salonLantern.dome.segments) {
-  const [width, proud] = salonLantern.dome.rib
+/** The gilt rib along the dome’s crease in corner `index`, from the cornice to the eye, or with `outer` the seam along the roof over it. */
+function creaseRib(index: number, segments: number = salonLantern.dome.segments, outer = false) {
+  const [width, proud] = outer ? salonLantern.dome.seam : salonLantern.dome.rib
   const points: Array<Vector3> = []
   const normals: Array<Vector3> = []
   for (let level = 0; level <= segments; level++) {
     const angle = level / segments * Math.PI / 2
-    const [out, y] = domeSection(angle)
+    const [out, y] = domeSection(angle, outer)
     const [x, z] = octagon(out)[index]
     points.push(new Vector3(x, y, z))
-    const section = sectionNormal(angle, false)
+    const section = sectionNormal(angle, outer)
     normals.push(sailNormal((index + 7) % 8, section).add(sailNormal(index, section)).normalize())
   }
   return sweptRib(points, normals, [width, proud], proud)
-}
-/** A gilt rosette under the ceiling at the plan point: a domed boss in a ring of eight veined petals, flush with the ceiling at its rim. */
-function rosette([x, z]: Plan, radius: number) {
-  const rings = 10
-  const spokes = 64
-  const bossShare = 0.3
-  /** how far below the ceiling its face lies, at a share of its reach toward the angle */
-  const depth = (share: number, angle: number) => {
-    if (share < bossShare) {
-      return 0.024 + 0.05 * Math.sqrt(1 - (share / bossShare) ** 2)
-    }
-    const petal = (share - bossShare) / (1 - bossShare)
-    const vein = 0.5 + 0.5 * Math.cos(angle * 16)
-    return (0.026 + 0.006 * vein) * (1 - petal ** 1.6)
-  }
-  /** how far it reaches toward the angle: farthest at the tips of its petals */
-  const reach = (angle: number) => radius * (0.8 + 0.2 * Math.abs(Math.cos(angle * 4)) ** 0.6)
-  const soup = new TriangleSoup
-  const center = soup.add(new Vector3(x, salonLanternBase - depth(0, 0), z), down, [0, 0])
-  const grid = Array.from({length: rings}, (_ring, ring) => Array.from({length: spokes}, (_spoke, spoke) => {
-    const angle = spoke / spokes * Math.PI * 2
-    const share = (ring + 1) / rings
-    const distance = share * reach(angle)
-    return soup.add(new Vector3(x + Math.cos(angle) * distance, salonLanternBase - depth(share, angle), z + Math.sin(angle) * distance), down, [share, spoke / spokes])
-  }))
-  for (let spoke = 0; spoke < spokes; spoke++) {
-    const next = (spoke + 1) % spokes
-    soup.triangle(center, grid[0][spoke], grid[0][next])
-    for (let ring = 1; ring < rings; ring++) {
-      soup.quad(grid[ring - 1][spoke], grid[ring - 1][next], grid[ring][next], grid[ring][spoke])
-    }
-  }
-  const geometry = soup.toGeometry()
-  geometry.deleteAttribute('normal')
-  geometry.computeVertexNormals()
-  return geometry
 }
 /** A straight member of the cross-section from `from` to `to`, its depth toward `toward`, with `gap` between the line and its face. */
 function member(from: Vector3, to: Vector3, [width, depth]: readonly [number, number], toward: Vector3, gap: number) {
@@ -571,7 +533,7 @@ function stripExtras(geometry: BufferGeometry) {
   return geometry
 }
 /**
- * Merged meshes of the Salon’s ceiling and its lantern for a room of the size, relative to its middle at floor level, by material: the stucco of the ceiling, the drum and the dome’s back, the sails inlaid with shells, the gilding, the bronze and the glass of the windows and of the lantern.
+ * Merged meshes of the Salon’s ceiling and its lantern over an upper story of the size, relative to the room’s middle at the ground floor’s level, by material: the stucco of the ceiling, the drum and the attic round the roof, the sails inlaid with shells, the dome’s copper roof, the gilding, the bronze and the glass of the windows and of the lantern.
  * The drum, the dome and the slab are closed solids that shade the sun everywhere but through the glass.
  */
 export default class SalonLanternGeometry {
@@ -579,6 +541,8 @@ export default class SalonLanternGeometry {
   readonly gilt: BufferGeometry
   /** the lantern’s glass over the eye, facing in */
   readonly lanternGlass: BufferGeometry
+  /** the dome’s outer face */
+  readonly roof: BufferGeometry
   /** the dome’s inner face, with the layout of its shells, see `sails` */
   readonly sails: BufferGeometry
   readonly stucco: BufferGeometry
@@ -592,6 +556,7 @@ export default class SalonLanternGeometry {
     const {bead} = salonLantern
     const ringBottom = salonLanternBase - ringDepth
     const {band: [bandWidth, bandDepth], half: bayHalf} = salonLantern.bay
+    const [atticOut, atticDrop, atticRise] = salonLantern.attic
     const [borderInset, borderWidth, borderDepth] = salonLantern.border
     const [borderX, borderZ] = [faceX - borderInset, faceZ - borderInset]
     const [[giltHeight, giltProjection], [, upperProjection]] = salonLantern.cornice
@@ -604,13 +569,12 @@ export default class SalonLanternGeometry {
     const endRosetteZ = (bayHalf + bandWidth / 2 + borderZ - borderWidth) / 2
     this.stucco = mergeParts([
       // The slab, cut round the opening halfway into the drum, so its edge stays hidden in the drum’s foot.
-      prism(rectangle([halfX, halfZ]), salonCeiling.y - salonCeiling.thickness / 2, salonCeiling.y + salonCeiling.thickness / 2, [octagon(apothem + drum.thickness / 2)]),
+      prism(rectangle([halfX, halfZ]), salonLanternBase, salonLanternBase + salonLantern.slab, [octagon(apothem + drum.thickness / 2)]),
       // The ring round the opening in two steps, the inner one deeper.
       octagonRing(apothem, apothem + ringWidth * 0.55, ringBottom, salonLanternBase),
       octagonRing(apothem + ringWidth * 0.35, apothem + ringWidth, salonLanternBase - ringDepth * 0.6, salonLanternBase),
-      // The bands across the room at the square bay’s ends, the ones along it between them, and the border along the walls.
+      // The bands across the room at the square bay’s ends and the border along the walls, which closes it on its other sides.
       ...[-1, 1].map(side => box([0, salonLanternBase - bandDepth / 2, side * bayHalf], [borderX * 2 - borderWidth * 2, bandDepth, bandWidth])),
-      ...[-1, 1].map(side => box([side * bayHalf, salonLanternBase - bandDepth / 2, 0], [bandWidth, bandDepth, bayHalf * 2 - bandWidth])),
       prism(rectangle([borderX, borderZ]), salonLanternBase - borderDepth, salonLanternBase, [rectangle([borderX - borderWidth, borderZ - borderWidth])]),
       ...sides.map(drumSide),
       ...sides.map(cornerStrip),
@@ -619,7 +583,8 @@ export default class SalonLanternGeometry {
       octagonRing(apothem - upperProjection, apothem, corniceBottom + giltHeight, drum.top),
       // A plain cornice round the drum’s outside, under the dome.
       octagonRing(salonDrumOuterApothem, salonDrumOuterApothem + 0.1, drum.top - 0.15, drum.top),
-      domeBack(),
+      domeRims(),
+      prism(rectangle([halfX + atticOut, halfZ + atticOut]), salonLanternBase - atticDrop, salonLanternBase + atticRise, [rectangle([halfX, halfZ])]),
     ])
     const [ribWidth] = salonLantern.dome.rib
     const finial = new SphereGeometry(salonLantern.lantern.finial, 16, 12)
@@ -629,12 +594,13 @@ export default class SalonLanternGeometry {
       octagonRing(apothem - giltProjection, apothem, corniceBottom, corniceBottom + giltHeight),
       ...sides.map(index => creaseRib(index)),
       octagonRing(salonLantern.dome.oculus - ribWidth / 2, salonLantern.dome.oculus + ribWidth / 2, salonDomeEyeY - 0.08, salonDomeEyeY),
-      ...[-1, 1].flatMap(x => [-1, 1].map(z => rosette([x * rosetteReach / Math.SQRT2, z * rosetteReach / Math.SQRT2], rosetteRadius))),
-      ...[-1, 1].map(z => rosette([0, z * endRosetteZ], endRosetteRadius)),
+      ...[-1, 1].flatMap(x => [-1, 1].map(z => salonRosette([x * rosetteReach / Math.SQRT2, z * rosetteReach / Math.SQRT2], salonLanternBase, rosetteRadius))),
+      ...[-1, 1].map(z => salonRosette([0, z * endRosetteZ], salonLanternBase, endRosetteRadius)),
       finial,
     ])
     this.bronze = mergeParts([...sides.flatMap(windowBars), ...lanternBronze()])
     this.sails = sails()
+    this.roof = domeRoof()
     this.windowGlass = mergeParts(sides.map(windowGlass))
     this.lanternGlass = lanternGlass()
     for (const geometry of [this.sails, this.lanternGlass]) {
@@ -644,7 +610,7 @@ export default class SalonLanternGeometry {
   }
 
   dispose() {
-    for (const geometry of [this.bronze, this.gilt, this.lanternGlass, this.sails, this.stucco, this.windowGlass]) {
+    for (const geometry of [this.bronze, this.gilt, this.lanternGlass, this.roof, this.sails, this.stucco, this.windowGlass]) {
       geometry.dispose()
     }
   }

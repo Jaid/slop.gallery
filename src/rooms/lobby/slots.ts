@@ -2,9 +2,10 @@ import type {RoomPortraitSlot} from '../base/Room.ts'
 
 import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '#src/lib/gallery/lobbyVault.ts'
+import {salonMezzanineDoor} from '#src/lib/gallery/salonMezzanine.ts'
 import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
 
-/** A small work at standing eye level in each plaster field, the frame and its label both within the stone surround. */
+/** A small work at standing eye level in each plaster field, the frame and its label both within the stone surround. The bay with the doorway onto the Salon’s mezzanine has none. */
 const upperSlots = (side: -1 | 1) => {
   const wallId = side === 1 ? 'upper_east' : 'upper_west'
   const bays = vaultBays()
@@ -16,7 +17,7 @@ const upperSlots = (side: -1 | 1) => {
     priority: side === 1 && index === bays.length - 2 ? 50 : 0,
     position: [side * (lobbyBalcony.outerX - hangingOffset), lobbyBalcony.floorY + 1.62, (north + south) / 2],
     rotation: -side * Math.PI / 2,
-  } satisfies RoomPortraitSlot]))
+  } satisfies RoomPortraitSlot] as const).filter((_, index) => side !== 1 || index !== salonMezzanineDoor.bay))
 }
 
 export default {

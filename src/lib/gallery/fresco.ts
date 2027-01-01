@@ -39,6 +39,13 @@ export const pompeianFresco = {
   frameLine: 0.012,
 } as const
 
+/** The same scheme on the lower walls of the Salon’s upper story: a low socle without a dado, the frieze over the crown of the doorway’s casing and the frames closer to both, so a work and its name plate fit inside one. */
+export const pompeianUpperStory = {
+  socle: 0.42,
+  frameRise: 0.2,
+  frieze: [3.06, 3.26],
+} as const
+
 /** Whether the wall is a whole ring, whose ends meet each other rather than other walls. */
 export function isRing(wall: Pick<Wall, 'curveRadius' | 'width'>) {
   return wall.curveRadius !== undefined && Math.abs(wall.width - Math.PI * 2 * Math.abs(wall.curveRadius)) < 1e-9
