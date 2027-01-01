@@ -138,7 +138,9 @@ describe('boolean architecture', () => {
           ...wall,
           curveRadius: undefined,
         }) : geometry
-        expect(computeMeshVolume(flat.surface)).toBeCloseTo(area * wallFace, 3)
+        // Round an outside corner, the plaster runs on to the bisector, from where both walls’ center lines cross.
+        const wedges = (wall.outsideCorners ?? []).reduce((sum, corner) => sum + (corner ? corner.slant * wallFace ** 2 / 2 - corner.inset * wallFace : 0), 0) * (wall.height + 0.3)
+        expect(computeMeshVolume(flat.surface)).toBeCloseTo(area * wallFace + wedges, 3)
         if (flat !== geometry) {
           flat.dispose()
         }

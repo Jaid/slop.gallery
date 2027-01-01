@@ -3,11 +3,12 @@ import type {BufferGeometry} from 'three/webgpu'
 
 import {afterAll, describe, expect, test} from 'bun:test'
 
+import RAPIER from '@dimforge/rapier3d-compat'
 import {lerp} from 'math'
-import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
+import {DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Triangle, Vector3} from 'three/webgpu'
 
-import {createArchitectureGeometry, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
-import {defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensions.ts'
+import {architectureGeometry, createArchitectureGeometry, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
+import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight} from '../../src/lib/gallery/architectureDimensions.ts'
 import {bastionMouth, lodgeSpurWidth, lodgeSpurX} from '../../src/lib/gallery/bastion.ts'
 import {lodgeSpur} from '../../src/lib/gallery/bastionNetwork.ts'
 import miterCorners from '../../src/lib/gallery/cornerMiters.ts'
@@ -24,6 +25,7 @@ import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import knottingham from '../../src/worlds/knottingham/index.ts'
 import walls from './fixtures/gallery.ts'
 
+await RAPIER.init()
 const material = new MeshBasicMaterial({side: DoubleSide})
 const disposables: Array<{dispose: () => void}> = [material]
 afterAll(() => {
@@ -94,28 +96,12 @@ describe('inside corners of room walls', () => {
       expect(wall.miters).toEqual([1, 1])
     }
   })
-  test('outside corners and mismatched trim keep square ends', () => {
+  test('the two bands of a corner slant along its bisector, whatever its angle, unless their trim differs', () => {
     const base = {
       room: 'lobby',
       height: 5.5,
       width: 4,
     } as const
-    // Two walls meeting at the origin with their faces turned outward, around the corner of a pillar.
-    const outside = miterCorners([
-      {
-        ...base,
-        id: 'a',
-        center: [2, 0, 0],
-        rotation: Math.PI,
-      },
-      {
-        ...base,
-        id: 'b',
-        center: [0, 0, 2],
-        rotation: -Math.PI / 2,
-      },
-    ])
-    expect(outside.map(wall => wall.miters)).toEqual([undefined, undefined])
     const inside = miterCorners([
       {
         ...base,
@@ -200,6 +186,318 @@ describe('inside corners of room walls', () => {
       expect(hits).toHaveLength(1)
       expect(hits[0].object.name).toBe('lodge-east/surface')
       expect(hits[0].point.z).toBeCloseTo(jambZ, 4)
+    }
+  })
+})
+describe('inside corners of walls that share only some of their trim', () => {
+  // the wall with a baseboard along a ramp, whose first meters lie level, and the level one; the Oculus’ south wall between its side walls; the end of the spur, taller than its sides and without a cornice
+  for (const [first, second, cornice] of [['bastion-curve_wall_1', 'bastion-curve_wall_2', true], ['oculus-east', 'oculus-south', true], ['oculus-west', 'oculus-south', true], ['bastion-lodge-spur_wall_2', 'bastion-lodge-spur_end', false], ['bastion-lodge-spur_wall_3', 'bastion-lodge-spur_end', false]] as const) {
+    test(`${first} and ${second} share no surface of their trim`, () => {
+      const [a, b] = [wallById(first), wallById(second)]
+      const meshes = [...wallMeshes(a), ...wallMeshes(b)]
+      const corner = facesMeet(a, b)
+      const [floor] = b.center.slice(1)
+      const height = b.baseboardHeight ?? defaultBaseboardHeight
+      for (const [alongA, alongB, owner] of [[0.04, 0.09, a], [0.09, 0.04, b], [0.06, 0.07, a], [0.07, 0.06, b]] as const) {
+        const point = corner.clone().addScaledVector(inward(a), alongA).addScaledVector(inward(b), alongB)
+        const probes = [
+          [floor + height + 0.5, -1, floor + height, 'trim'],
+          ...cornice ? [[floor + b.height + 0.25, -1, floor + b.height - 0.105, 'cornice-1']] as const : [],
+        ] as const
+        for (const [y, direction, expected, part] of probes) {
+          const hits = nearestHits(meshes, new Vector3(point.x, y, point.z), new Vector3(0, direction, 0))
+          expect(hits.map(hit => hit.object.name)).toEqual([`${owner.id}/${part}`])
+          expect(hits[0].point.y).toBeCloseTo(expected, 4)
+        }
+      }
+    })
+  }
+})
+/** where a wall ends at its −x end, −1, or its +x end, 1, on its center line, and where its face looks there */
+function endOf(wall: Wall, side: number) {
+  const u = side * wall.width / 2
+  const [x, , z] = wallPosition(wall, u, 0, 0)
+  const rotation = wall.rotation - (wall.curveRadius ? u / wall.curveRadius : 0)
+  return {
+    x,
+    z,
+    // on along the wall, away from its end
+    toward: horizontal(-side * Math.cos(rotation), side * Math.sin(rotation)),
+    face: horizontal(Math.sin(rotation), Math.cos(rotation)),
+  }
+}
+/** Where the planes `depth` meters in front of both walls’ center lines meet, at their ends. */
+function edgeAt(a: ReturnType<typeof endOf>, b: typeof a, depth: number) {
+  const da = depth + a.x * a.face.x + a.z * a.face.z
+  const db = depth + b.x * b.face.x + b.z * b.face.z
+  const determinant = a.face.x * b.face.z - a.face.z * b.face.x
+  return new Vector3((da * b.face.z - db * a.face.z) / determinant, 0, (a.face.x * db - b.face.x * da) / determinant)
+}
+/** Two walls round an outside corner, each with its end there. Of stairs, the raking wall’s foot lies under the steps. */
+const outsideCorners: ReadonlyArray<readonly [string, -1 | 1, string, -1 | 1]> = [
+  ['bastion-curve_wall_3', -1, 'bastion-curve_wall_13', 1],
+  // from the arc round the apse’s shoulder to the first of the chords, and on from chord to chord
+  ['bastion-curve_wall_7', 1, 'bastion-curve_wall_8', -1],
+  ['bastion-curve_wall_8', 1, 'bastion-curve_wall_9', -1],
+  ['bastion-curve_wall_9', 1, 'bastion-curve_wall_10', -1],
+  ['bastion-curve_wall_10', 1, 'bastion-curve_wall_11', -1],
+  ['bastion-climb_approach_wall_2', 1, 'bastion-climb_approach_wall_4', -1],
+  // the elbows, where one of the walls runs on past the other’s center line
+  ['bastion-climb_mouth_wall_0', 1, 'bastion-climb_mouth_wall_1', -1],
+  ['bastion-mouth_wall_0', 1, 'bastion-mouth_wall_1', -1],
+  ['hallway-crossing_south_east', 1, 'hallway-alcove_east', -1],
+  ['hallway-alcove_west', 1, 'hallway-crossing_south_west', -1],
+  ['hallway-corner_west', 1, 'hallway-crossing_south_east', -1],
+  ['hallway-crossing_head_west', 1, 'hallway-west_south', -1],
+  // level walls and the raking ones of flights down and up from them
+  ['hallway-stairs_east_lower_north', 1, 'hallway-corner_west', -1],
+  ['hallway-crossing_north', 1, 'hallway-stairs_east_upper_west', -1],
+  ['hallway-stairs_east_upper_west', 1, 'hallway-east_south', -1],
+  ['hallway-stairs_west_east', 1, 'hallway-landing_north', -1],
+  ['hallway-west_south', 1, 'hallway-stairs_west_east', -1],
+  ['hallway-west_inner', 1, 'hallway-stairs_crossing_north', -1],
+  ['exhibition-west_north_stub', 1, 'exhibition-north_west', -1],
+  ['exhibition-east_south_stub', 1, 'exhibition-south_east', -1],
+  ['exhibition-stairs_east_display_landing_north', 1, 'exhibition-stairs_east_display_return_north', -1],
+]
+// Two walls round the corner of a pillar at the origin, their faces turned outward, the one on along +x, the other along +z.
+const pillar = (first: Partial<Wall> = {}, second: Partial<Wall> = {}) => miterCorners([
+  {
+    room: 'lobby',
+    height: 5.5,
+    width: 4,
+    id: 'a',
+    center: [2, 0, 0],
+    rotation: Math.PI,
+    ...first,
+  },
+  {
+    room: 'lobby',
+    height: 5.5,
+    width: 4,
+    id: 'b',
+    center: [0, 0, 2],
+    rotation: -Math.PI / 2,
+    ...second,
+  },
+])
+/** how far the wall’s part reaches past the corner, the −x end of the pillar’s second wall */
+const reach = (wall: Wall, part: 'cornice' | 'surface' | 'trim') => {
+  const geometry = createArchitectureGeometry(wall)
+  disposables.push(geometry)
+  return Math.max(...[geometry[part]].flat().map(({boundingBox}) => -boundingBox!.min.x)) - wall.width / 2
+}
+const throughOpenings: typeof outsideCorners = [
+  ['bastion-curve_wall_11', 1, 'bastion-link_wall_0', -1],
+  ['bastion-link_wall_1', 1, 'bastion-curve_wall_14', -1],
+]
+describe('outside corners of room walls', () => {
+  for (const [first, firstSide, second, secondSide] of outsideCorners) {
+    test(`${first} and ${second} meet in one edge, from their plaster to the farthest band, for eyes and orbs`, () => {
+      const pair = [wallById(first), wallById(second)]
+      const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
+      const meshes = pair.flatMap(wallMeshes)
+      const world = new RAPIER.World({
+        x: 0,
+        y: 0,
+        z: 0,
+      })
+      try {
+        for (const wall of pair) {
+          const turn = new Quaternion
+          turn.setFromAxisAngle(new Vector3(0, 1, 0), wall.rotation)
+          for (const [vertices, indices] of architectureGeometry(wall).collision) {
+            world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices).setTranslation(...wall.center).setRotation(turn))
+          }
+        }
+        world.step()
+        const feet = pair.map((wall, index) => wall.center[1] + (wall.slope ?? 0) * [firstSide, secondSide][index] * wall.width / 2)
+        const floor = Math.max(...feet)
+        // Hung from the same height over the floor, whatever lies buried under it.
+        const {baseboardHeight = defaultBaseboardHeight, baseboardCapHeight: capHeight = baseboardCapHeight} = pair[feet.indexOf(floor)]
+        const layers: Array<readonly [depth: number, y: number, collides: boolean]> = [
+          [wallFace, floor + 1.3, true],
+          [baseboardBandFront, floor + 0.05, true],
+          [baseboardBandFront, floor + baseboardHeight - capHeight - 0.01, true],
+          [baseboardCapFront, floor + baseboardHeight - capHeight + 0.01, true],
+          [baseboardCapFront, floor + baseboardHeight - 0.01, true],
+          ...pair[0].cornice === false ? [] : corniceBands.map(({drop, front}) => [front, floor + pair[0].height - drop, false] as const),
+        ]
+        for (const [depth, y, collides] of layers) {
+          const edge = edgeAt(ends[0], ends[1], depth).setY(y)
+          for (const [index, {face, toward}] of ends.entries()) {
+            // Straight at each wall’s own face, from a millimeter beside the edge on, or as far as a curved one runs straight, which an open wedge or the other wall’s end would leave behind or in front.
+            for (const beside of pair[index].curveRadius ? [0.001, 0.02] : [0.001, 0.02, 0.08]) {
+              const origin = edge.clone().addScaledVector(toward, beside).addScaledVector(face, 0.5)
+              const direction = face.clone().negate()
+              const hits = nearestHits(meshes, origin, direction)
+              expect(hits).toHaveLength(1)
+              expect(hits[0].object.name).toStartWith(`${pair[index].id}/`)
+              expect(hits[0].distance).toBeCloseTo(0.5, 3)
+              expect(Math.abs(hits[0].normal!.clone().transformDirection(hits[0].object.matrixWorld).dot(face))).toBeCloseTo(1, 3)
+              if (collides) {
+                expect(world.castRay(new RAPIER.Ray(origin, direction), 1, true)!.timeOfImpact).toBeCloseTo(0.5, 3)
+              }
+            }
+            // Past the edge, neither its face nor its end goes on.
+            const past = edge.clone().addScaledVector(toward, -0.001).addScaledVector(face, 0.5)
+            const beyond = new Raycaster(past, face.clone().negate(), 0, 0.5005)
+            expect(beyond.intersectObjects(meshes).filter(({object}) => object.name.startsWith(`${pair[index].id}/`))).toHaveLength(0)
+          }
+        }
+        // The caps lie level up to the miter, one on either side of it.
+        for (const depth of [0.12, 0.18, 0.24]) {
+          const miter = edgeAt(ends[0], ends[1], depth)
+          for (const [index, {toward}] of ends.entries()) {
+            const above = miter.clone().addScaledVector(toward, 0.002).setY(floor + 1)
+            const hits = nearestHits(meshes, above, new Vector3(0, -1, 0))
+            expect(hits).toHaveLength(1)
+            expect(hits[0].object.name).toBe(`${pair[index].id}/trim`)
+            expect(hits[0].point.y).toBeCloseTo(floor + baseboardHeight, 4)
+          }
+        }
+      } finally {
+        world.free()
+      }
+    })
+  }
+  // Both walls of the tunnel under the landing meet the curve’s behind the thin ends of the wall its arch opens in, which their baseboards run past.
+  for (const [first, firstSide, second, secondSide] of throughOpenings) {
+    test(`the baseboards of ${first} and ${second} meet through the opening between them`, () => {
+      const pair = [wallById(first), wallById(second)]
+      const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
+      const meshes = pair.flatMap(wallMeshes)
+      const floor = -6
+      for (const [depth, y] of [[baseboardBandFront, floor + 0.05], [baseboardBandFront, floor + 0.29], [baseboardCapFront, floor + 0.31], [baseboardCapFront, floor + 0.39]] as const) {
+        const edge = edgeAt(ends[0], ends[1], depth).setY(y)
+        for (const [index, {face, toward}] of ends.entries()) {
+          const hits = nearestHits(meshes, edge.clone().addScaledVector(toward, 0.001).addScaledVector(face, 0.5), face.clone().negate())
+          expect(hits.map(hit => hit.object.name)).toEqual([`${pair[index].id}/trim`])
+          expect(hits[0].distance).toBeCloseTo(0.5, 3)
+        }
+      }
+      for (const depth of [0.12, 0.18, 0.24]) {
+        for (const [index, {toward}] of ends.entries()) {
+          const hits = nearestHits(meshes, edgeAt(ends[0], ends[1], depth).addScaledVector(toward, 0.002).setY(floor + 1), new Vector3(0, -1, 0))
+          expect(hits.map(hit => hit.object.name)).toEqual([`${pair[index].id}/trim`])
+          expect(hits[0].point.y).toBeCloseTo(floor + 0.4, 4)
+        }
+      }
+    })
+  }
+  test('they are all there are in the gallery with the same trim on both sides', () => {
+    const joined = walls.flatMap(wall => [-1, 1].filter((_, end) => ((wall.baseboardMiters ?? wall.miters)?.[end] ?? 0) < 0).map(side => `${wall.id} ${side}`))
+    expect(joined.toSorted()).toEqual([...outsideCorners, ...throughOpenings].flatMap(([a, sideA, b, sideB]) => [`${a} ${sideA}`, `${b} ${sideB}`]).toSorted())
+  })
+  test('plaster and trim both run on to the bisector', () => {
+    const [a, b] = pillar()
+    expect(a.miters).toEqual([0, -1])
+    expect(b.miters).toEqual([-1, 0])
+    expect(b.outsideCorners).toEqual([{
+      inset: 0,
+      slant: 1,
+    }, null])
+    expect(reach(b, 'surface')).toBeCloseTo(wallFace, 6)
+    expect(reach(b, 'trim')).toBeCloseTo(baseboardCapFront, 6)
+    expect(reach(b, 'cornice')).toBeCloseTo(0.34, 6)
+  })
+  test('trim without a counterpart ends square in line with the other wall’s face', () => {
+    // Without its cornice, the other wall still shares its baseboard.
+    const [, bare] = pillar({cornice: false})
+    expect(bare.miters).toBeUndefined()
+    expect(bare.baseboardMiters).toEqual([-1, 0])
+    expect(reach(bare, 'trim')).toBeCloseTo(baseboardCapFront, 6)
+    expect(reach(bare, 'cornice')).toBeCloseTo(wallFace, 6)
+    // and a taller baseboard still its cornice
+    const [, tall] = pillar({baseboardHeight: 0.4})
+    expect(tall.miters).toEqual([-1, 0])
+    expect(tall.baseboardMiters).toEqual([0, 0])
+    expect(reach(tall, 'trim')).toBeCloseTo(wallFace, 6)
+    expect(reach(tall, 'cornice')).toBeCloseTo(0.34, 6)
+    const [, plain] = pillar({trimStyle: 'plain'})
+    expect(plain.miters).toBeUndefined()
+    for (const part of ['surface', 'trim', 'cornice'] as const) {
+      expect(reach(plain, part)).toBeCloseTo(wallFace, 6)
+    }
+  })
+  test('every face cut or turned level at a corner keeps the normal of the side it shows', () => {
+    const triangle = new Triangle
+    const [across, facing, shading, normal] = Array.from({length: 4}, () => new Vector3)
+    const turning = walls.filter(({outsideCorners: corners}) => corners)
+    for (const wall of turning) {
+      const geometry = createArchitectureGeometry(wall)
+      disposables.push(geometry)
+      for (const part of [geometry.surface, ...geometry.trim, ...geometry.cornice]) {
+        const index = part.index!
+        for (let i = 0; i < index.count; i += 3) {
+          const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const
+          triangle.setFromAttributeAndIndices(part.getAttribute('position'), ...corners)
+          // Cuts through a corner of a triangle leave a few without any area, which draw nothing.
+          if (triangle.getArea() < 1e-9) {
+            continue
+          }
+          triangle.getNormal(facing)
+          shading.set(0, 0, 0)
+          for (const vertex of corners) {
+            shading.add(normal.fromBufferAttribute(part.getAttribute('normal'), vertex))
+            expect(normal.length()).toBeCloseTo(1, 4)
+          }
+          expect(across.crossVectors(facing, shading.divideScalar(3)).length()).toBeLessThan(0.08)
+          expect(facing.dot(shading)).toBeGreaterThan(0.9)
+        }
+      }
+    }
+  })
+  test('the texture of the plaster runs on at its scale', () => {
+    const [, wall] = pillar()
+    const {surface} = createArchitectureGeometry(wall)
+    disposables.push(surface)
+    const [position, normal, uv] = ['position', 'normal', 'uv'].map(name => surface.getAttribute(name))
+    const front = Array.from({length: position.count}, (_, vertex) => vertex).filter(vertex => normal.getZ(vertex) > 0.99)
+    expect(front.length).toBeGreaterThan(0)
+    for (const vertex of front) {
+      expect(uv.getX(vertex)).toBeCloseTo(position.getX(vertex) / wall.width + 0.5, 6)
+    }
+  })
+  test('a wall opened down to the floor right at the corner leaves its jamb to the other wall’s end', () => {
+    const open = pillar({}, {holes: [{
+      u: -1.5,
+      width: 1,
+      height: 2.5,
+      profile: 'rectangle',
+    }]})
+    expect(open.every(wall => !wall.outsideCorners && !wall.miters)).toBe(true)
+  })
+  test('walls on different floors, free ends, a wall’s two faces and walls behind a third stay square', () => {
+    expect(pillar({center: [2, 8, 0]}).every(wall => !wall.outsideCorners)).toBe(true)
+    expect(pillar({
+      center: [2, 0, 0],
+      rotation: 0,
+    }).every(wall => !wall.outsideCorners && !wall.miters)).toBe(true)
+    expect(pillar({
+      center: [0, 0, 2],
+      rotation: Math.PI / 2,
+    }).every(wall => !wall.outsideCorners && !wall.miters)).toBe(true)
+    // The tunnel under the landing starts behind the wall its arch opens in.
+    for (const id of ['bastion-link_wall_0', 'bastion-link_wall_1', 'bastion-curve_wall_12', 'bastion-curve_wall_14', 'hallway-stairs_solar_east', 'hallway-back_north']) {
+      expect(wallById(id).outsideCorners).toBeUndefined()
+    }
+  })
+  test('neither the order of the walls nor an earlier pass changes how they join', () => {
+    expect(miterCorners(walls)).toEqual([...walls])
+    expect(miterCorners(walls.toReversed()).toReversed()).toEqual([...walls])
+  })
+  test('geometry caching distinguishes outside corners', () => {
+    const wall = wallById('corridor-wall_2')
+    expect(architectureGeometry(wall)).toBe(architectureGeometry({...wall}))
+    expect(architectureGeometry({
+      ...wall,
+      outsideCorners: undefined,
+    })).not.toBe(architectureGeometry(wall))
+  })
+  test('no cornice pierces the vaults that meet over the inside of the mouths’ elbows', () => {
+    for (const id of ['bastion-mouth_wall_0', 'bastion-mouth_wall_1', 'bastion-climb_mouth_wall_0', 'bastion-climb_mouth_wall_1']) {
+      expect(wallById(id).cornice).toBe(false)
     }
   })
 })
