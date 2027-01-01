@@ -79,9 +79,12 @@ export const dryingChecks = ({chance = 0.5, width = 0.0035} = {}): WoodMarks => 
   const dv = row.fract().sub(hash(id.add(89)).mul(0.3).add(0.35)).mul(0.075).sub(path)
   const present = hash(id.add(13)).lessThan(chance).select(float(1), float(0))
   const half = float(1).sub(du.div(reach).pow2()).max(0).mul(hash(id.add(101)).mul(0.6).add(0.4)).mul(width / 2)
-  const crack = float(0.5).sub(dv.abs().sub(half).div(pixel)).clamp(0, 1).mul(half.mul(2).div(pixel).min(1)).mul(present).toVar('woodCheck')
+  // How much of the crack lies in a window a little wider than the pixel, which adds up to its width wherever it runs between the pixels, so a thin one fades evenly instead of breaking into dots.
+  const reachOfPixel = pixel.mul(0.75)
+  const crack = dv.add(reachOfPixel).min(half).sub(dv.sub(reachOfPixel).max(half.negate())).div(reachOfPixel.mul(2)).clamp(0, 1).mul(present).toVar('woodCheck')
   return {
-    relief: crack.mul(-0.003),
+    // Its depth only shows once it spans a few pixels, as the slope is taken from neighboring ones.
+    relief: crack.mul(-0.003).mul(half.mul(2).div(pixel).smoothstep(1.5, 4)),
     shade: crack.mul(-0.86).add(1),
   }
 }
