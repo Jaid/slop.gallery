@@ -13,7 +13,6 @@ const config: Array<Linter.Config> = [
     rules: {
       'no-restricted-syntax': ['error', ...[
         ['three', 'three/webgpu'],
-        ['@react-three/drei', '@react-three/drei/webgpu'],
         ['@react-three/fiber/legacy', '@react-three/fiber'],
       ].map(([from, to]) => ({
         selector: `:matches(Literal.source, CallExpression[callee.name="require"] > Literal.arguments)[value="${from}"]`,

@@ -61,7 +61,7 @@ export default function App() {
 The resulting hierarchy is:
 
 ```text
-KeyboardControls (when controls has at least one action)
+KeyboardControls (with controls)
   wrapper[0] → wrapper[1] → …
     Canvas
       sceneWrapper[0] → sceneWrapper[1] → …
@@ -75,13 +75,14 @@ Define wrapper components at module scope, not inline during render. Read changi
 
 ## Controls and physics
 
-Omitting `controls` or passing `{}` or `[]` skips `KeyboardControls`. An action with an empty key list is still a declared action and retains its keyboard state.
+`Controls<Actions>` is a record of action names to a key or a readonly array of keys, each a `KeyboardEvent.code` like `KeyW`, so bindings keep their place on any keyboard layout. An action is active as long as any of its keys is held; one with an empty key list never is. Every key counts as released once the window loses the focus.
 
-`Controls<Actions>` accepts either a record of action names to a key string or readonly key array, or a readonly array of full Drei entries. Entries preserve options such as `up: false`. Normalization copies entries and key arrays, so Drei never receives caller-owned mutable data. `normalizeControls` is also exported for use outside `Game`.
+`useKeyboardControls<Actions>()` returns a stable function that reads which actions are active right now. It works anywhere in `Game`, inside Canvas and out, and never renders a component by itself, so call the function in a frame or physics callback.
 
 ```tsx
 import type {Controls} from 'three-fiber-game'
-import {useKeyboardControls} from '@react-three/drei/webgpu'
+import {useFrame} from '@react-three/fiber'
+import {useKeyboardControls} from 'three-fiber-game'
 
 type Actions = 'forward' | 'jump'
 const controls = {
@@ -90,8 +91,11 @@ const controls = {
 } as const satisfies Controls<Actions>
 
 function Player() {
-  const jumping = useKeyboardControls<Actions>(state => state.jump)
-  // Use the selected action in your player logic.
+  const read = useKeyboardControls<Actions>()
+  useFrame(() => {
+    const {forward, jump} = read()
+    // Use the actions in your player logic.
+  })
   return null
 }
 ```
@@ -121,13 +125,13 @@ export default function App() {
 
 ## Peer dependencies and bundler setup
 
-Use the peer versions in `package.json`: React 19, Three r188, Fiber 10 (whose root entry renders with WebGPU), Drei 11’s WebGPU entry and Rapier 2.2. All are peer dependencies, including Rapier when physics is disabled, because the package statically imports its component.
+Use the peer versions in `package.json`: React 19, Three r188, Fiber 10 (whose root entry renders with WebGPU) and Rapier 2.2. All are peer dependencies, including Rapier when physics is disabled, because the package statically imports its component.
 
 Rapier 2.2 declares a Fiber 9 peer but imports `@react-three/fiber` just like Canvas. Resolve both to the same Fiber 10 instance so they share a renderer and context.
 
 ## Exports and checks
 
-- Default export: `Game`. Named exports: `normalizeControls` and `WebgpuRenderer`.
-- Types: `GameProps`, `GamePhysicsProps`, `GameRenderer`, `Controls`, `ControlBinding`, `GameWrapperProps`, `GameWrapper`, `GameWrappers` and `WebgpuRendererOptions`.
+- Default export: `Game`. Named exports: `useKeyboardControls` and `WebgpuRenderer`.
+- Types: `GameProps`, `GamePhysicsProps`, `GameRenderer`, `Controls`, `GameWrapperProps`, `GameWrapper`, `GameWrappers` and `WebgpuRendererOptions`.
 
-Run `bun run --cwd packages/three-fiber-game test` from the repository root. The tests cover composition, wrapper ordering and context injection, readonly controls, physics options, renderer defaults and native initialization failure. The test preload loads Rapier’s ESM build as Vite does, so it shares Fiber and Three with the app.
+Run `bun run --cwd packages/three-fiber-game test` from the repository root. The tests cover composition, wrapper ordering and context injection, keyboard state, physics options, renderer defaults and native initialization failure. The test preload loads Rapier’s ESM build as Vite does, so it shares Fiber and Three with the app.

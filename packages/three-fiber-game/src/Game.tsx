@@ -1,15 +1,14 @@
-import type {Controls} from './normalizeControls.ts'
+import type {Controls} from './KeyboardState.ts'
 import type {WebgpuRendererOptions} from './WebgpuRenderer.ts'
 import type {GameWrappers} from './wrap.tsx'
 import type {ShadowsConfig} from '@react-three/fiber'
 import type {PhysicsProps} from '@react-three/rapier'
 import type {ComponentProps} from 'react'
 
-import {KeyboardControls} from '@react-three/drei/webgpu'
 import {Canvas} from '@react-three/fiber'
 import {Physics} from '@react-three/rapier'
 
-import normalizeControls from './normalizeControls.ts'
+import KeyboardControls from './KeyboardControls.tsx'
 import RendererShadows from './RendererShadows.tsx'
 import WebgpuRenderer from './WebgpuRenderer.ts'
 import wrap from './wrap.tsx'
@@ -43,9 +42,8 @@ export default function Game<Actions extends string = string>({controls, childre
   }
   // Fiber types the default canvas as its own DOM-free OffscreenCanvas stub; a game renderer only ever receives real canvases.
   const canvas = wrap(<Canvas {...canvasProps} renderer={renderer as ComponentProps<typeof Canvas>['renderer']}><RendererShadows shadows={shadows}>{wrap(world, sceneWrapper)}</RendererShadows></Canvas>, wrapper)
-  const controlsMap = controls ? normalizeControls(controls) : []
-  if (!controlsMap.length) {
+  if (!controls) {
     return canvas
   }
-  return <KeyboardControls map={controlsMap}>{canvas}</KeyboardControls>
+  return <KeyboardControls controls={controls}>{canvas}</KeyboardControls>
 }

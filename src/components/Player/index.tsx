@@ -2,11 +2,11 @@ import type {Flight, Vec3} from '#src/lib/gallery.ts'
 import type {EgoAction, EgoImpact, EgoPlayerHandle, EgoState} from 'ego-player'
 import type {Camera} from 'three/webgpu'
 
-import {useKeyboardControls} from '@react-three/drei/webgpu'
 import {useThree} from '@react-three/fiber'
 import {useAfterPhysicsStep} from '@react-three/rapier'
 import EgoPlayer, {defaultEgoOptions} from 'ego-player'
 import {useEffect, useRef, useState} from 'react'
+import {useKeyboardControls} from 'three-fiber-game'
 import {Euler, PerspectiveCamera, Quaternion, Vector3} from 'three/webgpu'
 
 import {attachPlayerAudio, onPlayerLand, onPlayerStep, onPlayerZoomTransition} from '#src/lib/audio/playerAudio.ts'
@@ -37,7 +37,8 @@ const setFov = (camera: Camera, fov: number) => {
     camera.updateProjectionMatrix()
   }
 }
-const pointerLock = {selector: '#pointer-lock-managed-by-gallery'}
+// The pause menu locks the pointer.
+const pointerLock = {lockOnClick: false}
 /**
  * Speed in m/s toward a hung work at which jumping into it or landing on it knocks it off the wall. Above a walking (3) or dodging (4.5) jump, below a sprinting jump (9) and the landing after a fall of a meter (6.3).
  */
@@ -59,7 +60,7 @@ const onImpact = (impact: EgoImpact) => {
 export default function Player() {
   useEffect(attachPlayerAudio, [])
   const player = useRef<EgoPlayerHandle>(null)
-  const input = useKeyboardControls<EgoAction>()[1]
+  const input = useKeyboardControls<EgoAction>()
   const camera = useThree(s => s.camera)
   const [initial] = useState(() => playerSession.snapshot())
   const [angles] = useState(() => new Euler(0, 0, 0, 'YXZ'))

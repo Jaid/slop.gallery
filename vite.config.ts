@@ -19,7 +19,6 @@ import rapierPlugin from 'vite-plugin-rapier'
 import titlePlugin from 'vite-plugin-title'
 
 import bakingTargets from '#src/lib/vite/bakingTargets.ts'
-import dreiLoadersPlugin from '#src/lib/vite/dreiLoadersPlugin.ts'
 import immutableHeadersPlugin from '#src/lib/vite/immutableHeadersPlugin.ts'
 import outputListPlugin from '#src/lib/vite/outputListPlugin.ts'
 import robotsTxtPlugin from '#src/lib/vite/robotsTxtPlugin.ts'
@@ -101,7 +100,6 @@ const getProductionConfig = () => {
       immutableHeadersPlugin(),
       outputListPlugin(),
       rapierPlugin(),
-      dreiLoadersPlugin(),
       bakeThreePlugin({
         geometry: {include: bakingTargets.geometry},
         staticTextures: {include: bakingTargets.staticTextures},

@@ -1,6 +1,6 @@
 import type {EgoAction} from './types.ts'
 
-/** Readonly bindings accepted by three-fiber-game; spread key arrays when using Drei directly. */
+/** Readonly bindings accepted by three-fiber-game. */
 const egoControls = Object.freeze({
   forward: Object.freeze(['KeyW', 'ArrowUp']),
   backward: Object.freeze(['KeyS', 'ArrowDown']),

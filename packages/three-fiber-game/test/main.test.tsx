@@ -3,13 +3,13 @@ import type {ComponentProps, ReactElement, ReactNode} from 'react'
 
 import {expect, test} from 'bun:test'
 
-import {KeyboardControls} from '@react-three/drei/webgpu'
 import {Canvas} from '@react-three/fiber'
 import {Physics} from '@react-three/rapier'
 import {createContext, createRef, isValidElement, use} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 
-import createGame, {normalizeControls, WebgpuRenderer} from '../src/main.ts'
+import KeyboardControls from '../src/KeyboardControls.tsx'
+import createGame, {WebgpuRenderer} from '../src/main.ts'
 import RendererShadows from '../src/RendererShadows.tsx'
 
 function element<Props>(node: ReactNode): ReactElement<Props> {
@@ -38,55 +38,6 @@ function Outer({children}: GameWrapperProps) {
 function Inner({children}: GameWrapperProps) {
   return <article>{children}</article>
 }
-test('compact controls preserve action order, empty bindings and literal key names', () => {
-  const controls = Object.freeze({
-    forward: Object.freeze(['KeyW', 'ArrowUp']),
-    jump: 'Space',
-    unbound: Object.freeze([]),
-  })
-  expect(normalizeControls(controls)).toEqual([
-    {
-      name: 'forward',
-      keys: ['KeyW', 'ArrowUp'],
-    },
-    {
-      name: 'jump',
-      keys: ['Space'],
-    },
-    {
-      name: 'unbound',
-      keys: [],
-    },
-  ])
-  expect(normalizeControls({})).toEqual([])
-})
-test('full Drei entries preserve release behavior without exposing caller-owned arrays', () => {
-  const entry = Object.freeze({
-    name: 'jump',
-    keys: Object.freeze(['Space']),
-    up: false,
-  })
-  const controls = Object.freeze([entry])
-  const normalized = normalizeControls(controls)
-  expect(normalized).toEqual([
-    {
-      name: 'jump',
-      keys: ['Space'],
-      up: false,
-    },
-  ])
-  expect(normalized).not.toBe(controls)
-  expect(normalized[0]).not.toBe(entry)
-  normalized[0].keys.push('KeyJ')
-  expect(entry.keys).toEqual(['Space'])
-  expect(normalizeControls([])).toEqual([])
-})
-test('record normalization also detaches mutable key arrays', () => {
-  const keys = ['Space']
-  const normalized = normalizeControls({jump: keys})
-  normalized[0].keys.push('KeyJ')
-  expect(keys).toEqual(['Space'])
-})
 const onCreated = () => {}
 test('Canvas receives children and native props without requiring any gallery provider', () => {
   const children = <group />
@@ -155,64 +106,34 @@ test('physics options pass through, including an empty options object', () => {
   expect(element(sceneOf({physics: {}})).type).toBe(Physics)
 })
 test('keyboard controls surround outer wrappers so both render roots can access actions', () => {
+  const controls = {jump: 'Space'}
   const result = element<ComponentProps<typeof KeyboardControls>>(createGame({
-    controls: {jump: 'Space'},
+    controls,
     wrapper: Outer,
   }))
   expect(result.type).toBe(KeyboardControls)
-  expect(result.props.map).toEqual([
-    {
-      name: 'jump',
-      keys: ['Space'],
-    },
-  ])
+  expect(result.props.controls).toBe(controls)
   const outer = element<GameWrapperProps>(result.props.children)
   expect(outer.type).toBe(Outer)
   expect(element(outer.props.children).type).toBe(Canvas)
 })
-test('omitted and empty controls skip KeyboardControls without removing supplied wrappers', () => {
+test('omitted controls skip KeyboardControls without removing supplied wrappers', () => {
   const children = <group />
-  for (const controls of [undefined, Object.freeze({}), Object.freeze([])]) {
-    expect(sceneOf({
-      controls,
-      children,
-    })).toBe(children)
-    const outer = element<GameWrapperProps>(createGame({
-      controls,
-      children,
-      wrapper: Outer,
-      sceneWrapper: Inner,
-      physics: true,
-    }))
-    expect(outer.type).toBe(Outer)
-    const wrappedCanvas = element<ComponentProps<typeof Canvas>>(outer.props.children)
-    expect(wrappedCanvas.type).toBe(Canvas)
-    const inner = element<GameWrapperProps>(settings(wrappedCanvas).props.children)
-    expect(inner.type).toBe(Inner)
-    const world = element<ComponentProps<typeof Physics>>(inner.props.children)
-    expect(world.type).toBe(Physics)
-    expect(world.props.children).toBe(children)
-  }
-})
-test('declared actions with no assigned keys still provide keyboard state', () => {
-  for (const controls of [
-    {jump: []},
-    [
-      {
-        name: 'jump',
-        keys: [],
-      },
-    ],
-  ]) {
-    const result = element<ComponentProps<typeof KeyboardControls>>(createGame({controls}))
-    expect(result.type).toBe(KeyboardControls)
-    expect(result.props.map).toEqual([
-      {
-        name: 'jump',
-        keys: [],
-      },
-    ])
-  }
+  expect(sceneOf({children})).toBe(children)
+  const outer = element<GameWrapperProps>(createGame({
+    children,
+    wrapper: Outer,
+    sceneWrapper: Inner,
+    physics: true,
+  }))
+  expect(outer.type).toBe(Outer)
+  const wrappedCanvas = element<ComponentProps<typeof Canvas>>(outer.props.children)
+  expect(wrappedCanvas.type).toBe(Canvas)
+  const inner = element<GameWrapperProps>(settings(wrappedCanvas).props.children)
+  expect(inner.type).toBe(Inner)
+  const world = element<ComponentProps<typeof Physics>>(inner.props.children)
+  expect(world.type).toBe(Physics)
+  expect(world.props.children).toBe(children)
 })
 test('single wrappers and readonly lists nest first-to-last without mutating the caller', () => {
   const wrappers = Object.freeze([Outer, Inner]) satisfies GameWrappers

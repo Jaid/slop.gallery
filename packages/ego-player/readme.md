@@ -26,13 +26,12 @@ This ESM package exports TypeScript source for modern Bun and bundler consumers,
 
 ```tsx
 import type {EgoAction} from 'ego-player'
-import {useKeyboardControls} from '@react-three/drei/webgpu'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import EgoPlayer, {egoControls} from 'ego-player'
-import Game from 'three-fiber-game'
+import Game, {useKeyboardControls} from 'three-fiber-game'
 
 function Player() {
-  const input = useKeyboardControls<EgoAction>()[1]
+  const input = useKeyboardControls<EgoAction>()
   return <EgoPlayer input={input} position={[0, 0.05, 4]}/>
 }
 
@@ -48,14 +47,7 @@ export default function App() {
 
 Click the canvas to lock the pointer; Escape unlocks it. The example supplies a physical floor but leaves its visual appearance to you. Provide a nonzero-sized canvas container and a Suspense boundary for physics loading.
 
-`three-fiber-game` is convenient, not a dependency. Alternatively mount `EgoPlayer` inside WebGPU `Canvas` and Rapier `Physics`, with a Drei `KeyboardControls` provider outside Canvas. Convert the readonly bindings for Drei directly:
-
-```tsx
-const map = Object.entries(egoControls).map(([name, keys]) => ({
-  name,
-  keys: typeof keys === 'string' ? [keys] : [...keys],
-}))
-```
+`three-fiber-game` is convenient, not a dependency. Alternatively mount `EgoPlayer` inside WebGPU `Canvas` and Rapier `Physics` and read the input yourself.
 
 Defaults: W/A/S/D or arrow keys, Space to jump, Shift to sprint/dodge and C to crouch. `egoControls` and its arrays are frozen; create your own mapping to rebind them.
 
@@ -77,13 +69,13 @@ Update that object from your own controller or input system.
 | --- | --- |
 | `enabled` | Defaults to true. False suppresses input and buffered jumps while deceleration, gravity and collisions continue. It does not pause physics or disable mouse look. |
 | `requirePointerLock` | Defaults to true. Input requires a lock on this canvas, not an unrelated element. |
-| `pointerLock` | Defaults to true. An object forwards Drei options such as `selector`, `pointerSpeed`, `enabled`, `onLock`, `onUnlock` and `makeDefault`. The component supplies the canvas and defaults `makeDefault` to true. False omits look controls but does not implicitly change the lock requirement. |
+| `pointerLock` | Defaults to true: a click on the canvas locks the pointer, and Three’s `PointerLockControls` turn the camera as the scene’s default controls. An object sets `lockOnClick`, `pointerSpeed`, `onLock` and `onUnlock`. False omits look controls but does not implicitly change the lock requirement. |
 | `flying` | Defaults to false. True turns the player into a free-flying camera: `forward`/`backward` move along the look direction including pitch, `left`/`right` strafe, `jump`/`crouch` rise and sink and `sprint` flies at twice the sprint speed (`speed` × `sprintFactor` × 2). Flight speed is constant, without acceleration or deceleration. Gravity is off and the capsule collider is disabled, so the player passes through geometry and stops pushing bodies. Teleports go anywhere, upright, without looking for room, so with `eyeHeight` subtracted they put the eyes at an exact point. Turning it off falls from the current position. |
-| `cameraEnabled` | Defaults to true. False releases camera **position** while movement and camera smoothing continue. Control mouse look separately through `pointerLock.enabled` or the default Three controls. |
+| `cameraEnabled` | Defaults to true. False releases camera **position** while movement and camera smoothing continue. Control mouse look separately through `pointerLock` or the default Three controls. |
 
 Both `enabled` and `cameraEnabled` accept a boolean or synchronous predicate. Predicates can read mutable state or an external store without a subscription.
 
-For inspection or a cutscene, disable input and camera positioning, then disable the look controls while your camera system owns rotation. Application-managed pointer locking can pass a selector that matches only the intended lock button, or omit these controls entirely.
+For inspection or a cutscene, disable input and camera positioning, then disable the look controls while your camera system owns rotation. An application that locks the pointer itself passes `pointerLock={{lockOnClick: false}}`, or omits these controls entirely.
 
 Only one `EgoPlayer` should own a given camera and default controls. Use separate roots/cameras or the lower-level motor for additional characters.
 
@@ -190,11 +182,11 @@ motor.dispose()
 
 Supply a position-based kinematic body and its dedicated capsule collider from the same initialized Rapier instance/world. The motor owns that collider’s shape and collision groups and schedules body translation. It does not free the world, body or collider. Call `teleport(position, fallbackPosition?)` after mounting the environment to resolve a saved or initial stance, then call `step` before each world step and read snapshots afterward. Direct spawn/teleport clearance scans run only on those transitions, not on ordinary standing movement. `configure` replaces options, restoring omitted defaults. `dispose` removes the character controller and is idempotent; dispose before freeing the world.
 
-The `ego-player/motor` entry has no runtime React imports or browser globals and does not load Fiber, Drei or Rapier’s React bindings. The root entry also re-exports `EgoMotor` for convenience. Its public types reuse the Rapier peer’s types, so no second WASM runtime is bundled. The React component manages this lifecycle automatically.
+The `ego-player/motor` entry has no runtime React imports or browser globals and does not load Fiber or Rapier’s React bindings. The root entry also re-exports `EgoMotor` for convenience. Its public types reuse the Rapier peer’s types, so no second WASM runtime is bundled. The React component manages this lifecycle automatically.
 
 ## Dependencies and checks
 
-Use the manifest’s peer versions: React 19, Three r188, Fiber 10, Drei 11’s WebGPU entry and Rapier 2.2. All are peers, including Drei when `pointerLock={false}`. Import Canvas from `@react-three/fiber` so it shares a single WebGPU module with Rapier.
+Use the manifest’s peer versions: React 19, Three r188, Fiber 10 and Rapier 2.2. All are peers. Import Canvas from `@react-three/fiber` so it shares a single WebGPU module with Rapier.
 
 Run `bun run --cwd packages/ego-player test` from the repository root. Tests exercise real Rapier movement, collisions, clearance, directional sprint/dodge boosts, jumps, teleport resets, independent motors and camera stride timing. A headless React/Fiber test covers Strict Mode, updates without respawning, canvas-specific lock gating, camera ownership, refs and cleanup.
 

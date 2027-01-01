@@ -2,14 +2,12 @@ import type {EgoDump} from './EgoDiagnostics.ts'
 import type {EgoZoomMode, EgoZoomOptions, EgoZoomTransition} from './EgoZoom.ts'
 import type {EgoOptions} from './options.ts'
 import type {EgoImpact, EgoInputReader, EgoPlayerHandle, EgoPosition, EgoRotation, EgoState, EgoToggle} from './types.ts'
+import type {EgoPointerLockOptions} from './usePointerLock.ts'
 import type {RapierCollider, RapierRigidBody, RigidBodyProps} from '@react-three/rapier'
-import type {ComponentProps, ReactNode, Ref} from 'react'
-import type {PointerLockControls as PointerLockControlsImpl} from 'three/addons/controls/PointerLockControls.js'
+import type {ReactNode, Ref} from 'react'
 
-import {PointerLockControls} from '@react-three/drei/webgpu'
 import {useFrame, useThree} from '@react-three/fiber'
 import {CapsuleCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, useRapier} from '@react-three/rapier'
-import Branch from 'branch-component'
 import {quat} from 'math'
 import {useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react'
 
@@ -20,8 +18,8 @@ import EgoView from './EgoView.ts'
 import EgoZoom from './EgoZoom.ts'
 import {getCapsuleHalfHeight} from './math.ts'
 import {resolveEgoOptions} from './options.ts'
+import usePointerLock from './usePointerLock.ts'
 
-export type EgoPointerLockOptions = Omit<ComponentProps<typeof PointerLockControls>, 'camera' | 'domElement' | 'ref'>
 export type EgoPlayerProps = EgoOptions & Partial<EgoZoomOptions> & {
   /** Only the camera position writer; disable while another system owns the view. */
   cameraEnabled?: EgoToggle
@@ -53,7 +51,7 @@ export type EgoPlayerProps = EgoOptions & Partial<EgoZoomOptions> & {
   onZoomTransition?: (transition: EgoZoomTransition) => void
   /** Initial camera pitch in radians; updates intentionally reset camera orientation. */
   pitch?: number
-  /** false omits look controls; an object customizes Drei’s pointer-lock controls. */
+  /** false omits look controls; an object customizes them. */
   pointerLock?: EgoPointerLockOptions | boolean
   /** Initial world-space feet position. Use the ref to teleport after mounting. */
   position?: EgoPosition
@@ -105,7 +103,7 @@ export default function EgoPlayer({cameraEnabled = true, casualZoomFactor = 2, c
   })
   const [zoom] = useState(() => new EgoZoom)
   const zoomAmount = useRef(0)
-  const pointerControls = useRef<PointerLockControlsImpl>(null)
+  const pointerControlsRef = usePointerLock(pointerLock === true ? {} : pointerLock)
   const basePointerSpeed = typeof pointerLock === 'object' ? pointerLock.pointerSpeed ?? 1 : 1
   const onZoomChangeRef = useRef(onZoomChange)
   useLayoutEffect(() => {
@@ -120,8 +118,8 @@ export default function EgoPlayer({cameraEnabled = true, casualZoomFactor = 2, c
   }
   const resetZoom = () => {
     zoom.reset()
-    if (pointerControls.current) {
-      pointerControls.current.pointerSpeed = basePointerSpeed
+    if (pointerControlsRef.current) {
+      pointerControlsRef.current.pointerSpeed = basePointerSpeed
     }
     reportZoom(0)
   }
@@ -309,8 +307,8 @@ export default function EgoPlayer({cameraEnabled = true, casualZoomFactor = 2, c
     }
     zoomKeys.current.zoom = zoomHeld
     zoomKeys.current.sprint = sprintHeld
-    if (pointerControls.current) {
-      pointerControls.current.pointerSpeed = getEgoPointerSpeed(basePointerSpeed, zoomMode)
+    if (pointerControlsRef.current) {
+      pointerControlsRef.current.pointerSpeed = getEgoPointerSpeed(basePointerSpeed, zoomMode)
     }
     reportZoom(zoom.update(camera, zoomMode, zoomOptions, delta, onZoomTransition))
     if (active && keys.interact && !actionKeys.current.interact) {
@@ -324,11 +322,8 @@ export default function EgoPlayer({cameraEnabled = true, casualZoomFactor = 2, c
       dump: !!keys.dump,
     }
   })
-  return <>
-    <Branch if={pointerLock !== false}><PointerLockControls makeDefault {...typeof pointerLock === 'object' ? pointerLock : {}} domElement={renderer.domElement} ref={pointerControls} /></Branch>
-    <RigidBody canSleep={false} colliders={false} position={initial.position} type='kinematicPosition' userData={userData === undefined ? defaultUserData : userData} ref={bodyRef}>
-      <CapsuleCollider args={[getCapsuleHalfHeight(initial.height, initial.radius), initial.radius]} friction={0} position={[0, initial.height / 2, 0]} restitution={0} ref={colliderRef} />
-      {children}
-    </RigidBody>
-  </>
+  return <RigidBody canSleep={false} colliders={false} position={initial.position} type='kinematicPosition' userData={userData === undefined ? defaultUserData : userData} ref={bodyRef}>
+    <CapsuleCollider args={[getCapsuleHalfHeight(initial.height, initial.radius), initial.radius]} friction={0} position={[0, initial.height / 2, 0]} restitution={0} ref={colliderRef} />
+    {children}
+  </RigidBody>
 }
