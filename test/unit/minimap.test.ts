@@ -131,6 +131,8 @@ test('works hanging on the Lobby balcony’s picture walls and anywhere in the H
     ['hallway-back_north', [-1.3, 4.6, 21.55], 'upper'],
     ['hallway-alcove_south', [2, 6.2, 21.15], 'upper'],
     ['hallway-west', [-11.8, 7.8, 11.5], 'upper'],
+    ['salon-upper_east', [18.85, 8.18, -22], 'upper'],
+    ['salon-east', [19.85, 2.8, -24], 'base'],
   ] as const) {
     expect(minimapPortrait({
       ...samplePortraits[0],
@@ -198,8 +200,8 @@ test('the Bastion shows on the lower floor up to the apex of its western hairpin
   }
   expect(positionFloor('bastion', eye(slopGallery.room('bastion').spawn.position))).toBe('lower')
 })
-test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on the base floor, and the Hallway', () => {
-  expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway'])
+test('the upper floor shows the Lobby’s balcony and the Salon’s mezzanine over the rooms’ drawings on the base floor, and the Hallway', () => {
+  expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway', 'salon'])
   expect(minimapRooms.filter(room => room.id === 'lobby').map(room => room.floor)).toEqual(['base', 'upper'])
   expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper', 'base'])
   // The Lobby’s floor, under the balcony too, and the balcony’s walks.
@@ -216,8 +218,17 @@ test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on 
     expect(slopGallery.roomAt(eye(position))?.id).toBe('lobby')
     expect(positionFloor('lobby', eye(position))).toBe(floor)
   }
-  // Flying over the nave as high as the balcony stays over the base floor.
+  // Flying over the nave as high as the balcony stays over the base floor, and so does flying over the Salon’s well.
   expect(positionFloor('lobby', eye([0, deckY, -12]))).toBe('base')
+  for (const [position, floor] of [
+    [[10, 0, -24], 'base'],
+    [[10, deckY, -24], 'upper'],
+    [[14, deckY, -17], 'upper'],
+    [[14, deckY, -24], 'base'],
+  ] as const) {
+    expect(slopGallery.roomAt(eye(position))?.id).toBe('salon')
+    expect(positionFloor('salon', eye(position))).toBe(floor)
+  }
 })
 test('the Hallway shows on the upper floor all the way down to the landing at the head of the solar flight, which shows on the base floor up to its last tread, also under the landing at the crossing’s head', () => {
   const {solar, ...upperFlights} = hallwayStairs

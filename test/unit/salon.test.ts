@@ -12,22 +12,26 @@ import {portals, visibleRooms} from '../../src/lib/gallery/roomVisibility.ts'
 import {salonBench, salonCeiling, salonSculptureSocket, salonTerrazzo, salonWainscot} from '../../src/lib/gallery/salon.ts'
 import salonLantern, {domeSection, octagon, salonDomeEyeY, salonDomeSpringY, salonDrumOuterApothem, salonLanternBase, salonLanternTopY, salonWindowSpringY} from '../../src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {salonLanternCollision, salonSailLength, shellCourses} from '../../src/lib/gallery/SalonLanternGeometry.ts'
+import {salonMezzanine} from '../../src/lib/gallery/salonMezzanine.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import {wainscotFields, wallDressingSpans} from '../../src/lib/gallery/wainscot.ts'
 import {shellAttributes} from '../../src/lib/materials/ShellInlayMaterial.ts'
 import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
 import {insideOpening, placementIssue, wallCoordinates, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
+import MezzanineGeometry from '../../src/rooms/salon/components/SalonMezzanine/MezzanineGeometry.ts'
 import {reflectionGroup} from '../../src/worlds/gallery/activations.ts'
 import walls, {floorHeight, insideGallery, roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
 
 const room = rooms.find(candidate => candidate.id === 'salon')!
-const lantern = new SalonLanternGeometry(room.size)
+const lantern = new SalonLanternGeometry(salonMezzanine.size)
+const mezzanine = new MezzanineGeometry
 const doubleSided = new MeshBasicMaterial({side: DoubleSide})
 afterAll(() => {
   lantern.dispose()
+  mezzanine.dispose()
   doubleSided.dispose()
 })
-/** the parts of the lantern as meshes in the room’s frame, ready for fast raycasts */
+/** the parts of the lantern or the mezzanine as meshes in the room’s frame, ready for fast raycasts */
 const lanternMeshes = (parts: ReadonlyArray<typeof lantern.stucco>) => parts.map(part => {
   const mesh = new Mesh(part, doubleSided)
   part.boundsTree ??= new MeshBVH(part)
@@ -35,16 +39,19 @@ const lanternMeshes = (parts: ReadonlyArray<typeof lantern.stucco>) => parts.map
   mesh.updateMatrixWorld()
   return mesh
 })
-const opaque = lanternMeshes([lantern.stucco, lantern.sails, lantern.gilt, lantern.bronze])
+const opaque = lanternMeshes([lantern.stucco, lantern.sails, lantern.roof, lantern.gilt, lantern.bronze, mezzanine.stucco, mezzanine.curb, mezzanine.deck, ...Object.values(mezzanine.guard)])
 const glazing = lanternMeshes([lantern.windowGlass, lantern.lanternGlass])
 const [faceX, faceZ] = room.size.map(size => size / 2 - wallFace)
-/** Where a ray of the midday sun from the point on the floor, in the room’s frame, leaves the room: through the glass, or into the ceiling, or nowhere for a ray that leaves through the walls below it. */
-const sunlight = (x: number, z: number) => {
-  const origin = new Vector3(x, 0.1, z)
+const [upperFaceX, upperFaceZ] = salonMezzanine.size.map(size => size / 2 - wallFace)
+/** Where a ray of the midday sun from the point in the room’s frame, by default on the ground floor, leaves the room: through the glass, or into the ceilings, or nowhere for a ray that leaves through the walls of either story. */
+const sunlight = (x: number, z: number, y = 0.1) => {
+  const origin = new Vector3(x, y, z)
   const direction = new Vector3(...middaySun)
-  const ceiling = origin.clone().addScaledVector(direction, (salonLanternBase - origin.y) / direction.y)
-  if (Math.abs(ceiling.x) > faceX || Math.abs(ceiling.z) > faceZ) {
-    return
+  for (const [height, wallX, wallZ] of [[salonMezzanine.soffitY, faceX, faceZ], [salonLanternBase, upperFaceX, upperFaceZ]]) {
+    const ceiling = origin.clone().addScaledVector(direction, (height - y) / direction.y)
+    if (height > y && (Math.abs(ceiling.x) > wallX || Math.abs(ceiling.z) > wallZ)) {
+      return
+    }
   }
   const raycaster = new Raycaster(origin, direction)
   const blocked = raycaster.intersectObjects(opaque, false).at(0)
@@ -159,14 +166,14 @@ describe('the Salon', () => {
       material.dispose()
     }
   })
-  test('the lantern rises from the ceiling over the room’s middle, clear of the walls, and the room’s air reaches its finial', () => {
+  test('the lantern rises from the upper story’s ceiling over the room’s middle, clear of the walls, and the room’s air reaches its finial', () => {
     const corners = octagon(salonDrumOuterApothem + 0.1)
     for (const [x, z] of corners) {
-      expect(Math.abs(x)).toBeLessThan(faceX - 1)
-      expect(Math.abs(z)).toBeLessThan(faceZ - 1)
+      expect(Math.abs(x)).toBeLessThan(upperFaceX - 0.7)
+      expect(Math.abs(z)).toBeLessThan(upperFaceZ - 0.7)
     }
-    expect(salonLanternBase).toBe(salonCeiling.underside)
-    expect(salonLantern.window.sill).toBeGreaterThan(salonCeiling.y + salonCeiling.thickness / 2)
+    expect(salonLanternBase).toBe(salonMezzanine.ceilingY)
+    expect(salonLantern.window.sill).toBeGreaterThan(salonLanternBase + salonLantern.slab)
     expect(salonWindowSpringY).toBeGreaterThan(salonLantern.window.sill)
     expect(salonLantern.window.crown).toBeCloseTo(salonWindowSpringY + salonLantern.window.width / 2, 9)
     // The architrave round every window’s head stays clear of the cornice under the dome.
@@ -175,18 +182,21 @@ describe('the Salon', () => {
     expect(domeSection(Math.PI / 2)[1]).toBeCloseTo(salonDomeEyeY, 9)
     expect(roomClearHeight(room)).toBeCloseTo(salonLanternTopY, 9)
     expect(roomAt([room.center[0], salonDomeEyeY - 0.3, room.center[1]])).toBe('salon')
-    for (const part of [lantern.stucco, lantern.sails, lantern.gilt, lantern.bronze, lantern.windowGlass, lantern.lanternGlass]) {
+    const [atticOut, atticDrop] = salonLantern.attic
+    for (const part of [lantern.stucco, lantern.sails, lantern.roof, lantern.gilt, lantern.bronze, lantern.windowGlass, lantern.lanternGlass]) {
+      // Only the attic reaches out past the walls, over the roofs next door.
+      const out = part === lantern.stucco ? atticOut : 0
       part.computeBoundingBox()
       const {min, max} = part.boundingBox!
-      expect(Math.max(-min.x, max.x)).toBeLessThanOrEqual(room.size[0] / 2 + 1e-6)
-      expect(Math.max(-min.z, max.z)).toBeLessThanOrEqual(room.size[1] / 2 + 1e-6)
-      expect(min.y).toBeGreaterThan(5.5)
+      expect(Math.max(-min.x, max.x)).toBeLessThanOrEqual(salonMezzanine.size[0] / 2 + out + 1e-6)
+      expect(Math.max(-min.z, max.z)).toBeLessThanOrEqual(salonMezzanine.size[1] / 2 + out + 1e-6)
+      expect(min.y).toBeGreaterThanOrEqual(salonLanternBase - atticDrop - 1e-6)
       expect(max.y).toBeLessThanOrEqual(salonLanternTopY + 1e-6)
     }
   })
-  test('the stucco and the sails close up into solids, touching but never open, and face out of them', () => {
+  test('the stucco, the sails and the roof close up into solids, touching but never open, and face out of them', () => {
     const edges = new Map<string, number>
-    for (const part of [lantern.stucco, lantern.sails]) {
+    for (const part of [lantern.stucco, lantern.sails, lantern.roof]) {
       const position = part.getAttribute('position')
       const normal = part.getAttribute('normal')
       const triangles = part.index!
@@ -229,17 +239,20 @@ describe('the Salon', () => {
     expect(counts.open).toBe(0)
     expect(counts.window / total).toBeGreaterThan(0.02)
     expect(counts.window / total).toBeLessThan(0.2)
-    // Most of the lantern’s beam lands on the north wall’s socle, the rest on the floor in front of it.
-    expect(counts.lantern).toBeGreaterThan(10)
     // The arched patches of the windows on the sunny side fall north of the room’s middle, and the lantern’s farther north, by the north wall.
     const windows = sunlitBy('window')
     expect(windows.every(([, z]) => z < 0)).toBe(true)
     const sides = new Set(windows.map(([x]) => Math.sign(Math.round(x))))
     expect(sides.size).toBe(3)
-    for (const [, z] of sunlitBy('lantern')) {
-      expect(z).toBeLessThan(-4)
-      expect(z).toBeGreaterThan(-faceZ)
+    // The lantern’s beam lands on the walk upstairs, north of the well.
+    const walk = []
+    for (let x = -upperFaceX + 0.1; x < upperFaceX; x += 0.1) {
+      for (let z = -upperFaceZ + 0.1; z < -salonMezzanine.halfZ - salonMezzanine.curb; z += 0.1) {
+        walk.push(sunlight(x, z, salonMezzanine.floorY + 0.01))
+      }
     }
+    expect(walk.filter(result => result === 'lantern').length).toBeGreaterThan(100)
+    expect(walk).not.toContain('open')
   })
   test('the sails hold courses of whole shells between the creases, each about as wide as the next, half as high as wide', () => {
     const courses = shellCourses()
@@ -278,23 +291,23 @@ describe('the Salon', () => {
     }
   })
   test('a smooth collision surface lines the ceiling, the drum, the dome and the lantern', () => {
-    const [positions, indices] = salonLanternCollision(room.size)
+    const [positions, indices] = salonLanternCollision(salonMezzanine.size)
     expect(indices.length % 3).toBe(0)
     expect(indices.length).toBeGreaterThan(0)
     for (let index = 0; index < positions.length; index += 3) {
-      expect(Math.abs(positions[index])).toBeLessThanOrEqual(faceX + 1e-5)
+      expect(Math.abs(positions[index])).toBeLessThanOrEqual(upperFaceX + 1e-5)
       expect(positions[index + 1]).toBeGreaterThanOrEqual(salonLanternBase - 1e-5)
-      expect(Math.abs(positions[index + 2])).toBeLessThanOrEqual(faceZ + 1e-5)
+      expect(Math.abs(positions[index + 2])).toBeLessThanOrEqual(upperFaceZ + 1e-5)
     }
-    // Something thrown straight up anywhere in the room meets it, under the ceiling or the dome.
+    // Something thrown straight up anywhere upstairs meets it, under the ceiling or the dome.
     const geometry = new BufferGeometry
     geometry.setAttribute('position', new BufferAttribute(positions, 3))
     geometry.setIndex(new BufferAttribute(indices, 1))
     const surface = new Mesh(geometry, doubleSided)
     try {
-      for (let x = -faceX + 0.2; x < faceX; x += 0.5) {
-        for (let z = -faceZ + 0.2; z < faceZ; z += 0.5) {
-          const raycaster = new Raycaster(new Vector3(x, 2, z), new Vector3(0, 1, 0))
+      for (let x = -upperFaceX + 0.2; x < upperFaceX; x += 0.5) {
+        for (let z = -upperFaceZ + 0.2; z < upperFaceZ; z += 0.5) {
+          const raycaster = new Raycaster(new Vector3(x, salonMezzanine.floorY + 1, z), new Vector3(0, 1, 0))
           const hit = raycaster.intersectObject(surface).at(0)
           expect(hit).toBeDefined()
           expect(hit!.point.y).toBeLessThan(salonLanternTopY)
@@ -308,7 +321,7 @@ describe('the Salon', () => {
     expect(portals.some(portal => portal.rooms.includes('salon') && portal.rooms.includes('lobby') && portal.box.min.y > salonCeiling.y)).toBe(true)
     // Looking up at the drum’s west windows from under its eastern side, with the glass wall to the Lobby below the view.
     const eye = new Vector3(room.center[0] + 2.5, 1.6, room.center[1])
-    expect(visibleRooms('salon', view(eye, new Vector3(room.center[0] - salonLantern.apothem, 7, room.center[1]))).has('lobby')).toBe(true)
+    expect(visibleRooms('salon', view(eye, new Vector3(room.center[0] - salonLantern.apothem, salonWindowSpringY, room.center[1]))).has('lobby')).toBe(true)
   })
   test('wainscot runs stop at the arch trim and fit between the corners', () => {
     const south = walls.find(wall => wall.id === 'salon-south')!
