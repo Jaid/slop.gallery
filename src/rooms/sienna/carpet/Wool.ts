@@ -1,4 +1,4 @@
-import type {Design} from './Cartoon.ts'
+import type {Design} from './Design.ts'
 
 import renderCanvasTexture from 'canvas-textures/three'
 import StableRandom from 'stable-random'
@@ -6,10 +6,9 @@ import {attribute, cameraPosition, cameraProjectionMatrix, color, float, mix, mo
 import {DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalNodeMaterial, MirroredRepeatWrapping, RepeatWrapping} from 'three/webgpu'
 
 import {siennaRugSize} from '#src/lib/gallery/sienna.ts'
+import Cartoon from '#src/lib/materials/Cartoon.ts'
 import {visibleDetail, worldNormalToView} from '#src/lib/materials/filters.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
-
-import Cartoon from './Cartoon.ts'
 
 const anisotropy = graphicsProfile.surfaceAnisotropy
 const size = 256

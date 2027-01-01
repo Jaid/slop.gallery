@@ -3,9 +3,8 @@ import type {ColorRepresentation, Node} from 'three/webgpu'
 import {attribute, cameraPosition, materialColor, normalWorldGeometry, positionWorld, texture, vec2, vec3} from 'three/tsl'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
 
+import brush, {threads} from '#src/lib/materials/brush.ts'
 import {visibleDetail, worldNormalToView} from '#src/lib/materials/filters.ts'
-
-import brush, {threads} from './brush.ts'
 
 /** how far apart the tufts stand, in meters */
 const pitch = 0.0064

@@ -8,9 +8,9 @@ import lodgeInterior from '../gallery/lodgeInterior/layout.ts'
 import FieldstoneMaterial from './FieldstoneMaterial.ts'
 import LeatherMaterial from './LeatherMaterial.ts'
 import {lightIndoors} from './lights/index.ts'
+import FireweedMaterial from './lodge/FireweedMaterial.ts'
 import LodgeTimberMaterial from './LodgeTimberMaterial.ts'
 import LogWallMaterial from './LogWallMaterial.ts'
-import RugMaterial from './RugMaterial.ts'
 import {boardTimber, createBoards} from './woods.ts'
 
 /** Narrow tongue-and-groove boards between the beams, darkened by decades of wood smoke. */
@@ -38,7 +38,7 @@ export default class LodgeMaterials {
   })
   readonly leather = new LeatherMaterial
   readonly logWall = new LogWallMaterial({floorY: lodge.floorY})
-  readonly rug = new RugMaterial(lodgeInterior.rug.size)
+  readonly rug = new FireweedMaterial
   /** the firebox’s soot-blackened stone lining */
   readonly soot = new FieldstoneMaterial({brightness: 0.22})
   /** smoke has darkened the stone above the firebox opening */

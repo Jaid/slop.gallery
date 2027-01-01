@@ -14,6 +14,7 @@ import floatMarks from '../corridor/floatMarks.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
 import fractures from '../lobby/fractures.ts'
 import mica from '../lobby/mica.ts'
+import fireweed from '../lodge/fireweed.ts'
 import {oakStock, oakWear} from '../lodge/oak.ts'
 import mineralNoise from '../oculus/mineralNoise.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
@@ -25,6 +26,7 @@ const makers = {
   calcite,
   faience,
   faults,
+  fireweed,
   floatMarks,
   fractures,
   grain,

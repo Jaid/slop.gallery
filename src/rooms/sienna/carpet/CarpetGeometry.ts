@@ -1,4 +1,4 @@
-import type {Design} from './Cartoon.ts'
+import type {Design} from './Design.ts'
 
 import StableRandom from 'stable-random'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'

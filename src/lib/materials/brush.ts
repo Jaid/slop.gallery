@@ -6,7 +6,7 @@ import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 /** how many threads the tile of {@link brush} is wide, a texel each */
 export const threads = 128
 
-/** A small tile of plain noise, which the pile reads at every scale. It comes with its mip chain, as a GPU pass here would need another render pipeline just to halve it. */
+/** A small tile of plain noise, which the wool of the carpets reads at every scale. It comes with its mip chain, as a GPU pass here would need another render pipeline just to halve it. */
 export default function brush() {
   const seed = new StableRandom({seed: 'brush'})
   const size = threads

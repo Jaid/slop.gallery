@@ -1,5 +1,5 @@
-import type Cartoon from './Cartoon.ts'
-import type {Design} from './Cartoon.ts'
+import type Cartoon from '#src/lib/materials/Cartoon.ts'
+import type {Design} from './Design.ts'
 
 import {siennaRugThickness} from '#src/lib/gallery/sienna.ts'
 

@@ -1,28 +1,17 @@
-/** A weaver’s cartoon. Coordinates in millimeters from the chandelier, +y toward the vestibule. */
-export type Design = {
-  draw: (art: Cartoon) => void
-  /** A ribbed flatweave instead of clipped pile. */
-  flat?: boolean
-  fringe: {
-    color: number
-    length: number
-    spacing: number
-  }
-  /** Face height in meters, including the backing. */
-  height: number
-  name: string
-  /** A quarter cartoon continues across both axes. The weaving, dye changes and wear never mirror. */
-  quarter: boolean
-}
-
 type Thread = readonly [color: string, width: number]
 const radians = Math.PI / 180
 
-/** Draw a motif once, with as many nested outlines as it needs. */
+/** A weaver’s cartoon, which draws every motif once, with as many nested outlines as it needs. */
 export default class Cartoon {
-  constructor(readonly ctx: CanvasRenderingContext2D) {
+  constructor(readonly ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) {
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
+  }
+
+  /** Draws the same thing again, mirrored about the vertical axis. */
+  both(draw: () => void) {
+    draw()
+    this.place(0, 0, draw, 0, -1, 1)
   }
 
   oval(x: number, y: number, rx: number, ry: number, dye: string | null, ...outlines: Array<Thread>) {
@@ -51,5 +40,12 @@ export default class Cartoon {
     this.ctx.scale(sx, sy)
     draw()
     this.ctx.restore()
+  }
+
+  /** Draws something `count` times round the middle. */
+  turn(count: number, draw: (index: number) => void) {
+    for (let i = 0; i < count; i++) {
+      this.place(0, 0, () => draw(i), 360 * i / count)
+    }
   }
 }
