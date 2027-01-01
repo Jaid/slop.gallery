@@ -11,10 +11,9 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 import createGrabController from '../../src/components/Scene/interaction/grabController.ts'
 import {portraitFrame} from '../../src/frames/index.ts'
 import {markPortraitInteracted, useGallery} from '../../src/lib/gallery.ts'
-import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'
 import {corridorLanding, corridorStairs} from '../../src/lib/gallery/corridor.ts'
-import {hallwayFlights, hallwayFloors} from '../../src/lib/gallery/hallway.ts'
+import {hallwayFloors, hallwayStairs} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
 import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
@@ -202,7 +201,7 @@ test('the Bastion shows on the lower floor up to the apex of its western hairpin
 test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on the base floor, and the Hallway', () => {
   expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway'])
   expect(minimapRooms.filter(room => room.id === 'lobby').map(room => room.floor)).toEqual(['base', 'upper'])
-  expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper'])
+  expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper', 'base'])
   // The Lobby’s floor, under the balcony too, and the balcony’s walks.
   const {floorY: deckY, innerX, innerZ, outerX} = lobbyBalcony
   const walkX = (innerX + outerX) / 2
@@ -220,21 +219,27 @@ test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on 
   // Flying over the nave as high as the balcony stays over the base floor.
   expect(positionFloor('lobby', eye([0, deckY, -12]))).toBe('base')
 })
-test('the Hallway shows on the upper floor all the way down to the landing at the head of the solar flight, which stays on the base floor up to its last tread and under the landing at the crossing’s head', () => {
+test('the Hallway shows on the upper floor all the way down to the landing at the head of the solar flight, which shows on the base floor up to its last tread, also under the landing at the crossing’s head', () => {
+  const {solar, ...upperFlights} = hallwayStairs
   for (const part of Object.values(hallwayFloors)) {
     const at = eye([part.center[0], part.floorY, part.center[1]])
     expect(slopGallery.roomAt(at)?.id).toBe('hallway')
     expect(positionFloor('hallway', at)).toBe('upper')
   }
-  for (const flight of hallwayFlights) {
+  for (const flight of Object.values(upperFlights)) {
     for (const {position: [x, , z], top} of flight.blocks) {
       expect(positionFloor('hallway', eye([x, top, z]))).toBe('upper')
     }
   }
-  for (const {position: [x, , z], top} of antechamberStairs.blocks) {
+  for (const {position: [x, , z], top} of solar.blocks) {
     const at = eye([x, top, z])
-    expect(slopGallery.roomAt(at)?.id).toBe('antechamber')
-    expect(positionFloor('antechamber', at)).toBe('base')
+    expect(slopGallery.roomAt(at)?.id).toBe('hallway')
+    expect(positionFloor('hallway', at)).toBe('base')
+  }
+  // Its drawing there runs from the doorway of the Antechamber’s hall to the arch.
+  const {frame: [x, z, width, depth]} = minimapRooms.find(room => room.id === 'hallway' && room.floor === 'base')!
+  for (const [edge, expected] of [[x + width / 2, solar.start[0]], [width, solar.width], [z, solar.end[2]], [z + depth, solar.start[2]]]) {
+    expect(edge).toBeCloseTo(expected, 6)
   }
 })
 test('portrait markers take their length and depth from the framed work hanging, with a readable thickness out of its back', () => {

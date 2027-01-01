@@ -32,7 +32,7 @@ const enamel = {
   },
 }
 
-/** The Hallway’s and the solar hall’s handrails: a grip of enamel in the hue of the carpet on forked stems of brass, whose leaves cradle it, with a smiling daisy at either end. */
+/** The Hallway’s handrails: a grip of enamel in the hue of the carpet on forked stems of brass, whose leaves cradle it, with a smiling daisy at either end. */
 export default function daisyChain(rail: Rail) {
   const {length} = rail
   const dyed = metal(enamel)

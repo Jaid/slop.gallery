@@ -1,5 +1,4 @@
 import type {PlanarReflection} from '#src/lib/materials/PlanarMirrorMaterial.ts'
-import type {Texture} from 'three/webgpu'
 
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import Branch from 'branch-component'
@@ -8,11 +7,9 @@ import hsl from 'okhsl'
 import {useMemo} from 'react'
 import {Shape} from 'three/webgpu'
 
-import Broadloom from '#component/Broadloom'
-import SolarStairFlight from '#component/SolarStairFlight'
 import Box from '#src/components/Scene/primitives.tsx'
 import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {antechamberDialRadius, antechamberStairBlocks, antechamberStairs, stairHallCeilingThickness, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
+import {antechamberDialRadius, stairHallCeilingThickness, stairHallHeight, stairHalls} from '#src/lib/gallery/antechamber.ts'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import PlanarMirrorMaterial from '#src/lib/materials/PlanarMirrorMaterial.ts'
@@ -39,8 +36,8 @@ const graduations = Array.from({length: 32}, (_, i) => i * Math.PI / 16)
 const crescent = new Shape
 crescent.absarc(0, 0, 0.66, Math.PI / 3, 5 * Math.PI / 3, false)
 crescent.absarc(0.66, 0, 0.66, 4 * Math.PI / 3, 2 * Math.PI / 3, true)
-/** Both halls beside the room, under their lanterns, each with its dial on the pavement they share with it, and the flight up from the solar one, which the Hallway’s carpet runs down. */
-export default function StairHalls({stone}: {stone: Texture}) {
+/** Both halls beside the room, under their lanterns, each with its dial on the pavement they share with it. */
+export default function StairHalls() {
   return <StaticBatch name='antechamber-stair-halls'>
     {Object.entries(stairHalls).map(([id, {center: [x, z], size: [w, d]}]) => <group key={id} position={[x, 0, z]}>
       <RigidBody colliders={false} type='fixed'>
@@ -51,11 +48,9 @@ export default function StairHalls({stone}: {stone: Texture}) {
       <Lantern />
       <Dial lunar={id === 'east'} />
     </group>)}
-    <SolarStairFlight blocks={antechamberStairBlocks} flight={antechamberStairs} stone={stone} />
-    <Broadloom room='antechamber' />
   </StaticBatch>
 }
-/** Matched pavement roundels: a crescent in the hall down to Moonfall and an engraved sun in the one rising toward the floor above. */
+/** Matched pavement roundels: a crescent in the hall down to Moonfall and an engraved sun in the one the Hallway’s flight climbs out of. */
 function Dial({lunar}: {lunar: boolean}) {
   return <group name={lunar ? 'lunar-dial' : 'solar-dial'}>
     <mesh position-y={0.001} receiveShadow><cylinderGeometry args={[antechamberDialRadius, antechamberDialRadius, 0.01, 96]} /><meshStandardNodeMaterial color={enamel} roughness={0.38} /></mesh>

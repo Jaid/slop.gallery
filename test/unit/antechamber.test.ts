@@ -1,41 +1,29 @@
 import type {Vec3} from '../../src/lib/gallery/types.ts'
 
-import {afterAll, describe, expect, test} from 'bun:test'
+import {describe, expect, test} from 'bun:test'
 
-import RAPIER from '@dimforge/rapier3d-compat'
-import EgoMotor from 'ego-player/motor'
 import {vec3} from 'math'
-import {Box3, Euler, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3} from 'three/webgpu'
 
-import {antechamberArch, antechamberSize, antechamberStairBlocks, antechamberStairs, antechamberStairWallDepth, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
-import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
+import {antechamberArch, antechamberSize, antechamberZ, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import {floorThickness, onFloorRectangle} from '../../src/lib/gallery/floors.ts'
-import {hallwayFloors, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
+import {hallwayFloors, hallwayStairs, hallwayUpperFloors} from '../../src/lib/gallery/hallway.ts'
 import lobby from '../../src/lib/gallery/lobby.ts'
-import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import lobbyVault from '../../src/lib/gallery/lobbyVault.ts'
 import lowerGallery from '../../src/lib/gallery/lowerGallery.ts'
 import {ceilingMirrorY, ceilingSlab, moonfallHeight} from '../../src/lib/gallery/moonfall/config.ts'
 import {siennaVestibule} from '../../src/lib/gallery/sienna.ts'
 import {stairBlocks, stairFlights, stairTurn} from '../../src/lib/gallery/staircase.ts'
-import {stairHeadroom} from '../../src/lib/gallery/stairs/StairFlight.ts'
-import {weldedSurfaceSkin} from '../../src/lib/physics/weldedSurface.ts'
 import {insideOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {enabledRooms, litFences} from '../../src/worlds/gallery/activations.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls, {floorHeight, insideGallery, roomAt} from './fixtures/gallery.ts'
 
-await RAPIER.init()
 const {moonfall} = lowerGallery
 const moonfallEastX = moonfall.center[0] + moonfall.size[0] / 2
 const {landing} = hallwayFloors
+const {solar} = hallwayStairs
 const solarHall = stairHalls.west
 const lunarHall = stairHalls.east
-const flightWalls = walls.filter(wall => wall.id.startsWith('antechamber-stairs_'))
-const material = new MeshBasicMaterial
-afterAll(() => {
-  material.dispose()
-})
 /** the unit direction from one point to another */
 const toward = (from: Vec3, to: Vec3): Vec3 => {
   const delta = vec3.sub(vec3.create(), to, from)
@@ -43,19 +31,6 @@ const toward = (from: Vec3, to: Vec3): Vec3 => {
 }
 /** Whether nothing but air lies between the points, by the walls the placement rays meet. */
 const clear = (from: Vec3, to: Vec3) => slopGallery.wallDistance(from, toward(from, to)) > vec3.distance(from, to)
-/** The wall’s surface as a mesh in the museum’s frame. */
-const wallMesh = (id: string) => {
-  const wall = walls.find(value => value.id === id)!
-  const geometry = createArchitectureGeometry(wall)
-  const mesh = new Mesh(geometry.surface, material)
-  mesh.position.set(...wall.center)
-  mesh.rotation.y = wall.rotation
-  mesh.updateMatrixWorld(true)
-  return {
-    mesh,
-    geometry,
-  }
-}
 describe('the Antechamber’s halls', () => {
   test('a hall off either side wall of the dome, centered on it, neither reaching into the Lobby, the Sienna or its vestibule', () => {
     const [width, depth] = antechamberSize
@@ -66,7 +41,7 @@ describe('the Antechamber’s halls', () => {
       expect(hall.size[1]).toBeLessThan(depth)
     }
     const sienna = slopGallery.room('sienna')
-    const flightWest = antechamberStairs.end[0] - antechamberStairs.width / 2
+    const flightWest = solar.end[0] - solar.width / 2
     expect(solarHall.center[0] - solarHall.size[0] / 2).toBeGreaterThan(sienna.center[0] + sienna.size[0] / 2)
     expect(flightWest).toBeGreaterThan(sienna.center[0] + sienna.size[0] / 2)
     expect(flightWest).toBeGreaterThan(siennaVestibule.center[0] + siennaVestibule.size[0] / 2)
@@ -80,10 +55,12 @@ describe('the Antechamber’s halls', () => {
       expect(insideGallery([x, stairHallHeight + 0.1, z])).toBe(true)
       expect(insideGallery([x, stairHallHeight + 0.3, z])).toBe(false)
     }
-    for (const block of antechamberStairs.blocks) {
+    // The Hallway begins right behind the solar hall’s doorway.
+    expect(roomAt([solar.end[0], 1.6, solar.end[2] - 0.01])).toBe('antechamber')
+    for (const block of solar.blocks) {
       const position: Vec3 = [block.position[0], block.top + 1.6, block.position[2]]
       expect(insideGallery(position)).toBe(true)
-      expect(roomAt(position)).toBe('antechamber')
+      expect(roomAt(position)).toBe('hallway')
       expect(floorHeight(position)).toBeCloseTo(block.top, 9)
     }
     const [landingX, landingZ] = landing.center
@@ -136,7 +113,7 @@ describe('the Antechamber’s halls', () => {
     }
     // Moonfall’s fence still meets the rooms above inside the ground floor’s slab.
     const underMirror = lowerGallery.floorY + ceilingMirrorY - 0.05
-    for (const [x, z] of [[-8, 6], [0, antechamberZ], solarHall.center, [antechamberStairs.end[0], antechamberStairs.end[2] + 0.2], [-20, 23]]) {
+    for (const [x, z] of [[-8, 6], [0, antechamberZ], solarHall.center, [solar.end[0], solar.end[2] + 0.2], [-20, 23]]) {
       expect(roomAt([x, -0.3, z])).toBe('moonfall')
       expect(roomAt([x, 0.5, z])).not.toBe('moonfall')
       // Right under its mirror, high in its air, Moonfall’s own floor lies under a point, not the floor over the slab.
@@ -207,143 +184,9 @@ describe('the Antechamber’s halls', () => {
       }
     }
   })
-  test('the lamps of the halls stay on wherever their light shows: from the Lobby and from the Vesper and the Banquet across it, and up the stairs from Moonfall', () => {
+  test('the lamps of the halls stay on wherever their light shows: from the Lobby and from the Vesper and the Banquet across it, up the stairs from Moonfall and down those from the Hallway', () => {
     for (const lamp of ['antechamber-west', 'antechamber-east']) {
-      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', ...lamp.endsWith('west') ? ['hallway' as const] : [], 'lobby', 'moonfall', 'vesper'])
+      expect(litFences('antechamber', lamp).toSorted()).toEqual(['antechamber', 'banquet', 'hallway', 'lobby', 'moonfall', 'vesper'])
     }
   })
-})
-describe('the flight up out of the solar hall', () => {
-  test('climbs as steep as the stairs down to Moonfall, 20 cm risers on 40 cm treads, its roof as high over it as theirs, to a landing a riser short of halfway up to the lowest floor clear of the ground floor’s ceilings', () => {
-    const [upper] = stairFlights
-    expect(antechamberStairs.rise).toBeCloseTo(0.2, 9)
-    expect(antechamberStairs.run).toBeCloseTo(0.4, 9)
-    expect(antechamberStairs.rise).toBeCloseTo(upper.rise, 9)
-    expect(antechamberStairs.run).toBeCloseTo(upper.run, 9)
-    expect(antechamberStairs.end).toEqual([solarHall.center[0], 0, solarHall.center[1] + solarHall.size[1] / 2])
-    expect(antechamberStairs.headroom).toBe(stairHeadroom)
-    expect(landing.floorY).toBe(antechamberStairs.start[1])
-    expect(landing.center[1] - landing.size[1] / 2).toBeCloseTo(antechamberStairs.start[2], 9)
-    // The floor above lies a whole number of risers up, the fewest whose slab clears the ground floor’s ceilings, which reach 5.87 m, and the landing a riser short of halfway.
-    const risers = Math.round(lobbyBalcony.floorY / antechamberStairs.rise)
-    expect(risers * antechamberStairs.rise).toBeCloseTo(lobbyBalcony.floorY, 9)
-    expect(lobbyBalcony.floorY - floorThickness).toBeGreaterThan(5.87)
-    expect(lobbyBalcony.floorY - antechamberStairs.rise - floorThickness).toBeLessThan(5.87)
-    expect(antechamberStairs.count).toBe((risers - 1) / 2)
-  })
-  test('its blocks and walls reach no lower than the ground floor’s slab, the walls closing every tread’s edge', () => {
-    for (const block of antechamberStairBlocks) {
-      expect(block.position[1] - block.size[1] / 2).toBeGreaterThanOrEqual(-floorThickness - 1e-9)
-      expect(block.position[1] + block.size[1] / 2).toBeCloseTo(block.top, 9)
-    }
-    expect(antechamberStairBlocks.at(-1)!.size[1]).toBeCloseTo(floorThickness, 9)
-    // each tread a riser under the grade at its back, and the walls deeper still
-    expect(antechamberStairWallDepth).toBeGreaterThan(antechamberStairs.rise)
-    expect(flightWalls).toHaveLength(2)
-    for (const {id} of flightWalls) {
-      const {mesh, geometry} = wallMesh(id)
-      try {
-        const bounds = new Box3
-        expect(bounds.setFromObject(mesh).min.y).toBeGreaterThanOrEqual(-floorThickness - 1e-6)
-        const side = Math.sign(mesh.position.x - antechamberStairs.end[0])
-        for (const block of antechamberStairs.blocks) {
-          for (const edge of [-0.499, 0, 0.499]) {
-            const z = block.position[2] + block.size[2] * edge
-            const ray = new Raycaster(new Vector3(block.position[0], block.top + 0.001, z), new Vector3(side, 0, 0), 0, antechamberStairs.width / 2 + 0.5)
-            expect(ray.intersectObject(mesh).length).toBeGreaterThan(0)
-          }
-        }
-      } finally {
-        geometry.dispose()
-      }
-    }
-  })
-  for (const fps of [30, 60, 120]) {
-    for (const ascending of [true, false]) {
-      for (const offset of [-0.6, 0, 0.6]) {
-        test(`${ascending ? 'climbs' : 'descends'} it at ${fps} Hz, offset ${offset}`, () => {
-          const world = new RAPIER.World({
-            x: 0,
-            y: -9.81,
-            z: 0,
-          })
-          world.timestep = 1 / fps
-          const geometries = walls.filter(wall => wall.id.startsWith('antechamber-stairs_') || wall.id.startsWith('hallway-landing_') || wall.id === 'antechamber-west_south').map(wall => ({
-            wall,
-            geometry: createArchitectureGeometry(wall),
-          }))
-          try {
-            for (const {wall, geometry} of geometries) {
-              const rotation = new Quaternion
-              rotation.setFromAxisAngle(new Vector3(0, 1, 0), wall.rotation)
-              for (const [vertices, indices] of geometry.collision) {
-                world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setContactSkin(weldedSurfaceSkin).setTranslation(...wall.center).setRotation(rotation))
-              }
-            }
-            const box = (position: Vec3, size: Vec3, rotation?: Vec3) => {
-              const collider = RAPIER.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2).setTranslation(...position)
-              if (rotation) {
-                const quaternion = new Quaternion
-                collider.setRotation(quaternion.setFromEuler(new Euler(...rotation)))
-              }
-              world.createCollider(collider)
-            }
-            for (const block of antechamberStairBlocks) {
-              box(block.position, block.size)
-            }
-            const roof = antechamberStairs.beam(stairHeadroom, 0.18, antechamberStairs.width)
-            box(roof.position, roof.size, roof.rotation)
-            const [landingX, landingZ] = landing.center
-            const [landingWidth, landingDepth] = landing.size
-            box([landingX, landing.floorY - landing.thickness / 2, landingZ], [landingWidth, landing.thickness, landingDepth])
-            box([landingX, landing.floorY + stairHeadroom, landingZ], [landingWidth, 0.18, landingDepth])
-            box([solarHall.center[0], -floorThickness / 2, solarHall.center[1]], [solarHall.size[0], floorThickness, solarHall.size[1]])
-            // straight up the flight through the arch at its head, onto the landing beside the foot of the Hallway’s west flight
-            const path: Array<readonly [number, number]> = [[solarHall.center[0] + offset, solarHall.center[1]], [antechamberStairs.end[0] + offset, antechamberStairs.end[2] - 0.5], [antechamberStairs.start[0] + offset, landingZ]]
-            if (!ascending) {
-              path.reverse()
-            }
-            const startY = ascending ? 0 : landing.floorY
-            const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(path[0][0], startY + 0.04, path[0][1]))
-            const collider = world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.3).setTranslation(0, 0.8, 0), body)
-            const motor = new EgoMotor(RAPIER, world, body, collider)
-            const facing = new Quaternion
-            try {
-              for (let i = 0; i < 30; i++) {
-                motor.step(world.timestep, {}, facing)
-                world.step()
-              }
-              let target = 1
-              for (let i = 0; i < fps * 16 && target < path.length; i++) {
-                const position = body.translation()
-                const dx = path[target][0] - position.x
-                const dz = path[target][1] - position.z
-                if (Math.hypot(dx, dz) < Math.max(0.14, 3 / fps)) {
-                  target++
-                  continue
-                }
-                facing.setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(-dx, -dz))
-                motor.step(world.timestep, {forward: true}, facing)
-                world.step()
-              }
-              expect(target).toBe(path.length)
-              for (let i = 0; i < 60; i++) {
-                motor.step(world.timestep, {}, facing)
-                world.step()
-              }
-              expect(body.translation().y).toBeCloseTo((ascending ? landing.floorY : 0) + 0.02, 2)
-              expect(motor.grounded).toBe(true)
-            } finally {
-              motor.dispose()
-            }
-          } finally {
-            world.free()
-            for (const {geometry} of geometries) {
-              geometry.dispose()
-            }
-          }
-        })
-      }
-    }
-  }
 })

@@ -13,7 +13,7 @@ import Vault from '../../src/components/AntechamberDome/Vault.ts'
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import WallSurface from '../../src/components/Scene/WallSurface.tsx'
 import {stairRoofThickness} from '../../src/components/SolarStairFlight/index.tsx'
-import {antechamberStairs, antechamberZ, stairHallCeilingThickness, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
+import {antechamberZ, stairHallCeilingThickness, stairHallHeight, stairHalls, upperStoryRiserCount} from '../../src/lib/gallery/antechamber.ts'
 import antechamberDome from '../../src/lib/gallery/antechamberDome.ts'
 import {createArchitectureGeometry} from '../../src/lib/gallery/architecture.ts'
 import {openingCasingFronts, openingPlinth, wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
@@ -34,23 +34,23 @@ import {mountPhysics} from './helpers/inertPhysics.tsx'
 
 const [doorX, deckY, doorZ] = hallwayOrigin
 const {alcove, back, corner: platform, crossing, crossingHead, east, landing, west} = hallwayFloors
-const {eastLower, eastUpper} = hallwayStairs
+const {eastLower, eastUpper, solar} = hallwayStairs
 const {chamfer, innerX, innerZ, outerX} = lobbyBalcony
 /** the middle of either side walk */
 const walkX = (innerX + outerX) / 2
 test('both upper flights climb on from the lower passage at the solar flight’s grade, a riser more than it, behind the halls, and come up into rooms above, not inside, them', () => {
   const {west: flight} = hallwayStairs
-  expect(flight.end[1]).toBe(antechamberStairs.start[1])
+  expect(flight.end[1]).toBe(solar.start[1])
   expect(flight.end[1]).toBe(landing.floorY)
   expect(flight.end[2]).toBe(landing.center[1] - landing.size[1] / 2)
   expect(flight.start[1]).toBe(deckY)
   // A riser more than the solar flight and just as long, which ends on a landing a tread deep at its head instead.
-  expect(flight.count).toBe(upperStoryRiserCount - antechamberStairs.count)
-  expect(flight.count).toBe(antechamberStairs.count + 1)
-  expect(flight.length).toBeCloseTo(antechamberStairs.length, 9)
+  expect(flight.count).toBe(upperStoryRiserCount - solar.count)
+  expect(flight.count).toBe(solar.count + 1)
+  expect(flight.length).toBeCloseTo(solar.length, 9)
   expect([flight.entryLanding, flight.exitLanding]).toEqual([0, 0])
-  expect(antechamberStairs.entryLanding).toBeCloseTo(antechamberStairs.run, 9)
-  expect(antechamberStairs.exitLanding).toBe(0)
+  expect(solar.entryLanding).toBeCloseTo(solar.run, 9)
+  expect(solar.exitLanding).toBe(0)
   // The east flight climbs as many risers in two halves: east along the lower passage from its floor to a platform in the corner at its east end, and from the platform’s north end, along the outer wall, up into the room over the lunar hall.
   expect(eastLower.count + eastUpper.count).toBe(flight.count)
   expect(eastLower.count).toBe(eastUpper.count)
@@ -69,8 +69,8 @@ test('both upper flights climb on from the lower passage at the solar flight’s
   expect(eastUpper.start).toEqual([platform.center[0], deckY, east.center[1] + east.size[1] / 2])
   expect(east.center[0] + east.size[0] / 2).toBeCloseTo(eastUpper.start[0] + eastUpper.width / 2, 9)
   for (const stairs of hallwayFlights) {
-    expect(stairs.rise).toBeCloseTo(antechamberStairs.rise, 9)
-    expect(stairs.run).toBeCloseTo(antechamberStairs.run, 9)
+    expect(stairs.rise).toBeCloseTo(solar.rise, 9)
+    expect(stairs.run).toBeCloseTo(solar.run, 9)
   }
   // The west flight comes up south of the solar hall.
   expect(flight.start[2]).toBeGreaterThanOrEqual(stairHalls.west.center[1] + stairHalls.west.size[1] / 2)
@@ -90,12 +90,12 @@ test('both upper flights climb on from the lower passage at the solar flight’s
   expect(deckY - east.thickness).toBeGreaterThan(stairHallHeight)
   expect(gallery.mapFloor(gallery.room('hallway'), [doorX, deckY + 0.05, doorZ + 0.01])).toBe('upper')
 })
-test('the west flight climbs back past the solar flight along the Sienna, its outer wall backing onto the Sienna’s; the solar flight is the Antechamber’s all the way up, and only the landing at the head of the crossing reaches over it', () => {
+test('the west flight climbs back past the solar flight along the Sienna, its outer wall backing onto the Sienna’s; only the landing at the head of the crossing reaches over the solar flight', () => {
   const {west: flight} = hallwayStairs
   expect(flight.start[0] + flight.width / 2).toBeCloseTo(hallwayEdges.westFlightEast, 9)
-  expect(hallwayEdges.westFlightEast).toBeLessThan(antechamberStairs.start[0] - antechamberStairs.width / 2)
-  expect(flight.start[2]).toBeCloseTo(antechamberStairs.end[2], 9)
-  expect(flight.end[2]).toBeCloseTo(antechamberStairs.start[2], 9)
+  expect(hallwayEdges.westFlightEast).toBeLessThan(solar.start[0] - solar.width / 2)
+  expect(flight.start[2]).toBeCloseTo(solar.end[2], 9)
+  expect(flight.end[2]).toBeCloseTo(solar.start[2], 9)
   expect(flight.start[0] - flight.width / 2).toBeCloseTo(hallwayEdges.west, 9)
   // Both rooms face the wall they share, each its own side of it, and the Hallway’s runs on from the landing to the north end of the room over the solar hall.
   const sienna = gallery.wall('sienna-east')!
@@ -106,14 +106,12 @@ test('the west flight climbs back past the solar flight along the Sienna, its ou
   }
   expect(sienna.center[2] - sienna.width / 2).toBeLessThanOrEqual(doorZ)
   expect(sienna.center[2] + sienna.width / 2).toBeGreaterThan(flight.start[2])
-  for (const block of antechamberStairs.blocks) {
+  for (const block of solar.blocks) {
     const [x, , z] = block.position
     const on: Vec3 = [x, block.top + 1.6, z]
-    expect(gallery.roomAt(on)?.id).toBe('antechamber')
-    expect(roomContaining(on)).toBe('antechamber')
-    // Even right under its roof.
-    expect(gallery.roomAt([x, block.top + antechamberStairs.headroom - 0.1, z])?.id).toBe('antechamber')
-    expect(gallery.roomAt([x, deckY + 1.6, z])?.id === 'hallway').toBe(onFloorRectangle(crossingHead, x, z))
+    expect(gallery.roomAt(on)?.id).toBe('hallway')
+    expect(roomContaining(on)).toBe('hallway')
+    expect(gallery.contains([x, deckY + 1.6, z])).toBe(onFloorRectangle(crossingHead, x, z))
   }
   for (const block of flight.blocks) {
     const [x, , z] = block.position
@@ -207,15 +205,15 @@ test('the crossing runs west from the north end of the corner platform at its he
   expect(crossingHead.center[1] + crossingHead.size[1] / 2).toBeCloseTo(crossing.center[1] + crossing.size[1] / 2, 9)
   expect(crossingHead.center[1] - crossingHead.size[1] / 2).toBeCloseTo(west.center[1] + west.size[1] / 2, 9)
   expect(crossingHead.center[0] + crossingHead.size[0] / 2).toBeCloseTo(west.center[0] + west.size[0] / 2, 9)
-  // Whoever stands on the landing, over the solar flight, is in the Hallway, and under it in the Antechamber.
+  // It reaches over the solar flight.
   const [x, z] = crossingHead.center
-  expect(antechamberStairs.floorAt(x, z)).toBeDefined()
+  expect(solar.floorAt(x, z)).toBeDefined()
   for (const feet of [deckY + 0.02, deckY + 1.6]) {
     expect(gallery.roomAt([x, feet, z])?.id).toBe('hallway')
     expect(gallery.floorHeight([x, feet, z])).toBeCloseTo(deckY, 9)
   }
   expect(roomContaining([x, deckY + 1.6, z])).toBe('hallway')
-  expect(gallery.roomAt([x, antechamberStairs.floorAt(x, z)! + 1.6, z])?.id).toBe('antechamber')
+  expect(gallery.floorHeight([x, solar.floorAt(x, z)! + 1.6, z])).toBeCloseTo(solar.floorAt(x, z)!, 9)
   // An alcove 4 m wide and 2.3 m deep opens off the south side of its level run, its east side 1.4 m east of the run’s middle, as high, its back wall within the north walls of the lower passage and the east flight’s lower half, the back of its plaster behind their faces.
   expect(alcove.floorY).toBe(crossing.floorY)
   expect(alcove.center[0] + alcove.size[0] / 2).toBeCloseTo(crossing.center[0] + 1.4, 9)
@@ -232,8 +230,8 @@ test('the crossing runs west from the north end of the corner platform at its he
   }
   expect(roomContaining([alcove.center[0], alcove.floorY + 1.6, alcove.center[1]])).toBe('hallway')
   // Its slab clears the solar flight’s roof.
-  const along = antechamberStairs.start[2] - (crossingHead.center[1] + crossingHead.size[1] / 2)
-  expect(deckY - crossingHead.thickness).toBeGreaterThan(antechamberStairs.start[1] + antechamberStairs.grade * along + antechamberStairs.headroom + stairRoofThickness / 2)
+  const along = solar.start[2] - (crossingHead.center[1] + crossingHead.size[1] / 2)
+  expect(deckY - crossingHead.thickness).toBeGreaterThan(solar.start[1] + solar.grade * along + solar.headroom + stairRoofThickness / 2)
 })
 test('both rooms over the halls reach in to the dome, their inner walls back to back with its side walls', () => {
   for (const [side, sign] of [['east', 1], ['west', -1]] as const) {

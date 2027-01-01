@@ -59,7 +59,7 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
   },
   antechamber: async () => {
     const {default: Room} = await import('#src/rooms/antechamber/components/AntechamberRoom/index.tsx')
-    return ({stone}) => <Room stone={stone} />
+    return () => <Room />
   },
   hallway: async () => {
     const {default: Room} = await import('#src/rooms/hallway/components/HallwayRoom/index.tsx')

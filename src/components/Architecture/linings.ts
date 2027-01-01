@@ -35,7 +35,7 @@ through(['antechamber-west', 'arch'], ['antechamber-west_east', 'arch'], 'trim',
 through(['antechamber-east', 'arch'], ['antechamber-east_west', 'arch'], 'trim', 'lobbyTrim', 0.9)
 line(['antechamber-west_south', 'stairs'], stone)
 line(['antechamber-east_east', 'stairway'], stone)
-line(['hallway-landing_north', 'antechamber'], casing)
+line(['hallway-landing_north', 'stairs'], casing)
 // One run of walnut through each double wall; the last, single wall carries its own joinery into the Corridor.
 through(['vesper-south', 'sienna'], ['sienna-north', 'vesper'], 'trim', 'walnutLining', 0.9)
 through(['sienna-south', 'vestibule'], ['sienna-vestibule_north', 'sienna'], 'walnutLining')

@@ -14,9 +14,8 @@ import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
 import {maximumSeed, parseSeed} from '../../src/lib/environmentSeed.ts'
 import {cameraPose, toggleSound} from '../../src/lib/gallery/actions.ts'
-import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {climbApex} from '../../src/lib/gallery/climb.ts'
-import {hallwayFloors} from '../../src/lib/gallery/hallway.ts'
+import {hallwayFloors, hallwayStairs} from '../../src/lib/gallery/hallway.ts'
 import {useIntro} from '../../src/lib/gallery/intro.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {environmentSeed, rerollSeed} from '../../src/lib/gameSeed.ts'
@@ -307,7 +306,7 @@ test.each(['first', 'return'] as const)('the %s menu stage leaves the intro in v
     Object.assign(useIntro.getInitialState(), {orbit: null})
   }
 })
-test('the pause menu’s map follows the player where a room climbs to the floor above', () => {
+test('the pause menu’s map follows the player where a room climbs to the floor above or descends to the one below', () => {
   const initial = {...useGallery.getInitialState()}
   const pose = cameraPose.position
   const snapshot = spyOn(pauseMenu, 'getServerSnapshot').mockReturnValue({
@@ -316,13 +315,13 @@ test('the pause menu’s map follows the player where a room climbs to the floor
   })
   const [apexX, apexZ] = climbApex.point
   const {landing} = hallwayFloors
-  const {position: [solarX, , solarZ], top: solarTop} = antechamberStairs.blocks[0]
+  const {position: [solarX, , solarZ], top: solarTop} = hallwayStairs.solar.blocks[0]
   try {
-    // On the Bastion’s hairpin just short of its apex and just past it, and at the head of the Antechamber’s solar flight and on the Hallway’s landing beyond it, see the minimap’s own tests.
+    // On the Bastion’s hairpin just short of its apex and just past it, and at the head of the Hallway’s solar flight and on the landing beyond it, see the minimap’s own tests.
     for (const [room, title, position, label] of [
       ['bastion', 'The Bastion', [apexX - 0.3, -2 + 1.62, apexZ], 'Lower gallery map'],
       ['bastion', 'The Bastion', [apexX + 0.3, -1.9 + 1.62, apexZ], 'Base gallery map'],
-      ['antechamber', 'The Antechamber', [solarX, solarTop + 1.62, solarZ], 'Base gallery map'],
+      ['hallway', 'Hallway', [solarX, solarTop + 1.62, solarZ], 'Base gallery map'],
       ['hallway', 'Hallway', [landing.center[0], landing.floorY + 1.62, landing.center[1]], 'Upper gallery map'],
     ] as const) {
       Object.assign(useGallery.getInitialState(), {room})

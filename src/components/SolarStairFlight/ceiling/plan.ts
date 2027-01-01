@@ -1,7 +1,7 @@
 import type StairFlight from '#src/lib/gallery/stairs/StairFlight.ts'
 import type {Vec3} from '#src/lib/gallery/types.ts'
 
-import {hallwayFlights, hallwayFloors, hallwayLights, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
+import {hallwayFloors, hallwayLights, hallwayOrigin, hallwayStairs} from '#src/lib/gallery/hallway.ts'
 import walls from '#src/rooms/hallway/walls.ts'
 
 export type Plan = {
@@ -52,7 +52,8 @@ export class Panel {
 }
 
 const [ox, oy, oz] = hallwayOrigin
-const {headroom} = hallwayFlights[0]
+const {solar, ...upperFlights} = hallwayStairs
+const {headroom} = solar
 
 /** Wall paths run with the room on their right. A return at a reentrant corner is level even when the wall leading up to it rakes. */
 export type Wall = {
@@ -60,27 +61,30 @@ export type Wall = {
   start: Vec3
 }
 
-export function plan(solar?: StairFlight): Plan {
-  if (solar) {
-    const run = rake(solar)
-    const {point, width, depth} = run.panel
-    // The solar flight has a doorway as high as its walls at the foot, and meets the back of the papered arch at its head.
-    return {
-      doorway: run.panel,
-      runs: [run],
-      walls: [
-        {
-          start: point(width, 0, 0),
-          end: point(width, depth, 0),
-        },
-        {
-          start: point(0, depth, 0),
-          end: point(0, 0, 0),
-        },
-      ],
-    }
+/** The solar flight’s ceiling and that of everything from its landing on. They don’t join, as the wall round the arch stands between them, but share a corner, round which the cap of the flight’s east wall would otherwise turn into the passage behind the dome. */
+export const plans = (): Array<Plan> => [solarPlan(), upperPlan()]
+
+/** The solar flight has a doorway as high as its walls at the foot, and meets the back of the papered arch at its head. */
+function solarPlan(): Plan {
+  const run = rake(solar)
+  const {point, width, depth} = run.panel
+  return {
+    doorway: run.panel,
+    runs: [run],
+    walls: [
+      {
+        start: point(width, 0, 0),
+        end: point(width, depth, 0),
+      },
+      {
+        start: point(0, depth, 0),
+        end: point(0, 0, 0),
+      },
+    ],
   }
-  const edges = Object.values(walls).map(({center, rotation, width, height, slope = 0}) => {
+}
+function upperPlan(): Plan {
+  const edges = Object.entries(walls).filter(([id]) => !id.startsWith(`stairs_${solar.id}_`)).map(([, {center, rotation, width, height, slope = 0}]) => {
     const at = (u: number): Vec3 => [center[0] + ox + Math.cos(rotation) * u, center[1] + oy + height + 0.3 + slope * u, center[2] + oz - Math.sin(rotation) * u]
     return {
       start: at(-width / 2),
@@ -88,11 +92,10 @@ export function plan(solar?: StairFlight): Plan {
     }
   })
   return {
-    runs: [...(Object.keys(hallwayFloors) as Array<keyof typeof hallwayFloors>).map(level), ...hallwayFlights.map(rake)],
+    runs: [...(Object.keys(hallwayFloors) as Array<keyof typeof hallwayFloors>).map(level), ...Object.values(upperFlights).map(rake)],
     walls: edges,
   }
 }
-
 function level(id: keyof typeof hallwayFloors): Run {
   const {center: [cx, cz], size: [w, d], floorY} = hallwayFloors[id]
   const y = floorY + headroom

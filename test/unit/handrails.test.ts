@@ -5,16 +5,15 @@ import {Vector3} from 'three/webgpu'
 import daisyChain from '../../src/components/SolarStairFlight/daisyChain.ts'
 import flower from '../../src/components/SolarStairFlight/flower.ts'
 import {fitRails} from '../../src/components/SolarStairFlight/Rail.ts'
-import {antechamberStairs} from '../../src/lib/gallery/antechamber.ts'
 import {wallFace} from '../../src/lib/gallery/architectureDimensions.ts'
 import {hallwayFlights} from '../../src/lib/gallery/hallway.ts'
 import metal from '../../src/lib/materials/metals.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 
-describe('the handrails of the Hallway and the solar hall', () => {
-  for (const flight of [antechamberStairs, ...hallwayFlights]) {
+describe('the Hallway’s handrails', () => {
+  for (const flight of hallwayFlights) {
     const wall = flight.width / 2 - wallFace
-    test(`up ${flight.room}’s flight ${flight.id}, both rails start in the wall and leave the way free`, () => {
+    test(`up the flight ${flight.id}, both rails start in the wall and leave the way free`, () => {
       const rails = fitRails(flight, daisyChain)
       const point = new Vector3
       for (const {geometry} of rails.meshes) {
@@ -31,7 +30,7 @@ describe('the handrails of the Hallway and the solar hall', () => {
       }
       rails.dispose()
     })
-    test(`up ${flight.room}’s flight ${flight.id}, the daisies stand upright and look the same on both walls instead of mirrored`, () => {
+    test(`up the flight ${flight.id}, the daisies stand upright and look the same on both walls instead of mirrored`, () => {
       const rails = fitRails(flight, daisyChain)
       const [finish, drawn] = flower()[1]
       const {geometry} = rails.meshes.find(({material}) => material === metal(finish))!

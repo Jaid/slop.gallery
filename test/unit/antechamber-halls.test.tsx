@@ -3,21 +3,18 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 
 import {Ray} from '@dimforge/rapier3d-compat'
-import {Texture} from 'three/webgpu'
 
-import {antechamberStairs, stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
+import {stairHallHeight, stairHalls} from '../../src/lib/gallery/antechamber.ts'
 import StairHalls from '../../src/rooms/antechamber/components/AntechamberRoom/StairHalls.tsx'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
 
-const stone = new Texture
 let mounted: Awaited<ReturnType<typeof mountPhysics>>
 beforeAll(async () => {
-  mounted = await mountPhysics(<StairHalls stone={stone} />)
+  mounted = await mountPhysics(<StairHalls />)
   mounted.physics.step(1 / 60)
 })
 afterAll(async () => {
   await mounted[Symbol.asyncDispose]()
-  stone.dispose()
 })
 /** How far a ray from the point travels straight up or down until it meets a collider, or undefined if it meets none within `reach`. */
 const cast = ([x, y, z]: Vec3, up: boolean, reach = 10) => mounted.physics.world.castRay(new Ray({
@@ -37,15 +34,6 @@ describe('the Antechamber’s halls as mounted', () => {
         expect(cast(point, false)).toBeCloseTo(1.6, 6)
         expect(cast(point, true)).toBeCloseTo(stairHallHeight - 0.09 - 1.6, 6)
       }
-    }
-  })
-  test('the treads of the first flight hold what lands on them, under a roof and a ceiling that stop whatever is thrown up', () => {
-    for (const {position, top} of antechamberStairs.blocks) {
-      const point: Vec3 = [position[0], top + 1.6, position[2]]
-      expect(cast(point, false)).toBeCloseTo(1.6, 6)
-      const roof = cast(point, true)
-      expect(roof).toBeDefined()
-      expect(roof!).toBeLessThan(antechamberStairs.headroom - 1.6)
     }
   })
 })

@@ -3,25 +3,21 @@ import type {Vec3} from '../../src/lib/gallery/types.ts'
 import {describe, expect, test} from 'bun:test'
 
 import hsl from 'okhsl'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
-import BroadloomGeometry, {nosing} from '../../src/components/Broadloom/BroadloomGeometry.ts'
-import parts from '../../src/components/Broadloom/parts.ts'
-import Saddles from '../../src/components/Broadloom/Saddles.ts'
-import {antechamberStairs, antechamberZ, stairHalls} from '../../src/lib/gallery/antechamber.ts'
-import {hallwayFlights} from '../../src/lib/gallery/hallway.ts'
+import {hallwayFlights, hallwayFloors, hallwayStairs} from '../../src/lib/gallery/hallway.ts'
 import {hallwayCarpet, hallwayCarpetColor, hallwayCarpetRandom, hallwayCarpetSpread} from '../../src/lib/gallery/hallwayCarpet.ts'
 import {rollHslShift} from '../../src/lib/seededHsl.ts'
+import BroadloomGeometry, {nosing} from '../../src/rooms/hallway/components/Broadloom/BroadloomGeometry.ts'
+import Saddles, {thresholds} from '../../src/rooms/hallway/components/Broadloom/Saddles.ts'
 import gallery from '../../src/worlds/gallery/index.ts'
 import {collapsedTriangles} from './fixtures/geometry.ts'
 
-const runs = parts.hallway.floors
-const flights = Object.values(parts).flatMap(part => part.flights)
+const runs = Object.values(hallwayFloors)
+const {solar, ...upperFlights} = hallwayStairs
 const down = new Vector3(0, -1, 0)
 describe('the Hallway’s carpet', () => {
-  // what both rooms draw of it as one
-  const carpet = new Mesh(mergeGeometries(Object.values(parts).map(part => new BroadloomGeometry(part))), new MeshBasicMaterial)
+  const carpet = new Mesh(new BroadloomGeometry, new MeshBasicMaterial)
   const ray = new Raycaster
   const cast = (from: Vector3, direction: Vector3, reach: number) => {
     ray.set(from, direction)
@@ -40,7 +36,7 @@ describe('the Hallway’s carpet', () => {
   })
   test('covers every tread on its collider and every riser just in front of it, wall to wall', () => {
     expect(collapsedTriangles(carpet.geometry)).toBe(0)
-    for (const {blocks, heading: [hx, hz], rise, run, width} of flights) {
+    for (const {blocks, heading: [hx, hz], rise, run, width} of hallwayFlights) {
       const uphill = new Vector3(-hx, 0, -hz)
       for (const {position: [x, , z], top, tread} of blocks) {
         for (const side of [-1, 0, 1]) {
@@ -84,7 +80,8 @@ describe('the Hallway’s carpet', () => {
       }
     }
     expect(matches).toBeGreaterThan(100)
-    expect(cut).toEqual(new Set(hallwayFlights.map(({end}) => end[1].toFixed(4))))
+    // The solar flight’s last tread leads to stone.
+    expect(cut).toEqual(new Set(Object.values(upperFlights).map(({end}) => end[1].toFixed(4))))
   })
   test('is cut the same on either side of every join, so its shade doesn’t tear between the cuts, even in the arch narrower than the flight down from it', () => {
     const floors = new BroadloomGeometry({
@@ -92,7 +89,7 @@ describe('the Hallway’s carpet', () => {
       flights: [],
     })
     let cuts = 0
-    for (const flight of flights) {
+    for (const flight of hallwayFlights) {
       const {start, end, heading: [hx, hz], width} = flight
       const steps = new BroadloomGeometry({
         floors: [],
@@ -127,18 +124,15 @@ describe('the Hallway’s carpet', () => {
         expect(gallery.groundSurface('hallway', [x, top, z])).toBe('fabric')
       }
     }
-    for (const {position: [x, , z], top} of antechamberStairs.blocks) {
-      expect(gallery.groundSurface('antechamber', [x, top, z])).toBe('fabric')
-    }
-    const [footX, footY, footZ] = antechamberStairs.end
-    for (const [x, z] of [[footX, footZ - 0.05], stairHalls.west.center, [0, antechamberZ]]) {
-      expect(gallery.groundSurface('antechamber', [x, footY, z])).toBe('generic')
+    const [x, y, z] = solar.end
+    for (const [way, sound] of [[1, 'fabric'], [-1, 'generic']] as const) {
+      const foot: Vec3 = [x, y, z + way * 0.05]
+      expect(gallery.groundSurface(gallery.roomAt(foot)!.id, foot)).toBe(sound)
     }
   })
 })
 test('brass holds the carpet down wherever it meets stone, two millimeters high, but not in the arch it runs on through', () => {
-  const thresholds = Object.values(parts).flatMap(part => part.thresholds)
-  const brass = new Mesh(new Saddles(thresholds), new MeshBasicMaterial)
+  const brass = new Mesh(new Saddles, new MeshBasicMaterial)
   const over = ([x, floorY, z]: Vec3) => {
     const ray = new Raycaster(new Vector3(x, floorY + 0.1, z), down, 0, 0.2)
     return ray.intersectObject(brass).map(({point}) => point.y - floorY)
@@ -148,7 +142,7 @@ test('brass holds the carpet down wherever it meets stone, two millimeters high,
       expect(over([x + side * width, floorY, z])[0]).toBeCloseTo(0.002, 5)
     }
   }
-  expect(over(antechamberStairs.start)).toBeEmpty()
+  expect(over(solar.start)).toBeEmpty()
 })
 test('every game dyes the carpet in a hue from anywhere round the circle, except for the default one', () => {
   expect(hallwayCarpet(0)).toBe(hsl.integer(hallwayCarpetColor))

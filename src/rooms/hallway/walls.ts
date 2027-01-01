@@ -1,7 +1,6 @@
 import type {RoomWall} from '../base/Room.ts'
 
-import {antechamberStairs} from '#src/lib/gallery/antechamber.ts'
-import {hallwayDoor, hallwayEdges, hallwayFloors, hallwayOrigin, hallwayStairs, hallwayStairWallDepth} from '#src/lib/gallery/hallway.ts'
+import {hallwayDoor, hallwayEdges, hallwayFlights, hallwayFloors, hallwayOrigin, hallwayStairs, hallwayStairWallDepth} from '#src/lib/gallery/hallway.ts'
 import solarFlightWalls from '#src/lib/gallery/stairs/solarFlightWalls.ts'
 
 import {localWalls} from '../lib/walls.ts'
@@ -27,7 +26,7 @@ const door = (x: number, from: number, to: number) => ({
 
 export default {
   // The lower passage behind the dome, open where both upper flights leave it and arched where the solar flight comes up.
-  landing_north: wall(westFlightEast, turn, landingEast, turn, landingY, {holes: {antechamber: door(antechamberStairs.start[0], westFlightEast, landingEast)}}),
+  landing_north: wall(westFlightEast, turn, landingEast, turn, landingY, {holes: {stairs: door(hallwayStairs.solar.start[0], westFlightEast, landingEast)}}),
   landing_west: wall(west, south, west, turn, landingY),
   back_north: wall(landingEast, turn, eastFoot, turn, landingY),
   south: wall(eastFoot, south, west, south, landingY),
@@ -45,7 +44,8 @@ export default {
   alcove_west: wall(alcoveWest, alcoveSouth, alcoveWest, crossingSouth, cornerY),
   crossing_head_south: wall(westInner, crossingSouth, crossingWest, crossingSouth),
   crossing_head_west: wall(crossingWest, crossingSouth, crossingWest, head),
-  ...localWalls('hallway', hallwayOrigin, Object.values(hallwayStairs).flatMap(flight => solarFlightWalls(flight, hallwayStairWallDepth(flight)))),
+  // The flights, the solar one from the doorway of its hall.
+  ...localWalls('hallway', hallwayOrigin, hallwayFlights.flatMap(flight => solarFlightWalls(flight, hallwayStairWallDepth(flight), flight === hallwayStairs.solar ? 'doorway' : undefined))),
   // The room over the lunar hall, which the east flight comes up into at its south-east corner, with the east arch in the middle of its north wall.
   east: wall(east, north, east, eastSouth),
   east_south: wall(eastFlightWest, eastSouth, eastInner, eastSouth),

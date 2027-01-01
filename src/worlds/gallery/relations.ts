@@ -24,7 +24,7 @@ export const openings: ReadonlyArray<Opening> = [
   },
   {
     rooms: ['antechamber', 'hallway'],
-    holes: [['hallway-landing_north', 'antechamber']],
+    holes: [['antechamber-west_south', 'stairs']],
   },
   // The two arches between the Hallway’s rooms over the halls and the ends of the Lobby balcony’s south walk.
   ...(['east', 'west'] as const).map((side): Opening => ({

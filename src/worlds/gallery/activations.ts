@@ -80,11 +80,12 @@ const activations = {
     },
   },
   banquet: {
-    rooms: ['lobby', 'salon', 'forge', 'vesper', 'antechamber', 'oculus'],
+    rooms: ['lobby', 'salon', 'forge', 'vesper', 'antechamber', 'hallway', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
-      // Across the Lobby, the solar hall shows through the Antechamber’s doorway.
+      // Across the Lobby, the solar hall shows through the Antechamber’s doorway, and through its own the foot of the Hallway’s first flight.
       antechamber: ['west', 'east'],
+      hallway: 'landing',
       lobby: [
         'chandelier_middle',
         'chandelier_south',
@@ -110,12 +111,18 @@ const activations = {
     },
   },
   hallway: {
-    // At the two high arches the Lobby opens up below the rail; at the low arch the solar stair leads back to its hall.
+    // At the two high arches the Lobby opens up below the rail; down the solar flight its hall lies in sight, and through that the Lobby and the Banquet beyond.
     rooms: ['lobby', 'antechamber', 'forge', 'salon', 'vesper', 'banquet', 'oculus'],
     reflectionGroup: 'ground',
     visibleLamps: {
       lobby: ['chandelier_north', 'chandelier_middle', 'chandelier_south'],
-      antechamber: 'west',
+      // In the solar hall and the dome, which the lamp of the lunar hall reaches too.
+      antechamber: ['west', 'east'],
+      banquet: [
+        'led_north',
+        'led_middle',
+        'led_south',
+      ],
     },
   },
   sienna: {

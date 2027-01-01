@@ -1,10 +1,10 @@
+import type {FloorRectangle} from '#src/lib/gallery/floors.ts'
 import type StairFlight from '#src/lib/gallery/stairs/StairFlight.ts'
-import type {BroadloomPart} from './parts.ts'
 
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
 import {baseboardBandFront} from '#src/lib/gallery/architectureDimensions.ts'
-import {hallwayOrigin} from '#src/lib/gallery/hallway.ts'
+import {hallwayFlights, hallwayFloors, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
 import walls from '#src/rooms/hallway/walls.ts'
 import {placeWalls} from '#src/rooms/lib/walls.ts'
 
@@ -114,9 +114,12 @@ function rows({count, entryLanding, length, rise, run, start}: StairFlight) {
   return list
 }
 
-/** The carpet over level `floors` and down `flights`, wall to wall, right on their colliders. Dye, pile and shade carry on across every join, also to what another room draws of it. */
+/** One carpet over all the level `floors` and down every one of the `flights`, or only those given, wall to wall, right on their colliders. Dye, pile and shade carry on across every join. */
 export default class BroadloomGeometry extends BufferGeometry {
-  constructor({flights, floors}: Pick<BroadloomPart, 'flights' | 'floors'>) {
+  constructor({flights = hallwayFlights, floors = Object.values(hallwayFloors)}: {
+    flights?: ReadonlyArray<StairFlight>
+    floors?: ReadonlyArray<FloorRectangle & {floorY: number}>
+  } = {}) {
     super()
     const positions: Array<number> = []
     const normals: Array<number> = []
