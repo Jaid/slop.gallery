@@ -227,13 +227,16 @@ const main = async (frame: string, options: RenderFrameValues) => {
     await page.evaluate(async (input: {
       angle: number
       delta: number
+      seconds: number
     }) => {
       globalThis.slopGallery!.holdTurntable!(input.angle)
       await globalThis.virtualAudio?.advance(input.delta)
+      globalThis.virtualClock!.animationSeconds = input.seconds
       globalThis.virtualClock!.step(input.delta)
     }, {
       angle: Math.PI * 2 * turns * index / frameCount,
       delta: 1 / fps,
+      seconds: index / fps,
     })
     // Let TRAA converge on the turned work at the same moment.
     return settleFrames
