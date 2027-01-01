@@ -19,6 +19,7 @@ import {oakStock, oakWear} from '../lodge/oak.ts'
 import mineralNoise from '../oculus/mineralNoise.ts'
 import brushwork from '../salon/brushwork.ts'
 import palmette from '../salon/palmette.ts'
+import velvetDie from '../sienna/velvetDie.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import waterleaf from '../vesper/waterleaf.ts'
 
@@ -45,6 +46,7 @@ const makers = {
   toolMarks,
   tooth,
   trowel,
+  velvetDie,
   waterleaf,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>

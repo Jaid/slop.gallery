@@ -26,7 +26,7 @@ export const cellLed = {
   drop: 0.32,
 } as const
 
-/** The room the Sandbox opens with unless `?room` names the Studio: a sealed hall with the Arena’s marble underfoot, papered like the Sienna under a gabled ceiling glazed with roof lights, which let in the moon, and the Sienna’s chandelier, laid out around the middle of its floor. Beyond the arch through its north wall, a short passage leads on to a round room where its layout stands a pedestal for every item it holds, upholstered in the Arena’s velvet and lit by an LED panel in the middle of its ceiling, or a door closes the arch while it holds none. */
+/** The room the Sandbox opens with unless `?room` names the Studio: a sealed hall with the Arena’s marble underfoot, papered in gilt damask under a gabled ceiling glazed with roof lights, which let in the moon, and the Sienna’s chandelier, laid out around the middle of its floor. Beyond the arch through its north wall, a short passage leads on to a round room where its layout stands a pedestal for every item it holds, upholstered in the Arena’s velvet and lit by an LED panel in the middle of its ceiling, or a door closes the arch while it holds none. */
 export default class Cell extends Room {
   override readonly air: Array<Box3>
   override readonly description = 'Nothing in it yet.'

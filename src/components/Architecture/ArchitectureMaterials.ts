@@ -15,7 +15,6 @@ import {bastionStone} from '#src/lib/materials/bastion/index.ts'
 import CastleStoneMaterial from '#src/lib/materials/CastleStoneMaterial.ts'
 import ClawdsWallpaperMaterial from '#src/lib/materials/ClawdsWallpaperMaterial.ts'
 import CorridorHallWallMaterial from '#src/lib/materials/CorridorHallWallMaterial.ts'
-import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
@@ -24,6 +23,7 @@ import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
 import IntonacoMaterial from '#src/lib/materials/salon/IntonacoMaterial.ts'
+import VoidedVelvetMaterial from '#src/lib/materials/sienna/VoidedVelvetMaterial.ts'
 import WaterleafMaterial from '#src/lib/materials/vesper/WaterleafMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
@@ -93,11 +93,6 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('corridorWood', () => lightIndoors(new LodgeWoodMaterial))
   }
 
-  /** the Sienna’s damask, above its dark wood */
-  get damask(): NodeMaterial {
-    return this.once('damask', () => new DamaskWallpaperMaterial)
-  }
-
   get forge() {
     return this.once('forge', () => new ForgeMaterials)
   }
@@ -140,6 +135,11 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('salon', () => new IntonacoMaterial)
   }
 
+  /** the Sienna’s crimson velvet brocaded with gold, above its dark wood */
+  get velvet(): NodeMaterial {
+    return this.once('velvet', () => new VoidedVelvetMaterial)
+  }
+
   /** the Vesper’s gilded palm fans on green stucco, and its gilt beads */
   get vesperWall(): NodeMaterial {
     return this.once('vesperWall', () => new WaterleafMaterial)
@@ -177,7 +177,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return wall.id.startsWith('lobby-upper_') ? this.picturePlaster : this.lobbyWall
       }
       case 'sienna': {
-        return this.damask
+        return this.velvet
       }
       case 'antechamber': {
         return this.antechamber
