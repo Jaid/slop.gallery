@@ -73,8 +73,11 @@ test('every pixel field comes in the size its material asks for', () => {
   const sizes = {
     faults: 4096 * 384 * 2,
     floatMarks: 512 ** 2 * 4,
+    fractures: 512 ** 2 * 4,
     grain: 256 ** 2 * 4,
+    gravel: 512 ** 2 * 4,
     limeAndLeaf: 512 ** 2 * 4,
+    mica: 512 * 1024 * 4,
     mineral: 512 ** 2 * 4,
     quarry: 256 ** 2 * 4,
     toolMarks: 256 ** 2 * 4,
