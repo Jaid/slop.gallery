@@ -8,7 +8,7 @@ import Chandelier from '#component/Chandelier'
 import SiennaWainscot from '#component/SiennaWainscot'
 import Box from '#src/components/Scene/primitives.tsx'
 import {floorThickness} from '#src/lib/gallery/floors.ts'
-import {siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingBoards, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
+import {siennaCeiling, siennaCeilingBeam, siennaCeilingBeamOffsets, siennaCeilingBeamY, siennaCeilingBoards, siennaVestibule, siennaVestibuleCeiling} from '#src/lib/gallery/sienna.ts'
 import PlankFloorMaterial from '#src/lib/materials/PlankFloorMaterial.ts'
 import {createBoards, createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
@@ -36,7 +36,7 @@ export default function SiennaRoom() {
         <CuboidCollider args={[room.size[0] / 2, floorThickness / 2, room.size[1] / 2]} position={[0, -floorThickness / 2, 0]} />
         <CuboidCollider args={[room.size[0] / 2, 0.15, room.size[1] / 2]} position={[0, 5.9, 0]} />
         <Box color={hsl.integer(56, 42, 18)} envMapIntensity={mirrorReflections ? 1 : 0} name='sienna-floor-slab' position={[0, -floorThickness / 2, 0]} size={[room.size[0], floorThickness, room.size[1]]} />
-        <Box material={ceiling} name='sienna-ceiling' position={[0, 5.78, 0]} size={[room.size[0], 0.18, room.size[1]]} />
+        <Box material={ceiling} name='sienna-ceiling' position={[0, siennaCeiling.y, 0]} size={[room.size[0], siennaCeiling.thickness, room.size[1]]} />
       </RigidBody>
       <mesh name='sienna-wood-floor' position={[0, 0.001, 0]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[...room.size]} />

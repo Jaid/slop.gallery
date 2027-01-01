@@ -157,7 +157,7 @@ export function insideOpening(hole: WallOpening, u: number, y: number) {
 }
 
 /** The world position `offset` meters in front of a wall, at wall coordinate `u` and height `y`. */
-export function wallPosition(targetWall: Wall, u: number, y: number, offset = hangingOffset): Vec3 {
+export function wallPosition(targetWall: Pick<Wall, 'center' | 'curveRadius' | 'rotation'>, u: number, y: number, offset = hangingOffset): Vec3 {
   const sin = Math.sin(targetWall.rotation)
   const cos = Math.cos(targetWall.rotation)
   const radius = targetWall.curveRadius

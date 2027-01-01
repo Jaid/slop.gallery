@@ -4,6 +4,7 @@ import {BoxGeometry, ExtrudeGeometry, Shape, Vector3} from 'three/webgpu'
 
 import {balconyGuardLine, lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import PolylineTubeGeometry from '#src/lib/gallery/railings/PolylineTubeGeometry.ts'
+import salonArchBands from '#src/lib/gallery/salonArchBands.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
 /** A sunrise in each panel: two cast half-hoops joined by five flat spokes, seen in silhouette from the floor below. Drawn in the xy plane with its foot at the origin. */
@@ -70,7 +71,7 @@ export default class BalconyIronwork {
     }
     fan.dispose()
     this.iron = mergeParts(iron)
-    this.bronze = mergeParts(bronze)
+    this.bronze = mergeParts([...bronze, salonArchBands(-1)])
   }
 
   dispose() {

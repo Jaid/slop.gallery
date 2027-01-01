@@ -1,8 +1,10 @@
 import {Geofence} from 'geofency'
 
+import {antechamberRiser} from '#src/lib/gallery/antechamber.ts'
 import {groundFenceY} from '#src/lib/gallery/floors.ts'
-import salon from '#src/lib/gallery/salon.ts'
+import salon, {salonCeiling} from '#src/lib/gallery/salon.ts'
 import {salonLanternTopY} from '#src/lib/gallery/salonLantern.ts'
+import {salonMezzanine} from '#src/lib/gallery/salonMezzanine.ts'
 
 import Room from '../base/Room.ts'
 import floorBox from '../lib/floorBox.ts'
@@ -11,19 +13,26 @@ import cameras from './cameras.ts'
 import map from './map.svg?raw'
 import slots from './slots.ts'
 import spawns from './spawns.ts'
+import upperMap from './upperMap.svg?raw'
 import walls from './walls.ts'
 
 /** Lit through the windows of its lantern, without lamps of its own. */
 export default class Salon extends Room {
-  // Up to the lantern’s finial.
-  override readonly air = floorBox(salon.size, 0, salonLanternTopY)
+  // The meter under the Lobby’s east walk belongs to the Salon only downstairs.
+  override readonly air = [
+    floorBox(salonMezzanine.size, salonMezzanine.soffitY, salonLanternTopY - salonMezzanine.soffitY, [salonMezzanine.offsetX, 0]),
+    floorBox(salon.size, 0, salonMezzanine.soffitY),
+  ]
   override readonly description = 'Hung frame to frame. Judged elbow to elbow.'
-  // Everything over its floor plan from the slab up, the lantern included.
   override readonly fence = new Geofence([{
-    ...footprint([this.air]),
-    floor: groundFenceY,
+    ...footprint([this.air[0]]),
+    floor: salonMezzanine.soffitY,
+  }, {
+    ...footprint([this.air[1]]),
+    y: groundFenceY,
+    y2: salonMezzanine.soffitY,
   }])
-  override readonly height = 5.8
+  override readonly height = salonCeiling.y
   override readonly id = 'salon'
   override readonly size = salon.size
   override readonly spawn = spawns['']
@@ -38,9 +47,13 @@ export default class Salon extends Room {
       skybox: 'sky',
       walls,
       map,
+      upperMap: {
+        from: salonMezzanine.floorY - antechamberRiser / 2,
+        map: upperMap,
+      },
       slots,
       // The lantern’s windows let the sun in as narrow shafts, which need thicker air than a whole glazed ceiling to show.
-      volumetricSun: 3,
+      volumetricSun: 2.2,
     })
   }
 }

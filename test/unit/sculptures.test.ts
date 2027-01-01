@@ -3,7 +3,7 @@ import type {SculptureId} from '../../src/sculptures/index.ts'
 import {expect, test} from 'bun:test'
 
 import {salonSculptureSocket} from '../../src/lib/gallery/salon.ts'
-import salonLantern, {salonLanternBase} from '../../src/lib/gallery/salonLantern.ts'
+import {salonMezzanine} from '../../src/lib/gallery/salonMezzanine.ts'
 import {salonSculpture, salonSculptureId, salonSculptureSpot} from '../../src/lib/gallery/salonSculpture.ts'
 import {environmentSeed} from '../../src/lib/gameSeed.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
@@ -24,7 +24,7 @@ test('every sculpture has its own model and fits on the Salon socket under the c
     expect(sculpture.size.every(side => Number.isFinite(side) && side > 0)).toBe(true)
     expect(sculpture.size[0]).toBeLessThanOrEqual(width)
     expect(sculpture.size[2]).toBeLessThanOrEqual(depth)
-    expect(salonSculptureSpot[1] + sculpture.size[1]).toBeLessThan(salonLanternBase - salonLantern.ring[1] - salonLantern.bead)
+    expect(salonSculptureSpot[1] + sculpture.size[1]).toBeLessThan(salonMezzanine.clearanceY)
     const model = await sculpture.loadModel()
     expect(model).toBeFunction()
     models.add(model)

@@ -10,13 +10,14 @@ import {floorThickness} from '#src/lib/gallery/floors.ts'
 import {forgeVestibule} from '#src/lib/gallery/forge.ts'
 import {forgeVestibuleFloor} from '#src/lib/gallery/forgeVestibule.ts'
 import {hallwayFloorsAt, insideHallway} from '#src/lib/gallery/hallway.ts'
-import {insideLobbyBalcony, lobbyBalconyFloor} from '#src/lib/gallery/lobbyBalcony.ts'
+import {insideLobbyBalcony, lobbyBalcony, lobbyBalconyFloor} from '#src/lib/gallery/lobbyBalcony.ts'
 import {insideLodgeWindow, lodgeBayFloor, lodgeWindowFloor} from '#src/lib/gallery/lodge.ts'
 import lowerGallery, {rampFloorHeight, tunnelContains, tunnelFloorHeight} from '#src/lib/gallery/lowerGallery.ts'
 import {craterTerrain} from '#src/lib/gallery/moonfall/CraterTerrain.ts'
 import {insideApse, platformFloorHeight} from '#src/lib/gallery/oculusApse.ts'
 import {balconyFloorHeight} from '#src/lib/gallery/oculusBalcony.ts'
 import {towerFloorHeight} from '#src/lib/gallery/oculusTower.ts'
+import {salonMezzanineFloor} from '#src/lib/gallery/salonMezzanine.ts'
 import {siennaVestibule, siennaVestibuleFloor} from '#src/lib/gallery/sienna.ts'
 import {insideStairway, stairFloorHeight} from '#src/lib/gallery/staircase.ts'
 import {displayFloorHeight, insideTunnelDisplay} from '#src/lib/gallery/tunnelDisplays.ts'
@@ -60,6 +61,7 @@ export default class GalleryNavigation {
       stairHallFloor(x, z),
       ...hallwayFloorsAt(x, z),
       lobbyBalconyFloor(x, y, z),
+      salonMezzanineFloor(x, y, z),
       ...bastionFloors(x, z),
       corridorPassage.floorAt(x, z),
       corridorLanding.floorAt(x, z),
@@ -84,6 +86,10 @@ export default class GalleryNavigation {
       return insideCorridor(position) || insideCorridorHall(position)
     }
     const [x, y, z] = position
+    // Above the glass the westernmost meter is the Lobby’s walk, not Salon air all the way up to the lantern.
+    if (room.id === 'salon' && y >= lobbyBalcony.soffitY && x < lobbyBalcony.outerX) {
+      return false
+    }
     const main = inPlan(room, x, z)
     // The Antechamber’s halls beyond its floor plan, up to just over their flat ceilings.
     if (!main && room.id === 'antechamber' && stairHallFloor(x, z) !== undefined) {

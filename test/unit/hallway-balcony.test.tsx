@@ -364,9 +364,10 @@ test('the balcony arches carry the Lobby’s marble through both walls, leaving 
     materials.dispose()
   }
 })
-test('each side has a real, front-facing miniature slot in every upper bay, in reach from behind the guard, and the deck hides the bays from aim below', () => {
+test('each side has a real, front-facing miniature slot in every upper picture bay, in reach from behind the guard, and the deck hides the bays from aim below', () => {
   const slots = gallery.room('lobby').slots().filter(slot => slot.wallId.startsWith('lobby-upper_'))
-  expect(slots).toHaveLength(2 * vaultBays().length)
+  expect(slots).toHaveLength(2 * vaultBays().length - 1)
+  expect(slots.some(slot => slot.id === 'lobby-upper_east_2')).toBe(false)
   for (const slot of slots) {
     const [x, y, z] = slot.position
     expect(slot.width * slot.height).toBeCloseTo(0.75, 2)

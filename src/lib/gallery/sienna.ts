@@ -5,7 +5,6 @@ import hsl from 'okhsl'
 
 import {boardTimber} from '../materials/woods.ts'
 import {wallFace} from './architectureDimensions.ts'
-import {salonCeiling} from './salon.ts'
 
 /** how long each of the walls round the Sienna’s square floor plan is */
 const side = 12
@@ -39,10 +38,16 @@ export const siennaVestibule = {
   height: number
 }
 
+/** The Sienna’s flat ceiling. */
+export const siennaCeiling = {
+  y: 5.78,
+  thickness: 0.18,
+} as const
+
 /** the vestibule’s ceiling slab, as thick as the room’s and as far under the vestibule’s height as the room’s under its own */
 export const siennaVestibuleCeiling = {
-  y: siennaVestibule.height - (sienna.height - salonCeiling.y),
-  thickness: salonCeiling.thickness,
+  y: siennaVestibule.height - (sienna.height - siennaCeiling.y),
+  thickness: siennaCeiling.thickness,
 } as const
 
 /** The Sienna’s floor height under the point in its vestibule, which lies outside its square floor plan. */

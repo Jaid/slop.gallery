@@ -15,6 +15,7 @@ import formatByline from '#src/lib/gallery/formatByline.ts'
 import {salonSculptureSocket, salonTerrazzo} from '#src/lib/gallery/salon.ts'
 import salonLantern, {salonDomeSpringY, salonLanternBase} from '#src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {lanternPaneSize, salonLanternCollision, shellFilletLines} from '#src/lib/gallery/SalonLanternGeometry.ts'
+import {salonMezzanine} from '#src/lib/gallery/salonMezzanine.ts'
 import {salonSculpture} from '#src/lib/gallery/salonSculpture.ts'
 import salonStoneMaterial from '#src/lib/gallery/salonStoneMaterial.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
@@ -28,23 +29,31 @@ import {graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 import SalonDado from '../SalonDado/index.tsx'
+import SalonMezzanine from '../SalonMezzanine/index.tsx'
 import SalonOttoman from '../SalonOttoman/index.tsx'
 import SalonSculpture from '../SalonSculpture/index.tsx'
 
 const {mirrorReflections} = graphicsProfile
 const room = slopGallery.room('salon')
-const salonWalls = slopGallery.walls.filter(wall => wall.room === 'salon')
+const salonWalls = slopGallery.walls.filter(wall => wall.room === 'salon' && wall.center[1] === room.floorY)
 /**
  * The daylight the lantern bounces round, which the renderer leaves out: the sky’s through the windows, cool, the more the higher up inside the drum, and the sunlit floor’s, warm, onto the ceiling round it.
  * Without it, the ceiling, the drum and the dome would only get the fill’s olive ground light and turn khaki and dull.
  */
-const bounce = daylight.mul(vec3(...new Color(hsl.integer(269, 100, 92))).mul(positionWorld.y.smoothstep(salonLanternBase, salonDomeSpringY).mul(0.05).add(0.05)).add(vec3(...new Color(hsl.integer(69, 100, 95.7))).mul(0.025)))
+const bounce = daylight.mul(vec3(...new Color(hsl.integer(269, 100, 92))).mul(positionWorld.y.smoothstep(salonLanternBase, salonDomeSpringY).mul(0.04).add(0.09)).add(vec3(...new Color(hsl.integer(69, 100, 95.7))).mul(0.025)))
 
 /** The Salon: walls frescoed in Pompeian red over a socle painted as marble and hung frame to frame, polished terrazzo underfoot and, overhead, a lantern after the Tribuna of the Uffizi. */
 export default function SalonRoom({glass, stone}: {
   glass: Material
   stone: Texture
 }) {
+  // Lime stucco a shade toward pink rather than yellow, so the shade under the ceiling doesn’t turn khaki.
+  const stucco = useDisposable(useMemo(() => new ArchitecturalPlasterMaterial({
+    baseColor: hsl.integer(63, 36, 91),
+    bounce,
+    heavy: isHeavy,
+    roughness: 0.86,
+  }), []))
   const terrazzo = useDisposable(useMemo(() => new TerrazzoFloorMaterial({
     center: room.center,
     size: room.size,
@@ -61,8 +70,11 @@ export default function SalonRoom({glass, stone}: {
   return <group name='salon'>
     <group position={[room.center[0], 0, room.center[1]]}>
       <RoomFloor glass={glass} materials={floor} room={room} stone={stone} />
-      <Lantern />
     </group>
+    <group position={[salonMezzanine.center[0], 0, salonMezzanine.center[1]]}>
+      <Lantern stucco={stucco} />
+    </group>
+    <SalonMezzanine stucco={stucco} />
     <SalonDado walls={salonWalls} />
     <SalonOttoman />
     <SculptureSocket />
@@ -70,16 +82,9 @@ export default function SalonRoom({glass, stone}: {
 }
 
 /** The ceiling and its lantern: the drum’s windows and the lantern over the dome’s eye let the sun in, the stucco, the shells, the gilding and the bronze shade it. */
-function Lantern() {
-  const geometry = useDisposable(useMemo(() => new SalonLanternGeometry(room.size), []))
-  const collision = useMemo(() => salonLanternCollision(room.size), [])
-  // Lime stucco a shade toward pink rather than yellow, so the shade under the ceiling doesn’t turn khaki.
-  const stucco = useDisposable(useMemo(() => new ArchitecturalPlasterMaterial({
-    baseColor: hsl.integer(63, 36, 91),
-    bounce,
-    heavy: isHeavy,
-    roughness: 0.86,
-  }), []))
+function Lantern({stucco}: {stucco: Material}) {
+  const geometry = useDisposable(useMemo(() => new SalonLanternGeometry(salonMezzanine.size), []))
+  const collision = useMemo(() => salonLanternCollision(salonMezzanine.size), [])
   const shells = useDisposable(useMemo(() => new ShellInlayMaterial({
     bounce,
     crease: salonLantern.shells.crease,

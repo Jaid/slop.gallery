@@ -1,7 +1,7 @@
 import {ExtrudeGeometry, Path, Shape, Vector2} from 'three/webgpu'
 
 import lobby from '#src/lib/gallery/lobby.ts'
-import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, salonBay} from '#src/lib/gallery/lobbyBalcony.ts'
 import {shoulder, vaultBays} from '#src/lib/gallery/lobbyVault.ts'
 import {insetPolygon, mergeParts} from '#src/lib/geometry.ts'
 
@@ -11,7 +11,7 @@ export default function pictureFillets() {
   const low = lobbyBalcony.floorY + 0.32
   const high = shoulder.y - 0.21
   const cut = 0.19
-  return mergeParts(vaultBays().flatMap(([north, south]) => {
+  return mergeParts(vaultBays().flatMap(([north, south], index) => {
     const w = (south - north) / 2
     const corners = [[-w + cut, low], [w - cut, low], [w, low + cut], [w, high - cut], [w - cut, high], [-w + cut, high], [-w, high - cut], [-w, low + cut]] as const
     const shape = new Shape(corners.map(([x, y]) => new Vector2(x, y)))
@@ -23,6 +23,7 @@ export default function pictureFillets() {
       bevelThickness: 0.002,
       bevelSegments: 1,
     })
-    return [-1, 1].map(side => (side < 0 ? bead.clone() : bead).rotateY(-side * Math.PI / 2).translate(side * lobbyBalcony.upperFace, 0, middleZ + (north + south) / 2))
+    const sides = index === salonBay ? [-1] : [-1, 1]
+    return sides.map((side, i) => (i === sides.length - 1 ? bead : bead.clone()).rotateY(-side * Math.PI / 2).translate(side * lobbyBalcony.upperFace, 0, middleZ + (north + south) / 2))
   }))
 }

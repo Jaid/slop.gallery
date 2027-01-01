@@ -6,13 +6,13 @@ import {vec3} from 'math'
 import {useRef} from 'react'
 
 import Orbitable from '#component/Orbitable'
-import {salonCeiling} from '#src/lib/gallery/salon.ts'
+import {salonMezzanine} from '#src/lib/gallery/salonMezzanine.ts'
 import {salonSculpture, salonSculptureSpot} from '#src/lib/gallery/salonSculpture.ts'
 
 const Model = await salonSculpture.loadModel()
 const orbit = {
   radius: vec3.length(salonSculpture.size) / 2,
-  ceilingY: salonCeiling.underside,
+  ceilingY: salonMezzanine.clearanceY,
 }
 
 /** The Salon supplies the placement and inspection target; the selected model supplies the sculpture, not its socket. */

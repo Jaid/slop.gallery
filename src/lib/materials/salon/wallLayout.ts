@@ -1,7 +1,7 @@
 import type {RoomWall} from '#src/rooms/base/Room.ts'
 import type {Node} from 'three/webgpu'
 
-import {float, mix, normalLocal, positionLocal, uniform} from 'three/tsl'
+import {float, mix, modelPosition, normalLocal, positionLocal, uniform, vec2} from 'three/tsl'
 import {Vector4} from 'three/webgpu'
 
 import {wallFace} from '#src/lib/gallery/architectureDimensions.ts'
@@ -21,6 +21,10 @@ export function bandsOf(id: SalonWall): ReadonlyArray<number> {
   if (id === 'east') {
     return eastBands
   }
+  // Four bays up either long side, matching the Lobby’s rhythm. The arch fills just one, two meters south of the middle.
+  if (id === 'upper_east' || id === 'upper_west') {
+    return [0, walls[id].width / 4]
+  }
   const {holes = {}, width}: RoomWall = walls[id]
   const {bands} = frescoLayout({
     holes: Object.values(holes),
@@ -29,7 +33,7 @@ export function bandsOf(id: SalonWall): ReadonlyArray<number> {
   return bands.slice(Math.floor(bands.length / 2))
 }
 
-/** the first and the second band of each wall, or the same one twice, how far it is from its middle to its corner and whether an opening stands in its middle bay, by the names `WallSurface` gives the painted faces */
+/** the first and the second band of each wall, or the same one twice, how far it is from its middle to its corner and whether a bay is pierced, by the names `WallSurface` gives the painted faces */
 const measures = new Map<string, Vector4>(Object.entries(walls).map(([id, wall]) => {
   const [first, second = first] = bandsOf(id as SalonWall)
   return [`wall-salon-${id}`, new Vector4(first, second, wall.width / 2 - wallFace, Number('holes' in wall))]
@@ -37,10 +41,13 @@ const measures = new Map<string, Vector4>(Object.entries(walls).map(([id, wall])
 /** what the stucco round them gets, which has no width */
 const molding = new Vector4
 
-/** Where a point lies on the Salon’s walls. All four are symmetric, with at most two bands on either half, so every wall only hands in where those stand, and one material covers all of them and their moldings. */
+/** Where a point lies on the Salon’s walls. The bands are symmetric, with at most two bands on either half, so every wall only hands in where those stand, and one material covers all of them and their moldings. */
 export default function wallLayout() {
   const size = uniform(new Vector4).onObjectUpdate(({object}) => measures.get(object!.name) ?? molding)
-  const p = positionLocal.xy
+  // Compress the painted order but keep the profiles of the stucco at full scale.
+  const upper = modelPosition.y.step(1)
+  const trim = float(size.z.equal(0))
+  const p = vec2(positionLocal.x, positionLocal.y.mul(upper.mul(trim.oneMinus()).mul(0.5).add(1)))
   // Measured before the halves fold onto each other, so it holds at a band down the middle or right in the corner of a panel too.
   const pixel = p.fwidth().max(0.00001).toVar()
   return {
@@ -50,7 +57,8 @@ export default function wallLayout() {
     /** how far the point lies from the nearest corner of the room */
     corner: size.z.sub(p.x.abs()),
     /** 1 on the moldings round the walls, 0 on the walls */
-    trim: float(size.z.equal(0)),
+    trim,
+    upper,
     /** The painted scheme around a point, whose frames are drawn with lines of the given `radius`. */
     panel: (x: Float, y: Float, radius: Float | number) => {
       const {band, frameInset, frameRise, socle, fillet, frieze} = pompeianFresco
@@ -60,7 +68,9 @@ export default function wallLayout() {
       const stalk = toFirst.abs().min(toSecond)
       // A frame turns at the nearest band or the corner. Beside a band that faces a doorway or a window there is none.
       const border = stalk.sub(band / 2)
-      const edge = mix(border, toFirst.min(toSecond).sub(band / 2), size.w).min(size.z.sub(u))
+      // Downstairs the opening fills the middle panel. Upstairs it fills the panel from the middle band to the next one on the left.
+      const pierced = mix(toFirst, x.max(x.negate().sub(size.y)), upper)
+      const edge = mix(border, pierced.sub(band / 2).min(border), size.w).min(size.z.sub(u))
       const side = float(frameInset).sub(edge)
       const base = socle + fillet
       const cap = float((frieze[0] - base) / 2).sub(y.sub((base + frieze[0]) / 2).abs())
