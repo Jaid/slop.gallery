@@ -1,7 +1,8 @@
 import type {Light, Object3D} from 'three/webgpu'
 
+import registerGt7ToneMapping, {Gt7ToneMapping} from 'gt7-tone-mapping'
 import hsl from 'okhsl'
-import {ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, HemisphereLight, Scene} from 'three/webgpu'
+import {AmbientLight, DirectionalLight, Group, HemisphereLight, Scene} from 'three/webgpu'
 
 import DetachedRenderer from './DetachedRenderer.ts'
 
@@ -31,7 +32,8 @@ export default abstract class Studio extends DetachedRenderer {
       antialias: true,
       alpha: true,
     })
-    this.renderer.toneMapping = ACESFilmicToneMapping
+    registerGt7ToneMapping(this.renderer)
+    this.renderer.toneMapping = Gt7ToneMapping
     this.renderer.setClearColor(0, 0)
     this.scene.add(...lights, this.stage)
   }

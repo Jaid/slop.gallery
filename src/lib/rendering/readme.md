@@ -12,7 +12,7 @@ current-frame scene color + depth + normals + velocity
   → one antialiasing resolve (TRAA or none)
   → bloom from the resolved color, masked by the resolved alpha
   → Z zoom tilt-shift and vignette
-  → output color transform
+  → output color transform (GT7’s tone mapping, then sRGB)
   → the moods’ gradient maps and screens (`moodGrade.ts`, `moodScreens.ts`), dither
 ```
 
@@ -45,6 +45,12 @@ Each pixel feeds bloom at most luminance 4 by default (temporarily raised during
 The world tuning panel (G with `?development`) exposes the bloom resolution scale, mip count and base Gaussian kernel radius. Three.js defaults to five blur levels with kernel radii [6, 10, 14, 18, 22]. `ConfigurableBloomNode` keeps the stock render targets and blur passes but specializes their count, composite and kernel radii (base + 4 per level). Those three controls rebuild the pipeline; the other bloom controls update uniforms live.
 
 Cinematic tunes bloom on top of heavy’s defaults (`bloomTuning` in `graphicsMode.ts`): full resolution, four levels from kernel radius 4, radius 0.1, strength 1 and a hard threshold (no knee), for tight, strong halos round flames and water instead of a haze over sunlit surfaces.
+
+## Tone mapping
+
+The world, the studios and the Knots’ previews map their tones by the `gt7-tone-mapping` package. `GalleryRenderer` registers it and `Postprocessing` sets it in every graphics mode, over the ACES Filmic React Three Fiber sets up. Light the rooms for it: colors up to about 0.4 show nearly as they are, 1 at 0.84 and everything from about 1.5 on as the screen’s full brightness. Next to it, ACES Filmic tells bright highlights apart longer, but shows the artworks paler and the shadows darker. The world tuning’s view switches to three’s own tone mappings to compare.
+
+`toneMapped: false` on a material changes nothing here: three’s WebGPU renderer doesn’t read it, and the output transform maps the finished frame, artworks included. That is why the tone mapping has to leave their colors alone.
 
 ## Focus boundary invariant
 

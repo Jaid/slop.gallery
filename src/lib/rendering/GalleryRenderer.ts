@@ -6,6 +6,7 @@ import type {WebgpuRendererOptions} from 'three-fiber-game'
 import type {Camera, Material, Scene} from 'three/webgpu'
 import type {Arrayable} from 'type-fest'
 
+import registerGt7ToneMapping from 'gt7-tone-mapping'
 import {WebgpuRenderer} from 'three-fiber-game'
 import {Object3D, Vector3} from 'three/webgpu'
 
@@ -230,6 +231,7 @@ export class GalleryRenderer extends WebgpuRenderer {
       alpha: false,
       antialias: false,
     })
+    registerGt7ToneMapping(this)
     this.lighting = new BatchedLighting
     this.drawingPipeline = this.drawing
     this.createProjections()

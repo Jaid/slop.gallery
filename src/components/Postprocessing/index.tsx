@@ -1,4 +1,5 @@
 import type {RenderPipelineStructure} from '#src/lib/rendering/renderPipelineSettings.ts'
+import type {ToneMappingId} from '#src/lib/worldTuning/ViewTuningModule.ts'
 
 import {useStore, useThree} from '@react-three/fiber'
 import {useLayoutEffect} from 'react'
@@ -27,6 +28,16 @@ const options = {
     proximity: getInspectionFocusProximity,
   } : undefined,
 }
+/** Has the renderer map its tones by the id, rather than by the ACES Filmic React Three Fiber sets up. Call it before {@link usePipeline}, whose pipeline starts from it. */
+function useToneMapping(id: ToneMappingId) {
+  const renderer = useThree(state => state.renderer)
+  const toneMapping = toneMappings[id]
+  useLayoutEffect(() => {
+    // A render pipeline notices a new tone mapping and rebuilds its output by itself.
+    // eslint-disable-next-line react-hooks/immutability -- the post-processing owns the renderer’s tone mapping.
+    renderer.toneMapping = toneMapping
+  }, [renderer, toneMapping])
+}
 function usePipeline(structure?: RenderPipelineStructure) {
   const renderer = useThree(state => state.renderer)
   const scene = useThree(state => state.scene)
@@ -46,17 +57,12 @@ function usePipeline(structure?: RenderPipelineStructure) {
   }, [camera, renderer, scene, store, structure])
 }
 function FixedPipeline() {
+  useToneMapping(viewTuning.initial.toneMapping)
   usePipeline()
   return null
 }
 function TunedPipeline() {
-  const renderer = useThree(state => state.renderer)
-  const toneMapping = toneMappings[viewTuning.useValues(state => state.toneMapping)]
-  useLayoutEffect(() => {
-    // A render pipeline notices a new tone mapping and rebuilds its output by itself.
-    // eslint-disable-next-line react-hooks/immutability -- the world tuning owns the renderer’s tone mapping while tuning.
-    renderer.toneMapping = toneMapping
-  }, [renderer, toneMapping])
+  useToneMapping(viewTuning.useValues(state => state.toneMapping))
   // Only a structural edit rebuilds the pipeline. The existing passes follow uniform edits themselves.
   const structure = pipelineTuning.useValues(useShallow(getRenderPipelineStructure))
   usePipeline(structure)

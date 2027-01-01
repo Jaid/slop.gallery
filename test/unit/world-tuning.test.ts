@@ -26,7 +26,7 @@ test('the render pipeline starts from the page’s pipeline, the view from the d
   expect(viewTuning.initial).toEqual({
     fov: defaultFov,
     renderScale: 1,
-    toneMapping: 'aces',
+    toneMapping: 'gt7',
   })
 })
 test('every value of a module has a control or a group heading, and every control one of its values', () => {
@@ -78,7 +78,7 @@ test('setting values checks all of them first, so a bad one sets none, and tells
   expect(viewTuning.get().fov).toBe(defaultFov)
   expect(() => worldTuning.set({studio: {walls: 'cell'}})).toThrow('This page tunes no “studio”. Its modules: view, lighting, pipeline, overlay.')
   expect(() => worldTuning.set({view: {zoom: 2}})).toThrow('View has no value “zoom”. Its values: renderScale, fov, toneMapping.')
-  expect(() => worldTuning.set({view: {toneMapping: 'filmic'}})).toThrow('view.toneMapping is one of “aces” (ACES Filmic), “agx” (AgX),')
+  expect(() => worldTuning.set({view: {toneMapping: 'filmic'}})).toThrow('view.toneMapping is one of “gt7” (GT7), “aces” (ACES Filmic), “agx” (AgX),')
   expect(() => worldTuning.set({pipeline: {ambientOcclusionSamples: 4.5}})).toThrow('pipeline.ambientOcclusionSamples is an integer from 4 to 64.')
   expect(() => worldTuning.set({pipeline: {bloom: 1}})).toThrow('pipeline.bloom switches its group on or off, so it is true or false.')
   expect(() => worldTuning.set({pipeline: {antiAliasing: 'fxaa'}})).toThrow('pipeline.antiAliasing is “traa” when on or false when off.')
@@ -103,7 +103,7 @@ test('setting values reports what changed, and null brings back the start', () =
   }, {
     module: 'view',
     key: 'toneMapping',
-    from: 'aces',
+    from: 'gt7',
     to: 'agx',
   }, {
     module: 'pipeline',

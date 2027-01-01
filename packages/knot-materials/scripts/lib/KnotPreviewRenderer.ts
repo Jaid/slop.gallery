@@ -2,9 +2,10 @@ import type {KnotEntry} from '../../src/types.ts'
 import type {RenderFrame} from './renderSettings.ts'
 import type {NodeFrame} from 'three/webgpu'
 
+import registerGt7ToneMapping, {Gt7ToneMapping} from 'gt7-tone-mapping'
 import hsl from 'okhsl'
 import {WebgpuRenderer} from 'three-fiber-game'
-import {ACESFilmicToneMapping, AmbientLight, DirectionalLight, HalfFloatType, HemisphereLight, PerspectiveCamera, RenderTarget, Scene} from 'three/webgpu'
+import {AmbientLight, DirectionalLight, HalfFloatType, HemisphereLight, PerspectiveCamera, RenderTarget, Scene} from 'three/webgpu'
 
 import createKnotMesh from '../../src/createKnotMesh.ts'
 import {KnotGeometries} from '../../src/geometry.ts'
@@ -48,7 +49,8 @@ export default class KnotPreviewRenderer {
   private readonly videoTarget = createOutputTarget(inspectionVideoRenderSize, inspectionVideoRenderSize)
 
   constructor() {
-    this.renderer.toneMapping = ACESFilmicToneMapping
+    registerGt7ToneMapping(this.renderer)
+    this.renderer.toneMapping = Gt7ToneMapping
     this.renderer.setClearColor(0, 0)
     const key = new DirectionalLight(hsl.integer(81, 100, 95.4), 2.3)
     key.position.set(-3, 9, -16)

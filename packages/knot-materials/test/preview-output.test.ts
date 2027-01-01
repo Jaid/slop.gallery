@@ -20,7 +20,7 @@ test('output byte targets never add a hardware sRGB transfer to the renderer out
   }
 })
 // Opt in to a private headless browser; never attach to the interactive gallery.
-test.skipIf(Bun.env.KNOT_TEST_GPU !== '1')('GPU readback encodes display RGB exactly once, including the ACES preview path', async () => {
+test.skipIf(Bun.env.KNOT_TEST_GPU !== '1')('GPU readback encodes display RGB exactly once, including the tone-mapped preview path', async () => {
   const result = await withPreviewRenderer(handle => handle.evaluate(async () => {
     const probeModuleUrl = new URL('../test/lib/previewOutputProbe.ts', location.href)
     const {previewOutputProbe} = await import(/* @vite-ignore */ probeModuleUrl.href) as typeof import('./lib/previewOutputProbe.ts')
@@ -33,8 +33,9 @@ test.skipIf(Bun.env.KNOT_TEST_GPU !== '1')('GPU readback encodes display RGB exa
     }
     expect(bytes[3]).toBe(255)
   }
-  expect(result.aces[0]).toBeGreaterThanOrEqual(85)
-  expect(result.aces[0]).toBeLessThanOrEqual(89)
-  expect(result.aces[1]).toBeGreaterThan(150)
+  // GT7 maps 0.1 to 0.0893, which sRGB encodes as 84; encoding it twice would brighten it a lot.
+  expect(result.toneMapped[0]).toBeGreaterThanOrEqual(83)
+  expect(result.toneMapped[0]).toBeLessThanOrEqual(85)
+  expect(result.toneMapped[1]).toBeGreaterThan(150)
   console.info('Preview output calibration:', JSON.stringify(result))
 }, 60_000)

@@ -21,8 +21,8 @@ type Vector = readonly [number, number, number]
 
 /** the angular radius of the moon’s disc, about four times the real one, so its face reads through a roof light */
 const moonRadius = DEGREES_TO_RADIANS
-/** the linear radiance of the moon’s highlands where the sun lights them head-on, under the bloom threshold, so tone mapping leaves its seas apart from them; its glare blooms instead */
-const moonRadiance = 1.8
+/** the linear radiance of the moon’s highlands where the sun lights them head-on, just under what the tone mapping shows as white, so its seas stay apart from them, and under the bloom threshold; its glare blooms instead */
+const moonRadiance = 1.3
 /** the angular radius of the ice halo round the moon */
 const haloRadius = degreesToRadians(22)
 /** radians a pixel spans at the gallery’s field of view on 1080 rows, which the stars’ brightness is measured at */

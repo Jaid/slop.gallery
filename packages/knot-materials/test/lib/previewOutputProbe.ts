@@ -1,5 +1,6 @@
+import registerGt7ToneMapping, {Gt7ToneMapping} from 'gt7-tone-mapping'
 import {vec3} from 'three/tsl'
-import {ACESFilmicToneMapping, Mesh, MeshBasicNodeMaterial, NoToneMapping, OrthographicCamera, PlaneGeometry, Scene, SRGBColorSpace, WebGPURenderer} from 'three/webgpu'
+import {Mesh, MeshBasicNodeMaterial, NoToneMapping, OrthographicCamera, PlaneGeometry, Scene, SRGBColorSpace, WebGPURenderer} from 'three/webgpu'
 
 import {createOutputTarget} from '../../scripts/lib/createOutputTarget.ts'
 
@@ -39,18 +40,19 @@ export async function previewOutputProbe() {
     }
     material.colorNode = vec3(0.1)
     material.needsUpdate = true
-    renderer.toneMapping = ACESFilmicToneMapping
-    const aces: Array<number> = []
+    registerGt7ToneMapping(renderer)
+    renderer.toneMapping = Gt7ToneMapping
+    const toneMapped: Array<number> = []
     for (const target of [correct, doubleEncoded]) {
       renderer.setOutputRenderTarget(target)
       renderer.setRenderTarget(target)
       renderer.render(scene, camera)
       const pixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, 4, 4)
-      aces.push(pixels[0])
+      toneMapped.push(pixels[0])
     }
     return {
       samples,
-      aces,
+      toneMapped,
     }
   } finally {
     renderer.setOutputRenderTarget(null)
