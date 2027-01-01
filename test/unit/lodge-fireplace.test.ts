@@ -14,6 +14,7 @@ import createFireGuardGeometry, {guardBarrier, guardDepth} from '../../src/lib/g
 import lodge from '../../src/lib/gallery/lodge.ts'
 import lodgeInterior from '../../src/lib/gallery/lodgeInterior/layout.ts'
 import LodgeMaterials from '../../src/lib/materials/LodgeMaterials.ts'
+import LozengeCarpet from '../../src/rooms/lodge/carpets/lozenge/LozengeCarpet.ts'
 import renderLodgeRoom from '../../src/rooms/lodge/components/LodgeRoom/index.tsx'
 
 type Props = {
@@ -31,7 +32,10 @@ const descendants = (node: ReactNode): Array<ReactElement<Props>> => Children.to
 test('the complete fireplace faces inward from the south wall without moving the furniture', () => {
   const materials = new LodgeMaterials
   try {
-    const room = renderLodgeRoom({materials})
+    const room = renderLodgeRoom({
+      carpet: new LozengeCarpet,
+      materials,
+    })
     const fireplace = descendants(room).find(child => child.props.name === 'lodge-fireplace')!
     expect(fireplace.props.rotation).toEqual([0, Math.PI, 0])
     const parts = descendants(fireplace.props.children)

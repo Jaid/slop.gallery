@@ -24,6 +24,7 @@ import SloperatorGeometry from '../../src/lib/gallery/sloperator/SloperatorGeome
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {setPlayerZoom} from '../../src/lib/rendering/playerView.ts'
 import {dumpSloperator, spawnSloperator, triggerSloperatorSighting} from '../../src/lib/webmcp/sloperator.ts'
+import LozengeCarpet from '../../src/rooms/lodge/carpets/lozenge/LozengeCarpet.ts'
 import SalonOttoman from '../../src/rooms/salon/components/SalonOttoman/index.tsx'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {mountPhysics} from './helpers/inertPhysics.tsx'
@@ -140,7 +141,7 @@ beforeAll(async () => {
     <SalonOttoman />
     <group position={[lodge.center[0], lodge.floorY, lodge.center[1]]}>
       {/* Every finish is the same plain material; only the colliders matter here. */}
-      <LodgeFurnishings materials={new Proxy({}, {get: () => material}) as never} />
+      <LodgeFurnishings carpet={new LozengeCarpet} materials={new Proxy({}, {get: () => material}) as never} />
     </group>
     <Sloperator />
     <View />

@@ -22,6 +22,10 @@ export default class UpholsteredSeatGeometry {
   /** how high the seat cushions lie on the deck under them */
   static readonly cushionHeight = 0.15
   static readonly depth = 0.95
+  /** how far the middles of the feet stand in from the outline of the seat */
+  static readonly footInset = 0.07
+  /** how wide the square feet are */
+  static readonly footSize = 0.09
   /** how high the top of the seat cushions lies, which whoever sits there sits on */
   static readonly seatHeight = 0.49
   readonly leather: BufferGeometry
@@ -32,7 +36,7 @@ export default class UpholsteredSeatGeometry {
     if (!Number.isInteger(seats) || seats < 1 || !(seatWidth > 0.3)) {
       throw new RangeError('A seat needs a whole number of seats and a seat width over 30 cm.')
     }
-    const {armHeight: armTop, armRollOffset, armRollRadius, armWidth, backHeight, cushionHeight, depth, seatHeight} = UpholsteredSeatGeometry
+    const {armHeight: armTop, armRollOffset, armRollRadius, armWidth, backHeight, cushionHeight, depth, footInset, footSize, seatHeight} = UpholsteredSeatGeometry
     const width = seats * seatWidth + armWidth * 2
     this.width = width
     const back = 0.22
@@ -57,7 +61,7 @@ export default class UpholsteredSeatGeometry {
     const timber: Array<BufferGeometry> = [place(roundedBox([width + 0.02, 0.1, depth + 0.02], 0.015, 2), 0, 0.15, 0)]
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
-        timber.push(place(new BoxGeometry(0.09, 0.1, 0.09), x * (width / 2 - 0.07), 0.05, z * (depth / 2 - 0.07)))
+        timber.push(place(new BoxGeometry(footSize, 0.1, footSize), x * (width / 2 - footInset), 0.05, z * (depth / 2 - footInset)))
       }
     }
     this.timber = mergeParts(timber)

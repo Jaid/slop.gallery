@@ -1,4 +1,5 @@
 import type LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
+import type {LodgeCarpet} from '#src/rooms/lodge/carpets/index.ts'
 
 import {ConvexHullCollider, RigidBody} from '@react-three/rapier'
 import {Shape, Vector2} from 'three/webgpu'
@@ -40,7 +41,10 @@ const ceilingHulls = slabHulls(plan, lodge.height, lodge.height + ceilingSlab.de
  *
  * The walls themselves are drawn by `WallSurface` with `materials.logWall`; this adds everything inside them.
  */
-export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
+export default function LodgeRoom({carpet, materials}: {
+  carpet: LodgeCarpet
+  materials: LodgeMaterials
+}) {
   const {hearth, raisedBed, mantel, chimney} = fireplace
   const pillarWidth = fireplace.width / 2 - fireplace.openingHalfWidth
   const breastDepth = breastBack - fireplace.front
@@ -66,7 +70,7 @@ export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
       <LodgeFire />
       <LodgeFireGuard material={indoorMetal(metalFinishes.wroughtIron)} />
     </group>
-    <LodgeFurnishings materials={materials} />
+    <LodgeFurnishings carpet={carpet} materials={materials} />
     <LodgeHatchetHook material={indoorMetal(metalFinishes.wroughtIron)} />
   </group>
 }

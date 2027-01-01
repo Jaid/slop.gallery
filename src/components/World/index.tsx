@@ -16,6 +16,8 @@ import {roomsAt} from '#src/lib/gallery/roomVisibility.ts'
 import {environmentSeed} from '#src/lib/gameSeed.ts'
 import {trackLoadingPromise} from '#src/lib/loadingItems.ts'
 import perceptualDistance from '#src/lib/perceptualDistance.ts'
+import {loadCarpet} from '#src/rooms/lodge/carpets/index.ts'
+import {lodgeCarpetId} from '#src/rooms/lodge/carpets/lib/forcedCarpet.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
 /** the materials the rooms share with each other and with the walls around them, of which a room’s part only reads those it uses, so that rooms out of reach never make theirs */
@@ -78,9 +80,9 @@ const roomLoaders: Record<RoomId, () => Promise<RoomPart>> = {
     return ({castleStone, forge}) => <Room masonry={castleStone} materials={forge} />
   },
   lodge: async () => {
-    const [{default: Room}, {default: LodgeThreshold}] = await Promise.all([import('#src/rooms/lodge/components/LodgeRoom/index.tsx'), import('#src/rooms/lodge/components/LodgeThreshold/index.tsx')])
+    const [{default: Room}, {default: LodgeThreshold}, carpet] = await Promise.all([import('#src/rooms/lodge/components/LodgeRoom/index.tsx'), import('#src/rooms/lodge/components/LodgeThreshold/index.tsx'), loadCarpet(lodgeCarpetId)])
     return ({lodge, wood}) => <>
-      <Room materials={lodge} />
+      <Room carpet={carpet} materials={lodge} />
       <LodgeThreshold wood={wood} />
     </>
   },

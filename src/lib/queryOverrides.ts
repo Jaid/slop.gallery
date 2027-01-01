@@ -5,6 +5,7 @@ import {readFountain} from '#src/fountains/lib/forcedFountain.ts'
 import {readFrame} from '#src/frames/lib/frameParameter.ts'
 import {readMood} from '#src/moods/lib/forcedMood.ts'
 import {readForcedPortalRings} from '#src/portal_rings/lib/forcedPortalRings.ts'
+import {readCarpet} from '#src/rooms/lodge/carpets/lib/forcedCarpet.ts'
 import {readOpenings} from '#src/rooms/studio/openings/openingParameter.ts'
 import {readSculpture} from '#src/sculptures/lib/forcedSculpture.ts'
 import {readStone} from '#src/stones/lib/forcedStone.ts'
@@ -66,6 +67,7 @@ const readers: Record<string, Reader> = {
   audio: readAudio,
   brewing_ring: input => readForcedPortalRings(input).brewing,
   canvas_material: input => readCanvasMaterialParameters(input).canvas_material,
+  carpet: readCarpet,
   catch_ring: input => readForcedPortalRings(input).catch,
   climax_ring: input => readForcedPortalRings(input).climax,
   consumption_ring: input => readForcedPortalRings(input).consumption,
