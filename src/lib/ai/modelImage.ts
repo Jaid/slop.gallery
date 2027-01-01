@@ -102,7 +102,7 @@ export function fitsModels(bytes: Uint8Array) {
  * The image as a lossy WebP, decoded by the browser, which takes every format the page shows, like JXL and AVIF. It keeps its size unless its longest edge exceeds `maximumEdge`, which scales it down to fit.
  * @param quality from 0 to 1
  */
-export async function toWebp(image: Blob, maximumEdge = Infinity, quality = 0.95): Promise<Blob> {
+export async function toWebp(image: Blob, maximumEdge: number, quality = 0.95): Promise<Blob> {
   return reencodeImage(image, 'image/webp', quality, maximumEdge)
 }
 

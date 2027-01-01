@@ -24,7 +24,6 @@ import {readFrozenTime} from './frozenTime.ts'
 import {readPortraitCount} from './gallery/defaultPortraits.ts'
 import {readShowFence} from './gallery/fenceDisplay.ts'
 import {readFlying} from './gallery/flyMode.ts'
-import {readDownload, readWebhook, readWebhookEndpoint} from './gallery/fusion/resultSharing.ts'
 import {readWeather} from './gallery/lighting.ts'
 import {readMoonfallHue} from './gallery/moonfall/hueParameter.ts'
 import {readPortraitSlotEditing, readShowPortraitSlots} from './gallery/portraitSlotStore.ts'
@@ -70,7 +69,6 @@ const readers: Record<string, Reader> = {
   consumption_ring: input => readForcedPortalRings(input).consumption,
   crosshair: readCrosshair,
   development: readDevelopmentMode,
-  download: readDownload,
   dump_screenshot: readDumpScreenshot,
   edit_portrait_slots: readPortraitSlotEditing,
   emergence_ring: input => readForcedPortalRings(input).emergence,
@@ -129,12 +127,6 @@ const readers: Record<string, Reader> = {
   turntable: input => readTurntable(input)?.artwork,
   turntable_area: input => readTurntable(input)?.area,
   turntable_ratio: input => readTurntable(input)?.aspect,
-  webhook: readWebhook,
-  // Only the origin, as webhook URLs often carry their token in the path or the query, like Discord’s.
-  webhook_endpoint: input => {
-    const endpoint = readWebhookEndpoint(input)
-    return endpoint && URL.parse(endpoint)?.origin
-  },
   logs_ingestion_endpoint: searchParameter('logs_ingestion_endpoint'),
   metrics_ingestion_endpoint: searchParameter('metrics_ingestion_endpoint'),
   traces_ingestion_endpoint: searchParameter('traces_ingestion_endpoint'),

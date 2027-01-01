@@ -154,11 +154,6 @@ export default class FusionRecipe {
     return this.ingredients.find(ingredient => ingredient.glow !== undefined)?.glow
   }
 
-  /** how a result made locally, without AI, is made: a collage of several images, or a single image with the moods standing in for the prompts rendered into it */
-  get handmade() {
-    return this.imageCount > 1 ? 'collage' : 'mood'
-  }
-
   /** how many images are contributed */
   get imageCount() {
     return this.contributionsOf('image').length

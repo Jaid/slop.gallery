@@ -97,8 +97,8 @@ describe('fusion recipe', () => {
     ])
     expect(photographed.unchanged).toBe(false)
   })
-  test('names every prompt’s recipe in the order of its ingredient, and makes a collage of several images or puts a mood on one without AI', () => {
-    const several = new FusionRecipe([
+  test('names every prompt’s recipe in the order of its ingredient', () => {
+    const recipe = new FusionRecipe([
       hung,
       item('second', {
         kind: 'image',
@@ -112,17 +112,7 @@ describe('fusion recipe', () => {
         recipe: 'loud',
       }),
     ])
-    expect(several.promptRecipes).toEqual(['blue', 'loud'])
-    expect(several.handmade).toBe('collage')
-    const single = new FusionRecipe([
-      hung,
-      item('prompt', {
-        kind: 'prompt',
-        recipe: 'blue',
-      }),
-    ])
-    expect(single.promptRecipes).toEqual(['blue'])
-    expect(single.handmade).toBe('mood')
+    expect(recipe.promptRecipes).toEqual(['blue', 'loud'])
   })
   test('sends every contributed image in the order of its ingredient, waiting for those still in the making, and nothing of the looks', async () => {
     const photograph = Promise.withResolvers<Blob>()
@@ -197,7 +187,6 @@ describe('fusion recipe', () => {
       prompting('frosty again', 'frost'),
     ])
     expect(recipe.moods).toEqual([moods.frost])
-    expect(recipe.handmade).toBe('mood')
     // The Lodge’s mood is nothing but its acoustics, which a picture has nothing of.
     expect(moods.lodge.drawsIntoArtwork).toBe(false)
     const acoustic = new FusionRecipe([hung, prompting('lodge', 'lodge')])
