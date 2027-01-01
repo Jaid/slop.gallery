@@ -133,6 +133,10 @@ const getProductionConfig = () => {
       reportCompressedSize: false,
       chunkSizeWarningLimit: 2_000_000,
       minify: 'terser',
+      terserOptions: {
+        // The build waits for its few largest chunks. Vite’s default of a worker per thread makes those take more than twice as long.
+        maxWorkers: 4,
+      },
       rolldownOptions: {
         preserveEntrySignatures: false,
         treeshake: {
