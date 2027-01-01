@@ -5,6 +5,7 @@ import {readFountain} from '#src/fountains/lib/forcedFountain.ts'
 import {readFrame} from '#src/frames/lib/frameParameter.ts'
 import {readMood} from '#src/moods/lib/forcedMood.ts'
 import {readForcedPortalRings} from '#src/portal_rings/lib/forcedPortalRings.ts'
+import {readLodgeRug} from '#src/rooms/lodge/rug/parameter.ts'
 import {readOpenings} from '#src/rooms/studio/openings/openingParameter.ts'
 import {readSculpture} from '#src/sculptures/lib/forcedSculpture.ts'
 import {readStone} from '#src/stones/lib/forcedStone.ts'
@@ -94,6 +95,7 @@ const readers: Record<string, Reader> = {
   landing_ring: input => readForcedPortalRings(input).landing,
   line_style: input => readOverlayTuning(input).lineStyle,
   line_width: input => readOverlayTuning(input).lineWidth,
+  lodge_rug: readLodgeRug,
   mood: readMood,
   moonfall_hue: readMoonfallHue,
   near: readNear,

@@ -44,7 +44,7 @@ const armchairs: ReadonlyArray<Placement> = [
 const lodgeInterior = {
   /** north edge of the furniture; the walkway between the doorways stays free north of it */
   walkwayEdge: -1.45,
-  /** a flat-woven kilim, centered in front of the fire */
+  /** the rug’s envelope without fringe, centered in front of the fire */
   rug: {
     position: [0, 0, 0.75] as Vec3,
     size: [3.6, 2.6] as [number, number],

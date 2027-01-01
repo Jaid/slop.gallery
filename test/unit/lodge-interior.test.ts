@@ -27,7 +27,7 @@ test('every Lodge material is lit only by indoor lights and builds its surface n
     expect([...lightsNodes][0]).toBeInstanceOf(IndoorLightsNode)
     // The iron of the fireguard and the hatchet’s hook is the page’s, lit like the rest.
     expect(indoorMetal(metalFinishes.wroughtIron).lightsNode).toBe([...lightsNodes][0])
-    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, materials.rug, indoorMetal(metalFinishes.wroughtIron)]) {
+    for (const material of [materials.ceiling, materials.logWall, materials.stone, materials.timber, materials.leather, indoorMetal(metalFinishes.wroughtIron)]) {
       expect(material.colorNode).not.toBeNull()
       expect(material.normalNode).not.toBeNull()
     }

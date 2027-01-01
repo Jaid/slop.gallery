@@ -27,6 +27,7 @@ const palette = {
 export default class RugMaterial extends MeshPhysicalNodeMaterial {
   constructor(readonly size: readonly [number, number]) {
     super({
+      name: 'Mended kilim',
       // Pile scatters back toward the light and looks flatter than a Lambertian surface (EON).
       diffuseRoughness: 1,
       roughness: 0.95,
@@ -38,11 +39,10 @@ export default class RugMaterial extends MeshPhysicalNodeMaterial {
     const ax = x.abs()
     const az = z.abs()
     const footprint = max(x.fwidth(), z.fwidth()).toVar('rugFootprint')
-    // Distance from the outer edge, and the coordinate running along the nearest edge.
+    // Distance from the outer edge.
     const edgeX = float(width / 2).sub(ax)
     const edgeZ = float(depth / 2).sub(az)
     const e = min(edgeX, edgeZ).toVar('rugEdge')
-    const along = select(edgeX.lessThan(edgeZ), z, x)
     const band = (from: number, to: number) => inside(e.sub(from).negate()).mul(inside(e.sub(to)))
     // Field: a nested, stepped lozenge medallion and four small diamonds near the corners.
     const reachX = width / 2 - 0.62
@@ -59,8 +59,10 @@ export default class RugMaterial extends MeshPhysicalNodeMaterial {
     field = mix(field, palette.slate, inside(ring(0.5)))
     field = mix(field, palette.cream, inside(ring(0.26)))
     field = mix(field, palette.madder, inside(ring(0.17)))
-    // Hooked latches on the medallion’s outer rim, like the comb-like edges of woven diamonds.
-    const latchPeriod = 0.09
+    // Project onto the diagonal itself, not the nearest side of the rug. Stop in a gap at both points of the lozenge.
+    const length = Math.hypot(reachX, reachZ)
+    const latchPeriod = length / Math.round(length / 0.09)
+    const along = ax.mul(reachX).add(float(reachZ).sub(az).mul(reachZ)).div(length).clamp(0, length)
     const latch = along.div(latchPeriod).fract().sub(0.5).abs().mul(latchPeriod).sub(0.018)
     const rim = lozenge.sub(1.035).abs().mul(Math.min(reachX, reachZ) * 0.7).sub(0.03)
     field = mix(field, palette.charcoal, inside(max(latch, rim)).mul(visibleDetail(footprint, 0.03)))
@@ -74,9 +76,14 @@ export default class RugMaterial extends MeshPhysicalNodeMaterial {
     const borderTo = 0.25
     const borderCenter = (borderFrom + borderTo) / 2
     const borderHalf = (borderTo - borderFrom) / 2 - 0.02
-    const period = 0.2
-    const q = along.div(period).fract().sub(0.5).abs().mul(period)
-    const diamond = q.div(period / 2).add(e.sub(borderCenter).abs().div(borderHalf)).sub(1).mul(borderHalf)
+    // A square diamond turns each corner. Fit whole repeats between its tips and the next corner’s, so the two halves of the miter agree.
+    const start = borderCenter + borderHalf
+    const pitch = (span: number) => (span - 2 * start) / Math.round((span - 2 * start) / 0.2)
+    const period = select(edgeX.lessThan(edgeZ), pitch(depth), pitch(width))
+    const run = max(edgeX, edgeZ)
+    const chain = run.sub(start).div(period).fract().sub(0.5).abs().mul(2 * borderHalf)
+    const q = select(run.lessThan(start), run.sub(borderCenter).abs(), chain)
+    const diamond = q.add(e.sub(borderCenter).abs()).sub(borderHalf)
     let border: Node<'vec3'> = palette.madder
     border = mix(border, palette.ochre, inside(diamond))
     border = mix(border, palette.charcoal, inside(diamond.add(0.022)))

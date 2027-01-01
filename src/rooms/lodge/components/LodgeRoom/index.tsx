@@ -15,6 +15,8 @@ import lodgeInterior from '#src/lib/gallery/lodgeInterior/layout.ts'
 import useLodgeFloor from '#src/lib/gallery/useLodgeFloor.ts'
 import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
+import LodgeRug from '../../rug/LodgeRug.tsx'
+
 const {fireplace} = lodgeInterior
 /** Interior face of the room walls, measured from the room’s center. */
 const wallInside = lodge.size[1] / 2 - 0.105
@@ -66,7 +68,10 @@ export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
       <LodgeFire />
       <LodgeFireGuard material={indoorMetal(metalFinishes.wroughtIron)} />
     </group>
-    <LodgeFurnishings materials={materials} />
+    <group name='lodge-furnishings'>
+      <LodgeRug />
+      <LodgeFurnishings materials={materials} />
+    </group>
     <LodgeHatchetHook material={indoorMetal(metalFinishes.wroughtIron)} />
   </group>
 }
