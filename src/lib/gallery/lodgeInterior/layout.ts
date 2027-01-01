@@ -111,17 +111,17 @@ const lodgeInterior = {
 /** Solid volumes of the furniture for the physics world, in the room’s frame. */
 export function lodgeFurnitureColliders(): Array<FurnitureCollider> {
   const {depth, backHeight, armWidth} = UpholsteredSeatGeometry
-  const seat = (seats: number): Vec3 => [seats * seatWidth + armWidth * 2, backHeight, depth]
+  const seat = (seats: number, width: number): Vec3 => [seats * width + armWidth * 2, backHeight, depth]
   return [
     {
       name: 'lodge-sofa',
       ...sofa,
-      size: seat(sofa.seats),
+      size: seat(sofa.seats, seatWidth),
     },
     ...armchairs.map((placement, index) => ({
       name: `lodge-armchair-${index}`,
       ...placement,
-      size: seat(1),
+      size: seat(1, seatWidth + lodgeInterior.armchairSpread),
     })),
   ]
 }

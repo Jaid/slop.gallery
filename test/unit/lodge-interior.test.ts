@@ -102,6 +102,17 @@ test('furniture colliders cover every piece that stands on the floor', () => {
   for (const {size} of colliders) {
     expect(size.every(value => Number.isFinite(value) && value > 0)).toBe(true)
   }
+  // Each is as wide as the piece it stands for, the armchairs’ wider seats included.
+  const sofa = new UpholsteredSeatGeometry(lodgeInterior.sofa.seats, lodgeInterior.seatWidth)
+  const armchair = new UpholsteredSeatGeometry(1, lodgeInterior.seatWidth + lodgeInterior.armchairSpread)
+  try {
+    for (const {name, size} of colliders) {
+      expect(size[0]).toBeCloseTo(name === 'lodge-sofa' ? sofa.width : armchair.width, 6)
+    }
+  } finally {
+    sofa.dispose()
+    armchair.dispose()
+  }
 })
 /** every corner of a mesh in its parent’s frame */
 function corners(mesh: Mesh) {
