@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {float, hash, mix, mx_noise_float, mx_noise_vec3, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
+import {float, Fn, hash, If, mix, mx_noise_float, mx_noise_vec3, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
 
 import {heightNormal, visibleDetail} from '../filters.ts'
 import {wallPlane} from '../walls/wallPlane.ts'
@@ -31,6 +31,15 @@ type Joint = {
   wear?: number
 }
 
+/** Once the fade is *over* the sample can’t contribute, not even to the derivatives of the stone’s height. Branch before the eight lattice lookups, keeping the pixel derivatives outside the branch. */
+export const fineNoise = (point: Node<'vec3'>, fade: Float) => Fn(() => {
+  const sample = vec3(0).toVar()
+  If(fade.greaterThan(0), () => {
+    sample.assign(mx_noise_vec3(point).mul(fade))
+  })
+  return sample
+})()
+
 /** The bond divides the wall into slabs. Each gets a stable offset into a solid block, a few independent random numbers and a filtered joint. Trim takes a continuous cut instead, including around corners and across the soffits of arches. */
 export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0}: Joint) {
   // Before any shift or reflection at a joint. The three noise channels share a lattice lookup per octave; fade each octave as soon as the pixel is too wide to resolve it.
@@ -41,7 +50,8 @@ export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0
     point,
     pixel,
     detail,
-    noise: (frequency: number) => mx_noise_vec3(point.mul(frequency)).mul(detail(1 / frequency)),
+    // Even across the room, the broad folds are usually still visible. Only branch for the fine grain.
+    noise: (frequency: number) => (frequency < 19 ? mx_noise_vec3(point.mul(frequency)).mul(detail(1 / frequency)) : fineNoise(point.mul(frequency), detail(1 / frequency))),
   })
   if (part === 'trim') {
     return {
