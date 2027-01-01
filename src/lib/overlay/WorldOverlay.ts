@@ -132,20 +132,10 @@ export default class WorldOverlay {
   addSphere(center: Point, radius: number, {segments = 64, ...style}: OverlayStyle & {segments?: number} = {}) {
     checkSphereRadius(radius)
     const {mesh, drawing} = this.stroke(ringEdges([0, 0, 0], 1, [0, 0, 1], segments), style)
-    const setBounds = (point: Point, size: number) => {
-      if (!mesh.parent) {
-        return
-      }
-      checkSphereRadius(size)
-      mesh.position.set(...point)
-      mesh.scale.setScalar(size)
-    }
-    setBounds(center, radius)
+    mesh.position.set(...center)
+    mesh.scale.setScalar(radius)
     faceCamera(mesh)
-    return {
-      ...drawing,
-      setBounds,
-    }
+    return drawing
   }
   /** Transfer a producer's mesh, geometry and material to the overlay. Its own fill/color nodes are preserved, and layer visibility multiplies its opacity. */
   addSurface(layerId: string, mesh: OverlayMesh) {

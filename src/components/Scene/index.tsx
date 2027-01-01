@@ -12,7 +12,6 @@ import ImpactSounds from '#component/ImpactSounds'
 import IntroCamera from '#component/IntroCamera'
 import Lamps from '#component/Lamps'
 import LightLevels from '#component/LightLevels'
-import LightMarkers from '#component/LightMarkers'
 import Moods from '#component/Moods'
 import PartyEffects from '#component/PartyEffects'
 import Player from '#component/Player'
@@ -33,7 +32,6 @@ import {pendingRooms} from '#src/lib/gallery/roomLoading.ts'
 import {useHiddenUi} from '#src/lib/hiddenUi.ts'
 import {isShowingSticky} from '#src/lib/placement/showSticky.ts'
 import {GalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
-import {isShowingLamps} from '#src/lib/rendering/lightLevels.ts'
 import {telemetry} from '#src/lib/telemetry/index.ts'
 import {pendingImages} from '#src/lib/useArtworkTexture.ts'
 import world from '#src/worlds/current.ts'
@@ -66,7 +64,6 @@ export default function Scene() {
       <Branch if={isShowingSticky} then={StickySurfaces} />
       <Branch if={isShowingPortraitSlots} then={PortraitSlots} />
       <Branch if={isEditingPortraitSlots} then={PortraitSlotEditor} />
-      <Branch if={isShowingLamps} then={LightMarkers} />
       <Branch if={isShowingAmbienceEmitters} then={AmbienceEmitterMarkers} />
     </group>
     <Moods />

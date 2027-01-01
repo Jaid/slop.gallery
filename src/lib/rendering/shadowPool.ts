@@ -4,7 +4,7 @@ import type {Camera, Light, LightShadow, Object3D} from 'three/webgpu'
 import hsl from 'okhsl'
 import {Frustum, Matrix4, PointLight, Sphere, Vector3} from 'three/webgpu'
 
-import {isShadowSlot, lightShadow, shadowSlotKey, useLightEdits} from './lightLevels.ts'
+import {isShadowSlot, lightShadow, shadowSlotKey} from './lightLevels.ts'
 import {sceneLights, shownIn} from './sceneLights.ts'
 import {softenShadow} from './shadowFilterNodes.ts'
 
@@ -40,9 +40,9 @@ const currentPosition = (object: Object3D, target: Vector3) => {
   return target.setFromMatrixPosition(world)
 }
 
-/** whether a light asks for a shadow: its `userData.shadow`, unless the light editor switched it */
+/** whether a light asks for a shadow with its `userData.shadow` */
 export function wantsShadow(light: Light) {
-  return useLightEdits.getState().shadows.get(light) ?? Boolean(light.userData.shadow)
+  return Boolean(light.userData.shadow)
 }
 /** whether a light asks for its shadow to be blurred otherwise than every lamp’s, see {@link softShadowKey} */
 const wantsSoftShadow = (light: Light | null) => ((light?.userData[softShadowKey] as SoftShadow | undefined)?.blurAngle ?? 0) > 0

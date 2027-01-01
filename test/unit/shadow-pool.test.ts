@@ -6,7 +6,7 @@ import hsl from 'okhsl'
 import {Group, PerspectiveCamera, PointLight, Scene} from 'three/webgpu'
 
 import {registerLamp} from '../../src/lib/rendering/lamps.ts'
-import {lampSwitches, lightShadow, toggleLightShadow, useLightEdits} from '../../src/lib/rendering/lightLevels.ts'
+import {lampSwitches, lightShadow} from '../../src/lib/rendering/lightLevels.ts'
 import {shadowIntensityKey, ShadowPool, softShadowKey} from '../../src/lib/rendering/shadowPool.ts'
 
 /** a scene holding a pool of `count` slots, and a camera at the origin looking down -z */
@@ -223,18 +223,6 @@ test('slots only lend themselves while mounted', () => {
   holder.add(...world.pool.slots)
   update(world)
   expect(world.pool.isLent(asking)).toBe(false)
-})
-test('the light editor switches a point light’s request for a shadow', () => {
-  const world = setup(1)
-  const plain = lamp(world.scene, -4)
-  expect(toggleLightShadow(plain)).toBe(true)
-  update(world)
-  expect(world.pool.isLent(plain)).toBe(true)
-  expect(toggleLightShadow(plain)).toBe(false)
-  update(world)
-  expect(world.pool.isLent(plain)).toBe(false)
-  // Back to what its owner set, the edit is gone.
-  expect(useLightEdits.getState().shadows.has(plain)).toBe(false)
 })
 test('the pool reports once when more lights in view ask for a shadow than it has slots', () => {
   const world = setup(1)

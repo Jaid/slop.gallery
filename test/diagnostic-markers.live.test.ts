@@ -4,7 +4,7 @@ import {callWebmcpTool} from 'capture-session/script'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 
-test.skipIf(Bun.env.LIVE_TEST !== 'true')('the Lobby diagnostics mark its middle chandelier, fountain emitter and both unspawned sights on independent layers', async () => {
+test.skipIf(Bun.env.LIVE_TEST !== 'true')('the Lobby diagnostics mark its fountain emitter and both unspawned sights on independent layers', async () => {
   const setup = await resolveGallerySetup({
     target: Bun.env.LIVE_TARGET || 'dist',
     seed: '0',
@@ -12,7 +12,6 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the Lobby diagnostics mark its middle
     room: 'lobby',
     world_reach: 'room',
     fountain: 'marble',
-    show_lamps: 'true',
     show_ambience_emitters: 'true',
     show_sloperator_sightings: 'true',
     line_width: '400',
@@ -51,12 +50,6 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('the Lobby diagnostics mark its middle
     }
   })
   const clear = (id: string) => callWebmcpTool(page, 'clear_layer', {id})
-  await lookNorth(6.6)
-  const lamp = await sample()
-  expect(Math.min(lamp.red, lamp.green)).toBeGreaterThan(220)
-  expect(await clear('lamps')).toEqual({removed: 1})
-  const withoutLamp = await sample()
-  expect(withoutLamp.rim).toBeGreaterThan(lamp.rim * 2)
   await lookNorth(3.02)
   const emitter = await sample()
   expect(emitter.red - emitter.green).toBeGreaterThan(160)

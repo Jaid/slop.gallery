@@ -3,7 +3,7 @@ import {useLayoutEffect, useRef} from 'react'
 import overlay from './index.ts'
 import MarkerBatch from './MarkerBatch.ts'
 
-/** Radius of a lamp or ambience emitter dot in meters, before its dark rim. */
+/** Radius of an ambience emitter’s dot in meters, before its dark rim. */
 export const markerRadius = 0.12
 
 export default function useMarkerBatch(layer: string, capacity: number) {

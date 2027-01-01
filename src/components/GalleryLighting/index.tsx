@@ -9,12 +9,11 @@ import {isDevelopmentMode} from '#src/lib/developmentMode.ts'
 import {isTextInput, notify, useGallery} from '#src/lib/gallery.ts'
 import {createEnvironment, drawEnvironment} from '#src/lib/gallery/environment.ts'
 import {cycleLighting, lightingPresets, tuneLighting, useLighting} from '#src/lib/gallery/lighting.ts'
-import lobbyVault from '#src/lib/gallery/lobbyVault.ts'
 import {sunGeometry, sunlitPoints, sunShadowMapSize} from '#src/lib/gallery/sun.ts'
 import {shineDaylightFrom} from '#src/lib/rendering/daylight.ts'
 import {getSunShadowSettings, graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import {lampOf} from '#src/lib/rendering/lamps.ts'
-import {isShadowSlot, lightActive, lightGain, lightShadow, useLightEdits} from '#src/lib/rendering/lightLevels.ts'
+import {isShadowSlot, lightActive, lightGain, lightShadow} from '#src/lib/rendering/lightLevels.ts'
 import {getShadowProps} from '#src/lib/rendering/shadowFilterNodes.ts'
 import {shadowPool} from '#src/lib/rendering/shadowPool.ts'
 import StainedGlassShadowNode from '#src/lib/rendering/StainedGlassShadowNode.ts'
@@ -26,9 +25,6 @@ import {skyLook} from '#src/worlds/gallery/sky.ts'
 /** key that cycles the lighting presets with `?development`, backwards with Shift */
 export const lightingCycleKey = 'KeyL'
 
-const lobby = slopGallery.room('lobby')
-/** Where light markers show the sun, which has no position of its own: 2 m above the crown of the Lobby’s vault. */
-const sunMarker = [lobby.center[0], lobbyVault.crownY + 2, lobby.center[1]] as const
 const antechamber = slopGallery.room('antechamber')
 /** every point the sun’s shadow map has to cover */
 const sunlit = sunlitPoints(slopGallery.rooms)
@@ -122,7 +118,7 @@ export default function GalleryLighting() {
       lightShadow.current = () => 1
     }
   }, [lamps, lampSet, lampShadows])
-  // Lamps only shine while the player is in one of the fences the world lights them in, like their room’s, unless selected with `?edit_lamps`, and the shadow pool’s slots only while lent to one.
+  // Lamps only shine while the player is in one of the fences the world lights them in, like their room’s, and the shadow pool’s slots only while lent to one.
   useLayoutEffect(() => {
     lightActive.current = light => {
       if (isShadowSlot(light)) {
@@ -133,7 +129,7 @@ export default function GalleryLighting() {
         return true
       }
       const {whereabouts} = useGallery.getState()
-      return fences.some(fence => whereabouts.includes(fence)) || useLightEdits.getState().selected.has(light)
+      return fences.some(fence => whereabouts.includes(fence))
     }
     return () => {
       lightActive.current = () => true
@@ -161,7 +157,7 @@ export default function GalleryLighting() {
     <ambientLight color={preset.ambient.color} intensity={preset.ambient.intensity} />
     <hemisphereLight color={preset.hemisphere.color} groundColor={preset.hemisphere.ground} intensity={preset.hemisphere.intensity} />
     {/* The shadow map resizes in place, but a new filter needs a new shadow, so the sun is built anew. */}
-    <directionalLight key={sunShadowSamples} castShadow color={color} intensity={intensity} name='sun' position={sun.position} shadow-camera-bottom={sun.shadow.bottom} shadow-camera-far={sun.shadow.far} shadow-camera-left={sun.shadow.left} shadow-camera-near={sun.shadow.near} shadow-camera-right={sun.shadow.right} shadow-camera-top={sun.shadow.top} shadow-normalBias={sun.shadow.normalBias} userData={{marker: sunMarker}} ref={sunLight} {...sunShadow} />
+    <directionalLight key={sunShadowSamples} castShadow color={color} intensity={intensity} name='sun' position={sun.position} shadow-camera-bottom={sun.shadow.bottom} shadow-camera-far={sun.shadow.far} shadow-camera-left={sun.shadow.left} shadow-camera-near={sun.shadow.near} shadow-camera-right={sun.shadow.right} shadow-camera-top={sun.shadow.top} shadow-normalBias={sun.shadow.normalBias} ref={sunLight} {...sunShadow} />
   </>
 }
 

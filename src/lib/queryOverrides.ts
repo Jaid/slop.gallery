@@ -38,7 +38,6 @@ import {readShowSticky} from './placement/showSticky.ts'
 import {readAntiAliasing} from './rendering/antiAliasing.ts'
 import {readFov} from './rendering/fov.ts'
 import {readGraphicsOverride} from './rendering/graphicsPreference.ts'
-import {readEditLamps, readShowLamps} from './rendering/lightLevels.ts'
 import {readNear} from './rendering/near.ts'
 import {readPmrem} from './rendering/pmrem.ts'
 import {readRatio} from './rendering/ratio.ts'
@@ -73,7 +72,6 @@ const readers: Record<string, Reader> = {
   development: readDevelopmentMode,
   download: readDownload,
   dump_screenshot: readDumpScreenshot,
-  edit_lamps: readEditLamps,
   edit_portrait_slots: readPortraitSlotEditing,
   emergence_ring: input => readForcedPortalRings(input).emergence,
   eye_arrival: readEyeArrival,
@@ -113,7 +111,6 @@ const readers: Record<string, Reader> = {
   show_ambience_emitters: readShowAmbienceEmitters,
   show_colliders: readShowColliders,
   show_fence: readShowFence,
-  show_lamps: readShowLamps,
   show_portrait_slots: readShowPortraitSlots,
   show_sloperator_sightings: readShowSloperatorSightings,
   show_sticky: readShowSticky,
