@@ -4,13 +4,11 @@
  */
 const bakingTargets = {
   geometry: [
-    'src/lib/gallery/OculusGroundGeometry.ts',
-    'src/lib/gallery/moonfall/CraterGeometry.ts',
     'src/sculptures/{half-the-year/components/HalfTheYear,last-watch/components/LastWatch,the-twelfth-hour/components/TheTwelfthHour,thousandth/components/Thousandth,upwelling/components/Upwelling}SculptureModel/index.tsx',
   ],
   staticTextures: [
-    'packages/knot-materials/src/entries/{great_cat_emergence,felidae_nocturne}/Material.ts',
-    'packages/knot-materials/src/candidates/{claude_haiku/lib/knotArcLength,deepseek/lib/interference}.ts',
+    'packages/knot-materials/src/entries/felidae_nocturne/Material.ts',
+    'packages/knot-materials/src/candidates/deepseek/lib/interference.ts',
   ],
 }
 
