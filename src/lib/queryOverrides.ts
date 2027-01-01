@@ -24,7 +24,6 @@ import {readPortraitCount} from './gallery/defaultPortraits.ts'
 import {readShowFence} from './gallery/fenceDisplay.ts'
 import {readFlying} from './gallery/flyMode.ts'
 import {readWeather} from './gallery/lighting.ts'
-import {readMoonfallHue} from './gallery/moonfall/hueParameter.ts'
 import {readPortraitSlotEditing, readShowPortraitSlots} from './gallery/portraitSlotStore.ts'
 import {readShowSloperatorSightings} from './gallery/sloperator/showSightings.ts'
 import {readRoom, readSpawn} from './gallery/spawn.ts'
@@ -87,7 +86,6 @@ const readers: Record<string, Reader> = {
   line_style: input => readOverlayTuning(input).lineStyle,
   line_width: input => readOverlayTuning(input).lineWidth,
   mood: readMood,
-  moonfall_hue: readMoonfallHue,
   new_canvas_material: input => readCanvasMaterialParameters(input).new_canvas_material,
   openings: readOpenings,
   paused: readPaused,

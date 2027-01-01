@@ -8,7 +8,6 @@ import hsl from 'okhsl'
 import {environmentRandom, isDefaultSeed} from '../../environmentSeed.ts'
 import {environmentSeed} from '../../gameSeed.ts'
 import {seededHsl} from '../../seededHsl.ts'
-import {readMoonfallHue} from './hueParameter.ts'
 
 /** the OkHSL hue of Moonfall’s theme in the default environment, the teal of its planet glow */
 export const defaultMoonfallHue = 186
@@ -106,8 +105,5 @@ export function moonfallRope(seed: number, spread: HslSpread = moonfallRopeSprea
   }
 }
 
-/** the hue of this page’s Moonfall: `?moonfall_hue`, otherwise the one the environment seed rolls */
-export const moonfallThemeHue = readMoonfallHue() ?? moonfallHue(environmentSeed)
-
-/** this page’s Moonfall’s themed colors */
-export const moonfallTheme = moonfallPalette(moonfallThemeHue)
+/** this page’s Moonfall’s themed colors, in the hue the environment seed rolls */
+export const moonfallTheme = moonfallPalette(moonfallHue(environmentSeed))

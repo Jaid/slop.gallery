@@ -4,9 +4,7 @@ import hsl from 'okhsl'
 
 import {unpackOkhsl} from '#src/lib/color.ts'
 
-import {readMoonfallHue} from '../../src/lib/gallery/moonfall/hueParameter.ts'
 import {defaultMoonfallHue, moonfallColors, moonfallHue, moonfallPalette, moonfallRope, moonfallRopeColors, moonfallRopeRandom, moonfallRopeSpread, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
-import readQueryOverrides from '../../src/lib/queryOverrides.ts'
 import {rollHslShift} from '../../src/lib/seededHsl.ts'
 
 /** How far apart two hues lie round the circle, in degrees. */
@@ -72,13 +70,4 @@ test('the rope keeps its garnet by default, otherwise all its colors move alike 
     }
   }
   expect(shifts.size).toBe(20)
-})
-test('?moonfall_hue takes any whole degree from 0 to 359 and ignores anything else', () => {
-  expect(readMoonfallHue('http://localhost/')).toBeUndefined()
-  expect(readMoonfallHue('http://localhost/?moonfall_hue=0')).toBe(0)
-  expect(readMoonfallHue('http://localhost/?moonfall_hue=359')).toBe(359)
-  for (const value of ['360', '-5', '12.5', 'teal', '']) {
-    expect(readMoonfallHue(`http://localhost/?moonfall_hue=${value}`)).toBeUndefined()
-  }
-  expect(readQueryOverrides('http://localhost/?moonfall_hue=40')).toEqual({moonfall_hue: 40})
 })
