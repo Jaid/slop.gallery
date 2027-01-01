@@ -41,7 +41,6 @@ import {readRatio} from './rendering/ratio.ts'
 import {readScale, readWarmupScale} from './rendering/scale.ts'
 import {readShowWireframe} from './rendering/showWireframe.ts'
 import {readFastStreamBudget, readStreamBudget} from './rendering/streamBudget.ts'
-import {readWireframeHighlight} from './rendering/wireframeHighlight.ts'
 import {readDumpScreenshot} from './telemetry/dumpScreenshot.ts'
 import {readTelemetry} from './telemetry/telemetryParameter.ts'
 import {readWorldTuning} from './worldTuning/worldTuningParameter.ts'
@@ -115,7 +114,6 @@ const readers: Record<string, Reader> = {
   vanish_ring: input => readForcedPortalRings(input).vanish,
   warmup_scale: readWarmupScale,
   weather: readWeather,
-  wireframe_highlight: readWireframeHighlight,
   world_reach: readWorldReach,
   world_tuning: readWorldTuning,
   xray_engine: readXrayEngine,

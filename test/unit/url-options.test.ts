@@ -12,7 +12,6 @@ import {pageFov, readFov} from '../../src/lib/rendering/fov.ts'
 import {readRatio} from '../../src/lib/rendering/ratio.ts'
 import {readScale, readWarmupScale} from '../../src/lib/rendering/scale.ts'
 import {readShowWireframe} from '../../src/lib/rendering/showWireframe.ts'
-import {readWireframeHighlight} from '../../src/lib/rendering/wireframeHighlight.ts'
 import {readDumpScreenshot} from '../../src/lib/telemetry/dumpScreenshot.ts'
 import {readTelemetry} from '../../src/lib/telemetry/telemetryParameter.ts'
 
@@ -101,14 +100,6 @@ describe('URL options', () => {
     }
     for (const search of ['', '?ratio', '?ratio=', '?ratio=0', '?ratio=-1.5', '?ratio=16:0', '?ratio=-16:-9', '?ratio=16:', '?ratio=:9', '?ratio=16:9:1', '?ratio=16x9', '?ratio=wide', '?ratio=Infinity', '?ratio=1e308:1e-308']) {
       expect(readRatio(search)).toBeUndefined()
-    }
-  })
-  test('?wireframe_highlight keeps a minimatch pattern of mesh paths', () => {
-    expect(readWireframeHighlight('?wireframe_highlight=lobby-fountain')).toBe('lobby-fountain')
-    expect(readWireframeHighlight('?wireframe_highlight=alchemy-machine/{alchemy-machine,alchemy-cannon}')).toBe('alchemy-machine/{alchemy-machine,alchemy-cannon}')
-    expect(readWireframeHighlight('?wireframe_highlight=/lobby-fountain//fountain-falling-water/')).toBe('lobby-fountain/fountain-falling-water')
-    for (const search of ['', '?wireframe_highlight=', '?wireframe_highlight=/']) {
-      expect(readWireframeHighlight(search)).toBeUndefined()
     }
   })
   test('?show_wireframe is off unless it is true or a line width in hundredths of a pixel', () => {

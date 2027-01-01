@@ -11,8 +11,8 @@ export default class OverlayWireframePipeline extends WireframeRenderPipeline {
   wireframeTarget?: RenderTarget
   private outputPass?: RenderPipeline
   private readonly size = new Vector2
-  constructor(renderer: Renderer, scene: Scene, private readonly view: Camera, highlight?: string) {
-    super(renderer, scene, view, highlight)
+  constructor(renderer: Renderer, scene: Scene, private readonly view: Camera) {
+    super(renderer, scene, view)
   }
   override dispose() {
     this.outputPass?.dispose()
