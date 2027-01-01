@@ -28,6 +28,14 @@ bun test/browser/run.ts canvasMaterials.ts --standalone
 
 This detached fixture renders dark, ice blue, ochre and white swatches through each production material at two resolutions, head-on and from either side. It checks finite HDR output, swatch contrast and close-range surface detail on solid ink. Moving the key light from one side to the other must change the glints on ice blue and white more than on dark or warm ink.
 
+For the Lodge’s carpet studies:
+
+```sh
+bun test/browser/run.ts lodgeRugs.ts --standalone
+```
+
+This fixture draws all five rugs with neutral indoor light, checks the repaired kilim’s corners and combs in the rendered pixels and verifies that disposing each material releases its textures.
+
 For the satin stainless steel finish of `metal-materials` on the Lobby benches, Oculus railings and Knottingham nameplate supports:
 
 ```sh
