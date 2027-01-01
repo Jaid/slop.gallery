@@ -15,7 +15,6 @@ import {readTurntable} from '#src/worlds/sandbox/turntable.ts'
 
 import {readAiSettings} from './ai/settings.ts'
 import {readAudio} from './audio/audioParameter.ts'
-import {readIntroNarration} from './audio/intro.ts'
 import {readCrosshair} from './crosshair.ts'
 import {readDevelopmentMode} from './developmentMode.ts'
 import {readSeedOverride} from './environmentSeed.ts'
@@ -82,7 +81,6 @@ const readers: Record<string, Reader> = {
   frozen_time: readFrozenTime,
   graphics: readGraphicsOverride,
   inhalation_ring: input => readForcedPortalRings(input).inhalation,
-  intro_narration: readIntroNarration,
   introduction_ring: input => readForcedPortalRings(input).introduction,
   // A list, which compares by its ids, joined as the query gives them.
   item: input => readItems(input).join(','),

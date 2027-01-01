@@ -7,7 +7,6 @@ import {narrationState, Narrator} from 'use-narrator/core'
 import {FakePlayback, flush} from '../../packages/use-narrator/packages/use-audio-queue/test/helpers.ts'
 import {createAiBackend} from '../../src/lib/ai/backends/index.ts'
 import {readAiSettings} from '../../src/lib/ai/settings.ts'
-import {intro} from '../../src/lib/audio/intro.ts'
 import PortraitNarration from '../../src/lib/audio/PortraitNarration.ts'
 import {useGallery} from '../../src/lib/gallery/store.ts'
 import {revealCaption, withholdCaption, writeCaption} from '../../src/lib/gallery/withheldCaption.ts'
@@ -167,7 +166,7 @@ test('speech posts nothing but the story’s text to the service, which picks th
   expect(fetchSpy).toHaveBeenCalledTimes(1)
   expect(recordings).toHaveLength(2)
 })
-test('a caption’s language goes along with eager and queued speech alike without changing the intro or reusing an existing story’s audio', async () => {
+test('a caption’s language goes along with eager and queued speech alike without reusing an existing story’s audio', async () => {
   const requests: Array<Partial<Record<string, string>>> = []
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (_input: RequestInfo | URL, init?: RequestInit) => {
     const fields = fieldsOf(init)
@@ -179,22 +178,20 @@ test('a caption’s language goes along with eager and queued speech alike witho
     eager_audio: true,
     language: 'de',
   })
-  producer.ready(intro.id)
   producer.ready('goose')
   await flush()
   expect(requests[0]).not.toHaveProperty('language')
-  expect(requests[1]).not.toHaveProperty('language')
   // The same words can sound different. A new interpretation with a language needs its own recording.
   writeCaption('goose', {captionLanguage: 'de'})
   producer.ready('goose')
   await flush()
-  expect(requests[2]).toEqual({
-    ...requests[1],
+  expect(requests[1]).toEqual({
+    ...requests[0],
     language: 'de',
   })
   producer.enqueue('goose')
   await flush()
-  expect(fetchSpy).toHaveBeenCalledTimes(3)
+  expect(fetchSpy).toHaveBeenCalledTimes(2)
   expect(await (recordings[0] as Blob).text()).toBe('de')
 })
 test('a failed speech provider falls back to browser speech in the shared queue', async () => {

@@ -1,7 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
 import {readAudio, readAudioOverride, readAudioVolume} from '../../src/lib/audio/audioParameter.ts'
-import {readIntroNarration} from '../../src/lib/audio/intro.ts'
 import {readDevelopmentMode} from '../../src/lib/developmentMode.ts'
 import {readFade} from '../../src/lib/fade.ts'
 import {readFlying} from '../../src/lib/gallery/flyMode.ts'
@@ -137,14 +136,6 @@ describe('URL options', () => {
     expect(getAntiAliasing(false, undefined)).toBe(false)
     expect(getAntiAliasing(true, false)).toBe(false)
     expect(getAntiAliasing(false, 'traa')).toBe('traa')
-  })
-  test('only a bare ?intro_narration, true or 1 plays the welcome narration', () => {
-    for (const search of ['https://slop.gallery/?intro_narration', '?intro_narration=true', '?intro_narration=1', '?ai=false&intro_narration=true']) {
-      expect(readIntroNarration(search)).toBe(true)
-    }
-    for (const search of ['', 'https://slop.gallery/', '?intro_narration=false', '?intro_narration=0', '?intro_narration=maybe', '?intro_narration=TRUE']) {
-      expect(readIntroNarration(search)).toBe(false)
-    }
   })
   test('only ?fade=false or 0 cuts instead of fading', () => {
     for (const search of ['?fade=false', '?fade=0']) {

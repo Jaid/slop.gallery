@@ -1,5 +1,5 @@
 import type {Placement} from '#src/lib/gallery.ts'
-import type {FirstPose, MutableRef} from './types.ts'
+import type {MutableRef} from './types.ts'
 import type {RootState} from '@react-three/fiber'
 
 import {useEffect} from 'react'
@@ -15,11 +15,9 @@ export default function useInteractionEvents({
   controls,
   renderer,
   placement,
-  firstPose,
 }: {
   camera: RootState['camera']
   controls: RootState['controls']
-  firstPose: MutableRef<FirstPose | null>
   placement: MutableRef<Placement | null>
   renderer: RootState['renderer']
 }) {
@@ -37,11 +35,6 @@ export default function useInteractionEvents({
       })
       if (!locked) {
         grabbing.cancel()
-      } else {
-        firstPose.current = {
-          position: camera.position.clone(),
-          rotation: camera.quaternion.clone(),
-        }
       }
     }
     const down = (event: MouseEvent) => {
@@ -109,5 +102,5 @@ export default function useInteractionEvents({
       galleryEvents.removeEventListener('view', onView)
       galleryEvents.removeEventListener('cancel-interaction', grabbing.cancel)
     }
-  }, [camera, controls, firstPose, placement, renderer])
+  }, [camera, controls, placement, renderer])
 }

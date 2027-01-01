@@ -5,8 +5,7 @@ import {useFrame} from '@react-three/fiber'
 import {useEffect, useRef} from 'react'
 import {Vector2} from 'three/webgpu'
 
-import {readIntroNarration} from '#src/lib/audio/intro.ts'
-import {bodyPose, cameraPose, narrate, useGallery} from '#src/lib/gallery.ts'
+import {bodyPose, cameraPose, useGallery} from '#src/lib/gallery.ts'
 import {probeGeofences, startGeofences} from '#src/lib/gallery/geofences.ts'
 import {interactiveObjects} from '#src/lib/gallery/interactiveObjects.ts'
 import {orbitables} from '#src/lib/gallery/orbitables.ts'
@@ -18,14 +17,10 @@ import world from '#src/worlds/current.ts'
 import {propObjects} from '../GrabbableProp.tsx'
 import {describeTarget} from './describeTarget.ts'
 
-// The welcome narration only plays with `?intro_narration`.
-const introNarration = readIntroNarration()
 const canvasCenter = new Vector2
 export default function useInteractionFrame(camera: RootState['camera'], {
   direction,
-  firstPose,
   ghost,
-  introduced,
   placement,
   previousHeld,
   ray,
@@ -41,10 +36,6 @@ export default function useInteractionFrame(camera: RootState['camera'], {
   }, [])
   useFrame(() => {
     const s = useGallery.getState()
-    if (introNarration && world.narratesIntroduction && s.locked && !introduced.current && firstPose.current && (camera.position.distanceTo(firstPose.current.position) > 0.12 || camera.quaternion.angleTo(firstPose.current.rotation) > 0.1)) {
-      introduced.current = true
-      narrate('__intro')
-    }
     if (previousHeld.current !== s.held) {
       placement.current = null
       previousHeld.current = s.held

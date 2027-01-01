@@ -1,5 +1,4 @@
 import type {Placement} from '#src/lib/gallery.ts'
-import type {FirstPose} from './interaction/types.ts'
 import type {Group} from 'three/webgpu'
 
 import {useThree} from '@react-three/fiber'
@@ -20,21 +19,16 @@ export default function Interaction() {
   const placement = useRef<Placement | null>(null)
   const direction = useRef(new Vector3)
   const previousHeld = useRef<string | null>(null)
-  const firstPose = useRef<FirstPose | null>(null)
-  const introduced = useRef(false)
   useInteractionEvents({
     camera,
     controls,
     renderer,
     placement,
-    firstPose,
   })
   useInteractionDiagnostics(camera, renderer, placement)
   useInteractionFrame(camera, {
     direction,
-    firstPose,
     ghost,
-    introduced,
     placement,
     previousHeld,
     ray,

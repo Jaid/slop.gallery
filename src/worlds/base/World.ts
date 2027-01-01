@@ -94,8 +94,6 @@ export default abstract class World<Kind extends Room = Room> {
   readonly introOrbit: IntroOrbit | undefined = undefined
   /** the map of one floor of the world, of which the pause menu shows the one the player is on, see {@link mapFloor} */
   abstract readonly Minimap: ComponentType<MinimapProps>
-  /** whether the welcome narration may play once the player first looks around */
-  readonly narratesIntroduction: boolean = false
   /** where artworks hang and land */
   abstract readonly placement: PlacementSpace
   /** the portfolios the world takes its default works from, see {@link artworks} */

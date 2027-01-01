@@ -75,7 +75,6 @@ export default class SlopGallery extends World<GalleryRoom> {
     subject: lobbyFountain.radius,
   })
   override readonly Minimap = minimap
-  override readonly narratesIntroduction = true
   override readonly placement: GalleryPlacementSpace
   override readonly portfolios = allPortfolios
   override readonly Scene = scene

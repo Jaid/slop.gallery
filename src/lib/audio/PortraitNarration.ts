@@ -12,21 +12,19 @@ import {notify} from '../gallery/actions.ts'
 import {isTellable} from '../gallery/portraitFlavor.ts'
 import {useGallery} from '../gallery/store.ts'
 import {withCaption} from '../gallery/withheldCaption.ts'
-import {intro} from './intro.ts'
 import {narrator} from './narration.ts'
 import transcriptFor from './transcript.ts'
 
-type Story = Pick<Portrait, 'captionLanguage' | 'description' | 'id' | 'title'> & Partial<Pick<Portrait, 'fusing' | 'narration' | 'pending' | 'source' | 'withheld'>>
 type Request = {
   controller: AbortController
   handle?: AudioHandle
-  story?: Story
+  story?: Portrait
 }
-function storyFor(id: string): Story | undefined {
-  return id === intro.id ? intro : useGallery.getState().portraits.find(p => p.id === id)
+function storyFor(id: string) {
+  return useGallery.getState().portraits.find(p => p.id === id)
 }
 /** The story of the work with the id once it is done: its caption written, its name plate rolled to whatever it withheld of it meanwhile, and no fusion holding it. */
-function waitForStory(id: string, signal: AbortSignal): Promise<Story> {
+function waitForStory(id: string, signal: AbortSignal): Promise<Portrait> {
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
     let unsubscribe = noop
@@ -91,7 +89,7 @@ export default class PortraitNarration {
     this.cache.dispose()
   }
 
-  /** Reads the story of the work with the id, or of the intro, as soon as its label is done; a work with nothing to read and no flavor text on its way is left unread. */
+  /** Reads the story of the work with the id as soon as its label is done; a work with nothing to read and no flavor text on its way is left unread. */
   enqueue(id: string): AudioHandle | undefined {
     const story = storyFor(id)
     if (!story || !useGallery.getState().sound || this.lifetime.signal.aborted || !isTellable(story) && !story.pending && !story.fusing) {
@@ -165,7 +163,7 @@ export default class PortraitNarration {
   }
 
   /** Include the language in the AI speech cache key without changing the browser fallback. */
-  private synthesizer(language: Story['captionLanguage']): SpeechCache['synthesize'] {
+  private synthesizer(language: Portrait['captionLanguage']): SpeechCache['synthesize'] {
     return language ? (speech, signal) => this.cache.synthesize({
       ...speech,
       lang: language,
