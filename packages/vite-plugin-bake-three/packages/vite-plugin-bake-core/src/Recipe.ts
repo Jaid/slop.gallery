@@ -21,6 +21,8 @@ const globals = new Set(['undefined', 'NaN', 'Infinity', 'Math', 'Number', 'Stri
 const maxDependencies = 1024
 const forbiddenProperties = new Set(['constructor', '__proto__', 'prototype', 'caller', 'callee', 'now', 'getPrototypeOf', 'setPrototypeOf', 'defineProperty', 'defineProperties', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'addEventListener', 'dispatchEvent'])
 export type EvaluatedRecipe = {
+  /** Generates the value once more without the sandbox and its guards, which take several times as long, and returns the milliseconds that took, about as many as in a browser. */
+  benchmark: () => number
   code: string
   dependencies: ReadonlySet<string>
   evaluationMs: number
@@ -156,6 +158,16 @@ export default class Recipe {
     }
     return {
       value: result.value,
+      benchmark: () => {
+        const parameters = ['__bakeNative', '__bakeReadonly', '__bakeIdentityAccess'].map(name => t.identifier(name))
+        const recipe = t.functionExpression(undefined, parameters, t.blockStatement([...this.declarations, t.returnStatement(expression)]))
+        const freeScript = new Script(`'use strict'; (${generate(recipe).code})`)
+        const generateFreely = freeScript.runInThisContext() as (native: ReadonlyArray<unknown>, readonly: (value: unknown) => unknown, identityAccess: (value: unknown) => unknown) => unknown
+        const native = this.nativeValues.map(({value}) => value)
+        const freeStart = performance.now()
+        generateFreely(native, value => value, value => value)
+        return performance.now() - freeStart
+      },
       rootPrototype: result.rootConstructor?.prototype,
       runtimeConstructor: nativeRoot,
       isShared: readonly.isShared,

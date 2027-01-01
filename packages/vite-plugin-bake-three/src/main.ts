@@ -44,6 +44,6 @@ export default function bakeThree(options: BakeThreeOptions = {}): Array<PluginO
 export {default as bakeStaticTextures} from 'vite-plugin-bake-static-textures'
 export type {BakeStaticTexturesOptions} from 'vite-plugin-bake-static-textures'
 export {default as bakeThreeGeometry} from 'vite-plugin-bake-three-geometry'
-export type {BakeThreeGeometryOptions} from 'vite-plugin-bake-three-geometry'
+export type {BakeDiagnostic, BakeThreeGeometryOptions} from 'vite-plugin-bake-three-geometry'
 export {default as r3fStaticRendering} from 'vite-plugin-r3f-static-rendering'
 export type {R3fStaticRenderingOptions} from 'vite-plugin-r3f-static-rendering'

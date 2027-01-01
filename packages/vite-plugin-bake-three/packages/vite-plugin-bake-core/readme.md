@@ -86,6 +86,8 @@ Each plugin instance has separate build state. Watch builds start fresh, and ref
 
 `report: true` emits `bake-<adapter-name>.json` into the build output, with relative source paths and truncated source expressions, not just aggregate counts. It is off by default, since the output usually gets published; `onDiagnostic` receives the same diagnostics during the build without emitting anything.
 
+`evaluationMs` is what a recipe took in the sandbox, whose guards can slow it down severalfold, so it doesn’t tell whether baking pays off. `benchmark: true` also measures every baked recipe without the sandbox (`generationMs`) and the unpacking of its snapshot (`unpackingMs`). Baking pays off where generating takes longer than downloading and unpacking.
+
 The timeout bounds JavaScript execution of a recipe; it is not a memory sandbox or a reliable interruption boundary for every native library call. Artifact and canvas size limits constrain supported outputs, not all possible temporary allocations inside trusted native code.
 
 ## Tests

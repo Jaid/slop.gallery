@@ -60,6 +60,19 @@ test('evaluates locally mutable algorithms and strips TypeScript', async () => {
   `)
   expect((roundTrip(evaluated)() as Resource).data).toEqual([8, 9, 10, 11])
 })
+test('benchmarks a recipe without the sandbox and leaves its value alone', async () => {
+  const evaluated = await evaluate(`
+    const sizes: number[] = [3, 4]
+    function build(scale: number): Resource {
+      const values: number[] = []
+      for (let i = 0; i < 1000; i++) values[i % 2] = Math.sqrt(sizes[i % 2] * scale)
+      return new Resource(values)
+    }
+    const result = build(3)
+  `)
+  expect(evaluated.benchmark()).toBeGreaterThan(0)
+  expect((roundTrip(evaluated)() as Resource).data).toEqual([3, Math.sqrt(12)])
+})
 test('binds parameter properties and ignores local type aliases', async () => {
   const result = await evaluate(`
     class Flight {

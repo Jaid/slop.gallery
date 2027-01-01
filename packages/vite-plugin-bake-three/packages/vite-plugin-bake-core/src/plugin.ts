@@ -27,6 +27,16 @@ const matches = (filter: BakeOptions['exclude'], id: string) => {
   filter.lastIndex = 0
   return filter.test(id)
 }
+/** the milliseconds the application takes to unpack a snapshot, once the decoder has run before */
+const benchmarkUnpacking = async (bytes: Uint8Array, compressed: boolean) => {
+  // Only the application needs the decoder otherwise.
+  const [{default: decodeBrotli}, {decodeSnapshot}] = await Promise.all([import('decode-brotli'), import('./runtime.ts')])
+  const unpack = () => decodeSnapshot(compressed ? decodeBrotli(bytes) : bytes)
+  unpack()
+  const start = performance.now()
+  unpack()
+  return performance.now() - start
+}
 type Artifact = {
   bytes: Uint8Array
   codecs: Map<string, SnapshotCodec>
@@ -240,6 +250,10 @@ export default function createBakePlugin(adapter: BakeAdapter, options: BakeOpti
             rawBytes: raw.byteLength,
             evaluationMs: evaluated.evaluationMs,
             resources: [...writer.resources],
+            ...options.benchmark ? {
+              generationMs: evaluated.benchmark(),
+              unpackingMs: await benchmarkUnpacking(bytes, compressed),
+            } : {},
           })
         } catch (error) {
           if (recipe.usesResource) {

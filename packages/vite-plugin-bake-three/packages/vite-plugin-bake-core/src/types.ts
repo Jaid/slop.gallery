@@ -97,6 +97,8 @@ export type BakeDiagnostic = {
   evaluationMs?: number
   expression: string
   file: string
+  /** with `benchmark`, the milliseconds the application would take to generate the value itself */
+  generationMs?: number
   line: number
   rawBytes?: number
   reason?: string
@@ -104,10 +106,14 @@ export type BakeDiagnostic = {
   /** the candidate’s scope path, which a scoped include filter matches */
   scope: string
   status: 'baked' | 'skipped'
+  /** with `benchmark`, the milliseconds the application takes to unpack the downloaded snapshot */
+  unpackingMs?: number
 }
 export type BakeOptions = {
   /** Permit nondeterministic random sources to run once at build time and freeze their result into the artifact. */
   allowFreezingRandomness?: boolean
+  /** Measure how long the application would take to generate every baked value itself and how long to unpack its snapshot, for the diagnostics’ `generationMs` and `unpackingMs`; off by default, as it generates everything twice. */
+  benchmark?: boolean
   /** Brotli is decoded once at module load, never in a resource constructor. */
   compress?: boolean
   /** Tested against normalized absolute filenames after include. */
