@@ -12,6 +12,12 @@ import trowel from '../antechamber/trowel.ts'
 import quarry from '../bastion/quarry.ts'
 import floatMarks from '../corridor/floatMarks.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
+import cordovanPaint from '../sienna/cordovan/cordovanPaint.ts'
+import cordovanRelief from '../sienna/cordovan/cordovanRelief.ts'
+import lampasDie from '../sienna/remaster/lampasDie.ts'
+import strata from '../sienna/strata/strata.ts'
+import damaskDie from '../sienna/tuned/damaskDie.ts'
+import velvetDie from '../sienna/velvet/velvetDie.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import waterleaf from '../vesper/waterleaf.ts'
 
@@ -19,17 +25,23 @@ import waterleaf from '../vesper/waterleaf.ts'
 const makers = {
   burnishing,
   calcite,
+  cordovanPaint,
+  cordovanRelief,
+  damaskDie,
   faience,
   faults,
   floatMarks,
   grain,
+  lampasDie,
   limeAndLeaf,
   mineral,
   quarry,
   stone,
+  strata,
   toolMarks,
   tooth,
   trowel,
+  velvetDie,
   waterleaf,
   witnessMarks,
 } satisfies Record<string, () => Uint8Array<ArrayBuffer>>

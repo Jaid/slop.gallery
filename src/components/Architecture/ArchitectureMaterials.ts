@@ -1,5 +1,6 @@
 import type {Wall} from '#src/lib/gallery.ts'
 import type {LiningFor} from '#src/lib/gallery/openingReveals.ts'
+import type {SiennaWallId} from '#src/lib/materials/sienna/wallIds.ts'
 import type {LiningFinish} from './linings.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
@@ -24,6 +25,8 @@ import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
+import {forcedSiennaWall} from '#src/lib/materials/sienna/forcedWall.ts'
+import {createSiennaWall} from '#src/lib/materials/sienna/index.ts'
 import WaterleafMaterial from '#src/lib/materials/vesper/WaterleafMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
@@ -56,6 +59,11 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     }
     // The other openings in the Forge keep the enameled iron of their casings.
     return wall.room === 'forge' ? {material: this.forge.frame} : undefined
+  }
+
+  /** `siennaFinish` is the proposal the Sienna’s walls are finished with, or empty for their original damask. */
+  constructor(private readonly siennaFinish: SiennaWallId | '' = forcedSiennaWall) {
+    super()
   }
 
   /** the Antechamber’s spatolato and the moldings run in it, laid out along each of its walls */
@@ -91,11 +99,6 @@ export default class ArchitectureMaterials extends MadeOnDemand {
   /** the board lining of the corridor and its stairs, which see nothing but their own lanterns */
   get corridorWood(): NodeMaterial {
     return this.once('corridorWood', () => lightIndoors(new LodgeWoodMaterial))
-  }
-
-  /** the Sienna’s damask, above its dark wood */
-  get damask(): NodeMaterial {
-    return this.once('damask', () => new DamaskWallpaperMaterial)
   }
 
   get forge() {
@@ -140,6 +143,11 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('salon', () => new FrescoMaterials('salon'))
   }
 
+  /** the Sienna’s damask above its dark wood, or the proposal `?sienna_wall` puts in its place */
+  get siennaWall(): NodeMaterial {
+    return this.once('siennaWall', () => (this.siennaFinish ? createSiennaWall(this.siennaFinish) : new DamaskWallpaperMaterial))
+  }
+
   /** the Vesper’s gilded palm fans on green stucco, and its gilt beads */
   get vesperWall(): NodeMaterial {
     return this.once('vesperWall', () => new WaterleafMaterial)
@@ -177,7 +185,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return wall.id.startsWith('lobby-upper_') ? this.picturePlaster : this.lobbyWall
       }
       case 'sienna': {
-        return this.damask
+        return this.siennaWall
       }
       case 'antechamber': {
         return this.antechamber
