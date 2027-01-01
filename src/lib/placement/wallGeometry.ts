@@ -63,12 +63,20 @@ export type WallReservation = WallOpening & {
   reason?: PlacementIssue
 }
 
+/** an outside corner that a wall’s end turns together with the next wall’s, both facing away from the solid between them */
+export type OutsideCorner = {
+  /** how far in from the wall’s end the other wall’s center line crosses its own, in meters: 0 where they meet at their ends, more where the wall runs on past the other’s */
+  inset: number
+  /** how far the corner’s bisector, which both walls are cut along, leads on along the wall per meter out of its plane: 1 at a right angle and less at a wider one */
+  slant: number
+}
+
 export type Wall = {
   /** Height of the projecting upper cap of the default two-band baseboard, 4 cm unless specified. */
   baseboardCapHeight?: number
   /** how high the default baseboard’s two plain bands reach, 0.25 m unless the wall says otherwise; a {@link baseboardSection} sets its own */
   baseboardHeight?: number
-  /** How far the baseboard’s ends slant back where they differ from `miters`: square where the other wall of the corner is opened down to the floor right at it, so this baseboard runs on into whatever continues past the opening. */
+  /** How far the baseboard’s ends slant back where they differ from `miters`: where only the baseboards or only the cornices of a corner match, and where the other wall of the corner is opened down to the floor right at it, so this baseboard runs on into whatever continues past the opening. */
   baseboardMiters?: readonly [number, number]
   /** Floor contact in local coordinates; repeated u coordinates split the trim at a vertical jump. */
   baseboardProfile?: Array<readonly [number, number]>
@@ -88,8 +96,10 @@ export type Wall = {
   height: number
   holes?: Array<WallOpening>
   id: string
-  /** How far the trim’s ends at the wall’s −x and +x ends slant back along the wall per meter they stand out of its plane, to meet another wall’s in an inside corner: 1 at a right angle and less at a wider one, 0 for a square end. */
+  /** How far the trim’s ends at the wall’s −x and +x ends slant back along the wall per meter they stand out of its plane, to meet another wall’s: 1 in an inside corner at a right angle and less at a wider one, as far the other way round an outside corner, where they are negative, and 0 for a square end. */
   miters?: readonly [number, number]
+  /** the outside corners at the wall’s −x and +x ends, which its plaster runs on round; trim that isn’t mitered there ends square, in line with the next wall’s face */
+  outsideCorners?: readonly [OutsideCorner | null, OutsideCorner | null]
   /** how far the placard hangs from its frame here, for low walls with little room for both */
   placardGap?: number
   /** Solid architectural features which must remain free of hanging artwork. */

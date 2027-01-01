@@ -140,6 +140,7 @@ export default class Passage {
         let end = points[i + 1]
         // At the corner inside a turn, both walls end on their faces’ lines and leave the wedge between their ends open, exposing their end caps where linings and vaults end too.
         // Running each on by its thickness times the tangent of half the turn closes it; in a right angle, that’s the whole gap for one of them, which runs on alone instead of sharing its end face with the other’s face.
+        // Where the walls are joined with the rest of their world’s, `miterCorners` cuts both back to a shared miter and runs their trim on to it.
         const reach = (turn: number | undefined, outgoing: boolean) => {
           if (turn === undefined || Math.sign(turn) !== side) {
             return 0

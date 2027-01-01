@@ -1,4 +1,4 @@
-import {remap} from 'math'
+import {clamp, remap} from 'math'
 import {BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3} from 'three/webgpu'
 
 /** a band of a baseboard: how high its top stands over the floor and how far its front stands out of the wall’s center line */
@@ -15,13 +15,14 @@ const c = new Vector3
 /**
  * A baseboard of stacked `bands`, from the lowest up, swept along the floor contact `profile` of a wall in its own frame, x along the wall, y up and z out of it, from the wall’s face at `back` out to the bands’ fronts: one closed solid for each stretch of the profile between vertical jumps, which repeated u coordinates mark.
  * Between the profile’s points, the floor runs straight; `slices` adds stations every `step` meters from `origin` along the wall and at its `extra` places, where a curved wall is sliced before it bends, so none of its faces needs cutting again. Its faces are flat-shaded, each triangle wound to face out of the solid; the stations’ rings stand plumb, so the solid’s sides keep their section all along.
+ * `cut` moves the place along the wall of every point of a ring by how far it stands out, to where the ends of the wall at a corner leave it: what it cuts back follows the floor, and what it lets run on past the profile keeps the height of its end.
  */
 export default function profiledBaseboardGeometry(profile: ReadonlyArray<readonly [u: number, y: number]>, bands: ReadonlyArray<BaseboardBand>, back: number, slices?: {
   /** further places along the wall it is sliced at */
   extra?: ReadonlyArray<number>
   origin: number
   step: number
-}) {
+}, cut?: (u: number, depth: number) => number) {
   if (!bands.length || bands.some(({front, top}, index) => !(front > back) || !(top > (index ? bands[index - 1].top : 0)))) {
     throw new RangeError('A baseboard’s bands stand out of the wall and each rises over the one under it.')
   }
@@ -89,7 +90,16 @@ export default function profiledBaseboardGeometry(profile: ReadonlyArray<readonl
       return remap(u, u0, u1, y0, y1)
     }
     const stations = [...stretch, ...extra.map(u => [u, floorAt(u)] as const)].toSorted((p, q) => p[0] - q[0])
-    const rings = stations.map(([u, y]) => section.map(([z, up]): Point => [u, y + up, z]))
+    const rings = stations.map(([u, y]) => section.map(([z, up]): Point => {
+      const x = cut?.(u, z) ?? u
+      return [x, (x === u ? y : floorAt(clamp(x, first, last))) + up, z]
+    }))
+    // What runs on past the floor’s profile turns level at its end, which needs a square ring there besides the one it ends in.
+    for (const [index, place, [u, y]] of [[0, 1, stations[0]], [rings.length - 1, -1, stations.at(-1)!]] as const) {
+      if (rings[index].some(([x]) => (place > 0 ? x < first : x > last))) {
+        rings.splice(place, 0, section.map(([z, up]): Point => [u, y + up, z]))
+      }
+    }
     for (let station = 0; station < rings.length - 1; station++) {
       const [near, far] = [rings[station], rings[station + 1]]
       for (let corner = 0; corner < section.length; corner++) {
