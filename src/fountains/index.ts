@@ -21,4 +21,4 @@ export function createFountain(id: FountainId): Fountain {
   return new FountainClass
 }
 
-export type {default as Fountain, FountainModel, FountainModelProps} from './base/Fountain.ts'
+export type {default as Fountain, FountainModelProps} from './base/Fountain.ts'

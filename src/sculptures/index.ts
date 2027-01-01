@@ -24,4 +24,4 @@ export function createSculpture(id: SculptureId): Sculpture {
   return new SculptureClass
 }
 
-export type {default as Sculpture, SculptureModel, SculptureModelProps} from './base/Sculpture.ts'
+export type {default as Sculpture, SculptureModelProps} from './base/Sculpture.ts'

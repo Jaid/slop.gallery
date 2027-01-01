@@ -20,7 +20,7 @@ export function createXrayEngine(id: XrayEngineId): XrayEngine {
 export const xrayEngine = createXrayEngine(readXrayEngine())
 
 export {AiXrayEngine} from './AiXrayEngine.ts'
-export type {XrayedWork, XrayEngine, XrayLook, XrayPainter, XrayRequest} from './base/XrayEngine.ts'
+export type {XrayEngine, XrayLook, XrayPainter} from './base/XrayEngine.ts'
 export {LocalXrayEngine} from './LocalXrayEngine.ts'
 export {readXrayEngine} from './xrayEngineParameter.ts'
 export type {XrayEngineId} from './xrayEngineParameter.ts'

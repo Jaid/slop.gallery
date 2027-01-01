@@ -64,12 +64,6 @@ export function shield(s: Smith, center: ReturnType<Curve>, axis: ReturnType<Cur
   return disk
 }
 
-/** A raised fillet tapering at the ends. `across` lies in the surface, transverse to `path`. */
-export function rib(s: Smith, path: Curve, across: Curve, out: Curve, width: (t: number) => number, rise: number, paint = s.palette.highlight, count = 10) {
-  const blade = (x: number, t: number) => path(t).addScaledVector(across(t), width(t) * x).addScaledVector(out(t), Math.abs(x) === 1 || t === 0 || t === 1 ? -2.5 : (1 - Math.abs(x)) * rise + 1)
-  s.sheet(blade, [-1, -0.74, 0, 0.74, 1], range(0, 1, count), x => (Math.abs(x) === 1 ? scale : (x === 0 ? wear(paint, 0.45) : paint)))
-}
-
 /** The collar under the pickup is common to all the armorers. Its last ring follows the helmet’s actual footprint with 1.5 mm to settle into. */
 export function yoke(s: Smith, border: (degrees: number) => number, body: Surface, height: number) {
   const rings = [[64, -75], [67, 1], [66, 14], [69, 21], [74, 28], [80, 28], [85, 23], [89, 14]]

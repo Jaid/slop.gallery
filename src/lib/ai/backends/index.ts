@@ -8,5 +8,5 @@ export function createAiBackend(settings: AiSettings): AiBackend {
   return new ServiceBackend(settings, settings.ai_host)
 }
 
-export type {AiBackend, Caption, CaptionOptions, MergeOptions, Speech, SpeechOptions, XrayOptions} from './base/AiBackend.ts'
+export type {AiBackend} from './base/AiBackend.ts'
 export {ServiceBackend} from './ServiceBackend.ts'

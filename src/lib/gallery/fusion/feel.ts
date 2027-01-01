@@ -259,6 +259,4 @@ const feel = {
   sparkSpeed: 1,
 }
 
-export type FusionFeel = typeof feel
-
 export default feel

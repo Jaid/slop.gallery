@@ -9,6 +9,5 @@ import WorldTuning from './WorldTuning.ts'
 const worldTuning = new WorldTuning([viewTuning, ...world.tuning, pipelineTuning, overlayTuning])
 
 export default worldTuning
-export type {TuningSource} from './base/TuningModule.ts'
-export type {ToldValue, TuningColor, TuningValue, TuningValues} from './controls.ts'
-export type {ToldChanges, TuningChange, TuningChanges, TuningControlDump, TuningModuleDump} from './WorldTuning.ts'
+export type {TuningValues} from './controls.ts'
+export type {TuningChange, TuningModuleDump} from './WorldTuning.ts'

@@ -41,27 +41,12 @@ export function spot(ctx: Brush, x: number, y: number, r: number, fill?: Ink, li
   paint(ctx, fill, line, weight)
 }
 
-export function wash(ctx: Brush, x: number, y: number, r: number, color: string) {
-  const light = ctx.createRadialGradient(x, y, 0, x, y, r)
-  light.addColorStop(0, color)
-  light.addColorStop(1, `${color.slice(0, 7)}00`)
-  spot(ctx, x, y, r, light)
-}
-
 export function gradient(ctx: Brush, bottom: number, top: number, ...colors: Array<string>) {
   const ramp = ctx.createLinearGradient(0, bottom, 0, top)
   for (const [i, color] of colors.entries()) {
     ramp.addColorStop(i / (colors.length - 1), color)
   }
   return ramp
-}
-
-export function compass(ctx: Brush, x: number, y: number, points: number, outer: number, inner: number, fill: Ink, line?: Ink, weight?: number) {
-  path(ctx, Array.from({length: points * 2}, (_, i) => {
-    const angle = Math.PI * i / points
-    const r = i % 2 ? inner : outer
-    return [x + Math.cos(angle) * r, y + Math.sin(angle) * r]
-  }), fill, line, weight)
 }
 
 /** A leaded jewel, lightest just inside its seam. */
