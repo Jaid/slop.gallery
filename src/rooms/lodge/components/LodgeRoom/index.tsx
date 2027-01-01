@@ -12,7 +12,7 @@ import Box from '#src/components/Scene/primitives.tsx'
 import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeOutline} from '#src/lib/gallery/lodge.ts'
 import lodgeInterior from '#src/lib/gallery/lodgeInterior/layout.ts'
-import {lodgeFloor} from '#src/lib/materials/lodge/BurnishedOakMaterial.ts'
+import {lodgeFloor} from '#src/lib/materials/lodge/lodgeFloor.ts'
 import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 const {fireplace} = lodgeInterior

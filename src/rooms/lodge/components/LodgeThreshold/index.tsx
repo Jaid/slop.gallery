@@ -9,7 +9,7 @@ import {corridorPassage, lodgeThreshold, lodgeThresholdSaddle} from '#src/lib/ga
 import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
 import SaddleGeometry from '#src/lib/gallery/passages/SaddleGeometry.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
-import {lodgeFloor} from '#src/lib/materials/lodge/BurnishedOakMaterial.ts'
+import {lodgeFloor} from '#src/lib/materials/lodge/lodgeFloor.ts'
 
 /** how thick the threshold’s planks are */
 const thickness = 0.24

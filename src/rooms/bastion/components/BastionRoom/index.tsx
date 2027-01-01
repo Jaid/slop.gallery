@@ -12,7 +12,7 @@ import {bastionLink, bastionLinkGate, climbMouthHollow, lodgeSpur, lodgeSpurGril
 import {climbApproach, climbApproachLantern, climbApproachPools, climbApproachRises, climbElbowLantern, climbHairpin, climbMouth, climbRun} from '#src/lib/gallery/climb.ts'
 import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
-import {lodgeFloor} from '#src/lib/materials/lodge/BurnishedOakMaterial.ts'
+import {lodgeFloor} from '#src/lib/materials/lodge/lodgeFloor.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import PuddledCastleStoneMaterial from '#src/lib/materials/PuddledCastleStoneMaterial.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'

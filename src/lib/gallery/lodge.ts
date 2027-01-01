@@ -121,11 +121,16 @@ export const lodgeFloorboards: Boards = {
     seam: 0.0024,
     seed: 3,
   },
-  timber: boardTimber('Lodge floorboards', {
-    dark: hsl.integer(57, 50, 29),
-    light: hsl.integer(63, 54, 46),
-    ring: hsl.integer(56, 52, 18),
-  }, 0.6),
+  timber: {
+    ...boardTimber('Lodge floorboards', {
+      dark: hsl.integer(59, 50, 32),
+      light: hsl.integer(64, 54, 49),
+      ring: hsl.integer(55, 52, 17),
+    }, 0.6),
+    rings: 130,
+    meander: 7,
+    pores: 0.8,
+  },
 }
 /** The oil rubbed into the Lodge’s wire-brushed boards: a faint, blurred mirror of the room, as strong at grazing angles as looking down, which leaves the lamps no highlights of their own on the fully rough boards. */
 export const lodgeFloorOil = {

@@ -348,7 +348,7 @@ export const studioFloors = {
   },
   lodge: {
     title: 'Oiled planks',
-    // The oiled boards the Lodge lay on before they were burnished, their faint, blurred mirror and all.
+    // The Lodge’s boards before anyone walked on them, with a faint, blurred mirror.
     async load() {
       const [{default: PlankFloorMaterial}, {lodgeFloorOil, lodgeFloorboards}] = await Promise.all([import('#src/lib/materials/PlankFloorMaterial.ts'), import('#src/lib/gallery/lodge.ts')])
       return ({reflections}: StudioFloorOptions) => floor(new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil))

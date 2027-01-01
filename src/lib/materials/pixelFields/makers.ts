@@ -15,7 +15,6 @@ import toolMarks from '../forge/floor/toolMarks.ts'
 import fractures from '../lobby/fractures.ts'
 import mica from '../lobby/mica.ts'
 import fireweed from '../lodge/fireweed.ts'
-import {oakStock, oakWear} from '../lodge/oak.ts'
 import mineralNoise from '../oculus/mineralNoise.ts'
 import brushwork from '../salon/brushwork.ts'
 import palmette from '../salon/palmette.ts'
@@ -38,8 +37,6 @@ const makers = {
   mica,
   mineral,
   mineralNoise,
-  oakStock,
-  oakWear,
   palmette,
   quarry,
   stone,

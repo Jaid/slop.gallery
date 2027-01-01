@@ -1,5 +1,5 @@
 import type {Boards} from './woods.ts'
-import type {LaidWoodGraph} from 'wood-materials'
+import type {LaidWoodGraph, WoodMarks} from 'wood-materials'
 
 import {max, mx_noise_float, positionWorld, vec3} from 'three/tsl'
 import {woodGraph, woodProperty} from 'wood-materials'
@@ -19,13 +19,13 @@ function createRipple(boards: LaidWoodGraph) {
 
 /** Finished boards (see `BoardLayout`) that mirror the room in heavy mode, by default the Sienna’s under a satin varnish. */
 export default class PlankFloorMaterial extends LaidWoodMaterial {
-  constructor(readonly boards: Boards = siennaFloorboards, reflections = true, finish = satinVarnish) {
-    const graph = woodGraph('boards')
+  /** `marks` are what the years left on the boards, in a graph of its own; make them once. */
+  constructor(readonly boards: Boards = siennaFloorboards, reflections = true, finish = satinVarnish, marks?: WoodMarks) {
+    const graph = woodGraph('boards', marks)
     super(graph, boards.timber, reflections, finish)
     this.wood.setBoards(boards.layout)
     if (reflections) {
-      rippled ??= createRipple(graph)
-      this.normalNode = rippled
+      this.normalNode = marks ? createRipple(graph) : rippled ??= createRipple(graph)
     }
   }
 }
