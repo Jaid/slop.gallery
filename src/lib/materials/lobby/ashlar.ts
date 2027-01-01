@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {float, hash, mix, mx_noise_float, mx_noise_vec3, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
+import {float, hash, mix, mx_noise_float, mx_noise_vec3, normalWorldGeometry, positionWorld, vec2, vec3} from 'three/tsl'
 
 import {heightNormal, visibleDetail} from '../filters.ts'
 import {wallPlane} from '../walls/wallPlane.ts'
@@ -43,17 +43,19 @@ export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0
     detail,
     noise: (frequency: number) => mx_noise_vec3(point.mul(frequency)).mul(detail(1 / frequency)),
   })
+  const plane = wallPlane()
   if (part === 'trim') {
     return {
       ...stone(positionWorld),
+      /** the place on the front in meters, leaning with the depth, so that no face is looked at edge on and its grain carries on around corners */
+      wall: positionWorld.xy.add(positionWorld.z.mul(vec2(0.82, -0.57))).toVar(),
       pick: () => float(0.5),
       edge: float(1),
       seam: float(0),
       shoulder: float(0),
-      normal: heightNormal,
+      normal: (height: Float, tilt?: PlanePoint) => (tilt ? plane.normal(tilt, height) : heightNormal(height)),
     }
   }
-  const plane = wallPlane()
   const {block, local, size, section = positionWorld} = bond(plane.p)
   // Don’t sample the same block again on the opposite wall. Keep hash inputs small positive integers, exact even as floats.
   const side = normalWorldGeometry.x.add(normalWorldGeometry.z.mul(2)).round()
@@ -87,10 +89,13 @@ export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0
   const slope = size.mul(0.5).sub(local).sign().mul(rise).div(step.mul(2)).mul(resolved)
   return {
     ...stone(point),
+    /** the place on the wall in meters, without any joints */
+    wall: plane.p,
     pick,
     edge,
     seam,
     shoulder,
-    normal: (height: Float) => plane.normal(slope, height.mul(face)),
+    /** Tilts the face by a height of its own, and by a known slope along the wall, right and up. */
+    normal: (height: Float, tilt?: PlanePoint) => plane.normal(tilt ? slope.add(tilt) : slope, height.mul(face)),
   }
 }

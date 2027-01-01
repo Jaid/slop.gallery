@@ -16,7 +16,10 @@ const height = 3.64
 /** Bookmatched cipollino panels in a setting of verde antico with twin brass fillets. */
 export default class CipollinoMaterial extends MeshStandardNodeMaterial {
   constructor(part: StonePart) {
-    super({roughness: 0.39})
+    super({
+      name: 'Cipollino',
+      roughness: 0.39,
+    })
     const {detail, noise, normal, pick, pixel, point: p, seam, shoulder} = ashlar(part, wall => {
       const grid = wall.sub(vec2(0, sill)).div(vec2(width, height))
       const pair = grid.x.mul(0.5).add(0.5)

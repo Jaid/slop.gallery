@@ -16,6 +16,9 @@ export function wallPlane() {
   return {
     p,
     pixel: width.x.max(width.y),
+    /** the directions of both coordinates in the world */
+    right,
+    up,
     toView,
     /** Tilt the surface by a known slope in the plane, over an optional fine-grained height field. */
     normal: (slope: Node<'vec2'>, grain?: Node<'float'>) => (grain ? heightNormal(grain) : normalView).sub(toView(slope)).normalize(),

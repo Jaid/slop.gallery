@@ -19,7 +19,7 @@ import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
-import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
+import {createLobbyWall} from '#src/lib/materials/lobby/index.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
@@ -109,12 +109,12 @@ export default class ArchitectureMaterials extends MadeOnDemand {
 
   /** the Lobby’s baseboards, cornice and reveals, of the dark verde antico that frames its marble panels */
   get lobbyTrim(): NodeMaterial {
-    return this.once('lobbyTrim', () => new CipollinoMaterial('trim'))
+    return this.once('lobbyTrim', () => createLobbyWall('trim'))
   }
 
   /** the Lobby’s bookmatched panels of cipollino, which the north lunette of its vault continues */
   get lobbyWall(): NodeMaterial {
-    return this.once('lobbyWall', () => new CipollinoMaterial('slabs'))
+    return this.once('lobbyWall', () => createLobbyWall('slabs'))
   }
 
   get lodge() {
