@@ -75,7 +75,6 @@ export default function WorldTuning() {
       <button title='Copies the values that differ from the start as JSON, which the set_world_tuning tool takes' type='button' onClick={copyChanges}>Copy</button>
       <button type='button' onClick={() => changeWorldTuning(() => worldTuning.reset('panel'))}>Reset</button>
     </div>
-    <p className={css.hint}>Pause to tune. The menu hides while the pointer is over the panel. Double-click a label to reset it. Hold Space to see the frame from before the latest change.</p>
     {worldTuning.modules.map(module => <ModuleGroups key={module.id} module={module} />)}
   </aside>
 }
