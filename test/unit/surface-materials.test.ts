@@ -8,6 +8,7 @@ import {PerspectiveCamera, Texture} from 'three/webgpu'
 import {lodgeFloorboards, lodgeFloorOil} from '../../src/lib/gallery/lodge.ts'
 import {moonfallPalette, moonfallSlate} from '../../src/lib/gallery/moonfall/palette.ts'
 import ArchitecturalPlasterMaterial from '../../src/lib/materials/ArchitecturalPlasterMaterial.ts'
+import createCellFloor from '../../src/lib/materials/cellFloor.ts'
 import OnyxFloorMaterial from '../../src/lib/materials/floors/OnyxFloorMaterial.ts'
 import TreadPlateFloorMaterial from '../../src/lib/materials/floors/TreadPlateFloorMaterial.ts'
 import oak from '../../src/lib/materials/forge/floor/oak.ts'
@@ -19,9 +20,7 @@ import PlankFloorMaterial from '../../src/lib/materials/PlankFloorMaterial.ts'
 import SlateFloorMaterial from '../../src/lib/materials/SlateFloorMaterial.ts'
 import TerrazzoFloorMaterial, {venetianTerrazzo} from '../../src/lib/materials/TerrazzoFloorMaterial.ts'
 import {TravertineFloorMaterial} from '../../src/lib/materials/travertine/index.ts'
-import WoodFloorMaterial from '../../src/lib/materials/WoodFloorMaterial.ts'
 import {siennaFloorboards} from '../../src/lib/materials/woods.ts'
-import {graphicsProfiles} from '../../src/lib/rendering/graphicsMode.ts'
 
 /** the procedural floors with an optional planar mirror */
 const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = [
@@ -29,6 +28,7 @@ const floors: Array<[string, (reflections: boolean) => PlanarMirrorMaterial]> = 
   ['tread plate', reflections => new TreadPlateFloorMaterial([0, 0], reflections)],
   ['plank', reflections => new PlankFloorMaterial(siennaFloorboards, reflections)],
   ['oiled plank', reflections => new PlankFloorMaterial(lodgeFloorboards, reflections, lodgeFloorOil)],
+  ['varnished plank', createCellFloor],
   ['parquet', reflections => new ParquetFloorMaterial(parquets.walnutHerringbone, reflections)],
   ['checkered marble', reflections => new CheckeredMarbleFloorMaterial({
     origin: [0, 0],
@@ -92,50 +92,6 @@ test('Moonfall’s honed slate keeps its mineral shading without sampling the ce
   } finally {
     slate.dispose()
   }
-})
-test('wood floors keep their texture in both modes, varnished in heavy and matte in fast', () => {
-  const texture = new Texture
-  const heavy = new WoodFloorMaterial(texture, graphicsProfiles.heavy.mirrorReflections)
-  const fast = new WoodFloorMaterial(texture, graphicsProfiles.fast.mirrorReflections)
-  try {
-    expect(heavy.map).toBe(texture)
-    expect(heavy.reflection!.reflector.bounces).toBe(false)
-    expect(heavy.outputNode).not.toBeNull()
-    expect(fast.map).toBe(texture)
-    expect(fast.reflection).toBeNull()
-    expect(fast.roughness).toBeGreaterThan(heavy.roughness)
-  } finally {
-    heavy.dispose()
-    fast.dispose()
-    texture.dispose()
-  }
-})
-test('wood floors release reflection targets while preserving caller-owned maps', () => {
-  const texture = new Texture
-  const material = new WoodFloorMaterial(texture)
-  const target = material.reflection!.reflector.getRenderTarget(new PerspectiveCamera)
-  const disposed: Array<string> = []
-  target.addEventListener('dispose', () => disposed.push('reflection'))
-  material.addEventListener('dispose', () => disposed.push('material'))
-  texture.addEventListener('dispose', () => disposed.push('tile'))
-  material.dispose()
-  expect(disposed).toEqual(['reflection', 'material'])
-  texture.dispose()
-  expect(disposed).toEqual(['reflection', 'material', 'tile'])
-})
-test('wood floors can repeatedly switch without sharing disposed reflection resources', () => {
-  const texture = new Texture
-  const first = new WoodFloorMaterial(texture, true)
-  const reflection = first.reflection
-  first.dispose()
-  const fast = new WoodFloorMaterial(texture, false)
-  expect(fast.reflection).toBeNull()
-  fast.dispose()
-  const next = new WoodFloorMaterial(texture, true)
-  expect(next.reflection).not.toBe(reflection)
-  expect(next.map).toBe(texture)
-  next.dispose()
-  texture.dispose()
 })
 test('architectural plaster adds procedural color, roughness and relief only in heavy', () => {
   const texture = new Texture

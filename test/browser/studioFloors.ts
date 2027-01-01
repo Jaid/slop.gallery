@@ -49,7 +49,6 @@ export default async function verifyStudioFloors() {
       const make = await study.load()
       for (const reflections of [false, true]) {
         const finish = make({
-          anisotropy: 8,
           center: [0, 0],
           size: [4, 4],
           reflections,

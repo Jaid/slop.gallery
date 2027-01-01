@@ -260,10 +260,10 @@ export const studioWalls = {
  */
 export const studioFloors = {
   cell: {
-    title: 'Cell varnished wood',
+    title: 'Cell walnut boards',
     async load() {
-      const {default: createVarnishedWood} = await import('#src/lib/materials/varnishedWood.ts')
-      return ({anisotropy, reflections}: StudioFloorOptions): StudioFloorFinish => createVarnishedWood(anisotropy, reflections)
+      const {default: createCellFloor} = await import('#src/lib/materials/cellFloor.ts')
+      return ({reflections}: StudioFloorOptions) => floor(createCellFloor(reflections))
     },
   },
   arena: {

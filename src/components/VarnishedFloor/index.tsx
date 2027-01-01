@@ -9,10 +9,10 @@ import {useMemo} from 'react'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {PlaneGeometry} from 'three/webgpu'
 
-import createVarnishedWood from '#src/lib/materials/varnishedWood.ts'
+import createCellFloor from '#src/lib/materials/cellFloor.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
 
-const {mirrorReflections, surfaceAnisotropy} = graphicsProfile
+const {mirrorReflections} = graphicsProfile
 
 /** a floor over a rectangular floor plan */
 export type FloorSlabProps = {
@@ -28,19 +28,13 @@ export const varnishedFloorSlab = 0.24
 /** the top of the floor, a millimeter over its slab, which floors level with it share their mirror plane with */
 export const varnishedFloorY = 0.001
 
-/** A floor of the Sandbox’s rooms: a plane of the material, its UVs in world meters, with the material’s mirror if it has one, on a dark slab with its collider. */
+/** A floor of the Sandbox’s rooms: a plane of the material, with the material’s mirror if it has one, on a dark slab with its collider. */
 export function FloorSlab({center: [x, z], material, name, size: [width, depth]}: FloorSlabProps & {
   material: Material & {reflectionTarget?: Object3D | null}
 }) {
   const geometry = useDisposable(useMemo(() => {
     const slab = new RoundedBoxGeometry(width, varnishedFloorSlab, depth, 2, 0.035)
     const plane = new PlaneGeometry(width, depth)
-    // In meters across the world; the plane’s y runs along −z once laid flat.
-    const position = plane.getAttribute('position')
-    const uv = plane.getAttribute('uv')
-    for (let index = 0; index < uv.count; index++) {
-      uv.setXY(index, x + position.getX(index), position.getY(index) - z)
-    }
     return {
       slab,
       plane,
@@ -49,7 +43,7 @@ export function FloorSlab({center: [x, z], material, name, size: [width, depth]}
         plane.dispose()
       },
     }
-  }, [depth, width, x, z]))
+  }, [depth, width]))
   const reflection = material.reflectionTarget
   return <>
     <RigidBody colliders={false} type='fixed'>
@@ -64,8 +58,8 @@ export function FloorSlab({center: [x, z], material, name, size: [width, depth]}
   </>
 }
 
-/** The Cell’s floor over a rectangular floor plan: varnished wood, mirroring the room through a blur, on a dark slab with its collider. */
+/** The Cell’s floor over a rectangular floor plan: varnished walnut boards, mirroring the room through a blur, on a dark slab with its collider. */
 export default function VarnishedFloor(props: FloorSlabProps) {
-  const wood = useDisposable(useMemo(() => createVarnishedWood(surfaceAnisotropy, mirrorReflections), []))
-  return <FloorSlab {...props} material={wood.material} />
+  const boards = useDisposable(useMemo(() => createCellFloor(mirrorReflections), []))
+  return <FloorSlab {...props} material={boards} />
 }

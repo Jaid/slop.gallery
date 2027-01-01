@@ -32,7 +32,7 @@ import {studioSlab} from '#src/rooms/studio/plan.ts'
 import {lampSoftShadow, studioLampIds} from '#src/rooms/studio/Studio.ts'
 import sandbox from '#src/worlds/sandbox/studio.ts'
 
-const {mirrorReflections, surfaceAnisotropy} = graphicsProfile
+const {mirrorReflections} = graphicsProfile
 const studio = sandbox.room('studio')
 const {room} = studio
 const walls = sandbox.walls.filter(wall => wall.room === studio.id)
@@ -58,7 +58,6 @@ export default function StudioRoom() {
   }), [makeWalls]))
   const floor = useDisposable(useMemo(() => {
     const made = makeFloor({
-      anisotropy: surfaceAnisotropy,
       center: studio.center,
       reflections: mirrorReflections,
       size: studio.size,

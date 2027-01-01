@@ -496,14 +496,9 @@ test('every finish of the Studio loads and makes the materials of each of its wa
   }
   for (const [id, floorFinish] of Object.entries(studioFloors)) {
     expect(floorFinish.title, id).toBeTruthy()
-    // The Cell’s wood draws its texture on a canvas, which Bun has none of.
-    if (id === 'cell') {
-      continue
-    }
     const make = await floorFinish.load()
     for (const reflections of [false, true]) {
       const finish = make({
-        anisotropy: 4,
         center: room.center,
         reflections,
         size: room.size,

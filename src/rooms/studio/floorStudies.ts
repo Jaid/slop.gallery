@@ -10,8 +10,6 @@ export type StudioFloorFinish = {
 }
 /** what a floor’s finish is made for */
 export type StudioFloorOptions = {
-  /** how sharply textures show at grazing angles, the graphics profile’s */
-  anisotropy: number
   /** the middle of the floor plan, in world meters */
   center: readonly [x: number, z: number]
   /** whether the floor mirrors the room, the graphics profile’s */
