@@ -26,6 +26,7 @@
         "flatten-string": "0.2.0",
         "geofency": "workspace:*",
         "get-seed": "0.1.0",
+        "gt7-tone-mapping": "workspace:*",
         "knot-materials": "workspace:*",
         "material-graph-kit": "workspace:*",
         "math": "0.2.0",
@@ -226,6 +227,17 @@
         "eventemitter3": "5.0.4",
       },
     },
+    "packages/gt7-tone-mapping": {
+      "name": "gt7-tone-mapping",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/three": "0.188.0",
+        "puppeteer-core": "26.3.0",
+      },
+      "peerDependencies": {
+        "three": "^0.188.0",
+      },
+    },
     "packages/knot-materials": {
       "name": "knot-materials",
       "version": "0.1.0",
@@ -240,6 +252,7 @@
         "@types/three": "0.188.0",
         "fencen": "0.2.0",
         "fs-extra": "11.4.1",
+        "gt7-tone-mapping": "workspace:*",
         "puppeteer-core": "26.3.0",
         "three-fiber-game": "workspace:*",
         "typescript": "npm:typescript-classic@6.0.4",
@@ -1527,6 +1540,8 @@
     "globrex": ["globrex@0.1.2", "", {}, "sha512-uHJgbwAMwNFf5mLst7IWLNg14x1CkeqglJb/K3doi4dw6q2IvAAmM/Y81kevy83wP+Sst+nutFTYOGg3d1lsxg=="],
 
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
+
+    "gt7-tone-mapping": ["gt7-tone-mapping@workspace:packages/gt7-tone-mapping"],
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
 

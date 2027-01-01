@@ -73,6 +73,7 @@
     "flatten-string": "0.2.0",
     "geofency": "workspace:*",
     "get-seed": "0.1.0",
+    "gt7-tone-mapping": "workspace:*",
     "knot-materials": "workspace:*",
     "material-graph-kit": "workspace:*",
     "math": "0.2.0",

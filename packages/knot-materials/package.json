@@ -34,6 +34,7 @@
   "devDependencies": {
     "fencen": "0.2.0",
     "fs-extra": "11.4.1",
+    "gt7-tone-mapping": "workspace:*",
     "puppeteer-core": "26.3.0",
     "three-fiber-game": "workspace:*",
     "typescript": "npm:typescript-classic@6.0.4",
