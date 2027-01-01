@@ -17,11 +17,14 @@ import mica from '../lobby/mica.ts'
 import fireweed from '../lodge/fireweed.ts'
 import {oakStock, oakWear} from '../lodge/oak.ts'
 import mineralNoise from '../oculus/mineralNoise.ts'
+import brushwork from '../salon/brushwork.ts'
+import palmette from '../salon/palmette.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import waterleaf from '../vesper/waterleaf.ts'
 
 /** What makes the pixels of every field a worker is asked for, row by row from v = 0, see {@link pixelField}. */
 const makers = {
+  brushwork,
   burnishing,
   calcite,
   faience,
@@ -36,6 +39,7 @@ const makers = {
   mineralNoise,
   oakStock,
   oakWear,
+  palmette,
   quarry,
   stone,
   toolMarks,

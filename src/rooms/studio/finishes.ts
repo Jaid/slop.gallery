@@ -71,7 +71,7 @@ const noCrater = 1e4
 
 /**
  * The finishes of the Studio’s walls, by room id for those borrowed from a room or by finish id for the Studio’s own: the Cell’s first, which the default environment keeps.
- * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Salon’s fresco.
+ * Each resolves to what makes them for the Studio’s walls, a material of their own for each wall where a room lays its walls out around their openings, like the Banquet’s boiserie.
  */
 export const studioWalls = {
   cell: {
@@ -146,8 +146,8 @@ export const studioWalls = {
     },
   },
   salon: {
-    title: 'Salon fresco',
-    // The Salon’s Pompeian red fresco over its black socle, its panels laid out along each wall.
+    title: 'Pompeian fresco',
+    // The smoother Pompeian red fresco the Salon wore before it showed the brush, over its black socle, its panels laid out along each wall.
     async load() {
       const [{default: FrescoWallMaterial}, {frescoLayout}] = await Promise.all([import('#src/lib/materials/FrescoWallMaterial.ts'), import('#src/lib/gallery/fresco.ts')])
       return ({walls}: StudioWallOptions): StudioWallFinish => {

@@ -71,6 +71,7 @@ test('the dry work and the paving that holds water read one mineral field, which
 })
 test('every pixel field comes in the size its material asks for', () => {
   const sizes = {
+    brushwork: 768 ** 2 * 4,
     faults: 4096 * 384 * 2,
     floatMarks: 512 ** 2 * 4,
     fractures: 512 ** 2 * 4,
@@ -81,6 +82,7 @@ test('every pixel field comes in the size its material asks for', () => {
     mineralNoise: 256 ** 2 * 4,
     oakStock: 512 * 1024 * 4,
     oakWear: 512 ** 2 * 4,
+    palmette: 256 ** 2 * 4,
     quarry: 256 ** 2 * 4,
     toolMarks: 256 ** 2 * 4,
     tooth: 512 ** 2 * 4,

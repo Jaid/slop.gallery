@@ -17,13 +17,13 @@ import ClawdsWallpaperMaterial from '#src/lib/materials/ClawdsWallpaperMaterial.
 import CorridorHallWallMaterial from '#src/lib/materials/CorridorHallWallMaterial.ts'
 import DamaskWallpaperMaterial from '#src/lib/materials/DamaskWallpaperMaterial.ts'
 import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
-import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
 import ShutteredConcreteMaterial from '#src/lib/materials/oculus/ShutteredConcreteMaterial.ts'
+import IntonacoMaterial from '#src/lib/materials/salon/IntonacoMaterial.ts'
 import WaterleafMaterial from '#src/lib/materials/vesper/WaterleafMaterial.ts'
 import WoodLiningMaterial from '#src/lib/materials/WoodLiningMaterial.ts'
 import {createJoinery, woodFinishes} from '#src/lib/materials/woods.ts'
@@ -135,9 +135,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     }))
   }
 
-  /** the Salon’s walls, frescoed in Pompeian red over a black socle, their panels laid out around each wall’s openings */
-  get salon() {
-    return this.once('salon', () => new FrescoMaterials('salon'))
+  /** the Salon’s walls, frescoed in Pompeian red over a black socle, and the ivory stucco round them */
+  get salon(): NodeMaterial {
+    return this.once('salon', () => new IntonacoMaterial)
   }
 
   /** the Vesper’s gilded palm fans on green stucco, and its gilt beads */
@@ -186,7 +186,7 @@ export default class ArchitectureMaterials extends MadeOnDemand {
         return this.clawds
       }
       case 'salon': {
-        return this.salon.surface(wall)
+        return this.salon
       }
       case 'banquet': {
         return this.banquet.surface(wall)
@@ -231,6 +231,9 @@ export default class ArchitectureMaterials extends MadeOnDemand {
       case 'sienna':
       case 'hallway': {
         return this.joinery
+      }
+      case 'salon': {
+        return this.salon
       }
       case 'banquet': {
         return this.banquet.trim(wall)

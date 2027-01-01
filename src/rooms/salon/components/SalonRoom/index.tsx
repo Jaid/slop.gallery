@@ -1,4 +1,3 @@
-import type {Wall} from '#src/lib/gallery.ts'
 import type {Material, Texture} from 'three/webgpu'
 
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
@@ -11,20 +10,15 @@ import {Color} from 'three/webgpu'
 import EngravedPlate from '#component/EngravedPlate'
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import RoomFloor from '#component/RoomFloor'
-import Box from '#src/components/Scene/primitives.tsx'
-import StaticBatch from '#src/components/Scene/StaticBatch.tsx'
-import {wallFace, wallOpeningTrim} from '#src/lib/gallery/architecture.ts'
 import CrumbledStoneGeometry from '#src/lib/gallery/CrumbledStoneGeometry.ts'
 import formatByline from '#src/lib/gallery/formatByline.ts'
-import {salonSculptureSocket, salonTerrazzo, salonWainscot} from '#src/lib/gallery/salon.ts'
+import {salonSculptureSocket, salonTerrazzo} from '#src/lib/gallery/salon.ts'
 import salonLantern, {salonDomeSpringY, salonLanternBase} from '#src/lib/gallery/salonLantern.ts'
 import SalonLanternGeometry, {lanternPaneSize, salonLanternCollision, shellFilletLines} from '#src/lib/gallery/SalonLanternGeometry.ts'
 import {salonSculpture} from '#src/lib/gallery/salonSculpture.ts'
 import salonStoneMaterial from '#src/lib/gallery/salonStoneMaterial.ts'
-import {wainscotFields, wallDressingSpans} from '#src/lib/gallery/wainscot.ts'
 import ArchitecturalPlasterMaterial from '#src/lib/materials/ArchitecturalPlasterMaterial.ts'
 import CrownGlassMaterial from '#src/lib/materials/CrownGlassMaterial.ts'
-import FauxMarbleMaterial, {gialloAntico, portoro} from '#src/lib/materials/FauxMarbleMaterial.ts'
 import metal, {metalFinishes} from '#src/lib/materials/metals.ts'
 import ShellInlayMaterial from '#src/lib/materials/ShellInlayMaterial.ts'
 import TerrazzoFloorMaterial, {blackTerrazzo, venetianTerrazzo} from '#src/lib/materials/TerrazzoFloorMaterial.ts'
@@ -33,6 +27,7 @@ import {daylight} from '#src/lib/rendering/daylight.ts'
 import {graphicsProfile, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import slopGallery from '#src/worlds/gallery/index.ts'
 
+import SalonDado from '../SalonDado/index.tsx'
 import SalonOttoman from '../SalonOttoman/index.tsx'
 import SalonSculpture from '../SalonSculpture/index.tsx'
 
@@ -50,9 +45,6 @@ export default function SalonRoom({glass, stone}: {
   glass: Material
   stone: Texture
 }) {
-  // Painted as nero portoro round raised fields of giallo antico, the way Pompeian socles were.
-  const socle = useDisposable(useMemo(() => new FauxMarbleMaterial(portoro), []))
-  const fields = useDisposable(useMemo(() => new FauxMarbleMaterial(gialloAntico), []))
   const terrazzo = useDisposable(useMemo(() => new TerrazzoFloorMaterial({
     center: room.center,
     size: room.size,
@@ -71,7 +63,7 @@ export default function SalonRoom({glass, stone}: {
       <RoomFloor glass={glass} materials={floor} room={room} stone={stone} />
       <Lantern />
     </group>
-    {salonWalls.map(wall => <WallDressing key={wall.id} fields={fields} gilt={metal(metalFinishes.gold)} socle={socle} wall={wall} />)}
+    <SalonDado walls={salonWalls} />
     <SalonOttoman />
     <SculptureSocket />
   </group>
@@ -126,27 +118,6 @@ function Lantern() {
     <mesh castShadow={false} geometry={geometry.windowGlass} material={windowGlass} name='salon-lantern-windows' />
     <mesh castShadow={false} geometry={geometry.lanternGlass} material={lanternGlass} name='salon-lantern-glass' />
   </group>
-}
-function WallDressing({fields, gilt, socle, wall}: {
-  /** the raised fields */
-  fields: Material
-  gilt: Material
-  /** the dado round them */
-  socle: Material
-  wall: Wall
-}) {
-  const {bottom, fieldDepth, margin, panelDepth, railBottom, railDepth, railHeight} = salonWainscot
-  // North and south runs reach the corners; east and west ones stop at their faces, so no two meet in the same solid.
-  const reachesCorners = Math.abs(Math.sin(wall.rotation)) < 0.5
-  const panels = wallDressingSpans(wall, wallOpeningTrim, wallFace + (reachesCorners ? 0 : panelDepth))
-  const rails = wallDressingSpans(wall, wallOpeningTrim, wallFace + (reachesCorners ? 0 : railDepth))
-  return <StaticBatch name={`${wall.id}-wainscot`} position={wall.center} rotation={[0, wall.rotation, 0]}>
-    {panels.map(([start, end]) => <group key={start}>
-      <Box material={socle} position={[(start + end) / 2, (bottom + railBottom) / 2, wallFace + panelDepth / 2]} size={[end - start, railBottom - bottom, panelDepth]} />
-      {wainscotFields(start, end, salonWainscot).map(([center, width]) => <Box key={center} material={fields} position={[center, (bottom + railBottom) / 2, wallFace + panelDepth + fieldDepth / 2]} size={[width, railBottom - bottom - margin * 2, fieldDepth]} />)}
-    </group>)}
-    {rails.map(([start, end]) => <Box key={start} material={gilt} position={[(start + end) / 2, railBottom + railHeight / 2, wallFace + railDepth / 2]} size={[end - start, railHeight, railDepth]} />)}
-  </StaticBatch>
 }
 /** The sculpture and its socket share the selected stone. A brass plate on the socket faces the doorway and names the work, the model that made it and the year. */
 function SculptureSocket() {
