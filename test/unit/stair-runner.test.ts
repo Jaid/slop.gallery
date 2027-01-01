@@ -7,12 +7,14 @@ import {polygonArea, polygonCentroid} from '../../src/lib/gallery/floorPolygons.
 import StairFlight from '../../src/lib/gallery/stairs/StairFlight.ts'
 import StairRunner from '../../src/lib/gallery/stairs/StairRunner.ts'
 import StairRunnerMaterial from '../../src/lib/materials/StairRunnerMaterial.ts'
+import {woodFinishes} from '../../src/lib/materials/woods.ts'
 
 const area = (polygons: ReadonlyArray<FloorPolygon>) => polygons.reduce((sum, polygon) => sum + Math.abs(polygonArea(polygon)), 0)
 test('the runner material shades every corridor block without extra carpet meshes', () => {
   const material = new StairRunnerMaterial(corridorRunner)
   try {
     expect(material.runner).toBe(corridorRunner)
+    expect(material.wood.color).toBe(woodFinishes.stairTreads.timber.color)
     for (const node of [material.colorNode, material.normalNode, material.roughnessNode, material.metalnessNode, material.sheenNode]) {
       expect(node).not.toBeNull()
     }

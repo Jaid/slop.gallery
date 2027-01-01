@@ -214,6 +214,23 @@ export const woodFinishes = {
     glossRoughness: 0.35,
     scale: 0.7,
   },
+  /** the oiled oak treads and risers of the Corridor’s stairs */
+  stairTreads: {
+    title: 'Stair oak',
+    timber: {
+      ...timbers.oak,
+      color: new WoodColor({
+        dark: hsl.integer(57, 59, 38),
+        light: hsl.integer(64, 60, 57),
+        ring: hsl.integer(56, 62, 19),
+        variation: 0.12,
+      }),
+      meander: 9,
+      rays: 0.3,
+      rings: 95,
+    },
+    roughness: 0.42,
+  },
   /** the Corridor’s and the Lodge’s vertical cedar boards */
   cedar: {
     title: 'Cedar boards',
