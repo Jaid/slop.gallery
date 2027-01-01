@@ -272,7 +272,8 @@ export default class GalleryRenderPipeline extends RenderPipeline {
           target.texture.type = HalfFloatType
         }
         current = vec4(depthAwareBlend(colorTexture(current), blurred.getTextureNode(), depth, camera, {
-          blendColor: sun.color,
+          // A plain color would be a constant of the shader, stuck at what the sun shone in as the pipeline was built, through every weather and mood.
+          blendColor: uniform(sun.color),
           edgeRadius: 2,
           edgeStrength: 2,
         }).rgb, current.a)
