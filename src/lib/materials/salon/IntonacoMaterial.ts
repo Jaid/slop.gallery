@@ -21,9 +21,9 @@ import wallLayout from './wallLayout.ts'
 type Point = Node<'vec2'>
 type Texel = Node<'vec4'>
 
-/** the underside of the baseboard’s cap, and the middle of the cornice’s larger band */
+/** the underside of the baseboard’s cap, and how far the foot of the cornice’s larger band lies under the wall’s top */
 const cap = defaultBaseboardHeight - baseboardCapHeight
-const head = walls.north.height - corniceBands[1].drop - corniceBands[1].height / 2
+const headDrop = corniceBands[1].drop + corniceBands[1].height / 2
 /** where else on its swatch the broad brush takes turns with itself, as a share of it */
 const elsewhere = vec2(0.43, 0.71)
 /** The broad and the fine coat of the brush, which cross each other. Both are bent by the ground they lie on, so their edges break up against its tooth. */
@@ -58,8 +58,11 @@ export default class IntonacoMaterial extends MeshStandardNodeMaterial {
       envMapIntensity: 0.53,
     })
     const wall = wallLayout()
-    const {p, corner, trim} = wall
-    const q = p.add(positionLocal.z.sub(wallFace).mul(vec2(0.82, 0.51))).add(modelPosition.xz.mul(vec2(1.63, 2.19)))
+    const {p, corner, height, trim} = wall
+    const head = height.sub(headDrop)
+    // how high up the wall the point lies, as on one as high as the ground floor’s
+    const level = p.y.mul(walls.north.height).div(height)
+    const q = p.add(positionLocal.z.sub(wallFace).mul(vec2(0.82, 0.51))).add(modelPosition.xz.mul(vec2(1.63, 2.19))).add(modelPosition.y.mul(vec2(0.37, 0.53)))
     const grit = lime()
     const read = (scale: number) => texture(grit, q.mul(scale)).sub(128 / 255)
     const ground = read(0.103)
@@ -89,7 +92,7 @@ export default class IntonacoMaterial extends MeshStandardNodeMaterial {
     const fresco = mix(undercoat, lining, ochre.mul(pressure.mul(0.28).add(0.72))).add(vec3(0.19, 0.135, 0.048).mul(rim))
     const painted = mix(fresco.mul(pits.mul(-0.48).add(1)), color(hsl.integer(54, 53, 65)), chalk.mul(0.21))
     // Quieter, finer lime on the moldings, with a shadow line and a round bead under the baseboard’s cap and across the cornice’s larger band.
-    const d = mix(p.y.sub(cap - 0.045), p.y.sub(head + 0.042), p.y.step(head))
+    const d = mix(p.y.sub(cap - 0.045), p.y.sub(head).sub(0.042), p.y.step(head))
     const front = normalLocal.z.smoothstep(0.94, 1)
     const bead = bandBy(d, 0.015, wall.pixel.y).mul(front)
     const line = bandBy(d.add(0.022), 0.003, wall.pixel.y).mul(front)
@@ -102,7 +105,7 @@ export default class IntonacoMaterial extends MeshStandardNodeMaterial {
     const matte = float(0.46).sub(polish.mul(0.32)).add(pits.mul(0.23)).add(black.mul(0.06)).add(ochre.mul(0.13)).clamp(0.33, 0.79)
     this.roughnessNode = mix(matte, float(0.61), trim)
     // What the cream ceiling and the terrazzo throw back onto the walls, by moonlight too, less of it under the cornice and in the corners.
-    const reach = corner.smoothstep(0, 3.4).mul(0.25).add(0.75).mul(p.y.smoothstep(0.8, 3.7).mul(0.31).add(0.83)).mul(p.y.smoothstep(4.35, 5.04).mul(-0.54).add(1))
+    const reach = corner.smoothstep(0, 3.4).mul(0.25).add(0.75).mul(level.smoothstep(0.8, 3.7).mul(0.31).add(0.83)).mul(level.smoothstep(4.35, 5.04).mul(-0.54).add(1))
     this.emissiveNode = painted.mul(trim.oneMinus()).mul(daylight.sqrt().sqrt()).mul(reach).mul(ochre.mul(-0.023).add(0.105))
   }
 

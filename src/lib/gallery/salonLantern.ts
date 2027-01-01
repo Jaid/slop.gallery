@@ -1,4 +1,5 @@
 import {salonCeiling} from './salon.ts'
+import {salonMezzanine} from './salonMezzanine.ts'
 
 /** a point of a section through the lantern, square to one of its sides: how far out from its axis, measured on the plan from the middle of that side’s face, and how high */
 export type LanternSection = readonly [out: number, y: number]
@@ -7,15 +8,17 @@ export type LanternSection = readonly [out: number, y: number]
 const cornerReach = 1 / Math.cos(Math.PI / 8)
 /** half the length of a side of the octagon, per meter of its apothem */
 export const halfSide = Math.tan(Math.PI / 8)
+/** the underside of the ceiling slab, the flat ceiling around the lantern */
+export const salonLanternBase = salonMezzanine.ceilingY
 
 /**
- * The Salon’s lantern, after the Tribuna of the Uffizi: an octagonal drum standing on the ceiling slab over an opening of the same shape, lit by a round-headed window in each of its eight sides, under a cloister dome whose eight sails are inlaid with mother-of-pearl shells in red lacquer, gilt ribs along its creases and a little glazed lantern over its eye.
- * The flat ceiling around it is ivory stucco, divided by molded bands into a square bay round the opening, with a gilt rosette in each of its spandrels, and a bay at either end.
+ * The Salon’s lantern, after the Tribuna of the Uffizi: an octagonal drum standing on the upper story’s ceiling slab over an opening of the same shape, lit by a round-headed window in each of its eight sides, under a cloister dome whose eight sails are inlaid with mother-of-pearl shells in red lacquer, gilt ribs along its creases and a little glazed lantern over its eye.
+ * The flat ceiling around it is ivory stucco, divided by a molded border along the walls and two bands across into a square bay round the opening, with a gilt rosette in each of its spandrels, and a bay at either end.
  * Its sides face the walls. All values are in meters, relative to the room’s middle at floor level.
  */
 const salonLantern = {
   /** from the middle to the drum’s inner face, the same as to the opening’s edge */
-  apothem: 4.1,
+  apothem: 3.8,
   /** the molded ring round the opening, hanging below the ceiling: how wide and how deep */
   ring: [0.3, 0.1] as const,
   /** the gilt bead on the ring’s inner arris: its square section */
@@ -24,14 +27,14 @@ const salonLantern = {
     /** thick enough to stand, thin enough that the sun at 51° still lights most of each window on the sunny side */
     thickness: 0.16,
     /** where the drum ends and the dome springs, on top of its inner cornice */
-    top: 8.35,
+    top: salonLanternBase + 2.66,
   },
   window: {
     width: 2,
     /** the sill’s height, just above the slab */
-    sill: 5.9,
+    sill: salonLanternBase + 0.21,
     /** the arch’s crown, under the cornice */
-    crown: 8.03,
+    crown: salonLanternBase + 2.34,
     /** bronze glazing bars: width across them and depth into the drum */
     bar: [0.04, 0.06] as const,
     /** how far in from the drum’s outer face the glass sits */
@@ -55,6 +58,8 @@ const salonLantern = {
     segments: 32,
     /** the gilt ribs along its creases: width and how far they stand out */
     rib: [0.12, 0.05] as const,
+    /** the seams along the creases of its copper roof: width and how far they stand out */
+    seam: [0.07, 0.04] as const,
   },
   shells: {
     /** the target width of a shell; every course fits a whole number of them between the ribs */
@@ -81,19 +86,21 @@ const salonLantern = {
     /** radius of the gilt ball on the apex */
     finial: 0.08,
   },
-  /** the stucco bands dividing the ceiling: the square bay’s half size and the bands’ width and depth */
+  /** the stucco bands across the ceiling: how far their middles lie from the room’s, as far as the border’s, which closes the square bay along the walls, and their width and depth */
   bay: {
-    half: 4.75,
-    band: [0.2, 0.06] as const,
+    half: 4.56,
+    band: [0.16, 0.06] as const,
   },
   /** the molded border along the walls: how far in from their faces, its width and depth */
   border: [0.3, 0.12, 0.05] as const,
   /** the radii of the gilt rosettes in the square bay’s spandrels and of the larger ones in the end bays */
   rosettes: [0.36, 0.5] as const,
+  /** the ceiling slab under the roof, as thick as the ground floor’s */
+  slab: salonCeiling.thickness,
+  /** the stucco attic round the roof, which hides the slab and the walls’ heads from the Lobby’s vault next door: how far it stands out past the walls’ center lines, how far down it reaches under the ceiling, past the shoulder of that vault, and how far up over it */
+  attic: [0.1, 0.65, 0.45] as const,
 } as const
 
-/** the underside of the ceiling slab, the flat ceiling around the lantern */
-export const salonLanternBase = salonCeiling.underside
 /** the dome’s springing line, the top of the drum */
 export const salonDomeSpringY = salonLantern.drum.top
 /** the dome’s eye, inside */

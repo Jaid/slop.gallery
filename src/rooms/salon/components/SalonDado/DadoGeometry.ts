@@ -141,7 +141,7 @@ class Faces {
     const s = Math.sin(wall.rotation)
     for (const [x, y, depth] of points) {
       const z = wallFace + depth
-      this.positions.push(wall.center[0] + c * x + s * z, y, wall.center[2] - s * x + c * z)
+      this.positions.push(wall.center[0] + c * x + s * z, wall.center[1] + y, wall.center[2] - s * x + c * z)
       // Each wall is cut from another part of the stone.
       this.tablets.push(x - center, y - (bottom + railBottom) / 2, halfWidth, x + depth + wall.rotation * 11)
     }

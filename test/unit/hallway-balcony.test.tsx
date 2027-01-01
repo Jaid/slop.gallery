@@ -24,6 +24,7 @@ import lobby from '../../src/lib/gallery/lobby.ts'
 import {balconyEdge, lobbyBalcony, lobbyBalconyRayDistance, onLobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '../../src/lib/gallery/lobbyVault.ts'
 import {roomContaining} from '../../src/lib/gallery/roomVisibility.ts'
+import {salonMezzanineDoor} from '../../src/lib/gallery/salonMezzanine.ts'
 import {middaySun} from '../../src/lib/gallery/sun.ts'
 import {wallPosition} from '../../src/lib/placement/wallGeometry.ts'
 import HallwayRoom from '../../src/rooms/hallway/components/HallwayRoom/index.tsx'
@@ -364,9 +365,12 @@ test('the balcony arches carry the Lobby’s marble through both walls, leaving 
     materials.dispose()
   }
 })
-test('each side has a real, front-facing miniature slot in every upper bay, in reach from behind the guard, and the deck hides the bays from aim below', () => {
+test('each side has a real, front-facing miniature slot in every upper bay but the one with the doorway onto the Salon’s mezzanine, in reach from behind the guard, and the deck hides the bays from aim below', () => {
   const slots = gallery.room('lobby').slots().filter(slot => slot.wallId.startsWith('lobby-upper_'))
-  expect(slots).toHaveLength(2 * vaultBays().length)
+  expect(slots).toHaveLength(2 * vaultBays().length - 1)
+  // The others keep the numbers of their bays.
+  expect(slots.some(slot => slot.id === `lobby-upper_east_${salonMezzanineDoor.bay}`)).toBe(false)
+  expect(slots.some(slot => slot.id === `lobby-upper_east_${vaultBays().length - 1}`)).toBe(true)
   for (const slot of slots) {
     const [x, y, z] = slot.position
     expect(slot.width * slot.height).toBeCloseTo(0.75, 2)

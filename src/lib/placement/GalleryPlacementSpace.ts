@@ -4,7 +4,7 @@ import type {Wall} from './wallGeometry.ts'
 
 import {vec3} from 'math'
 
-import {lobbyBalconyRayDistance} from '../gallery/lobbyBalcony.ts'
+import deckRayDistance from '../gallery/deckRayDistance.ts'
 import {forgeWindow, lobbyWindowGlassDistance, salonWindow} from '../gallery/lobbyWindows.ts'
 import {lodgeWindowGlassDistance} from '../gallery/lodge.ts'
 import {PlacementSpace} from './base/PlacementSpace.ts'
@@ -57,9 +57,9 @@ export class GalleryPlacementSpace extends PlacementSpace {
     return this.navigation.floorHeight(position)
   }
 
-  /** The glass of the Lodge window and of the windows between the Lobby and the Salon and the Forge stops the aim before the walls behind it, and the Lobby balcony’s slab stops it short of the walls above or below it. */
+  /** The glass of the Lodge window and of the windows between the Lobby and the Salon and the Forge stops the aim before the walls behind it, and the decks of the Lobby’s balcony and the Salon’s mezzanine stop it short of the walls above or below them. */
   protected override obstruction(origin: Vec3, direction: Vec3): PlacementObstruction | null {
-    const deck = lobbyBalconyRayDistance(origin, direction)
+    const deck = deckRayDistance(origin, direction)
     const pane = this.pane(origin, direction)
     if (deck !== undefined && !(pane && pane.distance < deck)) {
       return {distance: deck}

@@ -89,6 +89,21 @@ export const metalFinishes = {
       softness: 0.15,
     },
   },
+  /** sheet copper gone green on a roof, with a few brown runs left: the dome’s over the Salon, which rises outside the glass of the Lobby’s vault */
+  roofCopper: {
+    title: 'Weathered copper',
+    color: 0x8A_5A_3C,
+    roughness: 0.5,
+    patina: {
+      color: 0x7F_A8_95,
+      coverage: 0.88,
+      metalness: 0,
+      opacity: 0.95,
+      roughness: 0.82,
+      scale: 1.3,
+      softness: 0.35,
+    },
+  },
   /** brass brushed to a satin along x, for engraved plates: the floor they face mirrors in it only as a soft glow behind the lettering */
   engravedBrass: {
     ...brass,

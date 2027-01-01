@@ -141,9 +141,17 @@ const activations = {
     },
   },
   salon: {
-    rooms: ['banquet', 'lobby', 'forge', 'vesper', 'antechamber', 'oculus', 'sienna', 'exhibition'],
+    // From the mezzanine, the Hallway’s west arch shows through the doorway onto the Lobby’s balcony.
+    rooms: ['banquet', 'lobby', 'forge', 'vesper', 'antechamber', 'hallway', 'oculus', 'sienna', 'exhibition'],
     reflectionGroup: 'ground',
     visibleLamps: {
+      hallway: ['elbow', 'west'],
+      // Through the doorway onto the balcony, over whose walks they hang.
+      lobby: [
+        'chandelier_north',
+        'chandelier_middle',
+        'chandelier_south',
+      ],
       banquet: [
         'led_north',
         'led_middle',

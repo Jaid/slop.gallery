@@ -17,6 +17,7 @@ import {craterTerrain} from '#src/lib/gallery/moonfall/CraterTerrain.ts'
 import {insideApse, platformFloorHeight} from '#src/lib/gallery/oculusApse.ts'
 import {balconyFloorHeight} from '#src/lib/gallery/oculusBalcony.ts'
 import {towerFloorHeight} from '#src/lib/gallery/oculusTower.ts'
+import {salonDeck} from '#src/lib/gallery/salonMezzanine.ts'
 import {siennaVestibule, siennaVestibuleFloor} from '#src/lib/gallery/sienna.ts'
 import {insideStairway, stairFloorHeight} from '#src/lib/gallery/staircase.ts'
 import {displayFloorHeight, insideTunnelDisplay} from '#src/lib/gallery/tunnelDisplays.ts'
@@ -60,6 +61,7 @@ export default class GalleryNavigation {
       stairHallFloor(x, z),
       ...hallwayFloorsAt(x, z),
       lobbyBalconyFloor(x, y, z),
+      salonDeck.floorAt(x, y, z),
       ...bastionFloors(x, z),
       corridorPassage.floorAt(x, z),
       corridorLanding.floorAt(x, z),
@@ -90,8 +92,10 @@ export default class GalleryNavigation {
       return y >= room.floorY - 1 && y <= stairHallHeight + 0.2
     }
     const ground = Math.min(room.floorY, groundOf(room, x, z))
-    // Up to the top of its box, the vault’s or the dome’s crown or the Forge’s ridges included, and beyond its floor plan up to its vestibule’s own ceiling where it has one.
-    const ceiling = main ? room.air[0].max.y : annexCeilings[room.id] ?? room.air[0].max.y
+    // Up to the top of its box, the vault’s or the dome’s crown or the Forge’s ridges included, and beyond its floor plan up to its vestibule’s own ceiling where it has one. The Salon’s upper story is narrower than its floor plan, which its ground floor fills up to its own ceiling.
+    const story = room.id === 'salon' ? room.air.find(({min, max}) => x >= min.x && x <= max.x && z >= min.z && z <= max.z) : undefined
+    const {max: {y: top}} = story ?? room.air[0]
+    const ceiling = main ? top : annexCeilings[room.id] ?? top
     return y >= ground - 1 && y <= ceiling + 0.2 && (main || room.id === 'lodge' && lodgeBayFloor(x, z) !== undefined || room.id === 'sienna' && siennaVestibuleFloor(x, z) !== undefined || room.id === 'forge' && forgeVestibuleFloor(x, z) !== undefined || room.id === 'oculus' && insideApse(x, z))
   }
 }
