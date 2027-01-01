@@ -11,8 +11,8 @@ import {bastionApproach, bastionCurve, bastionDoorwayRises, bastionGateLantern, 
 import {bastionLink, bastionLinkGate, climbMouthHollow, lodgeSpur, lodgeSpurGrille} from '#src/lib/gallery/bastionNetwork.ts'
 import {climbApproach, climbApproachLantern, climbApproachPools, climbApproachRises, climbElbowLantern, climbHairpin, climbMouth, climbRun} from '#src/lib/gallery/climb.ts'
 import lodgeTimber from '#src/lib/gallery/lodgeTimber.ts'
-import useLodgeFloor from '#src/lib/gallery/useLodgeFloor.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
+import {lodgeFloor} from '#src/lib/materials/lodge/BurnishedOakMaterial.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import PuddledCastleStoneMaterial from '#src/lib/materials/PuddledCastleStoneMaterial.ts'
 import {graphicsProfile} from '#src/lib/rendering/graphicsMode.ts'
@@ -33,8 +33,6 @@ export default function BastionRoom({material, wood}: {
 }) {
   const lining = useDisposable(useMemo(() => lightIndoors(new LodgeWoodMaterial), []))
   const timber = useDisposable(useMemo(() => lightIndoors(new MeshStandardNodeMaterial(lodgeTimber(wood))), [wood]))
-  // The Lodge’s plank floor, continued board for board into the timber transition.
-  const floor = useLodgeFloor()
   // The passages’ stone with puddles on it, clear of the doorways onto other floors, which mirror the passage in heavy mode: one per level they stand at.
   const curvePaving = useDisposable(useMemo(() => lightIndoors(new PuddledCastleStoneMaterial({
     level: bastionOrigin[1],
@@ -63,6 +61,7 @@ export default function BastionRoom({material, wood}: {
     <CoveredPassage material={material} passage={bastionMouth} />
     <CoveredRoute lanterns={lanterns} material={material} passage={bastionCurve} pavingMaterial={curvePaving} />
     <CoveredPassage material={material} passage={bastionApproach} transition={bastionTransition} />
-    <TimberTransition floor={floor} lining={lining} timber={timber} transition={bastionTransition} />
+    {/* The Lodge’s plank floor runs on into the transition board for board. */}
+    <TimberTransition floor={lodgeFloor()} lining={lining} timber={timber} transition={bastionTransition} />
   </group>
 }

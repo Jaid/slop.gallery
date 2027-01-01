@@ -29,7 +29,7 @@ const ceilingBoards: Boards = {
     ring: hsl.integer(53, 44, 13),
   }, 0.5),
 }
-/** Every surface of the Lodge interior but its floor (see `useLodgeFloor`), created once and disposed together. */
+/** Every surface of the Lodge interior but its floor (see `lodgeFloor`), created once and disposed together. */
 export default class LodgeMaterials {
   readonly ceiling = createBoards(ceilingBoards, {
     roughness: 0.8,

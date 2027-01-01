@@ -12,7 +12,7 @@ import Box from '#src/components/Scene/primitives.tsx'
 import {slabHulls} from '#src/lib/gallery/floorPolygons.ts'
 import lodge, {lodgeOutline} from '#src/lib/gallery/lodge.ts'
 import lodgeInterior from '#src/lib/gallery/lodgeInterior/layout.ts'
-import useLodgeFloor from '#src/lib/gallery/useLodgeFloor.ts'
+import {lodgeFloor} from '#src/lib/materials/lodge/BurnishedOakMaterial.ts'
 import {indoorMetal, metalFinishes} from '#src/lib/materials/metals.ts'
 
 const {fireplace} = lodgeInterior
@@ -73,8 +73,7 @@ export default function LodgeRoom({materials}: {materials: LodgeMaterials}) {
 
 /** The slab under the room and its bay, in the room’s frame. */
 function Floor() {
-  const floor = useLodgeFloor()
-  return <mesh castShadow material={floor} name='lodge-floor' position={[0, -floorSlab.depth, 0]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+  return <mesh castShadow material={lodgeFloor()} name='lodge-floor' position={[0, -floorSlab.depth, 0]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
     <extrudeGeometry args={[planShape, floorSlab]} />
   </mesh>
 }
