@@ -1,112 +1,172 @@
-import type {Float, Point} from './OculusMaterial.ts'
+import type {Node} from 'three/webgpu'
 
 import hsl from 'okhsl'
-import {color, float, hash, mix, select, vec2, vec3} from 'three/tsl'
+import {color, float, sampler, screenCoordinate, select, texture, vec3, wgsl, wgslFn} from 'three/tsl'
 
-import {heightNormal, insideBy, visibleDetail} from '../filters.ts'
-import OculusMaterial, {band, divisions, tie, turn} from './OculusMaterial.ts'
+import {oculusTowerRadius} from '#src/lib/gallery/lowerGallery.ts'
 
-const lift = 2 * tie
-const board = lift / 7
-const key = (cell: Point) => cell.x.add(2048).mul(4096).add(cell.y).add(2048)
-const tint = (seed: Float) => hash(seed).sub(0.5)
+import {heightNormal} from '../filters.ts'
+import pixelField from '../pixelFields/index.ts'
+import {size} from './mineralNoise.ts'
+import OculusMaterial, {tie} from './OculusMaterial.ts'
+
+const tools = wgsl(/* wgsl */ `
+// The PCG hash of Three’s own hash node.
+fn roll(seed: f32) -> f32 {
+  let s = u32(seed) * 747796405u + 2891336453u;
+  let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+  return f32((w >> 22u) ^ w) * (1. / 4294967296.);
+}
+fn key(cell: vec2f) -> f32 {
+  return (cell.x + 2048.) * 4096. + cell.y + 2048.;
+}
+fn band(d: f32, radius: f32, width: f32) -> f32 {
+  let edges = saturate(.5 - (d + vec2f(-radius, radius)) / width);
+  return edges.x - edges.y;
+}
+fn detail(pixel: f32, span: f32) -> f32 {
+  return 1. - smoothstep(.15 * span, .6 * span, pixel);
+}
+// One air pocket per occupied cell, ever so slightly out of round, which keeps clear of the cells around it.
+fn pocket(p: vec2f, nick: f32, pixel: f32) -> f32 {
+  // Even the largest has faded away at 6.4 mm per pixel.
+  if pixel >= .0064 { return 0.; }
+  let cell = p / .038;
+  let id = key(floor(cell));
+  let at = fract(cell) - .5 - (vec2f(roll(id), roll(id + 9137.)) - .5) * .74;
+  let radius = pow(roll(id + 31003.), 4.) * .0033 + .00065;
+  let d = length(at * vec2f(1, 1.16)) * .038 + nick * .19;
+  return (1. - smoothstep(.36 * radius, 1.2 * radius, d)) * smoothstep(.57, .94, roll(id + 943.)) * detail(pixel, radius * 2.7);
+}
+// A pass of the floating pan, whose polish survives best at the tips of its blades.
+fn sweep(field: texture_2d<f32>, smp: sampler, q: vec2f, wet: f32, bloom: f32) -> f32 {
+  let center = key(floor(q));
+  let travel = vec2f(roll(center + 35.), roll(center + 7727.)) - .5;
+  let delta = fract(q) - .5 + travel * .21;
+  let d = length(delta);
+  let blades = smoothstep(-.1, .09, dot(delta, travel) + wet * .14);
+  let uv = vec2f(d * 1.05 + bloom * .012, q.x * .063 + roll(center));
+  let arc = textureSample(field, smp, uv).rb - .5;
+  return dot(arc, vec2f(1.39, .4)) * blades * smoothstep(.04, .15, d) * (1. - smoothstep(.31, .395, d));
+}`)
+/** How light the concrete is, how far it leans toward the warmth of its lime, its roughness and its height, worked out in one walk down the chain of bent noise instead of once for the color, the roughness and the normal each. */
+const shuttering = wgslFn<[Node, Node, Node, Node, Node, Node, Node]>(/* wgsl */ `
+fn shuttering(field: texture_2d<f32>, smp: sampler, p: vec2f, wall: bool, deck: bool, threshold: f32, plan: vec2f) -> vec4f {
+  // The run of the walls closes under the tower’s bridge. Its joint is measured in the plan there, so the pixels across it aren’t twelve meters wide.
+  let footprint = max(fwidth(p), vec2f(.00001));
+  let closure = wall && abs(plan.y + ${oculusTowerRadius}) < .1 && abs(plan.x) < .24;
+  let width = vec2f(select(footprint.x, max(fwidth(plan.x), .00001), closure), footprint.y);
+  let pixel = max(width.x, width.y);
+  // At the Exhibition’s threshold p changes its axes, and its derivative would punch holes into the joint that covers the change.
+  let sillWidth = max(fwidth(plan.y), .00001);
+  // Uneven curing, from the clouds left by evaporation to the sand in the paste.
+  let q = vec2f(dot(p, vec2f(.8, .6)), dot(p, vec2f(-.6, .8)));
+  let wet = textureSample(field, smp, q * .016).rg - .5;
+  let bloom = textureSample(field, smp, p * .088 + wet * .026).rg - .5;
+  let silt = textureSample(field, smp, q * .41 + bloom * .037).rg - .5;
+  let grit = textureSample(field, smp, p * 2.94 + silt * .021) - .5;
+  let dust = textureSample(field, smp, q * 8.7 + grit.rg * .013).a - .5;
+  let mottle = wet.r * .23 + bloom.r * .19 + silt.g * .22 + grit.r * .37 + grit.b * .29 + dust * .26;
+  let chalk = wet.g * .52 + bloom.g * .42 + silt.r * .25;
+  let sand = grit.g * .64 + grit.a + silt.g * .26;
+  let coarse = (smoothstep(.25, .51, sand) - smoothstep(.3, .58, -sand)) * .23;
+  let nick = grit.g * .0014 + silt.r * .0015;
+  var tone = 1.;
+  var rough = .82;
+  var rise = 0.;
+  if wall {
+    // Seven horizontal planks to a lift. Their lengths and staggers vary on their own in each course.
+    let y = p.y + nick;
+    let board = ${2 * tie / 7};
+    let lift = ${2 * tie};
+    let row = floor(y / board) + 200.;
+    let span = roll(row) * 1.7 + 2.;
+    let along = (p.x + roll(row + 401.) * span) / span;
+    let plank = row * 1024. + floor(along);
+    let across = (fract(y / board) - .5) * board;
+    let gap = abs(fract(y / board + .5) - .5) * board;
+    let end = abs(fract(along + .5) - .5) * span;
+    let joint = abs(fract(y / lift + .5) - .5) * lift;
+    let stopEnd = select(band(threshold, .004, sillWidth), band(plan.x, .004, width.x), closure);
+    let butt = max(band(end, .0017, width.x), stopEnd);
+    let fin = band(gap, .002, width.y);
+    let margin = (1. - smoothstep(0., .014, gap)) * detail(width.y, .045);
+    let stop = band(joint, .004, width.y);
+    let bleed = (1. - smoothstep(0., .042, joint)) * (bloom.g + .45) * detail(width.y, .11);
+    // The tone of a plank fades out at its very edge, where its jump would be narrower than a pixel.
+    let edge = min(end / width.x, gap / width.y);
+    let plankTone = (roll(floor(y / lift) + 51.) - .5) * .22 + (roll(plank) - .5) * .29 * detail(width.y, board) * saturate(2. * edge);
+    // Rough-sawn grain printed in reverse, whose fibers flow round the occasional knot and crowd on its shoulders.
+    let knot = vec2f((fract(along) - roll(plank + 937.) * .7 - .15) * span * .34, across + (roll(plank + 337.) - .5) * board);
+    let shoulder = (1. - smoothstep(.008, .064, length(knot))) * roll(plank + 51.);
+    let bend = shoulder * knot.y * -.74 + bloom.g * .012;
+    let uv = vec2f(p.x, p.y + bend) * vec2f(.056, 1.15) + roll(plank + 509.) * 11.;
+    let grain = textureSample(field, smp, uv) - .5;
+    let splinter = textureSample(field, smp, uv * vec2f(2.3, 3.8) + grain.r * .006).r - .5;
+    let wood = (grain.g * .32 + splinter * .37 + grain.a * .13 - shoulder * .16) * saturate(2. * edge);
+    let chatter = silt.r * .8 + 1.;
+    let shutter = plankTone + wood - margin * .13 + fin * .37 * (1. - stop) - butt * .37 - stop * .62 - bleed * .27;
+    let ridge = (1. - smoothstep(0., .004, gap)) * .00076 * chatter;
+    let cuts = smoothstep(0., .003, end) * .00065 + smoothstep(.002, .007, joint) * .0014;
+    let hole = pocket(p, nick, pixel);
+    tone += shutter;
+    rise = (wood * .00038 + ridge + cuts) * detail(pixel, .022) - hole * .00065;
+    // Form ties: a chalky ring, a chamfer that catches the light and a recessed plug of mortar.
+    let axis = (fract(p / ${tie}) - .5) * ${tie};
+    let r = length(axis) + nick * .4;
+    if r < .051 {
+      let close = detail(pixel, .052);
+      let socket = saturate(.5 - (r - .021) / pixel) * close;
+      let plug = saturate(.5 - (r - .014) / pixel) * close;
+      let lip = band(r - .022, .0016, pixel) * close;
+      let shade = clamp(axis.y / ${tie * 0.034}, -1., 1.);
+      let halo = (1. - smoothstep(.021, .05, r)) * chatter * close;
+      let cone = (socket - plug) * (shade * .24 + .51) + plug * .38 - lip * .18 - halo * .08;
+      tone = (tone - shutter * socket) * (1. - cone);
+      // The slope of the chamfer is a centimeter wide. Once it is down to a few pixels, they would catch the sun one by one.
+      rise -= (1. - smoothstep(.013, .023, r)) * detail(pixel, .008) * .004;
+    }
+    tone *= 1. - hole * .44;
+  } else if deck {
+    // Two crossing passes of a floating pan over the slabs, either of which can erase part of the one underneath, and saw cuts between them.
+    let a = sweep(field, smp, p * .51, wet.r, bloom.g);
+    let b = sweep(field, smp, q * .46 + .37, wet.r, bloom.g);
+    let burnish = mix(a, b, wet.g + .5) + chalk * .74;
+    let d = abs(fract(p / 2.4 + .5) - .5) * 2.4 + nick;
+    let cut = max(max(band(d.x, .003, width.x), band(d.y, .003, width.y)), band(threshold, .004, sillWidth));
+    let wear = (1. - smoothstep(0., .017, min(min(d.x, d.y), threshold))) * detail(pixel, .05);
+    let pour = (roll(key(floor(p / 2.4))) - .5) * saturate(2. * min(d.x / width.x, d.y / width.y));
+    tone = (1. + burnish * .44 + pour * .24 + wear * .24) * (1. - cut * .74);
+    rough = .52 + burnish * .23 + cut * .29;
+    rise = bloom.r * .0007 + burnish * .00037 - (1. - smoothstep(.001, .006, min(d.x, d.y))) * .0016 * detail(pixel, .02);
+  } else {
+    // The soffits keep the broad sheet marks of the ply that held them up.
+    let pitch = vec2f(2.4, 1.2);
+    let d = abs(fract(p / pitch + .5) - .5) * pitch;
+    let seam = max(band(d.x, .0024, width.x), band(d.y, .0024, width.y));
+    tone += (roll(key(floor(p / pitch))) - .5) * .24 * saturate(2. * min(d.x / width.x, d.y / width.y)) - seam * .56;
+    rise = -seam * .0012;
+  }
+  rise += silt.g * .00011 + grit.a * .000046;
+  return vec4f(vec2f(1. + mottle + coarse, chalk) * max(.12, tone), clamp(rough + grit.g * .16, .34, 1.), rise * detail(pixel, .08));
+}`, [tools])
 
 /** Silver-gray in situ concrete. Seven horizontal planks to a lift, ply under the decks, power-floated on top. */
 export default class ShutteredConcreteMaterial extends OculusMaterial {
   constructor() {
     super('Silver shuttering')
-    const {p, width, pixel, floor, threshold, wall} = this
-    // Uneven curing, from the clouds left by evaporation to the sand in the paste.
-    const wet = this.noise(turn(p).mul(0.016))
-    const bloom = this.noise(p.mul(0.088).add(wet.rg.mul(0.026)))
-    const silt = this.noise(turn(p).mul(0.41).add(bloom.rg.mul(0.037)))
-    const grit = this.noise(p.mul(2.94).add(silt.rg.mul(0.021)))
-    const dust = this.noise(turn(p).mul(8.7).add(grit.rg.mul(0.013)))
-    const mottle = wet.r.mul(0.23).add(bloom.r.mul(0.19)).add(silt.g.mul(0.22)).add(grit.r.mul(0.37)).add(grit.b.mul(0.29)).add(dust.a.mul(0.26))
-    const chalk = wet.g.mul(0.52).add(bloom.g.mul(0.42)).add(silt.r.mul(0.25))
-    const sand = grit.g.mul(0.64).add(grit.a).add(silt.g.mul(0.26))
-    const coarse = sand.smoothstep(0.25, 0.51).sub(sand.negate().smoothstep(0.3, 0.58)).mul(0.23)
-    const paste = vec3(1).add(mottle).add(coarse).add(chalk.mul(vec3(0.36, 0.25, 0.13))).max(0.16)
-    const nibs = silt.g.mul(0.00011).add(grit.a.mul(0.000046))
-    const nick = grit.g.mul(0.0014).add(silt.r.mul(0.0015))
-    // The margins of a pour have a ragged bleed line; the board joints are much finer. Vary the length and stagger independently in each course.
-    const y = p.y.add(nick)
-    const row = y.div(board).floor().add(200).toVar()
-    const length = hash(row).mul(1.7).add(2)
-    const along = p.x.add(hash(row.add(401)).mul(length)).div(length)
-    const plank = row.mul(1024).add(along.floor()).toVar()
-    const cross = y.div(board).fract().sub(0.5).mul(board)
-    const gap = divisions(y, board)
-    const end = along.fract().sub(0.5).abs().sub(0.5).mul(length).abs()
-    const butt = band(end, 0.0017, width.x).max(band(threshold, 0.004, pixel))
-    const fin = band(gap, 0.002, width.y)
-    const margin = gap.smoothstep(0, 0.014).oneMinus().mul(visibleDetail(width.y, 0.045))
-    const joint = divisions(y, lift)
-    const breakLine = band(joint, 0.004, width.y)
-    const bleed = joint.smoothstep(0, 0.042).oneMinus().mul(bloom.g.add(0.45)).mul(visibleDetail(width.y, 0.11))
-    const cast = tint(y.div(lift).floor().add(51)).mul(0.22).add(tint(plank).mul(0.29).mul(visibleDetail(width.y, board)))
-    // Rough-sawn grain printed in reverse. The fibers flow around an occasional knot, compressed on its shoulders.
-    const seed = hash(plank.add(509)).mul(11)
-    const knot = vec2(along.fract().sub(hash(plank.add(937)).mul(0.7)).sub(0.15).mul(length).mul(0.34), cross.add(tint(plank.add(337)).mul(board)))
-    const radius = knot.length()
-    const shoulder = radius.smoothstep(0.008, 0.064).oneMinus().mul(hash(plank.add(51)))
-    const bend = shoulder.mul(knot.y).mul(-0.74).add(bloom.g.mul(0.012))
-    const print = vec2(p.x, p.y.add(bend)).mul(vec2(0.056, 1.15)).add(seed)
-    const grain = this.noise(print)
-    const splinter = this.noise(print.mul(vec2(2.3, 3.8)).add(grain.r.mul(0.006)))
-    const wood = grain.g.mul(0.32).add(splinter.r.mul(0.37)).add(grain.a.mul(0.13)).sub(shoulder.mul(0.16))
-    const chatter = silt.r.mul(0.8).add(1)
-    const shadow = breakLine.mul(0.62).add(bleed.mul(0.27))
-    const shutter = cast.add(wood).sub(margin.mul(0.13)).add(fin.mul(0.37).mul(breakLine.oneMinus())).sub(butt.mul(0.37)).sub(shadow)
-    const ridge = gap.smoothstep(0, 0.004).oneMinus().mul(0.00076).mul(chatter)
-    const cuts = end.smoothstep(0, 0.003).mul(0.00065).add(joint.smoothstep(0.002, 0.007).mul(0.0014))
-    const impression = wood.mul(0.00038).add(ridge).add(cuts)
-    // Form ties: a chalky ring, a chamfer catching light and a recessed mortar plug, rather than a black dot.
-    const axis = p.div(tie).fract().sub(0.5).mul(tie)
-    const r = axis.length().add(nick.mul(0.4))
-    const close = visibleDetail(pixel, 0.052)
-    const socket = insideBy(r.sub(0.021), pixel).mul(close)
-    const plug = insideBy(r.sub(0.014), pixel).mul(close)
-    const lip = band(r.sub(0.022), 0.0016, pixel).mul(close)
-    const shade = axis.y.div(tie * 0.034).clamp(-1, 1)
-    const halo = r.smoothstep(0.021, 0.05).oneMinus().mul(chatter).mul(close)
-    const cone = socket.sub(plug).mul(shade.mul(0.24).add(0.51)).add(plug.mul(0.38)).sub(lip.mul(0.18)).sub(halo.mul(0.08))
-    // One air pocket per occupied cell, ever so slightly out of round. Keep both its size and its center away from the adjacent cells.
-    const cell = p.div(0.038)
-    const id = key(cell.floor())
-    const pocket = cell.fract().sub(0.5).sub(vec2(tint(id), tint(id.add(9137))).mul(0.74)).mul(0.038)
-    const size = hash(id.add(31_003)).pow(4).mul(0.0033).add(0.00065)
-    const voids = pocket.mul(vec2(1, 1.16)).length().add(nick.mul(0.19)).div(size)
-    const hole = voids.smoothstep(0.36, 1.2).oneMinus().mul(hash(id.add(943)).smoothstep(0.57, 0.94)).mul(visibleDetail(pixel, size.mul(2.7)))
-    const wallTone = shutter.mul(socket.oneMinus()).add(1).mul(cone.oneMinus()).mul(hole.mul(-0.44).add(1))
-    const recess = r.smoothstep(0.013, 0.023).oneMinus().mul(close).mul(0.004)
-    const wallHeight = impression.mul(visibleDetail(pixel, 0.022)).sub(recess).sub(hole.mul(0.00065))
-    // Two passes of a floating pan. Either pass can erase part of the one underneath; the polish survives best at the blade tips.
-    const sweep = (q: Point) => {
-      const center = key(q.floor())
-      const travel = vec2(tint(center.add(35)), tint(center.add(7727)))
-      const delta = q.fract().sub(0.5).add(travel.mul(0.21))
-      const d = delta.length()
-      const blades = delta.dot(travel).add(wet.r.mul(0.14)).smoothstep(-0.1, 0.09)
-      const arc = this.noise(vec2(d.mul(1.05).add(bloom.g.mul(0.012)), q.x.mul(0.063).add(hash(center))))
-      return arc.r.mul(1.39).add(arc.b.mul(0.4)).mul(blades).mul(d.smoothstep(0.04, 0.15)).mul(d.smoothstep(0.31, 0.395).oneMinus())
-    }
-    const burnish = mix(sweep(p.mul(0.51)), sweep(turn(p).mul(0.46).add(0.37)), wet.g.add(0.5)).add(chalk.mul(0.74))
-    const cutX = divisions(p.x, 2.4).add(nick)
-    const cutZ = divisions(p.y, 2.4).add(nick)
-    const cut = band(cutX, 0.003, width.x).max(band(cutZ, 0.003, width.y)).max(band(threshold.add(nick), 0.004, pixel))
-    const wear = cutX.min(cutZ).min(threshold).smoothstep(0, 0.017).oneMinus().mul(visibleDetail(pixel, 0.05))
-    const pour = tint(key(p.div(2.4).floor()))
-    const slab = burnish.mul(0.44).add(pour.mul(0.24)).add(wear.mul(0.24)).add(1).mul(cut.mul(-0.74).add(1))
-    const floorHeight = bloom.r.mul(0.0007).add(burnish.mul(0.00037)).sub(cutX.min(cutZ).smoothstep(0.001, 0.006).oneMinus().mul(0.0016).mul(visibleDetail(pixel, 0.02)))
-    // The soffit keeps the broad sheet marks of the supporting ply.
-    const seam = band(divisions(p.x, 2.4), 0.0024, width.x).max(band(divisions(p.y, 1.2), 0.0024, width.y))
-    const panel = tint(key(p.div(vec2(2.4, 1.2)).floor())).mul(0.24).sub(seam.mul(0.56)).add(1)
-    const tone = select(wall, wallTone, select(floor, slab, panel))
-    const cement = select(floor, color(hsl.integer(206, 4, 44)), color(hsl.integer(228, 3, 53)))
-    this.colorNode = cement.mul(tone.max(0.12)).mul(paste)
-    this.roughnessNode = select(floor, float(0.52).add(burnish.mul(0.23)).add(cut.mul(0.29)), float(0.82)).add(grit.g.mul(0.16)).clamp(0.34, 1)
-    const relief = select(wall, wallHeight, select(floor, floorHeight, seam.mul(-0.0012)))
-    this.normalNode = heightNormal(relief.add(nibs).mul(visibleDetail(pixel, 0.08)))
+    const field = texture(pixelField('mineralNoise', {
+      width: size,
+      height: size,
+      blank: [128, 128, 128, 128],
+    }))
+    const surface = (shuttering(field, sampler(field), this.p, this.wall, this.floor, this.threshold, this.plan) as Node<'vec4'>).toVar()
+    const cement = select(this.floor, color(hsl.integer(206, 4, 44)), color(hsl.integer(228, 3, 53)))
+    this.colorNode = cement.rgb.mul(vec3(0.36, 0.25, 0.13).mul(surface.y).add(surface.x).max(0.02))
+    this.roughnessNode = surface.z
+    this.normalNode = heightNormal(surface.w)
+    // Every four pixels share their shadows, as on the iron tables, or the glazing would leave a screen of dots in the patches of sun.
+    const offset = screenCoordinate.xy.floor().mod(2).negate().add(0.5)
+    this.receivedShadowNode = (shadow = float(1)) => shadow.add(shadow.dFdx().mul(offset.x).sub(shadow.dFdy().mul(offset.y)).mul(0.64)).clamp(0, 1)
   }
 }

@@ -78,6 +78,7 @@ test('every pixel field comes in the size its material asks for', () => {
     limeAndLeaf: 512 ** 2 * 4,
     mica: 512 * 1024 * 2,
     mineral: 512 ** 2 * 4,
+    mineralNoise: 256 ** 2 * 4,
     quarry: 256 ** 2 * 4,
     toolMarks: 256 ** 2 * 4,
     tooth: 512 ** 2 * 4,

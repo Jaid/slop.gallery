@@ -1,13 +1,13 @@
 import StableRandom from 'stable-random'
-import {DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping} from 'three/webgpu'
 
-const size = 256
+/** the texels along either side */
+export const size = 256
 const ease = (x: number) => x * x * (3 - 2 * x)
 
 /**
  * A small table of noise, not a scan of the finish. RG: independent clouds (four octaves, 8 texels down to one), BA: independent grains. All centered on ½. Use at different scales and angles, as well as to displace subsequent lookups.
  *
- * The hardware filters whole octaves together, including at a grazing angle. A single 256×256 table serves a whole material, made only when that surface is in reach.
+ * The hardware filters whole octaves together, including at a grazing angle.
  */
 export default function mineralNoise() {
   const random = new StableRandom({seed: 'oculus'})
@@ -38,14 +38,5 @@ export default function mineralNoise() {
       data[i] = Math.round(Math.max(0, Math.min(255, sum[Math.floor(i / 4)] + 127.5)))
     }
   }
-  const table = new DataTexture(data, size, size)
-  table.name = 'Oculus mineral noise'
-  table.wrapS = RepeatWrapping
-  table.wrapT = RepeatWrapping
-  table.magFilter = LinearFilter
-  table.minFilter = LinearMipmapLinearFilter
-  table.generateMipmaps = true
-  table.anisotropy = 4
-  table.needsUpdate = true
-  return table
+  return data
 }
