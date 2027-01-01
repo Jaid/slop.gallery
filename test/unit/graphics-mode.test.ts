@@ -88,10 +88,10 @@ test('Fast leaves out bloom, which Cinematic tunes on top of Heavy’s', () => {
   expect(settingsOf(cinematic, 'bloom', ...tuned)).toEqual(settingsOf(heavy, 'bloom', ...tuned))
   expect(settingsOf(cinematic, 'bloom')).not.toEqual(settingsOf(heavy, 'bloom'))
 })
-test('bloom blur quality controls rebuild the render pipeline', () => {
+test('the resolutions of the passes rebuild the render pipeline', () => {
   const settings = pipelines.heavy
   const structure = getRenderPipelineStructure(settings)
-  for (const key of ['bloomGaussianKernelSize', 'bloomMipCount', 'bloomResolutionScale'] as const) {
+  for (const key of ['contactShadowResolutionScale', 'reflectionResolutionScale', 'screenSpaceReflectionResolutionScale'] as const) {
     expect(getRenderPipelineStructure({
       ...settings,
       [key]: settings[key] + 1,
@@ -99,14 +99,6 @@ test('bloom blur quality controls rebuild the render pipeline', () => {
   }
 })
 test('the sun’s shadows follow each profile’s map, radius and samples, Cinematic’s finer than Heavy’s', () => {
-  for (const name of ['fast', 'heavy', 'cinematic'] as const) {
-    const sun = getSunShadowSettings(profiles[name], 4096)
-    expect(pipelines[name]).toMatchObject({
-      sunShadowMapSize: sun.mapSize,
-      sunShadowRadius: sun.radius,
-      sunShadowSamples: sun.samples,
-    })
-  }
   const heavy = getSunShadowSettings(profiles.heavy, 4096)
   const cinematic = getSunShadowSettings(profiles.cinematic, 4096)
   for (const key of ['mapSize', 'radius', 'samples'] as const) {
@@ -116,10 +108,9 @@ test('the sun’s shadows follow each profile’s map, radius and samples, Cinem
   expect(getSunShadowSettings(profiles.heavy, 2048).mapSize).toBe(2048)
 })
 test('Cinematic widens the lamps’ shadow filter as far as its shadow maps grow, with more samples', () => {
-  const {fast, heavy, cinematic} = pipelines
-  expect(cinematic.lampShadowRadius / heavy.lampShadowRadius).toBe(profiles.cinematic.shadowMapScale / profiles.heavy.shadowMapScale)
-  expect(heavy.lampShadowRadius).toBeGreaterThan(fast.lampShadowRadius)
-  expect(cinematic.lampShadowSamples).toBeGreaterThan(heavy.lampShadowSamples)
+  const {heavy, cinematic} = profiles
+  expect(cinematic.lampShadowRadius! / heavy.lampShadowRadius!).toBe(cinematic.shadowMapScale / heavy.shadowMapScale)
+  expect(cinematic.shadowSamples).toBeGreaterThan(heavy.shadowSamples)
 })
 test('Cinematic alone lights indirectly in screen space, with its own tuning', () => {
   const {fast, heavy, cinematic} = pipelines

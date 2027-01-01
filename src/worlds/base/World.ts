@@ -115,7 +115,7 @@ export default abstract class World<Kind extends Room = Room> {
 
   readonly tagline: string
   readonly title: string
-  /** the modules of the world tuning only this world has, like the gallery’s lighting, which the panel shows after the view, none by default */
+  /** the modules of the world tuning only this world has, like the Studio’s design, which the panel shows after the view, none by default */
   readonly tuning: ReadonlyArray<TuningModule> = []
   /** the height from which on a room’s main floor, or a position outside of every room, lies on the upper floor of the map, never by default */
   readonly upperFloorY: number = Number.POSITIVE_INFINITY

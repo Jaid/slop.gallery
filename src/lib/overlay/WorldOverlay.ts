@@ -36,11 +36,6 @@ type LayerDefinition = {
   options: LayerOptions
 }
 
-const checkSphereRadius = (value: number) => {
-  if (!(value > 0 && Number.isFinite(value))) {
-    throw new RangeError('A sphere needs a positive finite radius.')
-  }
-}
 function faceCamera(mesh: OverlayMesh) {
   mesh.onBeforeRender = (_renderer, _scene, camera) => {
     // Parallel to the image plane, including when the drawing is off-center.
@@ -130,7 +125,9 @@ export default class WorldOverlay {
 
   /** A world-sized ring parallel to the image plane of whichever camera draws it. */
   addSphere(center: Point, radius: number, {segments = 64, ...style}: OverlayStyle & {segments?: number} = {}) {
-    checkSphereRadius(radius)
+    if (!(radius > 0 && Number.isFinite(radius))) {
+      throw new RangeError('A sphere needs a positive finite radius.')
+    }
     const {mesh, drawing} = this.stroke(ringEdges([0, 0, 0], 1, [0, 0, 1], segments), style)
     mesh.position.set(...center)
     mesh.scale.setScalar(radius)

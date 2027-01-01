@@ -1,26 +1,26 @@
-import type {RenderPipelineSettings} from '#src/lib/rendering/renderPipelineSettings.ts'
+import type {RenderPipelineSetting, RenderPipelineSettings} from '#src/lib/rendering/renderPipelineSettings.ts'
 import type {TuningGroup} from './controls.ts'
 
-import {cinematicMaxTextureSize, graphicsQuality, isHeavy} from '#src/lib/rendering/graphicsMode.ts'
+import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import {renderPipelineSettings, renderPipelineStructure} from '#src/lib/rendering/renderPipelineSettings.ts'
-import {currentWorldId} from '#src/worlds/index.ts'
 
 import TuningModule from './base/TuningModule.ts'
-import {plainOptions, scaleOptions, tuningControls} from './controls.ts'
+import {scaleOptions, tuningControls} from './controls.ts'
 
-const {group, percent, range, select, toggle} = tuningControls<RenderPipelineSettings>()
-/** the brightest value a half-float target holds, so a cap there caps nothing */
-const uncappedLuminance = 65_504
-/** Cinematic graphics request a texture size limit that fits a 16384² map; heavy graphics stop at WebGPU’s default of 8192. */
-const shadowMapSizes = [1024, 2048, 4096, 8192, ...graphicsQuality === 'cinematic' ? [cinematicMaxTextureSize] : []]
+/** how the names of the settings it tunes start; the graphics mode alone decides the others, as what belongs to the lighting, like the bloom and the sun’s shafts, is tuned outside of the game */
+const tunedSettings = ['antiAliasing', 'contactShadow', 'dither', 'mirrorReflection', 'reflectionResolutionScale', 'screenSpace', 'vignette'] as const
+
+type PipelineTuning = Pick<RenderPipelineSettings, Extract<RenderPipelineSetting, `${typeof tunedSettings[number]}${string}`>>
+
+const {group, percent, range, select, toggle} = tuningControls<PipelineTuning>()
 const structure: ReadonlySet<string> = new Set(renderPipelineStructure)
 
 /**
- * The render pipeline of heavy graphics, its passes and their settings, and the shadows’ lookups. Checkboxes switch passes, which builds the pipeline anew, and sliders change its uniforms live.
+ * The passes of heavy graphics’ render pipeline and their settings, but for the lighting’s: the ambient occlusion, the sun’s shafts and the bloom. Checkboxes switch passes, which builds the pipeline anew, and sliders change its uniforms live.
  * It starts from the pipeline of the page’s preset; only Heavy and Cinematic expose these controls.
  */
-export default class PipelineTuningModule extends TuningModule<RenderPipelineSettings> {
-  override readonly groups: ReadonlyArray<TuningGroup<RenderPipelineSettings>> = [
+export default class PipelineTuningModule extends TuningModule<PipelineTuning> {
+  override readonly groups: ReadonlyArray<TuningGroup<PipelineTuning>> = [
     group({
       title: 'Temporal antialiasing',
       toggle: {
@@ -59,18 +59,6 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
       ],
     }),
     group({
-      title: 'Ambient occlusion',
-      toggle: 'ambientOcclusion',
-      controls: [
-        select('ambientOcclusionResolutionScale', 'Resolution', scaleOptions([0.5, 0.75, 1, 1.5, 2])),
-        range('ambientOcclusionSamples', 'Samples', 4, 64, 4, {integer: true}),
-        range('ambientOcclusionRadius', 'Radius', 0.02, 1, 0.02, {unit: 'm'}),
-        range('ambientOcclusionThickness', 'Thickness', 0.1, 3, 0.1),
-        percent('ambientOcclusionScale', 'Strength', 0, 2, 0.05),
-        toggle('ambientOcclusionTemporalFiltering', 'Temporal filtering'),
-      ],
-    }),
-    group({
       title: 'Screen-space indirect light',
       toggle: 'screenSpaceIndirectLight',
       controls: [
@@ -93,21 +81,6 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
       ],
     }),
     group({
-      title: 'Volumetric sunlight',
-      toggle: 'volumetricLight',
-      controls: [
-        select('volumetricLightResolutionScale', 'Resolution', scaleOptions([0.25, 0.5, 1])),
-        range('volumetricLightDensity', 'Density', 0, 20, 0.5),
-        percent('volumetricLightMaxDensity', 'Max density', 0, 1, 0.05),
-        range('volumetricLightSteps', 'Steps', 16, 256, 16, {integer: true}),
-        range('volumetricLightDistanceAttenuation', 'Attenuation', 0, 8, 0.1),
-        select('volumetricLightBlur', 'Blur', plainOptions([1, 2, 3, 4, 6, 8]), {off: {
-          fallback: 3,
-          off: 0,
-        }}),
-      ],
-    }),
-    group({
       title: 'Contact shadows',
       toggle: 'contactShadows',
       controls: [
@@ -121,40 +94,6 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
           integer: true,
           when: settings => settings.contactShadowDenoise,
         }),
-      ],
-    }),
-    group({
-      // Only the gallery’s sun follows these; other worlds’ suns and moons keep their graphics mode’s shadows.
-      available: currentWorldId === 'gallery',
-      title: 'Sun shadow',
-      controls: [
-        select('sunShadowMapSize', 'Map', shadowMapSizes.map(size => [size, `${size}²`])),
-        range('sunShadowSamples', 'Samples', 1, 32, 1, {integer: true}),
-        range('sunShadowRadius', 'Filter radius', 0, 8, 0.25),
-      ],
-    }),
-    group({
-      title: 'Lamp shadows',
-      controls: [
-        range('lampShadowSamples', 'Samples', 1, 32, 1, {integer: true}),
-        range('lampShadowRadius', 'Filter radius', 0, 8, 0.25),
-      ],
-    }),
-    group({
-      title: 'Bloom',
-      toggle: 'bloom',
-      controls: [
-        select('bloomResolutionScale', 'Resolution', scaleOptions([0.125, 0.25, 0.375, 0.5, 0.75, 1])),
-        select('bloomMipCount', 'Blur mips', plainOptions([1, 2, 3, 4, 5])),
-        select('bloomGaussianKernelSize', 'Gaussian kernel size', plainOptions([2, 4, 6, 8, 10, 12])),
-        percent('bloomStrength', 'Strength', 0, 2, 0.1),
-        range('bloomRadius', 'Radius', 0, 1, 0.05),
-        range('bloomThreshold', 'Threshold', 0, 4, 0.1),
-        range('bloomSmoothWidth', 'Smooth width', 0, 0.5, 0.01),
-        range('bloomLuminanceCap', 'Brightness cap', 1, 64, 1, {off: {
-          fallback: 8,
-          off: uncappedLuminance,
-        }}),
       ],
     }),
     group({
@@ -173,7 +112,7 @@ export default class PipelineTuningModule extends TuningModule<RenderPipelineSet
   override readonly title = 'Render pipeline'
 
   constructor() {
-    super('pipeline', renderPipelineSettings)
+    super('pipeline', Object.fromEntries(Object.entries(renderPipelineSettings).filter(([key]) => tunedSettings.some(start => key.startsWith(start)))) as PipelineTuning)
   }
 
   /** Only heavy graphics draw through a pipeline of passes. */

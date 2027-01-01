@@ -3,11 +3,10 @@ import type {GraphicsProfile} from './graphicsMode.ts'
 
 import world from '#src/worlds/current.ts'
 
-import {sunShadowMapSize} from '../gallery/sun.ts'
 import {getAntiAliasing} from './antiAliasing.ts'
-import {getSunShadowSettings, graphicsProfile, isHeavy} from './graphicsMode.ts'
+import {graphicsProfile, isHeavy} from './graphicsMode.ts'
 
-/** Every value the render pipeline is built from. The graphics mode fills them in; the world tuning of `?development` changes them. */
+/** Every value the render pipeline is built from. The graphics mode fills them in; the world tuning of `?development` changes some of them, see `PipelineTuningModule`. */
 export type RenderPipelineSettings = {
   ambientOcclusion: boolean
   ambientOcclusionRadius: number
@@ -42,10 +41,6 @@ export type RenderPipelineSettings = {
   contactShadowThickness: number
   /** whether the output dithers by half an 8-bit step, so smooth, dark gradients don’t band */
   dither: boolean
-  /** how many texels each lamp’s shadow filter radius spans per unit of its own radius */
-  lampShadowRadius: number
-  /** shadow map lookups per pixel for every lamp */
-  lampShadowSamples: number
   /** factor on every reflective surface’s Gaussian blur radius */
   mirrorReflectionBlur: number
   /** factor on every reflective surface’s extra reflectance at grazing angles */
@@ -78,12 +73,6 @@ export type RenderPipelineSettings = {
   /** whether screen-space reflections add to metallic surfaces like gilded frames and trims */
   screenSpaceReflections: boolean
   screenSpaceReflectionThickness: number
-  /** texels along each axis of the gallery sun’s shadow map */
-  sunShadowMapSize: number
-  /** the sun’s shadow filter radius, in texels */
-  sunShadowRadius: number
-  /** shadow map lookups per pixel for the sun */
-  sunShadowSamples: number
   vignette: number
   volumetricLight: boolean
   /** the Gaussian blur’s sigma over the raymarched shafts */
@@ -97,8 +86,8 @@ export type RenderPipelineSettings = {
 
 export type RenderPipelineSetting = keyof RenderPipelineSettings
 
-/** the settings that change which passes the pipeline has or how they are set up, so changing one builds it anew; every other setting is a uniform that can change live. A new sun filter builds a new sun, which the passes that march its shadow map have to pick up. */
-export const renderPipelineStructure = ['ambientOcclusion', 'ambientOcclusionResolutionScale', 'ambientOcclusionTemporalFiltering', 'antiAliasing', 'bloom', 'bloomGaussianKernelSize', 'bloomMipCount', 'bloomResolutionScale', 'contactShadowDenoise', 'contactShadowResolutionScale', 'contactShadows', 'dither', 'mirrorReflections', 'reflectionResolutionScale', 'screenSpaceIndirectLight', 'screenSpaceIndirectLightResolutionScale', 'screenSpaceIndirectLightTemporalFiltering', 'screenSpaceReflectionResolutionScale', 'screenSpaceReflections', 'sunShadowSamples', 'volumetricLight', 'volumetricLightBlur', 'volumetricLightResolutionScale'] as const satisfies Array<RenderPipelineSetting>
+/** the settings that change which passes the pipeline has or how they are set up, so changing one builds it anew; every other setting is a uniform that can change live */
+export const renderPipelineStructure = ['ambientOcclusion', 'ambientOcclusionResolutionScale', 'ambientOcclusionTemporalFiltering', 'antiAliasing', 'bloom', 'bloomGaussianKernelSize', 'bloomMipCount', 'bloomResolutionScale', 'contactShadowDenoise', 'contactShadowResolutionScale', 'contactShadows', 'dither', 'mirrorReflections', 'reflectionResolutionScale', 'screenSpaceIndirectLight', 'screenSpaceIndirectLightResolutionScale', 'screenSpaceIndirectLightTemporalFiltering', 'screenSpaceReflectionResolutionScale', 'screenSpaceReflections', 'volumetricLight', 'volumetricLightBlur', 'volumetricLightResolutionScale'] as const satisfies Array<RenderPipelineSetting>
 
 export type RenderPipelineStructure = Pick<RenderPipelineSettings, typeof renderPipelineStructure[number]>
 
@@ -106,7 +95,6 @@ export type RenderPipelineStructure = Pick<RenderPipelineSettings, typeof render
 export type RenderPipelineUniform = {[Key in RenderPipelineSetting]: RenderPipelineSettings[Key] extends number ? Key extends typeof renderPipelineStructure[number] ? never : Key : never}[RenderPipelineSetting]
 
 export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing: AntiAliasing): RenderPipelineSettings {
-  const sunShadow = getSunShadowSettings(profile, sunShadowMapSize)
   return {
     ambientOcclusion: true,
     ambientOcclusionRadius: 0.5,
@@ -136,8 +124,6 @@ export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing
     contactShadowThickness: 0.01,
     ...profile.contactShadowTuning,
     dither: false,
-    lampShadowRadius: profile.lampShadowRadius ?? profile.shadowMapScale,
-    lampShadowSamples: profile.shadowSamples,
     mirrorReflectionBlur: 1,
     mirrorReflectionLevel: 1,
     mirrorReflectionGrazing: 1,
@@ -162,9 +148,6 @@ export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing
     screenSpaceReflectionResolutionScale: 1,
     screenSpaceReflections: profile.metalReflections,
     screenSpaceReflectionThickness: 0.1,
-    sunShadowMapSize: sunShadow.mapSize,
-    sunShadowRadius: sunShadow.radius,
-    sunShadowSamples: sunShadow.samples,
     vignette: 0,
     volumetricLight: profile.volumetricLight,
     volumetricLightBlur: 0,
@@ -176,9 +159,9 @@ export function getRenderPipelineSettings(profile: GraphicsProfile, antiAliasing
   }
 }
 
-/** Pick the settings a pipeline is built from. */
-export function getRenderPipelineStructure(settings: RenderPipelineSettings): RenderPipelineStructure {
-  return Object.fromEntries(renderPipelineStructure.map(key => [key, settings[key]])) as RenderPipelineStructure
+/** Pick the settings a pipeline is built from, as far as they are among the given ones. */
+export function getRenderPipelineStructure(settings: Partial<RenderPipelineSettings>): Partial<RenderPipelineStructure> {
+  return Object.fromEntries(renderPipelineStructure.filter(key => key in settings).map(key => [key, settings[key]]))
 }
 
 /** Pipeline defaults for this page, before any development tuning. */

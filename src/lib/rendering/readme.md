@@ -42,7 +42,7 @@ The canvas is opaque (`alpha: false`), so this alpha channel is free.
 
 Each pixel feeds bloom at most luminance 4 by default (temporarily raised during fusion impacts). Sharp specular highlights (clearcoat at roughness 0.015, high-exponent glints) reach hundreds on a single pixel, and as a knot rotates they land on and leave pixel centers frame by frame. Uncapped, each one flashed a halo far larger than any intended glow source, which read as heavy flicker even without antialiasing jitter. Intended sources such as the chandelier flames peak around 4 and are unaffected.
 
-The world tuning panel (G with `?development`) exposes the bloom resolution scale, mip count and base Gaussian kernel radius. Three.js defaults to five blur levels with kernel radii [6, 10, 14, 18, 22]. `ConfigurableBloomNode` keeps the stock render targets and blur passes but specializes their count, composite and kernel radii (base + 4 per level). Those three controls rebuild the pipeline; the other bloom controls update uniforms live.
+The bloom’s resolution scale, mip count and base Gaussian kernel radius are settings of the render pipeline. Three.js defaults to five blur levels with kernel radii [6, 10, 14, 18, 22]. `ConfigurableBloomNode` keeps the stock render targets and blur passes but specializes their count, composite and kernel radii (base + 4 per level).
 
 Cinematic tunes bloom on top of heavy’s defaults (`bloomTuning` in `graphicsMode.ts`): full resolution, four levels from kernel radius 4, radius 0.1, strength 1 and a hard threshold (no knee), for tight, strong halos round flames and water instead of a haze over sunlit surfaces.
 

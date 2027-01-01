@@ -6,12 +6,12 @@ import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/web
 
 import {wallTop} from '../../src/lib/gallery/architecture.ts'
 import ArcSlabGeometry from '../../src/lib/gallery/ArcSlabGeometry.ts'
-import {getLightingTuning, lightingPresets} from '../../src/lib/gallery/lighting.ts'
+import {lightingPresets} from '../../src/lib/gallery/lighting.ts'
 import {lobbyBalcony} from '../../src/lib/gallery/lobbyBalcony.ts'
 import LobbyChandelierGeometry, {lobbyChandelier, lobbyChandelierBottom} from '../../src/lib/gallery/LobbyChandelierGeometry.ts'
 import lobbyVault, {glazingStart, lobbyChandeliers, shoulder, vaultBays, vaultHeight, vaultRibs} from '../../src/lib/gallery/lobbyVault.ts'
 import LobbyVaultGeometry, {lobbyVaultCollision, roseCenterY} from '../../src/lib/gallery/LobbyVaultGeometry.ts'
-import {middaySun, sunClearance, sunDirectionFromAngles, sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
+import {middaySun, sunClearance, sunGeometry, sunlitPoints} from '../../src/lib/gallery/sun.ts'
 import proceduralSky from '../../src/lib/materials/ProceduralSky.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import walls, {insideGallery, roomAt, roomClearHeight, rooms} from './fixtures/gallery.ts'
@@ -182,16 +182,8 @@ describe('the Lobby’s chandeliers', () => {
   })
 })
 describe('the sun and the sky', () => {
-  test('the Noon preset shines the midday sun, and the world tuning starts from its own angles and intensities', () => {
-    const noon = lightingPresets.noon
-    const tuning = getLightingTuning(noon)
-    expect(noon.sun.direction).toEqual(middaySun)
-    expect(tuning.hemisphereIntensity).toBe(noon.hemisphere.intensity)
-    expect(tuning.sunIntensity).toBe(noon.sun.intensity)
-    const direction = sunDirectionFromAngles(tuning.sunAzimuth, tuning.sunElevation)
-    for (const [axis, value] of direction.entries()) {
-      expect(value).toBeCloseTo(middaySun[axis], 9)
-    }
+  test('the Noon preset shines the midday sun', () => {
+    expect(lightingPresets.noon.sun.direction).toEqual(middaySun)
   })
   test('the shadow map covers every sunlit room, and the vault stays in front of its near plane', () => {
     const points = sunlitPoints(slopGallery.rooms)

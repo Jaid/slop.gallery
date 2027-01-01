@@ -77,32 +77,6 @@ const pointShadowFilter = (count: number) => (inputs: PointShadowFilterInputs, b
   const phi = rotation()
   return average(Array.from({length: count}, (_, index) => sample(vogelDiskSample(int(index), int(count), phi))))
 }
-/**
- * Like {@link createPcfShadowFilter} and {@link pointShadowFilter}, but looping over `shadow.filterSamples` lookups, a uniform the world tuning changes live: three builds a light’s shadow with its filter only once.
- */
-const tunableShadowFilter = (isPoint: boolean) => (inputs: PointShadowFilterInputs & ShadowFilterInputs, builder: NodeBuilder) => {
-  const {depthLayer, depthTexture, shadow} = inputs
-  const count = reference('filterSamples', 'int', shadow)
-  const phi = rotation()
-  const sum = float(0).toVar()
-  if (isPoint) {
-    const sample = pointShadowSampler(inputs, builder.renderer)
-    Loop(count, ({i}) => {
-      sum.addAssign(sample(vogelDiskSample(i, count, phi)))
-    })
-  } else {
-    const spread = reference('radius', 'float', shadow).div(reference('mapSize', 'vec2', shadow).x)
-    const {shadowCoord} = inputs
-    Loop(count, ({i}) => {
-      let depth = texture(depthTexture, shadowCoord.xy.add(vogelDiskSample(i, count, phi).mul(spread)))
-      if (depthTexture.isArrayTexture) {
-        depth = depth.depth(depthLayer!)
-      }
-      sum.addAssign(depth.compare(shadowCoord.z))
-    })
-  }
-  return sum.div(float(count))
-}
 /** What a softenable point light shadow blurs by, which its filter reads as uniforms, so it can change from frame to frame without building anything anew. */
 export type SoftShadow = {
   /** the angular radius of a wide blur of the same width everywhere, in radians, or 0 to blur as its filter always does */
@@ -178,12 +152,6 @@ function createSoftenablePointFilter(filter: (inputs: PointShadowFilterInputs & 
     })
     return result
   })
-}
-
-export const tunableFilters = {
-  pcf: Fn(tunableShadowFilter(false)),
-  point: Fn(tunableShadowFilter(true)),
-  softPoint: createSoftenablePointFilter(tunableShadowFilter(true)),
 }
 /** Three’s own filters take this many samples. */
 const defaultSamples = 5

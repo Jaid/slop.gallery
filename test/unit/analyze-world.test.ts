@@ -129,7 +129,6 @@ test('each room lists the lights of other regions the fences a player in it may 
     if (fences) {
       registerLamp(light, {
         id: name,
-        optional: false,
         fences,
       })
     }

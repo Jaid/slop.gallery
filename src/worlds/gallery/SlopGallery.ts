@@ -11,7 +11,6 @@ import roomOrigins from '#src/lib/gallery/layout.ts'
 import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
-import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
 import {allPortfolios} from '#src/portfolios/index.ts'
 import Antechamber from '#src/rooms/antechamber/Antechamber.ts'
 import Banquet from '#src/rooms/banquet/Banquet.ts'
@@ -86,8 +85,6 @@ export default class SlopGallery extends World<GalleryRoom> {
     density: 12,
   }
 
-  /** the sun, the lamps and the fill on top of the lighting preset */
-  override readonly tuning = [lightingTuning]
   /** Rooms whose main floor lies as high as the Lobby’s balcony, like the Hallway, show on the upper floor of the map. */
   override readonly upperFloorY = lobbyBalcony.floorY
 

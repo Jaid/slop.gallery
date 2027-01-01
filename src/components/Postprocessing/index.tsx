@@ -38,7 +38,7 @@ function useToneMapping(id: ToneMappingId) {
     renderer.toneMapping = toneMapping
   }, [renderer, toneMapping])
 }
-function usePipeline(structure?: RenderPipelineStructure) {
+function usePipeline(structure?: Partial<RenderPipelineStructure>) {
   const renderer = useThree(state => state.renderer)
   const scene = useThree(state => state.scene)
   const camera = useThree(state => state.camera)

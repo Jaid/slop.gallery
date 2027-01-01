@@ -178,7 +178,7 @@ const cinematicProfile: GraphicsProfile = {
 }
 /** WebGPU’s default texture size limit, which Three requests whatever the adapter supports */
 const maxTextureSize = 8192
-/** Cinematic requests room for optional 16K shadow-map experiments; the default sun map is 8K. */
+/** the limit Cinematic requests instead, for captures that render wider than the default allows */
 export const cinematicMaxTextureSize = 16_384
 
 /** Caps a canvas texture’s resolution so its backing store stays within the texture size limit, which a large atlas would exceed at the cinematic resolution. */

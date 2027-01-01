@@ -46,7 +46,7 @@ export default function WorldTuning() {
 }
 
 function ModuleGroups({module}: {module: TuningModule}) {
-  return <Branch if={module.useShown()} else={<Branch if={module.hint}><p className={css.hint}>{module.hint}</p></Branch>}>{module.groups.filter(group => group.available ?? true).map(group => <GroupBox key={group.title} group={group} module={module} />)}</Branch>
+  return <Branch if={module.useShown()} else={<Branch if={module.hint}><p className={css.hint}>{module.hint}</p></Branch>}>{module.groups.map(group => <GroupBox key={group.title} group={group} module={module} />)}</Branch>
 }
 function GroupBox({group, module}: {
   group: TuningGroup<Values>

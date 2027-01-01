@@ -7,7 +7,7 @@ import {Object3D} from 'three/webgpu'
 
 import {isHeavy} from '#src/lib/rendering/graphicsMode.ts'
 import {registerLamp} from '#src/lib/rendering/lamps.ts'
-import {useShadowProps} from '#src/lib/rendering/shadowFilters.ts'
+import {getLampShadowProps} from '#src/lib/rendering/shadowFilters.ts'
 import world from '#src/worlds/current.ts'
 
 type PlacedSpotLamp = Extract<PlacedLamp, {kind: 'spot'}>
@@ -17,12 +17,12 @@ type PlacedPointLamp = Exclude<PlacedLamp, PlacedSpotLamp>
 const lamps = world.lamps().filter(lamp => world.reach.covers(lamp.room))
 const spots = lamps.filter((lamp): lamp is PlacedSpotLamp => lamp.kind === 'spot')
 const points = lamps.filter((lamp): lamp is PlacedPointLamp => lamp.kind !== 'spot')
+const spotShadow = getLampShadowProps(2048)
 /** Registers the lamp’s light by its global id while it is mounted, so that fixtures can find it and lighting knows where it shines. */
 const useRegistered = <Kind extends Light>(lamp: PlacedLamp) => {
   const light = useRef<Kind>(null)
   useLayoutEffect(() => registerLamp(light.current!, {
     id: lamp.id,
-    optional: lamp.optional ?? false,
     fences: world.lampFences(lamp),
   }), [lamp])
   return light
@@ -56,9 +56,8 @@ function SpotLamp({lamp}: {lamp: PlacedSpotLamp}) {
     object.position.set(...lamp.target)
     return object
   })
-  const shadow = useShadowProps(2048)
   return <>
     <primitive object={target} />
-    <spotLight angle={lamp.angle} castShadow={castsShadow} color={lamp.tint ?? hsl.integer(0, 0, 100)} decay={lamp.decay ?? 2} distance={lamp.range ?? 0} intensity={lamp.strength ?? 1} name={lamp.id} penumbra={lamp.penumbra ?? 0} position={lamp.position} shadow-bias={-0.0001} shadow-normalBias={0.025} target={target} ref={light} {...castsShadow ? shadow : {}} />
+    <spotLight angle={lamp.angle} castShadow={castsShadow} color={lamp.tint ?? hsl.integer(0, 0, 100)} decay={lamp.decay ?? 2} distance={lamp.range ?? 0} intensity={lamp.strength ?? 1} name={lamp.id} penumbra={lamp.penumbra ?? 0} position={lamp.position} shadow-bias={-0.0001} shadow-normalBias={0.025} target={target} ref={light} {...castsShadow ? spotShadow : {}} />
   </>
 }

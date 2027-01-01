@@ -8,8 +8,6 @@ export type LampInfo = {
   fences?: ReadonlyArray<string>
   /** the lamp’s global id, also its light’s name */
   id: string
-  /** whether it goes out with only the essential lamps */
-  optional: boolean
 }
 
 const lights = new Map<string, Light>

@@ -53,8 +53,6 @@ export type TuningControl<Values> = ControlBase<Values> & ({
 
 /** A group box of the panel: a few controls under a heading, which may switch them all on and off. */
 export type TuningGroup<Values> = {
-  /** whether the page has the group, like one tuning what only some worlds have, true by default */
-  available?: boolean
   controls: ReadonlyArray<TuningControl<Values>>
   /** a line under its controls */
   note?: string
@@ -127,6 +125,3 @@ export function tuningControls<Values>() {
 
 /** Options of the values as percentages, like 50% for 0.5. */
 export const scaleOptions = (values: ReadonlyArray<number>): Array<TuningOption> => values.map(value => [value, `${value * 100}%`])
-
-/** Options that read as their values. */
-export const plainOptions = (values: ReadonlyArray<number | string>): Array<TuningOption> => values.map(value => [value, String(value)])

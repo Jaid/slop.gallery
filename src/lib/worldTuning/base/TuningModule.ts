@@ -61,9 +61,6 @@ export default abstract class TuningModule<Values extends TuningValues = TuningV
     if (!this.entryIndex) {
       const entries = new Map<string, TuningEntry<Values>>
       for (const group of this.groups) {
-        if (!(group.available ?? true)) {
-          continue
-        }
         const {toggle} = group
         if (toggle !== undefined) {
           entries.set(typeof toggle === 'object' ? toggle.key : toggle, {

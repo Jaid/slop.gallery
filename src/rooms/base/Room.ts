@@ -135,7 +135,7 @@ export type UpperMapOptions = Omit<UpperMap, 'map'> & {map: string}
 type LampBase = {
   /** how quickly the light fades with distance, 2 (physical) by default */
   decay?: number
-  /** whether the lamp goes out when only the essential lamps are on */
+  /** whether the room is lit well enough without it; only the light editor outside of the game reads it, to show the rooms by their essential lamps alone */
   optional?: boolean
   /** relative to the room’s origin, in meters */
   position: Vec3

@@ -1,14 +1,13 @@
 import type {SkyPalette} from '../materials/ProceduralSky.ts'
 import type {Vec3} from './types.ts'
 
-import {RADIANS_TO_DEGREES as degrees} from 'math'
 import hsl from 'okhsl'
 import optis from 'optis'
 import readPermalink from 'read-permalink'
 import {create} from 'zustand'
 
 import {daytimeSky} from '../materials/ProceduralSky.ts'
-import {middaySun, sunDirectionFromAngles} from './sun.ts'
+import {middaySun} from './sun.ts'
 
 export type LightingPreset = {
   ambient: Light
@@ -176,17 +175,6 @@ export type LightingPresetId = keyof typeof presets
 
 export const lightingPresetIds = Object.keys(presets) as Array<LightingPresetId>
 
-/** which lamps glow: all of them, only the essential ones, leaving out the lights marked `optional`, or none */
-export type LampSet = 'all' | 'essential' | 'none'
-
-/** a preset as the world tuning may have changed it */
-export type GalleryLightingPreset = LightingPreset & {
-  /** all lamps unless the world tuning says otherwise */
-  lampSet?: LampSet
-  /** full lamp shadows unless the world tuning says otherwise */
-  lampShadows?: number
-}
-
 /** Every preset; the world casts the shadows of its sun, from where its direction says. */
 export const lightingPresets = presets
 
@@ -200,71 +188,6 @@ const weatherSchema = optis({
     },
   },
 })
-
-/** The lighting values the world tuning of `?development` changes. The sun’s azimuth runs clockwise from north (−z) and its elevation up from the horizon, both in degrees. */
-export type LightingTuning = {
-  environmentIntensity: number
-  /** whether the ambient fill, the hemisphere’s base light and the environment light the scene at all */
-  fill: boolean
-  hemisphereIntensity: number
-  lamps: number
-  lampSet: LampSet
-  /** how dark the lamps’ shadows fall, where 0 hides them */
-  lampShadows: number
-  /** whether the sun shines at all */
-  sun: boolean
-  sunAzimuth: number
-  sunElevation: number
-  sunIntensity: number
-}
-
-/** A preset’s own values for the world tuning. */
-export function getLightingTuning(preset: LightingPreset): LightingTuning {
-  const [x, y, z] = preset.sun.direction
-  return {
-    environmentIntensity: preset.environment.intensity,
-    fill: true,
-    hemisphereIntensity: preset.hemisphere.intensity,
-    lamps: preset.lamps,
-    lampSet: 'all',
-    lampShadows: 1,
-    sun: true,
-    sunAzimuth: (Math.atan2(x, -z) * degrees + 360) % 360,
-    sunElevation: Math.atan2(y, Math.hypot(x, z)) * degrees,
-    sunIntensity: preset.sun.intensity,
-  }
-}
-
-/** Applies the world tuning’s lighting to a preset. Every value still at `start`, the one the page started with, keeps following the preset, so cycling presets with L still changes it. */
-export function tuneLighting(preset: GalleryLightingPreset, tuning: LightingTuning, start: LightingTuning): GalleryLightingPreset {
-  const own = getLightingTuning(preset)
-  const pick = (key: 'environmentIntensity' | 'hemisphereIntensity' | 'lamps' | 'sunAzimuth' | 'sunElevation' | 'sunIntensity') => (tuning[key] === start[key] ? own[key] : tuning[key])
-  const isMoved = pick('sunAzimuth') !== own.sunAzimuth || pick('sunElevation') !== own.sunElevation
-  const fill = tuning.fill ? 1 : 0
-  return {
-    ...preset,
-    ambient: {
-      ...preset.ambient,
-      intensity: preset.ambient.intensity * fill,
-    },
-    environment: {
-      ...preset.environment,
-      intensity: pick('environmentIntensity') * fill,
-    },
-    hemisphere: {
-      ...preset.hemisphere,
-      intensity: pick('hemisphereIntensity') * fill,
-    },
-    lamps: pick('lamps'),
-    lampSet: tuning.lampSet,
-    lampShadows: tuning.lampShadows,
-    sun: {
-      ...preset.sun,
-      ...isMoved ? {direction: sunDirectionFromAngles(pick('sunAzimuth'), pick('sunElevation'))} : {},
-      intensity: tuning.sun ? pick('sunIntensity') : 0,
-    },
-  }
-}
 
 /** Read the `?weather`, the lighting preset the gallery starts with. */
 export function readWeather(input: URL | string = typeof location === 'undefined' ? '' : location.href): LightingPresetId {

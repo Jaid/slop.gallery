@@ -249,7 +249,6 @@ test('a move between fences names the lamps it switches on and off', () => {
   const chandelier = new PointLight
   registerLamp(chandelier, {
     id: 'lodge-chandelier',
-    optional: false,
     fences: ['lodge', 'corridor'],
   })
   group.add(chandelier)
@@ -258,7 +257,6 @@ test('a move between fences names the lamps it switches on and off', () => {
     stairLamp.name = 'stair-lamp'
     registerLamp(stairLamp, {
       id: `stair-lamp-${index}`,
-      optional: false,
       fences: ['oculus'],
     })
     scene.add(stairLamp)
@@ -268,7 +266,6 @@ test('a move between fences names the lamps it switches on and off', () => {
   lantern.name = 'gate-lantern'
   registerLamp(lantern, {
     id: 'gate-lantern',
-    optional: false,
     fences: ['oculus', 'lodge_window'],
   })
   scene.add(lantern)
