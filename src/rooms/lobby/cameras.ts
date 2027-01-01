@@ -28,6 +28,16 @@ export default {
     fov: 80,
     ratio: 16 / 9,
   },
+  // The wall beside the arch into the Vesper, from the height of a visitor’s eyes.
+  wall: {
+    position: [-2.366, 1.62, 8.331],
+    aim: {
+      yaw: 1.4941,
+      pitch: 0.2408,
+    },
+    fov: 65,
+    ratio: 16 / 9,
+  },
   fountain: {
     position: [-7.693, 2.4, -1.583],
     aim: {

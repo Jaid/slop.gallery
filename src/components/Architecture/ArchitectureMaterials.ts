@@ -1,5 +1,6 @@
 import type {Wall} from '#src/lib/gallery.ts'
 import type {LiningFor} from '#src/lib/gallery/openingReveals.ts'
+import type {LobbyWallId} from '#src/lib/materials/lobby/wallParameter.ts'
 import type {LiningFinish} from './linings.ts'
 import type {Material, NodeMaterial} from 'three/webgpu'
 
@@ -20,6 +21,8 @@ import ForgeMaterials from '#src/lib/materials/forge/ForgeMaterials.ts'
 import FrescoMaterials from '#src/lib/materials/FrescoMaterials.ts'
 import {lightIndoors} from '#src/lib/materials/lights/index.ts'
 import CipollinoMaterial from '#src/lib/materials/lobby/CipollinoMaterial.ts'
+import {lobbyWalls} from '#src/lib/materials/lobby/index.ts'
+import {readLobbyWall} from '#src/lib/materials/lobby/wallParameter.ts'
 import LodgeMaterials from '#src/lib/materials/LodgeMaterials.ts'
 import LodgeWoodMaterial from '#src/lib/materials/LodgeWoodMaterial.ts'
 import {calacatta, MarbleWallMaterial} from '#src/lib/materials/marble/index.ts'
@@ -56,6 +59,10 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     }
     // The other openings in the Forge keep the enameled iron of their casings.
     return wall.room === 'forge' ? {material: this.forge.frame} : undefined
+  }
+
+  constructor(private readonly lobbyFinish: LobbyWallId = readLobbyWall() || 'sieve') {
+    super()
   }
 
   /** the Antechamber’s spatolato and the moldings run in it, laid out along each of its walls */
@@ -107,14 +114,14 @@ export default class ArchitectureMaterials extends MadeOnDemand {
     return this.once('joinery', () => createJoinery('x'))
   }
 
-  /** the Lobby’s baseboards, cornice and reveals, of the dark verde antico that frames its marble panels */
+  /** the Lobby’s baseboards, cornice and reveals, of the same verde antico whatever its walls wear */
   get lobbyTrim(): NodeMaterial {
     return this.once('lobbyTrim', () => new CipollinoMaterial('trim'))
   }
 
-  /** the Lobby’s bookmatched panels of cipollino, which the north lunette of its vault continues */
-  get lobbyWall(): NodeMaterial {
-    return this.once('lobbyWall', () => new CipollinoMaterial('slabs'))
+  /** the Lobby’s cladding, which the north lunette of its vault continues */
+  get lobbyWall() {
+    return this.once('lobbyWall', () => new lobbyWalls[this.lobbyFinish])
   }
 
   get lodge() {

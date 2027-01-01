@@ -15,7 +15,7 @@ const lamps = chandelierLamps.map(id => room.room.globalId(id))
 
 /** The Lobby has no flat ceiling: its glazed vault rises above two stories, lit by its chandeliers and the sun. */
 export default function LobbyRoom({cladding, glass, plaster, stone}: Omit<Parameters<typeof LobbyFloor>[0], 'room'> & {
-  /** the marble panels of the walls, which the vault’s north lunette continues */
+  /** the cladding on the lower walls, which the vault’s north lunette continues */
   cladding: NodeMaterial
   /** the celadon plaster of the balcony’s picture walls, which the vault’s south lunette continues */
   plaster: NodeMaterial

@@ -30,6 +30,7 @@ import {readMoonfallHue} from './gallery/moonfall/hueParameter.ts'
 import {readPortraitSlotEditing, readShowPortraitSlots} from './gallery/portraitSlotStore.ts'
 import {readShowSloperatorSightings} from './gallery/sloperator/showSightings.ts'
 import {readRoom, readSpawn} from './gallery/spawn.ts'
+import {readLobbyWall} from './materials/lobby/wallParameter.ts'
 import {readOverlayTuning} from './overlay/tuning.ts'
 import {readPaused} from './pauseMenu.ts'
 import {readShowColliders} from './physics/colliderDisplay.ts'
@@ -94,6 +95,7 @@ const readers: Record<string, Reader> = {
   landing_ring: input => readForcedPortalRings(input).landing,
   line_style: input => readOverlayTuning(input).lineStyle,
   line_width: input => readOverlayTuning(input).lineWidth,
+  lobby_wall: readLobbyWall,
   mood: readMood,
   moonfall_hue: readMoonfallHue,
   near: readNear,

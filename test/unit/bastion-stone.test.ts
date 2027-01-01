@@ -1,8 +1,6 @@
-import type {Node, NodeMaterial} from 'three/webgpu'
+import type {NodeMaterial} from 'three/webgpu'
 
 import {expect, test} from 'bun:test'
-
-import {DataTexture, TextureNode} from 'three/webgpu'
 
 import ArchitectureMaterials from '../../src/components/Architecture/ArchitectureMaterials.ts'
 import {wallStations} from '../../src/lib/materials/bastion/projection.ts'
@@ -10,6 +8,7 @@ import makers from '../../src/lib/materials/pixelFields/makers.ts'
 import PuddledCastleStoneMaterial from '../../src/lib/materials/PuddledCastleStoneMaterial.ts'
 import {studioWalls} from '../../src/rooms/studio/finishes.ts'
 import gallery from '../../src/worlds/gallery/index.ts'
+import fields from './helpers/fields.ts'
 
 // The three arcs round the apse and the chords along its west shoulder are one continuous piece of masonry.
 test('the courses and skirting continue along the Bastion’s inner curve without resetting on each mesh', () => {
@@ -27,26 +26,6 @@ test('the courses and skirting continue along the Bastion’s inner curve withou
     end = face.y + width / 2
   }
 })
-// Many branches in a material graph can reference the same node. Visit each once.
-function fields(material: NodeMaterial) {
-  const textures = new Set<DataTexture>
-  const seen = new Set<Node>
-  const visit = (node: Node) => {
-    if (seen.has(node)) {
-      return
-    }
-    seen.add(node)
-    if (node instanceof TextureNode && node.value instanceof DataTexture) {
-      textures.add(node.value)
-    }
-    for (const child of node.getChildren()) {
-      visit(child)
-    }
-  }
-  visit(material.colorNode!)
-  visit(material.normalNode!)
-  return [...textures]
-}
 test('the dry work and the paving that holds water read one mineral field, which outlives both, and the Studio’s sample has none', async () => {
   const studio = await studioWalls.bastion.load()
   const materials = new ArchitectureMaterials
