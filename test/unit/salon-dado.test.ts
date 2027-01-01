@@ -8,6 +8,7 @@ import {salonWainscot} from '../../src/lib/gallery/salon.ts'
 import {triangleCount} from '../../src/lib/geometry.ts'
 import {bandsOf} from '../../src/lib/materials/salon/wallLayout.ts'
 import {slotFrame} from '../../src/lib/placement/portraitSlots.ts'
+import {wallCoordinates} from '../../src/lib/placement/wallGeometry.ts'
 import DadoGeometry from '../../src/rooms/salon/components/SalonDado/DadoGeometry.ts'
 import slots from '../../src/rooms/salon/slots.ts'
 import salonWalls from '../../src/rooms/salon/walls.ts'
@@ -18,7 +19,7 @@ test('no black band of the Salon’s fresco runs behind a work, and each of the 
   const bays = new Set<number>
   for (const [id, {area, position, ratio, wallId}] of Object.entries(slots)) {
     const bands = bandsOf(wallId as keyof typeof salonWalls)
-    const at = wallId === 'north' || wallId === 'south' ? position[0] : position[2]
+    const at = wallCoordinates(salonWalls[wallId as keyof typeof salonWalls], position)
     const half = slotFrame(ratio, area).width / 2
     for (const band of bands.flatMap(place => [-place, place])) {
       expect(Math.abs(at - band), id).toBeGreaterThan(half + pompeianFresco.band / 2)
@@ -30,7 +31,7 @@ test('no black band of the Salon’s fresco runs behind a work, and each of the 
   expect(bays.size).toBe(5)
 })
 describe('the Salon’s dado', () => {
-  const dado = new DadoGeometry(walls.filter(wall => wall.room === 'salon'))
+  const dado = new DadoGeometry(walls.filter(wall => wall.room === 'salon' && wall.center[1] === 0))
   afterAll(() => {
     dado.dispose()
   })

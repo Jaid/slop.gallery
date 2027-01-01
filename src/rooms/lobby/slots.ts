@@ -1,6 +1,6 @@
 import type {RoomPortraitSlot} from '../base/Room.ts'
 
-import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, salonBay} from '#src/lib/gallery/lobbyBalcony.ts'
 import {vaultBays} from '#src/lib/gallery/lobbyVault.ts'
 import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
 
@@ -8,7 +8,8 @@ import {hangingOffset} from '#src/lib/placement/wallGeometry.ts'
 const upperSlots = (side: -1 | 1) => {
   const wallId = side === 1 ? 'upper_east' : 'upper_west'
   const bays = vaultBays()
-  return Object.fromEntries(bays.map(([north, south], index) => [`${wallId}_${index}`, {
+  const fields = bays.entries().filter(([index]) => side !== 1 || index !== salonBay)
+  return Object.fromEntries(fields.map(([index, [north, south]]) => [`${wallId}_${index}`, {
     wallId,
     ratio: (['1:1', '1:1', '4:3'] as const)[index % 3],
     area: 7500,
@@ -16,7 +17,7 @@ const upperSlots = (side: -1 | 1) => {
     priority: side === 1 && index === bays.length - 2 ? 50 : 0,
     position: [side * (lobbyBalcony.outerX - hangingOffset), lobbyBalcony.floorY + 1.62, (north + south) / 2],
     rotation: -side * Math.PI / 2,
-  } satisfies RoomPortraitSlot]))
+  } satisfies RoomPortraitSlot] as const))
 }
 
 export default {

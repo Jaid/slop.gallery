@@ -11,7 +11,8 @@ import slopGallery from '#src/worlds/gallery/index.ts'
 import {openings} from '#src/worlds/gallery/relations.ts'
 
 import lobby from './lobby.ts'
-import salonLantern, {salonDrumOuterApothem} from './salonLantern.ts'
+import salonLantern, {salonDrumOuterApothem, salonLanternTopY} from './salonLantern.ts'
+import {salonMezzanine} from './salonMezzanine.ts'
 import {glassBox} from './vesper/plan.ts'
 
 /** a rectangle on screen in normalized device coordinates: left, bottom, right, top */
@@ -83,13 +84,13 @@ const holeBox = (wallId: string, name: string, mirrorAtSill: boolean) => {
   }
   return box
 }
-/** the windows round the Salon’s drum, through which the Lobby’s vault rises next door, or with `mirrored` their reflection in the floor */
+/** The rooms see each other’s roofs through the glass. Include the whole dome above the drum, now visible through the Lobby vault. */
 const salonDrumBox = (mirrored: boolean) => {
   const salon = slopGallery.room('salon')
-  const [x, z] = salon.center
+  const [x, z] = salonMezzanine.center
   const reach = salonDrumOuterApothem / Math.cos(Math.PI / 8)
-  const {crown, sill} = salonLantern.window
-  const [bottom, top] = mirrored ? [-crown, -sill] : [sill, crown]
+  const {sill} = salonLantern.window
+  const [bottom, top] = mirrored ? [-salonLanternTopY, -sill] : [sill, salonLanternTopY]
   return new Box3(new Vector3(x - reach, salon.floorY + bottom, z - reach), new Vector3(x + reach, salon.floorY + top, z + reach))
 }
 const wallPortals = openings.map(({rooms, holes, mirrorY}) => ({

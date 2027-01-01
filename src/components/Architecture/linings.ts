@@ -26,6 +26,7 @@ through(['lobby-south', 'antechamber'], ['antechamber-north', 'lobby'], 'lobbyTr
 for (const side of ['east', 'west']) {
   through(['lobby-upper_south', `hallway_${side}`], [`hallway-north_${side}`, 'lobby'], 'lobbyTrim', 'trim', 0.1)
 }
+through(['lobby-upper_east', 'salon'], ['salon-upper_west', 'lobby'], 'lobbyTrim')
 // All stone at the Salon window. At the Forge glass it meets the enameled iron on the center line.
 through(['lobby-extension_east', 'salon_window'], ['salon-west', 'lobby_window'], 'lobbyTrim')
 through(['lobby-extension_west', 'forge_window'], ['forge-east', 'lobby_window'], 'lobbyTrim', 'trim', 0.5)

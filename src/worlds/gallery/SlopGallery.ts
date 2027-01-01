@@ -8,7 +8,7 @@ import {lazy} from 'react'
 
 import IntroOrbit from '#src/lib/camera/IntroOrbit.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
-import {lobbyBalcony, lobbyBalconyRayDistance} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
 import {lobbyFountain, lobbyFountainSpot} from '#src/lib/gallery/lobbyFountain.ts'
 import {GalleryPlacementSpace} from '#src/lib/placement/GalleryPlacementSpace.ts'
 import {lightingTuning} from '#src/lib/worldTuning/LightingTuningModule.ts'
@@ -147,10 +147,10 @@ export default class SlopGallery extends World<GalleryRoom> {
     return id === 'sky' ? sky : null
   }
 
-  /** How far a ray from the origin travels until it meets a wall or the Lobby balcony’s slab, a little farther than either. */
+  /** How far a ray from the origin travels until it meets a wall or a balcony, plus a little beyond it. */
   override wallDistance(origin: Vec3, direction: Vec3) {
     const hit = this.placement.findPlacement(origin, direction, 0, 0, [])
-    const deck = lobbyBalconyRayDistance(origin, direction)
+    const deck = this.placement.balconyDistance(origin, direction)
     const wall = hit ? vec3.distance(hit.position, origin) : Infinity
     return Math.min(wall, deck === undefined ? Infinity : deck * vec3.length(direction)) + 0.3
   }

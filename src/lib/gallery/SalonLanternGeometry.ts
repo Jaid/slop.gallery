@@ -8,6 +8,7 @@ import {BoxGeometry, ExtrudeGeometry, Matrix4, Path, Shape, ShapeGeometry, Spher
 import {mergeParts} from '../geometry.ts'
 import {shellAttributes} from '../materials/ShellInlayMaterial.ts'
 import {colliderGeometry, wallFace} from './architecture.ts'
+import floorSlabGeometry from './floorSlabGeometry.ts'
 import {salonCeiling} from './salon.ts'
 import salonLantern, {domeSection, halfSide, octagon, octagonSide, salonDomeEyeY, salonDomeSpringY, salonDomeTopY, salonDrumOuterApothem, salonLanternApexY, salonLanternBase, salonLanternGlassY, salonWindowSpringY} from './salonLantern.ts'
 import TriangleSoup from './TriangleSoup.ts'
@@ -66,17 +67,7 @@ function placeOnSide(geometry: BufferGeometry, index: number) {
 }
 /** A solid standing upright over the plan polygon from `bottom` to `top`, with holes through it. */
 function prism(outline: ReadonlyArray<Plan>, bottom: number, top: number, holes: ReadonlyArray<ReadonlyArray<Plan>> = []) {
-  const toShape = (points: ReadonlyArray<Plan>) => points.map(([x, z]) => new Vector2(x, -z))
-  const shape = new Shape(toShape(outline))
-  for (const hole of holes) {
-    shape.holes.push(new Path(toShape(hole)))
-  }
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: top - bottom,
-    bevelEnabled: false,
-    curveSegments: 1,
-  })
-  return geometry.rotateX(-Math.PI / 2).translate(0, bottom, 0)
+  return floorSlabGeometry(outline, bottom, top - bottom, holes)
 }
 /** An octagonal ring between two apothems, from `bottom` to `top`. */
 function octagonRing(inner: number, outer: number, bottom: number, top: number) {
@@ -91,9 +82,9 @@ const box = ([x, y, z]: readonly [number, number, number], [width, height, depth
   return geometry.translate(x, y, z)
 }
 /** The outline of a window in its side’s frame, counterclockwise: upright jambs from the sill to the springing and a round head. */
-function windowOutline<T extends Path>(path: T): T {
-  const {sill, width} = salonLantern.window
-  const half = width / 2
+function windowOutline<T extends Path>(path: T, inset = 0): T {
+  const sill = salonLantern.window.sill + inset
+  const half = salonLantern.window.width / 2 - inset
   path.moveTo(half, sill)
   path.lineTo(half, salonWindowSpringY)
   path.absarc(0, salonWindowSpringY, half, 0, Math.PI, false)
@@ -113,8 +104,8 @@ function drumSide(index: number) {
   })
   return placeOnSide(panel, index)
 }
-/** The architrave round a window on the drum’s inner face, from the sill band up round its head. */
-function architrave(index: number) {
+/** The architrave round a window, on the drum’s inner or outer face. */
+function architrave(index: number, outer = false) {
   const [width, projection] = salonLantern.architrave
   const {sill} = salonLantern.window
   const half = salonLantern.window.width / 2
@@ -133,7 +124,7 @@ function architrave(index: number) {
     bevelEnabled: false,
     curveSegments: archSegments,
   })
-  return placeOnSide(molding.translate(0, 0, -projection), index)
+  return placeOnSide(molding.translate(0, 0, outer ? drum.thickness : -projection), index)
 }
 /** A glazing bar in a side’s frame: centered on `from` to `to` in the plane of the window, behind the glass. */
 function glazingBar(from: Vector2, to: Vector2, index: number) {
@@ -154,7 +145,17 @@ function windowBars(index: number) {
   const reach = 0.012
   const spring = new Vector2(0, salonWindowSpringY)
   const radial = (angle: number) => spring.clone().add(new Vector2(Math.cos(angle) * (half + reach), Math.sin(angle) * (half + reach)))
+  // Frame the ends of the bars with a bronze stop, seen from outside through the Lobby vault too.
+  const [bar, depth] = salonLantern.window.bar
+  const stop = windowOutline(new Shape, -reach)
+  stop.holes.push(windowOutline(new Path, bar))
+  const frame = new ExtrudeGeometry(stop, {
+    depth: depth + 0.02,
+    bevelEnabled: false,
+    curveSegments: archSegments,
+  })
   return [
+    placeOnSide(frame.translate(0, 0, drum.thickness - salonLantern.window.glassInset - depth - 0.014), index),
     glazingBar(new Vector2(0, sill - reach), new Vector2(0, crown + reach), index),
     glazingBar(new Vector2(-half - reach, salonWindowSpringY), new Vector2(half + reach, salonWindowSpringY), index),
     glazingBar(spring, radial(Math.PI / 4), index),
@@ -280,6 +281,43 @@ export function shellFilletLines() {
   const courses = shellCourses()
   const last = courses.at(-1)!
   return [courses[0].start - salonLantern.shells.fillet, last.start + last.height + salonLantern.shells.fillet]
+}
+/** A gilt rosette under the ceiling at the plan point: a domed boss in a ring of eight veined petals, flush with the ceiling at its rim. */
+export function salonRosette([x, z]: Plan, radius: number, y = salonLanternBase) {
+  const small = radius < 0.15
+  const rings = small ? 4 : 10
+  const spokes = small ? 32 : 64
+  const bossShare = 0.3
+  /** how far below the ceiling its face lies, at a share of its reach toward the angle */
+  const depth = (share: number, angle: number) => {
+    if (share < bossShare) {
+      return 0.024 + 0.05 * Math.sqrt(1 - (share / bossShare) ** 2)
+    }
+    const petal = (share - bossShare) / (1 - bossShare)
+    const vein = 0.5 + 0.5 * Math.cos(angle * 16)
+    return (0.026 + 0.006 * vein) * (1 - petal ** 1.6)
+  }
+  /** how far it reaches toward the angle: farthest at the tips of its petals */
+  const reach = (angle: number) => radius * (0.8 + 0.2 * Math.abs(Math.cos(angle * 4)) ** 0.6)
+  const soup = new TriangleSoup
+  const center = soup.add(new Vector3(x, y - depth(0, 0), z), down, [0, 0])
+  const grid = Array.from({length: rings}, (_ring, ring) => Array.from({length: spokes}, (_spoke, spoke) => {
+    const angle = spoke / spokes * Math.PI * 2
+    const share = (ring + 1) / rings
+    const distance = share * reach(angle)
+    return soup.add(new Vector3(x + Math.cos(angle) * distance, y - depth(share, angle), z + Math.sin(angle) * distance), down, [share, spoke / spokes])
+  }))
+  for (let spoke = 0; spoke < spokes; spoke++) {
+    const next = (spoke + 1) % spokes
+    soup.triangle(center, grid[0][spoke], grid[0][next])
+    for (let ring = 1; ring < rings; ring++) {
+      soup.quad(grid[ring - 1][spoke], grid[ring - 1][next], grid[ring][next], grid[ring][spoke])
+    }
+  }
+  const geometry = soup.toGeometry()
+  geometry.deleteAttribute('normal')
+  geometry.computeVertexNormals()
+  return geometry
 }
 /** The bands of every sail from its springing to the eye: the plain foot, every course and the plain band round the eye. */
 function sailBands(): Array<SailBand> {
@@ -426,56 +464,21 @@ function sweptRib(points: ReadonlyArray<Vector3>, normals: ReadonlyArray<Vector3
   }
   return soup.toGeometry()
 }
-/** The gilt rib along the dome’s crease in corner `index`, from the cornice to the eye. */
-function creaseRib(index: number, segments: number = salonLantern.dome.segments) {
+/** The gilt rib along a crease inside the dome or the bronze along its hip, now visible above the Lobby’s glazing. */
+function creaseRib(index: number, outer = false) {
+  const {segments} = salonLantern.dome
   const [width, proud] = salonLantern.dome.rib
   const points: Array<Vector3> = []
   const normals: Array<Vector3> = []
   for (let level = 0; level <= segments; level++) {
     const angle = level / segments * Math.PI / 2
-    const [out, y] = domeSection(angle)
+    const [out, y] = domeSection(angle, outer)
     const [x, z] = octagon(out)[index]
     points.push(new Vector3(x, y, z))
-    const section = sectionNormal(angle, false)
+    const section = sectionNormal(angle, outer)
     normals.push(sailNormal((index + 7) % 8, section).add(sailNormal(index, section)).normalize())
   }
   return sweptRib(points, normals, [width, proud], proud)
-}
-/** A gilt rosette under the ceiling at the plan point: a domed boss in a ring of eight veined petals, flush with the ceiling at its rim. */
-function rosette([x, z]: Plan, radius: number) {
-  const rings = 10
-  const spokes = 64
-  const bossShare = 0.3
-  /** how far below the ceiling its face lies, at a share of its reach toward the angle */
-  const depth = (share: number, angle: number) => {
-    if (share < bossShare) {
-      return 0.024 + 0.05 * Math.sqrt(1 - (share / bossShare) ** 2)
-    }
-    const petal = (share - bossShare) / (1 - bossShare)
-    const vein = 0.5 + 0.5 * Math.cos(angle * 16)
-    return (0.026 + 0.006 * vein) * (1 - petal ** 1.6)
-  }
-  /** how far it reaches toward the angle: farthest at the tips of its petals */
-  const reach = (angle: number) => radius * (0.8 + 0.2 * Math.abs(Math.cos(angle * 4)) ** 0.6)
-  const soup = new TriangleSoup
-  const center = soup.add(new Vector3(x, salonLanternBase - depth(0, 0), z), down, [0, 0])
-  const grid = Array.from({length: rings}, (_ring, ring) => Array.from({length: spokes}, (_spoke, spoke) => {
-    const angle = spoke / spokes * Math.PI * 2
-    const share = (ring + 1) / rings
-    const distance = share * reach(angle)
-    return soup.add(new Vector3(x + Math.cos(angle) * distance, salonLanternBase - depth(share, angle), z + Math.sin(angle) * distance), down, [share, spoke / spokes])
-  }))
-  for (let spoke = 0; spoke < spokes; spoke++) {
-    const next = (spoke + 1) % spokes
-    soup.triangle(center, grid[0][spoke], grid[0][next])
-    for (let ring = 1; ring < rings; ring++) {
-      soup.quad(grid[ring - 1][spoke], grid[ring - 1][next], grid[ring][next], grid[ring][spoke])
-    }
-  }
-  const geometry = soup.toGeometry()
-  geometry.deleteAttribute('normal')
-  geometry.computeVertexNormals()
-  return geometry
 }
 /** A straight member of the cross-section from `from` to `to`, its depth toward `toward`, with `gap` between the line and its face. */
 function member(from: Vector3, to: Vector3, [width, depth]: readonly [number, number], toward: Vector3, gap: number) {
@@ -614,7 +617,7 @@ export default class SalonLanternGeometry {
       prism(rectangle([borderX, borderZ]), salonLanternBase - borderDepth, salonLanternBase, [rectangle([borderX - borderWidth, borderZ - borderWidth])]),
       ...sides.map(drumSide),
       ...sides.map(cornerStrip),
-      ...sides.map(architrave),
+      ...sides.flatMap(index => [architrave(index), architrave(index, true)]),
       octagonRing(apothem - sillProjection, apothem, sill - sillHeight, sill),
       octagonRing(apothem - upperProjection, apothem, corniceBottom + giltHeight, drum.top),
       // A plain cornice round the drum’s outside, under the dome.
@@ -629,11 +632,11 @@ export default class SalonLanternGeometry {
       octagonRing(apothem - giltProjection, apothem, corniceBottom, corniceBottom + giltHeight),
       ...sides.map(index => creaseRib(index)),
       octagonRing(salonLantern.dome.oculus - ribWidth / 2, salonLantern.dome.oculus + ribWidth / 2, salonDomeEyeY - 0.08, salonDomeEyeY),
-      ...[-1, 1].flatMap(x => [-1, 1].map(z => rosette([x * rosetteReach / Math.SQRT2, z * rosetteReach / Math.SQRT2], rosetteRadius))),
-      ...[-1, 1].map(z => rosette([0, z * endRosetteZ], endRosetteRadius)),
+      ...[-1, 1].flatMap(x => [-1, 1].map(z => salonRosette([x * rosetteReach / Math.SQRT2, z * rosetteReach / Math.SQRT2], rosetteRadius))),
+      ...[-1, 1].map(z => salonRosette([0, z * endRosetteZ], endRosetteRadius)),
       finial,
     ])
-    this.bronze = mergeParts([...sides.flatMap(windowBars), ...lanternBronze()])
+    this.bronze = mergeParts([...sides.map(index => creaseRib(index, true)), ...sides.flatMap(windowBars), ...lanternBronze()])
     this.sails = sails()
     this.windowGlass = mergeParts(sides.map(windowGlass))
     this.lanternGlass = lanternGlass()

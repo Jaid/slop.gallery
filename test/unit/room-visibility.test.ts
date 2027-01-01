@@ -10,10 +10,11 @@ import {Box3, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, Vector3} from 't
 import {corridorLanding, corridorPassage, corridorStairs} from '../../src/lib/gallery/corridor.ts'
 import {hallwayDoor, hallwayOrigin} from '../../src/lib/gallery/hallway.ts'
 import lobbyLayout from '../../src/lib/gallery/lobby.ts'
+import {lobbyBalcony, salonArch} from '../../src/lib/gallery/lobbyBalcony.ts'
 import {ownerRoom, portals, roomContaining, roomsAt, screenRect, updatePickupRoom, visibleRegions, visibleRooms, whereaboutsAt} from '../../src/lib/gallery/roomVisibility.ts'
 import {siennaVestibule} from '../../src/lib/gallery/sienna.ts'
 import {openingTop, wallPosition} from '../../src/lib/placement/wallGeometry.ts'
-import activations, {enabledRooms} from '../../src/worlds/gallery/activations.ts'
+import activations, {enabledRooms, litFences} from '../../src/worlds/gallery/activations.ts'
 import slopGallery from '../../src/worlds/gallery/index.ts'
 import {openings} from '../../src/worlds/gallery/relations.ts'
 import {rooms} from './fixtures/gallery.ts'
@@ -49,6 +50,20 @@ test('looking down into the Lobby floor still shows either upper doorway’s ref
     expect(screenRect(reflection, matrix)).toBeDefined()
     expect(visibleRegions(['lobby'], matrix).has('hallway')).toBe(true)
   }
+})
+test('the Salon arch shows both ways above the glass and mirrors below it', () => {
+  const {floorY} = lobbyBalcony
+  const pair = portals.filter(portal => portal.rooms.includes('lobby') && portal.rooms.includes('salon'))
+  const door = pair.find(({box}) => box.min.y === floorY)!
+  const mirror = pair.find(({box}) => box.max.y === -floorY)!
+  expect(door.box.getCenter(new Vector3).toArray()).toEqual([9, floorY + salonArch.height / 2, -22])
+  expect(mirror.reflectionOnly).toBe(true)
+  expect(mirror.box.min.y).toBe(-floorY - salonArch.height)
+  for (const [from, to, x] of [['lobby', 'salon', 8], ['salon', 'lobby', 10]] as const) {
+    const at: Vec3 = [x, floorY + 1.6, -22]
+    expect(visibleRegions([from], viewProjection(at, [9, at[1], -22])).has(to)).toBe(true)
+  }
+  expect(litFences('lobby', 'lobby-chandelier_north')).toContain('salon')
 })
 test('every room contains its own center', () => {
   for (const room of rooms) {

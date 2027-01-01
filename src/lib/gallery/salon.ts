@@ -23,11 +23,13 @@ const salon = {
   size: readonly [number, number]
 }
 
-/** The 18 cm ceiling slab every room on the base floor gets at 5.78 m. */
+/** The slab carrying the lantern over the upper picture walls. */
 export const salonCeiling = {
-  y: 5.78,
+  y: 10.3,
   thickness: 0.18,
-  underside: 5.78 - 0.18 / 2,
+  get underside() {
+    return this.y - this.thickness / 2
+  },
 } as const
 
 /**

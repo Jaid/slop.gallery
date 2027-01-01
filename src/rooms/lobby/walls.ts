@@ -4,7 +4,7 @@ import mainEntrance from '#src/lib/gallery/entrance.ts'
 import {hallwayDoor, hallwayOrigin} from '#src/lib/gallery/hallway.ts'
 import roomOrigins from '#src/lib/gallery/layout.ts'
 import lobby from '#src/lib/gallery/lobby.ts'
-import {lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
+import {lobbyBalcony, salonArch, salonArchZ} from '#src/lib/gallery/lobbyBalcony.ts'
 import {shoulder, vaultRibs} from '#src/lib/gallery/lobbyVault.ts'
 import {forgeWindow, lobbyWindowHole, salonWindow} from '#src/lib/gallery/lobbyWindows.ts'
 
@@ -81,7 +81,15 @@ export default {
     },
   }),
   upper_west: pictureWall(-1),
-  upper_east: pictureWall(1),
+  upper_east: {
+    ...pictureWall(1),
+    holes: {
+      salon: {
+        u: salonArchZ - originZ,
+        ...salonArch,
+      },
+    },
+  },
   // An arch into the Hallway at either end of the south walk.
   upper_south: {
     ...upper(0, lobby.southZ - originZ, Math.PI, 2 * lobbyBalcony.outerX),

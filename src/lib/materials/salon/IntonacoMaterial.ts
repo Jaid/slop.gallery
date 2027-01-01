@@ -23,7 +23,7 @@ type Texel = Node<'vec4'>
 
 /** the underside of the baseboard’s cap, and the middle of the cornice’s larger band */
 const cap = defaultBaseboardHeight - baseboardCapHeight
-const head = walls.north.height - corniceBands[1].drop - corniceBands[1].height / 2
+const headDrop = corniceBands[1].drop + corniceBands[1].height / 2
 /** where else on its swatch the broad brush takes turns with itself, as a share of it */
 const elsewhere = vec2(0.43, 0.71)
 /** The broad and the fine coat of the brush, which cross each other. Both are bent by the ground they lie on, so their edges break up against its tooth. */
@@ -89,7 +89,8 @@ export default class IntonacoMaterial extends MeshStandardNodeMaterial {
     const fresco = mix(undercoat, lining, ochre.mul(pressure.mul(0.28).add(0.72))).add(vec3(0.19, 0.135, 0.048).mul(rim))
     const painted = mix(fresco.mul(pits.mul(-0.48).add(1)), color(hsl.integer(54, 53, 65)), chalk.mul(0.21))
     // Quieter, finer lime on the moldings, with a shadow line and a round bead under the baseboard’s cap and across the cornice’s larger band.
-    const d = mix(p.y.sub(cap - 0.045), p.y.sub(head + 0.042), p.y.step(head))
+    const head = mix(float(walls.north.height), float(walls.upper_north.height), wall.upper).sub(headDrop)
+    const d = mix(p.y.sub(cap - 0.045), p.y.sub(head.add(0.042)), p.y.step(head))
     const front = normalLocal.z.smoothstep(0.94, 1)
     const bead = bandBy(d, 0.015, wall.pixel.y).mul(front)
     const line = bandBy(d.add(0.022), 0.003, wall.pixel.y).mul(front)

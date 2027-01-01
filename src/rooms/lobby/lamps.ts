@@ -8,7 +8,7 @@ import {lobbyChandeliers} from '#src/lib/gallery/lobbyVault.ts'
 export const chandelierLamps = ['chandelier_north', 'chandelier_middle', 'chandelier_south'] as const
 
 // One under each of the vault’s three chandeliers, hung below the hub to reach past the candle ring, which carries it along as it swings. They cast no shadow: a shadowed point light would cost six extra renders of the scene every frame.
-// The Oculus sees the chandeliers only through the glazed floor and the Salon only through its thick blue window, which both hide their light almost entirely, so neither keeps them on.
+// The Salon sees all three from its upper arch. The Oculus sees them only through the glazed floor, which hides their light almost entirely.
 export default Object.fromEntries(chandelierLamps.map((id, i) => [id, {
   position: [0, lobbyChandeliers.lightY, lobbyChandeliers.offsets[i]],
   strength: 7.2,

@@ -141,9 +141,12 @@ const activations = {
     },
   },
   salon: {
-    rooms: ['banquet', 'lobby', 'forge', 'vesper', 'antechamber', 'oculus', 'sienna', 'exhibition'],
+    rooms: ['banquet', 'lobby', 'forge', 'vesper', 'antechamber', 'oculus', 'sienna', 'exhibition', 'hallway'],
     reflectionGroup: 'ground',
     visibleLamps: {
+      // From the high arch the whole nave opens up, down to the Hallway at the far end.
+      lobby: ['chandelier_north', 'chandelier_middle', 'chandelier_south'],
+      hallway: ['east', 'west'],
       banquet: [
         'led_north',
         'led_middle',

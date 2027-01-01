@@ -11,7 +11,7 @@ export const halfSide = Math.tan(Math.PI / 8)
 /**
  * The Salon’s lantern, after the Tribuna of the Uffizi: an octagonal drum standing on the ceiling slab over an opening of the same shape, lit by a round-headed window in each of its eight sides, under a cloister dome whose eight sails are inlaid with mother-of-pearl shells in red lacquer, gilt ribs along its creases and a little glazed lantern over its eye.
  * The flat ceiling around it is ivory stucco, divided by molded bands into a square bay round the opening, with a gilt rosette in each of its spandrels, and a bay at either end.
- * Its sides face the walls. All values are in meters, relative to the room’s middle at floor level.
+ * Its sides face the walls. All values are in meters, relative to the middle of the mezzanine plan, with heights from the ground floor.
  */
 const salonLantern = {
   /** from the middle to the drum’s inner face, the same as to the opening’s edge */
@@ -24,14 +24,14 @@ const salonLantern = {
     /** thick enough to stand, thin enough that the sun at 51° still lights most of each window on the sunny side */
     thickness: 0.16,
     /** where the drum ends and the dome springs, on top of its inner cornice */
-    top: 8.35,
+    top: salonCeiling.underside + 2.66,
   },
   window: {
-    width: 2,
+    width: 2.3,
     /** the sill’s height, just above the slab */
-    sill: 5.9,
+    sill: salonCeiling.underside + 0.21,
     /** the arch’s crown, under the cornice */
-    crown: 8.03,
+    crown: salonCeiling.underside + 2.34,
     /** bronze glazing bars: width across them and depth into the drum */
     bar: [0.04, 0.06] as const,
     /** how far in from the drum’s outer face the glass sits */

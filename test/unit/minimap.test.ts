@@ -123,8 +123,10 @@ test('the room the player stands in shows a little stronger than the others', ()
     expect(room.opacity(room.id)).toBe(current.opacity(initial.room))
   }
 })
-test('works hanging on the Lobby balcony’s picture walls and anywhere in the Hallway show on the upper floor', () => {
+test('works hanging on the balconies’ picture walls and anywhere in the Hallway show on the upper floor', () => {
   for (const [wallId, position, floor] of [
+    ['salon-east', [19.78, 2.8, -24], 'base'],
+    ['salon-upper_east', [19.78, 8, -22], 'upper'],
     ['lobby-east', [7.85, 1.8, 0], 'base'],
     ['lobby-upper_east', [8.85, 7.8, -12], 'upper'],
     ['lobby-upper_south', [-3, 7.8, 7.85], 'upper'],
@@ -198,8 +200,9 @@ test('the Bastion shows on the lower floor up to the apex of its western hairpin
   }
   expect(positionFloor('bastion', eye(slopGallery.room('bastion').spawn.position))).toBe('lower')
 })
-test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on the base floor, and the Hallway', () => {
-  expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway'])
+test('the upper floor shows both balconies above their rooms and the Hallway', () => {
+  expect(minimapRooms.filter(room => room.floor === 'upper').map(room => room.id)).toEqual(['lobby', 'hallway', 'salon'])
+  expect(minimapRooms.filter(room => room.id === 'salon').map(room => room.floor)).toEqual(['base', 'upper'])
   expect(minimapRooms.filter(room => room.id === 'lobby').map(room => room.floor)).toEqual(['base', 'upper'])
   expect(minimapRooms.filter(room => room.id === 'hallway').map(room => room.floor)).toEqual(['upper', 'base'])
   // The Lobby’s floor, under the balcony too, and the balcony’s walks.
@@ -216,6 +219,10 @@ test('the upper floor shows the Lobby’s balcony over the Lobby’s drawing on 
     expect(slopGallery.roomAt(eye(position))?.id).toBe('lobby')
     expect(positionFloor('lobby', eye(position))).toBe(floor)
   }
+  // Only on the Salon’s deck, not underneath it or flying over its open well.
+  expect(positionFloor('salon', eye([9.1, deckY, -22]))).toBe('upper')
+  expect(positionFloor('salon', eye([9.1, 0, -22]))).toBe('base')
+  expect(positionFloor('salon', eye([14, deckY, -22]))).toBe('base')
   // Flying over the nave as high as the balcony stays over the base floor.
   expect(positionFloor('lobby', eye([0, deckY, -12]))).toBe('base')
 })
