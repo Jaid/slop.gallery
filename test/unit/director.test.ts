@@ -59,7 +59,6 @@ beforeEach(() => {
 /** a prop contributing its studio photograph */
 const apple: ThrownItem = {
   id: 'prop-apple',
-  title: 'the apple',
   ingredient: () => ({
     contributions: [
       {
@@ -72,7 +71,6 @@ const apple: ThrownItem = {
 /** an orb contributing a prompt and showing by a glow and its contents, which a success uses up */
 const testOrb: ThrownItem = {
   id: 'prop-orb-test',
-  title: 'Test Orb',
   consumable: true,
   ingredient: () => ({
     contributions: [
@@ -89,7 +87,6 @@ const testOrb: ThrownItem = {
 /** an orb without any contribution, like the Transparent Orb */
 const clearOrb: ThrownItem = {
   id: 'prop-orb-clear',
-  title: 'Clear Orb',
   consumable: true,
   ingredient: () => ({contributions: []}),
 }
@@ -217,7 +214,6 @@ test('fusion keeps both originals until success and commits one change', async (
 })
 const christmas: ThrownItem = {
   id: christmasOrb.propId,
-  title: christmasOrb.title,
   consumable: true,
   ingredient: () => christmasOrb.ingredient(0),
 }
@@ -294,7 +290,6 @@ test('a missing or unusable Christmas light map preserves the original and the o
 })
 const spook: ThrownItem = {
   id: spookOrb.propId,
-  title: spookOrb.title,
   consumable: true,
   ingredient: () => spookOrb.ingredient(0),
 }
@@ -576,7 +571,7 @@ test('a fusion asks its backend to merge in the world of the environment’s see
   const director = new TestDirector(defaults)
   const {backend} = director as unknown as {backend: AiBackend}
   using merge = spyOn(backend, 'merge').mockRejectedValue(new Error('Asked.'))
-  const recipe = new FusionRecipe([portraitIngredient({source: a}), itemIngredient(spookOrb.title, spookOrb.ingredient(environmentSeed))])
+  const recipe = new FusionRecipe([portraitIngredient({source: a}), itemIngredient(spookOrb.ingredient(environmentSeed))])
   // the director’s own generate, which TestDirector stands in for everywhere else
   const generate = Reflect.get(GalleryDirector.prototype, 'generate') as (recipe: FusionRecipe, signal: AbortSignal, aspect: number, ground: Blob) => Promise<unknown>
   await expect(generate.call(director, recipe, AbortSignal.timeout(5000), 1.5, a)).rejects.toThrow('Asked.')

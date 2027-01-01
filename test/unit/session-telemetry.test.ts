@@ -235,9 +235,8 @@ const openFusion = (partner: FusionSpec['partner'] = {
 })
 /** a recipe of ingredients of these kinds, the hung portrait first */
 const recipeOf = (kinds: Array<FusionIngredient['kind']>, unchanged = false) => ({
-  ingredients: kinds.map((kind, index) => ({
+  ingredients: kinds.map(kind => ({
     kind,
-    title: `ingredient ${index}`,
     contributions: [],
   })),
   unchanged,

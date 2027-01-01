@@ -79,7 +79,6 @@ export type ThrownItem = {
   orb?: Orb
   /** the orb a success that uses it up leaves of it, which flips out of the portal after the result, like the clear glass of a themed orb */
   remains?: Orb
-  title: string
 }
 /** what a fusion leaves of an item it uses up, an orb of its own, like the clear glass of a themed orb: it enters the world hidden in the portal’s middle as the portal opens, flips out after the result and leaves the world again if the fusion didn’t use the item up after all */
 export type FusionRemains = {

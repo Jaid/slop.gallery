@@ -32,10 +32,7 @@ import slopGallery from '../../src/worlds/gallery/index.ts'
 
 const {bats: batsEffect, blood: bloodEffect, eyes: eyesEffect, ghosts: ghostsEffect, smears: smearsEffect, strokes: strokesEffect, tendrils: tendrilsEffect} = partyEffects
 const effects = Object.values<PartyEffect>(partyEffects)
-const hung = portraitIngredient({
-  title: 'The hung portrait',
-  source: '/hung.jxl',
-})
+const hung = portraitIngredient({source: '/hung.jxl'})
 const work = {
   id: 'work',
   position: [0, 1.7, 0] as [number, number, number],
@@ -58,15 +55,15 @@ describe('party effects', () => {
       effect: 'ghosts',
     })
     expect(transparentOrb.ingredient(3).contributions.some(contribution => contribution.kind === 'effect')).toBe(false)
-    const recipe = new FusionRecipe([hung, itemIngredient(spookOrb.title, spookOrb.ingredient(3)), itemIngredient('Second Spook Orb', spookOrb.ingredient(4))])
+    const recipe = new FusionRecipe([hung, itemIngredient(spookOrb.ingredient(3)), itemIngredient(spookOrb.ingredient(4))])
     expect(recipe.effects).toEqual(['ghosts'])
-    const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.title, transparentOrb.ingredient(3))])
+    const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.ingredient(3))])
     expect(clear.effects).toEqual([])
   })
   test('an effect gives an image model nothing to do', () => {
     const recipe = new FusionRecipe([
       hung,
-      itemIngredient('Ghost Jar', {
+      itemIngredient({
         contributions: [
           {
             kind: 'effect',

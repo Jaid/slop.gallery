@@ -245,7 +245,7 @@ export default class GalleryDirector {
     })
     const current = () => !this.controller.signal.aborted && useGallery.getState().portraits.some(p => p.id === portrait && p.source === a.source && p.fusing && p.fusionJob === token)
     // Asked for once the portrait is reserved, like a prop’s studio photograph, which is taken now.
-    const ingredient = itemIngredient(item.title, item.ingredient())
+    const ingredient = itemIngredient(item.ingredient())
     const recipe = new FusionRecipe([portraitIngredient(a), ingredient], readCanvasMaterialParameters().new_canvas_material)
     const remains = item.consumable && item.remains ? {
       id: `${item.id}-remains-${++remainsCount}`,

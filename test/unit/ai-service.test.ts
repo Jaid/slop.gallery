@@ -148,17 +148,14 @@ test('a caption takes each field the moment its event arrives, before the rest o
 test('a merge posts every contributed image in the order of its ingredient, the hung portrait’s first, every prompt’s recipe with the world’s seed and the hung portrait’s shape, and takes the image the service answers', async () => {
   fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(png, {headers: {'content-type': 'image/png'}}))
   const recipe = new FusionRecipe([
-    portraitIngredient({
-      title: 'hanging',
-      source: new Blob([png], {type: 'image/png'}),
-    }),
-    itemIngredient('the apple', {contributions: [
+    portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
+    itemIngredient({contributions: [
       {
         kind: 'image',
         image: Promise.resolve(new Blob([webp], {type: 'image/webp'})),
       },
     ]}),
-    itemIngredient('Test Orb', {
+    itemIngredient({
       contributions: [
         {
           kind: 'prompt',
@@ -197,7 +194,7 @@ test('a merge posts every contributed image in the order of its ingredient, the 
 })
 const christmasRecipe = new FusionRecipe([
   portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
-  itemIngredient(christmasOrb.title, christmasOrb.ingredient(0)),
+  itemIngredient(christmasOrb.ingredient(0)),
 ])
 test('neither a different canvas forced on a Christmas fusion nor a blinking canvas inherited without the orb requests a map', () => {
   const forced = new FusionRecipe(christmasRecipe.ingredients, 'wax')
@@ -271,7 +268,7 @@ test('a Spook merge names the service’s spook recipe with its ghost map in the
   for (const [index, seed] of [0, 7].entries()) {
     const recipe = new FusionRecipe([
       portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
-      itemIngredient(spookOrb.title, spookOrb.ingredient(seed)),
+      itemIngredient(spookOrb.ingredient(seed)),
     ])
     const images = await backend().merge(recipe, {
       aspect: 0.8,
@@ -287,7 +284,7 @@ test('a Spook merge names the service’s spook recipe with its ghost map in the
   fetchSpy.mockResolvedValueOnce(new Response(new Blob([webp], {type: 'image/webp'})))
   await expect(backend().merge(new FusionRecipe([
     portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
-    itemIngredient(spookOrb.title, spookOrb.ingredient(0)),
+    itemIngredient(spookOrb.ingredient(0)),
   ]), {
     aspect: 0.8,
     seed: 0,
@@ -297,7 +294,7 @@ test('a Spook merge names the service’s spook recipe with its ghost map in the
 test('a merge answered without an image fails, and so does a failure, which tells the service’s answer', async () => {
   const recipe = new FusionRecipe([
     portraitIngredient({source: new Blob([png], {type: 'image/png'})}),
-    itemIngredient('Test Orb', {contributions: [
+    itemIngredient({contributions: [
       {
         kind: 'prompt',
         recipe: 'spook',

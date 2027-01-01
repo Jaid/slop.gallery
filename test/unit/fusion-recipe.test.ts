@@ -17,12 +17,9 @@ import {pickEffect} from '../../src/party_effects/lib/effectChoice.ts'
 
 const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACAQMAAABIeJ9nAAAAA1BMVEX/AAAZ4gk3AAAADElEQVQI12NgYGAAAAAEAAEnNCcKAAAAAElFTkSuQmCC')
 const image = new Blob([png], {type: 'image/png'})
-const hung = portraitIngredient({
-  title: 'The hung portrait',
-  source: image,
-})
+const hung = portraitIngredient({source: image})
 /** an item with the contributions and nothing else */
-const item = (title: string, ...contributions: Array<IngredientContribution>) => itemIngredient(title, {contributions})
+const item = (...contributions: Array<IngredientContribution>) => itemIngredient({contributions})
 /** a portrait with its canvas material, if any */
 const portrait = (canvasMaterial?: CanvasMaterialId) => portraitIngredient({
   source: '/work.jxl',
@@ -32,7 +29,7 @@ const material = (...ingredients: Array<FusionIngredient>) => {
   const recipe = new FusionRecipe(ingredients)
   return recipe.canvasMaterial
 }
-const orbFinish = (orb: Orb, seed: number) => material(portrait('linen'), itemIngredient(orb.title, orb.ingredient(seed)))
+const orbFinish = (orb: Orb, seed: number) => material(portrait('linen'), itemIngredient(orb.ingredient(seed)))
 /** the values the result of the ingredients sets for shader parameters of its canvas material */
 const parameters = (...ingredients: Array<FusionIngredient>) => {
   const recipe = new FusionRecipe(ingredients)
@@ -43,16 +40,13 @@ describe('fusion recipe', () => {
     expect([minimumIngredients, maximumIngredients]).toEqual([2, 4])
     expect(() => new FusionRecipe([hung])).toThrow(RangeError)
     for (const count of [1, 2, 3]) {
-      const recipe = new FusionRecipe([hung, ...Array.from({length: count}, (_, index) => item(`item ${index}`))])
+      const recipe = new FusionRecipe([hung, ...Array.from({length: count}, () => item())])
       expect(recipe.ingredients).toHaveLength(count + 1)
     }
-    expect(() => new FusionRecipe([hung, ...Array.from({length: 4}, () => item('item'))])).toThrow(RangeError)
-    expect(() => new FusionRecipe([item('item'), hung])).toThrow(TypeError)
+    expect(() => new FusionRecipe([hung, ...Array.from({length: 4}, () => item())])).toThrow(RangeError)
+    expect(() => new FusionRecipe([item(), hung])).toThrow(TypeError)
     // Portraits come after the first one, too.
-    const portraits = new FusionRecipe([hung, portraitIngredient({
-      title: 'A loose portrait',
-      source: '/loose.jxl',
-    })])
+    const portraits = new FusionRecipe([hung, portraitIngredient({source: '/loose.jxl'})])
     expect(portraits.ingredients.map(ingredient => ingredient.kind)).toEqual(['portrait', 'portrait'])
     expect(portraits.unchanged).toBe(false)
   })
@@ -61,7 +55,7 @@ describe('fusion recipe', () => {
       contributions: [],
       latch: 'glass',
     })
-    const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.title, transparentOrb.ingredient(1))])
+    const clear = new FusionRecipe([hung, itemIngredient(transparentOrb.ingredient(1))])
     expect(clear.unchanged).toBe(true)
     expect(clear.looks).toEqual([{source: image}])
     expect(clear.glow).toBeUndefined()
@@ -70,7 +64,7 @@ describe('fusion recipe', () => {
     const framed = new FusionRecipe([
       hung,
       {
-        ...item('framed', {
+        ...item({
           kind: 'frame',
           frame: 'classic',
         }),
@@ -82,7 +76,7 @@ describe('fusion recipe', () => {
     expect(framed.frame).toBe('classic')
     const prompted = new FusionRecipe([
       hung,
-      item('prompt', {
+      item({
         kind: 'prompt',
         recipe: 'blue',
       }),
@@ -90,7 +84,7 @@ describe('fusion recipe', () => {
     expect(prompted.unchanged).toBe(false)
     const photographed = new FusionRecipe([
       hung,
-      item('photograph', {
+      item({
         kind: 'image',
         image: Promise.resolve(image),
       }),
@@ -100,11 +94,11 @@ describe('fusion recipe', () => {
   test('names every prompt’s recipe in the order of its ingredient', () => {
     const recipe = new FusionRecipe([
       hung,
-      item('second', {
+      item({
         kind: 'image',
         image: '/second.jxl',
       }),
-      item('prompts', {
+      item({
         kind: 'prompt',
         recipe: 'blue',
       }, {
@@ -118,12 +112,12 @@ describe('fusion recipe', () => {
     const photograph = Promise.withResolvers<Blob>()
     const recipe = new FusionRecipe([
       hung,
-      item('photographed', {
+      item({
         kind: 'image',
         image: photograph.promise,
       }),
       {
-        ...item('orb', {
+        ...item({
           kind: 'prompt',
           recipe: 'blue',
         }),
@@ -144,11 +138,11 @@ describe('fusion recipe', () => {
     const ingredients: Array<FusionIngredient> = [
       hung,
       {
-        ...item('plain glow'),
+        ...item(),
         glow: hsl.integer(142.5, 100, 84.4),
       },
       {
-        ...item('Test Orb', {
+        ...item({
           kind: 'frame',
           frame: 'tramp',
         }, {
@@ -157,7 +151,7 @@ describe('fusion recipe', () => {
         }),
         glow: hsl.integer(0, 0, 0),
       },
-      item('frame', {
+      item({
         kind: 'frame',
         frame: 'coffer',
       }),
@@ -169,8 +163,8 @@ describe('fusion recipe', () => {
     expect(recipe.frame).toBe('tramp')
   })
   test('renders by hand only the moods of ingredients that contribute a prompt, each once, and only those that change a picture', () => {
-    const prompting = (title: string, mood: MoodId): FusionIngredient => ({
-      ...item(title, {
+    const prompting = (mood: MoodId): FusionIngredient => ({
+      ...item({
         kind: 'prompt',
         recipe: 'moody',
       }),
@@ -180,24 +174,24 @@ describe('fusion recipe', () => {
       hung,
       // a mood without a prompt stands in for nothing
       {
-        ...item('silent'),
+        ...item(),
         mood: 'horror',
       },
-      prompting('frosty', 'frost'),
-      prompting('frosty again', 'frost'),
+      prompting('frost'),
+      prompting('frost'),
     ])
     expect(recipe.moods).toEqual([moods.frost])
     // The Lodge’s mood is nothing but its acoustics, which a picture has nothing of.
     expect(moods.lodge.drawsIntoArtwork).toBe(false)
-    const acoustic = new FusionRecipe([hung, prompting('lodge', 'lodge')])
+    const acoustic = new FusionRecipe([hung, prompting('lodge')])
     expect(acoustic.moods).toEqual([])
-    const stacked = new FusionRecipe([hung, prompting('spooky', 'spook'), prompting('painted', 'paint')])
+    const stacked = new FusionRecipe([hung, prompting('spook'), prompting('paint')])
     expect(stacked.moods).toEqual([moods.spook, moods.paint])
   })
   test('cannot make a prompt without a mood by hand', async () => {
     const bare = new FusionRecipe([
       hung,
-      item('bare', {
+      item({
         kind: 'prompt',
         recipe: 'blue',
       }),
@@ -206,13 +200,13 @@ describe('fusion recipe', () => {
     await expect(bare.local()).rejects.toThrow('Nothing in this fusion can be made without AI.')
   })
   test('takes the first contributed canvas material, which gives an image model nothing to do', () => {
-    const finish = (canvasMaterial: CanvasMaterialId) => item(canvasMaterial, {
+    const finish = (canvasMaterial: CanvasMaterialId) => item({
       kind: 'canvasMaterial',
       canvasMaterial,
     })
-    const plain = new FusionRecipe([hung, item('plain')])
+    const plain = new FusionRecipe([hung, item()])
     expect(plain.canvasMaterial).toBeUndefined()
-    const recipe = new FusionRecipe([hung, item('plain'), finish('diamond-dust'), finish('linen')])
+    const recipe = new FusionRecipe([hung, item(), finish('diamond-dust'), finish('linen')])
     expect(recipe.canvasMaterial).toBe('diamond-dust')
     const alone = new FusionRecipe([hung, finish('wax')])
     expect(alone.canvasMaterial).toBe('wax')
@@ -227,14 +221,14 @@ describe('fusion recipe', () => {
     expect(material(portrait('linen'), portrait('wax'))).toBe('linen')
     expect(material(portrait(), portrait('wax'))).toBe('wax')
     expect(material(portrait(), portrait())).toBeUndefined()
-    const finished = item('orb', {
+    const finished = item({
       kind: 'canvasMaterial',
       canvasMaterial: 'diamond-dust',
     })
     expect(material(portrait('linen'), portrait('wax'), finished)).toBe('diamond-dust')
-    expect(material(portrait('linen'), item('plain'))).toBe('linen')
+    expect(material(portrait('linen'), item())).toBe('linen')
     // A material gives an image model nothing to do.
-    const plain = new FusionRecipe([portrait('linen'), item('plain')])
+    const plain = new FusionRecipe([portrait('linen'), item()])
     expect(plain.unchanged).toBe(true)
   })
   test('brings a portrait’s values for shader parameters along with its canvas material, but none along with another one', () => {
@@ -248,12 +242,12 @@ describe('fusion recipe', () => {
       canvasMaterial: 'azulejo',
       canvasParameters: {scale: 2},
     })
-    const kept = new FusionRecipe([tiled, item('plain')])
+    const kept = new FusionRecipe([tiled, item()])
     expect([kept.canvasMaterial, kept.canvasParameters]).toEqual(['azulejo', {scale: 2}])
     expect(parameters(portrait(), tiled)).toEqual({scale: 2})
     // The first portrait’s azulejo comes with the canvas material’s own tiles.
     expect(parameters(portrait('azulejo'), tiled)).toBeUndefined()
-    const frosted = new FusionRecipe([tiled, item('orb', {
+    const frosted = new FusionRecipe([tiled, item({
       kind: 'canvasMaterial',
       canvasMaterial: 'diamond-dust',
     })])
@@ -265,7 +259,7 @@ describe('fusion recipe', () => {
         source: image,
         canvasMaterial: 'linen',
       })
-      const recipe = new FusionRecipe([work, itemIngredient(orb.title, orb.ingredient(7))])
+      const recipe = new FusionRecipe([work, itemIngredient(orb.ingredient(7))])
       // The service writes the prompt by the orb’s recipe, which goes by its id.
       expect(recipe.promptRecipes).toEqual([orb.id])
       expect(recipe.frame).toBe(pickFrame(7, orb.frame))
@@ -281,7 +275,7 @@ describe('fusion recipe', () => {
     })
   }
   test('asks the service for the map of a prompt’s recipe only where the result’s canvas material reads it', () => {
-    const asking = (map: ImageMapKind, canvasMaterial: CanvasMaterialId) => item(`a ${map} map`, {
+    const asking = (map: ImageMapKind, canvasMaterial: CanvasMaterialId) => item({
       kind: 'prompt',
       recipe: 'eerie',
       map,
@@ -302,7 +296,7 @@ describe('fusion recipe', () => {
     // A haunted work fused without a Spook Orb asks for no new ghosts, and a prompt without a map for none.
     const inherited = new FusionRecipe([portrait('haunted'), portrait()])
     expect(inherited.requestedMap).toBeUndefined()
-    const plain = new FusionRecipe([portrait('haunted'), item('plain', {
+    const plain = new FusionRecipe([portrait('haunted'), item({
       kind: 'prompt',
       recipe: 'blue',
     })])
@@ -318,7 +312,7 @@ describe('fusion recipe', () => {
     }
   })
   test('the intro latches every ingredient on by charging up, and an orb, even the Transparent Orb, with a ping of glass', () => {
-    const recipe = new FusionRecipe([hung, item('prop'), itemIngredient('Transparent Orb', transparentOrb.ingredient(7))])
+    const recipe = new FusionRecipe([hung, item(), itemIngredient(transparentOrb.ingredient(7))])
     expect(recipe.latches).toEqual(['charge', 'charge', 'glass'])
   })
 })

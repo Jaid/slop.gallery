@@ -62,8 +62,6 @@ export type ItemIngredient = {
 /** an ingredient of a fusion: a portrait or an item */
 export type FusionIngredient = ItemIngredient & {
   kind: 'item' | 'portrait'
-  /** what it is called, like a portrait’s title or “Spook Orb”, left out for a portrait without a title */
-  title?: string
 }
 /** the fewest ingredients a fusion has */
 export const minimumIngredients = 2
@@ -75,10 +73,9 @@ export function isImage(look: IngredientLook): look is Pick<Portrait, 'crop' | '
 }
 
 /** A portrait as an ingredient, which contributes its image and its canvas material, if it has one, with its values for the material’s shader parameters. */
-export function portraitIngredient({canvasMaterial, canvasParameters, crop, source, title}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'crop' | 'source' | 'title'>): FusionIngredient {
+export function portraitIngredient({canvasMaterial, canvasParameters, crop, source}: Pick<Portrait, 'canvasMaterial' | 'canvasParameters' | 'crop' | 'source'>): FusionIngredient {
   return {
     kind: 'portrait',
-    ...title === undefined ? {} : {title},
     contributions: [
       {
         kind: 'image',
@@ -96,12 +93,11 @@ export function portraitIngredient({canvasMaterial, canvasParameters, crop, sour
   }
 }
 
-/** An item called `title` as an ingredient, with its contributions and how the portal shows it. */
-export function itemIngredient(title: string, ingredient: ItemIngredient): FusionIngredient {
+/** An item as an ingredient, with its contributions and how the portal shows it. */
+export function itemIngredient(ingredient: ItemIngredient): FusionIngredient {
   return {
     ...ingredient,
     kind: 'item',
-    title,
   }
 }
 

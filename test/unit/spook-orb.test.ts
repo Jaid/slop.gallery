@@ -52,12 +52,12 @@ describe('Spook Orb', () => {
         recipe: 'spook',
         map: 'ghost',
       })
-      const recipe = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(seed))])
+      const recipe = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.ingredient(seed))])
       expect(recipe.canvasMaterial).toBe('haunted')
       expect(recipe.requestedMap).toBe('ghost')
       expect(recipe.promptRecipes).toEqual(['spook'])
     }
-    const forced = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.title, spookOrb.ingredient(0))], 'ectoplasm')
+    const forced = new FusionRecipe([portraitIngredient({source: '/work.jxl'}), itemIngredient(spookOrb.ingredient(0))], 'ectoplasm')
     expect(forced.requestedMap).toBeUndefined()
     expect(forced.promptRecipes).toEqual(['spook'])
   })

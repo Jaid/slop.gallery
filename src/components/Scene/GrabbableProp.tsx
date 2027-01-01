@@ -419,7 +419,6 @@ function PresentProp({id, title, consumable, ingredient, mood, orb, orbit, child
     clearBodyThrow(current)
     requestItemFusion(target.id, {
       id,
-      title,
       consumable,
       remains,
       ...orb ? {orb} : {},
