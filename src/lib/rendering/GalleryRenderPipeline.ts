@@ -199,6 +199,10 @@ export default class GalleryRenderPipeline extends RenderPipeline {
         // Without TRAA, nothing averages the per-pixel samples, so their fireflies are clamped and a spatial filter smooths them instead.
         const bounced = antiAliasing === 'traa' ? follow(indirect.getGINode()) : follow(smooth(vec4(indirect.getGINode().rgb.min(0.3), 1)).getTextureNode())
         current = vec4(occluded.add(follow(scenePass.getTextureNode('diffuseColor')).rgb.mul(bounced.rgb)), current.a)
+        if (antiAliasing !== 'traa') {
+          // Together with the passes below, the composite would bind more than the 16 samplers a fragment shader may have, which only leaves black. TRAA’s composite stays within them.
+          current = colorTexture(current)
+        }
       }
       let sun: DirectionalLight | undefined
       scene.traverse(object => {
