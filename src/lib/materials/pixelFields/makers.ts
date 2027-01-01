@@ -12,6 +12,8 @@ import trowel from '../antechamber/trowel.ts'
 import quarry from '../bastion/quarry.ts'
 import floatMarks from '../corridor/floatMarks.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
+import fractures from '../lobby/fractures.ts'
+import mica from '../lobby/mica.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import waterleaf from '../vesper/waterleaf.ts'
 
@@ -22,8 +24,10 @@ const makers = {
   faience,
   faults,
   floatMarks,
+  fractures,
   grain,
   limeAndLeaf,
+  mica,
   mineral,
   quarry,
   stone,

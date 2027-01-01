@@ -1,6 +1,6 @@
 import type {Node} from 'three/webgpu'
 
-import {float, hash, mix, mx_noise_float, mx_noise_vec3, normalWorldGeometry, positionWorld, vec3} from 'three/tsl'
+import {float, hash, mix, mx_noise_float, normalWorldGeometry, positionWorld, vec2, vec3} from 'three/tsl'
 
 import {heightNormal, visibleDetail} from '../filters.ts'
 import {wallPlane} from '../walls/wallPlane.ts'
@@ -33,7 +33,7 @@ type Joint = {
 
 /** The bond divides the wall into slabs. Each gets a stable offset into a solid block, a few independent random numbers and a filtered joint. Trim takes a continuous cut instead, including around corners and across the soffits of arches. */
 export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0}: Joint) {
-  // Before any shift or reflection at a joint. The three noise channels share a lattice lookup per octave; fade each octave as soon as the pixel is too wide to resolve it.
+  // Before any shift or reflection at a joint.
   const width = positionWorld.fwidth()
   const pixel = width.x.max(width.y).max(width.z).toVar()
   const detail = (size: number) => visibleDetail(pixel, size)
@@ -41,11 +41,12 @@ export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0
     point,
     pixel,
     detail,
-    noise: (frequency: number) => mx_noise_vec3(point.mul(frequency)).mul(detail(1 / frequency)),
   })
   if (part === 'trim') {
     return {
       ...stone(positionWorld),
+      /** the place on the front in meters, leaning with the depth, so no face is looked at edge on and the grain carries on around corners */
+      wall: positionWorld.xy.add(positionWorld.z.mul(vec2(0.82, -0.57))).toVar(),
       pick: () => float(0.5),
       edge: float(1),
       seam: float(0),
@@ -87,6 +88,8 @@ export function ashlar(part: StonePart, bond: Bond, {bevel, depth, gap, wear = 0
   const slope = size.mul(0.5).sub(local).sign().mul(rise).div(step.mul(2)).mul(resolved)
   return {
     ...stone(point),
+    /** the place on the wall in meters, without any joints */
+    wall: plane.p,
     pick,
     edge,
     seam,
