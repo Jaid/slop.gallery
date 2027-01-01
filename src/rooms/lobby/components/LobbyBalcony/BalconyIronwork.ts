@@ -1,9 +1,9 @@
 import type {BufferGeometry} from 'three/webgpu'
 
-import {BoxGeometry, ExtrudeGeometry, Shape, Vector3} from 'three/webgpu'
+import {BoxGeometry, ExtrudeGeometry, Shape} from 'three/webgpu'
 
 import {balconyGuardLine, lobbyBalcony} from '#src/lib/gallery/lobbyBalcony.ts'
-import PolylineTubeGeometry from '#src/lib/gallery/railings/PolylineTubeGeometry.ts'
+import panelGuard from '#src/lib/gallery/railings/panelGuard.ts'
 import {mergeParts} from '#src/lib/geometry.ts'
 
 /** A sunrise in each panel: two cast half-hoops joined by five flat spokes, seen in silhouette from the floor below. Drawn in the xy plane with its foot at the origin. */
@@ -34,43 +34,16 @@ export default class BalconyIronwork {
 
   constructor() {
     const {floorY, guard: {height}} = lobbyBalcony
-    const foot = 0.14
-    const path = balconyGuardLine()
-    const rail = (y: number, radius: number) => new PolylineTubeGeometry(path.map(([px, pz]) => new Vector3(px, floorY + y, pz)), radius, 10)
-    const iron: Array<BufferGeometry> = [rail(foot, 0.031), rail(foot + 0.67, 0.026)]
-    const bronze: Array<BufferGeometry> = [rail(height, 0.049)]
     const fan = fanlight()
-    for (let i = 1; i < path.length; i++) {
-      const [x0, z0] = path[i - 1]
-      const [x1, z1] = path[i]
-      const dx = x1 - x0
-      const dz = z1 - z0
-      const length = Math.hypot(dx, dz)
-      const angle = Math.atan2(-dz, dx)
-      const count = Math.max(1, Math.round(length / 1.9))
-      // Ends die into the north wall; posts stand at every turn and at every panel joint in between.
-      for (let j = 0; j < count; j++) {
-        const f = j / count
-        const px = x0 + dx * f
-        const pz = z0 + dz * f
-        if (i > 1 || j > 0) {
-          const post = new BoxGeometry(0.064, height, 0.064)
-          const shoe = new BoxGeometry(0.135, 0.088, 0.135)
-          const collar = new BoxGeometry(0.084, 0.046, 0.084)
-          iron.push(post.translate(px, floorY + height / 2, pz), shoe.translate(px, floorY + 0.044, pz))
-          bronze.push(collar.translate(px, floorY + 0.95, pz))
-        }
-        const midX = px + dx / (2 * count)
-        const midZ = pz + dz / (2 * count)
-        iron.push(fan.clone().rotateY(angle).translate(midX, floorY + foot, midZ))
-        // A short neck ties each arch up to the handrail.
-        const neck = new BoxGeometry(0.028, height - foot - 0.67, 0.028)
-        iron.push(neck.translate(midX, floorY + (height + foot + 0.67) / 2, midZ))
-      }
-    }
+    const {frame, handrail, panels} = panelGuard({
+      floorY,
+      height,
+      line: balconyGuardLine(),
+      panel: fan,
+    })
     fan.dispose()
-    this.iron = mergeParts(iron)
-    this.bronze = mergeParts(bronze)
+    this.iron = mergeParts([...frame, ...panels])
+    this.bronze = mergeParts(handrail)
   }
 
   dispose() {
