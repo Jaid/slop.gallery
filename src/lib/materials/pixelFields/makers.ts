@@ -12,18 +12,24 @@ import trowel from '../antechamber/trowel.ts'
 import quarry from '../bastion/quarry.ts'
 import floatMarks from '../corridor/floatMarks.ts'
 import toolMarks from '../forge/floor/toolMarks.ts'
+import aviary from '../sienna/aviary.ts'
+import cordoba from '../sienna/cordoba.ts'
+import medusae from '../sienna/medusae.ts'
 import limeAndLeaf from '../vesper/limeAndLeaf.ts'
 import waterleaf from '../vesper/waterleaf.ts'
 
 /** What makes the pixels of every field a worker is asked for, row by row from v = 0, see {@link pixelField}. */
 const makers = {
+  aviary,
   burnishing,
   calcite,
+  cordoba,
   faience,
   faults,
   floatMarks,
   grain,
   limeAndLeaf,
+  medusae,
   mineral,
   quarry,
   stone,

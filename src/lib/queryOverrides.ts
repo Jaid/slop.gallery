@@ -28,6 +28,7 @@ import {readDownload, readWebhook, readWebhookEndpoint} from './gallery/fusion/r
 import {readWeather} from './gallery/lighting.ts'
 import {readMoonfallHue} from './gallery/moonfall/hueParameter.ts'
 import {readPortraitSlotEditing, readShowPortraitSlots} from './gallery/portraitSlotStore.ts'
+import {readSiennaWall} from './gallery/sienna/wallParameter.ts'
 import {readShowSloperatorSightings} from './gallery/sloperator/showSightings.ts'
 import {readRoom, readSpawn} from './gallery/spawn.ts'
 import {readOverlayTuning} from './overlay/tuning.ts'
@@ -118,6 +119,7 @@ const readers: Record<string, Reader> = {
   show_sloperator_sightings: readShowSloperatorSightings,
   show_sticky: readShowSticky,
   show_wireframe: readShowWireframe,
+  sienna_wall: readSiennaWall,
   spawn: readSpawn,
   stone: readStone,
   stream_budget: readStreamBudget,
