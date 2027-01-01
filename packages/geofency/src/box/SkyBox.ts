@@ -1,23 +1,19 @@
 import type {Position} from '../types.ts'
+import type {FootprintInput} from './base/Box.ts'
 
-import zod from 'zod'
+import Box from './base/Box.ts'
 
-import Box, {footprintShape} from './base/Box.ts'
-
-export const skyBoxInputSchema = zod.strictObject({
-  ...footprintShape,
-  floor: zod.number(),
-})
-export type SkyBoxInput = zod.input<typeof skyBoxInputSchema>
+export type SkyBoxInput = FootprintInput & {
+  floor: number
+}
 
 /** the column over its footprint from its floor up */
 export default class SkyBox extends Box {
   readonly floor: number
 
   constructor(input: SkyBoxInput) {
-    const {floor, ...footprint} = skyBoxInputSchema.parse(input)
-    super(footprint)
-    this.floor = floor
+    super(input)
+    this.floor = input.floor
   }
 
   get bottom() {

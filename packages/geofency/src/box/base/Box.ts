@@ -1,14 +1,5 @@
 import type {Fence, Position} from '../../types.ts'
 
-import zod from 'zod'
-
-export const footprintShape = {
-  x: zod.number(),
-  z: zod.number(),
-  x2: zod.number(),
-  z2: zod.number(),
-}
-
 /** the rectangle between the corners (x, z) and (x2, z2) on the ground, in any order */
 export type FootprintInput = {
   x: number
@@ -27,7 +18,13 @@ export default abstract class Box implements Fence {
   readonly z: number
   readonly z2: number
 
-  constructor({x, z, x2, z2}: FootprintInput) {
+  /** Takes the plain data of the whole box, so that the heights of a subclass get checked too. */
+  constructor(input: FootprintInput) {
+    // Types can’t rule these out: a box with a NaN would hold nothing, and the infinite footprint of an empty list of boxes would hold everything.
+    if (!Object.values(input).every(value => Number.isFinite(value))) {
+      throw new RangeError('A box needs finite numbers.')
+    }
+    const {x, z, x2, z2} = input
     this.x = Math.min(x, x2)
     this.x2 = Math.max(x, x2)
     this.z = Math.min(z, z2)

@@ -10,12 +10,12 @@ import type {Portfolio} from '#src/portfolios/index.ts'
 import type {GroundSurface, Room, RoomMap, SkyboxId} from '#src/rooms/index.ts'
 import type {WorldId, WorldInfo} from '../index.ts'
 import type {PlacedLamp} from './PlacedRoom.ts'
-import type {Geofence} from 'geofency'
+import type {BoxInput, Geofence} from 'geofency'
 import type {ComponentType} from 'react'
 import type {Node} from 'three/webgpu'
 
 import {defaultEgoOptions} from 'ego-player/motor'
-import GeofenceCollection, {boxInputSchema, RelationalGeofence} from 'geofency'
+import GeofenceCollection, {RelationalGeofence} from 'geofency'
 
 import miterCorners from '#src/lib/gallery/cornerMiters.ts'
 import {readRoom, readSpawn} from '#src/lib/gallery/spawn.ts'
@@ -224,7 +224,7 @@ export default abstract class World<Kind extends Room = Room> {
   dumpGeofences(): Array<GeofenceDump> {
     return this.geofences.entries().map(([id, fence]) => ({
       id,
-      boxes: fence.boxes.map(box => boxInputSchema.parse(Object.fromEntries(Object.entries(box).map(([key, value]) => [key, round(value as number)])))),
+      boxes: fence.boxes.map(box => Object.fromEntries(Object.entries(box).map(([key, value]) => [key, round(value as number)])) as unknown as BoxInput),
       ...fence instanceof RelationalGeofence ? {relations: [...fence.relations]} : {},
     })).toArray()
   }

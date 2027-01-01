@@ -1,33 +1,33 @@
 import type {FootprintInput} from './base/Box.ts'
-import type {BeamBoxInput} from './BeamBox.ts'
 import type {ClosedBoxInput} from './ClosedBox.ts'
 import type {SkyBoxInput} from './SkyBox.ts'
 import type {VoidBoxInput} from './VoidBox.ts'
 
-import zod from 'zod'
-
 import Box from './base/Box.ts'
-import BeamBox, {beamBoxInputSchema} from './BeamBox.ts'
-import ClosedBox, {closedBoxInputSchema} from './ClosedBox.ts'
-import SkyBox, {skyBoxInputSchema} from './SkyBox.ts'
-import VoidBox, {voidBoxInputSchema} from './VoidBox.ts'
+import BeamBox from './BeamBox.ts'
+import ClosedBox from './ClosedBox.ts'
+import SkyBox from './SkyBox.ts'
+import VoidBox from './VoidBox.ts'
 
 /** the plain data of any box, told apart by its keys */
-export const boxInputSchema = zod.union([beamBoxInputSchema, skyBoxInputSchema, voidBoxInputSchema, closedBoxInputSchema])
-export type BoxInput = BeamBoxInput | ClosedBoxInput | SkyBoxInput | VoidBoxInput
+export type BoxInput = Only<ClosedBoxInput> | Only<FootprintInput> | Only<SkyBoxInput> | Only<VoidBoxInput>
+/** every key that tells how far a box reaches up or down */
+type HeightKey = Exclude<keyof ClosedBoxInput | keyof SkyBoxInput | keyof VoidBoxInput, keyof FootprintInput>
+/** the data of one kind of box with none of the keys of the others, which a plain union would let through */
+type Only<Input> = Input & Partial<Record<Exclude<HeightKey, keyof Input>, never>>
 
-/** The box as is, or the box described by the plain data: a sky box with a floor, a void box with a ceiling, a closed box with y and a beam box otherwise; the class’s schema rejects every key left over. */
+/** The box as is, or the box described by the plain data: a sky box with a floor, a void box with a ceiling, a closed box with y and a beam box otherwise. */
 export function createBox(input: Box | BoxInput): Box {
   if (input instanceof Box) {
     return input
   }
-  if ('floor' in input) {
+  if (input.floor !== undefined) {
     return new SkyBox(input)
   }
-  if ('ceiling' in input) {
+  if (input.ceiling !== undefined) {
     return new VoidBox(input)
   }
-  if ('y' in input) {
+  if (input.y !== undefined) {
     return new ClosedBox(input)
   }
   return new BeamBox(input)
@@ -113,11 +113,10 @@ function boxBetween(footprint: FootprintInput, bottom: number, top: number) {
 
 export {default as Box} from './base/Box.ts'
 export type {FootprintInput} from './base/Box.ts'
-export {default as BeamBox, beamBoxInputSchema} from './BeamBox.ts'
-export type {BeamBoxInput} from './BeamBox.ts'
-export {default as ClosedBox, closedBoxInputSchema} from './ClosedBox.ts'
+export {default as BeamBox} from './BeamBox.ts'
+export {default as ClosedBox} from './ClosedBox.ts'
 export type {ClosedBoxInput} from './ClosedBox.ts'
-export {default as SkyBox, skyBoxInputSchema} from './SkyBox.ts'
+export {default as SkyBox} from './SkyBox.ts'
 export type {SkyBoxInput} from './SkyBox.ts'
-export {default as VoidBox, voidBoxInputSchema} from './VoidBox.ts'
+export {default as VoidBox} from './VoidBox.ts'
 export type {VoidBoxInput} from './VoidBox.ts'

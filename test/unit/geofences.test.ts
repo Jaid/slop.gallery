@@ -219,7 +219,7 @@ test('the gallery’s bastion-knight_alley fences the Bastion’s blind branch b
   }
 })
 /** The boxes of the gallery’s fence with the id as the plain data its dump gives, a tenth of a millimeter exact. */
-const dumped = (id: string) => slopGallery.dumpGeofences().find(fence => fence.id === id)!.boxes as Array<Record<string, number>>
+const dumped = (id: string) => slopGallery.dumpGeofences().find(fence => fence.id === id)!.boxes as unknown as Array<Record<string, number>>
 test('the gallery’s lobby-north, lobby-middle and lobby-south make up the Lobby’s fence, split in three along the south edge of its glazed floor over the Oculus and the north edge of its arches into the Vesper and the Banquet', () => {
   // everything over the Lobby’s floor plan from the slab up, and the balcony’s walks beside it from their soffit up
   const whole = {

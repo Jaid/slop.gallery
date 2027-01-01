@@ -37,7 +37,7 @@ test('the dump lists every fence of a world in its order with all of its own box
         expect(Object.getPrototypeOf(data)).toBe(Object.prototype)
         expect(createBox(data)).toBeInstanceOf(box.constructor)
         expect(Object.keys(data).toSorted()).toEqual(Object.keys(box).toSorted())
-        for (const [key, value] of Object.entries(data)) {
+        for (const [key, value] of Object.entries(data as unknown as Record<string, number>)) {
           expect(Math.abs(value - (box as unknown as Record<string, number>)[key])).toBeLessThanOrEqual(5.000001e-5)
           expect(Math.abs(value * 1e4 - Math.round(value * 1e4))).toBeLessThan(1e-6)
         }
@@ -61,7 +61,7 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
   for (const part of ['lobby-north', 'lobby-middle', 'lobby-south']) {
     expect(boxes(part).map(box => createBox(box).constructor)).toEqual([SkyBox, SkyBox, SkyBox])
   }
-  expect(boxes('bastion').every(box => 'y' in box && box.y < box.y2)).toBe(true)
+  expect(boxes('bastion').every(box => box.y !== undefined && box.y < box.y2)).toBe(true)
   expect(boxes('exhibition')).toHaveLength(3)
   expect(boxes('corridor')).toHaveLength(52)
   // its other fences: the Lobby’s parts from the slab up like the Lobby, the stairway beyond Moonfall’s hall at every height, the parts of the Bastion in the Bastion’s own boxes around them, and the Corridor’s hall abreast of the Lodge’s window between heights
@@ -130,9 +130,9 @@ test('the gallery’s dump tells its fences apart by how far their boxes reach',
     expect(boxes('bastion')).toContainEqual(box)
   }
   expect(boxes('bastion-gate').length).toBeGreaterThan(10)
-  expect(boxes('bastion-gate').every(box => 'y' in box && box.y < box.y2)).toBe(true)
+  expect(boxes('bastion-gate').every(box => box.y !== undefined && box.y < box.y2)).toBe(true)
   expect(boxes('corridor-window')).toHaveLength(1)
-  expect(boxes('corridor-window').every(box => 'y' in box && box.y < box.y2)).toBe(true)
+  expect(boxes('corridor-window').every(box => box.y !== undefined && box.y < box.y2)).toBe(true)
 })
 test('the fences at a position are all that hold it, the rooms’ first, by default the player’s place', () => {
   const [x, y, z] = slopGallery.spawn.position

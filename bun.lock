@@ -224,7 +224,6 @@
       "version": "0.1.0",
       "dependencies": {
         "eventemitter3": "5.0.4",
-        "zod": "4.6.7",
       },
     },
     "packages/knot-materials": {

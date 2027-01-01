@@ -1,23 +1,19 @@
 import type {Position} from '../types.ts'
+import type {FootprintInput} from './base/Box.ts'
 
-import zod from 'zod'
+import Box from './base/Box.ts'
 
-import Box, {footprintShape} from './base/Box.ts'
-
-export const voidBoxInputSchema = zod.strictObject({
-  ...footprintShape,
-  ceiling: zod.number(),
-})
-export type VoidBoxInput = zod.input<typeof voidBoxInputSchema>
+export type VoidBoxInput = FootprintInput & {
+  ceiling: number
+}
 
 /** the column under its footprint from its ceiling down */
 export default class VoidBox extends Box {
   readonly ceiling: number
 
   constructor(input: VoidBoxInput) {
-    const {ceiling, ...footprint} = voidBoxInputSchema.parse(input)
-    super(footprint)
-    this.ceiling = ceiling
+    super(input)
+    this.ceiling = input.ceiling
   }
 
   get bottom() {

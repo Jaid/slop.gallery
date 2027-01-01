@@ -1,15 +1,12 @@
 import type {Position} from '../types.ts'
+import type {FootprintInput} from './base/Box.ts'
 
-import zod from 'zod'
+import Box from './base/Box.ts'
 
-import Box, {footprintShape} from './base/Box.ts'
-
-export const closedBoxInputSchema = zod.strictObject({
-  ...footprintShape,
-  y: zod.number(),
-  y2: zod.number(),
-})
-export type ClosedBoxInput = zod.input<typeof closedBoxInputSchema>
+export type ClosedBoxInput = FootprintInput & {
+  y: number
+  y2: number
+}
 
 /** the part of the column over its footprint between the heights y and y2, in any order */
 export default class ClosedBox extends Box {
@@ -17,8 +14,8 @@ export default class ClosedBox extends Box {
   readonly y2: number
 
   constructor(input: ClosedBoxInput) {
-    const {y, y2, ...footprint} = closedBoxInputSchema.parse(input)
-    super(footprint)
+    super(input)
+    const {y, y2} = input
     this.y = Math.min(y, y2)
     this.y2 = Math.max(y, y2)
   }

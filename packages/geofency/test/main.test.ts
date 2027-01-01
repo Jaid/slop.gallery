@@ -2,7 +2,7 @@ import type {BoxInput, Fence, GeofenceSessionOptions, MultimatchGeofenceSessionO
 
 import {describe, expect, test} from 'bun:test'
 
-import GeofenceCollection, {BeamBox, Box, boxInputSchema, ClosedBox, createBox, Geofence, GeofenceSession, MultimatchGeofenceSession, RelationalGeofence, SkyBox, VoidBox} from '../src/main.ts'
+import GeofenceCollection, {BeamBox, Box, ClosedBox, createBox, Geofence, GeofenceSession, MultimatchGeofenceSession, RelationalGeofence, SkyBox, VoidBox} from '../src/main.ts'
 
 const beam = {
   x: 0,
@@ -217,29 +217,37 @@ describe('createBox', () => {
       z2: 5,
     }))
   })
-  test('rejects mixed, incomplete and unknown keys', () => {
-    expect(() => createBox({
-      ...beam,
-      floor: 1,
-      ceiling: 2,
-    })).toThrow()
-    expect(() => createBox({
-      ...beam,
-      y: 1,
-    })).toThrow()
-    expect(() => createBox({
-      ...beam,
-      y2: 1,
-    })).toThrow()
-    expect(() => createBox({
-      x: 0,
-      z: 0,
-      x2: 1,
-    } as unknown as BoxInput)).toThrow()
-    expect(() => createBox({
-      ...beam,
-      w: 1,
-    } as unknown as BoxInput)).toThrow()
+  test('its types reject mixed, incomplete and unknown keys', () => {
+    const inputs: Array<BoxInput> = [
+      // @ts-expect-error TS2322 a box from a floor up has no ceiling
+      {
+        ...beam,
+        floor: 1,
+        ceiling: 2,
+      },
+      // @ts-expect-error TS2322 a closed box needs both of its heights
+      {
+        ...beam,
+        y: 1,
+      },
+      // @ts-expect-error TS2322 a closed box needs both of its heights
+      {
+        ...beam,
+        y2: 1,
+      },
+      // @ts-expect-error TS2322 a footprint needs both of its corners
+      {
+        x: 0,
+        z: 0,
+        x2: 1,
+      },
+      {
+        ...beam,
+        // @ts-expect-error TS2353 not a key of any box
+        w: 1,
+      },
+    ]
+    expect(inputs).toHaveLength(5)
   })
   test('rejects non-finite values', () => {
     expect(() => createBox({
@@ -267,7 +275,7 @@ describe('createBox', () => {
     })
     const json = JSON.stringify(box)
     expect(json).toBe('{"x":0,"x2":4,"z":2,"z2":5,"y":1,"y2":3}')
-    const input = boxInputSchema.parse(JSON.parse(json))
+    const input = JSON.parse(json) as BoxInput
     expect(createBox(input)).toEqual(box)
     expect(createBox(input)).toBeInstanceOf(ClosedBox)
   })
@@ -796,8 +804,7 @@ describe('RelationalGeofence', () => {
     expect(() => new RelationalGeofence([])).toThrow(RangeError)
     expect(() => new RelationalGeofence([{
       ...beam,
-      floor: 1,
-      ceiling: 2,
+      floor: Number.NaN,
     }])).toThrow()
     expect(() => new Geofence([])).toThrow(RangeError)
   })

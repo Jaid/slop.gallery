@@ -1,18 +1,9 @@
 import type {Position} from '../types.ts'
 
-import zod from 'zod'
-
-import Box, {footprintShape} from './base/Box.ts'
-
-export const beamBoxInputSchema = zod.strictObject(footprintShape)
-export type BeamBoxInput = zod.input<typeof beamBoxInputSchema>
+import Box from './base/Box.ts'
 
 /** an endless vertical column over its footprint */
 export default class BeamBox extends Box {
-  constructor(input: BeamBoxInput) {
-    super(beamBoxInputSchema.parse(input))
-  }
-
   get bottom() {
     return -Infinity
   }

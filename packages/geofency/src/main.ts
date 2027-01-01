@@ -1,5 +1,5 @@
-export {BeamBox, beamBoxInputSchema, Box, boxInputSchema, ClosedBox, closedBoxInputSchema, createBox, SkyBox, skyBoxInputSchema, VoidBox, voidBoxInputSchema} from './box/index.ts'
-export type {BeamBoxInput, BoxInput, ClosedBoxInput, FootprintInput, SkyBoxInput, VoidBoxInput} from './box/index.ts'
+export {BeamBox, Box, ClosedBox, createBox, SkyBox, VoidBox} from './box/index.ts'
+export type {BoxInput, ClosedBoxInput, FootprintInput, SkyBoxInput, VoidBoxInput} from './box/index.ts'
 export {default as Geofence} from './Geofence.ts'
 export {default, default as GeofenceCollection} from './GeofenceCollection.ts'
 export {default as GeofenceSession} from './GeofenceSession.ts'
