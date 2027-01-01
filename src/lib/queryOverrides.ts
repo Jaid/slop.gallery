@@ -36,7 +36,6 @@ import {readShowSticky} from './placement/showSticky.ts'
 import {readAntiAliasing} from './rendering/antiAliasing.ts'
 import {readFov} from './rendering/fov.ts'
 import {readGraphicsOverride} from './rendering/graphicsPreference.ts'
-import {readNear} from './rendering/near.ts'
 import {readPmrem} from './rendering/pmrem.ts'
 import {readRatio} from './rendering/ratio.ts'
 import {readScale, readWarmupScale} from './rendering/scale.ts'
@@ -90,7 +89,6 @@ const readers: Record<string, Reader> = {
   line_width: input => readOverlayTuning(input).lineWidth,
   mood: readMood,
   moonfall_hue: readMoonfallHue,
-  near: readNear,
   new_canvas_material: input => readCanvasMaterialParameters(input).new_canvas_material,
   openings: readOpenings,
   paused: readPaused,

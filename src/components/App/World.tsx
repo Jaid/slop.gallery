@@ -8,7 +8,6 @@ import {useRenderScale} from '#src/lib/rendering/captureWarmup.ts'
 import {defaultFov, readFov} from '#src/lib/rendering/fov.ts'
 import {createGalleryRenderer} from '#src/lib/rendering/GalleryRenderer.ts'
 import {renderShadows} from '#src/lib/rendering/graphicsMode.ts'
-import {readNear} from '#src/lib/rendering/near.ts'
 import {useZoomIndependentDpr} from '#src/lib/rendering/scale.ts'
 
 import GamePhysics from './GamePhysics.tsx'
@@ -18,13 +17,11 @@ export default function World() {
   // The permalink’s scale, unless the world tuning of `?development` changed it or a capture still warms up.
   const dpr = useZoomIndependentDpr(useRenderScale())
   const [initial] = useState(() => playerSession.snapshot())
-  const [near] = useState(() => readNear())
   const [fov] = useState(() => readFov() ?? defaultFov)
   return <Game
     camera={{
       fov,
       position: [initial.position[0], initial.position[1] + 1.6, initial.position[2]],
-      ...near === undefined ? {} : {near},
     }} controls={egoControls} dpr={dpr} renderer={createGalleryRenderer} sceneWrapper={GameScene} shadows={renderShadows}
   ><GamePhysics><Scene /></GamePhysics></Game>
 }

@@ -9,7 +9,6 @@ import {readShowColliders} from '../../src/lib/physics/colliderDisplay.ts'
 import readQueryOverrides from '../../src/lib/queryOverrides.ts'
 import {getAntiAliasing, readAntiAliasing} from '../../src/lib/rendering/antiAliasing.ts'
 import {pageFov, readFov} from '../../src/lib/rendering/fov.ts'
-import {readNear} from '../../src/lib/rendering/near.ts'
 import {readRatio} from '../../src/lib/rendering/ratio.ts'
 import {readScale, readWarmupScale} from '../../src/lib/rendering/scale.ts'
 import {readShowWireframe} from '../../src/lib/rendering/showWireframe.ts'
@@ -75,14 +74,12 @@ describe('URL options', () => {
     expect(readQueryOverrides('http://localhost/?paused')).toEqual({paused: true})
     expect(readQueryOverrides('http://localhost/?paused=false')).toBeUndefined()
   })
-  test('?near, ?scale and ?warmup_scale accept finite positive numbers', () => {
+  test('?scale and ?warmup_scale accept finite positive numbers', () => {
     for (const [value, expected] of [['0.05', 0.05], ['1', 1], ['1.5', 1.5], ['1e-3', 0.001], ['1e1', 10]] as const) {
-      expect(readNear(`?near=${value}`)).toBe(expected)
       expect(readScale(`?scale=${value}`)).toBe(expected)
       expect(readWarmupScale(`?warmup_scale=${value}`)).toBe(expected)
     }
     for (const value of ['', '0', '-0.1', 'auto', 'NaN', 'Infinity']) {
-      expect(readNear(`?near=${value}`)).toBeUndefined()
       expect(readScale(`?scale=${value}`)).toBeUndefined()
       expect(readWarmupScale(`?warmup_scale=${value}`)).toBeUndefined()
     }
