@@ -291,74 +291,105 @@ const throughOpenings: typeof outsideCorners = [
   ['bastion-curve_wall_11', 1, 'bastion-link_wall_0', -1],
   ['bastion-link_wall_1', 1, 'bastion-curve_wall_14', -1],
 ]
+/** Expects both walls to meet in one edge at the given ends, from their plaster to the farthest band, for eyes and orbs. */
+function expectOneEdge(pair: readonly [Wall, Wall], firstSide: -1 | 1, secondSide: -1 | 1) {
+  const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
+  const meshes = pair.flatMap(wallMeshes)
+  const world = new RAPIER.World({
+    x: 0,
+    y: 0,
+    z: 0,
+  })
+  try {
+    for (const wall of pair) {
+      const turn = new Quaternion
+      turn.setFromAxisAngle(new Vector3(0, 1, 0), wall.rotation)
+      for (const [vertices, indices] of architectureGeometry(wall).collision) {
+        world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices).setTranslation(...wall.center).setRotation(turn))
+      }
+    }
+    world.step()
+    const feet = pair.map((wall, index) => wall.center[1] + (wall.slope ?? 0) * [firstSide, secondSide][index] * wall.width / 2)
+    const floor = Math.max(...feet)
+    // Hung from the same height over the floor, whatever lies buried under it.
+    const {baseboardHeight = defaultBaseboardHeight, baseboardCapHeight: capHeight = baseboardCapHeight} = pair[feet.indexOf(floor)]
+    const layers: Array<readonly [depth: number, y: number, collides: boolean]> = [
+      [wallFace, floor + 1.3, true],
+      [baseboardBandFront, floor + 0.05, true],
+      [baseboardBandFront, floor + baseboardHeight - capHeight - 0.01, true],
+      [baseboardCapFront, floor + baseboardHeight - capHeight + 0.01, true],
+      [baseboardCapFront, floor + baseboardHeight - 0.01, true],
+      ...pair[0].cornice === false ? [] : corniceBands.map(({drop, front}) => [front, floor + pair[0].height - drop, false] as const),
+    ]
+    for (const [depth, y, collides] of layers) {
+      const edge = edgeAt(ends[0], ends[1], depth).setY(y)
+      for (const [index, {face, toward}] of ends.entries()) {
+        // Straight at each wall’s own face, from a millimeter beside the edge on, or as far as a curved one runs straight, which an open wedge or the other wall’s end would leave behind or in front.
+        for (const beside of pair[index].curveRadius ? [0.001, 0.02] : [0.001, 0.02, 0.08]) {
+          const origin = edge.clone().addScaledVector(toward, beside).addScaledVector(face, 0.5)
+          const direction = face.clone().negate()
+          const hits = nearestHits(meshes, origin, direction)
+          expect(hits).toHaveLength(1)
+          expect(hits[0].object.name).toStartWith(`${pair[index].id}/`)
+          expect(hits[0].distance).toBeCloseTo(0.5, 3)
+          expect(Math.abs(hits[0].normal!.clone().transformDirection(hits[0].object.matrixWorld).dot(face))).toBeCloseTo(1, 3)
+          if (collides) {
+            expect(world.castRay(new RAPIER.Ray(origin, direction), 1, true)!.timeOfImpact).toBeCloseTo(0.5, 3)
+          }
+        }
+        // Past the edge, neither its face nor its end goes on.
+        const past = edge.clone().addScaledVector(toward, -0.001).addScaledVector(face, 0.5)
+        const beyond = new Raycaster(past, face.clone().negate(), 0, 0.5005)
+        expect(beyond.intersectObjects(meshes).filter(({object}) => object.name.startsWith(`${pair[index].id}/`))).toHaveLength(0)
+      }
+    }
+    // The caps lie level up to the miter, one on either side of it.
+    for (const depth of [0.12, 0.18, 0.24]) {
+      const miter = edgeAt(ends[0], ends[1], depth)
+      for (const [index, {toward}] of ends.entries()) {
+        const above = miter.clone().addScaledVector(toward, 0.002).setY(floor + 1)
+        const hits = nearestHits(meshes, above, new Vector3(0, -1, 0))
+        expect(hits).toHaveLength(1)
+        expect(hits[0].object.name).toBe(`${pair[index].id}/trim`)
+        expect(hits[0].point.y).toBeCloseTo(floor + baseboardHeight, 4)
+      }
+    }
+  } finally {
+    world.free()
+  }
+}
 describe('outside corners of room walls', () => {
   for (const [first, firstSide, second, secondSide] of outsideCorners) {
     test(`${first} and ${second} meet in one edge, from their plaster to the farthest band, for eyes and orbs`, () => {
-      const pair = [wallById(first), wallById(second)]
-      const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
-      const meshes = pair.flatMap(wallMeshes)
-      const world = new RAPIER.World({
-        x: 0,
-        y: 0,
-        z: 0,
-      })
-      try {
-        for (const wall of pair) {
-          const turn = new Quaternion
-          turn.setFromAxisAngle(new Vector3(0, 1, 0), wall.rotation)
-          for (const [vertices, indices] of architectureGeometry(wall).collision) {
-            world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices).setTranslation(...wall.center).setRotation(turn))
-          }
-        }
-        world.step()
-        const feet = pair.map((wall, index) => wall.center[1] + (wall.slope ?? 0) * [firstSide, secondSide][index] * wall.width / 2)
-        const floor = Math.max(...feet)
-        // Hung from the same height over the floor, whatever lies buried under it.
-        const {baseboardHeight = defaultBaseboardHeight, baseboardCapHeight: capHeight = baseboardCapHeight} = pair[feet.indexOf(floor)]
-        const layers: Array<readonly [depth: number, y: number, collides: boolean]> = [
-          [wallFace, floor + 1.3, true],
-          [baseboardBandFront, floor + 0.05, true],
-          [baseboardBandFront, floor + baseboardHeight - capHeight - 0.01, true],
-          [baseboardCapFront, floor + baseboardHeight - capHeight + 0.01, true],
-          [baseboardCapFront, floor + baseboardHeight - 0.01, true],
-          ...pair[0].cornice === false ? [] : corniceBands.map(({drop, front}) => [front, floor + pair[0].height - drop, false] as const),
-        ]
-        for (const [depth, y, collides] of layers) {
-          const edge = edgeAt(ends[0], ends[1], depth).setY(y)
-          for (const [index, {face, toward}] of ends.entries()) {
-            // Straight at each wall’s own face, from a millimeter beside the edge on, or as far as a curved one runs straight, which an open wedge or the other wall’s end would leave behind or in front.
-            for (const beside of pair[index].curveRadius ? [0.001, 0.02] : [0.001, 0.02, 0.08]) {
-              const origin = edge.clone().addScaledVector(toward, beside).addScaledVector(face, 0.5)
-              const direction = face.clone().negate()
-              const hits = nearestHits(meshes, origin, direction)
-              expect(hits).toHaveLength(1)
-              expect(hits[0].object.name).toStartWith(`${pair[index].id}/`)
-              expect(hits[0].distance).toBeCloseTo(0.5, 3)
-              expect(Math.abs(hits[0].normal!.clone().transformDirection(hits[0].object.matrixWorld).dot(face))).toBeCloseTo(1, 3)
-              if (collides) {
-                expect(world.castRay(new RAPIER.Ray(origin, direction), 1, true)!.timeOfImpact).toBeCloseTo(0.5, 3)
-              }
-            }
-            // Past the edge, neither its face nor its end goes on.
-            const past = edge.clone().addScaledVector(toward, -0.001).addScaledVector(face, 0.5)
-            const beyond = new Raycaster(past, face.clone().negate(), 0, 0.5005)
-            expect(beyond.intersectObjects(meshes).filter(({object}) => object.name.startsWith(`${pair[index].id}/`))).toHaveLength(0)
-          }
-        }
-        // The caps lie level up to the miter, one on either side of it.
-        for (const depth of [0.12, 0.18, 0.24]) {
-          const miter = edgeAt(ends[0], ends[1], depth)
-          for (const [index, {toward}] of ends.entries()) {
-            const above = miter.clone().addScaledVector(toward, 0.002).setY(floor + 1)
-            const hits = nearestHits(meshes, above, new Vector3(0, -1, 0))
-            expect(hits).toHaveLength(1)
-            expect(hits[0].object.name).toBe(`${pair[index].id}/trim`)
-            expect(hits[0].point.y).toBeCloseTo(floor + baseboardHeight, 4)
-          }
-        }
-      } finally {
-        world.free()
+      expectOneEdge([wallById(first), wallById(second)], firstSide, secondSide)
+    })
+  }
+  for (const curveRadius of [6, 1, 0.55, -0.55, -1, -6]) {
+    test(`a quarter turn on a radius of ${curveRadius} m meets a straight wall in one edge`, () => {
+      const wall = {
+        room: 'lobby',
+        height: 5.5,
+      } as const
+      const curved: Wall = {
+        ...wall,
+        id: 'curved',
+        center: [0, 0, 0],
+        rotation: 0,
+        width: Math.abs(curveRadius) * Math.PI / 2,
+        curveRadius,
       }
+      // straight back from the curve’s −x end, behind its face
+      const {x, z, face} = endOf(curved, -1)
+      const [first, second] = miterCorners([curved, {
+        ...wall,
+        id: 'straight',
+        center: [x - face.x * 2, 0, z - face.z * 2],
+        rotation: Math.atan2(face.x, face.z) - Math.PI / 2,
+        width: 4,
+      }])
+      expect(first.miters).toEqual([-1, 0])
+      expect(second.miters).toEqual([0, -1])
+      expectOneEdge([first, second], -1, 1)
     })
   }
   // Both walls of the tunnel under the landing meet the curve’s behind the thin ends of the wall its arch opens in, which their baseboards run past.

@@ -248,6 +248,10 @@ describe('the boards over the ends of the flight’s walls', () => {
         }
         const baseboard = first([wallX + into * (baseboardCapFront - 0.004), defaultBaseboardHeight - 0.02, solar.end[2] - 0.5], [0, 0, 1])
         expect(baseboard.point.z).toBeCloseTo(solar.end[2] - thickness, 5)
+        // The board rakes with its wall, down to the lintel at its front.
+        const vertices = Array.from({length: geometry.trim[0].getAttribute('position').count}, (_, vertex) => trim.getVertexPosition(vertex, new Vector3).applyMatrix4(trim.matrixWorld))
+        const front = vertices.filter(({z}) => Math.abs(z - solar.end[2] + thickness) < 1e-5)
+        expect(Math.max(...front.map(({y}) => y))).toBeCloseTo(3.6, 5)
       } finally {
         geometry.dispose()
       }

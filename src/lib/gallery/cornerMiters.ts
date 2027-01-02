@@ -109,7 +109,7 @@ function crossing(a: WallEnd, b: WallEnd): readonly [number, number] | undefined
 }
 /**
  * The other end as it meets this one, if it does: with a shared endpoint, or round an outside corner that one or both of the walls run on past to close their plaster, like those of a passage’s elbow, up to the line of the other’s face.
- * A wall facing away has to share the endpoint, where it still closes off the air in front of this one.
+ * A wall facing away has to share the endpoint, where it still closes off the air in front of this one, and so does a curved one, which past the corner would already have turned on.
  */
 function meeting(end: WallEnd, other: WallEnd): Corner | undefined {
   const distance = vec2.distance(end.point, other.point)
@@ -125,7 +125,7 @@ function meeting(end: WallEnd, other: WallEnd): Corner | undefined {
       insets: [0, 0],
     }
   }
-  if (end.side === other.side || angle < Math.PI + tolerance) {
+  if (end.side === other.side || angle < Math.PI + tolerance || end.wall.curveRadius || other.wall.curveRadius) {
     return
   }
   const insets = crossing(end, other)

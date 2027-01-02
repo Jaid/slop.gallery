@@ -9,7 +9,7 @@ import {BoxGeometry, BufferGeometry, ExtrudeGeometry, MeshBasicNodeMaterial, Sha
 import {openingArc, openingCircle} from '../placement/wallGeometry.ts'
 import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallEndBoard, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {bendGeometry, curveSegments as bendSegments, sliceAlongX, wallCurveSegments} from './CurvedBoxGeometry.ts'
-import {cutTo, endPlanes, plasterCuts, trimCuts} from './endCuts.ts'
+import {cutTo, endPlanes, plasterCuts, trimCuts, wallRun} from './endCuts.ts'
 import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
 import rakeGeometry from './rakeGeometry.ts'
 
@@ -373,17 +373,20 @@ function cutArchitecture(wall: Wall) {
     for (const part of cornice) {
       retained.add(part)
     }
+    const run = wallRun(wall)
     if (wall.slope) {
       for (const geometry of [surface, ...trim, ...glazing, ...cornice]) {
-        rakeGeometry(geometry, wall.slope, wall.width / 2)
+        rakeGeometry(geometry, wall.slope, run)
         geometry.computeBoundingBox()
         geometry.computeBoundingSphere()
       }
     }
     for (const part of retained) {
       // Cutting the openings and sweeping the baseboards along the floor leave long faces; cut again, they curve with the wall instead of running straight across, and the cut’s T-junctions stay a fraction of a millimeter apart.
-      if (wall.curveRadius && (wall.holes?.length || wall.baseboardProfile || endSlices(wall).length)) {
-        sliceAlongX(part, bendStep(wall), -wall.width / 2, endSlices(wall))
+      // What runs on past an end is cut there as well, as it goes straight on.
+      const slices = [...endSlices(wall), ...run.filter(Number.isFinite)]
+      if (wall.curveRadius && (wall.holes?.length || wall.baseboardProfile || slices.length)) {
+        sliceAlongX(part, bendStep(wall), -wall.width / 2, slices)
       }
       // Trim and cornice start at the plaster face, which hides their backs. Every opening is cut out of the trim, but only the bare ones out of the cornice.
       if (trim.includes(part)) {
@@ -392,7 +395,7 @@ function cutArchitecture(wall: Wall) {
         hideBack(part, holes.filter(hole => hole.casing !== false), wall.slope)
       }
       if (wall.curveRadius) {
-        bendGeometry(part, wall.curveRadius)
+        bendGeometry(part, wall.curveRadius, run)
       }
       part.computeBoundingBox()
       part.computeBoundingSphere()

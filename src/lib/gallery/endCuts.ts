@@ -36,17 +36,21 @@ export function trimCuts({outsideCorners, miters: defaultMiters}: Wall, miters =
 /** The cuts of a wall’s plaster, which only outside corners need: in an inside one, the plaster of both walls ends behind the other’s face. */
 export const plasterCuts = (wall: Wall) => trimCuts(wall, [-(wall.outsideCorners?.[0]?.slant ?? 0), -(wall.outsideCorners?.[1]?.slant ?? 0)])
 /**
- * Moves the coordinate `x` along the wall at `depth` in front of its center line to where the cuts leave it: from an end onto its cut, and from beyond a cut back onto it.
- * A curved wall is cut flat before it bends, so its coordinate follows the curve to where the cut, straight on from its end, crosses it there.
+ * Between which places along a wall its parts follow its curve or slope: past an end at an outside corner, they run on straight and level, so they meet the next wall’s whatever this one does before.
+ * At its other ends, what reaches past them follows it on, like a board over the end of a raking wall.
  */
-export function cutTo({width, curveRadius}: Wall, cuts: EndCuts, x: number, depth: number) {
+export function wallRun({width, outsideCorners, miters, baseboardMiters = miters}: Wall): readonly [number, number] {
+  const reach = (end: 0 | 1) => (outsideCorners?.[end] || (baseboardMiters?.[end] ?? 0) < 0 ? width / 2 : Infinity)
+  return [-reach(0), reach(1)]
+}
+/** Moves the coordinate `x` along the wall at `depth` in front of its center line to where the cuts leave it, before the wall bends: from an end onto its cut, and from beyond a cut back onto it. */
+export function cutTo({width}: Wall, cuts: EndCuts, x: number, depth: number) {
   const side = x < 0 ? -1 : 1
   const cut = cuts[side < 0 ? 0 : 1]
   if (!cut) {
     return x
   }
-  const past = cut.reach - cut.slant * depth
-  const end = width / 2 + (curveRadius ? curveRadius * Math.asin(past / (curveRadius - depth)) : past)
+  const end = width / 2 + cut.reach - cut.slant * depth
   const reach = side * x
   return side * (reach > width / 2 - tolerance ? end : Math.min(reach, end))
 }

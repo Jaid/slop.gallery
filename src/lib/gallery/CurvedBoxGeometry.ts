@@ -5,21 +5,28 @@ import {BoxGeometry, Float32BufferAttribute, Vector3} from 'three/webgpu'
 
 import splitPolygon from './splitPolygon.ts'
 
-/** Bend local X around a vertical axis at Z = radius, preserving sharp profile edges. */
-export function bendGeometry(geometry: BufferGeometry, radius: number) {
+/** how far past an end of its run a vertex still counts as lying on it, as positions are single precision */
+const runTolerance = 1e-5
+/** Bend local X around a vertical axis at Z = radius, preserving sharp profile edges. Past either end of its `run` along X, it goes straight on. */
+export function bendGeometry(geometry: BufferGeometry, radius: number, [from, to]: readonly [number, number] = [-Infinity, Infinity]) {
   const positions = geometry.getAttribute('position')
   const normals = geometry.getAttribute('normal')
   const normal = new Vector3
   for (let i = 0; i < positions.count; i++) {
-    const angle = positions.getX(i) / radius
+    const x = positions.getX(i)
+    const bent = x < from - runTolerance || x > to + runTolerance ? clamp(x, from, to) : x
+    const past = x - bent
+    const angle = bent / radius
     const depth = positions.getZ(i)
     const sin = Math.sin(angle)
     const cos = Math.cos(angle)
-    positions.setXYZ(i, (radius - depth) * sin, positions.getY(i), radius - (radius - depth) * cos)
+    positions.setXYZ(i, (radius - depth) * sin + past * cos, positions.getY(i), radius - (radius - depth) * cos + past * sin)
     // Inverse-transpose of the bend Jacobian, not averaged triangle normals:
     // smooth around the bend, hard at the edges and tangent at both joins.
     normal.fromBufferAttribute(normals, i)
-    normal.x /= 1 - depth / radius
+    if (!past) {
+      normal.x /= 1 - depth / radius
+    }
     normals.setXYZ(i, normal.x * cos - normal.z * sin, normal.y, normal.x * sin + normal.z * cos)
     normal.fromBufferAttribute(normals, i).normalize()
     normals.setXYZ(i, normal.x, normal.y, normal.z)
