@@ -5,9 +5,10 @@ import type {WorldReachMode} from '../src/worlds/base/WorldReach.ts'
 import type {Page} from 'puppeteer-core'
 
 import {expect, test} from 'bun:test'
-import {relative} from 'node:path'
+import {join, relative} from 'node:path'
 
 import {callWebmcpTool} from 'capture-session/script'
+import fs from 'fs-extra'
 
 import {openHeadlessGallery, resolveGallerySetup, waitForFrames} from '../scripts/lib/headlessGallery.ts'
 import {outputListFile} from '../src/lib/vite/outputListPlugin.ts'
@@ -55,7 +56,13 @@ const settle = async (page: Page) => {
 const requestedFiles = (page: Page) => page.evaluate(() => performance.getEntriesByType('resource').map(entry => URL.parse(entry.name)!.pathname.slice(1)))
 // What a limited ?world_reach leaves out has to stay out of the scene for good, however the rooms in reach load: geometry, walls, lamps, works and props of other rooms, whose chunks never even download, not even once the player flies into one of them, and the slots and the pause menu’s collection leave out what hangs there, whose images never download either. The player has to stand at the spawn of the room reached out from.
 test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach mounts the start room, its neighbors or every room, and nothing else', async () => {
+  const target = Bun.env.LIVE_TARGET ?? 'dist'
   const {assets, chunks} = await Bun.file(outputListFile).json() as OutputList
+  // Files are named by their content, so with the list of another build, no room would ever seem to download.
+  const missing = chunks.find(({fileName}) => !fs.existsSync(join(target, fileName)))
+  if (missing) {
+    throw new Error(`${outputListFile} is of another build than ${target}, which has no ${missing.fileName}. Build again, or copy the list along with the build.`)
+  }
   /** the files made of each default work’s image, by the work’s id: the narrator’s avatar is a smaller one of the Sloperator’s portrait */
   const images = new Map(slopGallery.artworks.map(({id, source}) => [id, assets.filter(asset => typeof source === 'string' && asset.originalFileNames.includes(relative(process.cwd(), source).replaceAll('\\', '/'))).map(asset => asset.fileName)]))
   const roomChunks = slopGallery.rooms.map(({id}) => [id, chunks.find(chunk => chunk.facadeModule === `src/rooms/${id}/components/${id[0].toUpperCase()}${id.slice(1)}Room/index.tsx`)!.fileName] as const)
@@ -89,7 +96,7 @@ test.skipIf(Bun.env.LIVE_TEST !== 'true')('production gallery: ?world_reach moun
   for (const {mode, room} of visits) {
     const label = `${mode}${room ? ` from ${room}` : ''}`
     const setup = await resolveGallerySetup({
-      target: Bun.env.LIVE_TARGET ?? 'dist',
+      target,
       seed: '1',
       graphics: 'fast',
       world_reach: mode,
