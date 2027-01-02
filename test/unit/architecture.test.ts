@@ -188,7 +188,8 @@ describe('boolean architecture', () => {
                 // An opening that reaches the wall’s end has no reveal there.
                 if (wall.width / 2 - side * jamb < 1e-3) {
                   depth = 0
-                } else if (wall.trimStyle === 'none') {
+                } else if (wall.trimStyle === 'none' || wall.baseboardInsets?.[side < 0 ? 0 : 1]) {
+                  // Without trim, or where the baseboards of the next walls run over its own
                   depth = wallFace
                 } else if (hole.casing === false) {
                   // Without a casing, only the baseboard stands out of the reveal; at a corner, it runs on square.

@@ -1,4 +1,4 @@
-import type {OutsideCorner, Wall} from '../placement/wallGeometry.ts'
+import type {OutsideCorner, Wall, WallOpening} from '../placement/wallGeometry.ts'
 
 import {vec2} from 'math'
 
@@ -55,23 +55,25 @@ const bisectorSlant = (angle: number) => rounded(Math.abs(1 / Math.tan(angle / 2
  * In an inside corner, both walls run their trim to the corner, where the bands would otherwise overlap and share their tops, bottoms and fronts. Mitered along the corner’s bisector, 45° in a right angle, the two bands only touch along the miter.
  * Round an outside corner, the walls’ ends would otherwise leave open the wedge between them, as deep as they and their trim stand out of their center lines. There, plaster and trim both run on to the bisector.
  * Baseboards and cornices are joined each for themselves, wherever both walls have the same one at the same height. Round an outside corner, one without a counterpart runs on square to the line of the other wall’s face instead, and the same goes for both if they differ.
- * Where a wall is opened down to the floor right at a corner, its own baseboard is all but cut away there and stays square. The other’s runs on into whatever continues past the opening, mitered with that if it turns there.
+ * Where a wall is opened down to the floor right at a corner, its own baseboard is all but cut away there and stays square. The other’s runs on into whatever continues past the opening, mitered with that if it turns there. Round an outside corner, the two then run over what is left of the opened wall’s, which ends before it.
  */
 export default function miterCorners(walls: ReadonlyArray<Wall>): Array<Wall> {
   // Marks from an earlier pass are recomputed, not kept.
-  const bare = walls.map(({miters: _, baseboardMiters: _baseboardMiters, outsideCorners: _outsideCorners, ...wall}): Wall => wall)
+  const bare = walls.map(({miters: _, baseboardInsets: _baseboardInsets, baseboardMiters: _baseboardMiters, outsideCorners: _outsideCorners, ...wall}): Wall => wall)
   const pairs = bare.map(wallEnds)
   const ends = pairs.flat()
-  const closed = ends.filter(end => !opened(end))
+  const closed = ends.filter(end => !openingAt(end))
   return bare.map((wall, index) => {
     const joints = pairs[index].map(end => endJoint(end, ends, closed))
     const miters = [joints[0].band, joints[1].band] as const
     const baseboardMiters = [joints[0].baseboard, joints[1].baseboard] as const
+    const baseboardInsets = [baseboardInset(pairs[index][0], closed), baseboardInset(pairs[index][1], closed)] as const
     const outsideCorners = [joints[0].corner, joints[1].corner] as const
     return {
       ...wall,
       ...miters.some(Boolean) ? {miters} : {},
       ...baseboardMiters.some((slant, end) => slant !== miters[end]) ? {baseboardMiters} : {},
+      ...baseboardInsets.some(Boolean) ? {baseboardInsets} : {},
       ...outsideCorners.some(Boolean) ? {outsideCorners} : {},
     }
   })
@@ -182,9 +184,13 @@ function corniceKey(end: WallEnd, inset: number, outside: boolean) {
   const {wall, foot} = end
   return hasCornice(wall) && joinable(end, inset, outside) ? JSON.stringify([rounded(foot + wall.height).toFixed(6), wall.trimStyle ?? 'classic']) : undefined
 }
-/** Whether an opening down to the wall’s foot starts within its face’s depth of its end: there, it cuts away the whole of the wall’s baseboard, mitered or not. */
-function opened({wall, side}: WallEnd) {
-  return (wall.holes ?? []).some(hole => !hole.bottom && wall.width / 2 - side * hole.u - hole.width / 2 <= wallFace + tolerance)
+/** how much of the wall is left between its end and the opening */
+function beside({wall, side}: WallEnd, hole: WallOpening) {
+  return wall.width / 2 - side * hole.u - hole.width / 2
+}
+/** The opening down to the wall’s foot that starts within its face’s depth of its end, if there is one: it cuts away the whole of the wall’s baseboard there, mitered or not. */
+function openingAt(end: WallEnd) {
+  return end.wall.holes?.find(hole => !hole.bottom && beside(end, hole) <= wallFace + tolerance)
 }
 /** The corner the wall turns here together with the next one, or undefined where it ends free, runs on in line or stands back to back with another. */
 function turn(end: WallEnd, ends: ReadonlyArray<WallEnd>): Turn | undefined {
@@ -234,4 +240,24 @@ function endJoint(end: WallEnd, ends: ReadonlyArray<WallEnd>, closed: ReadonlyAr
     } : null,
   }
 }
-
+/**
+ * How far in from its end the wall’s baseboard starts, if the baseboards of two other walls, mitered round an outside corner past the opening right at the end, run over all that is left of it beside the opening: a quarter of the way into the opening, where the cut takes the rest.
+ * Left standing inside them, it would share their tops and fronts.
+ */
+function baseboardInset(end: WallEnd, closed: ReadonlyArray<WallEnd>) {
+  const hole = openingAt(end)
+  if (!hole) {
+    return 0
+  }
+  const width = beside(end, hole)
+  const front = baseboardFront(end.wall)
+  const isBuried = closed.some(first => {
+    const corner = vec2.distance(end.point, first.point) < tolerance ? turn(first, closed) : undefined
+    if (!corner?.outside || !matches(first, corner, baseboardKey, baseboardFront) || baseboardKey(end, 0, true, corner.slant) !== baseboardKey(first, corner.insets[0], true, corner.slant)) {
+      return false
+    }
+    // The corner of it that stands out farthest lies behind the fronts of both.
+    return [first, corner.other].every(({inward}) => width * vec2.dot(end.toward, inward) + front * vec2.dot(end.inward, inward) <= front + tolerance)
+  })
+  return isBuried ? width + hole.width / 4 : 0
+}

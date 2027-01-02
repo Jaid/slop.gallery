@@ -9,7 +9,7 @@ import {BoxGeometry, BufferGeometry, ExtrudeGeometry, MeshBasicNodeMaterial, Sha
 import {openingArc, openingCircle} from '../placement/wallGeometry.ts'
 import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallEndBoard, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {bendGeometry, curveSegments as bendSegments, sliceAlongX, wallCurveSegments} from './CurvedBoxGeometry.ts'
-import {cutTo, endPlanes, plasterCuts, trimCuts, wallRun} from './endCuts.ts'
+import {baseboardCuts as cutBaseboard, cutTo, endPlanes, plasterCuts, trimCuts, wallRun} from './endCuts.ts'
 import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
 import rakeGeometry from './rakeGeometry.ts'
 
@@ -210,7 +210,7 @@ function cutArchitecture(wall: Wall) {
     const bendableBlock = new BoxGeometry(width, height, depth, wall.curveRadius ? bendSegments(width, wall.curveRadius, wall.curveTolerance) : 1)
     return bendableBlock.translate(x, y, z)
   }
-  const baseboardCuts = trimCuts(wall, wall.baseboardMiters)
+  const baseboardCuts = cutBaseboard(wall)
   const corniceCuts = trimCuts(wall)
   // A part running the full width ends on the bisector of a corner, through the corner of both wall faces, meeting the adjoining wall’s.
   const cutEnds = (geometry: BufferGeometry, cuts: EndCuts) => {
@@ -349,7 +349,13 @@ function cutArchitecture(wall: Wall) {
         }
       }
       // Cut the assembled solid once, leaving a single reveal instead of coplanar faces from the baseboard, arch and plinth. Rendering and collision share this geometry.
-      trim.push(cut(molding))
+      const molded = cut(molding)
+      // Where the baseboards next to an opening run over both of its sides, nothing is left to draw.
+      if (molded.getAttribute('position').count) {
+        trim.push(molded)
+      } else {
+        retained.delete(molded)
+      }
     }
     const glazing = (wall.holes ?? []).filter(hole => hole.glassThickness).map(hole => {
       const bottom = hole.bottom ?? 0
@@ -435,7 +441,7 @@ export function createArchitectureGeometry(wall: Wall) {
   return withDisposal(cutArchitecture(wall))
 }
 
-const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.outsideCorners ?? null, wall.curveTolerance ?? null, wall.endBoards ?? null])
+const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.baseboardInsets ?? null, wall.outsideCorners ?? null, wall.curveTolerance ?? null, wall.endBoards ?? null])
 const cache = new Map<string, ArchitectureGeometry>
 /** The wall’s architecture, cut the first time a wall of its layout asks for it and shared by every wall of that layout. */
 export function architectureGeometry(wall: Wall) {

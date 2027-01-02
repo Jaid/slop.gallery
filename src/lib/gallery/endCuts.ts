@@ -33,6 +33,18 @@ export function trimCuts({outsideCorners, miters: defaultMiters}: Wall, miters =
   }
   return [cut(0), cut(1)]
 }
+/** The cuts of a wall’s baseboard: like those of its other trim, or back into an opening right at an end, where nothing is left of it beside the opening. */
+export function baseboardCuts(wall: Wall): EndCuts {
+  const [start, end] = trimCuts(wall, wall.baseboardMiters)
+  const inset = (index: 0 | 1, cut: EndCut | undefined): EndCut | undefined => {
+    const reach = wall.baseboardInsets?.[index]
+    return reach ? {
+      reach: -reach,
+      slant: 0,
+    } : cut
+  }
+  return [inset(0, start), inset(1, end)]
+}
 /** The cuts of a wall’s plaster, which only outside corners need: in an inside one, the plaster of both walls ends behind the other’s face. */
 export const plasterCuts = (wall: Wall) => trimCuts(wall, [-(wall.outsideCorners?.[0]?.slant ?? 0), -(wall.outsideCorners?.[1]?.slant ?? 0)])
 /**

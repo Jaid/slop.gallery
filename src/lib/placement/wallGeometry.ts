@@ -76,6 +76,8 @@ export type Wall = {
   baseboardCapHeight?: number
   /** how high the default baseboard’s two plain bands reach, 0.25 m unless the wall says otherwise; a {@link baseboardSection} sets its own */
   baseboardHeight?: number
+  /** How far in from the wall’s −x and +x ends its baseboard starts, 0 for all the way out: inside an opening right at the end, where the baseboards of the walls beyond meet in front of what would be left of it beside the opening. */
+  baseboardInsets?: readonly [number, number]
   /** How far the baseboard’s ends slant back where they differ from `miters`: where only the baseboards or only the cornices of a corner match, and where the other wall of the corner is opened down to the floor right at it, so this baseboard runs on into whatever continues past the opening. */
   baseboardMiters?: readonly [number, number]
   /** Floor contact in local coordinates; repeated u coordinates split the trim at a vertical jump. */

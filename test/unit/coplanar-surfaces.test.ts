@@ -287,10 +287,11 @@ const reach = (wall: Wall, part: 'cornice' | 'surface' | 'trim') => {
   disposables.push(geometry)
   return Math.max(...[geometry[part]].flat().map(({boundingBox}) => -boundingBox!.min.x)) - wall.width / 2
 }
-const throughOpenings: typeof outsideCorners = [
-  ['bastion-curve_wall_11', 1, 'bastion-link_wall_0', -1],
-  ['bastion-link_wall_1', 1, 'bastion-curve_wall_14', -1],
-]
+/** Two walls each that meet past an opening right at the end of a third, and where that one ends there. */
+const throughOpenings = [
+  ['bastion-curve_wall_11', 1, 'bastion-link_wall_0', -1, 'bastion-curve_wall_12', -1],
+  ['bastion-link_wall_1', 1, 'bastion-curve_wall_14', -1, 'bastion-curve_wall_12', 1],
+] as const
 /** Expects both walls to meet in one edge at the given ends, from their plaster to the farthest band, for eyes and orbs. */
 function expectOneEdge(pair: readonly [Wall, Wall], firstSide: -1 | 1, secondSide: -1 | 1) {
   const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
@@ -393,11 +394,11 @@ describe('outside corners of room walls', () => {
     })
   }
   // Both walls of the tunnel under the landing meet the curve’s behind the thin ends of the wall its arch opens in, which their baseboards run past.
-  for (const [first, firstSide, second, secondSide] of throughOpenings) {
-    test(`the baseboards of ${first} and ${second} meet through the opening between them`, () => {
+  for (const [first, firstSide, second, secondSide, opened, openedSide] of throughOpenings) {
+    test(`the baseboards of ${first} and ${second} meet through the opening between them, in front of what is left of ${opened}`, () => {
       const pair = [wallById(first), wallById(second)]
       const ends = [endOf(pair[0], firstSide), endOf(pair[1], secondSide)]
-      const meshes = pair.flatMap(wallMeshes)
+      const meshes = [...pair, wallById(opened)].flatMap(wallMeshes)
       const floor = -6
       for (const [depth, y] of [[baseboardBandFront, floor + 0.05], [baseboardBandFront, floor + 0.29], [baseboardCapFront, floor + 0.31], [baseboardCapFront, floor + 0.39]] as const) {
         const edge = edgeAt(ends[0], ends[1], depth).setY(y)
@@ -412,6 +413,17 @@ describe('outside corners of room walls', () => {
           const hits = nearestHits(meshes, edgeAt(ends[0], ends[1], depth).addScaledVector(toward, 0.002).setY(floor + 1), new Vector3(0, -1, 0))
           expect(hits.map(hit => hit.object.name)).toEqual([`${pair[index].id}/trim`])
           expect(hits[0].point.y).toBeCloseTo(floor + 0.4, 4)
+        }
+      }
+      // All over the thin end of the wall beside the opening, a single surface shows, from above and from the front.
+      const {x, z, toward, face} = endOf(wallById(opened), openedSide)
+      for (const along of [0.005, 0.03, 0.055, 0.08, 0.1]) {
+        const end = new Vector3(x, floor, z).addScaledVector(toward, along)
+        for (const depth of [0.11, 0.15, 0.19, 0.21, 0.245]) {
+          expect(nearestHits(meshes, end.clone().addScaledVector(face, depth).setY(floor + 1), new Vector3(0, -1, 0))).toHaveLength(1)
+        }
+        for (const y of [0.05, 0.29, 0.31, 0.39]) {
+          expect(nearestHits(meshes, end.clone().addScaledVector(face, 0.5).setY(floor + y), face.clone().negate())).toHaveLength(1)
         }
       }
     })
