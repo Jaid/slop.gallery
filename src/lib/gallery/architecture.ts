@@ -1,14 +1,17 @@
 import type {Wall, WallOpening} from '../placement/wallGeometry.ts'
+import type {EndCuts} from './endCuts.ts'
 import type {Arrayable} from 'type-fest'
 
 import {ADDITION, Brush, Evaluator, SUBTRACTION} from 'three-bvh-csg'
 import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
-import {BoxGeometry, BufferGeometry, ExtrudeGeometry, Matrix4, MeshBasicNodeMaterial, Shape, Vector2, Vector3} from 'three/webgpu'
+import {BoxGeometry, BufferGeometry, ExtrudeGeometry, MeshBasicNodeMaterial, Shape, Vector2, Vector3} from 'three/webgpu'
 
 import {openingArc, openingCircle} from '../placement/wallGeometry.ts'
 import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, openingCasingFronts, openingPlinth, wallEndBoard, wallFace, wallOpeningTrim} from './architectureDimensions.ts'
 import {bendGeometry, curveSegments as bendSegments, sliceAlongX, wallCurveSegments} from './CurvedBoxGeometry.ts'
+import {cutTo, endPlanes, plasterCuts, trimCuts} from './endCuts.ts'
 import profiledBaseboardGeometry from './profiledBaseboardGeometry.ts'
+import rakeGeometry from './rakeGeometry.ts'
 
 export {wallFace, wallOpeningTrim, wallTop} from './architectureDimensions.ts'
 
@@ -120,27 +123,23 @@ export function colliderGeometry(geometry: BufferGeometry): [Float32Array, Uint3
   }
 }
 /**
- * The part without its triangles in the planes of the wall’s ends, for its collider.
- * Where two walls meet end to end, like a curved wall round a turn and the straight one after it, a baseboard swept along a sloping floor ends in a cap buried in the next wall’s baseboard, but the colliders’ edge repair only welds the triangles of one collider: an orb rolling along the baseboards caught on the cap’s edge, where the floor’s contact bends at the seam, and was knocked off them. The next wall’s baseboard takes its place there.
+ * The trim without its triangles in the planes of the wall’s ends, as its `cuts` leave them, for its collider, where the next wall’s trim takes its place.
+ * Where two walls meet end to end, like a curved wall round a turn and the straight one after it, a baseboard swept along a sloping floor ends in a cap buried in the next wall’s baseboard, but the colliders’ edge repair only welds the triangles of one collider: an orb rolling along the baseboards caught on the cap’s edge, where the floor’s contact bends at the seam, and was knocked off them. Caps mitered together round an outside corner slowed orbs down just the same, most of all along the chords of a bend.
+ * An end square in line with the next wall’s face stands free and keeps its cap.
  */
-function withoutEnds(part: BufferGeometry, wall: Wall) {
+function withoutEnds(part: BufferGeometry, wall: Wall, cuts: EndCuts) {
   const position = part.getAttribute('position')
   const index = part.index
   const count = index ? index.count : position.count
   const kept: Array<number> = []
   const corner = new Vector3
-  const ends = [-1, 1].map(side => {
-    const u = side * wall.width / 2
-    const radius = wall.curveRadius
-    // the end’s plane through the wall’s axis there, in the wall’s frame
-    return radius ? {
-      point: new Vector3(radius * Math.sin(u / radius), 0, radius - radius * Math.cos(u / radius)),
-      normal: new Vector3(Math.cos(u / radius), 0, Math.sin(u / radius)),
-    } : {
-      point: new Vector3(u, 0, 0),
-      normal: new Vector3(1, 0, 0),
-    }
+  const ends = endPlanes(wall, cuts).filter((_, end) => {
+    const cut = cuts[end]
+    return cut && cut.slant < 0 || wall.baseboardProfile && (!cut || cut.slant)
   })
+  if (!ends.length) {
+    return part
+  }
   for (let i = 0; i < count; i += 3) {
     const corners = [0, 1, 2].map(k => (index ? index.getX(i + k) : i + k))
     const inEnd = ends.some(({point, normal}) => corners.every(c => Math.abs(corner.fromBufferAttribute(position, c).sub(point).dot(normal)) < 1e-5))
@@ -211,22 +210,34 @@ function cutArchitecture(wall: Wall) {
     const bendableBlock = new BoxGeometry(width, height, depth, wall.curveRadius ? bendSegments(width, wall.curveRadius, wall.curveTolerance) : 1)
     return bendableBlock.translate(x, y, z)
   }
-  // A band running the full width ends on the bisector of an inside corner, through the corner of both wall faces, meeting the adjoining wall’s band.
-  const miter = (geometry: BufferGeometry, miters = wall.miters) => {
-    if (!miters?.some(Boolean)) {
+  const baseboardCuts = trimCuts(wall, wall.baseboardMiters)
+  const corniceCuts = trimCuts(wall)
+  // A part running the full width ends on the bisector of a corner, through the corner of both wall faces, meeting the adjoining wall’s.
+  const cutEnds = (geometry: BufferGeometry, cuts: EndCuts) => {
+    if (!cuts.some(Boolean)) {
       return geometry
     }
     const position = geometry.getAttribute('position')
     for (let vertex = 0; vertex < position.count; vertex++) {
-      const x = position.getX(vertex)
-      const side = Math.sign(x)
-      const slant = miters[side < 0 ? 0 : 1]
-      if (slant && Math.abs(Math.abs(x) - wall.width / 2) < 1e-6) {
-        position.setX(vertex, side * (wall.width / 2 - position.getZ(vertex) * slant))
-      }
+      position.setX(vertex, cutTo(wall, cuts, position.getX(vertex), position.getZ(vertex)))
     }
     geometry.computeVertexNormals()
     return geometry
+  }
+  /** A box cut like {@link cutEnds}, its texture running on past its ends at the same scale instead of stretching with it. */
+  const cutBox = (cuts: EndCuts, ...[width, ...rest]: Parameters<typeof box>) => {
+    const block = box(width, ...rest)
+    const before = block.getAttribute('position').clone()
+    cutEnds(block, cuts)
+    const position = block.getAttribute('position')
+    const uv = block.getAttribute('uv')
+    // BoxGeometry lists the faces of its two ends first, whose texture runs across the wall, and its back last, whose texture runs the other way.
+    const [ends, back] = [8, position.count - (block.parameters.widthSegments + 1) * 2]
+    for (let vertex = ends; vertex < position.count; vertex++) {
+      const shift = (position.getX(vertex) - before.getX(vertex)) / width
+      uv.setX(vertex, uv.getX(vertex) + (vertex < back ? shift : -shift))
+    }
+    return block
   }
   const evaluator = new Evaluator
   evaluator.useGroups = false
@@ -254,13 +265,13 @@ function cutArchitecture(wall: Wall) {
   }
   try {
     // Paired room faces meet at z = 0 instead of occupying overlapping solids. No eye sees a wall’s back there, but it stays: it faces away from the light of the room behind, so that light’s shadow map draws it, a wall’s depth before this wall’s face comes. The face alone lets the light through along the corners where it meets the next wall.
-    const surface = cut(box(wall.width, top, wallFace, 0, top / 2, wallFace / 2))
+    const surface = cut(cutBox(plasterCuts(wall), wall.width, top, wallFace, 0, top / 2, wallFace / 2))
     // Trim starts at the plaster face so their exposed doorway reveals never overlap.
     const trimBox = (width: number, height: number, front: number, x: number, y: number) => brush(box(width, height, front - wallFace, x, y, (front + wallFace) / 2))
     // The baseboard runs on to the front of a board over the wall’s end.
     const bandWidth = wall.width + boarded.length * wallEndBoard.thickness
     const bandMiddle = boarded.reduce((sum, side) => sum + side * wallEndBoard.thickness / 2, 0)
-    const baseboardBand = (bottom: number, height: number, front: number) => brush(miter(box(bandWidth, height, front - wallFace, bandMiddle, bottom + height / 2, (front + wallFace) / 2), wall.baseboardMiters ?? wall.miters))
+    const baseboardBand = (bottom: number, height: number, front: number) => brush(cutBox(baseboardCuts, bandWidth, height, front - wallFace, bandMiddle, bottom + height / 2, (front + wallFace) / 2))
     /** The board over the wall’s end on the side, from its center line round the corner onto its face. A raking wall’s is as much longer as its outer edge drops. */
     const endBoard = (side: number) => {
       const {lap, thickness} = wallEndBoard
@@ -289,7 +300,7 @@ function cutArchitecture(wall: Wall) {
       origin: -wall.width / 2,
       step: bendStep(wall),
       extra: endSlices(wall),
-    } : undefined))
+    } : undefined, baseboardCuts.some(Boolean) ? (x, depth) => cutTo(wall, baseboardCuts, x, depth) : undefined))
     /** The baseboard swept along the wall through its {@link Wall.baseboardSection}, between its wall face and the toe and top that meet it. */
     const sectionBand = (points: NonNullable<Wall['baseboardSection']>) => {
       const shape = new Shape
@@ -306,7 +317,7 @@ function cutArchitecture(wall: Wall) {
         curveSegments: 1,
       })
       swept.rotateY(-Math.PI / 2).translate(wall.width / 2, 0, 0)
-      miter(swept, wall.baseboardMiters ?? wall.miters)
+      cutEnds(swept, baseboardCuts)
       // Smoothed in centimeters, as the normal utility welds positions closer than 0.01 units, which would merge the section’s small steps.
       const smooth = toCreasedNormals(swept.scale(100, 100, 100), baseboardCrease).scale(0.01, 0.01, 0.01)
       swept.dispose()
@@ -349,10 +360,10 @@ function cutArchitecture(wall: Wall) {
       return geometry
     })
     // Raking bands are sheared with the wall rather than rotated: their ends stay plumb and flush with
-    // the wall ends, and their vertical section matches the level cornice they meet at a stair landing.
+    // the wall ends, and their vertical section matches the level cornice they meet at a stair landing. Round an outside corner they turn level.
     // Like the baseboards, both bands start at the plaster face, so their ends never share the wall’s end faces. The lower band
     // stands 1 cm proud of a classic opening casing (0.27 m), which can run up into it in low rooms.
-    const corniceBand = (height: number, front: number, y: number) => miter(box(wall.width, height, front - wallFace, 0, y, (front + wallFace) / 2))
+    const corniceBand = (height: number, front: number, y: number) => cutBox(corniceCuts, wall.width, height, front - wallFace, 0, y, (front + wallFace) / 2)
     // Bare openings cut through it, so it doesn’t run across them like a lintel.
     const bare = cutters.filter((_, index) => holes[index].casing === false)
     const cornice = wall.trimStyle === 'none' || wall.cornice === false ? [] : corniceBands.map(({height, front, drop}) => {
@@ -363,10 +374,8 @@ function cutArchitecture(wall: Wall) {
       retained.add(part)
     }
     if (wall.slope) {
-      const shear = new Matrix4
-      shear.set(1, 0, 0, 0, wall.slope, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
       for (const geometry of [surface, ...trim, ...glazing, ...cornice]) {
-        geometry.applyMatrix4(shear)
+        rakeGeometry(geometry, wall.slope, wall.width / 2)
         geometry.computeBoundingBox()
         geometry.computeBoundingSphere()
       }
@@ -388,7 +397,7 @@ function cutArchitecture(wall: Wall) {
       part.computeBoundingBox()
       part.computeBoundingSphere()
     }
-    const collision = [surface, ...trim.map(part => (wall.baseboardProfile ? withoutEnds(part, wall) : part)), ...glazing].map(colliderGeometry)
+    const collision = [surface, ...trim.map(part => withoutEnds(part, wall, baseboardCuts)), ...glazing].map(colliderGeometry)
     return {
       surface,
       cornice,
@@ -423,7 +432,7 @@ export function createArchitectureGeometry(wall: Wall) {
   return withDisposal(cutArchitecture(wall))
 }
 
-const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.curveTolerance ?? null, wall.endBoards ?? null])
+const architectureKey = (wall: Wall) => JSON.stringify([wall.width, wall.height, wall.holes ?? [], wall.slope ?? 0, wall.baseboardProfile ?? null, wall.trimStyle ?? 'classic', wall.cornice ?? true, wall.curveRadius ?? 0, wall.baseboardHeight ?? defaultBaseboardHeight, wall.baseboardCapHeight ?? baseboardCapHeight, wall.baseboardSection ?? null, wall.miters ?? null, wall.baseboardMiters ?? null, wall.outsideCorners ?? null, wall.curveTolerance ?? null, wall.endBoards ?? null])
 const cache = new Map<string, ArchitectureGeometry>
 /** The wall’s architecture, cut the first time a wall of its layout asks for it and shared by every wall of that layout. */
 export function architectureGeometry(wall: Wall) {

@@ -1,10 +1,8 @@
 import type {FloorPolygon} from './floorPolygons.ts'
 
-import {vec2} from 'math'
 import {BufferGeometry, Float32BufferAttribute} from 'three/webgpu'
 
-import {baseboardBandFront, baseboardCapFront, baseboardCapHeight, corniceBands, defaultBaseboardHeight, wallFace} from './architectureDimensions.ts'
-import lowerGallery, {tunnelBoundary, tunnelDiagonalEast, tunnelDiagonalPoint, tunnelSlopeEndS, tunnelSlopeStartS} from './lowerGallery.ts'
+import lowerGallery, {tunnelBoundary, tunnelDiagonalPoint, tunnelSlopeEndS, tunnelSlopeStartS} from './lowerGallery.ts'
 
 type Point = readonly [number, number]
 type Vertex3 = readonly [number, number, number]
@@ -133,69 +131,6 @@ export class PolygonalSlabGeometry extends BufferGeometry {
       const [bx, bz] = ring[(i + 1) % ring.length]
       pushQuad(positions, [ax, top, az], [ax, bottom, az], [bx, bottom, bz], [bx, top, bz])
     }
-    this.setAttribute('position', new Float32BufferAttribute(positions, 3))
-    this.computeVertexNormals()
-    this.computeBoundingBox()
-    this.computeBoundingSphere()
-  }
-}
-
-/**
- * Fills the small vertical corner wedges at the Exhibition passage’s four beveled corners:
- * the inside-corner wall-face wedges behind the mitered trim (`w1`, `e2`) and the outside-corner baseboard/cornice miter wedges (`e1`, `w2`), with zero coplanar overlap.
- */
-export class ExhibitionBevelCornerGeometry extends BufferGeometry {
-  constructor() {
-    super()
-    const [, w1] = tunnelBoundary.west
-    const [, , e2] = tunnelBoundary.east
-    const positions: Array<number> = []
-    const addPrism = (polygon: FloorPolygon, bottom: number, top: number) => {
-      let area2 = 0
-      for (let i = 0; i < polygon.length; i++) {
-        const [ax, az] = polygon[i]
-        const [bx, bz] = polygon[(i + 1) % polygon.length]
-        area2 += ax * bz - bx * az
-      }
-      const ring = area2 < 0 ? polygon : polygon.toReversed()
-      const [p0x, p0z] = ring[0]
-      for (let i = 1; i < ring.length - 1; i++) {
-        const [ax, az] = ring[i]
-        const [bx, bz] = ring[i + 1]
-        pushTriangle(positions, [p0x, top, p0z], [ax, top, az], [bx, top, bz])
-        pushTriangle(positions, [p0x, bottom, p0z], [bx, bottom, bz], [ax, bottom, az])
-      }
-      for (let i = 0; i < ring.length; i++) {
-        const [ax, az] = ring[i]
-        const [bx, bz] = ring[(i + 1) % ring.length]
-        pushQuad(positions, [ax, top, az], [ax, bottom, az], [bx, bottom, bz], [bx, top, bz])
-      }
-    }
-    const [ex, ez] = tunnelDiagonalEast
-    const addOutside = (corner: Point, floorY: number, nA: Point, nB: Point) => {
-      const denom = 1 + vec2.dot(nA, nB)
-      const ptAt = (n: Point, d: number): Point => [corner[0] + n[0] * d, corner[1] + n[1] * d]
-      const bisectorAt = (d: number): Point => [
-        corner[0] + (nA[0] + nB[0]) * d / denom,
-        corner[1] + (nA[1] + nB[1]) * d / denom,
-      ]
-      const faceCross = bisectorAt(wallFace)
-      addPrism([corner, ptAt(nA, wallFace), faceCross, ptAt(nB, wallFace)], floorY, floorY + tunnel.height)
-      const band = (front: number, bottom: number, top: number) => {
-        const outer = bisectorAt(front)
-        addPrism([ptAt(nA, wallFace), ptAt(nA, front), outer, faceCross], floorY + bottom, floorY + top)
-        addPrism([faceCross, outer, ptAt(nB, front), ptAt(nB, wallFace)], floorY + bottom, floorY + top)
-      }
-      band(baseboardBandFront, 0, defaultBaseboardHeight - baseboardCapHeight)
-      band(baseboardCapFront, defaultBaseboardHeight - baseboardCapHeight, defaultBaseboardHeight)
-      for (const {height, front, drop} of corniceBands) {
-        band(front, tunnel.height - drop - height / 2, tunnel.height - drop + height / 2)
-      }
-    }
-    // Outside corners (> 180° inside the tunnel): w1 (north-west) and e2 (south-east).
-    // Inside corners (e1 and w2) are already mitered cleanly by cornerMiters.
-    addOutside(w1, tunnel.northY, [1, 0], [ex, ez])
-    addOutside(e2, tunnel.southY, [-ex, -ez], [-1, 0])
     this.setAttribute('position', new Float32BufferAttribute(positions, 3))
     this.computeVertexNormals()
     this.computeBoundingBox()

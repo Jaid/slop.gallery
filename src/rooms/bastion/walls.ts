@@ -88,6 +88,10 @@ function elbow(wall: RoomWall, width: number, end: -1 | 1, beside: Array<WallRes
   wall.reservations = [end === 1 ? reserve(width - half, half, 0, wall.height) : reserve(-half, half - width, 0, wall.height), ...beside]
 }
 elbow(walls.mouth_wall_2, bastionMouth.width, 1)
+// Inside the turns of both mouths, the vaults cover the walls up to the corner, which a cornice mitered round it would pierce.
+for (const wall of [walls.mouth_wall_0, walls.mouth_wall_1, walls.climb_mouth_wall_0, walls.climb_mouth_wall_1]) {
+  wall.cornice = false
+}
 // The west wall is bare up to the ceiling. The cornice over the gate still ends against it.
 const west = walls.climb_mouth_wall_3
 const corner = west.width / 2

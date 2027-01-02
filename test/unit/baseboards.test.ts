@@ -3,7 +3,7 @@ import type {Wall, WallOpening} from '../../src/lib/placement/wallGeometry.ts'
 import {describe, expect, test} from 'bun:test'
 
 import RAPIER from '@dimforge/rapier3d-compat'
-import {clamp} from 'math'
+import {clamp, lerp} from 'math'
 import {Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three/webgpu'
 
 import {architectureGeometry, colliderGeometry, createArchitectureGeometry, openingSegments, wallFace, wallOpeningTrim} from '../../src/lib/gallery/architecture.ts'
@@ -88,7 +88,7 @@ describe('floor-following wall baseboards', () => {
           world.createCollider(RAPIER.ColliderDesc.trimesh(...colliderGeometry(part)))
         }
         world.step()
-        for (const z of [-34.7, -30.01, -30, -29.99, -28, -24, -22.3, -21.01, -21, -20.99, -18.81, -18.79, -18.2, -15.2]) {
+        for (const z of [-34.7, -30.01, -30, -29.99, -28, -24, -22.3, -21.01, -21, -20.99, -18.81, -18.79, -18.2, -15.26]) {
           const u = (z - wall.center[2]) * (side === 'east' ? 1 : -1)
           const floor = (z <= ramp.startZ + ramp.width ? ramp.floorY - lowerGallery.oculus.floorY : 0) + clamp((ramp.startZ - z) / ramp.run * ramp.rise, 0, ramp.rise)
           for (const offset of [-0.02, 0.02, 0.19, 0.209, 0.211, 0.24, 0.249, 0.251, 0.46]) {
@@ -114,7 +114,10 @@ describe('floor-following wall baseboards', () => {
         // Besides the baseboard, the trim only cases the door at the balcony’s level, down to the sill buried in the balcony, and the arched doorway at the bridge’s end, into the Bastion’s mouth on the east and into its western climb on the west.
         expect(wall.holes!.map(hole => hole.name)).toEqual(['staff_door', 'bastion'])
         const casing = wall.holes!.reduce((sum, hole) => sum + casingArea(hole), 0) * (0.25 - wallFace)
-        expect(volume).toBeCloseTo(wall.width * (lowerBandHeight * (0.2 - wallFace) + baseboardCapHeight * (0.25 - wallFace)) + casing, 4)
+        // At the south end, both bands are mitered against the south wall’s, which takes over half of their overlap in the corner. At the other, they run on square.
+        expect(wall.miters).toEqual(side === 'east' ? [0, 1] : [1, 0])
+        const miter = (lowerBandHeight * (0.2 ** 2 - wallFace ** 2) + baseboardCapHeight * (0.25 ** 2 - wallFace ** 2)) / 2
+        expect(volume).toBeCloseTo(wall.width * (lowerBandHeight * (0.2 - wallFace) + baseboardCapHeight * (0.25 - wallFace)) - miter + casing, 4)
       } finally {
         world.free()
         geometry.dispose()
@@ -158,9 +161,10 @@ describe('floor-following wall baseboards', () => {
       const geometry = createArchitectureGeometry(wall)
       try {
         const trim = new Mesh(geometry.trim[0], material)
-        // 23 cm out of its center line, over the baseboard’s cap, at its ends and in steps in between
+        // 23 cm out of its center line, over the baseboard’s cap, at its ends, as far as a miter leaves them, and in steps in between
+        const [start, end] = [-1, 1].map((side, index) => side * (wall.width / 2 - 0.02 - 0.23 * Math.max(0, (wall.baseboardMiters ?? wall.miters)?.[index] ?? 0)))
         for (let step = 0; step <= 16; step++) {
-          const u = (wall.width / 2 - 0.02) * (step / 8 - 1)
+          const u = lerp(start, end, step / 16)
           const [x, , z] = wallPosition(wall, u, 0, 0)
           const floor = bastionCurve.floorAt(x, z)! - wall.center[1]
           const [localX, localZ] = wall.curveRadius ? [(wall.curveRadius - 0.23) * Math.sin(u / wall.curveRadius), wall.curveRadius - (wall.curveRadius - 0.23) * Math.cos(u / wall.curveRadius)] : [u, 0.23]

@@ -7,7 +7,7 @@ import {useMemo} from 'react'
 import MeshSurfaceCollider from '#component/MeshSurfaceCollider'
 import TunnelDisplays from '#component/TunnelDisplays'
 import {colliderGeometry} from '#src/lib/gallery/architecture.ts'
-import {ExhibitionBevelCornerGeometry, ExhibitionTunnelSlabGeometry} from '#src/lib/gallery/ExhibitionTunnelGeometry.ts'
+import {ExhibitionTunnelSlabGeometry} from '#src/lib/gallery/ExhibitionTunnelGeometry.ts'
 import lowerGallery from '#src/lib/gallery/lowerGallery.ts'
 import ExhibitionPedestals from '#src/rooms/exhibition/components/ExhibitionPedestals/index.tsx'
 
@@ -17,10 +17,8 @@ const {tunnel} = lowerGallery
 export default function ExhibitionRoom({material}: {material: Material}) {
   const floor = useDisposable(useMemo(() => new ExhibitionTunnelSlabGeometry(0, 0.24), []))
   const ceiling = useDisposable(useMemo(() => new ExhibitionTunnelSlabGeometry(tunnel.height + 0.18, 0.18), []))
-  const bevelCorners = useDisposable(useMemo(() => new ExhibitionBevelCornerGeometry, []))
   const floorCollider = useMemo(() => colliderGeometry(floor), [floor])
   const ceilingCollider = useMemo(() => colliderGeometry(ceiling), [ceiling])
-  const bevelCollider = useMemo(() => colliderGeometry(bevelCorners), [bevelCorners])
   return <group name='exhibition-room'>
     <TunnelDisplays material={material} />
     <ExhibitionPedestals material={material} />
@@ -29,8 +27,6 @@ export default function ExhibitionRoom({material}: {material: Material}) {
       <MeshSurfaceCollider args={floorCollider} />
       <mesh castShadow geometry={ceiling} material={material} name='exhibition-ceiling' receiveShadow />
       <MeshSurfaceCollider args={ceilingCollider} />
-      <mesh castShadow geometry={bevelCorners} material={material} name='exhibition-bevel-corners' receiveShadow />
-      <MeshSurfaceCollider args={bevelCollider} />
     </RigidBody>
   </group>
 }
